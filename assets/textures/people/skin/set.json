@@ -1,0 +1,7 @@
+{
+ "uv_metres": 0.12,
+ "triplanar": false,
+ "alpha_scissor": false,
+ "notes": "Skin detail (pores, fine texture). Grey around 0.5: multiply by the skin tone in the shader.",
+ "low_roughness": 0.5726345777511597
+}
