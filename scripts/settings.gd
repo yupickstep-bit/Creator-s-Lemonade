@@ -110,6 +110,7 @@ static func apply(g) -> void:
 	env.glow_enabled = q != "potato"
 	env.ssao_enabled = q == "high"
 	g.quality = q
+	Quality.follow(q)   # the art packs' scripts read their texture tier and detail from this
 	UiTheme.apply(g); UiTheme.apply.call_deferred(g)   # the deep-blue theme (Part 52), again once every menu exists
 	if DisplayServer.get_name() != "headless":
 		var w: Window = g.get_window()

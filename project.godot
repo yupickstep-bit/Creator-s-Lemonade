@@ -15,6 +15,10 @@ config/icon="res://icon.png"
 
 DB="*res://scripts/data.gd"
 Sfx="*res://scripts/sfx.gd"
+Quality="*res://scripts/quality/quality.gd"
+LandLooks="*res://scripts/world/lands.gd"
+Nature="*res://scripts/nature/nature.gd"
+PeopleKit="*res://scripts/people/people.gd"
 
 [display]
 

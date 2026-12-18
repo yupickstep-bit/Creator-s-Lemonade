@@ -45,9 +45,22 @@ var camera: Camera3D                  # set by register_camera()
 var _slow_seconds := 0
 var _fps_timer := 0.0
 
+# In Creator's Lemonade the game's own Settings menu (potato/light/full/high) owns the graphics settings:
+# Settings.apply() calls follow(), which only picks the level the pack scripts read (texture tier, anim
+# thinning, foliage and particle amounts). It doesn't touch the viewport or environment, and doesn't auto-step down.
+var follow_game := true
+
 func _ready() -> void:
+	if follow_game: return
 	_load()
 	apply()
+
+## the game's quality name -> this level (potato = Low, light/full = Medium, high = High)
+func follow(q: String) -> void:
+	var l: Level = {"potato": Level.LOW, "high": Level.HIGH}.get(q, Level.MEDIUM)
+	if l != level:
+		level = l
+		changed.emit(level)
 
 func p(key: String):
 	return PROFILES[level][key]
@@ -88,6 +101,7 @@ func apply() -> void:
 
 # Every second: if the game stays under 20 fps for 4 seconds in a row, step down one setting (High > Medium > Low).
 func _process(delta: float) -> void:
+	if follow_game: return
 	_fps_timer += delta
 	if _fps_timer < 1.0:
 		return
