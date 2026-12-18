@@ -180,8 +180,10 @@ const SURF := {"skin": [0.035, 0.5, 0.6, 0.85, 0.0], "hair": [0.1, 1.6, 0.7, 0.8
 static var _surf_shader: Shader
 
 ## which texture-pack set replaces each cloth, leather and metal tile (grey sets, tinted by the outfit's colour).
-## Wool and gambeson keep the old tiles: the pack's wool is a black-and-white houndstooth check.
+## Wool and gambeson use the plain linen weave for now: the pack's wool is a black-and-white houndstooth check.
+## Armour plate uses the pack's hammered iron.
 const CLOTH_PBR := {"skin": "people/skin", "hair": "people/hair", "linen": "people/linen", "twill": "people/linen",
+	"wool": "people/linen", "gamb": "people/linen", "plate": "world/iron", "gplate": "world/gold", "rplate": "world/rusted_iron",
 	"burlap": "people/burlap", "leather": "people/leather",
 	"dleather": "people/leather", "mail": "people/chainmail", "rmail": "people/chainmail", "fur": "people/fur",
 	"bone": "people/bone", "scales": "people/scales", "hide": "creatures/hide", "bark": "nature/bark_oak"}
