@@ -822,7 +822,7 @@ func _npc_tick(off: bool) -> void:
 		var d := Vector2(nx - p.x, nz - p.z).length()
 		if n == null and d < 160.0:
 			var N: Dictionary = D.GNPCS[S0.npc]
-			var f := Folk.make(_folk_kind(N.folk), "", "", 1.0, hash(S0.npc)); f.position = Vector3(nx, Wild.gy(nx, nz), nz); f.player_ref = g.player
+			var f := Folk.make(_folk_kind(N.folk), "", "", 1.0, hash(S0.npc), S0.npc); f.position = Vector3(nx, Wild.gy(nx, nz), nz); f.player_ref = g.player
 			add_child(f); npcs[id] = {"node": f, "x": nx, "z": nz, "gk": S0.npc}
 		elif n != null and d > 240.0: n.node.queue_free(); npcs.erase(id)
 
@@ -1071,7 +1071,7 @@ func _label(t, s: String, p: Vector3, c: Color) -> void:
 ## one of the people who remember, in town or in the Hall
 func _npc_town(t, gk: String, x: float, z: float) -> void:
 	var N: Dictionary = D.GNPCS[gk]
-	var f := Folk.make(_folk_kind(N.folk), "", "", 1.0, hash(gk)); f.position = Vector3(x, 0, z); f.player_ref = g.player; t.add_child(f)
+	var f := Folk.make(_folk_kind(N.folk), "", "", 1.0, hash(gk), gk); f.position = Vector3(x, 0, z); f.player_ref = g.player; t.add_child(f)
 	g.dun.map[int(z) * 40 + int(x)] = 1
 	t.stations.append({"key": "gk:npc:" + gk, "n": N.name, "x": x, "z": z + 0.9, "node": f})
 

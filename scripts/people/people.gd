@@ -161,6 +161,7 @@ func _attach(root: Node3D, skel: Skeleton3D, file: String, mat: Material) -> Nod
 	skel.add_child(holder)
 	for mi in part.find_children("*", "MeshInstance3D", true, false):
 		var m := mi as MeshInstance3D
+		m.owner = null                        # it leaves the part's scene (no "inconsistent owner" warning)
 		m.reparent(holder, false)
 		m.transform = Transform3D.IDENTITY
 		m.skeleton = m.get_path_to(skel)      # bind to the body's skeleton (same bone names and order)

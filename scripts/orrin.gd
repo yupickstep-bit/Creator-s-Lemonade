@@ -524,7 +524,7 @@ func _label(par: Node3D, txt: String, at: Vector3, c: Color) -> void:
 
 func _person(id: String, x: float, z: float) -> void:
 	var P: Array = PEOPLE[id]
-	var f := Folk.make(P[2], "", "", 1.0, hash(id))
+	var f := Folk.make(P[2], "", "", 1.0, hash(id), {"halewyn": "measurer", "ysolde": "hand_keeper"}.get(id, ""))
 	f.position = Vector3(x, Wild.gy(x, z), z); f.player_ref = g.player; add_child(f)
 	_label(f, P[0], Vector3(0, 2.4, 0), Color("#f6cf4e"))
 	people[id] = {"node": f, "x": x, "z": z}

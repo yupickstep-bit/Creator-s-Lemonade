@@ -78,7 +78,7 @@ func _build_hall() -> void:
 		var p := MeshInstance3D.new(); var q := QuadMesh.new(); q.size = Vector2(0.08, 0.06); p.mesh = q; p.material_override = pm
 		p.position = Vector3(rng.randf_range(-10, 10), rng.randf_range(0, 10), rng.randf_range(-10, 8)); stage3d.add_child(p); petals.append(p)
 	# Lefisha, seated on light behind you
-	lef = Folk.make_dressed({"skin": "#f6dcc8", "hair": "#f4d890", "torso": ["robe", "#fbf4ff"], "hairOn": true}, 3)
+	lef = Folk.make_dressed({"skin": "#f6dcc8", "hair": "#f4d890", "torso": ["robe", "#fbf4ff"], "hairOn": true, "who": "lefisha"}, 3)
 	lef.look = false
 	lef.scale = Vector3.ONE * 1.25; lef.position = Vector3(0, 0, -6.5)
 	stage3d.add_child(lef)

@@ -63,8 +63,8 @@ func _label(par: Node3D, t: String, p: Vector3, c: Color, px := 0.006) -> void:
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED; l.position = p; par.add_child(l)
 
 
-func _folk(par: Node3D, kind: String, c: String, acc: String, at: Vector3, s := 1.0) -> Folk:
-	var f := Folk.make(kind, c, acc, s, hash(str(at)))
+func _folk(par: Node3D, kind: String, c: String, acc: String, at: Vector3, s := 1.0, who := "") -> Folk:
+	var f := Folk.make(kind, c, acc, s, hash(str(at)), who)
 	f.position = at; f.player_ref = g.player
 	par.add_child(f)
 	return f
@@ -93,7 +93,7 @@ func build_town(T: Dictionary) -> void:
 	T.doors = doors
 	# the inn's keeper, by its door
 	var inn := {"sk": "inn", "bk": T.bk, "k": T.k, "id": T.id + ":inn", "name": "The %s %s" % [INNA[abs(hash(T.id)) % 6], INNB[abs(hash(T.id + "b")) % 6]]}
-	_folk(n, "villager", "#7a4a2a", "#e8c070", Vector3(x - 8.0, y0, z - 6.6))
+	_folk(n, "villager", "#7a4a2a", "#e8c070", Vector3(x - 8.0, y0, z - 6.6), 1.0, "innkeeper")
 	stations.append({"key": "inn", "n": inn.name, "x": x - 8.0, "z": z - 5.8, "shop": inn, "town": T.id})
 	for S in Realms.TOWNSHOPS:
 		var sk: String = S[0]
@@ -158,7 +158,7 @@ func _stall(n: Node3D, T, K: Dictionary, sk: String, x: float, z: float, y0: flo
 		for sz in [-1, 1]: _box(n, Vector3(0.1, 2.3, 0.1), Vector3(x + sx * 1.05, y0 + 1.15, z + sz * 0.55), wood)
 	for i in 5: _box(n, Vector3(0.48, 0.08, 1.5), Vector3(x - 1.0 + i * 0.5, y0 + 2.3, z), _m("cv" + k.c, Color(k.c)) if i % 2 == 0 else _m("cvw", Color("#f0e8d8")))
 	for i in 4: _box(n, Vector3(0.28, 0.22, 0.28), Vector3(x - 0.75 + i * 0.5, y0 + 1.01, z + 0.05), _m("gd%d" % i, [Color("#d04a4a"), Color("#e0c040"), Color("#4a9ad0"), Color("#7ad05a")][i]))
-	_folk(n, k.folk, ["#5a4a2a", "#3a6a3a", "#2a3a6a", "#6a2a2a"][abs(hash(id)) % 4], "#e0c890", Vector3(x, y0, z - 0.85))
+	_folk(n, k.folk, ["#5a4a2a", "#3a6a3a", "#2a3a6a", "#6a2a2a"][abs(hash(id)) % 4], "#e0c890", Vector3(x, y0, z - 0.85), 1.0, str(k.n).to_lower().replace(" ", "_"))
 	_label(n, k.n.to_upper(), Vector3(x, y0 + 2.85, z), Color("#f6cf4e"), 0.005)
 	var tn: String = T.name if T is Dictionary and T.has("name") and not T.has("dun") else K.name
 	stations.append({"key": "tshop", "n": k.n + " of " + tn, "x": x, "z": z - 1.6, "shop": {"sk": sk, "bk": K.bk if T == null else T.bk, "k": K.id, "id": id, "name": k.n + " of " + tn}, "town": T.id if T is Dictionary and T.has("id") and not T.has("dun") else "m:" + K.id})

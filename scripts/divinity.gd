@@ -504,7 +504,7 @@ func _comp_tick(dt: float) -> void:
 		return
 	var p = g.player
 	if comp == null:
-		var f := Folk.make("noble", "#f0e8d0", "#ffe8a0", 1.05, 1111); f.player_ref = p; add_child(f)
+		var f := Folk.make("noble", "#f0e8d0", "#ffe8a0", 1.05, 1111, "Harishmal"); f.player_ref = p; add_child(f)
 		var halo := MeshInstance3D.new(); var tm := TorusMesh.new(); tm.inner_radius = 0.5; tm.outer_radius = 0.62; halo.mesh = tm; halo.scale = Vector3(1, 0.1, 1)
 		var hm := StandardMaterial3D.new(); hm.albedo_color = Color("#ffe8a0"); hm.emission_enabled = true; hm.emission = Color("#ffe8a0"); hm.emission_energy_multiplier = 2.0; halo.material_override = hm; halo.position.y = 0.06; f.add_child(halo)
 		comp = {"node": f, "x": p.x - 1.0, "z": p.z - 1.0}

@@ -73,7 +73,7 @@ func build_town() -> void:
 	g.dun.map[35 * N + 6] = 1
 	# Ilsabet Marrow, the royal cartographer, at her map table in Market Row (Part 38)
 	var cpos: Vector2 = Expeditions.CART
-	var il := Folk.make("robe", "#3a4a6a", "#e8dcc0", 1.0, 3313); il.position = Vector3(cpos.x, 0, cpos.y); il.player_ref = g.player; add_child(il)
+	var il := Folk.make("robe", "#3a4a6a", "#e8dcc0", 1.0, 3313, "cartographer"); il.position = Vector3(cpos.x, 0, cpos.y); il.player_ref = g.player; add_child(il)
 	_box(Vector3(1.4, 0.75, 0.8), Vector3(cpos.x + 1.2, 0.38, cpos.y), _surf("wood", Color("#6a4a30"), 0.6))
 	_box(Vector3(1.2, 0.02, 0.7), Vector3(cpos.x + 1.2, 0.77, cpos.y), _mat(Color("#e8dcc0")))
 	g.dun.map[int(cpos.y) * N + int(cpos.x + 1.2)] = 1
@@ -180,7 +180,10 @@ func _house(s: Dictionary) -> void:
 ## the person at the counter: a puffed townsperson in the station's colours
 func _keeper(s: Dictionary) -> Node3D:
 	var kinds := {"shop": "merchant", "enchant": "robe", "gamble": "villager", "bank": "knight", "stairs": "guard", "trophies": "knight", "king": "noble", "mtrade": "merchant", "guild": "knight"}
-	var root := Folk.make(kinds.get(s.key, "villager"), s.folk[0], s.folk[1], 1.05, hash(s.key))
+	# each keeper's own look (data/looks.json); ":m"/":f" keeps the keeper's sex where the pack's look has the other
+	var looks := {"shop": "shopkeeper", "enchant": "enchanter", "gamble": "gambler", "bank": "banker", "trophies": "veteran_m", "stairs": "gate_guard", "king": "king_aldmoor",
+		"mtrade": "material_trader", "guild": "guild_master", "wshop": "wand_maker:f", "wsmith": "weaponsmith", "armorer": "armorer:m", "stable": "stablemaster:f"}
+	var root := Folk.make(kinds.get(s.key, "villager"), s.folk[0], s.folk[1], 1.05, hash(s.key), looks.get(s.key, ""))
 	root.position = Vector3(s.x, 0.0, s.z); root.player_ref = g.player
 	add_child(root)
 	# a counter in front, solid to walk into
@@ -253,7 +256,7 @@ func _anvil(x: float, z: float) -> void:
 
 ## Master Brandt, the old smith, beside the forge: his apprenticeship
 func _brandt(x: float, z: float) -> void:
-	var b := Folk.make("merchant", "#3a2a1a", "#d8b080", 1.08, 77)
+	var b := Folk.make("merchant", "#3a2a1a", "#d8b080", 1.08, 77, "master_brandt")
 	b.position = Vector3(x, 0.0, z); b.player_ref = g.player
 	add_child(b)
 	var lab := Label3D.new(); lab.text = "Master Brandt"; lab.modulate = Color("#ffb060"); lab.outline_size = 8; lab.font_size = 30; lab.pixel_size = 0.005

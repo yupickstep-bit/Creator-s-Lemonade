@@ -314,7 +314,7 @@ func rub() -> void:
 	var W := wst()
 	var H := hollow()
 	if genie == null:
-		genie = Folk.make("robe", "#3a6ad8", "#9ac8ff", 1.15, 777); genie.position = Vector3(H.x + 0.5, Wild.gy(H.x, H.z) + 1.1, H.z + 0.5); genie.player_ref = g.player; add_child(genie)
+		genie = Folk.make("robe", "#3a6ad8", "#9ac8ff", 1.15, 777, "Yusoshi"); genie.position = Vector3(H.x + 0.5, Wild.gy(H.x, H.z) + 1.1, H.z + 0.5); genie.player_ref = g.player; add_child(genie)
 	Sfx.play("magic")
 	g.vast.lore_open("yusoshi")
 	if int(W.get("met", 0)) == 0:
