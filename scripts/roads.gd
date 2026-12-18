@@ -434,10 +434,13 @@ func wagon_mesh(col: String) -> Node3D:
 	for q in [Vector2(-0.5, -0.5), Vector2(0.5, -0.5), Vector2(-0.5, 0.5), Vector2(0.5, 0.5)]:
 		var wh := MeshInstance3D.new(); var wm := CylinderMesh.new(); wm.top_radius = 0.3; wm.bottom_radius = 0.3; wm.height = 0.1; wh.mesh = wm
 		wh.material_override = _m("wheel", Color("#3a2a1a")); wh.rotation.x = PI / 2.0; wh.position = Vector3(q.x, 0.3, q.y); m.add_child(wh)
-	var hm := _m("ox", Color("#6a4426"))
-	_box(m, Vector3(0.9, 0.5, 0.35), Vector3(1.4, 0.65, 0), hm)
-	_box(m, Vector3(0.3, 0.45, 0.25), Vector3(1.85, 0.9, 0), hm)
-	for q in [Vector2(1.1, -0.12), Vector2(1.1, 0.12), Vector2(1.7, -0.12), Vector2(1.7, 0.12)]: _box(m, Vector3(0.08, 0.5, 0.08), Vector3(q.x, 0.2, q.y), hm)
+	var ox := PackBeast.make("draft:ox")   # the pack's cow as the ox; it walks when the wagon moves
+	if ox != null: ox.position = Vector3(1.45, 0, 0); ox.rotation.y = PI / 2.0; m.add_child(ox)
+	else:
+		var hm := _m("ox", Color("#6a4426"))
+		_box(m, Vector3(0.9, 0.5, 0.35), Vector3(1.4, 0.65, 0), hm)
+		_box(m, Vector3(0.3, 0.45, 0.25), Vector3(1.85, 0.9, 0), hm)
+		for q in [Vector2(1.1, -0.12), Vector2(1.1, 0.12), Vector2(1.7, -0.12), Vector2(1.7, 0.12)]: _box(m, Vector3(0.08, 0.5, 0.08), Vector3(q.x, 0.2, q.y), hm)
 	_box(m, Vector3(0.03, 0.6, 0.03), Vector3(-0.68, 1.5, 0), _m("wheel", Color("#3a2a1a")))
 	_box(m, Vector3(0.35, 0.25, 0.02), Vector3(-0.5, 1.65, 0), _m("flag" + col, Color(col)))
 	return m

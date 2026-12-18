@@ -76,9 +76,17 @@ func _pick(list: Array) -> String:
 func _add(k: String, x: float, z: float) -> void:
 	_ensure()
 	var n := Node3D.new(); add_child(n)
-	var mi := MeshInstance3D.new(); mi.mesh = meshes[k]; mi.material_override = mat; n.add_child(mi)
-	var a := {"k": k, "node": n, "body": mi, "x": x, "z": z, "y": 0.0, "yaw": randf() * TAU, "st": "idle", "t": 0.5 + randf() * 3.0, "tx": x, "tz": z, "ph": randf() * TAU, "wing": []}
-	if k in ["bird", "vulture", "dove"]:
+	# the art-pack animal (data/animal_looks.json "fauna:<kind>"); the code-built one if it has none
+	var pk := PackBeast.make("fauna:" + k)
+	var body: Node3D
+	if pk != null:
+		pk.auto = false; pk.rotation.y = PI; n.add_child(pk); body = pk   # this file's animals face -Z; pack models face +Z
+	else:
+		var mi := MeshInstance3D.new(); mi.mesh = meshes[k]; mi.material_override = mat; n.add_child(mi); body = mi
+	var a := {"k": k, "node": n, "body": body, "pk": pk, "x": x, "z": z, "y": 0.0, "yaw": randf() * TAU, "st": "idle", "t": 0.5 + randf() * 3.0, "tx": x, "tz": z, "ph": randf() * TAU, "wing": []}
+	if k in ["bird", "vulture", "dove"] and pk != null:
+		a.y = 5.0 + randf() * 5.0; a.st = "fly"; a.cx = x; a.cz = z; a.r = 6.0 + randf() * 8.0
+	elif k in ["bird", "vulture", "dove"]:
 		for sd in [-1, 1]:
 			var w := MeshInstance3D.new(); w.mesh = meshes[k + "_w"]; w.material_override = mat; w.scale.x = sd; n.add_child(w); a.wing.append(w)
 		a.y = 5.0 + randf() * 5.0; a.st = "fly"; a.cx = x; a.cz = z; a.r = 6.0 + randf() * 8.0
@@ -128,6 +136,7 @@ func _move(a: Dictionary, dt: float, p) -> void:
 			a.y = lerp(a.y, (14.0 if a.st == "flee" else 7.0) + sin(a.ph * 0.7) * 1.5, dt)
 			var flap: float = sin(a.ph * (14.0 if a.st == "flee" else (3.0 if a.k == "vulture" else 8.0))) * 0.6
 			for i in a.wing.size(): a.wing[i].rotation.z = flap * (1 if i == 0 else -1)
+			if a.pk != null: a.pk.state = "fly" if a.st == "flee" or fmod(a.ph, 7.0) < 3.5 else "glide"   # flap, then soar
 			a.node.position = Vector3(a.x, a.y + Wild.gy(a.x, a.z), a.z); a.node.rotation.y = a.yaw
 			return
 		"fish":
@@ -150,6 +159,7 @@ func _move(a: Dictionary, dt: float, p) -> void:
 				var fwd := Vector2(-sin(a.yaw), -cos(a.yaw)) * 2.0 * dt; a.x += fwd.x; a.z += fwd.y
 				if jt >= 1.0: a.erase("jump")
 			a.node.position = Vector3(a.x, y, a.z); a.node.rotation = Vector3(pitch, a.yaw, 0)
+			if a.pk != null: a.pk.speed = 3.0 if a.has("jump") else 1.2
 			return
 	# ground animals: graze, wander, and bolt away from you
 	var shy := 7.0 if a.k == "deer" else 4.5
@@ -171,6 +181,13 @@ func _move(a: Dictionary, dt: float, p) -> void:
 			var m3 := v3.normalized() * speed * dt
 			if _free(a.x + m3.x, a.z + m3.y): a.x += m3.x; a.z += m3.y; a.yaw = atan2(-m3.x, -m3.y)
 			else: a.st = "idle"; a.t = 0.5
+	if a.pk != null:
+		# the pack clips do the hopping, running and grazing
+		a.pk.speed = speed
+		a.pk.state = "eat" if a.st == "idle" and fmod(a.ph, 6.0) < 3.0 else ""
+		a.node.position = Vector3(a.x, Wild.gy(a.x, a.z), a.z)
+		a.node.rotation.y = lerp_angle(a.node.rotation.y, a.yaw, min(1.0, dt * 8.0))
+		return
 	var hop := 0.0
 	if a.k in ["rabbit", "hare"] and speed > 0.0: hop = abs(sin(a.ph * (12.0 if a.st == "flee" else 7.0))) * 0.22
 	var bob := 0.0

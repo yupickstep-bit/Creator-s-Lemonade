@@ -157,3 +157,10 @@ mount_dragon, mount_drake, gb_thornmaw, gb_glasswing) were remodelled from scrat
   horns, neck and tail spikes and clawed feet. Hydras have slimmer necks and bigger heads.
 - Same file names and the same animation clips. Dragon bones are unchanged; animal joints were rebuilt with the new
   proportions and the rigs follow them, so nothing in the game code changes.
+
+## In the game (animals, pets, mounts)
+`scripts/creatures/pack_beast.gd` (`PackBeast.make("mount:horse", coat)`) draws the game's animals with these models;
+`data/animal_looks.json` says which model, size, coat tint and gait speeds each game kind uses (wildlife `fauna:*`,
+Aldmoor's farm animals `town:*`, coach horses and wagon oxen `draft:*`, pets `pet:*`, mounts `mount:*`). Clips are
+picked from the ground speed and state (eat, sleep, fly, buck, attack); kinds without a model keep the code-built look.
+Screenshots: `tests/animalshots.gd`.

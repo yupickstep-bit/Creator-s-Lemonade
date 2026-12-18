@@ -28,7 +28,8 @@ func _ready() -> void:
 	# the four flying families
 	check(Mounts.SP.size() == 15 and Mounts.SP.roc.ab == "fly" and Mounts.SP.moonwing.get("night", false), "four new flying families (Roc, Skyreaver, Moonwing by night, Aetherwing)")
 	var R = Mounts.model(Mounts.roll("roc"), g)
-	check(not R.legs[0].visible and R.legs[2].visible, "a roc stands on two legs")
+	if R.has("pk"): check(R.pk.model_id == "eagle" and R.pk.has_clip("fly") and R.pk.has_clip("walk"), "a roc is the pack's great eagle: it stands on two legs, walks and flies")
+	else: check(not R.legs[0].visible and R.legs[2].visible, "a roc stands on two legs")
 	R.root.free()
 	var R2 = Mounts.model(Mounts.roll("aetherwing"), g)
 	check(R2.has("halo"), "an aetherwing hovers in a halo")

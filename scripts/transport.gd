@@ -109,6 +109,8 @@ func vmesh(kind: String) -> Node3D:
 				var c := MeshInstance3D.new(); var cm2 := CylinderMesh.new(); cm2.top_radius = 0.72; cm2.bottom_radius = 0.72; cm2.height = 2.2; cm2.radial_segments = 12
 				c.mesh = cm2; c.material_override = _m(Color("#c8605a") if kind == "caravan" else Color("#ece2cc")); c.rotation.x = PI / 2.0; c.position = Vector3(0, 1.05, -0.05); c.scale = Vector3(1, 1, 0.9); n.add_child(c)
 			for s in [-0.35, 0.35]:
+				var hb := PackBeast.make("draft:horse")   # the pack's bridled horse; it walks when the coach moves
+				if hb != null: hb.position = Vector3(s, 0, 2.3); n.add_child(hb); continue
 				Mounts._ell(0.22, 0.3, 0.6, _m(Color("#6a4a2e")), Vector3(s, 0.75, 2.2), n)
 				_box(n, Vector3(0.1, 0.5, 0.1), Vector3(s, 0.35, 2.5), Color("#6a4a2e")); _box(n, Vector3(0.1, 0.5, 0.1), Vector3(s, 0.35, 1.9), Color("#6a4a2e"))
 				Mounts._ell(0.12, 0.16, 0.25, _m(Color("#6a4a2e")), Vector3(s, 1.05, 2.85), n)
