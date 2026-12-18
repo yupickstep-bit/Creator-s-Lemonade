@@ -23,6 +23,9 @@ Port history, part by part: `PORT_PLAN.md`. What's ported vs. missing: `FEATURE_
 
 The full list of requested updates is `docs/Update_Spec.md`. Treat it as the roadmap, and check what the
 game already does before building any part of it (some may already exist under older names or keys).
+Queued after it: `docs/Dungeon_Rework_Plan.md` (generative ranked gates). It starts with a no-code
+Phase 0 discovery (`docs/dungeon-discovery.md`) and requires a check-in with the owner after every phase.
+It overlaps the spec's §3 "Dungeon gates" with different numbers — ask the owner which wins.
 
 ## Asset packs (`assets/`, pack scripts in `scripts/<subfolder>/`)
 
