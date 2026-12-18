@@ -43,6 +43,9 @@ houndstooth check), and the player's own Depths pictures (`YourArt`). `Art.VC_BA
 land surfaces neutral. Screenshots for checking art: `tests/shots.gd` (see its header; needs xvfb, ~5 min). The pack's land table
 is `data/land_looks.json` (renamed: the game's own `data/lands.json` is different data). Note the pack wants
 an autoload named `Lands`, which clashes with the game's `class_name Lands` — resolve before registering.
+**People:** `Folk` (every NPC, your third-person/gear-screen body) builds the pack's rigged person via the
+`PeopleKit` autoload and plays its clips; which look draws whom is `data/folk_looks.json` (plus a `who` argument
+to `Folk.make`). The old box body is the fallback. Close-up pictures: `tests/folkshots.gd`.
 
 ## Layout
 

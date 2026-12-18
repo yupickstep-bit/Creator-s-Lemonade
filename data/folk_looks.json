@@ -1,0 +1,46 @@
+{
+ "_about": "Which art-pack look (data/looks.json) draws each kind of person (scripts/folk.gd). kinds: the old outfit kinds -> job pools (a job picks <job>_m or <job>_f). kids: the pool for small folk. alias: names and ids -> a look id, or {base, ...fields merged over it}. jobs: words after ', the ' -> a job. sex: first names and titles -> m/f. held: what each kind carries (assets/models/items/held). helmet: the helm a kind always wore. dye: how much of a caller's colour goes into the main garment (0..1) and how much it is darkened.",
+ "kinds": {
+  "villager": ["fishmonger", "butcher", "washerwoman", "miner", "lumberjack", "tanner", "cooper", "mason", "carpenter", "weaver", "potter", "stablehand", "shepherd", "milkmaid", "beekeeper", "gravedigger", "lamplighter", "dockworker", "fisherman", "woodcutter", "ropemaker", "cobbler", "beggar", "grandfather", "sweep", "ratcatcher", "charcoal", "courier", "apprentice", "cook", "barmaid", "ferryman", "sailor"],
+  "merchant": ["innkeeper", "merchantwife", "tailor", "jeweller", "clerk", "taxman", "candlemaker", "glassblower", "apothecary", "crier", "minstrel"],
+  "robe": ["priest", "nun", "scribe", "herbalist", "physician", "pilgrim", "midwife"],
+  "guard": ["watchman"],
+  "knight": ["hedgeknight"],
+  "noble": ["lady", "merchantwife"],
+  "soldier": ["veteran", "captain"],
+  "archer": ["hunter", "falconer"]
+ },
+ "kids": ["urchin", "apprentice"],
+ "held": {"guard": "spear", "knight": "sword", "soldier": "sword", "archer": "bow"},
+ "attack": {"guard": "attack_stab", "archer": "shoot_bow", "robe": "cast"},
+ "helmet": {"guard": "kettlehat", "knight": "bascinet", "soldier": "nasalhelm", "noble": "gildcrown"},
+ "dye": {"mix": 0.75, "dark": 0.3},
+ "alias": {
+  "King Aldric": "king_aldmoor",
+  "Captain Veyra": "captain_f",
+  "Lady Seraphine": "lady_f",
+  "the Royal Steward": "steward",
+  "Sela the Red": "adv_fighter_f",
+  "Brother Okon": "adv_cleric_m",
+  "Dagrun Ironfoot": "adv_mercenary_f",
+  "Mira Quickhand": "adv_rogue_f",
+  "Old Harl": "adv_ranger_m",
+  "Old Maren": "innkeeper_f",
+  "Corwen the carter": "courier_m",
+  "Sister Pell": "nun_f",
+  "Ilsabet Marrow": "cartographer",
+  "Master Brandt": "master_brandt",
+  "marshal": "edda_kray",
+  "farwalker": "nessa",
+  "broker": "pale_broker",
+  "halewyn": "measurer",
+  "Harishmal": {"base": "lady_m", "aura": "#ffe8a0", "eye_glow": true, "armour": {"head": "sunhalo"}},
+  "Yusoshi": {"base": "enchanter", "aura": "#9ac8ff", "eye_glow": true}
+ },
+ "jobs": {"healer": "physician", "miller": "cook", "elder": "grandfather"},
+ "sex": {
+  "king": "m", "lord": "m", "prince": "m", "sir": "m", "brother": "m", "father": "m", "sultan": "m", "magister": "m",
+  "queen": "f", "lady": "f", "princess": "f", "sister": "f", "mother": "f", "sultana": "f", "dame": "f", "seraph": "f",
+  "ada": "f", "bren": "m", "cosma": "f", "dunstan": "m", "edda": "f", "fulk": "m", "gisla": "f", "hobb": "m"
+ }
+}

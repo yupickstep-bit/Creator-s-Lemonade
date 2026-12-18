@@ -1,9 +1,11 @@
 class_name Folk
 extends Node3D
-## A townsperson, guard, ruler, soldier or keeper: a low-poly jointed body (in the spirit of the JS FDBody/FDRig
-## skinned people), built from shared box meshes on a node rig (hips, spine, head, shoulders, elbows, hips, knees)
-## and animated procedurally: idle breathing, walking when it moves, a wave when you come close, an attack swing.
-## Meshes and materials are shared by everyone, so a crowd costs only draw calls.
+## A townsperson, guard, ruler, soldier or keeper. Drawn with the art pack's rigged people (Batch 3, autoload
+## PeopleKit: a body, clothes, hair and worn armour on one skeleton, data/looks.json) and animated with the body's
+## own clips: idle, walk and run as it moves, a wave when you come close, talk when you stand by it, an attack, and
+## the rider's clips in the saddle. Which look draws which kind of person: data/folk_looks.json.
+## If the pack can't load, the old low-poly jointed box body (in the spirit of the JS FDBody/FDRig) stands in,
+## animated procedurally; its meshes and materials are shared by everyone, so a crowd costs only draw calls.
 
 const OUTFITS := {
 	# kind: shirt, trousers, extra
@@ -17,11 +19,30 @@ const OUTFITS := {
 	"archer": {"shirt": "#3a6ad0", "pants": "#2a2a30", "hat": "hood", "bow": true},
 }
 const SKINS := ["#f0c8a0", "#d8a878", "#b07850", "#8a5a38", "#f4d4b8"]
+const BODY := "res://assets/models/people/body_male.glb"
+const HELD := "res://assets/models/items/held/%s.glb"
+const ANIM_LOD := preload("res://scripts/quality/distance_anim_lod.gd")
+const LOOPED := ["idle", "walk", "run", "sneak", "talk", "rider_idle", "rider_gallop"]
+const MAIN_WEAR := ["robe_divine", "robe", "dress", "gambeson", "tunic", "tunic_sleeveless", "jerkin", "shirt", "shirt_short"]
+const TRIM_WEAR := ["cloak", "sash", "hood", "cap", "belt", "scarf"]
+## forged armour (bases "f<arm>_<class>") -> its worn model, by blueprint id, else by its class
+const FORGED := {"cap": "f_leathercap", "coif": "f_mailcoif", "phelm": "f_platehelm", "ghelm": "f_greathelm", "wardenhelm": "f_wardenhelm", "ashcrown": "f_burnedcrown",
+	"jerkin": "f_jerkin", "hauberk": "f_hauberk", "breast": "f_breastplate", "fplate": "f_fullplate", "gothic": "f_gothic", "scalemail": "f_scalehauberk",
+	"lleg": "f_leathlegs", "chausses": "f_mailchausses", "greaves": "f_plategreaves", "lboot": "f_leathboots", "mboot": "f_mailboots", "sabaton": "f_sabatons", "pathboots": "f_pathfinder",
+	"buckler": "f_buckler", "rshield": "f_roundshield", "kite": "f_kiteshield", "tower": "f_towershield", "pavise": "f_pavise", "chimeaegis": "f_cathedral", "mirrorshield": "f_mirror",
+	"fhelm_L": "f_leathercap", "fhelm_M": "f_mailcoif", "fhelm_H": "f_platehelm", "fchest_L": "f_jerkin", "fchest_M": "f_hauberk", "fchest_H": "f_breastplate",
+	"flegs_L": "f_leathlegs", "flegs_M": "f_mailchausses", "flegs_H": "f_plategreaves", "fboots_L": "f_leathboots", "fboots_M": "f_mailboots", "fboots_H": "f_sabatons",
+	"fshield_S": "f_buckler", "fshield_M": "f_roundshield", "fshield_T": "f_towershield"}
 
 static var _box_cache := {}
 static var _mat_cache := {}
+static var use_pack := true       ## false: everyone gets the old box body (tests, or if the pack is missing)
+static var _T := {}               ## data/folk_looks.json
 
-var parts := {}           # pivot name -> Node3D
+var parts := {}           # pivot name -> Node3D (the old box body only)
+var model: Node3D = null  # the art pack's person, or null while the box body stands in
+var anim: AnimationPlayer = null
+var still := false        # a statue: holds one pose and never animates
 var ph := 0.0
 var walk := 0.0           # 0..1, how much it's walking
 var wave_t := 0.0
@@ -31,6 +52,8 @@ var _last := Vector3.INF
 var player_ref = null     # something with x and z, to wave at and look toward
 var look := true
 var sit := false            # in the saddle (third person while riding)
+var _clip := ""
+var _atk_clip := "attack_slash"
 
 
 static func _box(s: Vector3) -> BoxMesh:
@@ -47,10 +70,12 @@ static func _mat(c: Color) -> StandardMaterial3D:
 	return _mat_cache[k]
 
 
-## a new person. kind: one of OUTFITS; main/trim recolour the outfit (a prince's colours, a station's colours)
-static func make(kind: String, main := "", trim := "", scale_k := 1.0, seed := 0) -> Folk:
+## a new person. kind: one of OUTFITS; main/trim recolour the outfit (a prince's colours, a station's colours).
+## who (optional): a look id from data/looks.json, a name or id listed in data/folk_looks.json, a name like
+## "Ada, the Weaver", a job ("innkeeper"), or just "m"/"f"; "<look>:m" / "<look>:f" keeps a person's sex when their look has the other.
+static func make(kind: String, main := "", trim := "", scale_k := 1.0, seed := 0, who := "") -> Folk:
 	var f := Folk.new()
-	f._build(kind, main, trim, scale_k, seed)
+	if not f._build_pack(kind, main, trim, scale_k, seed, who): f._build(kind, main, trim, scale_k, seed)
 	return f
 
 
@@ -129,6 +154,14 @@ func _build(kind: String, main: String, trim: String, k: float, seed: int) -> vo
 ## swing the weapon arm
 func attack() -> void:
 	atk_t = 0.5
+	if anim != null and anim.has_animation(_clip_for_attack()):
+		var c := _clip_for_attack()
+		atk_t = anim.get_animation(c).length
+		anim.play(c, 0.05); anim.seek(0.0, true); _clip = c
+
+
+func _clip_for_attack() -> String:
+	return "rider_attack_r" if sit else _atk_clip
 
 
 func _process(dt: float) -> void:
@@ -140,6 +173,8 @@ func _process(dt: float) -> void:
 	if _last != Vector3.INF: sp = Vector2(gp.x - _last.x, gp.z - _last.z).length() / max(dt, 0.001)
 	_last = gp
 	walk = lerp(walk, clamp(sp / 2.0, 0.0, 1.0), min(1.0, dt * 8.0))
+	if model != null:
+		_animate(dt, sp, gp); return
 	var w := walk
 	var s := sin(ph * 8.0) * w
 	parts.hip_l.rotation.x = s * 0.6; parts.hip_r.rotation.x = -s * 0.6
@@ -180,7 +215,7 @@ func _process(dt: float) -> void:
 ##        shield: [kind, colour], cloak, gloves, belt}. With nothing on: a loincloth and bare feet.
 static func make_dressed(look: Dictionary, seed := 7) -> Folk:
 	var f := Folk.new()
-	f._build_look(look, seed)
+	if not (f._pack_ready() and f._put_model(f._dressed_look(look, seed), "")): f._build_look(look, seed)
 	return f
 
 
@@ -256,3 +291,272 @@ func _build_look(L: Dictionary, seed: int) -> void:
 	if not S.is_empty():
 		var big: bool = S[0] == "shield"
 		_piece(parts.el_l, Vector3(0.05, 0.5 if big else 0.3, 0.36 if big else 0.3), Vector3(-0.07, -0.18, 0.04), Color(S[1]), "plate" if not big else "leather")
+
+
+# ---------------------------------------------------------------- the art pack's people (Batch 3, autoload PeopleKit)
+
+func _ready() -> void:
+	if anim == null: return
+	anim.play("idle"); anim.seek(fmod(ph, anim.current_animation_length), true); _clip = "idle"
+	if still:   # a statue: one pose, held
+		anim.seek(0.0, true)
+		anim.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+		var lod := get_node_or_null("AnimLOD")
+		if lod != null: lod.queue_free()
+
+
+## true when the pack's people can be built (its autoload is up and the bodies are imported)
+static func _pack_ready() -> bool:
+	if not use_pack or not ResourceLoader.exists(BODY): return false
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree == null or not tree.root.has_node("PeopleKit"): return false
+	var looks = tree.root.get_node("PeopleKit").get("looks")
+	return looks is Dictionary and not looks.is_empty()
+
+
+static func _kit() -> Node:
+	return (Engine.get_main_loop() as SceneTree).root.get_node("PeopleKit")
+
+
+static func _table() -> Dictionary:
+	if _T.is_empty():
+		var f := FileAccess.open("res://data/folk_looks.json", FileAccess.READ)
+		var d = JSON.parse_string(f.get_as_text()) if f != null else null
+		_T = d if d is Dictionary else {"kinds": {"villager": ["shepherd"]}}
+	return _T
+
+
+## the worn model (a key of data/armour_items.json) for an armour item you carry, or ""
+static func armour_id(it) -> String:
+	if not (it is Dictionary) or it.get("bases", []).is_empty() or not _pack_ready(): return ""
+	var b := str(it.bases[0])
+	var fg = it.get("forged")
+	if fg is Dictionary and FORGED.has(str(fg.get("bp", ""))): return FORGED[str(fg.bp)]
+	if b.begins_with("f") and b.contains("_") and FORGED.has(b): return FORGED[b]
+	return b if _kit().armour.has(b) else ""
+
+
+func _build_pack(kind: String, main: String, trim: String, k: float, seed: int, who: String) -> bool:
+	if not _pack_ready(): return false
+	var T := _table()
+	var rng := RandomNumberGenerator.new(); rng.seed = seed if seed != 0 else randi()
+	var L := _look_for(kind, who, rng, k)
+	if L.is_empty(): return false
+	var own: bool = L.get("_own", false)
+	if not own:
+		_vary(L, rng)                                      # no two passers-by alike
+		if main != "" or trim != "": _dye(L, main, trim)   # a prince's colours, a station's colours
+		var helm: String = T.get("helmet", {}).get(kind, "")
+		var A: Dictionary = L.get("armour", {})
+		if helm != "" and not A.has("head"): A.head = helm; L.armour = A
+	scale = Vector3(k, k, k)
+	ph = rng.randf() * TAU
+	_atk_clip = T.get("attack", {}).get(kind, "attack_slash")
+	var held: String = T.get("held", {}).get(kind, "")
+	if own and kind == "knight": held = ""   # keepers in a knight's place (the treasury, the guild) carry no sword
+	return _put_model(L, held)
+
+
+## the look for a kind of person (a random one of its jobs) or for someone in particular (see make())
+func _look_for(kind: String, who: String, rng: RandomNumberGenerator, k := 1.0) -> Dictionary:
+	var kit: Node = _kit(); var T := _table()
+	var id := ""; var job := ""; var sex := ""; var extra := {}
+	var w := who
+	if w.length() > 2 and w[w.length() - 2] == ":": sex = w.right(1); w = w.left(w.length() - 2)
+	if w == "m" or w == "f": sex = w; w = ""
+	if w != "":
+		var al = T.get("alias", {}).get(w)
+		if al is String: id = al
+		elif al is Dictionary: extra = al; id = str(al.get("base", ""))
+		elif kit.looks.has(w): id = w
+		var low := w.to_lower()
+		if id == "" and kit.looks.has(w + "_m"): job = w   # a job: "innkeeper"
+		if id == "" and low.ends_with("steward"): id = "steward"
+		if id == "" and low.contains(", the "):   # "Ada, the Weaver"
+			job = low.get_slice(", the ", 1).strip_edges()
+			job = T.get("jobs", {}).get(job, job)
+			if not kit.looks.has(job + "_m"): job = ""
+		if sex == "":
+			for word in low.trim_prefix("the ").split(" ", false):
+				sex = T.get("sex", {}).get(word.trim_suffix(","), "")
+				break
+	var own: bool = id != "" and kit.looks.has(id)
+	if not own:
+		if job == "":
+			var pool: Array = T.get("kids", ["urchin"]) if k < 0.8 else T.kinds.get(kind, T.kinds.villager)
+			job = str(pool[rng.randi() % pool.size()])
+		if sex == "": sex = "m" if rng.randf() < 0.5 else "f"
+		id = job + "_" + sex
+	if not kit.looks.has(id): return {}
+	var L: Dictionary = kit.looks[id].duplicate(true)
+	for e in extra:
+		if e != "base": L[e] = extra[e]
+	if sex != "" and str(L.get("sex", "m")) != sex: _fit_sex(L, sex)
+	if k < 0.9 and not own or k < 0.86:   # the small ones are young
+		var K: Dictionary = L.get("keys", {}); K.age_teen = 0.8; L.keys = K
+		L.parts = L.get("parts", []).filter(func(p): return not (str(p.part).begins_with("beard") or p.part == "moustache"))
+		L.stubble = 0.0
+	L._own = own
+	return L
+
+
+## someone's look on the other body (the game knows them as a man or a woman; the pack's look was made for the other)
+static func _fit_sex(L: Dictionary, sex: String) -> void:
+	L.sex = sex
+	var P: Array = []
+	for p in L.get("parts", []):
+		var n := str(p.part)
+		if sex == "f" and (n.begins_with("beard") or n == "moustache"): continue
+		if sex == "m" and n in ["dress", "skirt"]:
+			P.append({"part": "tunic", "tint": p.get("tint", "#5a4a3a")})
+			P.append({"part": "pants", "tint": "#" + Color(p.get("tint", "#5a4a3a")).darkened(0.3).to_html(false)})
+			continue
+		P.append(p)
+	L.parts = P
+	if sex == "f": L.stubble = 0.0; L.height = minf(float(L.get("height", 1.0)), 0.95)
+	else: L.height = maxf(float(L.get("height", 1.0)), 0.97)
+
+
+static func _q(c: Color) -> String:   # colours rounded, so a crowd shares a handful of materials
+	return "#" + Color(snappedf(c.r, 1.0 / 24.0), snappedf(c.g, 1.0 / 24.0), snappedf(c.b, 1.0 / 24.0)).to_html(false)
+
+
+## a little different from everyone else with the same job: skin, hair, face, build and how faded the dyes are
+static func _vary(L: Dictionary, rng: RandomNumberGenerator) -> void:
+	L.skin = _q(Color(L.get("skin", "#c8906a")) * rng.randf_range(0.9, 1.1))
+	L.hair_colour = _q(Color(L.get("hair_colour", "#2a1a10")).lerp(Color(["#1a120c", "#4a3020", "#6a4020", "#8a7a6a"][rng.randi() % 4]), rng.randf_range(0.0, 0.5)))
+	var K: Dictionary = L.get("keys", {})
+	for key in ["face_broad", "face_narrow", "face_soft", "nose_big", "lips_full", "build_thin", "build_heavy"]:
+		K[key] = clampf(float(K.get(key, 0.0)) + rng.randf_range(-0.2, 0.25), 0.0, 1.0)
+	L.keys = K
+	for p in L.get("parts", []):
+		if str(p.part).begins_with("hair") or str(p.part).begins_with("beard") or p.part == "moustache": p.tint = L.hair_colour
+		elif p.has("tint"): p.tint = _q(Color(p.tint) * rng.randf_range(0.85, 1.15))
+
+
+## the caller's colours: main on the outer garment, trim on the cloak, sash or hood (muted to the pack's dyes)
+static func _dye(L: Dictionary, main: String, trim: String) -> void:
+	var D: Dictionary = _table().get("dye", {})
+	var mix := float(D.get("mix", 0.75)); var dark := float(D.get("dark", 0.3))
+	for pair in [[main, MAIN_WEAR], [trim, TRIM_WEAR]]:
+		if str(pair[0]) == "": continue
+		var done := false
+		for want in pair[1]:
+			for p in L.get("parts", []):
+				if p.part == want:
+					p.tint = _q(Color(p.get("tint", "#5a4a3a")).lerp(Color(pair[0]), mix).darkened(dark)); done = true; break
+			if done: break
+
+
+func _put_model(L: Dictionary, held: String) -> bool:
+	if L.is_empty(): return false
+	L.erase("_own")
+	var m = _kit().build_look(L)
+	if not (m is Node3D): return false
+	model = m; model.name = "Model"; add_child(model)
+	anim = model.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	if anim != null:
+		for c in LOOPED:
+			if anim.has_animation(c): anim.get_animation(c).loop_mode = Animation.LOOP_LINEAR
+		# far-off people animate less often on Low and Medium, and not at all off screen (Batch 1's DistanceAnimLOD)
+		var vis := VisibleOnScreenNotifier3D.new(); vis.aabb = AABB(Vector3(-0.8, 0.0, -0.8), Vector3(1.6, 2.1, 1.6)); add_child(vis)
+		var lod := ANIM_LOD.new(); lod.name = "AnimLOD"; lod.mixer = anim; lod.body = self; lod.on_screen = vis
+		add_child(lod)
+	if held != "": _hold(held)
+	return true
+
+
+## what a guard, a soldier or an archer carries, in the hand (assets/models/items/held)
+func _hold(what: String) -> void:
+	var path := HELD % what
+	if not ResourceLoader.exists(path): return
+	var sk := model.find_children("*", "Skeleton3D", true, false)
+	if sk.is_empty(): return
+	var at := BoneAttachment3D.new(); at.name = "held"; at.bone_name = "hand.L" if what == "bow" else "hand.R"
+	sk[0].add_child(at)
+	var w: Node3D = load(path).instantiate()
+	at.add_child(w)
+	# the hand bone's +Y runs to the fingertips, the weapon's +Y to its tip: a sword hangs point-down at the side,
+	# a spear is held upright with its butt by the feet
+	w.position = Vector3(0.0, 0.08, 0.02)
+	if what == "spear": w.rotation_degrees = Vector3(180, 0, 0)
+
+
+## the pack body's clips, from how it moves, whether you're near, and what it's doing
+func _animate(dt: float, sp: float, gp: Vector3) -> void:
+	if anim == null or still: return
+	atk_t = maxf(0.0, atk_t - dt); wave_t = maxf(0.0, wave_t - dt)
+	var near := 99.0
+	if player_ref != null: near = Vector2(player_ref.x - gp.x, player_ref.z - gp.z).length()
+	if near > 3.5: wave_cd -= dt   # one wave when you come up, another only after you've been away a while
+	if player_ref != null and walk < 0.2 and wave_cd <= 0.0 and near < 2.6 and not sit:
+		wave_t = anim.get_animation("wave").length if anim.has_animation("wave") else 1.6; wave_cd = 8.0
+	var want := "idle"; var spd := 1.0
+	if sit: want = "rider_gallop" if walk > 0.3 else "rider_idle"
+	elif walk > 0.25:
+		if sp > 3.0: want = "run"; spd = clampf(sp / 3.7, 0.7, 1.6)
+		else: want = "walk"; spd = clampf(sp / 1.3, 0.6, 1.8)
+	elif look and near < 2.2: want = "talk"
+	if wave_t > 0.0: want = "wave"
+	if atk_t > 0.0: want = _clip_for_attack()
+	if not anim.has_animation(want): want = "idle"
+	model.position.y = -0.36 if sit else 0.0   # the rider's clips keep the hips at standing height; the saddle is lower
+	if want != _clip:
+		anim.play(want, 0.25); _clip = want
+	anim.speed_scale = spd
+
+
+## turn to stone or marble (the Shrine of Lefisha's statue): every surface one colour, cloth folds kept
+func to_stone(c: Color) -> void:
+	var plain := StandardMaterial3D.new(); plain.albedo_color = c; plain.roughness = 0.4; plain.emission_enabled = true; plain.emission = Color("#3a3028")
+	for n in find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		var m := mi.material_override
+		if m is ShaderMaterial and (m as ShaderMaterial).shader != null and (m as ShaderMaterial).shader.resource_path.ends_with("character.gdshader"):
+			var s := (m as ShaderMaterial).duplicate() as ShaderMaterial
+			var stone := c.darkened(0.18)   # a touch under the colour, so the folds still read in bright light
+			for l in ["a", "b", "c"]:
+				s.set_shader_parameter("tint_" + l, stone); s.set_shader_parameter("metal_" + l, 0.0)
+			for key in ["skin_tone", "lip_tone", "brow_colour"]: s.set_shader_parameter(key, stone)
+			s.set_shader_parameter("stubble", 0.0); s.set_shader_parameter("scalp_shadow", 0.0); s.set_shader_parameter("wear", 0.05)
+			s.set_shader_parameter("subsurface", 0.0); s.set_shader_parameter("aura", Color.BLACK)
+			mi.material_override = s
+		else: mi.material_override = plain
+	for l in find_children("*", "OmniLight3D", true, false): l.queue_free()   # no god's glow on a statue
+
+
+## your body for third person, the worn-gear picture and the Lounge: gear_look() -> a pack look
+func _dressed_look(look: Dictionary, seed: int) -> Dictionary:
+	var rng := RandomNumberGenerator.new(); rng.seed = seed
+	ph = rng.randf() * TAU
+	if look.has("who"):
+		var W := _look_for("robe", str(look.who), rng)
+		if not W.is_empty(): return W
+	var hair := str(look.get("hair", "#3a2414"))
+	var L := {"sex": str(look.get("sex", "m")), "skin": str(look.get("skin", SKINS[0])), "hair_colour": hair, "eye_colour": "#4a3020",
+		"keys": {"slim": {"build_thin": 0.6}, "broad": {"build_muscular": 0.6}, "heavy": {"build_heavy": 0.7}}.get(str(look.get("build", "average")), {}),
+		"parts": [], "armour": {}, "wear": 0.25, "stubble": 0.15}
+	if look.get("hairOn", true): L.parts.append({"part": "hair_short", "tint": hair})
+	else: L.scalp_shadow = 0.5
+	if look.get("beard", false) and L.sex == "m": L.parts.append({"part": "beard_short", "tint": hair}); L.stubble = 0.4
+	# what you wear: the worn models of your own items (gear_look's "arm"), else the old look's kinds
+	var A: Dictionary = look.get("arm", {})
+	var kit: Node = _kit()
+	for slot in ["head", "chest", "legs", "feet", "off"]:
+		var id := str(A.get(slot, ""))
+		if id != "" and kit.armour.has(id): L.armour["shield" if slot == "off" else slot] = id
+	var T: Array = look.get("torso", []); var G: Array = look.get("legs", []); var F: Array = look.get("feet", []); var H: Array = look.get("hat", []); var S: Array = look.get("shield", [])
+	if not H.is_empty() and not L.armour.has("head"): L.armour.head = {"kettle": "kettlehat", "hood": "rawhood", "cap": "leathcap", "coif": "mailcoif", "crown": "gildcrown", "greathelm": "greathelm", "nasal": "nasalhelm"}.get(str(H[0]), "kettlehat")
+	if not T.is_empty():
+		if T[0] == "gambeson": L.parts.append({"part": "gambeson", "tint": str(T[1])})
+		else:
+			L.parts.append({"part": "shirt", "tint": _q(Color(T[1]).darkened(0.4))})
+			if not L.armour.has("chest"): L.armour.chest = {"robe": "robe", "mail": "chain", "jerkin": "leather", "cuirass": "plate"}.get(str(T[0]), "plate")
+	if not G.is_empty() and not L.armour.has("legs"): L.armour.legs = {"cloth": "paddedhose", "leather": "leathbreech", "mail": "chausses", "plate": "cuisses"}.get(str(G[0]), "paddedhose")
+	if not L.armour.has("legs"): L.parts.append({"part": "loincloth", "tint": "#6a5a44"})   # with nothing on: a loincloth
+	if not F.is_empty() and not L.armour.has("feet"): L.armour.feet = {"sandal": "sandals", "plate": "ironboots"}.get(str(F[0]), "boots")
+	if not S.is_empty() and not L.armour.has("shield"): L.armour.shield = "kshield" if S[0] == "shield" else "ironbuckler"
+	if look.get("cloak", false): L.parts.append({"part": "cloak", "tint": "#2e2a24"})
+	if look.get("gloves", false): L.parts.append({"part": "gloves", "tint": "#4a3422"})
+	if look.get("belt", false): L.parts.append({"part": "belt", "tint": "#3a2a18"})
+	return L

@@ -115,7 +115,7 @@ func spawn() -> void:
 		var d: Dictionary = FOLK[i]
 		var elder: bool = d.who.age == "elder"
 		var k: float = 0.85 if d.get("teen", false) else (0.95 if elder else 1.0)
-		var node := Folk.make(d.k, d.c, "", k, hash(d.fid))
+		var node := Folk.make(d.k, d.c, "", k, hash(d.fid), d.fid + ":" + d.g)
 		node.player_ref = g.player
 		g.town.add_child(node)
 		var f := {"fid": d.fid, "name": d.name, "d": d, "node": node, "home": HOMES[i % HOMES.size()], "plan": {}, "path": [], "vis": true, "spd": 1.05 if elder else 1.45, "hr": -1, "idle": 0.0, "x": 0.0, "z": 0.0}
@@ -360,9 +360,8 @@ func _build_shrine() -> void:
 	var n := Node3D.new(); n.position = Vector3(shrine.x, 0, shrine.y)
 	var M := StandardMaterial3D.new(); M.albedo_color = Color("#f2ece4"); M.roughness = 0.5
 	var ped := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = 0.55; cm.bottom_radius = 0.65; cm.height = 0.5; ped.mesh = cm; ped.material_override = M; ped.position.y = 0.25; n.add_child(ped)
-	var lef := Folk.make("robe", "#fbf4ff", "#f0d8f8", 0.9, 77); lef.look = false; lef.position.y = 0.5
-	for c in lef.find_children("*", "MeshInstance3D", true, false):
-		var mm := StandardMaterial3D.new(); mm.albedo_color = Color("#f4f0ea"); mm.roughness = 0.4; mm.emission_enabled = true; mm.emission = Color("#3a3028"); c.material_override = mm
+	var lef := Folk.make("robe", "#fbf4ff", "#f0d8f8", 0.9, 77, "lefisha"); lef.look = false; lef.still = true; lef.position.y = 0.5
+	lef.to_stone(Color("#f4f0ea"))   # white marble
 	n.add_child(lef)
 	var l := OmniLight3D.new(); l.light_color = Color("#fff0c0"); l.light_energy = 1.4; l.omni_range = 5.0; l.position.y = 2.4; n.add_child(l)
 	var lab := Label3D.new(); lab.text = "Shrine of Lefisha"; lab.modulate = Color("#f6cfe8"); lab.outline_size = 12; lab.font_size = 56; lab.pixel_size = 0.0035

@@ -299,7 +299,7 @@ static func build_inside(t, kind: String) -> void:
 
 ## someone to talk to inside (a Folk body, a station with a persona)
 static func _person(t, nm: String, kind: String, col: String, x: float, z: float, job: String, lines := []) -> void:
-	var f := Folk.make(kind, col, "", 1.0, hash(nm)); f.position = Vector3(x, 0, z); f.player_ref = t.g.player; t.add_child(f)
+	var f := Folk.make(kind, col, "", 1.0, hash(nm), nm); f.position = Vector3(x, 0, z); f.player_ref = t.g.player; t.add_child(f)
 	t.g.dun.map[int(z) * 40 + int(x)] = 1
 	t.stations.append({"key": "person", "n": nm, "x": x, "z": z + 0.9, "node": f, "talk": {"key": "n:" + nm, "name": nm, "extra": {"job": job}}, "lines": lines})
 
@@ -339,7 +339,7 @@ static func low_build(g, par: Node3D) -> Dictionary:
 	var folk: Array = []
 	for q in LOW_FOLK:
 		var x: float = L.x + q[2]; var z: float = L.y + q[3]
-		var f := Folk.make("villager" if q[0] != "Sister Pell" else "robe", q[4], "", 1.0, hash(q[0])); f.position = Vector3(x, Wild.gy(x, z), z); f.player_ref = g.player; n.add_child(f)
+		var f := Folk.make("villager" if q[0] != "Sister Pell" else "robe", q[4], "", 1.0, hash(q[0]), q[0]); f.position = Vector3(x, Wild.gy(x, z), z); f.player_ref = g.player; n.add_child(f)
 		folk.append({"x": x, "z": z, "key": "n:" + q[0], "name": q[0], "extra": {"job": "someone " + q[1], "g": q[5]}, "lines": q[6]})
 	return {"node": n, "boxes": boxes, "folk": folk}
 

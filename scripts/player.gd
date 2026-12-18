@@ -574,6 +574,11 @@ func gear_look() -> Dictionary:
 			"cloak": L.cloak = true
 			"gloves": L.gloves = true
 			"belt": L.belt = true
+	L.arm = {}   # the worn models of what you wear (keys of data/armour_items.json), for the art pack's body
+	for s in ["head", "chest", "legs", "feet", "off"]:
+		var a = worn_item(s)
+		var aid := Folk.armour_id(a) if a != null else ""
+		if aid != "": L.arm[s] = aid
 	return L
 
 

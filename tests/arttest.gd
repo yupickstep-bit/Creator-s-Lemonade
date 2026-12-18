@@ -88,7 +88,12 @@ func _ready() -> void:
 	for mi in keeper.find_children("*", "MeshInstance3D", true, false):
 		var mo = mi.material_override
 		if mo is ShaderMaterial or (mo is StandardMaterial3D and mo.albedo_texture != null and str(mo.albedo_texture.resource_path).contains("assets/textures/")): shaded += 1
-	check(shaded >= 10, "people wear textured cloth, leather and metal (%d parts)" % shaded)
+	# the art pack's people: body, clothes, hair and armour, each with the pack's textured character shader
+	var packed := 0
+	for mi in keeper.find_children("*", "MeshInstance3D", true, false):
+		var mo = mi.material_override
+		if mo is ShaderMaterial and mo.get_shader_parameter("albedo_a") is Texture2D and str(mo.get_shader_parameter("albedo_a").resource_path).contains("assets/textures/"): packed += 1
+	check(keeper.model != null and packed >= 5 and shaded >= 7, "people wear textured cloth, leather and metal (%d parts, %d with pack textures)" % [shaded, packed])
 	p_weapon(sw)
 	await frames(2)
 	check(g.vm_parts.has("real") and is_instance_valid(g.vm_parts.real) and g.vm_parts.real.get_child(0) is MeshInstance3D, "your sword is the real model")

@@ -610,7 +610,7 @@ func _people() -> void:
 			if sp != null and Vector2(sp.x - p.x, sp.y - p.z).length() < 150.0: at = sp
 		if at == null: continue
 		var kind: String = str(N.folk).split("~")[0]
-		var fk := Folk.make({"noble": "noble", "guard": "guard", "sage": "robe", "trader": "merchant", "bard": "villager", "monk": "robe", "farmer": "villager"}.get(kind, "villager"), "", "", 1.0, hash(id))
+		var fk := Folk.make({"noble": "noble", "guard": "guard", "sage": "robe", "trader": "merchant", "bard": "villager", "monk": "robe", "farmer": "villager"}.get(kind, "villager"), "", "", 1.0, hash(id), id)
 		var y: float = Wild.gy(at.x, at.y) if g.in_wild else 0.0
 		fk.position = Vector3(at.x, y, at.y); fk.player_ref = p
 		(g.town if g.in_town else self).add_child(fk)

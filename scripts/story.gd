@@ -459,7 +459,7 @@ func _people() -> void:
 				if at != null: break
 			if at == null: continue
 			var kind: String = str(N.folk).split("~")[0]
-			var f := Folk.make({"noble": "noble", "guard": "guard", "sage": "robe", "trader": "merchant", "bard": "villager", "monk": "robe"}.get(kind, "villager"), "", "", 1.0, hash(id))
+			var f := Folk.make({"noble": "noble", "guard": "guard", "sage": "robe", "trader": "merchant", "bard": "villager", "monk": "robe"}.get(kind, "villager"), "", "", 1.0, hash(id), id)
 			f.position = Vector3(at.x, 0, at.y); f.player_ref = g.player; g.town.add_child(f)
 			g.town.stations.append({"key": "sty:" + id, "n": N.n + " " + N.t, "x": at.x, "z": at.y + 0.9, "node": f})
 	elif g.in_wild and not g.in_cave:
@@ -469,7 +469,7 @@ func _people() -> void:
 			if N.spot.has("land") and Wild.land_at(g.player.x, g.player.z) == N.spot.land:
 				var p = g.player
 				var x: float = p.x - sin(p.yaw) * 4.0; var z: float = p.z - cos(p.yaw) * 4.0
-				var f2 := Folk.make("noble" if str(N.folk).begins_with("noble") else ("robe" if str(N.folk).begins_with("monk") else "guard"), "", "", 1.0, hash(id))
+				var f2 := Folk.make("noble" if str(N.folk).begins_with("noble") else ("robe" if str(N.folk).begins_with("monk") else "guard"), "", "", 1.0, hash(id), id)
 				f2.position = Vector3(x, Wild.gy(x, z), z); f2.player_ref = p; add_child(f2)
 				npcs[id] = {"node": f2, "x": x, "z": z}
 

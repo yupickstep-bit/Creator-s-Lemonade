@@ -117,8 +117,8 @@ func _m(c: Color) -> StandardMaterial3D:
 	return m
 
 
-func _folk(par: Node3D, kind: String, c: String, acc: String, at: Vector3, s := 1.0) -> Node3D:
-	var f := Folk.make(kind, c, acc, s)
+func _folk(par: Node3D, kind: String, c: String, acc: String, at: Vector3, s := 1.0, who := "") -> Node3D:
+	var f := Folk.make(kind, c, acc, s, 0, who)
 	f.position = at; f.player_ref = g.player
 	par.add_child(f)
 	return f
@@ -145,7 +145,7 @@ func build(C: Dictionary) -> void:
 	var lab := Label3D.new(); lab.text = ("Warcamp of " + C.name).to_upper(); lab.modulate = col.lightened(0.3); lab.outline_size = 12; lab.font_size = 56; lab.pixel_size = 0.008
 	lab.billboard = BaseMaterial3D.BILLBOARD_ENABLED; lab.position = Vector3(0, 5.0, 23.0); n.add_child(lab)
 	# the prince before the great tent
-	var pr := _folk(n, "noble", C.c, "#f6cf4e", Vector3(0, 0.0, -6), 1.1)
+	var pr := _folk(n, "noble", C.c, "#f6cf4e", Vector3(0, 0.0, -6), 1.1, C.name)
 	var pl := Label3D.new(); pl.text = C.name; pl.modulate = Color("#f6cf4e"); pl.outline_size = 10; pl.font_size = 48; pl.pixel_size = 0.004
 	pl.billboard = BaseMaterial3D.BILLBOARD_ENABLED; pl.position = Vector3(0, 2.5, -6); n.add_child(pl)
 	stations.append({"key": "prince", "n": C.name, "x": C.x + 0.5, "z": C.z - 5.0, "camp": C.id, "node": pr})

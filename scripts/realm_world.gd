@@ -45,8 +45,8 @@ func _label(par: Node3D, t: String, p: Vector3, c: Color, px := 0.006) -> void:
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED; l.position = p; par.add_child(l)
 
 
-func _folk(par: Node3D, kind: String, c: String, acc: String, at: Vector3, s := 1.0) -> Node3D:
-	var f := Folk.make(kind, c, acc, s, hash(str(at)))
+func _folk(par: Node3D, kind: String, c: String, acc: String, at: Vector3, s := 1.0, who := "") -> Node3D:
+	var f := Folk.make(kind, c, acc, s, hash(str(at)), who)
 	f.position = at; f.player_ref = g.player
 	par.add_child(f)
 	return f
@@ -93,7 +93,7 @@ func build(id: String) -> void:
 		_label(n, k.name.to_upper(), Vector3(p.x, 6.0, p.y), Color("#f6cf4e"), 0.008)
 	# the ruler on a dais before the keep
 	_box(n, Vector3(3, 0.3, 2), Vector3(k.x + 0.5, 0.15, z0 + 11.5), wall)
-	var ruler := _folk(n, "noble", k.tint, "#f6cf4e", Vector3(k.x + 0.5, 0.3, z0 + 11.2), 1.1)
+	var ruler := _folk(n, "noble", k.tint, "#f6cf4e", Vector3(k.x + 0.5, 0.3, z0 + 11.2), 1.1, k.ruler)
 	guards.append({"node": ruler, "x": k.x + 0.5, "z": z0 + 11.2, "realm": id})
 	_label(n, k.ruler, Vector3(k.x + 0.5, 2.9, z0 + 11.5), Color("#f6cf4e"), 0.0045)
 	stations.append({"key": "ruler", "n": k.ruler, "x": k.x + 0.5, "z": z0 + 12.6, "realm": id})
