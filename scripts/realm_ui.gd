@@ -82,7 +82,7 @@ func _draw() -> void:
 	_txt(Vector2(x, y), k.ruler, 26, Color("#f6cf4e"))
 	_txt(Vector2(R.end.x - 220, y), "%d coins" % g.player.coins, 16, Color("#f6cf4e"))
 	y += 24
-	_txt(Vector2(x, y), "Ruler of %s, in the %s." % [k.name, Wild.WNAME[k.bk]] + ("" if k.get("home", false) else " Their dungeon, %s, lies beyond the walls." % k.dun.n), 14, Color("#c9c4d4"))
+	_txt(Vector2(x, y), "Ruler of %s, in the %s." % [k.name, Wild.WNAME[k.bk]] + ("" if k.get("home", false) or not Realms.USE_LEGACY_DUNGEONS else " Their dungeon, %s, lies beyond the walls." % k.dun.n), 14, Color("#c9c4d4"))
 	y += 22
 	_txt(Vector2(x, y), "\"%s\"" % k.hello, 15, Color("#e8dcc0"))
 	y += 30
@@ -102,7 +102,7 @@ func _draw() -> void:
 	_txt(Vector2(x, y), "Royal task", 16, Color("#f6cf4e")); y += 22
 	var T: Dictionary = RD.task
 	if not T.is_empty() and T.id == realm:
-		var line: String = ("Slay %d monsters in the %s: %d/%d" % [T.need, Wild.WNAME[k.bk], mini(T.have, T.need), T.need]) if T.kind == "slay" else ("Clear %s and defeat %s: %s" % [k.dun.n, k.boss.name, "done" if T.get("done", false) else "not yet"])
+		var line: String = ("Slay %d monsters in the %s: %d/%d" % [T.need, Wild.WNAME[k.bk], mini(T.have, T.need), T.need]) if T.kind != "dun" else ("Clear %s and defeat %s: %s" % [k.dun.n, k.boss.name, "done" if T.get("done", false) else "not yet"])
 		_txt(Vector2(x, y), line, 14, Color("#e8dcc0"))
 		if T.get("done", false): _btn(Rect2(x + 520, y - 20, 140, 28), "Claim reward", "claim", true, true)
 		else: _btn(Rect2(x + 520, y - 20, 140, 28), "Give up", "drop")
@@ -184,7 +184,7 @@ func act(a: String) -> void:
 		"task":
 			if not RD.task.is_empty(): return
 			var L: int = int(Realms.rk(g, realm).l)
-			RD.task = {"id": realm, "kind": "dun", "need": 1, "have": 0} if not k.get("home", false) and randf() < 0.4 else {"id": realm, "kind": "slay", "need": 25 + L * 5, "have": 0}
+			RD.task = {"id": realm, "kind": "dun", "need": 1, "have": 0} if Realms.USE_LEGACY_DUNGEONS and not k.get("home", false) and randf() < 0.4 else {"id": realm, "kind": "slay", "need": 25 + L * 5, "have": 0}
 			Sfx.play("coin"); msg = "A royal task: " + ("clear %s." % k.dun.n if RD.task.kind == "dun" else "slay %d monsters in the %s." % [RD.task.need, Wild.WNAME[k.bk]])
 		"drop": RD.task = {}; msg = "You give up the task."
 		"claim":

@@ -120,6 +120,7 @@ func build(id: String) -> void:
 	for lp in [Vector2(k.x - 10, k.z), Vector2(k.x + 10, k.z), Vector2(k.x, k.z + 12)]:
 		_box(n, Vector3(0.15, 2.6, 0.15), Vector3(lp.x, 1.3, lp.y), iron)
 		var ll := OmniLight3D.new(); ll.light_color = Color("#ffc070"); ll.light_energy = 0.9; ll.omni_range = 7.0; ll.position = Vector3(lp.x, 2.8, lp.y); n.add_child(ll)
+	if not Realms.USE_LEGACY_DUNGEONS: return
 	# the dungeon: a roof over the maze, a lit door with its name
 	var D: Dictionary = k.dun
 	var roof2 := _box(n, Vector3(D.s, 0.5, D.s), Vector3(D.x0 + D.s / 2.0, 3.65, D.z0 + D.s / 2.0), _m(Color("#6a5a70"), null, "slate"))
@@ -157,7 +158,7 @@ func safe(x: float, z: float) -> bool:
 		if k.get("home", false): continue
 		if x > k.x0 - 10 and x < k.x0 + 54 and z > k.z0 - 10 and z < k.z0 + 54: return true
 		var D: Dictionary = k.dun
-		if x > D.x0 - 4 and x < D.x0 + D.s + 4 and z > D.z0 - 4 and z < D.z0 + D.s + 4: return true
+		if Realms.USE_LEGACY_DUNGEONS and x > D.x0 - 4 and x < D.x0 + D.s + 4 and z > D.z0 - 4 and z < D.z0 + D.s + 4: return true
 	for T in Realms.TITANS:
 		if T.x >= 0 and Vector2(x - T.x, z - T.z).length() < 34.0: return true
 	for L in Realms.lairs:
@@ -180,11 +181,12 @@ func tick(dt: float) -> void:
 		var k: Dictionary = Realms.K[id]
 		if k.get("home", false): continue
 		var d := Vector2(p.x - k.x, p.z - k.z).length()
-		var dd := Vector2(p.x - k.dun.x, p.z - k.dun.z).length()
+		var dd := Vector2(p.x - k.dun.x, p.z - k.dun.z).length() if Realms.USE_LEGACY_DUNGEONS else INF
 		if not built.has(id) and (d < 200.0 or dd < 200.0): build(id)
 		elif built.has(id) and d > 300.0 and dd > 300.0: unbuild(id)
 		if p.x > k.x0 and p.x < k.x0 + 44 and p.z > k.z0 and p.z < k.z0 + 44:
 			in_realm = id
+		if not Realms.USE_LEGACY_DUNGEONS: continue
 		var D: Dictionary = k.dun
 		var inside: bool = p.x > D.x0 and p.x < D.x0 + D.s and p.z > D.z0 and p.z < D.z0 + D.s
 		if inside: in_dun = id

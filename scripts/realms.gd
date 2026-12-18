@@ -27,6 +27,11 @@ const LANDPOS := {"plains": [1, 1], "forest": [0, 1], "frost": [1, 0], "hell": [
 	"thunder": [0, 0], "hour": [0, 0], "verdant": [0, 2], "ashen": [0, 2], "battle": [1, 3], "unwritten": [1, 3], "drowned": [0, 3]}   # the new lands share sea blocks
 const LAIRS := [["goblin", -760, 60], ["orc", 760, -40], ["dragon", 30, -780], ["devil", -40, 790]]
 const DUNRESP := 30.0 * 60.0  # a cleared dungeon refills after 30 minutes
+## The five kingdom dungeons and their masters are retired (Dungeon Rework, Phase 1; owner's decision): ranked
+## gates replace them. Off, their walls, roof, road, portal, monsters and map dot are gone, but each kingdom's
+## `dun` record and its layout spot stay, so caves, ruins, homes and Titans (saved by index-based ids) don't move.
+## A const, not a setting: Realms.stamp reads it on chunk worker threads.
+const USE_LEGACY_DUNGEONS := false
 
 const REALMS := [
 	{"id": "aldmoor", "bk": "plains", "name": "Aldmoor", "ruler": "King Aldric", "home": true, "hello": "Sir Knight! The whole realm watches you."},
@@ -158,7 +163,7 @@ static func _layout() -> void:
 			"sandhaven": _road([A, SW, Vector2(WC + 140, WC + 140), Vector2(WC + 320, WC), Vector2(WC + 2160, WC + 60), g])
 			_: _road([A, SW, Vector2(WC + 140, WC + 140), Vector2(WC + 320, WC), g])
 		var D: Dictionary = k.dun
-		_road([_kgate(k, D.ex, D.ez), Vector2(D.ex, D.ez)])
+		if USE_LEGACY_DUNGEONS: _road([_kgate(k, D.ex, D.ez), Vector2(D.ex, D.ez)])
 	for r in troads: _road(r)
 	# and out to the four lairs of the plains
 	for L in lairs:
@@ -262,8 +267,9 @@ static func _dun_plan(k: Dictionary) -> void:
 		else: carve.call(cx + 1, cz)
 		cx += sx; cz += sz
 	D.ex = x0 + cx + (0.5 if sx != 0 else 1.0); D.ez = z0 + cz + (1.0 if sx != 0 else 0.5); D.fx = sx; D.fz = sz
-	for z in S0:
-		for x in S0: _op(x0 + x, z0 + z, T_DWALL if gr[z * S0 + x] else T_DFLOOR)
+	if USE_LEGACY_DUNGEONS:   # the plan is still worked out (same random draws), only its tiles aren't laid
+		for z in S0:
+			for x in S0: _op(x0 + x, z0 + z, T_DWALL if gr[z * S0 + x] else T_DFLOOR)
 	D.rooms = cells.filter(func(c): return c != boss and c != ent).map(func(c): return {"x": x0 + c.x, "z": z0 + c.z, "w": c.w, "h": c.h})
 	D.boss = {"x": x0 + boss.x, "z": z0 + boss.z, "w": boss.w, "h": boss.h}
 
@@ -543,6 +549,28 @@ static func rd(g) -> Dictionary:
 		if not (R.get(key) is Dictionary): R[key] = {}
 	if R.get("pledge") == null: R.pledge = ""
 	return R
+
+
+## Saves from before the kingdom dungeons were retired (Dungeon Rework, Phase 1): a royal task to clear a
+## dungeon becomes a slaying task (25 monsters), and woken dungeon portals ("d_<kingdom>" in the shared portal
+## directory) are taken out and their fee paid back. Returns the coins to refund; the caller adds them.
+## `realm.dun` (last-clear times) is left as it is: nothing reads it any more, and an unknown key is harmless.
+static func migrate_legacy(g) -> int:
+	if USE_LEGACY_DUNGEONS: return 0
+	var R := rd(g)
+	var T: Dictionary = R.task
+	if T.get("kind", "") == "dun":
+		R.task = {"id": T.get("id", ""), "kind": "slay", "need": 25, "have": 0}
+	var refund := 0
+	var trn = g.prog.get("trn")
+	if trn is Dictionary and trn.get("port") is Dictionary:
+		for pid in trn.port.keys():
+			if str(pid).begins_with("d_"):
+				trn.port.erase(pid); refund += DUN_PORTAL_FEE
+	return refund
+
+
+const DUN_PORTAL_FEE := 500   # what waking a dungeon portal cost (transport.gd _dports)
 
 
 static func rk(g, id: String) -> Dictionary:

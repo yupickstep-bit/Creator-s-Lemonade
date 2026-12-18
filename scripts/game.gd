@@ -234,6 +234,7 @@ func new_game(n: int) -> void:
 	new_run(true)
 	player.potions = 2
 	stock = []
+	_retired_dungeons()
 	enter_town(false)
 	say("Welcome to Aldmoor. The Stair-Keep leads down into the Depths.", Color("#f6cf4e"))
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -252,6 +253,7 @@ func continue_game(n: int) -> void:
 	Saves.apply_run(self, sv)
 	stock = Saves.fix_list(sv.get("stock", []))
 	deep.on_load()   # saves from before Part 47 keep their gates open
+	_retired_dungeons()
 	final.load_show("Waking the kingdom…")   # the loading screen (Part 46)
 	if sv.get("wild", false):
 		Wild.deep = sv.get("deep", false)
@@ -264,6 +266,14 @@ func continue_game(n: int) -> void:
 		start_floor()
 		say("Welcome back. Floor %d." % floor_n, Color("#9fd8ff"))
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+## old saves: the retired kingdom dungeons' tasks and portals (Realms.migrate_legacy) - paid portals are refunded
+func _retired_dungeons() -> void:
+	var back := Realms.migrate_legacy(self)
+	if back > 0:
+		player.coins += back
+		say("The kingdom dungeons have sealed. Your dungeon portals are gone: %d coins returned." % back, Color("#f6cf4e"))
 
 
 ## the character you play: magic from older saves moves onto them; they're marked as chosen

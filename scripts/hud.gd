@@ -129,7 +129,7 @@ func _draw() -> void:
 	elif g.in_cave: _txt(Vector2(24, 36), ("The Coin Cave  ·  level %d" % g.floor_n) if g.cave.get("coin", false) else ("A cave in the %s  ·  level %d" % [Wild.WNAME[g.cave.bk], g.floor_n]), 22, Color("#e8d8b0"))
 	elif g.in_wild:
 		var where: String = Wild.WNAME[Wild.land_at(p.x, p.z)]
-		if g.realm_world.in_dun != "": where = Realms.K[g.realm_world.in_dun].dun.n
+		if g.realm_world.in_dun != "" and Realms.USE_LEGACY_DUNGEONS: where = Realms.K[g.realm_world.in_dun].dun.n
 		elif g.realm_world.in_realm != "": where = "Kingdom of " + Realms.K[g.realm_world.in_realm].name
 		elif Wild.deep: where = "The Chasms"
 		elif g.roads.town_at(p.x, p.z, 18.0) != null: where = g.roads.town_at(p.x, p.z, 18.0).name

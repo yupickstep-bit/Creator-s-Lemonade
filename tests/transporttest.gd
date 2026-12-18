@@ -75,13 +75,10 @@ func _ready() -> void:
 	TR.ui = {"kind": "portal", "o": SP}
 	TR.act("trnpwake", null)
 	check(T.port.has("s_aldmoor"), "waking the settlement portal (300 coins): it joins your Portal Directory")
-	var D0 = TR._dports()[0]
-	TR.ui = {"kind": "portal", "o": D0}
-	TR.act("trnpwake", null)
-	check(T.port.has(D0.id), "a dungeon portal: %s" % D0.n)
-	TR.act("trnpgo", D0.id)
+	check(TR._dports().is_empty(), "no dungeon portals: the kingdom dungeons are retired")
+	TR.act("trnpgo", "s_aldmoor")
 	await frames(2)
-	check(Vector2(p.x - D0.x, p.z - D0.z).length() < 30.0, "stepping through: you're at the dungeon (%.0f away)" % Vector2(p.x - D0.x, p.z - D0.z).length())
+	check(Vector2(p.x - SP.x, p.z - SP.z).length() < 30.0, "stepping through a woken portal takes you there (%.0f away)" % Vector2(p.x - SP.x, p.z - SP.z).length())
 	TR.ui = {"kind": "portal", "o": {"id": "h_t", "n": "A half-buried arch", "t": "Hidden portal", "one": true, "tx": home.x - 40.0, "tz": home.z + 20.0, "d": ""}}
 	TR.act("trnpone", null)
 	await frames(2)

@@ -173,13 +173,14 @@ func _posts() -> Array:
 
 
 func _dports() -> Array:
+	if not Realms.USE_LEGACY_DUNGEONS: return dports   # the kingdom dungeons are retired: no portals by them
 	if not dports.is_empty() or Realms.K.is_empty(): return dports
 	for id in Realms.K:
 		var D = Realms.K[id].get("dun")
 		if not (D is Dictionary): continue
 		var c := spot(float(D.x) - 6.0, float(D.z) + 4.0, 30)
 		if c == Vector2.INF: continue
-		dports.append({"id": "d_" + id, "n": str(D.n), "t": "Dungeon portal", "x": c.x, "z": c.y, "fee": 500, "lv": 5, "d": "Stands outside %s." % D.n, "node": null})
+		dports.append({"id": "d_" + id, "n": str(D.n), "t": "Dungeon portal", "x": c.x, "z": c.y, "fee": Realms.DUN_PORTAL_FEE, "lv": 5, "d": "Stands outside %s." % D.n, "node": null})
 	return dports
 
 

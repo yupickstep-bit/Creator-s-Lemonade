@@ -1,6 +1,7 @@
 extends Node
 ## the kingdoms: layout, roads, walls and gates, rulers and their panel, pledges, donations, royal tasks,
-## growth, diplomacy, the dungeons and their masters, and saving it all. Run: -- --kingdomtest
+## growth, diplomacy, the retired dungeons (Dungeon Rework, Phase 1) and old saves that had them, and saving it all.
+## Run: -- --kingdomtest
 var g
 var fails := 0
 
@@ -41,7 +42,12 @@ func _ready() -> void:
 	check(W.is_wall(k.x - 3, k.z0 + 5), "its keep is solid")
 	check(abs(W.height(k.x, k.z)) < 0.2 and abs(W.height(gate.x + 5, gate.y)) < 0.5, "the land is flat around it")
 	var D: Dictionary = k.dun
-	check(W.tile(D.x0, D.z0) == Wild.T_DWALL and W.tile(int(D.ex - D.fx * 1.5), int(D.ez - D.fz * 1.5)) == Wild.T_DFLOOR, "its dungeon is walled with an open door")
+	var dt := 0
+	for j in range(0, int(D.s), 3):
+		for i in range(0, int(D.s), 3):
+			var t: int = W.tile(D.x0 + i, D.z0 + j)
+			if t == Wild.T_DWALL or t == Wild.T_DFLOOR: dt += 1
+	check(not Realms.USE_LEGACY_DUNGEONS and dt == 0, "its old dungeon, %s, is gone: no dungeon walls or floor left (%d)" % [D.n, dt])
 	# walk in
 	p.x = gate.x - 3.0; p.z = gate.y + 0.5
 	for i in 40: await get_tree().process_frame
@@ -102,38 +108,44 @@ func _ready() -> void:
 		Realms.event(g)
 		if DP.war.size() > 0: war = true; break
 	check(war or DP.rel.values().all(func(v): return v >= -100 and v <= 100), "wars can break out (%s)" % war)
-	# the dungeon
-	p.x = D.ex - D.fx * 2.0; p.z = D.ez - D.fz * 2.0
+	# the retired dungeon: walking where it stood fills nothing, and no master waits
+	p.x = D.x0 + D.s / 2.0; p.z = D.z0 + D.s / 2.0
 	for e in g.enemies.duplicate(): g.enemies.erase(e); e.queue_free()
 	for i in 30: await get_tree().process_frame
-	check(RW.in_dun == "thornwood" and RW.dun_on.has("thornwood"), "walking in fills %s" % D.n)
-	check(g.sky.indoor, "it's dark inside")
-	var dm: Array = g.enemies.filter(func(e): return e.get_meta("dun", "") == "thornwood")
-	check(dm.size() >= 20, "monsters wait in its rooms (%d)" % dm.size())
-	check(g.pickups.filter(func(c): return c.get("dun", "") == "thornwood").size() == 4, "four chests")
-	var boss = RW.dun_on.thornwood.boss
-	check(boss != null and boss.m.name == "Grimbark the Rotwood Troll", "its master: %s" % (boss.m.name if boss else "none"))
+	check(RW.in_dun == "" and RW.dun_on.is_empty(), "nothing stirs where %s stood" % D.n)
+	check(g.enemies.filter(func(e): return e.has_meta("dun") or e.has_meta("dunboss")).is_empty(), "no dungeon monsters and no master")
+	check(not TR_dports_any(), "no dungeon portals")
+	# royal tasks are slaying tasks now
+	var kinds := {}
+	for i in 40:
+		Realms.rd(g).task = {}; UI.realm = "thornwood"; UI.act("task"); kinds[Realms.rd(g).task.get("kind", "")] = true
+	check(kinds.keys() == ["slay"], "royal tasks never send you to a dungeon (%s)" % str(kinds.keys()))
+	Realms.rd(g).task = {}
+	# an old save with a dungeon task, a cleared-dungeon time and a paid dungeon portal still loads
 	Realms.rd(g).task = {"id": "thornwood", "kind": "dun", "need": 1, "have": 0}
-	p.x = boss.x - 3.0; p.z = boss.z
-	for i in 10: await get_tree().process_frame
-	check(RW.dun_on.thornwood.fight and g.boss_fight, "the master rises")
-	var pot0: int = p.potions; p.mats = {}
-	boss.hp = 0.0
-	p.hp = p.max_hp
-	for i in 5: await get_tree().process_frame
-	check(RW.cleared("thornwood"), "the dungeon is cleared")
-	check(p.potions == pot0 + 1 and p.mats.size() > 0, "rewards: a potion and %d kinds of material" % p.mats.size())
-	check(Realms.rd(g).task.get("done", false), "the dungeon task is done")
-	# saving keeps it
+	Realms.rd(g).dun["thornwood"] = Time.get_unix_time_from_system()
+	g.transport.S().port["d_thornwood"] = {"id": "d_thornwood", "n": "The Rootdeep Barrows", "t": "Dungeon portal", "d": "", "x": D.x, "z": D.z}
+	g.transport.S().port["d_frosthelm"] = {"id": "d_frosthelm", "n": "The Glacier Crypt", "t": "Dungeon portal", "d": "", "x": D.x, "z": D.z}
+	var cb: int = g.player.coins
 	g.save_now()
 	var pr := Saves.load_prog(4)
-	check(pr.get("realm", {}).get("pledge", "") == "thornwood" and pr.get("realm", {}).get("dun", {}).has("thornwood") and pr.has("dip"), "pledge, cleared dungeon and diplomacy are saved")
+	check(pr.get("realm", {}).get("pledge", "") == "thornwood" and pr.has("dip"), "pledge and diplomacy are saved")
 	g.to_title()
 	g.continue_game(4)
 	check(Realms.rd(g).pledge == "thornwood", "and load back")
+	var T2: Dictionary = Realms.rd(g).task
+	check(T2.get("kind", "") == "slay" and int(T2.get("need", 0)) == 25 and T2.get("id", "") == "thornwood", "the old dungeon task became: slay 25 monsters in Thornwood's land")
+	check(not g.transport.S().port.keys().any(func(k): return str(k).begins_with("d_")), "the old dungeon portals are taken out of the directory")
+	check(g.player.coins == cb + 2 * Realms.DUN_PORTAL_FEE, "and their fee is paid back (%d -> %d)" % [cb, g.player.coins])
+	g.save_now(); g.to_title(); g.continue_game(4)
+	check(g.player.coins == cb + 2 * Realms.DUN_PORTAL_FEE, "paid back only once")
 	# going home clears the kingdoms
 	p.x = W.gate.x - 1.0; p.z = W.gate.y
 	g.interact()
 	check(g.in_town and RW.built.is_empty() and RW.stations.is_empty(), "home in Aldmoor, the kingdoms are put away")
 	print("KINGDOMTEST ", "OK" if fails == 0 else "FAILED", " (%d failed)" % fails)
 	get_tree().quit()
+
+
+func TR_dports_any() -> bool:
+	return not g.transport._dports().is_empty()

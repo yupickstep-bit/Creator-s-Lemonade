@@ -246,7 +246,7 @@ func _draw() -> void:
 		var s := to_screen(Vector2(k.x, k.z))
 		draw_rect(Rect2(s - Vector2(7, 7), Vector2(14, 14)), Color("#f6cf4e")); draw_rect(Rect2(s - Vector2(7, 7), Vector2(14, 14)), Color.BLACK, false, 1.5)
 		_txt(s + Vector2(0, -12), k.name, 16, Color("#f6cf4e"))
-		if k.has("dun") and big:
+		if k.has("dun") and big and Realms.USE_LEGACY_DUNGEONS:
 			_dot(Vector2(k.dun.x, k.dun.z), 4.0, Color("#8a5ad0"))
 			if zoom > 0.25: _txt(to_screen(Vector2(k.dun.x, k.dun.z)) + Vector2(0, -8), k.dun.n, 11, Color("#d0b0ff"))
 	# what you haven't seen yet stays dark (Part 49: rmeMask); land names, their danger and the roads stay on top
