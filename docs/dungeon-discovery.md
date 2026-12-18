@@ -379,3 +379,15 @@ Loader: `TextureSet.material(path)` (`scripts/quality/texture_set.gd`, not wired
   (e.g. `prog.gate`, **not** `prog.gates`). Should it be shared like `trn` (`Chars.WORLD_KEYS`) or per character? (owner)
 - Entering = a `Game.enter_cave`-style path with `g.cave.gate = id`; HUD branch next to `hud.gd:122-128`; music `"cave"` or a new set.
 - Data: `data/gates/ranks.json`, `themes.json` (TUNE values), materials registered into `craft.MATI` at `craft._ready`.
+
+## Owner decisions (answered 2026-12-18)
+
+1. **Old kingdom dungeons:** retire the 5 kingdom dungeons and their masters. Keep their layout spots
+   (realms.gd) in place so the index-based saved ids of caves, ruins and Titans don't shift.
+2. **Numbers:** the Dungeon Rework Plan's numbers win over Update_Spec §3 (all kept in data JSON).
+3. **Lands above level 95:** S rank (no rank above S).
+4. **"Above your rank" warning:** only when the gate is 2 or more ranks above the player.
+5. **Interact key:** stays G.
+6. **Paid portals to old dungeons (`prog.trn.port["d_<realm>"]`):** on load, remove them and refund the coins paid.
+7. **Spelunker achievement:** gate clears count toward it.
+8. **Bosses and colours:** the art pack wins over the spec.
