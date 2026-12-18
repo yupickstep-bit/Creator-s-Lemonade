@@ -13,7 +13,7 @@ const MAXL := 20
 
 var g
 var node: Node3D = null
-var R := {}          # the wolf's body (a small Mounts model)
+var R := {}          # the pet's body: {root, pk} for the art-pack model (PackBeast), or a small Mounts model if it has none
 var wings: Array = []
 var kind := ""
 var px := INF
@@ -67,6 +67,11 @@ func _build(k: String) -> void:
 	if node != null: node.queue_free()
 	node = Node3D.new(); add_child(node); wings = []; R = {}; kind = k
 	var col := Color(PETS[k].c)
+	# the art-pack pet (pet_wolf, pet_bat, the pet wisp); the code-built one below if it has none or fails to load
+	var pk := PackBeast.make("pet:" + k)
+	if pk != null:
+		pk.auto = false; node.add_child(pk); R = {"root": pk, "pk": pk}
+		return
 	match k:
 		"wisp":
 			var m := StandardMaterial3D.new(); m.albedo_color = col; m.emission_enabled = true; m.emission = col; m.emission_energy_multiplier = 2.5
@@ -114,7 +119,10 @@ func tick(dt: float) -> void:
 	var mvd = Vector2(px - lx, pz - lz).length() / max(dt, 0.001)
 	if mvd > 0.05: node.rotation.y = lerp_angle(node.rotation.y, atan2(px - lx, pz - lz), min(1.0, dt * 8.0))
 	lx = px; lz = pz
-	if P.kind == "wolf" and not R.is_empty(): Mounts.anim(R, dt, mvd, "walk" if mvd > 0.2 else "idle", g.time)
+	if R.has("pk"):
+		R.pk.speed = mvd if P.kind == "wolf" else 0.0   # the wolf walks and runs; the bat and wisp fly
+		R.pk.state = "fly" if P.kind == "bat" else ""
+	elif P.kind == "wolf" and not R.is_empty(): Mounts.anim(R, dt, mvd, "walk" if mvd > 0.2 else "idle", g.time)
 	for w in wings: w.rotation.z = float(w.get_meta("s")) * sin(g.time * 30.0) * 0.8
 	# fight (never in Aldmoor)
 	cd -= dt
@@ -127,6 +135,7 @@ func tick(dt: float) -> void:
 	if best == null: cd = 0.2; return
 	cd = D.cd
 	var dmg: float = 9.0 * (1.0 + 0.12 * (max(1, g.floor_n) - 1)) * (1.0 + 0.15 * (int(P.lvl) - 1)) * D.mult
+	if R.has("pk"): R.pk.one_shot("attack")
 	if P.kind == "wolf":
 		px = best.x + (px - best.x) * 0.3; pz = best.z + (pz - best.z) * 0.3; lunge = 0.25
 	else:

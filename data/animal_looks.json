@@ -1,0 +1,876 @@
+{
+ "_doc": "Which art-pack model each of the game's animals uses (scripts/creatures/pack_beast.gd). 'scale' is the size in the game's world (people are drawn at 0.55 of life size, so most animals are 0.55); 'models' lists the pack variants and the coat colour picks the one whose baked albedo is closest in brightness, then tints it ('base' is the median colour of each model's albedo). Gaits are the clip and the ground speed (metres a second at the model's own size) that clip was made for; the cycle is sped up or slowed to the real ground speed. 'states' are fallback clip lists for each state. Kinds with no pack model are not listed: they keep the old code-built look (see ART HANDOFF).",
+ "states": {
+  "idle": [
+   "idle",
+   "idle_breathe",
+   "swim_idle",
+   "hover"
+  ],
+  "eat": [
+   "graze_or_eat",
+   "peck_ground",
+   "drink",
+   "idle"
+  ],
+  "sleep": [
+   "sleep",
+   "rest_lying",
+   "idle"
+  ],
+  "attack": [
+   "attack_bite",
+   "attack_pounce_bite",
+   "attack_dart_bite",
+   "attack_peck",
+   "attack_bite_frenzy",
+   "attack_kick",
+   "attack_swipe"
+  ],
+  "death": [
+   "death",
+   "death_fade"
+  ],
+  "hit": [
+   "hit_light",
+   "hit"
+  ],
+  "fly": [
+   "fly_flap",
+   "ride_fly",
+   "hover"
+  ],
+  "glide": [
+   "fly_glide",
+   "ride_glide",
+   "fly_flap"
+  ],
+  "hover": [
+   "hover",
+   "fly_flap"
+  ],
+  "buck": [
+   "buck_untamed",
+   "buck",
+   "rear"
+  ],
+  "swim": [
+   "swim",
+   "swim_idle"
+  ],
+  "happy": [
+   "happy",
+   "tamed_nuzzle",
+   "idle"
+  ],
+  "call": [
+   "call",
+   "idle"
+  ],
+  "alert": [
+   "alert_look",
+   "idle"
+  ]
+ },
+ "loops": [
+  "idle",
+  "idle_breathe",
+  "walk",
+  "run",
+  "trot",
+  "canter",
+  "gallop",
+  "fly_flap",
+  "fly_glide",
+  "hover",
+  "swim",
+  "swim_idle",
+  "swim_fast",
+  "graze_or_eat",
+  "peck_ground",
+  "drink",
+  "sleep",
+  "rest_lying",
+  "follow_trot",
+  "ride_idle",
+  "ride_walk",
+  "ride_fly",
+  "ride_glide",
+  "buck_untamed",
+  "buck",
+  "happy",
+  "baby_idle",
+  "baby_walk"
+ ],
+ "models": {
+  "wolf": {
+   "file": "res://assets/models/creatures/wolf/wolf.glb",
+   "base": "#433f38",
+   "gaits": [
+    [
+     "walk",
+     0.82
+    ],
+    [
+     "run",
+     3.99
+    ]
+   ]
+  },
+  "pet_wolf": {
+   "file": "res://assets/models/creatures/pet_wolf/pet_wolf.glb",
+   "base": "#7d776c",
+   "gaits": [
+    [
+     "walk",
+     0.79
+    ],
+    [
+     "run",
+     3.84
+    ]
+   ]
+  },
+  "mount_wolf": {
+   "file": "res://assets/models/creatures/mount_wolf/mount_wolf.glb",
+   "base": "#b9bab9",
+   "gaits": [
+    [
+     "walk",
+     1.72
+    ],
+    [
+     "trot",
+     4.03
+    ],
+    [
+     "canter",
+     6.95
+    ],
+    [
+     "gallop",
+     11.68
+    ]
+   ]
+  },
+  "fox": {
+   "file": "res://assets/models/creatures/fox/fox.glb",
+   "base": "#7f3d1b",
+   "gaits": [
+    [
+     "walk",
+     0.43
+    ],
+    [
+     "run",
+     2.1
+    ]
+   ]
+  },
+  "dog": {
+   "file": "res://assets/models/creatures/dog/dog.glb",
+   "base": "#563922",
+   "gaits": [
+    [
+     "walk",
+     0.67
+    ],
+    [
+     "run",
+     3.24
+    ]
+   ]
+  },
+  "cat": {
+   "file": "res://assets/models/creatures/cat/cat.glb",
+   "base": "#645641",
+   "gaits": [
+    [
+     "walk",
+     0.36
+    ],
+    [
+     "run",
+     1.74
+    ]
+   ]
+  },
+  "mount_panther": {
+   "file": "res://assets/models/creatures/mount_panther/mount_panther.glb",
+   "base": "#18161a",
+   "gaits": [
+    [
+     "walk",
+     1.75
+    ],
+    [
+     "trot",
+     4.09
+    ],
+    [
+     "canter",
+     7.05
+    ],
+    [
+     "gallop",
+     11.84
+    ]
+   ]
+  },
+  "deer": {
+   "file": "res://assets/models/creatures/deer/deer.glb",
+   "base": "#5f3c24",
+   "gaits": [
+    [
+     "walk",
+     1.07
+    ],
+    [
+     "run",
+     5.19
+    ]
+   ]
+  },
+  "mount_stag": {
+   "file": "res://assets/models/creatures/mount_stag/mount_stag.glb",
+   "base": "#a5a29d",
+   "gaits": [
+    [
+     "walk",
+     1.52
+    ],
+    [
+     "trot",
+     3.55
+    ],
+    [
+     "canter",
+     6.12
+    ],
+    [
+     "gallop",
+     10.29
+    ]
+   ]
+  },
+  "cow": {
+   "file": "res://assets/models/creatures/cow/cow.glb",
+   "base": "#482e1d",
+   "gaits": [
+    [
+     "walk",
+     1.33
+    ],
+    [
+     "run",
+     6.42
+    ]
+   ]
+  },
+  "sheep": {
+   "file": "res://assets/models/creatures/sheep/sheep.glb",
+   "base": "#5a544c",
+   "gaits": [
+    [
+     "walk",
+     0.57
+    ],
+    [
+     "run",
+     2.76
+    ]
+   ]
+  },
+  "goat": {
+   "file": "res://assets/models/creatures/goat/goat.glb",
+   "base": "#b1ab9e",
+   "gaits": [
+    [
+     "walk",
+     0.61
+    ],
+    [
+     "run",
+     2.97
+    ]
+   ]
+  },
+  "pig": {
+   "file": "res://assets/models/creatures/pig/pig.glb",
+   "base": "#b08273",
+   "gaits": [
+    [
+     "walk",
+     0.65
+    ],
+    [
+     "run",
+     3.15
+    ]
+   ]
+  },
+  "boar": {
+   "file": "res://assets/models/creatures/boar/boar.glb",
+   "base": "#2d2620",
+   "gaits": [
+    [
+     "walk",
+     0.76
+    ],
+    [
+     "run",
+     3.69
+    ]
+   ]
+  },
+  "bear": {
+   "file": "res://assets/models/creatures/bear/bear.glb",
+   "base": "#3b2a1b",
+   "gaits": [
+    [
+     "walk",
+     1.26
+    ],
+    [
+     "run",
+     6.09
+    ]
+   ]
+  },
+  "rat": {
+   "file": "res://assets/models/creatures/rat/rat.glb",
+   "base": "#494037",
+   "gaits": [
+    [
+     "walk",
+     0.37
+    ],
+    [
+     "run",
+     1.8
+    ]
+   ]
+  },
+  "rabbit": {
+   "file": "res://assets/models/creatures/rabbit/rabbit.glb",
+   "base": "#655744",
+   "gaits": [
+    [
+     "walk",
+     0.18
+    ],
+    [
+     "run",
+     0.87
+    ]
+   ]
+  },
+  "hen": {
+   "file": "res://assets/models/creatures/hen/hen.glb",
+   "base": "#623f25",
+   "gaits": [
+    [
+     "walk",
+     0.51
+    ],
+    [
+     "run",
+     1.53
+    ]
+   ]
+  },
+  "rooster": {
+   "file": "res://assets/models/creatures/rooster/rooster.glb",
+   "base": "#653617",
+   "gaits": [
+    [
+     "walk",
+     0.6
+    ],
+    [
+     "run",
+     1.8
+    ]
+   ]
+  },
+  "raven": {
+   "file": "res://assets/models/creatures/raven/raven.glb",
+   "base": "#1a191b",
+   "gaits": [
+    [
+     "walk",
+     0.43
+    ],
+    [
+     "run",
+     1.29
+    ]
+   ]
+  },
+  "owl": {
+   "file": "res://assets/models/creatures/owl/owl.glb",
+   "base": "#6e5337",
+   "gaits": [
+    [
+     "walk",
+     0.52
+    ],
+    [
+     "run",
+     1.56
+    ]
+   ]
+  },
+  "eagle": {
+   "file": "res://assets/models/creatures/eagle/eagle.glb",
+   "base": "#3a2c1e",
+   "gaits": [
+    [
+     "walk",
+     1.02
+    ],
+    [
+     "run",
+     3.06
+    ]
+   ],
+   "seat": [
+    0.0,
+    0.62,
+    -0.06
+   ]
+  },
+  "duck": {
+   "file": "res://assets/models/creatures/duck/duck.glb",
+   "base": "#544834",
+   "gaits": [
+    [
+     "walk",
+     0.47
+    ],
+    [
+     "run",
+     1.41
+    ]
+   ]
+  },
+  "mount_horse": {
+   "file": "res://assets/models/creatures/mount_horse/mount_horse.glb",
+   "base": "#4b2c17",
+   "gaits": [
+    [
+     "walk",
+     1.62
+    ],
+    [
+     "trot",
+     3.78
+    ],
+    [
+     "canter",
+     6.52
+    ],
+    [
+     "gallop",
+     10.96
+    ]
+   ],
+   "tack": [
+    "tack_saddle",
+    "tack_bridle"
+   ]
+  },
+  "mount_courser": {
+   "file": "res://assets/models/creatures/mount_courser/mount_courser.glb",
+   "base": "#b9b5ad",
+   "gaits": [
+    [
+     "walk",
+     1.64
+    ],
+    [
+     "trot",
+     3.83
+    ],
+    [
+     "canter",
+     6.6
+    ],
+    [
+     "gallop",
+     11.09
+    ]
+   ]
+  },
+  "mount_warhorse": {
+   "file": "res://assets/models/creatures/mount_warhorse/mount_warhorse.glb",
+   "base": "#251c17",
+   "gaits": [
+    [
+     "walk",
+     1.74
+    ],
+    [
+     "trot",
+     4.06
+    ],
+    [
+     "canter",
+     7.0
+    ],
+    [
+     "gallop",
+     11.76
+    ]
+   ]
+  },
+  "mount_duskmane": {
+   "file": "res://assets/models/creatures/mount_duskmane/mount_duskmane.glb",
+   "base": "#120f17",
+   "gaits": [
+    [
+     "walk",
+     1.77
+    ],
+    [
+     "trot",
+     4.13
+    ],
+    [
+     "canter",
+     7.12
+    ],
+    [
+     "gallop",
+     11.97
+    ]
+   ]
+  },
+  "mount_dragon": {
+   "file": "res://assets/models/creatures/mount_dragon/mount_dragon.glb",
+   "base": "#5f2c20",
+   "gaits": [
+    [
+     "walk",
+     1.8
+    ],
+    [
+     "trot",
+     4.1
+    ],
+    [
+     "canter",
+     6.16
+    ],
+    [
+     "gallop",
+     9.23
+    ],
+    [
+     "run",
+     7.18
+    ]
+   ]
+  },
+  "mount_drake": {
+   "file": "res://assets/models/creatures/mount_drake/mount_drake.glb",
+   "base": "#85949d",
+   "gaits": [
+    [
+     "walk",
+     0.94
+    ],
+    [
+     "trot",
+     2.15
+    ],
+    [
+     "canter",
+     3.23
+    ],
+    [
+     "gallop",
+     4.84
+    ],
+    [
+     "run",
+     3.77
+    ]
+   ]
+  },
+  "dr_wyvern": {
+   "file": "res://assets/models/creatures/dr_wyvern/dr_wyvern.glb",
+   "base": "#4c3c2a",
+   "gaits": [
+    [
+     "walk",
+     2.25
+    ],
+    [
+     "trot",
+     5.14
+    ],
+    [
+     "canter",
+     7.7
+    ],
+    [
+     "gallop",
+     11.56
+    ],
+    [
+     "run",
+     8.99
+    ]
+   ]
+  },
+  "pet_bat": {
+   "file": "res://assets/models/creatures/pet_bat/pet_bat.glb",
+   "base": "#583142",
+   "gaits": [
+    [
+     "walk",
+     0.3
+    ],
+    [
+     "run",
+     0.9
+    ]
+   ]
+  },
+  "piranha": {
+   "file": "res://assets/models/creatures/piranha/piranha.glb",
+   "base": "#838685",
+   "gaits": [
+    [
+     "swim",
+     0.77
+    ],
+    [
+     "swim_fast",
+     2.04
+    ]
+   ],
+   "idle": "swim_idle"
+  }
+ },
+ "kinds": {
+  "fauna:rabbit": {
+   "models": [
+    "rabbit"
+   ],
+   "scale": 0.8
+  },
+  "fauna:hare": {
+   "models": [
+    "rabbit"
+   ],
+   "scale": 0.95,
+   "coat": "#e8e6e2"
+  },
+  "fauna:deer": {
+   "models": [
+    "deer"
+   ],
+   "scale": 0.6
+  },
+  "fauna:bird": {
+   "models": [
+    "raven"
+   ],
+   "scale": 1.2
+  },
+  "fauna:vulture": {
+   "models": [
+    "eagle"
+   ],
+   "scale": 1.4,
+   "coat": "#3a2a20"
+  },
+  "fauna:dove": {
+   "models": [
+    "owl"
+   ],
+   "scale": 1.0,
+   "coat": "#ecebe6",
+   "note": "no dove model yet: a pale owl stands in"
+  },
+  "fauna:fish": {
+   "models": [
+    "piranha"
+   ],
+   "scale": 0.8,
+   "coat": "#c8783a",
+   "note": "no lake-fish model yet: a tinted piranha stands in",
+   "lift": -0.37
+  },
+  "town:hen": {
+   "models": [
+    "hen"
+   ],
+   "scale": 0.6
+  },
+  "town:rooster": {
+   "models": [
+    "rooster"
+   ],
+   "scale": 0.6
+  },
+  "town:cat": {
+   "models": [
+    "cat"
+   ],
+   "scale": 0.6
+  },
+  "town:dog": {
+   "models": [
+    "dog"
+   ],
+   "scale": 0.55
+  },
+  "town:horse": {
+   "models": [
+    "mount_horse"
+   ],
+   "scale": 0.55,
+   "tack": [
+    "tack_bridle"
+   ]
+  },
+  "town:goat": {
+   "models": [
+    "goat"
+   ],
+   "scale": 0.55
+  },
+  "town:pig": {
+   "models": [
+    "pig"
+   ],
+   "scale": 0.55
+  },
+  "town:sheep": {
+   "models": [
+    "sheep"
+   ],
+   "scale": 0.55
+  },
+  "town:cow": {
+   "models": [
+    "cow"
+   ],
+   "scale": 0.55
+  },
+  "draft:horse": {
+   "models": [
+    "mount_horse"
+   ],
+   "scale": 0.55,
+   "tack": [
+    "tack_bridle"
+   ]
+  },
+  "draft:ox": {
+   "models": [
+    "cow"
+   ],
+   "scale": 0.55
+  },
+  "pet:wolf": {
+   "models": [
+    "pet_wolf"
+   ],
+   "scale": 0.45
+  },
+  "pet:bat": {
+   "models": [
+    "pet_bat"
+   ],
+   "scale": 0.7
+  },
+  "pet:wisp": {
+   "wisp": "pet_wisp",
+   "scale": 0.45
+  },
+  "mount:horse": {
+   "models": [
+    "mount_horse",
+    "mount_courser"
+   ],
+   "scale": 0.55,
+   "tack_owned": true
+  },
+  "mount:stag": {
+   "models": [
+    "mount_stag"
+   ],
+   "scale": 0.55
+  },
+  "mount:strider": {
+   "models": [
+    "mount_drake"
+   ],
+   "scale": 0.95,
+   "note": "no Dune Strider model yet: a sand-tinted drake stands in"
+  },
+  "mount:wolf": {
+   "models": [
+    "mount_wolf"
+   ],
+   "scale": 0.55
+  },
+  "mount:kelpie": {
+   "models": [
+    "mount_horse",
+    "mount_courser"
+   ],
+   "scale": 0.55
+  },
+  "mount:panther": {
+   "models": [
+    "mount_panther"
+   ],
+   "scale": 0.55
+  },
+  "mount:unicorn": {
+   "models": [
+    "mount_courser",
+    "mount_horse"
+   ],
+   "scale": 0.55,
+   "horn": true
+  },
+  "mount:pegasus": {
+   "models": [
+    "mount_courser",
+    "mount_horse"
+   ],
+   "scale": 0.55,
+   "wings": "spine_02"
+  },
+  "mount:drake": {
+   "models": [
+    "mount_drake"
+   ],
+   "scale": 1.05
+  },
+  "mount:dragon": {
+   "models": [
+    "mount_dragon"
+   ],
+   "scale": 0.75
+  },
+  "mount:roc": {
+   "models": [
+    "eagle"
+   ],
+   "scale": 2.2
+  },
+  "mount:skyreaver": {
+   "models": [
+    "dr_wyvern"
+   ],
+   "scale": 0.42
+  }
+ }
+}

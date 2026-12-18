@@ -140,14 +140,15 @@ static func dress(g, R: Dictionary, c: Dictionary) -> void:
 	var by: float = P.by; var bl: float = P.bl; var br: float = P.br
 	var gg: Node3D = R.g
 	var pm := Mounts._m(Color(G.pc))
-	if P.get("bird", false):
+	var pack := R.has("pk")   # an art-pack model: its coat and glow are in its material (PackBeast), no stuck-on parts
+	if P.get("bird", false) and not pack:
 		R.legs[0].visible = false; R.legs[1].visible = false
-	if P.get("hover", false):
+	if P.get("hover", false) and not pack:
 		for l in R.legs: l.scale.y = 0.55
 		var halo := MeshInstance3D.new(); var t := TorusMesh.new(); t.inner_radius = br * 1.5 - 0.03; t.outer_radius = br * 1.5 + 0.03; halo.mesh = t
 		var hm := StandardMaterial3D.new(); hm.albedo_color = Color(Color(c.get("mane", "#a0f0e0")), 0.55); hm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; hm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		halo.material_override = hm; halo.position.y = by - br * 1.1; gg.add_child(halo); R.halo = halo
-	match G.pat:
+	match G.pat if not pack else "":
 		"dapple":
 			for i in 7:
 				var a := i * 2.4; var s := 1.0 if i % 2 else -1.0
@@ -180,14 +181,14 @@ static func dress(g, R: Dictionary, c: Dictionary) -> void:
 			if wi is MeshInstance3D:
 				var m: StandardMaterial3D = wi.material_override.duplicate(); m.emission_enabled = true; m.emission = Color(G.glow); m.emission_energy_multiplier = 0.7; wi.material_override = m
 	if R.has("horn"): R.horn.scale = Vector3.ONE * float(G.horn)
-	R.tail.scale = Vector3.ONE * float(G.tail)
+	if R.has("tail"): R.tail.scale = Vector3.ONE * float(G.tail)
 	var mc := Mounts._m(Color(c.get("mane", "#ffffff")))
 	if int(G.crest) and R.has("neck"):
 		for i in int(G.crest) + 1:
 			var cn := Mounts._cyl(0.05, 0.0, 0.2 + 0.08 * int(G.crest), mc, Vector3(0, P.neck * (0.35 + i * 0.28), -br * 0.4), R.neck, 4); cn.rotation.x = -0.5
-	if int(G.spk):
+	if int(G.spk) and not pack:
 		for i in 3 + int(G.spk): Mounts._cyl(0.06, 0.0, 0.18 + 0.05 * int(G.spk), mc, Vector3(0, by + br * 0.98, bl * (0.6 - i * 0.3)), gg, 4)
-	if G.glow != "":
+	if G.glow != "" and not pack:
 		var gm := StandardMaterial3D.new(); gm.albedo_color = Color(Color(G.glow), 0.18); gm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; gm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		var gl := Mounts._ell(br * 0.8, br * 0.8, bl * 0.75, gm, Vector3(0, by, 0), gg)
 		gl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

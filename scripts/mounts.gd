@@ -155,6 +155,8 @@ static func _wing_mesh(bat: bool, sd: float) -> ArrayMesh:
 ## build a creature (port of rModel): returns {g, legs, kn, wings, neck, na, tail, tailS, big}
 static func model(c: Dictionary, g = null) -> Dictionary:
 	var S0: Dictionary = SP[c.sp]; var P: Dictionary = SH[S0.shape]
+	var PR := _pack_model(c, g)
+	if not PR.is_empty(): return PR
 	var coat := Color(c.get("coat", S0.coats[0][1])); var mane := Color(c.get("mane", S0.coats[0][2]))
 	var root := Node3D.new(); var gg := Node3D.new(); root.add_child(gg)
 	var R := {"root": root, "g": gg, "legs": [], "kn": [], "wings": [], "tailS": [], "na": P.na, "big": S0.shape in ["dragon", "griffin"], "ph": randf() * 6.0}
@@ -235,8 +237,67 @@ static func model(c: Dictionary, g = null) -> Dictionary:
 	return R
 
 
+## the art-pack model for this kind ("mount:<kind>" in data/animal_looks.json), with the same R keys the code-built
+## one has (root, g, wings, horn, ph, sc) plus pk (the PackBeast). {} when there is none: the code-built model is used.
+static func _pack_model(c: Dictionary, g = null) -> Dictionary:
+	var S0: Dictionary = SP[c.sp]; var P: Dictionary = SH[S0.shape]
+	var k := "mount:" + str(c.sp)
+	if not PackBeast.has_kind(k): return {}
+	var K: Dictionary = PackBeast.looks().kinds[k]
+	var G = Breed.genes(c)
+	var pk := PackBeast.make(k, str(c.get("coat", S0.coats[0][1])), str(G.get("glow", "")), false)
+	if pk == null: return {}
+	pk.auto = false
+	var root := Node3D.new(); var gg := Node3D.new(); root.add_child(gg); gg.add_child(pk)
+	var R := {"root": root, "g": gg, "pk": pk, "legs": [], "kn": [], "wings": [], "tailS": [], "na": P.na, "big": S0.shape in ["dragon", "griffin"], "ph": randf() * 6.0}
+	# your own horses wear the saddle and bridle; wild ones are bare
+	if K.get("tack_owned", false) and (c.has("tamed") or G.get("p") != null):
+		pk.set_gear("tack_saddle", true); pk.set_gear("tack_bridle", true)
+	var head := pk.bone_pos("head")
+	if K.get("horn", false) and head != Vector3.INF:
+		var hm := _m(Color("#ffe8a0")); hm.emission_enabled = true; hm.emission = Color("#ffd060"); hm.emission_energy_multiplier = 0.8
+		var hn := Node3D.new()
+		var cone := _cyl(0.05, 0.0, 0.62, hm, Vector3(0, 0.31, 0), hn, 8)
+		cone.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if pk.attach("head", hn, Transform3D(Basis(Vector3.RIGHT, 0.95), head + Vector3(0, 0.16, 0.1))) != null: R.horn = hn
+		else: hn.free()
+	if K.has("wings"):
+		var sp2 := pk.bone_pos(str(K.wings))
+		var wm := _m(Color("#f8f8f4")); wm.cull_mode = BaseMaterial3D.CULL_DISABLED
+		for s in [-1.0, 1.0]:
+			if sp2 == Vector3.INF: break
+			var w := Node3D.new()
+			var wi := MeshInstance3D.new(); wi.mesh = _wing_mesh(S0.get("wings", "bat") == "bat", s); wi.material_override = wm; w.add_child(wi)
+			var hold := pk.attach(str(K.wings), w, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * 0.9), sp2 + Vector3(s * 0.22, 0.18, 0.1)))
+			if hold == null: w.free(); continue
+			w.set_meta("s", s); R.wings.append(w)
+	var sc: float = float(K.get("scale", 0.55)) * float(c.get("size", 1.0))
+	root.scale = Vector3(sc, sc, sc)
+	R.sc = sc
+	Breed.dress(g, R, c)   # wings, horn, body width, glow, growing up: from its genes
+	pk.parent_k = root.scale.x
+	return R
+
+
+## the rider's seat on a pack model, in the creature's root space scaled to the world; Vector3.INF for code-built ones
+static func pack_seat(R: Dictionary) -> Vector3:
+	if not R.has("pk") or not is_instance_valid(R.pk): return Vector3.INF
+	return (R.pk as PackBeast).seat() * R.root.scale.x
+
+
 ## moving the parts (port of rAnim): walk, gallop, stand, graze, buck and fly
 static func anim(R: Dictionary, dt: float, spd: float, mode: String, t: float, rid := false) -> void:
+	if R.has("pk"):
+		# a pack model: its clips do the walking, galloping, grazing, bucking and flying
+		R.ph = float(R.ph) + dt * (2.0 + spd * 2.2)
+		var pk: PackBeast = R.pk
+		pk.parent_k = R.root.scale.x; pk.speed = spd
+		pk.state = {"graze": "eat", "buck": "buck", "fly": "fly"}.get(mode, "")
+		for w in R.wings:
+			var s0: float = w.get_meta("s")
+			w.rotation.z = s0 * sin(t * 7.0) * 0.7 if mode == "fly" else s0 * (0.18 + sin(t * 1.3) * 0.03)
+			w.rotation.y = 0.0 if mode == "fly" else s0 * 1.3
+		return
 	var gk: float = min(1.0, spd / 4.0)
 	R.ph = float(R.ph) + dt * (2.0 + spd * 2.2)
 	var ph: float = R.ph
@@ -422,6 +483,8 @@ func tame_done() -> void:
 	Sfx.play("stairs"); g.shake_t = 0.5
 	g.fx_ring(Vector3(g.player.x, Wild.gy(g.player.x, g.player.z) + 0.1, g.player.z), 2.0, Color("#ffe8a0"))
 	if where != "": ride.w.mine = true; rhc().act = c.id
+	if ride.w.R.has("pk") and PackBeast.looks().kinds.get("mount:" + str(c.sp), {}).get("tack_owned", false):
+		ride.w.R.pk.set_gear("tack_saddle", true); ride.w.R.pk.set_gear("tack_bridle", true)   # saddled now it's yours
 	g.life.tames = int(g.life.get("tames", 0)) + 1
 	if g.spec: g.spec.on_tame()
 	Skills.give_xp(g, 20.0 * float(SP[c.sp].tame))
@@ -519,7 +582,10 @@ func grav() -> float:
 func cam_h() -> float:
 	if ride.is_empty(): return 0.0
 	var P: Dictionary = SH[SP[ride.c.sp].shape]
-	var h: float = max(0.3, (P.by + P.br) * P.scale * float(ride.c.get("size", 1.0)) + 0.55 - Player.EYE + (0.25 if P.get("horns", false) or P.get("beak", false) else 0.0))
+	var top: float = (P.by + P.br) * P.scale * float(ride.c.get("size", 1.0))
+	var ps := pack_seat(ride.w.R)
+	if ps != Vector3.INF: top = ps.y - 0.075   # the pack model's own saddle height (socket_rider)
+	var h: float = max(0.3, top + 0.55 - Player.EYE + (0.25 if P.get("horns", false) or P.get("beak", false) else 0.0))
 	if ride.tame: h += abs(sin(ride.t * 9.0)) * 0.18
 	else: h += abs(sin(float(ride.w.R.ph))) * 0.05 * min(1.0, ride.sp / 4.0)
 	return h
@@ -527,6 +593,8 @@ func cam_h() -> float:
 
 func seat_h() -> float:
 	if ride.is_empty(): return 0.0
+	var ps := pack_seat(ride.w.R)
+	if ps != Vector3.INF: return ps.y - 0.27   # the rider's hips on the pack model's socket_rider
 	var P: Dictionary = SH[SP[ride.c.sp].shape]
 	return (P.by + P.br * 0.7) * P.scale * float(ride.c.get("size", 1.0)) - 0.12
 
@@ -611,6 +679,8 @@ func _ride_tick(dt: float) -> void:
 	w.x = p.x; w.z = p.z
 	var P: Dictionary = SH[S0.shape]
 	var fw: float = P.bl * P.scale * 0.35
+	var ps := pack_seat(R)
+	if ps != Vector3.INF: fw = -ps.z   # the saddle right under you
 	R.root.position = Vector3(p.x + sin(p.yaw) * fw, Wild.gy(p.x, p.z) + p.jy, p.z + cos(p.yaw) * fw)
 	R.root.rotation.y = p.yaw + PI
 	var fl = flyer() and p.jy > 0.5

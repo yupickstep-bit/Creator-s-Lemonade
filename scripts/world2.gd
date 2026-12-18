@@ -450,11 +450,15 @@ func animals_spawn() -> void:
 			var x := h.x + R.randf_range(-2.0, 2.0); var z := h.y + R.randf_range(-2.0, 2.0)
 			if g.dun.is_wall(x, z): continue
 			var node := Node3D.new(); g.town.add_child(node)
-			var mi := MeshInstance3D.new(); mi.mesh = _amesh(k); mi.material_override = amat; node.add_child(mi)
+			var pk := PackBeast.make("town:" + k)   # the art-pack animal; the old block one if it has none
+			if pk != null: pk.auto = false; pk.rotation.y = PI; node.add_child(pk)   # these face -Z, pack models +Z
+			else:
+				var mi := MeshInstance3D.new(); mi.mesh = _amesh(k); mi.material_override = amat; node.add_child(mi)
 			var young := R.randf() < 0.25 and not k in ["rooster", "horse"]
 			if young: node.scale = Vector3.ONE * 0.6
+			if young and pk != null: pk.parent_k = 0.6
 			node.position = Vector3(x, 0, z)
-			animals.append({"k": k, "node": node, "x": x, "z": z, "hx": h.x, "hz": h.y, "tx": x, "tz": z, "t": R.randf() * 3.0, "ph": R.randf() * TAU})
+			animals.append({"k": k, "node": node, "pk": pk, "x": x, "z": z, "hx": h.x, "hz": h.y, "tx": x, "tz": z, "t": R.randf() * 3.0, "ph": R.randf() * TAU})
 			n += 1
 
 
@@ -480,7 +484,12 @@ func animals_tick(dt: float) -> void:
 			var m := v.normalized() * minf(v.length(), sp * dt)
 			if not g.dun.is_wall(a.x + m.x, a.z + m.y): a.x += m.x; a.z += m.y
 			a.node.rotation.y = lerp_angle(a.node.rotation.y, atan2(-m.x, -m.y), minf(1.0, dt * 6.0))
-			a.node.position = Vector3(a.x, absf(sin(a.ph * 9.0)) * 0.03, a.z)
+			if a.get("pk") != null: a.pk.speed = sp; a.pk.state = ""; a.node.position = Vector3(a.x, 0, a.z)
+			else: a.node.position = Vector3(a.x, absf(sin(a.ph * 9.0)) * 0.03, a.z)
+		elif a.get("pk") != null:
+			# standing: grazers and hens put their heads down now and then
+			a.pk.speed = 0.0
+			a.pk.state = "eat" if a.k in ["hen", "goat", "sheep", "cow", "horse", "pig"] and fmod(a.ph, 9.0) < 4.0 else ""
 		else:
 			a.node.position = Vector3(a.x, 0, a.z)
 			a.node.get_child(0).rotation.x = (sin(a.ph * 0.8) * 0.2 + 0.15) if a.k in ["hen", "goat", "sheep", "cow", "horse", "pig"] else 0.0   # grazing, pecking
