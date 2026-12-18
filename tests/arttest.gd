@@ -81,13 +81,14 @@ func _ready() -> void:
 	await frames(2)
 	var town_real := 0
 	for c in g.town.get_children():
-		if c is MeshInstance3D and c.material_override is StandardMaterial3D and c.material_override.albedo_texture != null and str(c.material_override.albedo_texture.resource_path).contains("art/surfaces"): town_real += 1
-	check(town_real >= 20, "Aldmoor is built from the real surfaces (%d pieces)" % town_real)
+		if c is MeshInstance3D and c.material_override is StandardMaterial3D and c.material_override.albedo_texture != null and (str(c.material_override.albedo_texture.resource_path).contains("art/surfaces") or str(c.material_override.albedo_texture.resource_path).contains("assets/textures/")): town_real += 1
+	check(town_real >= 20, "Aldmoor is built from textured surfaces, the pack's or the original's (%d pieces)" % town_real)
 	var keeper = g.town.stations[0].node
 	var shaded := 0
 	for mi in keeper.find_children("*", "MeshInstance3D", true, false):
-		if mi.material_override is ShaderMaterial: shaded += 1
-	check(shaded >= 10, "people wear the original's cloth, leather and metal (%d parts)" % shaded)
+		var mo = mi.material_override
+		if mo is ShaderMaterial or (mo is StandardMaterial3D and mo.albedo_texture != null and str(mo.albedo_texture.resource_path).contains("assets/textures/")): shaded += 1
+	check(shaded >= 10, "people wear textured cloth, leather and metal (%d parts)" % shaded)
 	p_weapon(sw)
 	await frames(2)
 	check(g.vm_parts.has("real") and is_instance_valid(g.vm_parts.real) and g.vm_parts.real.get_child(0) is MeshInstance3D, "your sword is the real model")
@@ -105,7 +106,7 @@ func _ready() -> void:
 	var mmi = null
 	for c in g.dun.get_children():
 		if c is MultiMeshInstance3D and c.multimesh == g.dun.wall_mm: mmi = c
-	check(mmi != null and str(mmi.material_override.albedo_texture.resource_path).contains("dwall"), "the Depths' walls are the Blender stone")
+	check(mmi != null and (str(mmi.material_override.albedo_texture.resource_path).contains("dwall") or str(mmi.material_override.albedo_texture.resource_path).contains("dungeon_wall")), "the Depths' walls are dungeon stone (the pack's dungeon_wall)")
 	check(get_tree().get_nodes_in_group("flame").size() > 0, "torches burn with the original's flames")
 	var fl = get_tree().get_nodes_in_group("flame")[0]
 	g._flicker(); var f0: int = fl.frame
@@ -113,7 +114,7 @@ func _ready() -> void:
 	check(fl.frame != f0, "and they flicker through their 16 frames")
 	g.enter_town(false); g.enter_wild()
 	await frames(3)
-	check(str(g.wild.mats.ground.albedo_texture.resource_path).contains("lawnd"), "the wild's ground has the grass detail")
+	check((str(g.wild.mats.ground.albedo_texture.resource_path).contains("lawnd") or str(g.wild.mats.ground.albedo_texture.resource_path).contains("grass_ground")), "the wild's ground has the grass detail")
 	var tm: Mesh = g.wild.tree_meshes.oak
 	check(tm.get_surface_count() == 2 and str(tm.surface_get_material(0).albedo_texture.resource_path).contains("bark") and str(tm.surface_get_material(1).albedo_texture.resource_path).contains("leaf"), "trees have bark trunks and leafy crowns")
 	check(g.sky.sky_mat.get_shader_parameter("has_moon"), "the moon is the original's painting")

@@ -31,11 +31,96 @@ static func hi() -> bool:
 	return str(Settings.val("quality")) in ["full", "high"]
 
 
-## a repeating Blender surface: key is one of the 20 (castle, dwall, dfloor, dceil, cfloor, plaza, wood, door,
+## The dark-fantasy texture pack (assets/textures/<group>/<set>/{high,medium,low}, see docs/Batch2_World.md):
+## which pack set replaces each of the old Blender surfaces. Surfaces not listed (leaf, window, ladder, tuft)
+## have no tiling replacement in the pack and keep their old art. Castle walls use town_stone (grey weathered
+## blocks): the pack's castle_stone is red brick, unlike its own notes. Houses use timber_plaster (beams painted in,
+## like the old plaster art).
+const PBR := {"castle": "world/town_stone", "cfloor": "world/castle_floor", "dceil": "world/dungeon_ceiling",
+	"dfloor": "world/dungeon_floor", "dwall": "world/dungeon_wall", "plaza": "world/plaza", "wood": "world/planks",
+	"door": "world/dark_planks", "plaster": "world/timber_plaster", "roof": "world/clay_roof", "slate": "world/slate_roof",
+	"violet": "world/violet_slate", "ground": "world/grass_ground", "lawn": "world/grass_ground",
+	"lawnd": "world/grass_ground", "rock": "world/cliff_rock", "trim": "world/rusted_iron", "nature/bark": "nature/bark_oak"}
+## Surfaces drawn over each land's vertex colours (surface_vc) expect a near-white texture, so the land's colour
+## shows true. The pack's sets are darker and coloured: these multipliers bring each one back to the old
+## texture's average brightness, per channel (worked out from the textures' averages).
+const VC_BALANCE := {"lawnd": Color(1.83, 1.92, 2.32), "rock": Color(1.87, 2.54, 3.28), "castle": Color(0.64, 0.67, 0.74),
+	"nature/bark": Color(1.78, 1.88, 2.14)}
+## your own Depths pictures (Part 52) still win over the pack
+const YOURS := {"dwall": "tex:wall", "dfloor": "tex:floor", "dceil": "tex:ceil"}
+
+static var _sets := {}
+
+
+## which of the pack's three texture sizes the quality setting uses: Low → low (256 px, light painted in),
+## Medium and High → medium (1024 px), Ultra → high (2048 px)
+static func tier() -> String:
+	var q := str(Settings.val("quality"))
+	return "low" if q == "potato" else ("high" if q == "high" else "medium")
+
+
+## a pack set's set.json (uv_metres, triplanar, alpha_scissor, low_roughness), or {} if the set isn't there
+static func set_info(set_path: String) -> Dictionary:
+	if not _sets.has(set_path):
+		var f := FileAccess.open("res://assets/textures/%s/set.json" % set_path, FileAccess.READ)
+		var d = JSON.parse_string(f.get_as_text()) if f != null else null
+		_sets[set_path] = d if d is Dictionary else {}
+	return _sets[set_path]
+
+
+static func _pack_tex(set_path: String, t: String, name: String) -> Texture2D:
+	var p := "res://assets/textures/%s/%s/%s.%s" % [set_path, t, name, "png" if t == "low" else "webp"]
+	return load(p) if ResourceLoader.exists(p) else null
+
+
+## a material from one of the pack's sets at the current quality: albedo, and above Low a normal map and the
+## ORM map (R ambient occlusion, G roughness, B metallic). One copy of the texture covers uv_metres metres.
+## Returns null when the set is missing, so the caller can fall back to the old art.
+static func pack_material(set_path: String, tint := Color.WHITE, triplanar := true, world := true) -> StandardMaterial3D:
+	var I := set_info(set_path)
+	var t := tier()
+	var alb := _pack_tex(set_path, t, "albedo")
+	if I.is_empty() or alb == null: return null
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = alb; m.albedo_color = tint
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	var orm := _pack_tex(set_path, t, "orm") if t != "low" else null
+	var nrm := _pack_tex(set_path, t, "normal") if t != "low" else null
+	if nrm != null:
+		m.normal_enabled = true; m.normal_texture = nrm; m.normal_scale = 1.0
+	if orm != null:
+		m.ao_enabled = true; m.ao_texture = orm; m.ao_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+		m.roughness = 1.0; m.roughness_texture = orm; m.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
+		m.metallic = 1.0; m.metallic_texture = orm; m.metallic_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_BLUE
+	else:
+		m.roughness = float(I.get("low_roughness", 0.9)); m.metallic = 0.0   # Low: shading is painted into the albedo
+	var em := _pack_tex(set_path, t, "emission")
+	if em != null:
+		m.emission_enabled = true; m.emission_texture = em; m.emission = Color.WHITE; m.emission_energy_multiplier = 1.2
+	if bool(I.get("alpha_scissor", false)):
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR; m.alpha_scissor_threshold = 0.5
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var s: float = 1.0 / maxf(0.1, float(I.get("uv_metres", 2.0)))
+	if triplanar:
+		m.uv1_triplanar = true; m.uv1_world_triplanar = world; m.uv1_scale = Vector3(s, s, s)
+		m.uv1_triplanar_sharpness = 4.0
+	else:
+		m.uv1_scale = Vector3(s, s, 1.0)
+	return m
+
+
+## a repeating surface: key is one of the 20 (castle, dwall, dfloor, dceil, cfloor, plaza, wood, door,
 ## plaster, roof, slate, violet, ground, rock, trim, leaf, lawn, window, ladder, tuft). scale = repeats per metre.
+## Keys in PBR use the texture pack (at its own real-world tile size, so scale is not used); the rest use the
+## original Blender-baked art.
 static func surface(key: String, tint := Color.WHITE, scale := 0.5, triplanar := true) -> StandardMaterial3D:
-	var k := "%s|%s|%.3f|%s|%s" % [key, tint.to_html(), scale, triplanar, hi()]
+	var k := "%s|%s|%.3f|%s|%s|%s" % [key, tint.to_html(), scale, triplanar, hi(), tier()]
 	if _mats.has(k): return _mats[k]
+	if PBR.has(key) and not (YOURS.has(key) and YourArt.has(YOURS[key])):
+		var pm := pack_material(PBR[key], tint, triplanar)
+		if pm != null:
+			if key == "nature/bark": pm.albedo_color = tint * VC_BALANCE[key]   # trunks are tinted brown over grey bark
+			_mats[k] = pm; return pm
 	var m := StandardMaterial3D.new()
 	var base := key if "/" in key else "surfaces/" + key     # "nature/bark" and the like work too
 	var c := tex("%s_c" % base)
@@ -68,11 +153,13 @@ static func surface(key: String, tint := Color.WHITE, scale := 0.5, triplanar :=
 
 ## a surface multiplied over vertex colours (the wild's ground, rocks and trees keep their land's colours)
 static func surface_vc(key: String, scale := 0.25, strength := 1.0) -> StandardMaterial3D:
-	var k := "vc|%s|%.3f|%.2f|%s" % [key, scale, strength, hi()]
+	var k := "vc|%s|%.3f|%.2f|%s|%s" % [key, scale, strength, hi(), tier()]
 	if _mats.has(k): return _mats[k]
 	var m: StandardMaterial3D = surface(key, Color.WHITE, scale).duplicate()
 	m.vertex_color_use_as_albedo = true; m.vertex_color_is_srgb = false   # the wild's colours are already linear
 	m.albedo_color = Color(strength, strength, strength)
+	if PBR.has(key) and VC_BALANCE.has(key) and m.albedo_texture != null and m.albedo_texture.resource_path.begins_with("res://assets/"):
+		m.albedo_color = VC_BALANCE[key] * strength   # the land's colour comes from the vertices: keep the pack texture neutral
 	_mats[k] = m
 	return m
 
@@ -92,9 +179,21 @@ const SURF := {"skin": [0.035, 0.5, 0.6, 0.85, 0.0], "hair": [0.1, 1.6, 0.7, 0.8
 
 static var _surf_shader: Shader
 
+## which texture-pack set replaces each cloth, leather and metal tile (grey sets, tinted by the outfit's colour).
+## Wool and gambeson keep the old tiles: the pack's wool is a black-and-white houndstooth check.
+const CLOTH_PBR := {"skin": "people/skin", "hair": "people/hair", "linen": "people/linen", "twill": "people/linen",
+	"burlap": "people/burlap", "leather": "people/leather",
+	"dleather": "people/leather", "mail": "people/chainmail", "rmail": "people/chainmail", "fur": "people/fur",
+	"bone": "people/bone", "scales": "people/scales", "hide": "creatures/hide", "bark": "nature/bark_oak"}
+
 static func cloth(surf: String, c: Color) -> Material:
-	var k := "cloth|%s|%s|%s" % [surf, c.to_html(), hi()]
+	var k := "cloth|%s|%s|%s|%s" % [surf, c.to_html(), hi(), tier()]
 	if _mats.has(k): return _mats[k]
+	if CLOTH_PBR.has(surf):
+		# mapped in the body's own space, so the cloth moves with the person
+		var pm := pack_material(CLOTH_PBR[surf], c, true, false)
+		if pm != null:
+			_mats[k] = pm; return pm
 	var t := tex("chars/" + surf)
 	if not hi() or t == null or not SURF.has(surf):
 		var sm := StandardMaterial3D.new(); sm.albedo_color = c; sm.roughness = 0.85

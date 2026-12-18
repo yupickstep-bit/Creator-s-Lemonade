@@ -100,7 +100,7 @@ void sky() {
 	COLOR = col;
 }"""
 	sky_mat = ShaderMaterial.new(); sky_mat.shader = sh
-	var mt := Art.tex("sky/moon")
+	var mt: Texture2D = load("res://assets/textures/sky/moon.png") if ResourceLoader.exists("res://assets/textures/sky/moon.png") else Art.tex("sky/moon")   # the texture pack's moon, else the original's
 	if mt != null: sky_mat.set_shader_parameter("moon_tex", mt); sky_mat.set_shader_parameter("has_moon", true)
 	sky = Sky.new(); sky.sky_material = sky_mat
 	sky.radiance_size = Sky.RADIANCE_SIZE_32

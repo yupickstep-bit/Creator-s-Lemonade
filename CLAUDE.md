@@ -33,7 +33,14 @@ The dark-fantasy art overhaul: PBR texture sets (`assets/textures/<group>/<set>/
 rigged models with animations (`assets/models/`), icons, and drop-in scripts (`scripts/quality`, `world`,
 `nature`, `sky`, `water`, `weather`, `creatures`, `people`, `gate`, `items`, `yorn`). Guides:
 `docs/Asset_Pack_README.md` and `docs/Batch*.md` / `docs/*_Pack.md`. Pack scripts were written without
-being run in Godot and are **not wired into the game yet** (no autoloads registered). The pack's land table
+being run in Godot and are **not wired into the game yet** (no autoloads registered).
+
+**Textures already swapped in (via `scripts/art.gd`):** every wall, floor, roof, ground and rock surface
+(`Art.surface` / `Art.PBR` maps each old key to a pack set; `Art.tier()` picks low/medium/high from the
+quality setting), people's cloth, leather, mail, skin and hair (`Art.CLOTH_PBR`), oak bark, and the moon
+(`sky.gd`). Kept on the old art on purpose: leaf, window, ladder, tuft, wool/gambeson (the pack's wool is a
+houndstooth check), and the player's own Depths pictures (`YourArt`). `Art.VC_BALANCE` keeps vertex-coloured
+land surfaces neutral. Screenshots for checking art: `tests/shots.gd` (see its header; needs xvfb, ~5 min). The pack's land table
 is `data/land_looks.json` (renamed: the game's own `data/lands.json` is different data). Note the pack wants
 an autoload named `Lands`, which clashes with the game's `class_name Lands` — resolve before registering.
 
