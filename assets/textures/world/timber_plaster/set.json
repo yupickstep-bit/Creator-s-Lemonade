@@ -1,0 +1,7 @@
+{
+ "uv_metres": 3.0,
+ "triplanar": false,
+ "alpha_scissor": false,
+ "notes": "Timber-framed plaster (Aldmoor houses). One frame per tile: set the uv so a tile covers one wall bay.. Game slot/preset: timberPlaster, grimTimberPlaster. Built from CC0 scans.",
+ "low_roughness": 0.8565009236335754
+}
