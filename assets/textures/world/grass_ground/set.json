@@ -1,0 +1,7 @@
+{
+ "uv_metres": 3.0,
+ "triplanar": false,
+ "alpha_scissor": false,
+ "notes": "Base ground under grass. Game slot/preset: ground, grass, lawn, grimGrass. Source: Poly Haven 'forrest_ground_01' (CC0), graded.",
+ "low_roughness": 0.9365425109863281
+}
