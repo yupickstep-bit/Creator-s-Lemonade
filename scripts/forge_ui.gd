@@ -69,6 +69,7 @@ func _process(dt: float) -> void:
 
 var pv_box: SubViewportContainer = null
 var pv_mi: MeshInstance3D = null
+var pv_pack: Node3D = null   # the art pack's model, when the blueprint has one (else pv_mi shows the original's)
 var pv_key := ""
 var pv_seen := false
 
@@ -99,6 +100,12 @@ func preview(r: Rect2, E: Dictionary, B: Dictionary) -> void:
 	var key := str(it)
 	if key == pv_key: return
 	pv_key = key
+	if pv_pack != null: pv_pack.queue_free(); pv_pack = null
+	var used := {}   # the art pack's model of this blueprint (Batch 5), styled by what it's made of (the blade counts most)
+	for k in F.sel:
+		if str(F.sel[k]) != "": used[str(F.sel[k])] = int(used.get(str(F.sel[k]), 0)) + (2 if k == "blade" else 1)
+	var pm := ItemArt.display_model({"cat": "atk", "name": str(B.n), "pat": E.pat, "rar": it.rar, "elems": it.elems, "forged": {"bp": str(B.get("id", "")), "mats": used}}, 1.5)
+	if pm != null: pv_mi.get_parent().add_child(pm); pv_pack = pm; pv_mi.mesh = null; return
 	var kind := Art.weapon_kind(it)
 	var mesh := Art.weapon_mesh(it, kind)
 	if mesh == null: pv_mi.mesh = null; return

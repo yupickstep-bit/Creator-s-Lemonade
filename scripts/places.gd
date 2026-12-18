@@ -194,6 +194,9 @@ func decor(h: Dictionary) -> void:
 	for yy in [1.1, 2.0]: _box(D, Vector3(0.2, 0.12, 2.6), Vector3(8.7, yy, 4.6), wood)
 	var ws: Array = g.vault.filter(func(it): return it is Dictionary and it.get("cat", "") == "atk").slice(0, 4)
 	for i in ws.size():
+		var pm := ItemArt.display_model(ws[i], 1.05)   # the art pack's model (Batch 5), standing in the rack
+		if pm != null:
+			pm.position = Vector3(8.5, 1.55, 3.6 + i * 0.66); D.add_child(pm); continue
 		var kind := Art.weapon_kind(ws[i]); var mesh := Art.weapon_mesh(ws[i], kind)
 		if mesh == null: continue
 		var Dd := Art.weapon_data(kind); var sz: Vector3 = Dd.hi - Dd.lo

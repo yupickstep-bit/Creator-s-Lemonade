@@ -32,7 +32,7 @@ var light := 100.0              # an Anelse Blade's Stormlight
 var talk_t := 45.0
 var warn_t := 0.0
 var lore_it := {}               # the blade whose story is open
-var _art_tex: ImageTexture
+var _art_tex: Texture2D
 var _art_id := ""
 
 
@@ -353,8 +353,11 @@ func draw(s0, R: Rect2, x: float, y: float) -> void:
 			s0._txt(Vector2(x + (i % 4) * 280, y + 60 + (i / 4) * 18), d.name if got else "???", 12, Color(K[d.k].c) if got else Color("#5a5468")); i += 1
 		return
 	var d: Dictionary = D[it.sb]; var k: Dictionary = K[d.k]
-	if _art_id != str(it.sb): _art_id = str(it.sb); _art_tex = ImageTexture.create_from_image(art(it.sb))   # kept, so it lives until it is drawn
-	var tex: ImageTexture = _art_tex
+	if _art_id != str(it.sb):   # kept, so it lives until it is drawn: the art pack's blade (Batch 5), else the pixel art
+		_art_id = str(it.sb)
+		var pk := ItemArt.icon(it, true)
+		_art_tex = pk if pk != null else ImageTexture.create_from_image(art(it.sb))
+	var tex: Texture2D = _art_tex
 	s0.draw_texture_rect(tex, Rect2(x, y - 10, 96, 96), false)
 	s0._txt(Vector2(x + 110, y + 10), d.name, 24, Color(k.c))
 	s0._txt(Vector2(x + 110, y + 34), "%s · %s%s" % [k.n, DB.RN[mini(int(it.rar), DB.RN.size() - 1)], (" · spren of the " + d.order) if d.k == "living" else ((" · " + d.order) if d.k == "honor" else "")], 14, Color("#bfae94"))

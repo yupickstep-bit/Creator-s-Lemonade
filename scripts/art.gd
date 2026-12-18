@@ -318,13 +318,15 @@ static func weapon_mesh(it: Dictionary, kind: String) -> ArrayMesh:
 
 # ---------------------------------------------------------------- icons
 
-## the original's picture of a weapon (icons.js draws one per weapon picture, WPICS)
+## the picture of a weapon: your own art for its kind, else the art pack's icon, else the original's (icons.js WPICS)
 static func weapon_icon(it: Dictionary) -> Texture2D:
 	var yk := "yart:w:" + str(it.get("pat", ""))   # your own art for this kind of weapon (Part 52)
 	if not _tex.has(yk):
 		var yi = YourArt.image("w:" + str(it.get("pat", "")))
 		_tex[yk] = ImageTexture.create_from_image(yi) if yi != null else null
 	if _tex[yk] != null: return _tex[yk]
+	var pk := ItemArt.icon(it)   # the art pack's icon (Batch 5), when it has one
+	if pk != null: return pk
 	if _wno.is_empty():
 		for w in DB.WEAPONS: _wno[str(w.name)] = int(w.get("pic", -1))   # icons.js replaces WPICS[pic], so pictures go by pic
 	var pic := int(_wno.get(str(it.get("name", "")), -1))
@@ -342,8 +344,11 @@ const GSHAPE := {"plate": "cuirass0", "spiked": "spiked", "robe": "robe", "ironb
 const BASEC := {"plate": "#9aa2ac", "robe": "#6a4a9a", "leather": "#8a5a32", "vest": "#8a5a32", "boots": "#6a4a2e", "chain": "#8a929c", "scale": "#6a8a7a",
 	"bone": "#d8ceb4", "dragon": "#9a3a2a", "golden": "#d8a840", "holy": "#e8e0c0", "cinder": "#9a4a2a", "shadow": "#4a4a6a", "arcrobe": "#4a5ab0"}
 
-## a gear render coloured for this item: its mask's red part takes the main colour, green the trim, blue the gem
+## the art pack's icon of an armour piece, shield, ring or trinket; else the original's gear render coloured for
+## this item: its mask's red part takes the main colour, green the trim, blue the gem
 static func gear_icon(it: Dictionary) -> Texture2D:
+	var pk := ItemArt.icon(it)   # the art pack's icon (Batch 5), when it has one
+	if pk != null: return pk
 	var b := str(it.get("bases", [""])[0]) if not it.get("bases", []).is_empty() else ""
 	var shape: String = "shardgem" if it.get("cat", "") == "shd" else GSHAPE.get(b, "")
 	var BD: Dictionary = DB.IT.ARMS.get(b, {}) if it.get("cat", "") == "arm" else DB.IT.TRKS.get(b, {})
