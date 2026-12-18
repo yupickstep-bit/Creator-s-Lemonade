@@ -1,0 +1,7 @@
+{
+ "uv_metres": 6.0,
+ "triplanar": true,
+ "alpha_scissor": false,
+ "notes": "Cliffs and boulders (use triplanar). Game slot/preset: rock. Source: Poly Haven 'cliff_side' (CC0), graded.",
+ "low_roughness": 0.8614269495010376
+}
