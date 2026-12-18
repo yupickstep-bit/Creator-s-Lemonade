@@ -31,7 +31,7 @@ void fragment() {
 	float t = TIME * wave_speed;
 	vec2 uv1 = wpos.xz * normal_scale + vec2(t * 0.02, t * 0.013);
 	vec2 uv2 = wpos.xz * normal_scale * 2.7 - vec2(t * 0.031, -t * 0.017);
-	vec3 n = normalize(mix(texture(normal_a, uv1).rgb, texture(normal_b, uv2).rgb, 0.5));
+	vec3 n = mix(texture(normal_a, uv1).rgb, texture(normal_b, uv2).rgb, 0.5);   // NORMAL_MAP takes the 0..1 encoded value, so no normalize
 	NORMAL_MAP = n;
 	NORMAL_MAP_DEPTH = 0.8;
 	// how deep the water is here: scene depth behind the surface minus the surface depth

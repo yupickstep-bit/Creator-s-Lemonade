@@ -1,0 +1,174 @@
+{
+ "wisp": {
+  "core": "#ffffff",
+  "flame": "#7fe0ff",
+  "edge": "#2a7fd0",
+  "light": "#8fe4ff",
+  "sparks": "#bff4ff",
+  "smoke": "#1c3a4a",
+  "particles": "motes"
+ },
+ "wisp_ember": {
+  "core": "#fff2c0",
+  "flame": "#ff6a1a",
+  "edge": "#8a1a08",
+  "light": "#ff7a30",
+  "sparks": "#ffb050",
+  "smoke": "#2a1410",
+  "particles": "embers"
+ },
+ "wisp_rime": {
+  "core": "#ffffff",
+  "flame": "#bfe8ff",
+  "edge": "#5a8ac0",
+  "light": "#cfeeff",
+  "sparks": "#ffffff",
+  "smoke": "#2a3440",
+  "particles": "snow"
+ },
+ "wisp_bog": {
+  "core": "#e0ffb0",
+  "flame": "#5aa830",
+  "edge": "#1e3a10",
+  "light": "#78c040",
+  "sparks": "#a8e060",
+  "smoke": "#1a2410",
+  "particles": "bubbles"
+ },
+ "wisp_storm": {
+  "core": "#ffffff",
+  "flame": "#fff27a",
+  "edge": "#9a8a20",
+  "light": "#fff6a0",
+  "sparks": "#ffffff",
+  "smoke": "#2a2a30",
+  "particles": "arcs"
+ },
+ "wisp_umbral": {
+  "core": "#e8d0ff",
+  "flame": "#5a2a8a",
+  "edge": "#0a0412",
+  "light": "#7a40c0",
+  "sparks": "#c090ff",
+  "smoke": "#08040c",
+  "particles": "motes"
+ },
+ "wisp_radiant": {
+  "core": "#ffffff",
+  "flame": "#ffe8a0",
+  "edge": "#c09040",
+  "light": "#fff0c0",
+  "sparks": "#ffffff",
+  "smoke": "#3a3020",
+  "particles": "rays"
+ },
+ "wisp_elder": {
+  "core": "#f0e0ff",
+  "flame": "#6a5a80",
+  "edge": "#3c3346",
+  "light": "#9080b0",
+  "sparks": "#d0c0f0",
+  "smoke": "#1a1620",
+  "particles": "motes"
+ },
+ "pet_wisp": {
+  "core": "#ffffff",
+  "flame": "#9fe4ff",
+  "edge": "#4aa0d0",
+  "light": "#b0ecff",
+  "sparks": "#e0f8ff",
+  "smoke": "#1c3a4a",
+  "particles": "motes"
+ },
+ "wisp_blood": {
+  "core": "#ffb0a0",
+  "flame": "#a0101a",
+  "edge": "#2a0206",
+  "light": "#c02020",
+  "sparks": "#ff4040",
+  "smoke": "#140204",
+  "particles": "drips"
+ },
+ "wisp_fire": {
+  "core": "#fff8d0",
+  "flame": "#ff9a1a",
+  "edge": "#c02a08",
+  "light": "#ffa040",
+  "sparks": "#ffd060",
+  "smoke": "#2a1408",
+  "particles": "embers"
+ },
+ "wisp_sun": {
+  "core": "#ffffff",
+  "flame": "#fff0a0",
+  "edge": "#ffb020",
+  "light": "#fff4c0",
+  "sparks": "#ffffff",
+  "smoke": "#3a3018",
+  "particles": "rays"
+ },
+ "wisp_nature": {
+  "core": "#f0ffd0",
+  "flame": "#7ac040",
+  "edge": "#2a5a18",
+  "light": "#9ad060",
+  "sparks": "#d0f090",
+  "smoke": "#1a2a10",
+  "particles": "leaves"
+ },
+ "wisp_frost": {
+  "core": "#ffffff",
+  "flame": "#a0f0ff",
+  "edge": "#3a90c0",
+  "light": "#c0f4ff",
+  "sparks": "#ffffff",
+  "smoke": "#203038",
+  "particles": "shards"
+ },
+ "wisp_arcane": {
+  "core": "#ffe0ff",
+  "flame": "#c040e0",
+  "edge": "#40105a",
+  "light": "#d060f0",
+  "sparks": "#f0a0ff",
+  "smoke": "#140818",
+  "particles": "runes"
+ },
+ "wisp_void": {
+  "core": "#ffffff",
+  "flame": "#1a0a2a",
+  "edge": "#5a30a0",
+  "light": "#6040a0",
+  "sparks": "#a080ff",
+  "smoke": "#000000",
+  "particles": "motes",
+  "notes": "black flame: the shader darkens instead of glowing; the white-violet rim and light carry it"
+ },
+ "wisp_spirit": {
+  "core": "#ffffff",
+  "flame": "#b0f0e0",
+  "edge": "#4a9a90",
+  "light": "#c0f8ec",
+  "sparks": "#e0fff8",
+  "smoke": "#18302c",
+  "particles": "wisps"
+ },
+ "wisp_divine": {
+  "core": "#ffffff",
+  "flame": "#fff4d0",
+  "edge": "#d0a850",
+  "light": "#fff8e0",
+  "sparks": "#ffffff",
+  "smoke": "#3a3424",
+  "particles": "feathers"
+ },
+ "wisp_corruption": {
+  "core": "#d8ffb0",
+  "flame": "#3a5a10",
+  "edge": "#0a1004",
+  "light": "#6a9020",
+  "sparks": "#a0d040",
+  "smoke": "#060a02",
+  "particles": "drips"
+ }
+}

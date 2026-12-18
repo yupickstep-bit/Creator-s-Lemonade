@@ -40,17 +40,17 @@ void vertex() {
 }
 
 // triplanar sample of one map
-vec4 tri(sampler2D t, float metres, vec3 w) {
-	vec3 p = wpos / metres;
+vec4 tri(sampler2D t, float metres, vec3 w, vec3 wp) {
+	vec3 p = wp / metres;
 	return texture(t, p.zy) * w.x + texture(t, p.xz) * w.y + texture(t, p.xy) * w.z;
 }
 // triplanar normal (whiteout blend), returned in world space
-vec3 tri_n(sampler2D t, float metres, vec3 w) {
-	vec3 p = wpos / metres;
+vec3 tri_n(sampler2D t, float metres, vec3 w, vec3 wp, vec3 wn) {
+	vec3 p = wp / metres;
 	vec3 nx = texture(t, p.zy).xyz * 2.0 - 1.0;
 	vec3 ny = texture(t, p.xz).xyz * 2.0 - 1.0;
 	vec3 nz = texture(t, p.xy).xyz * 2.0 - 1.0;
-	vec3 n = wnrm;
+	vec3 n = wn;
 	vec3 a = vec3(nx.xy + n.zy, abs(nx.z) * n.x).zyx;
 	vec3 b = vec3(ny.xy + n.xz, abs(ny.z) * n.y).xzy;
 	vec3 c = vec3(nz.xy + n.xy, abs(nz.z) * n.z);
@@ -65,21 +65,21 @@ void fragment() {
 	float m_g2 = max(smoothstep(1.0 - patch_amount - 0.08, 1.0 - patch_amount + 0.08, nz), COLOR.g);
 	float m_path = COLOR.r * (1.0 - m_cliff);
 
-	vec3 col = mix(tri(ground_albedo, ground_metres, w).rgb, tri(ground2_albedo, ground2_metres, w).rgb, m_g2);
-	col = mix(col, tri(path_albedo, path_metres, w).rgb, m_path);
-	col = mix(col, tri(cliff_albedo, cliff_metres, w).rgb, m_cliff);
+	vec3 col = mix(tri(ground_albedo, ground_metres, w, wpos).rgb, tri(ground2_albedo, ground2_metres, w, wpos).rgb, m_g2);
+	col = mix(col, tri(path_albedo, path_metres, w, wpos).rgb, m_path);
+	col = mix(col, tri(cliff_albedo, cliff_metres, w, wpos).rgb, m_cliff);
 	ALBEDO = col * tint;
 
 	if (low_quality) {
 		ROUGHNESS = 0.9;
 	} else {
-		vec3 orm = mix(tri(ground_orm, ground_metres, w).rgb, tri(ground2_orm, ground2_metres, w).rgb, m_g2);
-		orm = mix(orm, tri(path_orm, path_metres, w).rgb, m_path);
-		orm = mix(orm, tri(cliff_orm, cliff_metres, w).rgb, m_cliff);
+		vec3 orm = mix(tri(ground_orm, ground_metres, w, wpos).rgb, tri(ground2_orm, ground2_metres, w, wpos).rgb, m_g2);
+		orm = mix(orm, tri(path_orm, path_metres, w, wpos).rgb, m_path);
+		orm = mix(orm, tri(cliff_orm, cliff_metres, w, wpos).rgb, m_cliff);
 		AO = orm.r; ROUGHNESS = orm.g; METALLIC = orm.b;
-		vec3 n = normalize(mix(tri_n(ground_normal, ground_metres, w), tri_n(ground2_normal, ground2_metres, w), m_g2));
-		n = normalize(mix(n, tri_n(path_normal, path_metres, w), m_path));
-		n = normalize(mix(n, tri_n(cliff_normal, cliff_metres, w), m_cliff));
+		vec3 n = normalize(mix(tri_n(ground_normal, ground_metres, w, wpos, wnrm), tri_n(ground2_normal, ground2_metres, w, wpos, wnrm), m_g2));
+		n = normalize(mix(n, tri_n(path_normal, path_metres, w, wpos, wnrm), m_path));
+		n = normalize(mix(n, tri_n(cliff_normal, cliff_metres, w, wpos, wnrm), m_cliff));
 		NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	}
 }

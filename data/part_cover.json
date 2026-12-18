@@ -1,0 +1,140 @@
+{
+ "zones": {
+  "head": 0,
+  "torso": 1,
+  "upper": 2,
+  "fore": 3,
+  "hands": 4,
+  "hips": 5,
+  "thighs": 6,
+  "shins": 7,
+  "feet": 8
+ },
+ "clothes": {
+  "shirt": {
+   "tuck": 14,
+   "hide": 0
+  },
+  "shirt_short": {
+   "tuck": 2,
+   "hide": 0
+  },
+  "tunic": {
+   "tuck": 46,
+   "hide": 0
+  },
+  "tunic_sleeveless": {
+   "tuck": 34,
+   "hide": 0
+  },
+  "jerkin": {
+   "tuck": 2,
+   "hide": 0
+  },
+  "gambeson": {
+   "tuck": 46,
+   "hide": 0
+  },
+  "robe": {
+   "tuck": 46,
+   "hide": 192
+  },
+  "dress": {
+   "tuck": 46,
+   "hide": 192
+  },
+  "skirt": {
+   "tuck": 32,
+   "hide": 192
+  },
+  "pants": {
+   "tuck": 224,
+   "hide": 0
+  },
+  "breeches": {
+   "tuck": 96,
+   "hide": 0
+  },
+  "loincloth": {
+   "tuck": 32,
+   "hide": 0
+  },
+  "boots": {
+   "tuck": 384,
+   "hide": 0
+  },
+  "shoes": {
+   "tuck": 256,
+   "hide": 0
+  },
+  "gloves": {
+   "tuck": 16,
+   "hide": 0
+  },
+  "bracers": {
+   "tuck": 0,
+   "hide": 0
+  },
+  "belt": {
+   "tuck": 0,
+   "hide": 0
+  },
+  "apron": {
+   "tuck": 0,
+   "hide": 0
+  },
+  "hood": {
+   "tuck": 0,
+   "hide": 0
+  },
+  "cap": {
+   "tuck": 0,
+   "hide": 0
+  },
+  "cloak": {
+   "tuck": 0,
+   "hide": 0
+  },
+  "scarf": {
+   "tuck": 0,
+   "hide": 0
+  },
+  "sash": {
+   "tuck": 0,
+   "hide": 0
+  },
+  "robe_divine": {
+   "tuck": 46,
+   "hide": 192
+  }
+ },
+ "armour_tuck": {
+  "chest": {
+   "cuirass": 2,
+   "mail": 38,
+   "robe": 46,
+   "jerkin": 2,
+   "garb": 46
+  },
+  "legs": {
+   "_": 224
+  },
+  "feet": {
+   "sandal": 0,
+   "shoe": 256,
+   "_": 384
+  },
+  "head": {
+   "_": 0
+  },
+  "shield": {
+   "_": 0
+  }
+ },
+ "armour_hide": {
+  "chest": {
+   "robe": 192
+  }
+ },
+ "note": "Bit n = zone n. tuck: skin pulled 8 mm in under the piece; hide: skin not drawn. Hair, beards and anything not listed: 0."
+}
