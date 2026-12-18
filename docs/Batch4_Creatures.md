@@ -146,3 +146,14 @@ Every creature was rebuilt to a higher standard. The aim was painterly dark fant
 
 Still to come in this batch: the strider and other mounts, dragons, bosses, giants, titans and gods, in the order
 of `docs/Batch4_plan.md`.
+
+## v3 remodel: animals and dragons rebuilt in Blender (Dec 18)
+17 animals (dog, fox, cat, bear, rabbit, rat, cow, goat, sheep, pig, boar, duck, hen, rooster, owl, raven, eagle) and all
+26 dragons (dr_great, dragon, dr_wyvern, dr_drake, dr_hydra, dr_hydra5, the 12 w_* dragons, the 4 w_god_* dragons,
+mount_dragon, mount_drake, gb_thornmaw, gb_glasswing) were remodelled from scratch.
+- Sculpted as Blender metaballs from muscle-level anatomy (rib cage, shoulder blades, haunches, skulls with brow,
+  cheekbones, muzzle and jaw), then voxel-remeshed and smoothed in Blender. Source scripts: anatomy.py, bl_meta.py, bl_species.py.
+- Dragons now have real wing membranes (arm and finger bones with scalloped skin between them), toothed jaws, brow ridges,
+  horns, neck and tail spikes and clawed feet. Hydras have slimmer necks and bigger heads.
+- Same file names and the same animation clips. Dragon bones are unchanged; animal joints were rebuilt with the new
+  proportions and the rigs follow them, so nothing in the game code changes.
