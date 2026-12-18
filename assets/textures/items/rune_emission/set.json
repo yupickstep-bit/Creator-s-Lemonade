@@ -1,0 +1,8 @@
+{
+ "uv_metres": 0.25,
+ "triplanar": false,
+ "alpha_scissor": false,
+ "notes": "Emission-only rune strokes (white on black). Tinted per element in rune_glow.gdshader.",
+ "low_roughness": 0.5,
+ "emission_energy": 2.0
+}

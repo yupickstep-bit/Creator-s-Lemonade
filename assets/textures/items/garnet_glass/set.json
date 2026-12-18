@@ -1,0 +1,8 @@
+{
+ "uv_metres": 0.05,
+ "triplanar": false,
+ "alpha_scissor": false,
+ "notes": "Deep red faceted gem/glass for cabochons and pommel gems; tiny emission (raise at rarity 5+).",
+ "low_roughness": 0.30000001192092896,
+ "emission_energy": 0.5
+}
