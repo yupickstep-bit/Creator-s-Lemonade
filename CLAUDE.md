@@ -5,6 +5,35 @@ JavaScript version (`index.html`, `blender.js`, `giants.js` …) to **Godot 4.5*
 (standard build, GDScript, Forward Plus). Player-facing docs: `README.md`.
 Port history, part by part: `PORT_PLAN.md`. What's ported vs. missing: `FEATURE_AUDIT.md`.
 
+## Owner's ground rules (from `docs/Update_Spec.md` §0 — always follow)
+
+- **Security:** the game never gets unrestricted access to run arbitrary code, edit project files, run
+  commands or change arbitrary game data. Use a controlled system of approved game actions. Dialogue must
+  never directly run game actions.
+- **No AI:** no AI model or external AI API in the game, and nothing that needs internet access.
+- **Lore:** never silently rewrite established facts.
+- **Original art only:** Dark and Darker is visual inspiration only (grim, torchlit, worn) — never copy it.
+- **Ask first:** if a design decision could significantly affect existing gameplay or save data, explain it
+  and ask the owner before doing it.
+- **Art handoff:** art (models, textures, animations) is made in a separate chat. Code uses placeholders, and
+  every coding reply that needs art ends with an `ART HANDOFF` block listing: kind, name, where in game, code
+  hook, size/format, look, states/variants, quality levels (Potato/Light/Full/High), placeholder now, priority.
+- **Saves:** old saves must keep loading. Keep internal ids and save keys when renaming; change display names only.
+- TUNE numbers in the spec are starting values: keep them in `data/*.json`, not in code.
+
+The full list of requested updates is `docs/Update_Spec.md`. Treat it as the roadmap, and check what the
+game already does before building any part of it (some may already exist under older names or keys).
+
+## Asset packs (`assets/`, pack scripts in `scripts/<subfolder>/`)
+
+The dark-fantasy art overhaul: PBR texture sets (`assets/textures/<group>/<set>/{high,medium,low}`),
+rigged models with animations (`assets/models/`), icons, and drop-in scripts (`scripts/quality`, `world`,
+`nature`, `sky`, `water`, `weather`, `creatures`, `people`, `gate`, `items`, `yorn`). Guides:
+`docs/Asset_Pack_README.md` and `docs/Batch*.md` / `docs/*_Pack.md`. Pack scripts were written without
+being run in Godot and are **not wired into the game yet** (no autoloads registered). The pack's land table
+is `data/land_looks.json` (renamed: the game's own `data/lands.json` is different data). Note the pack wants
+an autoload named `Lands`, which clashes with the game's `class_name Lands` — resolve before registering.
+
 ## Layout
 
 - `project.godot` — main scene `main.tscn` (one Node3D running `scripts/game.gd`).

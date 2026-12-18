@@ -1,0 +1,2975 @@
+{
+ "plate": {
+  "name": "Plate",
+  "slot": "chest",
+  "style": "cuirass",
+  "materials": [
+   [
+    "world/iron",
+    "#a8acb2"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/iron",
+    "#a8acb2"
+   ]
+  ],
+  "details": {
+   "pauldrons": 1.0,
+   "faulds": 1,
+   "len": 0.9
+  }
+ },
+ "robe": {
+  "name": "Robe",
+  "slot": "chest",
+  "style": "robe",
+  "materials": [
+   [
+    "people/wool",
+    "#6a6050"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "people/linen",
+    "#8a8070"
+   ]
+  ],
+  "details": {}
+ },
+ "spiked": {
+  "name": "Spiked Mail",
+  "slot": "chest",
+  "style": "mail",
+  "materials": [
+   [
+    "people/chainmail",
+    "#8a8c90"
+   ],
+   [
+    "people/leather",
+    "#2e221a"
+   ],
+   [
+    "world/iron",
+    "#7a7c80"
+   ]
+  ],
+  "details": {
+   "pauldrons": 0.9,
+   "spiked": 1
+  }
+ },
+ "chain": {
+  "name": "Chainmail",
+  "slot": "chest",
+  "style": "mail",
+  "materials": [
+   [
+    "people/chainmail",
+    "#8a8c90"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/iron",
+    "#7a7c80"
+   ]
+  ],
+  "details": {
+   "len": 0.74
+  }
+ },
+ "leather": {
+  "name": "Leather Vest",
+  "slot": "chest",
+  "style": "jerkin",
+  "materials": [
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "people/leather",
+    "#2e221a"
+   ],
+   [
+    "world/bronze",
+    "#a87848"
+   ]
+  ],
+  "details": {
+   "len": 0.9,
+   "collar": 1
+  }
+ },
+ "scale": {
+  "name": "Scale Mail",
+  "slot": "chest",
+  "style": "mail",
+  "materials": [
+   [
+    "people/scales",
+    "#6a8a70"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/bronze",
+    "#a87848"
+   ]
+  ],
+  "details": {
+   "scales": 1,
+   "pauldrons": 0.8
+  }
+ },
+ "bone": {
+  "name": "Bone Armor",
+  "slot": "chest",
+  "style": "cuirass",
+  "materials": [
+   [
+    "people/bone",
+    "#d8cbb0"
+   ],
+   [
+    "people/leather",
+    "#2e221a"
+   ],
+   [
+    "people/bone",
+    "#d8cbb0"
+   ]
+  ],
+  "details": {
+   "ribs": 1,
+   "pauldrons": 0.85,
+   "spiked": 1
+  }
+ },
+ "arcrobe": {
+  "name": "Arcane Vestments",
+  "slot": "chest",
+  "style": "robe",
+  "materials": [
+   [
+    "people/linen",
+    "#8a8070"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/gold",
+    "#d8b060"
+   ]
+  ],
+  "details": {
+   "mantle": 1,
+   "trim": 1
+  }
+ },
+ "cinder": {
+  "name": "Cinder Robe",
+  "slot": "chest",
+  "style": "robe",
+  "materials": [
+   [
+    "people/wool",
+    "#6a6050"
+   ],
+   [
+    "people/leather",
+    "#2e221a"
+   ],
+   [
+    "world/bronze",
+    "#a87848"
+   ]
+  ],
+  "details": {
+   "collar": 1
+  }
+ },
+ "holy": {
+  "name": "Holy Vestments",
+  "slot": "chest",
+  "style": "robe",
+  "materials": [
+   [
+    "people/linen",
+    "#8a8070"
+   ],
+   [
+    "world/gold",
+    "#d8b060"
+   ],
+   [
+    "world/gold",
+    "#d8b060"
+   ]
+  ],
+  "details": {
+   "mantle": 1,
+   "sunburst": 1
+  }
+ },
+ "dragon": {
+  "name": "Dragonscale",
+  "slot": "chest",
+  "style": "cuirass",
+  "materials": [
+   [
+    "people/scales",
+    "#6a8a70"
+   ],
+   [
+    "people/leather",
+    "#2e221a"
+   ],
+   [
+    "world/gold",
+    "#d8b060"
+   ]
+  ],
+  "details": {
+   "scales": 1,
+   "pauldrons": 1.15,
+   "spiked": 1,
+   "faulds": 1
+  }
+ },
+ "shadow": {
+  "name": "Shadow Garb",
+  "slot": "chest",
+  "style": "garb",
+  "materials": [
+   [
+    "people/leather",
+    "#2e221a"
+   ],
+   [
+    "people/linen",
+    "#8a8070"
+   ],
+   [
+    "world/iron",
+    "#2c2a30"
+   ]
+  ],
+  "details": {
+   "len": 0.8,
+   "mantle": 1
+  }
+ },
+ "golden": {
+  "name": "Golden Cuirass",
+  "slot": "chest",
+  "style": "cuirass",
+  "materials": [
+   [
+    "world/gold",
+    "#d8b060"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/gold",
+    "#d8b060"
+   ]
+  ],
+  "details": {
+   "sunburst": 1,
+   "len": 0.92
+  }
+ },
+ "aegis": {
+  "name": "Aegis Plate",
+  "slot": "chest",
+  "style": "cuirass",
+  "materials": [
+   [
+    "world/iron",
+    "#a8acb2"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/gold",
+    "#d8b060"
+   ]
+  ],
+  "details": {
+   "pauldrons": 1.2,
+   "faulds": 1,
+   "trim": 1
+  }
+ },
+ "sunforged": {
+  "name": "Sunforged Plate",
+  "slot": "chest",
+  "style": "cuirass",
+  "materials": [
+   [
+    "world/gold",
+    "#d8b060"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/bronze",
+    "#a87848"
+   ]
+  ],
+  "details": {
+   "pauldrons": 1.1,
+   "sunburst": 1,
+   "faulds": 1
+  }
+ },
+ "rosewraith": {
+  "name": "Rosewraith Shroud",
+  "slot": "chest",
+  "style": "robe",
+  "materials": [
+   [
+    "world/iron",
+    "#2c2a30"
+   ],
+   [
+    "people/linen",
+    "#8a8070"
+   ],
+   [
+    "world/rusted_iron",
+    "#8a6a50"
+   ]
+  ],
+  "details": {
+   "mantle": 1,
+   "thorns": 1
+  }
+ },
+ "glacier": {
+  "name": "Glacierguard Armor",
+  "slot": "chest",
+  "style": "cuirass",
+  "materials": [
+   [
+    "world/iron",
+    "#a8acb2"
+   ],
+   [
+    "people/fur",
+    "#6a5a48"
+   ],
+   [
+    "world/iron",
+    "#a8acb2"
+   ]
+  ],
+  "details": {
+   "pauldrons": 1.1,
+   "collar": 1
+  }
+ },
+ "thornhide": {
+  "name": "Thornhide Armor",
+  "slot": "chest",
+  "style": "jerkin",
+  "materials": [
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "people/leather",
+    "#2e221a"
+   ],
+   [
+    "people/bone",
+    "#d8cbb0"
+   ]
+  ],
+  "details": {
+   "thorns": 1,
+   "len": 0.82
+  }
+ },
+ "infernal": {
+  "name": "Infernal Warplate",
+  "slot": "chest",
+  "style": "cuirass",
+  "materials": [
+   [
+    "world/iron",
+    "#2c2a30"
+   ],
+   [
+    "people/leather",
+    "#2e221a"
+   ],
+   [
+    "world/rusted_iron",
+    "#8a6a50"
+   ]
+  ],
+  "details": {
+   "pauldrons": 1.25,
+   "spiked": 1,
+   "faulds": 1
+  }
+ },
+ "tidecaller": {
+  "name": "Tidecaller Mail",
+  "slot": "chest",
+  "style": "mail",
+  "materials": [
+   [
+    "people/scales",
+    "#6a8a70"
+   ],
+   [
+    "people/linen",
+    "#8a8070"
+   ],
+   [
+    "world/bronze",
+    "#a87848"
+   ]
+  ],
+  "details": {
+   "scales": 1,
+   "collar": 1
+  }
+ },
+ "stormward": {
+  "name": "Stormwarden Plate",
+  "slot": "chest",
+  "style": "cuirass",
+  "materials": [
+   [
+    "world/iron",
+    "#a8acb2"
+   ],
+   [
+    "people/leather",
+    "#2e221a"
+   ],
+   [
+    "world/bronze",
+    "#a87848"
+   ]
+  ],
+  "details": {
+   "pauldrons": 1.0,
+   "faulds": 1,
+   "collar": 1
+  }
+ },
+ "phoenixm": {
+  "name": "Phoenix Mantle",
+  "slot": "chest",
+  "style": "robe",
+  "materials": [
+   [
+    "people/linen",
+    "#8a8070"
+   ],
+   [
+    "world/gold",
+    "#d8b060"
+   ],
+   [
+    "world/gold",
+    "#d8b060"
+   ]
+  ],
+  "details": {
+   "feathers": 1,
+   "mantle": 1
+  }
+ },
+ "bloodknight": {
+  "name": "Bloodknight Armor",
+  "slot": "chest",
+  "style": "cuirass",
+  "materials": [
+   [
+    "world/iron",
+    "#2c2a30"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/rusted_iron",
+    "#8a6a50"
+   ]
+  ],
+  "details": {
+   "pauldrons": 1.1,
+   "spiked": 1,
+   "faulds": 1,
+   "trim": 1
+  }
+ },
+ "bonelord": {
+  "name": "Bonelord Armor",
+  "slot": "chest",
+  "style": "cuirass",
+  "materials": [
+   [
+    "people/bone",
+    "#d8cbb0"
+   ],
+   [
+    "world/iron",
+    "#2c2a30"
+   ],
+   [
+    "people/bone",
+    "#d8cbb0"
+   ]
+  ],
+  "details": {
+   "ribs": 1,
+   "pauldrons": 1.25,
+   "spiked": 1
+  }
+ },
+ "titan": {
+  "name": "Titan's Plate",
+  "slot": "chest",
+  "style": "cuirass",
+  "materials": [
+   [
+    "world/bronze",
+    "#a87848"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/gold",
+    "#d8b060"
+   ]
+  ],
+  "details": {
+   "pauldrons": 1.35,
+   "faulds": 1,
+   "collar": 1
+  }
+ },
+ "jade": {
+  "name": "Jade Serpent Armor",
+  "slot": "chest",
+  "style": "mail",
+  "materials": [
+   [
+    "people/scales",
+    "#6a8a70"
+   ],
+   [
+    "people/linen",
+    "#8a8070"
+   ],
+   [
+    "world/gold",
+    "#d8b060"
+   ]
+  ],
+  "details": {
+   "scales": 1,
+   "mantle": 1
+  }
+ },
+ "azure": {
+  "name": "Azure Vanguard",
+  "slot": "chest",
+  "style": "cuirass",
+  "materials": [
+   [
+    "world/iron",
+    "#a8acb2"
+   ],
+   [
+    "people/linen",
+    "#8a8070"
+   ],
+   [
+    "world/gold",
+    "#d8b060"
+   ]
+  ],
+  "details": {
+   "pauldrons": 1.0,
+   "trim": 1
+  }
+ },
+ "magma": {
+  "name": "Magma Plate",
+  "slot": "chest",
+  "style": "cuirass",
+  "materials": [
+   [
+    "world/iron",
+    "#2c2a30"
+   ],
+   [
+    "people/leather",
+    "#2e221a"
+   ],
+   [
+    "world/bronze",
+    "#a87848"
+   ]
+  ],
+  "details": {
+   "pauldrons": 1.15,
+   "faulds": 1
+  }
+ },
+ "voidwalk": {
+  "name": "Voidwalker Armor",
+  "slot": "chest",
+  "style": "garb",
+  "materials": [
+   [
+    "world/iron",
+    "#2c2a30"
+   ],
+   [
+    "people/leather",
+    "#2e221a"
+   ],
+   [
+    "world/iron",
+    "#2c2a30"
+   ]
+  ],
+  "details": {
+   "mantle": 1,
+   "len": 0.78
+  }
+ },
+ "spectral": {
+  "name": "Spectral Plate",
+  "slot": "chest",
+  "style": "cuirass",
+  "materials": [
+   [
+    "world/iron",
+    "#a8acb2"
+   ],
+   [
+    "people/linen",
+    "#8a8070"
+   ],
+   [
+    "world/iron",
+    "#a8acb2"
+   ]
+  ],
+  "details": {
+   "pauldrons": 0.9,
+   "collar": 1
+  }
+ },
+ "nightfall": {
+  "name": "Nightfall Armor",
+  "slot": "chest",
+  "style": "cuirass",
+  "materials": [
+   [
+    "world/iron",
+    "#2c2a30"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/iron",
+    "#a8acb2"
+   ]
+  ],
+  "details": {
+   "pauldrons": 1.0,
+   "faulds": 1
+  }
+ },
+ "verdant": {
+  "name": "Verdant Ranger Mail",
+  "slot": "chest",
+  "style": "mail",
+  "materials": [
+   [
+    "people/chainmail",
+    "#8a8c90"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/bronze",
+    "#a87848"
+   ]
+  ],
+  "details": {
+   "mantle": 1,
+   "len": 0.72
+  }
+ },
+ "dreadarc": {
+  "name": "Dread Arcanist Plate",
+  "slot": "chest",
+  "style": "cuirass",
+  "materials": [
+   [
+    "world/iron",
+    "#2c2a30"
+   ],
+   [
+    "people/linen",
+    "#8a8070"
+   ],
+   [
+    "world/gold",
+    "#d8b060"
+   ]
+  ],
+  "details": {
+   "pauldrons": 1.0,
+   "collar": 1,
+   "trim": 1
+  }
+ },
+ "gladiator": {
+  "name": "Bronze Gladiator Rig",
+  "slot": "chest",
+  "style": "jerkin",
+  "materials": [
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/bronze",
+    "#a87848"
+   ]
+  ],
+  "details": {
+   "harness": 1,
+   "len": 1.0
+  }
+ },
+ "leathcap": {
+  "name": "Leather Cap",
+  "slot": "head",
+  "style": "cap",
+  "materials": [
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/gold",
+    "#d8b060"
+   ]
+  ],
+  "details": {}
+ },
+ "rawhood": {
+  "name": "Raw Wool Hood",
+  "slot": "head",
+  "style": "hood",
+  "materials": [
+   [
+    "people/wool",
+    "#6a6050"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/gold",
+    "#d8b060"
+   ]
+  ],
+  "details": {}
+ },
+ "pothelm": {
+  "name": "Iron Pot Helm",
+  "slot": "head",
+  "style": "pot",
+  "materials": [
+   [
+    "world/iron",
+    "#7a7c80"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/gold",
+    "#d8b060"
+   ]
+  ],
+  "details": {}
+ },
+ "kettlehat": {
+  "name": "Kettle Hat",
+  "slot": "head",
+  "style": "kettle",
+  "materials": [
+   [
+    "world/iron",
+    "#7a7c80"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/gold",
+    "#d8b060"
+   ]
+  ],
+  "details": {}
+ },
+ "nasalhelm": {
+  "name": "Nasal Helm",
+  "slot": "head",
+  "style": "nasal",
+  "materials": [
+   [
+    "world/iron",
+    "#a8acb2"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/gold",
+    "#d8b060"
+   ]
+  ],
+  "details": {}
+ },
+ "mailcoif": {
+  "name": "Mail Coif",
+  "slot": "head",
+  "style": "coif",
+  "materials": [
+   [
+    "people/chainmail",
+    "#8a8c90"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/gold",
+    "#d8b060"
+   ]
+  ],
+  "details": {}
+ },
+ "greathelm": {
+  "name": "Great Helm",
+  "slot": "head",
+  "style": "great",
+  "materials": [
+   [
+    "world/iron",
+    "#a8acb2"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/gold",
+    "#d8b060"
+   ]
+  ],
+  "details": {
+   "slit": 1
+  }
+ },
+ "bascinet": {
+  "name": "Hounskull Bascinet",
+  "slot": "head",
+  "style": "bascinet",
+  "materials": [
+   [
+    "world/iron",
+    "#a8acb2"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/gold",
+    "#d8b060"
+   ]
+  ],
+  "details": {
+   "slit": 1
+  }
+ },
+ "shadecowl": {
+  "name": "Shadow Cowl",
+  "slot": "head",
+  "style": "hood",
+  "materials": [
+   [
+    "people/leather",
+    "#2e221a"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/gold",
+    "#d8b060"
+   ]
+  ],
+  "details": {}
+ },
+ "seerhood": {
+  "name": "Seer's Hood",
+  "slot": "head",
+  "style": "hood",
+  "materials": [
+   [
+    "people/linen",
+    "#8a8070"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/gold",
+    "#d8b060"
+   ]
+  ],
+  "details": {
+   "circlet": 1,
+   "gem": 1
+  }
+ },
+ "embercowl": {
+  "name": "Ember Cowl",
+  "slot": "head",
+  "style": "hood",
+  "materials": [
+   [
+    "people/wool",
+    "#6a6050"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/gold",
+    "#d8b060"
+   ]
+  ],
+  "details": {
+   "flames": 1
+  }
+ },
+ "rimehelm": {
+  "name": "Rimeguard Helm",
+  "slot": "head",
+  "style": "visor",
+  "materials": [
+   [
+    "world/iron",
+    "#a8acb2"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/gold",
+    "#d8b060"
+   ]
+  ],
+  "details": {
+   "spikes": 6
+  }
+ },
+ "bonemask": {
+  "name": "Bone Mask",
+  "slot": "head",
+  "style": "hood",
+  "materials": [
+   [
+    "people/leather",
+    "#2e221a"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/gold",
+    "#d8b060"
+   ]
+  ],
+  "details": {
+   "skull": 1
+  }
+ },
+ "wolfhood": {
+  "name": "Wolfpelt Hood",
+  "slot": "head",
+  "style": "hood",
+  "materials": [
+   [
+    "people/fur",
+    "#6a5a48"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/gold",
+    "#d8b060"
+   ]
+  ],
+  "details": {
+   "wolf": 1
+  }
+ },
+ "sunhalo": {
+  "name": "Sunlit Circlet",
+  "slot": "head",
+  "style": "cap",
+  "materials": [
+   [
+    "world/gold",
+    "#d8b060"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/bronze",
+    "#a87848"
+   ]
+  ],
+  "details": {
+   "circlet": 1,
+   "halo": 1
+  }
+ },
+ "stormcrown": {
+  "name": "Storm Crown",
+  "slot": "head",
+  "style": "cap",
+  "materials": [
+   [
+    "world/iron",
+    "#a8acb2"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/gold",
+    "#d8b060"
+   ]
+  ],
+  "details": {
+   "crown": 7
+  }
+ },
+ "gildcrown": {
+  "name": "Gilded Crown",
+  "slot": "head",
+  "style": "cap",
+  "materials": [
+   [
+    "world/gold",
+    "#d8b060"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/bronze",
+    "#a87848"
+   ]
+  ],
+  "details": {
+   "crown": 5,
+   "gem": 1
+  }
+ },
+ "leafcirclet": {
+  "name": "Leafwoven Circlet",
+  "slot": "head",
+  "style": "cap",
+  "materials": [
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/gold",
+    "#d8b060"
+   ]
+  ],
+  "details": {
+   "leaves": 1
+  }
+ },
+ "dreadvisor": {
+  "name": "Dread Visor",
+  "slot": "head",
+  "style": "visor",
+  "materials": [
+   [
+    "world/iron",
+    "#2c2a30"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/gold",
+    "#d8b060"
+   ]
+  ],
+  "details": {
+   "slit": 1,
+   "horns": 1
+  }
+ },
+ "pilgrimhood": {
+  "name": "Pilgrim's Hood",
+  "slot": "head",
+  "style": "hood",
+  "materials": [
+   [
+    "people/wool",
+    "#6a6050"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/gold",
+    "#d8b060"
+   ]
+  ],
+  "details": {}
+ },
+ "lamphelm": {
+  "name": "Miner's Lamp Helm",
+  "slot": "head",
+  "style": "pot",
+  "materials": [
+   [
+    "world/iron",
+    "#7a7c80"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/gold",
+    "#d8b060"
+   ]
+  ],
+  "details": {
+   "lamp": 1
+  }
+ },
+ "phoenixcrest": {
+  "name": "Phoenix Crest",
+  "slot": "head",
+  "style": "nasal",
+  "materials": [
+   [
+    "world/gold",
+    "#d8b060"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/bronze",
+    "#a87848"
+   ]
+  ],
+  "details": {
+   "plume": 1,
+   "crest": 1
+  }
+ },
+ "roughtrews": {
+  "name": "Rough Trews",
+  "slot": "legs",
+  "style": "trews",
+  "materials": [
+   [
+    "people/wool",
+    "#6a6050"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/gold",
+    "#d8b060"
+   ]
+  ],
+  "details": {}
+ },
+ "leathbreech": {
+  "name": "Leather Breeches",
+  "slot": "legs",
+  "style": "breeches",
+  "materials": [
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/gold",
+    "#d8b060"
+   ]
+  ],
+  "details": {}
+ },
+ "paddedhose": {
+  "name": "Padded Hose",
+  "slot": "legs",
+  "style": "hose",
+  "materials": [
+   [
+    "people/linen",
+    "#8a8070"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/gold",
+    "#d8b060"
+   ]
+  ],
+  "details": {}
+ },
+ "chausses": {
+  "name": "Mail Chausses",
+  "slot": "legs",
+  "style": "chausses",
+  "materials": [
+   [
+    "people/chainmail",
+    "#8a8c90"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/gold",
+    "#d8b060"
+   ]
+  ],
+  "details": {}
+ },
+ "cuisses": {
+  "name": "Plate Cuisses",
+  "slot": "legs",
+  "style": "cuisses",
+  "materials": [
+   [
+    "world/iron",
+    "#a8acb2"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/gold",
+    "#d8b060"
+   ]
+  ],
+  "details": {}
+ },
+ "steeltassets": {
+  "name": "Steel Tassets",
+  "slot": "legs",
+  "style": "tassets",
+  "materials": [
+   [
+    "world/iron",
+    "#a8acb2"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/gold",
+    "#d8b060"
+   ]
+  ],
+  "details": {}
+ },
+ "shadowlegs": {
+  "name": "Shadow Leggings",
+  "slot": "legs",
+  "style": "trews",
+  "materials": [
+   [
+    "people/leather",
+    "#2e221a"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/gold",
+    "#d8b060"
+   ]
+  ],
+  "details": {}
+ },
+ "emberweave": {
+  "name": "Emberweave Trousers",
+  "slot": "legs",
+  "style": "trews",
+  "materials": [
+   [
+    "people/wool",
+    "#6a6050"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/gold",
+    "#d8b060"
+   ]
+  ],
+  "details": {}
+ },
+ "rimelegs": {
+  "name": "Rimewalker Legguards",
+  "slot": "legs",
+  "style": "cuisses",
+  "materials": [
+   [
+    "world/iron",
+    "#a8acb2"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/gold",
+    "#d8b060"
+   ]
+  ],
+  "details": {}
+ },
+ "bonelegs": {
+  "name": "Bonebound Legguards",
+  "slot": "legs",
+  "style": "cuisses",
+  "materials": [
+   [
+    "people/bone",
+    "#d8cbb0"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/gold",
+    "#d8b060"
+   ]
+  ],
+  "details": {}
+ },
+ "stormlegs": {
+  "name": "Stormweave Leggings",
+  "slot": "legs",
+  "style": "hose",
+  "materials": [
+   [
+    "people/linen",
+    "#8a8070"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/gold",
+    "#d8b060"
+   ]
+  ],
+  "details": {}
+ },
+ "templarfaulds": {
+  "name": "Templar Faulds",
+  "slot": "legs",
+  "style": "tassets",
+  "materials": [
+   [
+    "world/iron",
+    "#7a7c80"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/gold",
+    "#d8b060"
+   ]
+  ],
+  "details": {}
+ },
+ "gildcuisses": {
+  "name": "Gilded Cuisses",
+  "slot": "legs",
+  "style": "cuisses",
+  "materials": [
+   [
+    "world/gold",
+    "#d8b060"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/gold",
+    "#d8b060"
+   ]
+  ],
+  "details": {}
+ },
+ "leafstride": {
+  "name": "Leafstride Leggings",
+  "slot": "legs",
+  "style": "trews",
+  "materials": [
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/gold",
+    "#d8b060"
+   ]
+  ],
+  "details": {}
+ },
+ "titanlegs": {
+  "name": "Titan's Legguards",
+  "slot": "legs",
+  "style": "tassets",
+  "materials": [
+   [
+    "world/bronze",
+    "#a87848"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/gold",
+    "#d8b060"
+   ]
+  ],
+  "details": {}
+ },
+ "hunterchaps": {
+  "name": "Hunter's Chaps",
+  "slot": "legs",
+  "style": "breeches",
+  "materials": [
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/gold",
+    "#d8b060"
+   ]
+  ],
+  "details": {}
+ },
+ "bloodcuisses": {
+  "name": "Bloodknight Cuisses",
+  "slot": "legs",
+  "style": "cuisses",
+  "materials": [
+   [
+    "world/iron",
+    "#2c2a30"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/gold",
+    "#d8b060"
+   ]
+  ],
+  "details": {}
+ },
+ "runewraps": {
+  "name": "Runed Legwraps",
+  "slot": "legs",
+  "style": "wraps",
+  "materials": [
+   [
+    "people/linen",
+    "#8a8070"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/gold",
+    "#d8b060"
+   ]
+  ],
+  "details": {}
+ },
+ "greaves": {
+  "name": "Greaves",
+  "slot": "legs",
+  "style": "cuisses",
+  "materials": [
+   [
+    "world/iron",
+    "#7a7c80"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/gold",
+    "#d8b060"
+   ]
+  ],
+  "details": {}
+ },
+ "boots": {
+  "name": "Leather Boots",
+  "slot": "feet",
+  "style": "boot",
+  "materials": [
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/gold",
+    "#d8b060"
+   ]
+  ],
+  "details": {}
+ },
+ "ironboots": {
+  "name": "Ironshod Boots",
+  "slot": "feet",
+  "style": "plate",
+  "materials": [
+   [
+    "world/iron",
+    "#7a7c80"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/gold",
+    "#d8b060"
+   ]
+  ],
+  "details": {
+   "cuff": 1
+  }
+ },
+ "windboots": {
+  "name": "Windwalker Boots",
+  "slot": "feet",
+  "style": "boot",
+  "materials": [
+   [
+    "people/linen",
+    "#8a8070"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/gold",
+    "#d8b060"
+   ]
+  ],
+  "details": {
+   "wings": 1
+  }
+ },
+ "sandals": {
+  "name": "Sandals",
+  "slot": "feet",
+  "style": "sandal",
+  "materials": [
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/gold",
+    "#d8b060"
+   ]
+  ],
+  "details": {}
+ },
+ "spurred": {
+  "name": "Spurred Boots",
+  "slot": "feet",
+  "style": "tall",
+  "materials": [
+   [
+    "people/leather",
+    "#2e221a"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/gold",
+    "#d8b060"
+   ]
+  ],
+  "details": {
+   "spur": 1
+  }
+ },
+ "frostboots": {
+  "name": "Frostwalkers",
+  "slot": "feet",
+  "style": "boot",
+  "materials": [
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/gold",
+    "#d8b060"
+   ]
+  ],
+  "details": {
+   "fur": 1
+  }
+ },
+ "emberboots": {
+  "name": "Emberstriders",
+  "slot": "feet",
+  "style": "boot",
+  "materials": [
+   [
+    "people/leather",
+    "#2e221a"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/gold",
+    "#d8b060"
+   ]
+  ],
+  "details": {
+   "cuff": 1
+  }
+ },
+ "shadeboots": {
+  "name": "Shadowstep Boots",
+  "slot": "feet",
+  "style": "tall",
+  "materials": [
+   [
+    "people/leather",
+    "#2e221a"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/gold",
+    "#d8b060"
+   ]
+  ],
+  "details": {}
+ },
+ "stormboots": {
+  "name": "Stormtreads",
+  "slot": "feet",
+  "style": "boot",
+  "materials": [
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/gold",
+    "#d8b060"
+   ]
+  ],
+  "details": {
+   "cuff": 1,
+   "wings": 1
+  }
+ },
+ "bloodboots": {
+  "name": "Bloodtreads",
+  "slot": "feet",
+  "style": "tall",
+  "materials": [
+   [
+    "world/iron",
+    "#2c2a30"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/gold",
+    "#d8b060"
+   ]
+  ],
+  "details": {
+   "cuff": 1
+  }
+ },
+ "gildboots": {
+  "name": "Gilded Boots",
+  "slot": "feet",
+  "style": "plate",
+  "materials": [
+   [
+    "world/gold",
+    "#d8b060"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/gold",
+    "#d8b060"
+   ]
+  ],
+  "details": {
+   "cuff": 1
+  }
+ },
+ "pilgrim": {
+  "name": "Pilgrim Boots",
+  "slot": "feet",
+  "style": "shoe",
+  "materials": [
+   [
+    "people/wool",
+    "#6a6050"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/gold",
+    "#d8b060"
+   ]
+  ],
+  "details": {
+   "wraps": 1
+  }
+ },
+ "kshield": {
+  "name": "Knight's Shield",
+  "slot": "shield",
+  "style": "kite",
+  "materials": [
+   [
+    "world/iron",
+    "#a8acb2"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/iron",
+    "#7a7c80"
+   ]
+  ],
+  "details": {}
+ },
+ "ironbuckler": {
+  "name": "Iron Buckler",
+  "slot": "shield",
+  "style": "buckler",
+  "materials": [
+   [
+    "world/iron",
+    "#7a7c80"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/bronze",
+    "#a87848"
+   ]
+  ],
+  "details": {}
+ },
+ "towershield": {
+  "name": "Tower Shield",
+  "slot": "shield",
+  "style": "tower",
+  "materials": [
+   [
+    "world/iron",
+    "#7a7c80"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/bronze",
+    "#a87848"
+   ]
+  ],
+  "details": {}
+ },
+ "kiteshield": {
+  "name": "Kite Shield",
+  "slot": "shield",
+  "style": "kite",
+  "materials": [
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/iron",
+    "#7a7c80"
+   ]
+  ],
+  "details": {}
+ },
+ "thornshield": {
+  "name": "Thornback Shield",
+  "slot": "shield",
+  "style": "round",
+  "materials": [
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/iron",
+    "#7a7c80"
+   ]
+  ],
+  "details": {
+   "spikes": 8,
+   "boss_spike": 1
+  }
+ },
+ "sunaegis": {
+  "name": "Sunward Aegis",
+  "slot": "shield",
+  "style": "aegis",
+  "materials": [
+   [
+    "world/gold",
+    "#d8b060"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/iron",
+    "#7a7c80"
+   ]
+  ],
+  "details": {
+   "sun": 1
+  }
+ },
+ "rimewall": {
+  "name": "Rimewall Shield",
+  "slot": "shield",
+  "style": "round",
+  "materials": [
+   [
+    "world/iron",
+    "#a8acb2"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/iron",
+    "#7a7c80"
+   ]
+  ],
+  "details": {
+   "frost": 1
+  }
+ },
+ "mirror": {
+  "name": "Mirror Shield",
+  "slot": "shield",
+  "style": "mirror",
+  "materials": [
+   [
+    "world/iron",
+    "#a8acb2"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/iron",
+    "#7a7c80"
+   ]
+  ],
+  "details": {}
+ },
+ "pavise": {
+  "name": "Pavise",
+  "slot": "shield",
+  "style": "pavise",
+  "materials": [
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/iron",
+    "#7a7c80"
+   ]
+  ],
+  "details": {}
+ },
+ "roundshield": {
+  "name": "Round Shield",
+  "slot": "shield",
+  "style": "round",
+  "materials": [
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/iron",
+    "#7a7c80"
+   ]
+  ],
+  "details": {}
+ },
+ "f_leathercap": {
+  "name": "Leather Cap",
+  "slot": "head",
+  "style": "cap",
+  "materials": [
+   [
+    "world/iron",
+    "#a8acb2"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/bronze",
+    "#a87848"
+   ]
+  ],
+  "details": {
+   "forged": 1
+  }
+ },
+ "f_mailcoif": {
+  "name": "Mail Coif",
+  "slot": "head",
+  "style": "coif",
+  "materials": [
+   [
+    "world/iron",
+    "#a8acb2"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/bronze",
+    "#a87848"
+   ]
+  ],
+  "details": {
+   "forged": 1
+  }
+ },
+ "f_platehelm": {
+  "name": "Plate Helm",
+  "slot": "head",
+  "style": "pot",
+  "materials": [
+   [
+    "world/iron",
+    "#a8acb2"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/bronze",
+    "#a87848"
+   ]
+  ],
+  "details": {
+   "forged": 1
+  }
+ },
+ "f_greathelm": {
+  "name": "Great Helm",
+  "slot": "head",
+  "style": "great",
+  "materials": [
+   [
+    "world/iron",
+    "#a8acb2"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/bronze",
+    "#a87848"
+   ]
+  ],
+  "details": {
+   "forged": 1,
+   "slit": 1
+  }
+ },
+ "f_wardenhelm": {
+  "name": "Warden's Helm",
+  "slot": "head",
+  "style": "visor",
+  "materials": [
+   [
+    "world/iron",
+    "#a8acb2"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/bronze",
+    "#a87848"
+   ]
+  ],
+  "details": {
+   "forged": 1,
+   "crest": 1
+  }
+ },
+ "f_burnedcrown": {
+  "name": "Crown of the Burned King",
+  "slot": "head",
+  "style": "cap",
+  "materials": [
+   [
+    "world/iron",
+    "#a8acb2"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/bronze",
+    "#a87848"
+   ]
+  ],
+  "details": {
+   "forged": 1,
+   "crown": 9
+  }
+ },
+ "f_jerkin": {
+  "name": "Leather Jerkin",
+  "slot": "chest",
+  "style": "jerkin",
+  "materials": [
+   [
+    "world/iron",
+    "#a8acb2"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/bronze",
+    "#a87848"
+   ]
+  ],
+  "details": {
+   "forged": 1,
+   "len": 0.88
+  }
+ },
+ "f_hauberk": {
+  "name": "Mail Hauberk",
+  "slot": "chest",
+  "style": "mail",
+  "materials": [
+   [
+    "world/iron",
+    "#a8acb2"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/bronze",
+    "#a87848"
+   ]
+  ],
+  "details": {
+   "forged": 1,
+   "len": 0.72
+  }
+ },
+ "f_breastplate": {
+  "name": "Breastplate",
+  "slot": "chest",
+  "style": "cuirass",
+  "materials": [
+   [
+    "world/iron",
+    "#a8acb2"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/bronze",
+    "#a87848"
+   ]
+  ],
+  "details": {
+   "forged": 1,
+   "len": 0.95
+  }
+ },
+ "f_fullplate": {
+  "name": "Full Plate",
+  "slot": "chest",
+  "style": "cuirass",
+  "materials": [
+   [
+    "world/iron",
+    "#a8acb2"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/bronze",
+    "#a87848"
+   ]
+  ],
+  "details": {
+   "forged": 1,
+   "pauldrons": 1.1,
+   "faulds": 1
+  }
+ },
+ "f_gothic": {
+  "name": "Gothic Plate",
+  "slot": "chest",
+  "style": "cuirass",
+  "materials": [
+   [
+    "world/iron",
+    "#a8acb2"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/bronze",
+    "#a87848"
+   ]
+  ],
+  "details": {
+   "forged": 1,
+   "pauldrons": 1.2,
+   "faulds": 1,
+   "spiked": 1,
+   "collar": 1
+  }
+ },
+ "f_scalehauberk": {
+  "name": "Scale Hauberk",
+  "slot": "chest",
+  "style": "mail",
+  "materials": [
+   [
+    "world/iron",
+    "#a8acb2"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/bronze",
+    "#a87848"
+   ]
+  ],
+  "details": {
+   "forged": 1,
+   "scales": 1
+  }
+ },
+ "f_leathlegs": {
+  "name": "Leather Leggings",
+  "slot": "legs",
+  "style": "trews",
+  "materials": [
+   [
+    "world/iron",
+    "#a8acb2"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/bronze",
+    "#a87848"
+   ]
+  ],
+  "details": {
+   "forged": 1
+  }
+ },
+ "f_mailchausses": {
+  "name": "Mail Chausses",
+  "slot": "legs",
+  "style": "chausses",
+  "materials": [
+   [
+    "world/iron",
+    "#a8acb2"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/bronze",
+    "#a87848"
+   ]
+  ],
+  "details": {
+   "forged": 1
+  }
+ },
+ "f_plategreaves": {
+  "name": "Plate Greaves",
+  "slot": "legs",
+  "style": "cuisses",
+  "materials": [
+   [
+    "world/iron",
+    "#a8acb2"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/bronze",
+    "#a87848"
+   ]
+  ],
+  "details": {
+   "forged": 1
+  }
+ },
+ "f_leathboots": {
+  "name": "Leather Boots",
+  "slot": "feet",
+  "style": "boot",
+  "materials": [
+   [
+    "world/iron",
+    "#a8acb2"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/bronze",
+    "#a87848"
+   ]
+  ],
+  "details": {
+   "forged": 1
+  }
+ },
+ "f_mailboots": {
+  "name": "Mail Boots",
+  "slot": "feet",
+  "style": "boot",
+  "materials": [
+   [
+    "world/iron",
+    "#a8acb2"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/bronze",
+    "#a87848"
+   ]
+  ],
+  "details": {
+   "forged": 1,
+   "cuff": 1
+  }
+ },
+ "f_sabatons": {
+  "name": "Sabatons",
+  "slot": "feet",
+  "style": "plate",
+  "materials": [
+   [
+    "world/iron",
+    "#a8acb2"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/bronze",
+    "#a87848"
+   ]
+  ],
+  "details": {
+   "forged": 1
+  }
+ },
+ "f_pathfinder": {
+  "name": "Pathfinder's Boots",
+  "slot": "feet",
+  "style": "tall",
+  "materials": [
+   [
+    "world/iron",
+    "#a8acb2"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/bronze",
+    "#a87848"
+   ]
+  ],
+  "details": {
+   "forged": 1,
+   "wraps": 1
+  }
+ },
+ "f_buckler": {
+  "name": "Buckler",
+  "slot": "shield",
+  "style": "buckler",
+  "materials": [
+   [
+    "world/iron",
+    "#a8acb2"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/bronze",
+    "#a87848"
+   ]
+  ],
+  "details": {
+   "forged": 1
+  }
+ },
+ "f_roundshield": {
+  "name": "Round Shield",
+  "slot": "shield",
+  "style": "round",
+  "materials": [
+   [
+    "world/iron",
+    "#a8acb2"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/bronze",
+    "#a87848"
+   ]
+  ],
+  "details": {
+   "forged": 1
+  }
+ },
+ "f_kiteshield": {
+  "name": "Kite Shield",
+  "slot": "shield",
+  "style": "kite",
+  "materials": [
+   [
+    "world/iron",
+    "#a8acb2"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/bronze",
+    "#a87848"
+   ]
+  ],
+  "details": {
+   "forged": 1
+  }
+ },
+ "f_towershield": {
+  "name": "Tower Shield",
+  "slot": "shield",
+  "style": "tower",
+  "materials": [
+   [
+    "world/iron",
+    "#a8acb2"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/bronze",
+    "#a87848"
+   ]
+  ],
+  "details": {
+   "forged": 1
+  }
+ },
+ "f_pavise": {
+  "name": "Pavise",
+  "slot": "shield",
+  "style": "pavise",
+  "materials": [
+   [
+    "world/iron",
+    "#a8acb2"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/bronze",
+    "#a87848"
+   ]
+  ],
+  "details": {
+   "forged": 1
+  }
+ },
+ "f_cathedral": {
+  "name": "Cathedral Aegis",
+  "slot": "shield",
+  "style": "aegis",
+  "materials": [
+   [
+    "world/iron",
+    "#a8acb2"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/bronze",
+    "#a87848"
+   ]
+  ],
+  "details": {
+   "forged": 1,
+   "sun": 1
+  }
+ },
+ "f_mirror": {
+  "name": "Mirror Shield",
+  "slot": "shield",
+  "style": "mirror",
+  "materials": [
+   [
+    "world/iron",
+    "#a8acb2"
+   ],
+   [
+    "people/leather",
+    "#5a3e26"
+   ],
+   [
+    "world/bronze",
+    "#a87848"
+   ]
+  ],
+  "details": {
+   "forged": 1
+  }
+ },
+ "varrow_plate": {
+  "name": "Varrow Plate",
+  "slot": "chest",
+  "style": "cuirass",
+  "materials": [
+   [
+    "world/iron",
+    "#3a3c40"
+   ],
+   [
+    "people/leather",
+    "#4a3220"
+   ],
+   [
+    "world/iron",
+    "#3a3c40"
+   ]
+  ],
+  "details": {
+   "pauldrons": 1.0,
+   "faulds": 1,
+   "len": 0.9
+  }
+ },
+ "varrow_greathelm": {
+  "name": "Varrow Greathelm",
+  "slot": "head",
+  "style": "great",
+  "materials": [
+   [
+    "world/iron",
+    "#3a3c40"
+   ],
+   [
+    "world/iron",
+    "#3a3c40"
+   ],
+   [
+    "world/iron",
+    "#3a3c40"
+   ]
+  ],
+  "details": {
+   "slit": 1
+  }
+ },
+ "varrow_kettle": {
+  "name": "Varrow Kettle",
+  "slot": "head",
+  "style": "kettle",
+  "materials": [
+   [
+    "world/iron",
+    "#3a3c40"
+   ],
+   [
+    "world/iron",
+    "#3a3c40"
+   ],
+   [
+    "world/iron",
+    "#3a3c40"
+   ]
+  ],
+  "details": {}
+ },
+ "varrow_tassets": {
+  "name": "Varrow Tassets",
+  "slot": "legs",
+  "style": "tassets",
+  "materials": [
+   [
+    "world/iron",
+    "#3a3c40"
+   ],
+   [
+    "people/leather",
+    "#4a3220"
+   ],
+   [
+    "world/iron",
+    "#3a3c40"
+   ]
+  ],
+  "details": {}
+ },
+ "varrow_sabatons": {
+  "name": "Varrow Sabatons",
+  "slot": "feet",
+  "style": "plate",
+  "materials": [
+   [
+    "world/iron",
+    "#3a3c40"
+   ],
+   [
+    "world/iron",
+    "#3a3c40"
+   ],
+   [
+    "world/iron",
+    "#3a3c40"
+   ]
+  ],
+  "details": {
+   "cuff": 1
+  }
+ },
+ "varrow_tower": {
+  "name": "Varrow Tower",
+  "slot": "shield",
+  "style": "tower",
+  "materials": [
+   [
+    "world/iron",
+    "#3a3c40"
+   ],
+   [
+    "people/leather",
+    "#6a1410"
+   ],
+   [
+    "world/iron",
+    "#3a3c40"
+   ]
+  ],
+  "details": {}
+ },
+ "saelith_scale": {
+  "name": "Saelith Scale",
+  "slot": "chest",
+  "style": "mail",
+  "materials": [
+   [
+    "people/scales",
+    "#c8ccd0"
+   ],
+   [
+    "people/leather",
+    "#6a5034"
+   ],
+   [
+    "world/bronze",
+    "#a87848"
+   ]
+  ],
+  "details": {
+   "scales": 1,
+   "pauldrons": 0.8
+  }
+ },
+ "saelith_helm": {
+  "name": "Saelith Helm",
+  "slot": "head",
+  "style": "nasal",
+  "materials": [
+   [
+    "world/iron",
+    "#c8ccd0"
+   ],
+   [
+    "world/bronze",
+    "#a87848"
+   ],
+   [
+    "world/iron",
+    "#c8ccd0"
+   ]
+  ],
+  "details": {}
+ },
+ "saelith_coif": {
+  "name": "Saelith Coif",
+  "slot": "head",
+  "style": "coif",
+  "materials": [
+   [
+    "world/iron",
+    "#c8ccd0"
+   ],
+   [
+    "world/iron",
+    "#c8ccd0"
+   ],
+   [
+    "world/iron",
+    "#c8ccd0"
+   ]
+  ],
+  "details": {}
+ },
+ "saelith_chausses": {
+  "name": "Saelith Chausses",
+  "slot": "legs",
+  "style": "chausses",
+  "materials": [
+   [
+    "world/iron",
+    "#c8ccd0"
+   ],
+   [
+    "people/leather",
+    "#6a5034"
+   ],
+   [
+    "world/iron",
+    "#c8ccd0"
+   ]
+  ],
+  "details": {}
+ },
+ "saelith_boots": {
+  "name": "Saelith Boots",
+  "slot": "feet",
+  "style": "tall",
+  "materials": [
+   [
+    "people/leather",
+    "#6a5034"
+   ],
+   [
+    "world/bronze",
+    "#a87848"
+   ],
+   [
+    "people/leather",
+    "#6a5034"
+   ]
+  ],
+  "details": {
+   "spur": 1
+  }
+ },
+ "saelith_leather": {
+  "name": "Saelith Leather",
+  "slot": "chest",
+  "style": "jerkin",
+  "materials": [
+   [
+    "people/leather",
+    "#7a6040"
+   ],
+   [
+    "people/leather",
+    "#5a4028"
+   ],
+   [
+    "world/bronze",
+    "#a87848"
+   ]
+  ],
+  "details": {
+   "len": 0.9,
+   "collar": 1
+  }
+ },
+ "saelith_kite": {
+  "name": "Saelith Kite",
+  "slot": "shield",
+  "style": "kite",
+  "materials": [
+   [
+    "world/iron",
+    "#c8ccd0"
+   ],
+   [
+    "people/linen",
+    "#1f3d78"
+   ],
+   [
+    "world/bronze",
+    "#a87848"
+   ]
+  ],
+  "details": {}
+ }
+}

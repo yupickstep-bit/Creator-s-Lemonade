@@ -1,0 +1,877 @@
+{
+ "goblin": {
+  "model": "res://assets/models/creatures/goblin/goblin.glb",
+  "sets": [
+   "people/skin",
+   "people/burlap",
+   "people/bone"
+  ],
+  "coats": {
+   "green": [
+    "#4f6a2e",
+    "#5a4632",
+    "#c8bc98"
+   ],
+   "grey": [
+    "#6a6a58",
+    "#4a3a2a",
+    "#c8bc98"
+   ]
+  },
+  "eye": "#d8c030",
+  "eye_glow": false,
+  "skeleton": "people",
+  "clips": "people (all people clips)",
+  "clip_alias": {
+   "idle": "idle",
+   "idle_break": "idle",
+   "walk": "walk",
+   "run": "run",
+   "turn_left": "walk",
+   "turn_right": "walk",
+   "spawn_emerge": "crouch",
+   "taunt": "wave",
+   "attack_dagger_throw_pair": "attack_slash",
+   "attack_stab": "attack_stab",
+   "hit_light": "hit",
+   "hit_heavy": "hit",
+   "stagger": "hit",
+   "death": "death",
+   "death_alt": "death"
+  }
+ },
+ "gnome": {
+  "model": "res://assets/models/creatures/gnome/gnome.glb",
+  "sets": [
+   "people/skin",
+   "people/hair",
+   "people/wool"
+  ],
+  "coats": {
+   "red": [
+    "#c89a80",
+    "#d8d4cc",
+    "#7a2a20"
+   ],
+   "blue": [
+    "#c89a80",
+    "#d8d4cc",
+    "#2a3a6a"
+   ],
+   "green": [
+    "#c89a80",
+    "#bcb4a4",
+    "#2e4a26"
+   ]
+  },
+  "eye": "#2a2018",
+  "eye_glow": false,
+  "skeleton": "people",
+  "clips": "people (all people clips)",
+  "clip_alias": {
+   "idle": "idle",
+   "idle_break": "idle",
+   "walk": "walk",
+   "run": "run",
+   "turn_left": "walk",
+   "turn_right": "walk",
+   "spawn_emerge": "crouch",
+   "taunt": "wave",
+   "attack_mine_plant": "cast",
+   "hit_light": "hit",
+   "hit_heavy": "hit",
+   "stagger": "hit",
+   "death": "death",
+   "death_alt": "death"
+  }
+ },
+ "kobold": {
+  "model": "res://assets/models/creatures/kobold/kobold.glb",
+  "sets": [
+   "creatures/scales",
+   "people/leather",
+   "creatures/keratin"
+  ],
+  "coats": {
+   "rust": [
+    "#8a4a26",
+    "#4a3a2a",
+    "#d0c4a0"
+   ],
+   "ash": [
+    "#5a5650",
+    "#3a3028",
+    "#c0b498"
+   ]
+  },
+  "eye": "#e0a020",
+  "eye_glow": false,
+  "skeleton": "people",
+  "clips": "people (all people clips)",
+  "clip_alias": {
+   "idle": "idle",
+   "idle_break": "idle",
+   "walk": "walk",
+   "run": "run",
+   "turn_left": "walk",
+   "turn_right": "walk",
+   "spawn_emerge": "crouch",
+   "taunt": "wave",
+   "attack_sling_volley": "attack_slash",
+   "hit_light": "hit",
+   "hit_heavy": "hit",
+   "stagger": "hit",
+   "death": "death",
+   "death_alt": "death"
+  }
+ },
+ "orc": {
+  "model": "res://assets/models/creatures/orc/orc.glb",
+  "sets": [
+   "people/skin",
+   "people/leather",
+   "people/bone"
+  ],
+  "coats": {
+   "green": [
+    "#4a5a30",
+    "#3a2c20",
+    "#d8ccaa"
+   ],
+   "grey": [
+    "#5c6050",
+    "#3a2c20",
+    "#d8ccaa"
+   ]
+  },
+  "eye": "#c03018",
+  "eye_glow": false,
+  "skeleton": "people",
+  "clips": "people (all people clips)",
+  "clip_alias": {
+   "idle": "idle",
+   "idle_break": "idle",
+   "walk": "walk",
+   "run": "run",
+   "turn_left": "walk",
+   "turn_right": "walk",
+   "spawn_emerge": "crouch",
+   "taunt": "wave",
+   "attack_axe_throw_return": "attack_slash",
+   "attack_ground_slam": "attack_heavy",
+   "attack_war_cry_summon": "cast",
+   "hit_light": "hit",
+   "hit_heavy": "hit",
+   "stagger": "hit",
+   "death": "death",
+   "death_alt": "death"
+  }
+ },
+ "troll": {
+  "model": "res://assets/models/creatures/troll/troll.glb",
+  "sets": [
+   "creatures/hide",
+   "people/fur",
+   "people/bone"
+  ],
+  "coats": {
+   "moss": [
+    "#4e5a40",
+    "#4a3a28",
+    "#c8bc98"
+   ],
+   "cave": [
+    "#6a6a68",
+    "#3e342a",
+    "#c8bc98"
+   ]
+  },
+  "eye": "#e0c040",
+  "eye_glow": false,
+  "skeleton": "people",
+  "clips": "people (all people clips)",
+  "clip_alias": {
+   "idle": "idle",
+   "idle_break": "idle",
+   "walk": "walk",
+   "run": "run",
+   "turn_left": "walk",
+   "turn_right": "walk",
+   "spawn_emerge": "crouch",
+   "taunt": "wave",
+   "attack_boulder_throw": "attack_slash",
+   "attack_quake": "attack_heavy",
+   "attack_slam": "attack_heavy",
+   "attack_regen": "cast",
+   "hit_light": "hit",
+   "hit_heavy": "hit",
+   "stagger": "hit",
+   "death": "death",
+   "death_alt": "death"
+  }
+ },
+ "ogre": {
+  "model": "res://assets/models/creatures/ogre/ogre.glb",
+  "sets": [
+   "people/skin",
+   "people/fur",
+   "people/bone"
+  ],
+  "coats": {
+   "default": [
+    "#9a8060",
+    "#5a4430",
+    "#e0d4b0"
+   ]
+  },
+  "eye": "#3a2010",
+  "eye_glow": false,
+  "skeleton": "people",
+  "clips": "people (all people clips)",
+  "clip_alias": {
+   "idle": "idle",
+   "idle_break": "idle",
+   "walk": "walk",
+   "run": "run",
+   "turn_left": "walk",
+   "turn_right": "walk",
+   "spawn_emerge": "crouch",
+   "taunt": "wave",
+   "attack_club_smash": "attack_heavy",
+   "attack_belly_bump": "attack_heavy",
+   "attack_grab_throw": "attack_stab",
+   "hit_light": "hit",
+   "hit_heavy": "hit",
+   "stagger": "hit",
+   "death": "death",
+   "death_alt": "death"
+  }
+ },
+ "minotaur": {
+  "model": "res://assets/models/creatures/minotaur/minotaur.glb",
+  "sets": [
+   "creatures/coat_short",
+   "people/leather",
+   "creatures/keratin"
+  ],
+  "coats": {
+   "brown": [
+    "#4a3020",
+    "#3a2818",
+    "#d8ccaa"
+   ],
+   "black": [
+    "#1e1a18",
+    "#3a2818",
+    "#c8bc98"
+   ]
+  },
+  "eye": "#c02010",
+  "eye_glow": false,
+  "skeleton": "people",
+  "clips": "people (all people clips)",
+  "clip_alias": {
+   "idle": "idle",
+   "idle_break": "idle",
+   "walk": "walk",
+   "run": "run",
+   "turn_left": "walk",
+   "turn_right": "walk",
+   "spawn_emerge": "crouch",
+   "taunt": "wave",
+   "attack_charge": "attack_heavy",
+   "attack_stomp_crack": "attack_heavy",
+   "attack_horn_toss": "attack_heavy",
+   "attack_axe_spread": "attack_heavy",
+   "hit_light": "hit",
+   "hit_heavy": "hit",
+   "stagger": "hit",
+   "death": "death",
+   "death_alt": "death"
+  }
+ },
+ "imp": {
+  "model": "res://assets/models/creatures/imp/imp.glb",
+  "sets": [
+   "people/skin",
+   "creatures/hide",
+   "creatures/keratin"
+  ],
+  "coats": {
+   "red": [
+    "#8a2a1a",
+    "#5a1a14",
+    "#201814"
+   ],
+   "ash": [
+    "#4a4440",
+    "#2a2420",
+    "#201814"
+   ]
+  },
+  "eye": "#ffb020",
+  "eye_glow": true,
+  "skeleton": "people",
+  "clips": "people (all people clips)",
+  "clip_alias": {
+   "idle": "idle",
+   "idle_break": "idle",
+   "walk": "walk",
+   "run": "run",
+   "turn_left": "walk",
+   "turn_right": "walk",
+   "spawn_emerge": "crouch",
+   "taunt": "wave",
+   "attack_fireball_throw": "attack_slash",
+   "attack_claw": "attack_stab",
+   "hit_light": "hit",
+   "hit_heavy": "hit",
+   "stagger": "hit",
+   "death": "death",
+   "death_alt": "death"
+  }
+ },
+ "demon": {
+  "model": "res://assets/models/creatures/demon/demon.glb",
+  "sets": [
+   "creatures/hide",
+   "creatures/hide",
+   "creatures/keratin"
+  ],
+  "coats": {
+   "red": [
+    "#6a1a12",
+    "#3a0e0a",
+    "#1a1210"
+   ],
+   "void": [
+    "#2a1a3a",
+    "#140a20",
+    "#d0c8e0"
+   ]
+  },
+  "eye": "#ff6010",
+  "eye_glow": true,
+  "skeleton": "people",
+  "clips": "people (all people clips)",
+  "clip_alias": {
+   "idle": "idle",
+   "idle_break": "idle",
+   "walk": "walk",
+   "run": "run",
+   "turn_left": "walk",
+   "turn_right": "walk",
+   "blink_out": "cast",
+   "blink_in": "cast",
+   "takeoff": "jump",
+   "fly_flap": "idle",
+   "fly_glide": "idle",
+   "hover": "idle",
+   "dive": "idle",
+   "land": "jump",
+   "spawn_emerge": "crouch",
+   "taunt": "wave",
+   "attack_flamethrower": "attack_slash",
+   "attack_meteor_rain": "cast",
+   "attack_hellfire": "cast",
+   "attack_fire_ring": "cast",
+   "attack_teleport": "cast",
+   "hit_light": "hit",
+   "hit_heavy": "hit",
+   "stagger": "hit",
+   "death": "death",
+   "death_alt": "death",
+   "fly_hit": "hit",
+   "death_fall": "death"
+  }
+ },
+ "golem": {
+  "model": "res://assets/models/creatures/golem/golem.glb",
+  "sets": [
+   "world/castle_stone",
+   "world/iron",
+   "world/iron"
+  ],
+  "coats": {
+   "stone": [
+    "#b8b0a0",
+    "#8a8682",
+    "#8a8682"
+   ],
+   "lava": [
+    "#5a5050",
+    "#ff5a10",
+    "#6a6460"
+   ]
+  },
+  "eye": "#40c0ff",
+  "eye_glow": true,
+  "skeleton": "people",
+  "clips": "people (all people clips)",
+  "clip_alias": {
+   "idle": "idle",
+   "idle_break": "idle",
+   "walk": "walk",
+   "run": "run",
+   "turn_left": "walk",
+   "turn_right": "walk",
+   "spawn_emerge": "crouch",
+   "taunt": "wave",
+   "attack_boulder_throw": "attack_slash",
+   "attack_ground_smash": "attack_heavy",
+   "hit_light": "hit",
+   "hit_heavy": "hit",
+   "stagger": "hit",
+   "death": "death",
+   "death_alt": "death"
+  }
+ },
+ "skeleton": {
+  "model": "res://assets/models/creatures/skeleton/skeleton.glb",
+  "sets": [
+   "creatures/keratin",
+   "people/linen",
+   "creatures/keratin"
+  ],
+  "coats": {
+   "default": [
+    "#cfc4a6",
+    "#4a4238",
+    "#cfc4a6"
+   ]
+  },
+  "eye": "#40e0ff",
+  "eye_glow": true,
+  "skeleton": "people",
+  "clips": "people (all people clips)",
+  "clip_alias": {
+   "idle": "idle",
+   "idle_break": "idle",
+   "walk": "walk",
+   "run": "run",
+   "turn_left": "walk",
+   "turn_right": "walk",
+   "spawn_emerge": "crouch",
+   "taunt": "wave",
+   "attack_club_swing": "attack_heavy",
+   "attack_bone_throw": "attack_slash",
+   "attack_reassemble": "cast",
+   "hit_light": "hit",
+   "hit_heavy": "hit",
+   "stagger": "hit",
+   "death": "death",
+   "death_alt": "death"
+  }
+ },
+ "lich": {
+  "model": "res://assets/models/creatures/lich/lich.glb",
+  "sets": [
+   "creatures/keratin",
+   "people/linen",
+   "creatures/keratin"
+  ],
+  "coats": {
+   "default": [
+    "#cfc4a6",
+    "#2a1e30",
+    "#c9a24a"
+   ]
+  },
+  "eye": "#60ff90",
+  "eye_glow": true,
+  "skeleton": "people",
+  "clips": "people (all people clips)",
+  "clip_alias": {
+   "idle": "idle",
+   "idle_break": "idle",
+   "walk": "walk",
+   "run": "run",
+   "turn_left": "walk",
+   "turn_right": "walk",
+   "blink_out": "cast",
+   "blink_in": "cast",
+   "hover": "idle",
+   "spawn_emerge": "crouch",
+   "taunt": "wave",
+   "attack_raise_skulls": "cast",
+   "attack_spiral": "cast",
+   "attack_rune_field": "cast",
+   "attack_ring_blast": "cast",
+   "attack_teleport": "cast",
+   "hit_light": "hit",
+   "hit_heavy": "hit",
+   "stagger": "hit",
+   "death": "death",
+   "death_alt": "death"
+  }
+ },
+ "_people_based": {
+  "knight": "people look + Batch 3 plate armour",
+  "dknight": "people look + blackened plate, red eye_glow",
+  "cultist": "people look + robe_hooded",
+  "ghost": "people look, character shader aura + alpha 0.45",
+  "g_skel": "use skeleton (scaled 1.1, coat default)"
+ },
+ "slime": {
+  "model": "res://assets/models/creatures/slime/slime.glb",
+  "sets": [
+   "creatures/hide",
+   "creatures/hide",
+   "people/bone"
+  ],
+  "coats": {
+   "green": [
+    "#2a4a1e",
+    "#1a2a12",
+    "#b8ac88"
+   ],
+   "black": [
+    "#1a1e18",
+    "#101210",
+    "#b8ac88"
+   ]
+  },
+  "eye": "#c8ff40",
+  "eye_glow": true,
+  "skeleton": "own"
+ },
+ "skull": {
+  "model": "res://assets/models/creatures/skull/skull.glb",
+  "sets": [
+   "creatures/keratin",
+   "people/linen",
+   "creatures/keratin"
+  ],
+  "coats": {
+   "default": [
+    "#cfc4a0",
+    "#5a6a6a",
+    "#d8ccaa"
+   ]
+  },
+  "eye": "#40e0d0",
+  "eye_glow": true,
+  "skeleton": "own"
+ },
+ "eye": {
+  "model": "res://assets/models/creatures/eye/eye.glb",
+  "sets": [
+   "creatures/hide",
+   "creatures/hide",
+   "creatures/hide"
+  ],
+  "coats": {
+   "default": [
+    "#d8c8b8",
+    "#7a4a40",
+    "#6a3a30"
+   ]
+  },
+  "eye": "#e08020",
+  "eye_glow": true,
+  "skeleton": "own"
+ },
+ "gazer": {
+  "model": "res://assets/models/creatures/gazer/gazer.glb",
+  "sets": [
+   "creatures/hide",
+   "creatures/hide",
+   "creatures/keratin"
+  ],
+  "coats": {
+   "default": [
+    "#c8b4a4",
+    "#6a3a34",
+    "#d8ccaa"
+   ]
+  },
+  "eye": "#ff4020",
+  "eye_glow": true,
+  "skeleton": "own"
+ },
+ "shroom": {
+  "model": "res://assets/models/creatures/shroom/shroom.glb",
+  "sets": [
+   "creatures/hide",
+   "creatures/hide",
+   "creatures/hide"
+  ],
+  "coats": {
+   "red": [
+    "#a8341c",
+    "#7a7268",
+    "#d8ccb0"
+   ],
+   "brown": [
+    "#6a4a2a",
+    "#7a7268",
+    "#d8ccb0"
+   ]
+  },
+  "eye": "#f0e040",
+  "eye_glow": true,
+  "skeleton": "own"
+ },
+ "spider": {
+  "model": "res://assets/models/creatures/spider/spider.glb",
+  "sets": [
+   "creatures/keratin",
+   "creatures/hair_long",
+   "creatures/keratin"
+  ],
+  "coats": {
+   "slate": [
+    "#2e3038",
+    "#24242a",
+    "#d8d0c0"
+   ]
+  },
+  "eye": "#101014",
+  "eye_glow": false,
+  "skeleton": "own"
+ },
+ "spiderq": {
+  "model": "res://assets/models/creatures/spiderq/spiderq.glb",
+  "sets": [
+   "creatures/keratin",
+   "creatures/hide",
+   "creatures/keratin"
+  ],
+  "coats": {
+   "queen": [
+    "#4a1a18",
+    "#3a1210",
+    "#e0d6c0"
+   ]
+  },
+  "eye": "#c01010",
+  "eye_glow": true,
+  "skeleton": "own"
+ },
+ "beetle": {
+  "model": "res://assets/models/creatures/beetle/beetle.glb",
+  "sets": [
+   "creatures/keratin",
+   "creatures/keratin",
+   "creatures/keratin"
+  ],
+  "coats": {
+   "blue": [
+    "#1a2440",
+    "#141418",
+    "#2a2a30"
+   ],
+   "green": [
+    "#1a3020",
+    "#141418",
+    "#2a2a30"
+   ]
+  },
+  "eye": "#101010",
+  "eye_glow": false,
+  "skeleton": "own"
+ },
+ "worm": {
+  "model": "res://assets/models/creatures/worm/worm.glb",
+  "sets": [
+   "creatures/hide",
+   "creatures/hide",
+   "creatures/keratin"
+  ],
+  "coats": {
+   "pale": [
+    "#b89a88",
+    "#8a6a5a",
+    "#e0d4b8"
+   ]
+  },
+  "eye": "#101010",
+  "eye_glow": false,
+  "skeleton": "own"
+ },
+ "bat": {
+  "model": "res://assets/models/creatures/bat/bat.glb",
+  "sets": [
+   "creatures/fur",
+   "creatures/hide",
+   "creatures/keratin"
+  ],
+  "coats": {
+   "violet": [
+    "#2a2030",
+    "#5a2a2a",
+    "#3a2a2a"
+   ]
+  },
+  "eye": "#c8c8d0",
+  "eye_glow": false,
+  "skeleton": "own"
+ },
+ "pet_bat": {
+  "model": "res://assets/models/creatures/pet_bat/pet_bat.glb",
+  "sets": [
+   "creatures/fur",
+   "creatures/hide",
+   "creatures/keratin"
+  ],
+  "coats": {
+   "violet": [
+    "#5a3a6a",
+    "#6a3a4a",
+    "#3a2a2a"
+   ],
+   "brown": [
+    "#5a4030",
+    "#6a4038",
+    "#3a2a2a"
+   ]
+  },
+  "eye": "#140c08",
+  "eye_glow": false,
+  "skeleton": "own"
+ },
+ "dummy": {
+  "model": "res://assets/models/creatures/dummy/dummy.glb",
+  "sets": [
+   "people/burlap",
+   "people/leather",
+   "world/old_timber"
+  ],
+  "coats": {
+   "default": [
+    "#a89870",
+    "#7a2a20",
+    "#8a7458"
+   ]
+  },
+  "eye": "#140c08",
+  "eye_glow": false,
+  "skeleton": "own"
+ },
+ "shark": {
+  "model": "res://assets/models/creatures/shark/shark.glb",
+  "sets": [
+   "creatures/scales",
+   "creatures/hide",
+   "creatures/hide"
+  ],
+  "coats": {
+   "grey": [
+    "#5a646a",
+    "#c8c4bc",
+    "#3a4044"
+   ]
+  },
+  "eye": "#080808",
+  "eye_glow": false,
+  "skeleton": "own"
+ },
+ "piranha": {
+  "model": "res://assets/models/creatures/piranha/piranha.glb",
+  "sets": [
+   "creatures/scales",
+   "creatures/scales",
+   "creatures/keratin"
+  ],
+  "coats": {
+   "default": [
+    "#8a8e90",
+    "#9a2a20",
+    "#e0dcd0"
+   ]
+  },
+  "eye": "#c08020",
+  "eye_glow": false,
+  "skeleton": "own"
+ },
+ "eel": {
+  "model": "res://assets/models/creatures/eel/eel.glb",
+  "sets": [
+   "creatures/hide",
+   "creatures/hide",
+   "creatures/hide"
+  ],
+  "coats": {
+   "default": [
+    "#1a2a20",
+    "#d8c020",
+    "#1a2a20"
+   ]
+  },
+  "eye": "#ffe040",
+  "eye_glow": true,
+  "skeleton": "own"
+ },
+ "serpent": {
+  "model": "res://assets/models/creatures/serpent/serpent.glb",
+  "sets": [
+   "creatures/scales",
+   "creatures/scales",
+   "creatures/keratin"
+  ],
+  "coats": {
+   "teal": [
+    "#163a3a",
+    "#163a3a",
+    "#d8ccaa"
+   ]
+  },
+  "eye": "#40f0ff",
+  "eye_glow": true,
+  "skeleton": "own"
+ },
+ "jelly": {
+  "model": "res://assets/models/creatures/jelly/jelly.glb",
+  "sets": [
+   "creatures/hide",
+   "creatures/hide",
+   "creatures/hide"
+  ],
+  "coats": {
+   "default": [
+    "#a8c0c0",
+    "#8aa8a0",
+    "#8aa8a0"
+   ]
+  },
+  "eye": "#80ff60",
+  "eye_glow": true,
+  "skeleton": "own"
+ },
+ "crab": {
+  "model": "res://assets/models/creatures/crab/crab.glb",
+  "sets": [
+   "creatures/keratin",
+   "creatures/keratin",
+   "creatures/keratin"
+  ],
+  "coats": {
+   "crimson": [
+    "#8a2016",
+    "#8a2016",
+    "#b8ac98"
+   ]
+  },
+  "eye": "#101010",
+  "eye_glow": false,
+  "skeleton": "own"
+ },
+ "kraken": {
+  "model": "res://assets/models/creatures/kraken/kraken.glb",
+  "sets": [
+   "creatures/hide",
+   "creatures/hide",
+   "creatures/keratin"
+  ],
+  "coats": {
+   "slate": [
+    "#2a3a34",
+    "#3a4a40",
+    "#c8c0a0"
+   ]
+  },
+  "eye": "#40e0ff",
+  "eye_glow": true,
+  "skeleton": "own"
+ }
+}

@@ -1,0 +1,2828 @@
+{
+ "BODY": {
+  "ids": [
+   "slime",
+   "bat",
+   "shroom",
+   "skull",
+   "eye",
+   "wisp",
+   "ghost",
+   "spider",
+   "imp",
+   "worm",
+   "cultist",
+   "golem",
+   "knight"
+  ],
+  "names": [
+   "Slime",
+   "Bat",
+   "Sporecap",
+   "Skull",
+   "Gazer",
+   "Wisp",
+   "Shade",
+   "Crawler",
+   "Imp",
+   "Burrower",
+   "Cultist",
+   "Golem",
+   "Knight"
+  ]
+ },
+ "WEAK": {
+  "ids": [
+   "goblin",
+   "gnome",
+   "kobold",
+   "rat",
+   "beetle"
+  ],
+  "names": [
+   "Goblin",
+   "Gnome",
+   "Kobold",
+   "Giant Rat",
+   "Cave Beetle"
+  ]
+ },
+ "MKIND": {
+  "ids": [
+   "goblin",
+   "gnome",
+   "kobold",
+   "orc",
+   "troll",
+   "ogre",
+   "slime",
+   "jelly",
+   "cocoon",
+   "t_cthulhu",
+   "kraken",
+   "t_kraken",
+   "golem",
+   "t_lavagolem",
+   "t_gargoyle",
+   "g_walker",
+   "g_face",
+   "spider",
+   "spiderq",
+   "beetle",
+   "t_beetle",
+   "t_hornet",
+   "crab",
+   "skull",
+   "lich",
+   "t_skelarmy",
+   "g_skel",
+   "g_ribs",
+   "dragon",
+   "t_frostdragon",
+   "serpent",
+   "eel",
+   "t_fireel",
+   "piranha",
+   "leviathan",
+   "t_medusa",
+   "shark",
+   "imp",
+   "demon",
+   "tyrant",
+   "worm",
+   "t_vampire",
+   "cultist",
+   "t_treant",
+   "shroom",
+   "wolf",
+   "rat",
+   "minotaur",
+   "bat",
+   "ghost",
+   "wisp",
+   "t_wraith",
+   "t_genie",
+   "g_genie",
+   "g_anelse",
+   "g_anelse2",
+   "eye",
+   "gazer",
+   "knight",
+   "dknight",
+   "t_samurai",
+   "t_mech",
+   "t_clock",
+   "t_bronze",
+   "g_sword",
+   "g_king",
+   "g_whale",
+   "g_deep",
+   "dummy",
+   "horse"
+  ],
+  "names": []
+ },
+ "BOSSES": {
+  "ids": [],
+  "names": [
+   "Cinderwing the Dragon",
+   "Gorrak the Orc Warlord",
+   "Bloodhorn the Minotaur",
+   "Morvane the Lich King",
+   "Mossjaw the Cave Troll",
+   "Queen Vexthra",
+   "Sir Malgrave the Death Knight",
+   "Azgoroth the Demon Lord"
+  ]
+ },
+ "TITANS": {
+  "ids": [],
+  "names": [
+   "Elderbark the Ancient",
+   "Vespera the Hive Queen",
+   "Medusa the Stone Gaze",
+   "Rhinoclaw the Ironshell",
+   "Glacivar the Frost Wyrm",
+   "The Kraken",
+   "Count Vorlath",
+   "Ignaroth the Living Flame",
+   "Magmaw the Molten",
+   "Grimwing the Gargoyle",
+   "The Drowned God",
+   "Zahir of the Lamp",
+   "The Chronomancer",
+   "Nyx the Starless",
+   "Overseer Mk-IX",
+   "Kagemaru the Ronin",
+   "The Bone King",
+   "Talos the Bronze Sentinel"
+  ]
+ },
+ "GIANTS": {
+  "ids": [],
+  "names": [
+   "The Wanderers",
+   "The Bones of Kaul-Vorath",
+   "Oathcleaver",
+   "Ommorak",
+   "Lumeth",
+   "Thalassor",
+   "The Rift-Eye",
+   "The Sleeper Below"
+  ]
+ },
+ "RGOD": {
+  "ids": [
+   "space",
+   "time",
+   "wealth",
+   "ruler"
+  ],
+  "names": [
+   "Astraveth",
+   "Chronavar",
+   "Aurumvex",
+   "Regnathar"
+  ]
+ },
+ "DVG": {
+  "ids": [
+   "lefisha",
+   "vaelthor",
+   "nymara",
+   "othryx",
+   "aurelith",
+   "dravok",
+   "sylvaris",
+   "gorath",
+   "elyndra",
+   "xaltherion"
+  ],
+  "names": [
+   "Lefisha",
+   "Vaelthor",
+   "Nymara",
+   "Othryx",
+   "Aurelith",
+   "Dravok",
+   "Sylvaris",
+   "Gorath",
+   "Elyndra",
+   "Xaltherion"
+  ]
+ },
+ "DVRM": {
+  "ids": [
+   "sanctum",
+   "horizon",
+   "divide",
+   "heaven",
+   "between",
+   "origin",
+   "nulld",
+   "garden"
+  ],
+  "names": [
+   "The Sanctum of Eleven",
+   "The Last Horizon",
+   "The Celestial Divide",
+   "The Forgotten Heaven",
+   "The Void Between",
+   "The Origin",
+   "The Null Dominion",
+   "The Garden of Eternity"
+  ]
+ },
+ "RWY": {
+  "ids": [
+   "fire",
+   "ice",
+   "storm",
+   "earth",
+   "venom",
+   "shadow",
+   "tide",
+   "wind",
+   "crystal",
+   "magma",
+   "bone",
+   "sun"
+  ],
+  "names": [
+   "Ember Dragon",
+   "Rime Dragon",
+   "Storm Dragon",
+   "Earth Dragon",
+   "Venom Dragon",
+   "Shadow Dragon",
+   "Tide Dragon",
+   "Wind Dragon",
+   "Crystal Dragon",
+   "Magma Dragon",
+   "Bone Dragon",
+   "Sun Dragon"
+  ]
+ },
+ "SPECIES": {
+  "ids": [
+   "deer",
+   "cow",
+   "sheep",
+   "goat",
+   "pig",
+   "boar",
+   "bear",
+   "fox",
+   "dog",
+   "cat",
+   "rabbit"
+  ],
+  "names": []
+ },
+ "BIRDS": {
+  "ids": [
+   "hen",
+   "rooster",
+   "raven",
+   "owl",
+   "eagle",
+   "duck"
+  ],
+  "names": []
+ },
+ "AQK": {
+  "ids": [
+   "shark",
+   "piranha",
+   "eel",
+   "jelly",
+   "crab",
+   "serpent",
+   "kraken"
+  ],
+  "names": [
+   "Reef Shark",
+   "Razor Piranha",
+   "Storm Eel",
+   "Drift Jelly",
+   "Ironclaw Crab",
+   "Sea Serpent",
+   "The Deep Kraken"
+  ]
+ },
+ "WBASE": {
+  "ids": [
+   "plains",
+   "forest",
+   "frost",
+   "hell",
+   "divine",
+   "desert",
+   "shattered",
+   "wyrm"
+  ],
+  "names": [
+   "Grassy Plains",
+   "Whispering Forest",
+   "Frostreach",
+   "The Burning Wastes",
+   "Celestial Heights",
+   "Sunscorch Desert",
+   "The Shattered Plains",
+   "The Wyrmreach"
+  ]
+ },
+ "RLAND": {
+  "ids": [
+   "thunder",
+   "hour",
+   "verdant",
+   "ashen",
+   "battle",
+   "unwritten",
+   "drowned",
+   "hollow",
+   "worldroot",
+   "archive",
+   "dream"
+  ],
+  "names": [
+   "Thunderreach",
+   "The Shattered Hour",
+   "The Verdant Expanse",
+   "Ashenfall",
+   "The Eternal Battlefield",
+   "The Unwritten Expanse",
+   "The Drowned Kingdom",
+   "The Hollow Below",
+   "The Worldroot Depths",
+   "The Infinite Archive",
+   "The Dreaming Lands"
+  ]
+ },
+ "BIOMES": {
+  "ids": [],
+  "names": [
+   "the Dungeon",
+   "the Crypt",
+   "the Lava Caves",
+   "the Flooded Ruins",
+   "the Ice Cavern"
+  ]
+ },
+ "RSXT": {
+  "ids": [
+   "r_temple",
+   "r_library",
+   "r_palace",
+   "r_village",
+   "r_market",
+   "r_fortress",
+   "t_wizard",
+   "t_watch",
+   "t_observ",
+   "t_signal",
+   "t_clock",
+   "t_prison",
+   "t_light",
+   "u_crypt",
+   "u_mine",
+   "u_vault",
+   "u_crystal",
+   "u_lab",
+   "n_tree",
+   "n_crystal",
+   "n_arch",
+   "n_fossil",
+   "n_float",
+   "m_camp",
+   "m_fort",
+   "m_post",
+   "m_train",
+   "s_farm",
+   "s_hunt",
+   "s_shrine",
+   "x_colossus",
+   "x_grave",
+   "x_star",
+   "x_throne",
+   "x_machine",
+   "x_door"
+  ],
+  "names": []
+ },
+ "RSXCOND": {
+  "ids": [
+   "new",
+   "kept",
+   "weathered",
+   "damaged",
+   "abandoned",
+   "overgrown",
+   "collapsed",
+   "flooded",
+   "burned",
+   "buried",
+   "restored"
+  ],
+  "names": [
+   "New",
+   "Maintained",
+   "Weathered",
+   "Damaged",
+   "Abandoned",
+   "Overgrown",
+   "Collapsed",
+   "Flooded",
+   "Burned",
+   "Buried",
+   "Partially restored"
+  ]
+ },
+ "RLEG": {
+  "ids": [
+   "L_star",
+   "L_grave",
+   "L_throne",
+   "L_cathedral",
+   "L_colossus",
+   "L_observ",
+   "L_seafort",
+   "L_mountain"
+  ],
+  "names": [
+   "The Fallen Star",
+   "The Giant'",
+   "The Forgotten Throne",
+   "The Crystal Cathedral",
+   "The Broken Colossus",
+   "The Lost Observatory",
+   "The Sea Fortress",
+   "The Hollow Mountain"
+  ]
+ },
+ "RFSITE": {
+  "ids": [
+   "ember",
+   "frost",
+   "star",
+   "wyrm",
+   "grove",
+   "sun",
+   "deep"
+  ],
+  "names": [
+   "The Emberheart Forge",
+   "The Frostforge",
+   "The Starforge",
+   "The Wyrmfire Forge",
+   "The Heartwood Forge",
+   "The Sunglass Forge",
+   "Ancient Dwarven Forge"
+  ]
+ },
+ "BPIECE": {
+  "ids": [
+   "foundation",
+   "floor",
+   "wall",
+   "half",
+   "doorway",
+   "door",
+   "window",
+   "gateway",
+   "gate",
+   "pillar",
+   "ceiling",
+   "roof",
+   "sroof",
+   "stairs",
+   "fence",
+   "fgate",
+   "torch",
+   "lantern",
+   "sign",
+   "workbench",
+   "smelter",
+   "stonecutter",
+   "craft",
+   "anvil",
+   "chest",
+   "bed",
+   "garden",
+   "trophy"
+  ],
+  "names": []
+ },
+ "BTIERS": {
+  "ids": [],
+  "names": [
+   "thatch",
+   "wood",
+   "stone",
+   "metal",
+   "sig",
+   "arcane"
+  ]
+ },
+ "ARMS": {
+  "ids": [
+   "plate",
+   "robe",
+   "spiked",
+   "boots",
+   "ironboots",
+   "windboots",
+   "chain",
+   "leather",
+   "scale",
+   "bone",
+   "arcrobe",
+   "cinder",
+   "holy",
+   "dragon",
+   "shadow",
+   "golden",
+   "sandals",
+   "greaves",
+   "spurred",
+   "frostboots",
+   "emberboots",
+   "shadeboots",
+   "stormboots",
+   "bloodboots",
+   "gildboots",
+   "pilgrim",
+   "kshield",
+   "aegis",
+   "sunforged",
+   "rosewraith",
+   "glacier",
+   "thornhide",
+   "infernal",
+   "tidecaller",
+   "stormward",
+   "phoenixm",
+   "bloodknight",
+   "bonelord",
+   "titan",
+   "jade",
+   "azure",
+   "magma",
+   "voidwalk",
+   "spectral",
+   "nightfall",
+   "verdant",
+   "dreadarc",
+   "gladiator"
+  ],
+  "names": [
+   "Plate",
+   "Robe",
+   "Spiked Mail",
+   "Leather Boots",
+   "Ironshod Boots",
+   "Windwalker Boots",
+   "Chainmail",
+   "Leather Vest",
+   "Scale Mail",
+   "Bone Armor",
+   "Arcane Vestments",
+   "Cinder Robe",
+   "Holy Vestments",
+   "Dragonscale",
+   "Shadow Garb",
+   "Golden Cuirass",
+   "Sandals",
+   "Greaves",
+   "Spurred Boots",
+   "Frostwalkers",
+   "Emberstriders",
+   "Shadowstep Boots",
+   "Stormtreads",
+   "Bloodtreads",
+   "Gilded Boots",
+   "Pilgrim Boots",
+   "Knight'",
+   "Aegis Plate",
+   "Sunforged Plate",
+   "Rosewraith Shroud",
+   "Glacierguard Armor",
+   "Thornhide Armor",
+   "Infernal Warplate",
+   "Tidecaller Mail",
+   "Stormwarden Plate",
+   "Phoenix Mantle",
+   "Bloodknight Armor",
+   "Bonelord Armor",
+   "Titan",
+   "Jade Serpent Armor",
+   "Azure Vanguard",
+   "Magma Plate",
+   "Voidwalker Armor",
+   "Spectral Plate",
+   "Nightfall Armor",
+   "Verdant Ranger Mail",
+   "Dread Arcanist Plate",
+   "Bronze Gladiator Rig"
+  ]
+ },
+ "WRNEW": {
+  "ids": [
+   "leathcap",
+   "rawhood",
+   "pothelm",
+   "kettlehat",
+   "nasalhelm",
+   "mailcoif",
+   "greathelm",
+   "bascinet",
+   "shadecowl",
+   "seerhood",
+   "embercowl",
+   "rimehelm",
+   "bonemask",
+   "wolfhood",
+   "sunhalo",
+   "stormcrown",
+   "gildcrown",
+   "leafcirclet",
+   "dreadvisor",
+   "pilgrimhood",
+   "lamphelm",
+   "phoenixcrest",
+   "roughtrews",
+   "leathbreech",
+   "paddedhose",
+   "chausses",
+   "cuisses",
+   "steeltassets",
+   "shadowlegs",
+   "emberweave",
+   "rimelegs",
+   "bonelegs",
+   "stormlegs",
+   "templarfaulds",
+   "gildcuisses",
+   "leafstride",
+   "titanlegs",
+   "hunterchaps",
+   "bloodcuisses",
+   "runewraps",
+   "ironbuckler",
+   "towershield",
+   "kiteshield",
+   "thornshield",
+   "sunaegis",
+   "rimewall"
+  ],
+  "names": [
+   "Leather Cap",
+   "Raw Wool Hood",
+   "Iron Pot Helm",
+   "Kettle Hat",
+   "Nasal Helm",
+   "Mail Coif",
+   "Great Helm",
+   "Hounskull Bascinet",
+   "Shadow Cowl",
+   "Seer",
+   "Ember Cowl",
+   "Rimeguard Helm",
+   "Bone Mask",
+   "Wolfpelt Hood",
+   "Sunlit Circlet",
+   "Storm Crown",
+   "Gilded Crown",
+   "Leafwoven Circlet",
+   "Dread Visor",
+   "Pilgrim",
+   "Miner",
+   "Phoenix Crest",
+   "Rough Trews",
+   "Leather Breeches",
+   "Padded Hose",
+   "Mail Chausses",
+   "Plate Cuisses",
+   "Steel Tassets",
+   "Shadow Leggings",
+   "Emberweave Trousers",
+   "Rimewalker Legguards",
+   "Bonebound Legguards",
+   "Stormweave Leggings",
+   "Templar Faulds",
+   "Gilded Cuisses",
+   "Leafstride Leggings",
+   "Titan",
+   "Hunter",
+   "Bloodknight Cuisses",
+   "Runed Legwraps",
+   "Iron Buckler",
+   "Tower Shield",
+   "Kite Shield",
+   "Thornback Shield",
+   "Sunward Aegis",
+   "Rimewall Shield"
+  ]
+ },
+ "WRRINGS": {
+  "ids": [
+   "ironband",
+   "signet",
+   "bloodstone",
+   "frostbite",
+   "cinderring",
+   "viperring",
+   "thunderring",
+   "hastering",
+   "vigorring",
+   "nightshade",
+   "wardring",
+   "knuckle",
+   "runering"
+  ],
+  "names": [
+   "Iron Band",
+   "Signet Ring",
+   "Bloodstone Ring",
+   "Frostbite Ring",
+   "Cinder Ring",
+   "Viper Ring",
+   "Thunder Ring",
+   "Ring of Haste",
+   "Ring of Vigor",
+   "Nightshade Ring",
+   "Warding Ring",
+   "Giant",
+   "Runed Ring"
+  ]
+ },
+ "TRKS": {
+  "ids": [
+   "ring",
+   "amulet",
+   "charm",
+   "cloak",
+   "gloves",
+   "belt",
+   "circlet",
+   "lantern",
+   "totem",
+   "fang",
+   "orb",
+   "feather",
+   "shard",
+   "sigil",
+   "rime",
+   "vial",
+   "coil",
+   "doll",
+   "clover",
+   "coin",
+   "hourglass",
+   "lens",
+   "whet",
+   "mirror"
+  ],
+  "names": [
+   "Ring",
+   "Amulet",
+   "Charm",
+   "Cloak",
+   "Gloves",
+   "Belt",
+   "Circlet",
+   "Lantern",
+   "Totem",
+   "Fang",
+   "Orb",
+   "Phoenix Feather",
+   "Scaling Shard",
+   "Ember Sigil",
+   "Rime Shard",
+   "Venom Vial",
+   "Spark Coil",
+   "Hex Doll",
+   "Four-Leaf Clover",
+   "Lucky Coin",
+   "Hourglass",
+   "Eagle Lens",
+   "Whetstone",
+   "Mirror Charm"
+  ]
+ },
+ "HWK": {
+  "ids": [
+   "great",
+   "saber",
+   "sword",
+   "dagger",
+   "claw",
+   "bigaxe",
+   "axe",
+   "sickle",
+   "boomer",
+   "mace",
+   "mstar",
+   "whammer",
+   "maul",
+   "club",
+   "trident",
+   "halberd",
+   "partisan",
+   "lance",
+   "pike",
+   "spear",
+   "crozier",
+   "scepter",
+   "wand",
+   "rod",
+   "staff",
+   "orb",
+   "crystal",
+   "chakram",
+   "xbow",
+   "longbow",
+   "bow",
+   "rifle",
+   "shotgun",
+   "blaster",
+   "pistol",
+   "cannon",
+   "flail",
+   "nunchaku",
+   "whip",
+   "scythe"
+  ],
+  "names": []
+ },
+ "RGEM": {
+  "ids": [
+   "ember",
+   "frost",
+   "storm",
+   "venom",
+   "leech",
+   "might",
+   "keen",
+   "fortune",
+   "scale",
+   "twin",
+   "haste",
+   "vast"
+  ],
+  "names": []
+ },
+ "FXD": {
+  "ids": [
+   "burning",
+   "poisoned",
+   "bleeding",
+   "toxic",
+   "corroded",
+   "frostbite",
+   "electrified",
+   "diseased",
+   "necrosis",
+   "radiation",
+   "scalded",
+   "hemorrhage",
+   "infected",
+   "rotting",
+   "soulburn",
+   "stunned",
+   "frozen",
+   "paralyzed",
+   "rooted",
+   "slowed",
+   "knockeddown",
+   "knockedback",
+   "grappled",
+   "entangled",
+   "petrified",
+   "sleep",
+   "dazed",
+   "staggered",
+   "pulled",
+   "levitated",
+   "crippled",
+   "encumbered",
+   "stuck",
+   "suspended",
+   "confused",
+   "charmed",
+   "feared",
+   "berserk",
+   "taunted",
+   "hypnotized",
+   "dominated",
+   "insanity",
+   "hallucinating",
+   "despair",
+   "enraged",
+   "panicked",
+   "distracted",
+   "amnesia",
+   "nightmare",
+   "madness",
+   "blinded",
+   "deafened",
+   "silenced",
+   "muted",
+   "disoriented",
+   "dizzy",
+   "concussed",
+   "numb",
+   "weakened",
+   "vulnerable",
+   "armorbreak",
+   "exposed",
+   "sundered",
+   "fatigued",
+   "exhausted",
+   "marked",
+   "cursed",
+   "hexed",
+   "doomed",
+   "drained",
+   "leeched",
+   "brittle",
+   "clumsy",
+   "feeble",
+   "dullwitted",
+   "unlucky",
+   "disarmed",
+   "sealed",
+   "nullified",
+   "exiled"
+  ],
+  "names": [
+   "Burning",
+   "Poisoned",
+   "Bleeding",
+   "Toxic",
+   "Corroded",
+   "Frostbite",
+   "Electrified",
+   "Diseased",
+   "Necrosis",
+   "Radiation",
+   "Scalded",
+   "Hemorrhage",
+   "Infected",
+   "Rotting",
+   "Soul Burn",
+   "Stunned",
+   "Frozen",
+   "Paralyzed",
+   "Rooted",
+   "Slowed",
+   "Knocked Down",
+   "Knocked Back",
+   "Grappled",
+   "Entangled",
+   "Petrified",
+   "Sleep",
+   "Dazed",
+   "Staggered",
+   "Pulled",
+   "Levitated",
+   "Crippled",
+   "Encumbered",
+   "Stuck",
+   "Suspended",
+   "Confused",
+   "Charmed",
+   "Feared",
+   "Berserk",
+   "Taunted",
+   "Hypnotized",
+   "Dominated",
+   "Insanity",
+   "Hallucinating",
+   "Despair",
+   "Enraged",
+   "Panicked",
+   "Distracted",
+   "Amnesia",
+   "Nightmare",
+   "Madness",
+   "Blinded",
+   "Deafened",
+   "Silenced",
+   "Muted",
+   "Disoriented",
+   "Dizzy",
+   "Concussed",
+   "Numb",
+   "Weakened",
+   "Vulnerable",
+   "Armor Break",
+   "Exposed",
+   "Sundered",
+   "Fatigued",
+   "Exhausted",
+   "Marked",
+   "Cursed",
+   "Hexed",
+   "Doomed",
+   "Drained",
+   "Leeched",
+   "Brittle",
+   "Clumsy",
+   "Feeble",
+   "Dull-Witted",
+   "Unlucky",
+   "Disarmed",
+   "Sealed",
+   "Nullified",
+   "Exiled"
+  ]
+ },
+ "PATS": {
+  "ids": [
+   "umbrella",
+   "slash",
+   "orbit",
+   "spear",
+   "scatter",
+   "bolt",
+   "nova",
+   "chain",
+   "meteor",
+   "whip",
+   "dagger",
+   "hammer",
+   "bow",
+   "boomerang",
+   "shuriken",
+   "beam",
+   "flask",
+   "aura",
+   "siphon"
+  ],
+  "names": [
+   "Umbrella",
+   "Blade",
+   "Orbiter",
+   "Lance",
+   "Scatter",
+   "Staff",
+   "Tome",
+   "Rod",
+   "Meteor",
+   "Lash",
+   "Dagger",
+   "Maul",
+   "Bow",
+   "Glaive",
+   "Throwing Star",
+   "Beam",
+   "Flask",
+   "Aura",
+   "Siphon"
+  ]
+ },
+ "DEF": {
+  "ids": [
+   "fireball",
+   "frostShard",
+   "arcane",
+   "lightning",
+   "poison",
+   "shadow",
+   "holy",
+   "arrow",
+   "bolt",
+   "rock",
+   "dagger",
+   "axe"
+  ],
+  "names": []
+ },
+ "HIT": {
+  "ids": [
+   "fire",
+   "ice",
+   "arcane",
+   "shock",
+   "poison",
+   "shadow",
+   "holy",
+   "dust"
+  ],
+  "names": []
+ },
+ "FDMSLOT": {
+  "ids": [
+   "stone",
+   "castle",
+   "plaster",
+   "wood",
+   "roof",
+   "slate",
+   "violet",
+   "plaza",
+   "dwall",
+   "dfloor",
+   "dceil",
+   "cfloor",
+   "ground",
+   "rock",
+   "door",
+   "ladder",
+   "trim",
+   "window",
+   "leaf",
+   "lawn",
+   "tuft"
+  ],
+  "names": []
+ },
+ "PRESETS": {
+  "ids": [
+   "castleStone",
+   "townStone",
+   "brick",
+   "dungeonWall",
+   "mossyRuins",
+   "marbleTiles",
+   "marble",
+   "blackMarble",
+   "cobblestone",
+   "flagstone",
+   "clayRoof",
+   "slateRoof",
+   "violetSlate",
+   "planks",
+   "darkPlanks",
+   "floorboards",
+   "bark",
+   "plaster",
+   "timberPlaster",
+   "iron",
+   "rustedIron",
+   "gold",
+   "bronze",
+   "caveRock",
+   "lavaRock",
+   "ice",
+   "sand",
+   "snow",
+   "dirt",
+   "grass",
+   "grimWall",
+   "grimCastle",
+   "cryptWall",
+   "dampBrick",
+   "grimFlagstone",
+   "grimCobble",
+   "rubbleWall",
+   "oldTimber",
+   "grimPlaster",
+   "caveStone",
+   "mudFloor",
+   "grimTimberPlaster",
+   "grimClayRoof",
+   "grimSlate",
+   "grimViolet",
+   "grimDoor",
+   "grimLadder",
+   "grimWindow",
+   "grimTrim",
+   "grimGrass",
+   "leafDetail",
+   "grassTuft",
+   "overworld"
+  ],
+  "names": []
+ },
+ "LAYERS": {
+  "ids": [],
+  "names": [
+   "dirt",
+   "moss",
+   "wet",
+   "cracks",
+   "snow",
+   "scorch",
+   "rust"
+  ]
+ },
+ "SBD_LIST": {
+  "ids": [],
+  "names": [
+   "Sorrowmourn",
+   "Ashwake",
+   "Greyhollow",
+   "Weeping Tide",
+   "Oathsplinter",
+   "Lastlight",
+   "Hollowcrown",
+   "Silent Vow",
+   "Duskrend",
+   "Pale Requiem",
+   "Ironlament",
+   "Brokenhymn",
+   "Cindermourn",
+   "Starfall Remnant",
+   "Wraithsong",
+   "Faded Covenant",
+   "Shroudedge",
+   "Mourning Gale",
+   "Coldvigil",
+   "Sunderwail",
+   "Grievemark",
+   "Ashen Promise",
+   "Stormwidow",
+   "Lostward",
+   "Highstorm's End",
+   "Bleakthorn",
+   "Twilight Penance",
+   "Shattered Ideal",
+   "Echo of Kings",
+   "Dirgeblade",
+   "Quietus",
+   "Graveglass",
+   "Hushfall",
+   "Ruinsong",
+   "Vow-Eater",
+   "Lament of Ten",
+   "Riftwidow",
+   "Cairnbreaker",
+   "Elegy",
+   "The Last Recreant",
+   "Vessa, the Bright Wind",
+   "Thrumm, the Patient Judge",
+   "Lirael, the Ember Heart",
+   "Quell, the Quiet Dancer",
+   "Isk, the Far-Seer",
+   "Marrow, the Mask of Light",
+   "Sefa, the Open Door",
+   "Tavin, the Wandering Builder",
+   "Rook, the Unbroken Wall",
+   "Nimbel, the Binding Thread",
+   "Ashk, the Bright Wind",
+   "Coriel, the Patient Judge",
+   "Pell, the Ember Heart",
+   "Yuun, the Quiet Dancer",
+   "Brisa, the Far-Seer",
+   "Hollin, the Mask of Light",
+   "Zeph, the Open Door",
+   "Mirra, the Wandering Builder",
+   "Tolk, the Unbroken Wall",
+   "Sable, the Binding Thread",
+   "Ivo, the Bright Wind",
+   "Kerrin, the Patient Judge",
+   "Lume, the Ember Heart",
+   "Oriss, the Quiet Dancer",
+   "Anelse Blade of Kaelith",
+   "Anelse Blade of Dorran",
+   "Anelse Blade of Sefa",
+   "Anelse Blade of Tamsin",
+   "Anelse Blade of Pell",
+   "Anelse Blade of Mirelle",
+   "Anelse Blade of Joren",
+   "Anelse Blade of Ysra",
+   "Anelse Blade of Brannoc",
+   "Anelse Blade of Iselde",
+   "Anelse Blade of Corvane",
+   "Anelse Blade of Nimue",
+   "Anelse, the Last Light",
+   "Starwoven, the Space Dragon's Fang",
+   "Hourglass, the Time Dragon's Fang",
+   "Hoardfang, the Wealth Dragon's Fang",
+   "Crownbreaker, the Ruler Dragon's Fang",
+   "Tenfold, the Blade Above All Oaths"
+  ]
+ },
+ "EL": {
+  "ids": [
+   "fire",
+   "frost",
+   "poison",
+   "shock",
+   "holy",
+   "void"
+  ],
+  "names": [
+   "Ember",
+   "Frost",
+   "Venom",
+   "Storm",
+   "Holy",
+   "Void"
+  ]
+ },
+ "MOUNTS": [
+  "horse=Horse",
+  "stag=Moonhorn Stag",
+  "strider=Dune Strider",
+  "wolf=Frost Wolf",
+  "kelpie=Kelpie",
+  "panther=Shadow Panther",
+  "unicorn=Unicorn",
+  "pegasus=Pegasus",
+  "griffin=Griffin",
+  "drake=Frost Drake",
+  "dragon=Ember Dragon",
+  "roc=Roc",
+  "skyreaver=Skyreaver",
+  "moonwing=Moonwing",
+  "aetherwing=Aetherwing"
+ ],
+ "OUTFITS": [
+  "baker",
+  "farmer",
+  "smith",
+  "noble",
+  "sage",
+  "child",
+  "bard",
+  "trader",
+  "monk",
+  "lad",
+  "guard",
+  "steward",
+  "king",
+  "vill0",
+  "vill1",
+  "vill2",
+  "vill3",
+  "vill4",
+  "bandCut",
+  "bandHex",
+  "bandBrute",
+  "bandChief",
+  "soldier",
+  "merchant",
+  "gambler",
+  "enchanter",
+  "p2red",
+  "p2blue",
+  "fighter",
+  "barbarian",
+  "rogue",
+  "ranger",
+  "cleric",
+  "wizard",
+  "warlock",
+  "knight",
+  "mercenary",
+  "delver",
+  "wander",
+  "baker~5",
+  "baker~5~teen",
+  "noble~5",
+  "sage~3",
+  "farmer~5",
+  "monk~5",
+  "baker~2",
+  "baker~2~lean",
+  "smith~1",
+  "smith~1~obese",
+  "noble~2",
+  "sage~1",
+  "trader~5",
+  "bard~stocky",
+  "lad~heavy",
+  "guard~3",
+  "guard~4",
+  "trader~1",
+  "trader~4",
+  "farmer~2",
+  "farmer~2~skinny",
+  "baker~1",
+  "lad~2",
+  "sage~2",
+  "farmer~4",
+  "farmer~4~lean",
+  "bard~2",
+  "bard~2~muscular",
+  "guard~2",
+  "trader~2",
+  "trader~2~lean",
+  "trader~3",
+  "baker~2~muscular",
+  "farmer~4~stocky",
+  "smith~2",
+  "smith~2~heavy",
+  "noble~3",
+  "sage~4",
+  "bard~teen",
+  "lad~lean",
+  "noble~4",
+  "ally_sword_c0c8d8",
+  "ally_spear_d04030",
+  "ally_sword_f0e0a0",
+  "ally_spear_d0a040",
+  "monk~3",
+  "bard~3",
+  "bard~3~muscular",
+  "farmer~4~heavy",
+  "baker~3",
+  "baker~4",
+  "farmer~1",
+  "farmer~3",
+  "smith~3",
+  "smith~4",
+  "smith~5",
+  "noble~1",
+  "sage~5",
+  "child~1",
+  "child~2",
+  "child~3",
+  "child~4",
+  "child~5",
+  "bard~1",
+  "bard~4",
+  "bard~5",
+  "monk~1",
+  "monk~2",
+  "monk~4",
+  "lad~1",
+  "lad~3",
+  "lad~4",
+  "lad~5",
+  "guard~1",
+  "guard~5",
+  "steward~1",
+  "steward~2",
+  "steward~3",
+  "steward~4",
+  "steward~5",
+  "vill0~1",
+  "vill0~2",
+  "vill0~3",
+  "vill0~4",
+  "vill0~5",
+  "vill1~1",
+  "vill1~2",
+  "vill1~3",
+  "vill1~4",
+  "vill1~5",
+  "vill2~1",
+  "vill2~2",
+  "vill2~3",
+  "vill2~4",
+  "vill2~5",
+  "vill3~1",
+  "vill3~2",
+  "vill3~3",
+  "vill3~4",
+  "vill3~5",
+  "vill4~1",
+  "vill4~2",
+  "vill4~3",
+  "vill4~4",
+  "vill4~5"
+ ],
+ "FORGE_BLUEPRINTS": [
+  "Arming Sword",
+  "Broadsword",
+  "Saber",
+  "Longsword",
+  "Greatsword",
+  "Dagger",
+  "Hand Axe",
+  "Greataxe",
+  "Spear",
+  "Halberd",
+  "Hammer",
+  "Warhammer",
+  "Longbow",
+  "Crossbow",
+  "Staff",
+  "Wand",
+  "Leather Cap",
+  "Mail Coif",
+  "Plate Helm",
+  "Great Helm",
+  "Leather Jerkin",
+  "Mail Hauberk",
+  "Breastplate",
+  "Full Plate",
+  "Leather Leggings",
+  "Mail Chausses",
+  "Plate Greaves",
+  "Leather Boots",
+  "Mail Boots",
+  "Sabatons",
+  "Buckler",
+  "Round Shield",
+  "Kite Shield",
+  "Tower Shield",
+  "Runeblade",
+  "Flamberge",
+  "Bearded Axe",
+  "Maul",
+  "Recurve Bow",
+  "Arbalest",
+  "Archstaff",
+  "Rune Wand",
+  "Gothic Plate",
+  "Pavise",
+  "Starfall Blade",
+  "Gravewarden Cleaver",
+  "Crown of the Burned King",
+  "Cathedral Aegis",
+  "Colossus Maul",
+  "Astrolabe Staff",
+  "Tidebreaker",
+  "Heart of the Mountain",
+  "Old Legion Gladius",
+  "Watchman's Bow",
+  "Rune Hammer",
+  "Pilgrim's Staff",
+  "Scale Hauberk",
+  "Warden's Helm",
+  "Mirror Shield",
+  "Pathfinder's Boots"
+ ],
+ "MATERIAL_LINES": [
+  {
+   "land": "plains",
+   "kind": "wood",
+   "role": "body",
+   "names": [
+    "Twig",
+    "Oak Log",
+    "Ash Bough",
+    "Ironbark",
+    "Heartoak"
+   ]
+  },
+  {
+   "land": "plains",
+   "kind": "stone",
+   "role": "body",
+   "names": [
+    "Pebble",
+    "Flint",
+    "Granite Chunk",
+    "Basalt Slab",
+    "Meteorite Shard"
+   ]
+  },
+  {
+   "land": "plains",
+   "kind": "ore",
+   "role": "body",
+   "names": [
+    "Copper Ore",
+    "Iron Ore",
+    "Silver Ore",
+    "Gold Ore",
+    "Mithril Ore"
+   ]
+  },
+  {
+   "land": "plains",
+   "kind": "gel",
+   "role": "core",
+   "names": [
+    "Green Gel",
+    "Blue Gel",
+    "Pink Gel",
+    "Royal Gel",
+    "Prism Gel"
+   ]
+  },
+  {
+   "land": "plains",
+   "kind": "hide",
+   "role": "core",
+   "names": [
+    "Rabbit Hide",
+    "Boar Hide",
+    "Wolf Pelt",
+    "Bear Pelt",
+    "Griffin Hide"
+   ]
+  },
+  {
+   "land": "plains",
+   "kind": "feather",
+   "role": "infuse",
+   "names": [
+    "Chicken Feather",
+    "Crow Feather",
+    "Hawk Feather",
+    "Owl Plume",
+    "Phoenix Down"
+   ]
+  },
+  {
+   "land": "plains",
+   "kind": "herb",
+   "role": "infuse",
+   "names": [
+    "Clover",
+    "Nettle",
+    "Nightshade",
+    "Mandrake Root",
+    "Sunbloom"
+   ]
+  },
+  {
+   "land": "plains",
+   "kind": "trophy",
+   "role": "core",
+   "names": [
+    "Goblin Ear",
+    "Goblin King's Crown",
+    "Orc Warlord's Tusk",
+    "Dragon Heart",
+    "Devil's Horn"
+   ]
+  },
+  {
+   "land": "forest",
+   "kind": "wood",
+   "role": "body",
+   "names": [
+    "Willow Branch",
+    "Elm Log",
+    "Elderwood",
+    "Ancient Bark",
+    "Worldtree Root"
+   ]
+  },
+  {
+   "land": "forest",
+   "kind": "antler",
+   "role": "body",
+   "names": [
+    "Deer Antler",
+    "Elk Antler",
+    "Stag Crown",
+    "Spirit Antler",
+    "Moon Antler"
+   ]
+  },
+  {
+   "land": "forest",
+   "kind": "amber",
+   "role": "core",
+   "names": [
+    "Tree Sap",
+    "Pine Resin",
+    "Amber",
+    "Fossil Amber",
+    "Living Amber"
+   ]
+  },
+  {
+   "land": "forest",
+   "kind": "wisp",
+   "role": "core",
+   "names": [
+    "Firefly Dust",
+    "Wisp Glow",
+    "Fae Light",
+    "Starlight Mote",
+    "Sylvan Spark"
+   ]
+  },
+  {
+   "land": "forest",
+   "kind": "moss",
+   "role": "infuse",
+   "names": [
+    "Moss Clump",
+    "Glowcap",
+    "Spore Sac",
+    "Puffball",
+    "Mycelium Heart"
+   ]
+  },
+  {
+   "land": "forest",
+   "kind": "silk",
+   "role": "infuse",
+   "names": [
+    "Spider Silk",
+    "Web Bundle",
+    "Silkweave",
+    "Shadow Silk",
+    "Queen's Silk"
+   ]
+  },
+  {
+   "land": "forest",
+   "kind": "thorn",
+   "role": "infuse",
+   "names": [
+    "Thorn",
+    "Bramble",
+    "Ironthorn",
+    "Blood Thorn",
+    "Briar Heart"
+   ]
+  },
+  {
+   "land": "forest",
+   "kind": "trophy",
+   "role": "core",
+   "names": [
+    "Wolf King's Fang",
+    "Spider Queen's Eye",
+    "Treant Heartwood",
+    "Forest Wyrm Scale",
+    "Druid's Seal"
+   ]
+  },
+  {
+   "land": "frost",
+   "kind": "ice",
+   "role": "body",
+   "names": [
+    "Ice Chip",
+    "Frozen Shard",
+    "Glacier Ice",
+    "Permafrost Core",
+    "Eternal Ice"
+   ]
+  },
+  {
+   "land": "frost",
+   "kind": "frostiron",
+   "role": "body",
+   "names": [
+    "Frost Iron",
+    "Frostsilver",
+    "Coldsteel",
+    "Glacite",
+    "Starfrost Ingot"
+   ]
+  },
+  {
+   "land": "frost",
+   "kind": "fbone",
+   "role": "body",
+   "names": [
+    "Frozen Bone",
+    "Ice Troll Bone",
+    "Mammoth Tusk",
+    "Wyrm Bone",
+    "Ancient Rib"
+   ]
+  },
+  {
+   "land": "frost",
+   "kind": "fur",
+   "role": "core",
+   "names": [
+    "Snow Hare Pelt",
+    "Fox Fur",
+    "Yeti Fur",
+    "Mammoth Wool",
+    "White Wolf Mane"
+   ]
+  },
+  {
+   "land": "frost",
+   "kind": "fcrystal",
+   "role": "core",
+   "names": [
+    "Rime Crystal",
+    "Hoarfrost Gem",
+    "Sapphire",
+    "Blue Diamond",
+    "Aurora Gem"
+   ]
+  },
+  {
+   "land": "frost",
+   "kind": "wherb",
+   "role": "infuse",
+   "names": [
+    "Snowdrop",
+    "Frostleaf",
+    "Icevine",
+    "Wintermint",
+    "Everfrost Lily"
+   ]
+  },
+  {
+   "land": "frost",
+   "kind": "shell",
+   "role": "infuse",
+   "names": [
+    "Ice Shell",
+    "Narwhal Horn",
+    "Walrus Tusk",
+    "Kraken Ink",
+    "Leviathan Pearl"
+   ]
+  },
+  {
+   "land": "frost",
+   "kind": "trophy",
+   "role": "core",
+   "names": [
+    "Yeti Heart",
+    "Ice Troll Crown",
+    "Frost Giant Knuckle",
+    "Ice Dragon Scale",
+    "Winter Queen's Tear"
+   ]
+  },
+  {
+   "land": "hell",
+   "kind": "brim",
+   "role": "body",
+   "names": [
+    "Sulfur Chunk",
+    "Brimstone",
+    "Hellrock",
+    "Magma Core",
+    "Infernal Stone"
+   ]
+  },
+  {
+   "land": "hell",
+   "kind": "obsidian",
+   "role": "body",
+   "names": [
+    "Obsidian Flake",
+    "Volcanic Glass",
+    "Obsidian Edge",
+    "Dragonglass",
+    "Abyssal Glass"
+   ]
+  },
+  {
+   "land": "hell",
+   "kind": "hbone",
+   "role": "body",
+   "names": [
+    "Charred Bone",
+    "Damned Skull",
+    "Hellhound Fang",
+    "Behemoth Bone",
+    "Abyss Bone"
+   ]
+  },
+  {
+   "land": "hell",
+   "kind": "demon",
+   "role": "core",
+   "names": [
+    "Imp Claw",
+    "Demon Hide",
+    "Demon Horn",
+    "Archdemon Heart",
+    "Infernal Ember"
+   ]
+  },
+  {
+   "land": "hell",
+   "kind": "lava",
+   "role": "core",
+   "names": [
+    "Lava Bead",
+    "Magma Gel",
+    "Molten Core",
+    "Hellforge Ingot",
+    "Infernium"
+   ]
+  },
+  {
+   "land": "hell",
+   "kind": "ash",
+   "role": "infuse",
+   "names": [
+    "Ash Pile",
+    "Cinders",
+    "Ember Dust",
+    "Hellfire Ash",
+    "Phoenix Ash"
+   ]
+  },
+  {
+   "land": "hell",
+   "kind": "soul",
+   "role": "infuse",
+   "names": [
+    "Lost Soul",
+    "Tormented Soul",
+    "Wrathful Soul",
+    "Damned Soul",
+    "Soul of the Pit"
+   ]
+  },
+  {
+   "land": "hell",
+   "kind": "trophy",
+   "role": "core",
+   "names": [
+    "Hellhound Collar",
+    "Balrog Whip",
+    "Demon Lord's Crown",
+    "Pact of Blood",
+    "Devil's Heart"
+   ]
+  },
+  {
+   "land": "divine",
+   "kind": "marble",
+   "role": "body",
+   "names": [
+    "Cloud Wisp",
+    "Sunstone",
+    "Radiant Marble",
+    "Celestial Marble",
+    "Godstone"
+   ]
+  },
+  {
+   "land": "divine",
+   "kind": "hgold",
+   "role": "body",
+   "names": [
+    "Holy Gold",
+    "Blessed Silver",
+    "Celestium",
+    "Divinite",
+    "Aureate Ingot"
+   ]
+  },
+  {
+   "land": "divine",
+   "kind": "crystal",
+   "role": "body",
+   "names": [
+    "Clear Quartz",
+    "Holy Crystal",
+    "Starstone",
+    "Heaven's Prism",
+    "Crystal of Creation"
+   ]
+  },
+  {
+   "land": "divine",
+   "kind": "relic",
+   "role": "core",
+   "names": [
+    "Prayer Bead",
+    "Holy Relic",
+    "Saint's Bone",
+    "Angel Halo",
+    "Divine Spark"
+   ]
+  },
+  {
+   "land": "divine",
+   "kind": "light",
+   "role": "core",
+   "names": [
+    "Light Mote",
+    "Radiance",
+    "Dawn Essence",
+    "Sun Essence",
+    "Essence of Heaven"
+   ]
+  },
+  {
+   "land": "divine",
+   "kind": "wing",
+   "role": "infuse",
+   "names": [
+    "White Feather",
+    "Dove Plume",
+    "Seraph Feather",
+    "Archangel Plume",
+    "Feather of God"
+   ]
+  },
+  {
+   "land": "divine",
+   "kind": "bloom",
+   "role": "infuse",
+   "names": [
+    "Lily",
+    "Lotus",
+    "Ambrosia",
+    "Golden Apple",
+    "Tree of Life Leaf"
+   ]
+  },
+  {
+   "land": "divine",
+   "kind": "trophy",
+   "role": "core",
+   "names": [
+    "Cherub Wing",
+    "Seraph Ring",
+    "Archangel Blade Shard",
+    "Throne Gem",
+    "Grace of Heaven"
+   ]
+  },
+  {
+   "land": "desert",
+   "kind": "cactus",
+   "role": "body",
+   "names": [
+    "Cactus Spine",
+    "Saguaro Rib",
+    "Desert Ironwood",
+    "Sunbaked Heartwood",
+    "Mirage Wood"
+   ]
+  },
+  {
+   "land": "desert",
+   "kind": "sandstone",
+   "role": "body",
+   "names": [
+    "Sandstone",
+    "Red Rock",
+    "Desert Glass",
+    "Sunstone Shard",
+    "Pharaoh's Gold"
+   ]
+  },
+  {
+   "land": "desert",
+   "kind": "scarab",
+   "role": "core",
+   "names": [
+    "Scarab Shell",
+    "Jeweled Scarab",
+    "Sacred Scarab",
+    "Gilded Scarab",
+    "Sun Scarab"
+   ]
+  },
+  {
+   "land": "desert",
+   "kind": "venom",
+   "role": "core",
+   "names": [
+    "Scorpion Tail",
+    "Viper Fang",
+    "Basilisk Fang",
+    "Wyrm Venom",
+    "Sand Wyrm Heart"
+   ]
+  },
+  {
+   "land": "desert",
+   "kind": "dust",
+   "role": "infuse",
+   "names": [
+    "Desert Dust",
+    "Sun Salt",
+    "Mirage Dust",
+    "Sandstorm Essence",
+    "Djinn Smoke"
+   ]
+  },
+  {
+   "land": "desert",
+   "kind": "rose",
+   "role": "infuse",
+   "names": [
+    "Desert Rose",
+    "Cactus Flower",
+    "Sunpetal",
+    "Oasis Lotus",
+    "Phoenix Bloom"
+   ]
+  },
+  {
+   "land": "desert",
+   "kind": "trophy",
+   "role": "core",
+   "names": [
+    "Sandworm Tooth",
+    "Scorpion King's Stinger",
+    "Mummy Wrap",
+    "Pharaoh's Mask",
+    "Heart of the Dunes"
+   ]
+  },
+  {
+   "land": "shattered",
+   "kind": "gemheart",
+   "role": "core",
+   "names": [
+    "Chipped Heartgem",
+    "Clear Heartgem",
+    "Radiant Heartgem",
+    "Flawless Heartgem",
+    "Heartgem of the Deep"
+   ]
+  },
+  {
+   "land": "shattered",
+   "kind": "carapace",
+   "role": "body",
+   "names": [
+    "Chasm Chitin",
+    "Shellplate",
+    "Leviathan Scale",
+    "Abyssal Carapace",
+    "Leviathan Crown"
+   ]
+  },
+  {
+   "land": "shattered",
+   "kind": "chasmstone",
+   "role": "body",
+   "names": [
+    "Chasm Stone",
+    "Plateau Rubble",
+    "Stormrock",
+    "Shardstone",
+    "Heartstone"
+   ]
+  },
+  {
+   "land": "shattered",
+   "kind": "voidash",
+   "role": "infuse",
+   "names": [
+    "Void Ash",
+    "Shadow Ember",
+    "Void Ichor",
+    "Void Shard",
+    "Heart of Night"
+   ]
+  },
+  {
+   "land": "shattered",
+   "kind": "banner",
+   "role": "infuse",
+   "names": [
+    "Torn Banner",
+    "Prince's Ribbon",
+    "War Standard",
+    "Plate Fragment",
+    "Highprince's Seal"
+   ]
+  },
+  {
+   "land": "thunder",
+   "kind": "ore",
+   "role": "body",
+   "names": [
+    "Stormiron Ore",
+    "Thunder Ingot",
+    "Skyforged Steel",
+    "Tempest Steel",
+    "Heartstorm Metal"
+   ]
+  },
+  {
+   "land": "thunder",
+   "kind": "stone",
+   "role": "body",
+   "names": [
+    "Slate Shard",
+    "Fulgurite",
+    "Stormstone",
+    "Lightning Glass",
+    "Thundercore Stone"
+   ]
+  },
+  {
+   "land": "thunder",
+   "kind": "feather",
+   "role": "infuse",
+   "names": [
+    "Storm Feather",
+    "Gale Plume",
+    "Thunderbird Quill",
+    "Tempest Feather",
+    "Feather of the First Storm"
+   ]
+  },
+  {
+   "land": "thunder",
+   "kind": "carapace",
+   "role": "core",
+   "names": [
+    "Rockback Plate",
+    "Storm Beetle Shell",
+    "Golem Plate",
+    "Titan Shard",
+    "Mountainheart"
+   ]
+  },
+  {
+   "land": "thunder",
+   "kind": "trophy",
+   "role": "core",
+   "names": [
+    "Storm Rider's Horn",
+    "Peak Warden's Seal",
+    "Golem Lord's Eye",
+    "Thunderbird Heart",
+    "Crown of the Storm"
+   ]
+  },
+  {
+   "land": "hour",
+   "kind": "crystal",
+   "role": "body",
+   "names": [
+    "Time Glass",
+    "Hourstone",
+    "Stopped Crystal",
+    "Chronoshard",
+    "Shard of the Last Second"
+   ]
+  },
+  {
+   "land": "hour",
+   "kind": "ore",
+   "role": "body",
+   "names": [
+    "Brass Scrap",
+    "Clockwork Brass",
+    "Gearsteel",
+    "Hourmetal",
+    "Timesteel"
+   ]
+  },
+  {
+   "land": "hour",
+   "kind": "dust",
+   "role": "infuse",
+   "names": [
+    "Sand of Hours",
+    "Faded Moment",
+    "Lost Minute",
+    "Stolen Hour",
+    "Dust of Forever"
+   ]
+  },
+  {
+   "land": "hour",
+   "kind": "relic",
+   "role": "core",
+   "names": [
+    "Cracked Pocketwatch",
+    "Silent Bell",
+    "Pendulum Weight",
+    "Astral Gear",
+    "The Last Clock-Key"
+   ]
+  },
+  {
+   "land": "hour",
+   "kind": "trophy",
+   "role": "core",
+   "names": [
+    "Hour Warden's Gear",
+    "Bell of Undoing",
+    "Pendulum Blade",
+    "Chronomancer's Eye",
+    "Heart of the Shattered Hour"
+   ]
+  },
+  {
+   "land": "verdant",
+   "kind": "wood",
+   "role": "body",
+   "names": [
+    "Greenwood",
+    "Vinewood",
+    "Elderwood",
+    "Heartwood",
+    "Wood of the First Tree"
+   ]
+  },
+  {
+   "land": "verdant",
+   "kind": "bloom",
+   "role": "infuse",
+   "names": [
+    "Jungle Bloom",
+    "Nightlily",
+    "Sunorchid",
+    "Everbloom",
+    "Flower of the First Spring"
+   ]
+  },
+  {
+   "land": "verdant",
+   "kind": "hide",
+   "role": "core",
+   "names": [
+    "Moss Hide",
+    "Treestrider Hide",
+    "Canopy Panther Pelt",
+    "Old Bear Hide",
+    "Hide of the Green King"
+   ]
+  },
+  {
+   "land": "verdant",
+   "kind": "venom",
+   "role": "infuse",
+   "names": [
+    "Sap Venom",
+    "Viper Gland",
+    "Strangler Sap",
+    "Hydra Venom",
+    "Venom of the Deep Green"
+   ]
+  },
+  {
+   "land": "verdant",
+   "kind": "trophy",
+   "role": "core",
+   "names": [
+    "Vine Crown",
+    "Moss Giant's Knuckle",
+    "Treant Heart",
+    "Green Wyrm Fang",
+    "The Seed of Everything"
+   ]
+  },
+  {
+   "land": "ashen",
+   "kind": "stone",
+   "role": "body",
+   "names": [
+    "Ash Slate",
+    "Cinderstone",
+    "Charred Basalt",
+    "Pyre Stone",
+    "Heartash Monolith"
+   ]
+  },
+  {
+   "land": "ashen",
+   "kind": "ore",
+   "role": "body",
+   "names": [
+    "Soot Iron",
+    "Ember Iron",
+    "Ashsteel Ore",
+    "Phoenix Iron",
+    "Ingot of the First Fire"
+   ]
+  },
+  {
+   "land": "ashen",
+   "kind": "ash",
+   "role": "infuse",
+   "names": [
+    "Grey Ash",
+    "Pyre Ash",
+    "Smouldering Ash",
+    "Phoenix Cinder",
+    "Ash of the Burned King"
+   ]
+  },
+  {
+   "land": "ashen",
+   "kind": "fbone",
+   "role": "core",
+   "names": [
+    "Burnt Bone",
+    "Ashwalker Rib",
+    "Cinder Skull",
+    "Pyre Giant Bone",
+    "Bone of the Burned King"
+   ]
+  },
+  {
+   "land": "ashen",
+   "kind": "trophy",
+   "role": "core",
+   "names": [
+    "Ash Wraith Veil",
+    "Cinder Lord's Crown",
+    "Burned Banner",
+    "Phoenix Talon",
+    "The Ember That Remembers"
+   ]
+  },
+  {
+   "land": "battle",
+   "kind": "ore",
+   "role": "body",
+   "names": [
+    "Battle Scrap",
+    "Bent Blade",
+    "Old Legion Steel",
+    "Champion's Steel",
+    "Steel of the Endless War"
+   ]
+  },
+  {
+   "land": "battle",
+   "kind": "banner",
+   "role": "infuse",
+   "names": [
+    "Torn Banner",
+    "Bloodied Standard",
+    "Legion Colours",
+    "War Banner of Old",
+    "Banner That Never Fell"
+   ]
+  },
+  {
+   "land": "battle",
+   "kind": "fbone",
+   "role": "core",
+   "names": [
+    "Soldier's Bone",
+    "Veteran's Rib",
+    "Knight's Skull",
+    "Warlord's Femur",
+    "Bone of the First Soldier"
+   ]
+  },
+  {
+   "land": "battle",
+   "kind": "soul",
+   "role": "infuse",
+   "names": [
+    "Restless Soul",
+    "Marching Soul",
+    "Oathbound Soul",
+    "Captain's Soul",
+    "Soul of the Endless War"
+   ]
+  },
+  {
+   "land": "battle",
+   "kind": "trophy",
+   "role": "core",
+   "names": [
+    "Deserter's Medal",
+    "Siege Engine Gear",
+    "Warlord's Helm",
+    "Banner of Kings",
+    "The Last Order"
+   ]
+  },
+  {
+   "land": "unwritten",
+   "kind": "crystal",
+   "role": "body",
+   "names": [
+    "Blank Crystal",
+    "Ink Glass",
+    "Unwritten Shard",
+    "Margin Stone",
+    "Crystal of the Unfinished Thought"
+   ]
+  },
+  {
+   "land": "unwritten",
+   "kind": "relic",
+   "role": "core",
+   "names": [
+    "Torn Page",
+    "Unsigned Letter",
+    "Blank Map",
+    "Living Ink",
+    "The First Word"
+   ]
+  },
+  {
+   "land": "unwritten",
+   "kind": "dust",
+   "role": "infuse",
+   "names": [
+    "Eraser Dust",
+    "Faded Ink",
+    "Grey Margin",
+    "Unmade Dust",
+    "Dust of What Was Not"
+   ]
+  },
+  {
+   "land": "unwritten",
+   "kind": "stone",
+   "role": "body",
+   "names": [
+    "Parchment Stone",
+    "Outline Rock",
+    "Sketchstone",
+    "Unfinished Marble",
+    "Stone of the Unwritten"
+   ]
+  },
+  {
+   "land": "unwritten",
+   "kind": "trophy",
+   "role": "core",
+   "names": [
+    "Quill of the Unfinished",
+    "Blot",
+    "The Crossed-Out Name",
+    "Ink Leviathan Eye",
+    "The Unwritten Ending"
+   ]
+  },
+  {
+   "land": "drowned",
+   "kind": "shell",
+   "role": "body",
+   "names": [
+    "Tide Shell",
+    "Pearl Shell",
+    "Drowned Coral",
+    "Abyss Conch",
+    "Shell of the Drowned Court"
+   ]
+  },
+  {
+   "land": "drowned",
+   "kind": "ore",
+   "role": "body",
+   "names": [
+    "Sea-Iron",
+    "Barnacle Steel",
+    "Tidewrought Iron",
+    "Drowned Silver",
+    "Court Steel"
+   ]
+  },
+  {
+   "land": "drowned",
+   "kind": "gel",
+   "role": "infuse",
+   "names": [
+    "Brine Jelly",
+    "Kelp Gel",
+    "Drowned Ichor",
+    "Abyss Ooze",
+    "Tears of the Sea"
+   ]
+  },
+  {
+   "land": "drowned",
+   "kind": "silk",
+   "role": "core",
+   "names": [
+    "Kelp Thread",
+    "Sea Silk",
+    "Mermaid Hair",
+    "Drowned Lace",
+    "Shroud of the Court"
+   ]
+  },
+  {
+   "land": "drowned",
+   "kind": "trophy",
+   "role": "core",
+   "names": [
+    "Bell of the Deep",
+    "Court Herald's Crown",
+    "Kraken Eye",
+    "Drowned Queen's Ring",
+    "The Tide Key"
+   ]
+  },
+  {
+   "land": "hollow",
+   "kind": "ore",
+   "role": "body",
+   "names": [
+    "Deep Iron",
+    "Shadow Silver",
+    "Hollow Steel",
+    "Refuge Steel",
+    "Ore of the First Refuge"
+   ]
+  },
+  {
+   "land": "hollow",
+   "kind": "crystal",
+   "role": "body",
+   "names": [
+    "Glowcrystal",
+    "Lantern Crystal",
+    "Amethyst Spire",
+    "Deepheart Crystal",
+    "Crystal of the Hidden Sun"
+   ]
+  },
+  {
+   "land": "hollow",
+   "kind": "moss",
+   "role": "infuse",
+   "names": [
+    "Cave Moss",
+    "Glowmoss",
+    "Lichen Lamp",
+    "Deepmoss",
+    "Moss of a Thousand Years"
+   ]
+  },
+  {
+   "land": "hollow",
+   "kind": "carapace",
+   "role": "core",
+   "names": [
+    "Crawler Plate",
+    "Tunneler Shell",
+    "Deep Beetle Carapace",
+    "Burrow King Shell",
+    "Shell of the Vast"
+   ]
+  },
+  {
+   "land": "hollow",
+   "kind": "trophy",
+   "role": "core",
+   "names": [
+    "Refuge Lamp",
+    "Hidden King's Signet",
+    "Burrow Queen's Mandible",
+    "Elder Golem Core",
+    "The Key to the Upper World"
+   ]
+  },
+  {
+   "land": "worldroot",
+   "kind": "wood",
+   "role": "body",
+   "names": [
+    "Rootwood",
+    "Deep Root",
+    "Worldroot Splinter",
+    "Root of Ages",
+    "Heartroot"
+   ]
+  },
+  {
+   "land": "worldroot",
+   "kind": "bloom",
+   "role": "infuse",
+   "names": [
+    "Glowcap",
+    "Rootbloom",
+    "Lantern Fungus",
+    "Spore Heart",
+    "Bloom of the World Tree"
+   ]
+  },
+  {
+   "land": "worldroot",
+   "kind": "amber",
+   "role": "body",
+   "names": [
+    "Root Amber",
+    "Golden Sap",
+    "Fossil Sap",
+    "Sun-Sap",
+    "Amber of the First Seed"
+   ]
+  },
+  {
+   "land": "worldroot",
+   "kind": "venom",
+   "role": "infuse",
+   "names": [
+    "Root Rot",
+    "Fungal Venom",
+    "Mycelium Ichor",
+    "Blightsap",
+    "Venom of the Deep Root"
+   ]
+  },
+  {
+   "land": "worldroot",
+   "kind": "trophy",
+   "role": "core",
+   "names": [
+    "Root Warden's Bark",
+    "Fungal King's Cap",
+    "Elder Treant Eye",
+    "Rootwyrm Fang",
+    "The First Seed"
+   ]
+  },
+  {
+   "land": "archive",
+   "kind": "relic",
+   "role": "core",
+   "names": [
+    "Loose Page",
+    "Bound Folio",
+    "Illuminated Leaf",
+    "Forbidden Codex",
+    "The Book of Everything"
+   ]
+  },
+  {
+   "land": "archive",
+   "kind": "silk",
+   "role": "core",
+   "names": [
+    "Bookbinder's Thread",
+    "Gold Ribbon",
+    "Spider-Ink Thread",
+    "Archivist's Cord",
+    "Thread of the Last Chapter"
+   ]
+  },
+  {
+   "land": "archive",
+   "kind": "dust",
+   "role": "infuse",
+   "names": [
+    "Library Dust",
+    "Ink Dust",
+    "Gilt Dust",
+    "Memory Dust",
+    "Dust of Forgotten Names"
+   ]
+  },
+  {
+   "land": "archive",
+   "kind": "wood",
+   "role": "body",
+   "names": [
+    "Shelf Oak",
+    "Lectern Wood",
+    "Archive Ebony",
+    "Scriptorium Wood",
+    "Wood of the First Shelf"
+   ]
+  },
+  {
+   "land": "archive",
+   "kind": "trophy",
+   "role": "core",
+   "names": [
+    "Librarian's Key",
+    "Eye of the Index",
+    "Quill of Names",
+    "Catalogue of Stars",
+    "The Last Book"
+   ]
+  },
+  {
+   "land": "dream",
+   "kind": "crystal",
+   "role": "body",
+   "names": [
+    "Dreamglass",
+    "Sleepstone",
+    "Lullaby Crystal",
+    "Nightmare Shard",
+    "Crystal of the Forge's Dream"
+   ]
+  },
+  {
+   "land": "dream",
+   "kind": "wisp",
+   "role": "infuse",
+   "names": [
+    "Dream Wisp",
+    "Lucid Spark",
+    "Nightlight",
+    "Sleepwalker's Lamp",
+    "The First Dream"
+   ]
+  },
+  {
+   "land": "dream",
+   "kind": "feather",
+   "role": "infuse",
+   "names": [
+    "Pillow Down",
+    "Moth Wing Scale",
+    "Nightbird Plume",
+    "Sandman's Feather",
+    "Feather of Waking"
+   ]
+  },
+  {
+   "land": "dream",
+   "kind": "cloth",
+   "role": "core",
+   "names": [
+    "Nightcap Wool",
+    "Dreamweave",
+    "Starlit Silk",
+    "Veil of Sleep",
+    "Blanket of the Forge"
+   ]
+  },
+  {
+   "land": "dream",
+   "kind": "trophy",
+   "role": "core",
+   "names": [
+    "Sleeper's Bell",
+    "Nightmare's Mask",
+    "Dream Eater's Fang",
+    "Lantern of Lucidity",
+    "The Forge's Own Dream"
+   ]
+  }
+ ]
+}

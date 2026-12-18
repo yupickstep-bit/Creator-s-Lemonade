@@ -1,0 +1,85 @@
+// Land ground: four materials blended on any terrain mesh, no UVs needed (world-space triplanar).
+//   ground   the main surface            ground2  patches of a second surface (noise)
+//   path     roads and tracks            cliff    steep slopes
+// Path is painted into the mesh's vertex colour RED channel (0 = no path, 1 = path), or leave it black.
+// Extra patches can be forced with vertex colour GREEN (1 = ground2). On Low quality set `low_quality` = true and
+// give only the albedo textures (low/albedo.png, shading painted in).
+shader_type spatial;
+render_mode blend_mix, depth_draw_opaque, cull_back;
+
+uniform bool low_quality = false;
+uniform sampler2D ground_albedo : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D ground_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D ground_orm : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float ground_metres = 3.0;
+uniform sampler2D ground2_albedo : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D ground2_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D ground2_orm : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float ground2_metres = 3.0;
+uniform sampler2D path_albedo : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D path_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D path_orm : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float path_metres = 3.0;
+uniform sampler2D cliff_albedo : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D cliff_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D cliff_orm : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float cliff_metres = 6.0;
+uniform sampler2D patch_noise : hint_default_white, repeat_enable;   // any tileable grey noise (a NoiseTexture2D works)
+uniform float patch_metres = 40.0;
+uniform float patch_amount : hint_range(0.0, 1.0) = 0.35;
+uniform float cliff_start : hint_range(0.0, 1.0) = 0.55;            // 0 = flat, 1 = vertical
+uniform float cliff_end : hint_range(0.0, 1.0) = 0.72;
+uniform vec3 tint : source_color = vec3(1.0);
+
+varying vec3 wpos;
+varying vec3 wnrm;
+
+void vertex() {
+	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	wnrm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+}
+
+// triplanar sample of one map
+vec4 tri(sampler2D t, float metres, vec3 w) {
+	vec3 p = wpos / metres;
+	return texture(t, p.zy) * w.x + texture(t, p.xz) * w.y + texture(t, p.xy) * w.z;
+}
+// triplanar normal (whiteout blend), returned in world space
+vec3 tri_n(sampler2D t, float metres, vec3 w) {
+	vec3 p = wpos / metres;
+	vec3 nx = texture(t, p.zy).xyz * 2.0 - 1.0;
+	vec3 ny = texture(t, p.xz).xyz * 2.0 - 1.0;
+	vec3 nz = texture(t, p.xy).xyz * 2.0 - 1.0;
+	vec3 n = wnrm;
+	vec3 a = vec3(nx.xy + n.zy, abs(nx.z) * n.x).zyx;
+	vec3 b = vec3(ny.xy + n.xz, abs(ny.z) * n.y).xzy;
+	vec3 c = vec3(nz.xy + n.xy, abs(nz.z) * n.z);
+	return normalize(a * w.x + b * w.y + c * w.z);
+}
+
+void fragment() {
+	vec3 w = pow(abs(wnrm), vec3(4.0)); w /= (w.x + w.y + w.z);
+	float slope = 1.0 - clamp(wnrm.y, 0.0, 1.0);
+	float m_cliff = smoothstep(cliff_start, cliff_end, slope);
+	float nz = texture(patch_noise, wpos.xz / patch_metres).r;
+	float m_g2 = max(smoothstep(1.0 - patch_amount - 0.08, 1.0 - patch_amount + 0.08, nz), COLOR.g);
+	float m_path = COLOR.r * (1.0 - m_cliff);
+
+	vec3 col = mix(tri(ground_albedo, ground_metres, w).rgb, tri(ground2_albedo, ground2_metres, w).rgb, m_g2);
+	col = mix(col, tri(path_albedo, path_metres, w).rgb, m_path);
+	col = mix(col, tri(cliff_albedo, cliff_metres, w).rgb, m_cliff);
+	ALBEDO = col * tint;
+
+	if (low_quality) {
+		ROUGHNESS = 0.9;
+	} else {
+		vec3 orm = mix(tri(ground_orm, ground_metres, w).rgb, tri(ground2_orm, ground2_metres, w).rgb, m_g2);
+		orm = mix(orm, tri(path_orm, path_metres, w).rgb, m_path);
+		orm = mix(orm, tri(cliff_orm, cliff_metres, w).rgb, m_cliff);
+		AO = orm.r; ROUGHNESS = orm.g; METALLIC = orm.b;
+		vec3 n = normalize(mix(tri_n(ground_normal, ground_metres, w), tri_n(ground2_normal, ground2_metres, w), m_g2));
+		n = normalize(mix(n, tri_n(path_normal, path_metres, w), m_path));
+		n = normalize(mix(n, tri_n(cliff_normal, cliff_metres, w), m_cliff));
+		NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
+	}
+}

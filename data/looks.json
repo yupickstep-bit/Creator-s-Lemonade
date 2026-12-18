@@ -1,0 +1,9957 @@
+{
+ "fishmonger_m": {
+  "sex": "m",
+  "skin": "#6b4632",
+  "hair_colour": "#d0d0d4",
+  "eye_colour": "#3a5a3a",
+  "keys": {
+   "age_elder": 0.77,
+   "face_narrow": 0.84,
+   "lips_full": 0.32
+  },
+  "parts": [
+   {
+    "part": "shirt_short",
+    "tint": "#3b2a20"
+   },
+   {
+    "part": "pants",
+    "tint": "#4b463d"
+   },
+   {
+    "part": "apron",
+    "tint": "#4a4134"
+   },
+   {
+    "part": "boots",
+    "tint": "#3f3428"
+   }
+  ],
+  "armour": {},
+  "height": 1.036,
+  "wear": 0.52,
+  "scalp_shadow": 0.35,
+  "stubble": 0.41,
+  "name": "Fishmonger",
+  "role": "fishmonger",
+  "kind": "townsfolk"
+ },
+ "fishmonger_f": {
+  "sex": "f",
+  "skin": "#8a5a3a",
+  "hair_colour": "#2a1a10",
+  "eye_colour": "#2a2a2a",
+  "keys": {
+   "face_soft": 0.79
+  },
+  "parts": [
+   {
+    "part": "hair_long",
+    "tint": "#2a1a10"
+   },
+   {
+    "part": "shirt_short",
+    "tint": "#403a33"
+   },
+   {
+    "part": "skirt",
+    "tint": "#4b463d"
+   },
+   {
+    "part": "apron",
+    "tint": "#352f27"
+   },
+   {
+    "part": "boots",
+    "tint": "#3f3428"
+   }
+  ],
+  "armour": {},
+  "height": 0.905,
+  "wear": 0.49,
+  "name": "Fishmonger",
+  "role": "fishmonger",
+  "kind": "townsfolk"
+ },
+ "butcher_m": {
+  "sex": "m",
+  "skin": "#f0c8a8",
+  "hair_colour": "#4a3020",
+  "eye_colour": "#6a5a3a",
+  "keys": {
+   "build_muscular": 0.48,
+   "nose_big": 0.56,
+   "lips_full": 0.83
+  },
+  "parts": [
+   {
+    "part": "hair_long",
+    "tint": "#4a3020"
+   },
+   {
+    "part": "beard_full",
+    "tint": "#4a3020"
+   },
+   {
+    "part": "shirt_short",
+    "tint": "#352f27"
+   },
+   {
+    "part": "pants",
+    "tint": "#3f3428"
+   },
+   {
+    "part": "apron",
+    "tint": "#2b2925"
+   },
+   {
+    "part": "shoes",
+    "tint": "#2b2925"
+   },
+   {
+    "part": "belt",
+    "tint": "#3f3428"
+   }
+  ],
+  "armour": {},
+  "height": 0.987,
+  "wear": 0.51,
+  "name": "Butcher",
+  "role": "butcher",
+  "kind": "townsfolk"
+ },
+ "butcher_f": {
+  "sex": "f",
+  "skin": "#8a5a3a",
+  "hair_colour": "#4a3020",
+  "eye_colour": "#2a4a6a",
+  "keys": {
+   "build_thin": 0.56,
+   "face_narrow": 0.72,
+   "lips_full": 0.76
+  },
+  "parts": [
+   {
+    "part": "hair_short",
+    "tint": "#4a3020"
+   },
+   {
+    "part": "shirt_short",
+    "tint": "#403a33"
+   },
+   {
+    "part": "skirt",
+    "tint": "#3a2e24"
+   },
+   {
+    "part": "apron",
+    "tint": "#3e362b"
+   },
+   {
+    "part": "shoes",
+    "tint": "#3e362b"
+   }
+  ],
+  "armour": {},
+  "height": 0.924,
+  "wear": 0.56,
+  "name": "Butcher",
+  "role": "butcher",
+  "kind": "townsfolk"
+ },
+ "washerwoman_m": {
+  "sex": "m",
+  "skin": "#d0a07a",
+  "hair_colour": "#1a120c",
+  "eye_colour": "#6a5a3a",
+  "keys": {
+   "build_thin": 0.68,
+   "face_broad": 0.74,
+   "nose_big": 0.99
+  },
+  "parts": [
+   {
+    "part": "hair_ponytail",
+    "tint": "#1a120c"
+   },
+   {
+    "part": "shirt",
+    "tint": "#2b2925"
+   },
+   {
+    "part": "pants",
+    "tint": "#403a33"
+   },
+   {
+    "part": "apron",
+    "tint": "#4a4134"
+   }
+  ],
+  "armour": {},
+  "height": 0.998,
+  "wear": 0.58,
+  "stubble": 0.23,
+  "name": "Washerwoman",
+  "role": "washerwoman",
+  "kind": "townsfolk"
+ },
+ "washerwoman_f": {
+  "sex": "f",
+  "skin": "#6b4632",
+  "hair_colour": "#2a1a10",
+  "eye_colour": "#4a3020",
+  "keys": {
+   "face_broad": 0.98
+  },
+  "parts": [
+   {
+    "part": "hair_braid",
+    "tint": "#2a1a10"
+   },
+   {
+    "part": "dress",
+    "tint": "#2f3328"
+   },
+   {
+    "part": "apron",
+    "tint": "#4b463d"
+   },
+   {
+    "part": "scarf",
+    "tint": "#2a2a23"
+   },
+   {
+    "part": "shoes",
+    "tint": "#352f27"
+   }
+  ],
+  "armour": {},
+  "height": 0.958,
+  "wear": 0.32,
+  "name": "Washerwoman",
+  "role": "washerwoman",
+  "kind": "townsfolk"
+ },
+ "miner_m": {
+  "sex": "m",
+  "skin": "#c8906a",
+  "hair_colour": "#d0d0d4",
+  "eye_colour": "#2a2a2a",
+  "keys": {
+   "age_elder": 0.63,
+   "face_broad": 0.97,
+   "nose_big": 0.92
+  },
+  "parts": [
+   {
+    "part": "hair_short",
+    "tint": "#d0d0d4"
+   },
+   {
+    "part": "moustache",
+    "tint": "#d0d0d4"
+   },
+   {
+    "part": "shirt",
+    "tint": "#2b2925"
+   },
+   {
+    "part": "pants",
+    "tint": "#2b2925"
+   },
+   {
+    "part": "boots",
+    "tint": "#2a2a23"
+   },
+   {
+    "part": "belt",
+    "tint": "#3a2e24"
+   },
+   {
+    "part": "cap",
+    "tint": "#2b2925"
+   }
+  ],
+  "armour": {},
+  "height": 0.991,
+  "wear": 0.45,
+  "name": "Miner",
+  "role": "miner",
+  "kind": "townsfolk"
+ },
+ "miner_f": {
+  "sex": "f",
+  "skin": "#d0a07a",
+  "hair_colour": "#8a5a2a",
+  "eye_colour": "#2a2a2a",
+  "keys": {
+   "build_muscular": 0.42
+  },
+  "parts": [
+   {
+    "part": "hair_bun",
+    "tint": "#8a5a2a"
+   },
+   {
+    "part": "shirt",
+    "tint": "#2b2925"
+   },
+   {
+    "part": "pants",
+    "tint": "#403a33"
+   },
+   {
+    "part": "boots",
+    "tint": "#4b463d"
+   },
+   {
+    "part": "belt",
+    "tint": "#3a2e24"
+   },
+   {
+    "part": "cap",
+    "tint": "#2a2a23"
+   }
+  ],
+  "armour": {},
+  "height": 0.915,
+  "wear": 0.33,
+  "name": "Miner",
+  "role": "miner",
+  "kind": "townsfolk"
+ },
+ "lumberjack_m": {
+  "sex": "m",
+  "skin": "#4a3020",
+  "hair_colour": "#8a8a8a",
+  "eye_colour": "#6a5a3a",
+  "keys": {
+   "age_elder": 0.64,
+   "build_thin": 0.71,
+   "face_broad": 0.7
+  },
+  "parts": [
+   {
+    "part": "hair_short",
+    "tint": "#8a8a8a"
+   },
+   {
+    "part": "shirt",
+    "tint": "#3a2e24"
+   },
+   {
+    "part": "pants",
+    "tint": "#3a2e24"
+   },
+   {
+    "part": "boots",
+    "tint": "#2b2925"
+   },
+   {
+    "part": "belt",
+    "tint": "#3e362b"
+   },
+   {
+    "part": "gloves",
+    "tint": "#403a33"
+   }
+  ],
+  "armour": {},
+  "height": 0.951,
+  "wear": 0.31,
+  "stubble": 0.54,
+  "name": "Lumberjack",
+  "role": "lumberjack",
+  "kind": "townsfolk"
+ },
+ "lumberjack_f": {
+  "sex": "f",
+  "skin": "#4a3020",
+  "hair_colour": "#1a120c",
+  "eye_colour": "#2a2a2a",
+  "keys": {
+   "build_muscular": 0.8,
+   "face_broad": 0.38,
+   "nose_big": 0.85
+  },
+  "parts": [
+   {
+    "part": "hair_long",
+    "tint": "#1a120c"
+   },
+   {
+    "part": "shirt",
+    "tint": "#4b463d"
+   },
+   {
+    "part": "pants",
+    "tint": "#352f27"
+   },
+   {
+    "part": "boots",
+    "tint": "#4b463d"
+   },
+   {
+    "part": "belt",
+    "tint": "#3e362b"
+   }
+  ],
+  "armour": {},
+  "height": 0.97,
+  "wear": 0.57,
+  "name": "Lumberjack",
+  "role": "lumberjack",
+  "kind": "townsfolk"
+ },
+ "hunter_m": {
+  "sex": "m",
+  "skin": "#8a5a3a",
+  "hair_colour": "#8a8a8a",
+  "eye_colour": "#4a3020",
+  "keys": {
+   "age_elder": 0.62,
+   "build_muscular": 0.56
+  },
+  "parts": [
+   {
+    "part": "hair_short",
+    "tint": "#8a8a8a"
+   },
+   {
+    "part": "tunic",
+    "tint": "#403a33"
+   },
+   {
+    "part": "pants",
+    "tint": "#3a2e24"
+   },
+   {
+    "part": "boots",
+    "tint": "#3a2e24"
+   },
+   {
+    "part": "belt",
+    "tint": "#352f27"
+   },
+   {
+    "part": "hood",
+    "tint": "#3a2e24"
+   }
+  ],
+  "armour": {},
+  "height": 1.026,
+  "wear": 0.53,
+  "stubble": 0.44,
+  "name": "Hunter",
+  "role": "hunter",
+  "kind": "townsfolk"
+ },
+ "hunter_f": {
+  "sex": "f",
+  "skin": "#c8906a",
+  "hair_colour": "#b08040",
+  "eye_colour": "#6a5a3a",
+  "keys": {
+   "build_muscular": 0.9,
+   "nose_big": 0.35
+  },
+  "parts": [
+   {
+    "part": "hair_short",
+    "tint": "#b08040"
+   },
+   {
+    "part": "tunic",
+    "tint": "#4a4134"
+   },
+   {
+    "part": "pants",
+    "tint": "#403a33"
+   },
+   {
+    "part": "boots",
+    "tint": "#352f27"
+   },
+   {
+    "part": "belt",
+    "tint": "#4b463d"
+   },
+   {
+    "part": "hood",
+    "tint": "#2a2a23"
+   }
+  ],
+  "armour": {},
+  "height": 0.927,
+  "wear": 0.29,
+  "name": "Hunter",
+  "role": "hunter",
+  "kind": "townsfolk"
+ },
+ "herbalist_m": {
+  "sex": "m",
+  "skin": "#6b4632",
+  "hair_colour": "#d0d0d4",
+  "eye_colour": "#4a3020",
+  "keys": {
+   "age_elder": 0.96,
+   "build_muscular": 0.76,
+   "face_soft": 0.71
+  },
+  "parts": [
+   {
+    "part": "beard_full",
+    "tint": "#d0d0d4"
+   },
+   {
+    "part": "robe",
+    "tint": "#2b2925"
+   },
+   {
+    "part": "belt",
+    "tint": "#4b463d"
+   },
+   {
+    "part": "shoes",
+    "tint": "#3f3428"
+   },
+   {
+    "part": "sash",
+    "tint": "#3a2e24"
+   }
+  ],
+  "armour": {},
+  "height": 1.012,
+  "wear": 0.27,
+  "scalp_shadow": 0.35,
+  "name": "Herbalist",
+  "role": "herbalist",
+  "kind": "townsfolk"
+ },
+ "herbalist_f": {
+  "sex": "f",
+  "skin": "#c8906a",
+  "hair_colour": "#d0d0d4",
+  "eye_colour": "#2a4a6a",
+  "keys": {
+   "age_elder": 0.9,
+   "build_muscular": 0.88,
+   "face_broad": 0.47,
+   "face_narrow": 0.43,
+   "face_soft": 0.39
+  },
+  "parts": [
+   {
+    "part": "hair_braid",
+    "tint": "#d0d0d4"
+   },
+   {
+    "part": "dress",
+    "tint": "#3a2e24"
+   },
+   {
+    "part": "apron",
+    "tint": "#2a2a23"
+   },
+   {
+    "part": "shoes",
+    "tint": "#3a2e24"
+   },
+   {
+    "part": "scarf",
+    "tint": "#4a4134"
+   }
+  ],
+  "armour": {},
+  "height": 0.9,
+  "wear": 0.32,
+  "name": "Herbalist",
+  "role": "herbalist",
+  "kind": "townsfolk"
+ },
+ "priest_m": {
+  "sex": "m",
+  "skin": "#b07a54",
+  "hair_colour": "#b08040",
+  "eye_colour": "#2a4a6a",
+  "keys": {
+   "lips_full": 0.37
+  },
+  "parts": [
+   {
+    "part": "hair_wild",
+    "tint": "#b08040"
+   },
+   {
+    "part": "robe",
+    "tint": "#3e1420"
+   },
+   {
+    "part": "sash",
+    "tint": "#4a3414"
+   },
+   {
+    "part": "shoes",
+    "tint": "#1f283a"
+   }
+  ],
+  "armour": {},
+  "height": 0.972,
+  "wear": 0.42,
+  "stubble": 0.44,
+  "name": "Priest",
+  "role": "priest",
+  "kind": "townsfolk"
+ },
+ "priest_f": {
+  "sex": "f",
+  "skin": "#4a3020",
+  "hair_colour": "#b08040",
+  "eye_colour": "#6a5a3a",
+  "keys": {
+   "build_heavy": 0.98,
+   "face_soft": 0.91
+  },
+  "parts": [
+   {
+    "part": "hair_braid",
+    "tint": "#b08040"
+   },
+   {
+    "part": "robe",
+    "tint": "#161d2c"
+   },
+   {
+    "part": "sash",
+    "tint": "#283322"
+   },
+   {
+    "part": "shoes",
+    "tint": "#3e1420"
+   },
+   {
+    "part": "hood",
+    "tint": "#33203a"
+   }
+  ],
+  "armour": {},
+  "height": 0.933,
+  "wear": 0.3,
+  "name": "Priest",
+  "role": "priest",
+  "kind": "townsfolk"
+ },
+ "nun_m": {
+  "sex": "m",
+  "skin": "#4a3020",
+  "hair_colour": "#1a120c",
+  "eye_colour": "#5a6a7a",
+  "keys": {
+   "nose_big": 0.84
+  },
+  "parts": [
+   {
+    "part": "hair_cropped",
+    "tint": "#1a120c"
+   },
+   {
+    "part": "beard_braided",
+    "tint": "#1a120c"
+   },
+   {
+    "part": "robe",
+    "tint": "#2a2a23"
+   },
+   {
+    "part": "hood",
+    "tint": "#3b2a20"
+   },
+   {
+    "part": "shoes",
+    "tint": "#2a2a23"
+   }
+  ],
+  "armour": {},
+  "height": 0.97,
+  "wear": 0.49,
+  "name": "Nun",
+  "role": "nun",
+  "kind": "townsfolk"
+ },
+ "nun_f": {
+  "sex": "f",
+  "skin": "#c8906a",
+  "hair_colour": "#b08040",
+  "eye_colour": "#3a5a3a",
+  "keys": {
+   "face_broad": 0.61
+  },
+  "parts": [
+   {
+    "part": "hair_bun",
+    "tint": "#b08040"
+   },
+   {
+    "part": "robe",
+    "tint": "#2a2a23"
+   },
+   {
+    "part": "hood",
+    "tint": "#3e362b"
+   },
+   {
+    "part": "shoes",
+    "tint": "#2a2a23"
+   }
+  ],
+  "armour": {},
+  "height": 0.982,
+  "wear": 0.57,
+  "name": "Nun",
+  "role": "nun",
+  "kind": "townsfolk"
+ },
+ "scribe_m": {
+  "sex": "m",
+  "skin": "#b07a54",
+  "hair_colour": "#1a120c",
+  "eye_colour": "#6a5a3a",
+  "keys": {
+   "build_heavy": 0.92,
+   "face_narrow": 1.0,
+   "nose_big": 0.39,
+   "lips_full": 0.4
+  },
+  "parts": [
+   {
+    "part": "hair_ponytail",
+    "tint": "#1a120c"
+   },
+   {
+    "part": "robe",
+    "tint": "#403a33"
+   },
+   {
+    "part": "belt",
+    "tint": "#2f3328"
+   },
+   {
+    "part": "shoes",
+    "tint": "#4b463d"
+   }
+  ],
+  "armour": {},
+  "height": 0.955,
+  "wear": 0.56,
+  "stubble": 0.16,
+  "name": "Scribe",
+  "role": "scribe",
+  "kind": "townsfolk"
+ },
+ "scribe_f": {
+  "sex": "f",
+  "skin": "#c8906a",
+  "hair_colour": "#d0d0d4",
+  "eye_colour": "#2a2a2a",
+  "keys": {
+   "age_elder": 0.71,
+   "build_muscular": 0.42,
+   "face_soft": 0.73,
+   "nose_big": 0.34,
+   "lips_full": 0.55
+  },
+  "parts": [
+   {
+    "part": "hair_ponytail",
+    "tint": "#d0d0d4"
+   },
+   {
+    "part": "dress",
+    "tint": "#2a2a23"
+   },
+   {
+    "part": "belt",
+    "tint": "#3a2e24"
+   },
+   {
+    "part": "shoes",
+    "tint": "#2a2a23"
+   }
+  ],
+  "armour": {},
+  "height": 0.903,
+  "wear": 0.35,
+  "name": "Scribe",
+  "role": "scribe",
+  "kind": "townsfolk"
+ },
+ "beggar_m": {
+  "sex": "m",
+  "skin": "#6b4632",
+  "hair_colour": "#1a120c",
+  "eye_colour": "#4a3020",
+  "keys": {
+   "face_broad": 0.87,
+   "face_narrow": 0.66,
+   "face_soft": 0.57
+  },
+  "parts": [
+   {
+    "part": "beard_full",
+    "tint": "#1a120c"
+   },
+   {
+    "part": "tunic_sleeveless",
+    "tint": "#3f3428"
+   },
+   {
+    "part": "breeches",
+    "tint": "#2a2a23"
+   },
+   {
+    "part": "hood",
+    "tint": "#3e362b"
+   }
+  ],
+  "armour": {},
+  "height": 1.018,
+  "wear": 0.38,
+  "scalp_shadow": 0.35,
+  "name": "Beggar",
+  "role": "beggar",
+  "kind": "townsfolk"
+ },
+ "beggar_f": {
+  "sex": "f",
+  "skin": "#f0c8a8",
+  "hair_colour": "#4a3020",
+  "eye_colour": "#6a5a3a",
+  "keys": {
+   "build_thin": 1.0,
+   "face_broad": 0.37
+  },
+  "parts": [
+   {
+    "part": "hair_ponytail",
+    "tint": "#4a3020"
+   },
+   {
+    "part": "dress",
+    "tint": "#352f27"
+   },
+   {
+    "part": "scarf",
+    "tint": "#3a2e24"
+   },
+   {
+    "part": "hood",
+    "tint": "#3f3428"
+   }
+  ],
+  "armour": {},
+  "height": 0.901,
+  "wear": 0.2,
+  "name": "Beggar",
+  "role": "beggar",
+  "kind": "townsfolk"
+ },
+ "minstrel_m": {
+  "sex": "m",
+  "skin": "#d0a07a",
+  "hair_colour": "#b08040",
+  "eye_colour": "#4a3020",
+  "keys": {
+   "build_heavy": 0.96,
+   "face_broad": 0.64,
+   "lips_full": 0.91
+  },
+  "parts": [
+   {
+    "part": "hair_cropped",
+    "tint": "#b08040"
+   },
+   {
+    "part": "shirt",
+    "tint": "#343430"
+   },
+   {
+    "part": "jerkin",
+    "tint": "#2f3328"
+   },
+   {
+    "part": "pants",
+    "tint": "#2b2925"
+   },
+   {
+    "part": "boots",
+    "tint": "#403a33"
+   },
+   {
+    "part": "cap",
+    "tint": "#3b2a20"
+   }
+  ],
+  "armour": {},
+  "height": 1.018,
+  "wear": 0.47,
+  "stubble": 0.56,
+  "name": "Minstrel",
+  "role": "minstrel",
+  "kind": "townsfolk"
+ },
+ "minstrel_f": {
+  "sex": "f",
+  "skin": "#b07a54",
+  "hair_colour": "#b08040",
+  "eye_colour": "#2a2a2a",
+  "keys": {
+   "build_thin": 0.46
+  },
+  "parts": [
+   {
+    "part": "hair_ponytail",
+    "tint": "#b08040"
+   },
+   {
+    "part": "dress",
+    "tint": "#343430"
+   },
+   {
+    "part": "sash",
+    "tint": "#4a4134"
+   },
+   {
+    "part": "shoes",
+    "tint": "#3b2a20"
+   },
+   {
+    "part": "cap",
+    "tint": "#2b2925"
+   }
+  ],
+  "armour": {},
+  "height": 0.915,
+  "wear": 0.4,
+  "name": "Minstrel",
+  "role": "minstrel",
+  "kind": "townsfolk"
+ },
+ "tanner_m": {
+  "sex": "m",
+  "skin": "#4a3020",
+  "hair_colour": "#2a1a10",
+  "eye_colour": "#6a5a3a",
+  "keys": {
+   "nose_big": 0.37,
+   "lips_full": 0.67
+  },
+  "parts": [
+   {
+    "part": "hair_short",
+    "tint": "#2a1a10"
+   },
+   {
+    "part": "beard_full",
+    "tint": "#2a1a10"
+   },
+   {
+    "part": "shirt_short",
+    "tint": "#352f27"
+   },
+   {
+    "part": "pants",
+    "tint": "#2b2925"
+   },
+   {
+    "part": "apron",
+    "tint": "#3e362b"
+   },
+   {
+    "part": "boots",
+    "tint": "#403a33"
+   }
+  ],
+  "armour": {},
+  "height": 0.987,
+  "wear": 0.37,
+  "name": "Tanner",
+  "role": "tanner",
+  "kind": "townsfolk"
+ },
+ "tanner_f": {
+  "sex": "f",
+  "skin": "#f0c8a8",
+  "hair_colour": "#8a5a2a",
+  "eye_colour": "#4a3020",
+  "keys": {},
+  "parts": [
+   {
+    "part": "hair_braid",
+    "tint": "#8a5a2a"
+   },
+   {
+    "part": "shirt_short",
+    "tint": "#3b2a20"
+   },
+   {
+    "part": "skirt",
+    "tint": "#343430"
+   },
+   {
+    "part": "apron",
+    "tint": "#3a2e24"
+   },
+   {
+    "part": "boots",
+    "tint": "#2f3328"
+   }
+  ],
+  "armour": {},
+  "height": 0.952,
+  "wear": 0.6,
+  "name": "Tanner",
+  "role": "tanner",
+  "kind": "townsfolk"
+ },
+ "cooper_m": {
+  "sex": "m",
+  "skin": "#e0b090",
+  "hair_colour": "#6a4020",
+  "eye_colour": "#2a4a6a",
+  "keys": {},
+  "parts": [
+   {
+    "part": "hair_ponytail",
+    "tint": "#6a4020"
+   },
+   {
+    "part": "beard_full",
+    "tint": "#6a4020"
+   },
+   {
+    "part": "shirt",
+    "tint": "#3b2a20"
+   },
+   {
+    "part": "pants",
+    "tint": "#2a2a23"
+   },
+   {
+    "part": "apron",
+    "tint": "#343430"
+   },
+   {
+    "part": "shoes",
+    "tint": "#3e362b"
+   }
+  ],
+  "armour": {},
+  "height": 0.952,
+  "wear": 0.26,
+  "name": "Cooper",
+  "role": "cooper",
+  "kind": "townsfolk"
+ },
+ "cooper_f": {
+  "sex": "f",
+  "skin": "#4a3020",
+  "hair_colour": "#8a5a2a",
+  "eye_colour": "#3a5a3a",
+  "keys": {
+   "nose_big": 0.44
+  },
+  "parts": [
+   {
+    "part": "hair_ponytail",
+    "tint": "#8a5a2a"
+   },
+   {
+    "part": "shirt",
+    "tint": "#3b2a20"
+   },
+   {
+    "part": "skirt",
+    "tint": "#3a2e24"
+   },
+   {
+    "part": "apron",
+    "tint": "#403a33"
+   },
+   {
+    "part": "shoes",
+    "tint": "#3b2a20"
+   }
+  ],
+  "armour": {},
+  "height": 0.907,
+  "wear": 0.29,
+  "name": "Cooper",
+  "role": "cooper",
+  "kind": "townsfolk"
+ },
+ "mason_m": {
+  "sex": "m",
+  "skin": "#4a3020",
+  "hair_colour": "#1a120c",
+  "eye_colour": "#3a5a3a",
+  "keys": {
+   "build_heavy": 0.45,
+   "face_broad": 0.65,
+   "face_soft": 0.81,
+   "nose_big": 0.62
+  },
+  "parts": [
+   {
+    "part": "hair_cropped",
+    "tint": "#1a120c"
+   },
+   {
+    "part": "beard_full",
+    "tint": "#1a120c"
+   },
+   {
+    "part": "shirt_short",
+    "tint": "#352f27"
+   },
+   {
+    "part": "breeches",
+    "tint": "#3e362b"
+   },
+   {
+    "part": "boots",
+    "tint": "#3a2e24"
+   },
+   {
+    "part": "belt",
+    "tint": "#352f27"
+   },
+   {
+    "part": "apron",
+    "tint": "#3b2a20"
+   }
+  ],
+  "armour": {},
+  "height": 1.025,
+  "wear": 0.58,
+  "name": "Mason",
+  "role": "mason",
+  "kind": "townsfolk"
+ },
+ "mason_f": {
+  "sex": "f",
+  "skin": "#f0c8a8",
+  "hair_colour": "#8a5a2a",
+  "eye_colour": "#6a5a3a",
+  "keys": {
+   "face_soft": 0.42
+  },
+  "parts": [
+   {
+    "part": "hair_ponytail",
+    "tint": "#8a5a2a"
+   },
+   {
+    "part": "shirt",
+    "tint": "#4b463d"
+   },
+   {
+    "part": "pants",
+    "tint": "#4b463d"
+   },
+   {
+    "part": "boots",
+    "tint": "#3a2e24"
+   },
+   {
+    "part": "apron",
+    "tint": "#3f3428"
+   }
+  ],
+  "armour": {},
+  "height": 0.98,
+  "wear": 0.21,
+  "name": "Mason",
+  "role": "mason",
+  "kind": "townsfolk"
+ },
+ "carpenter_m": {
+  "sex": "m",
+  "skin": "#d0a07a",
+  "hair_colour": "#d0d0d4",
+  "eye_colour": "#5a6a7a",
+  "keys": {
+   "age_elder": 0.79,
+   "build_thin": 0.42,
+   "face_broad": 0.42,
+   "lips_full": 0.5
+  },
+  "parts": [
+   {
+    "part": "hair_wild",
+    "tint": "#d0d0d4"
+   },
+   {
+    "part": "moustache",
+    "tint": "#d0d0d4"
+   },
+   {
+    "part": "shirt",
+    "tint": "#2b2925"
+   },
+   {
+    "part": "pants",
+    "tint": "#343430"
+   },
+   {
+    "part": "belt",
+    "tint": "#2a2a23"
+   },
+   {
+    "part": "boots",
+    "tint": "#403a33"
+   },
+   {
+    "part": "apron",
+    "tint": "#2f3328"
+   }
+  ],
+  "armour": {},
+  "height": 1.036,
+  "wear": 0.57,
+  "name": "Carpenter",
+  "role": "carpenter",
+  "kind": "townsfolk"
+ },
+ "carpenter_f": {
+  "sex": "f",
+  "skin": "#8a5a3a",
+  "hair_colour": "#1a120c",
+  "eye_colour": "#2a4a6a",
+  "keys": {
+   "face_broad": 0.72
+  },
+  "parts": [
+   {
+    "part": "hair_long",
+    "tint": "#1a120c"
+   },
+   {
+    "part": "shirt",
+    "tint": "#3b2a20"
+   },
+   {
+    "part": "pants",
+    "tint": "#403a33"
+   },
+   {
+    "part": "belt",
+    "tint": "#352f27"
+   },
+   {
+    "part": "boots",
+    "tint": "#352f27"
+   },
+   {
+    "part": "apron",
+    "tint": "#3a2e24"
+   }
+  ],
+  "armour": {},
+  "height": 0.984,
+  "wear": 0.33,
+  "name": "Carpenter",
+  "role": "carpenter",
+  "kind": "townsfolk"
+ },
+ "weaver_m": {
+  "sex": "m",
+  "skin": "#4a3020",
+  "hair_colour": "#d0d0d4",
+  "eye_colour": "#2a4a6a",
+  "keys": {
+   "age_elder": 0.65,
+   "face_narrow": 0.83,
+   "face_soft": 0.89
+  },
+  "parts": [
+   {
+    "part": "hair_long",
+    "tint": "#d0d0d4"
+   },
+   {
+    "part": "beard_short",
+    "tint": "#d0d0d4"
+   },
+   {
+    "part": "tunic",
+    "tint": "#2b2925"
+   },
+   {
+    "part": "pants",
+    "tint": "#3f3428"
+   },
+   {
+    "part": "shoes",
+    "tint": "#2b2925"
+   }
+  ],
+  "armour": {},
+  "height": 1.011,
+  "wear": 0.52,
+  "name": "Weaver",
+  "role": "weaver",
+  "kind": "townsfolk"
+ },
+ "weaver_f": {
+  "sex": "f",
+  "skin": "#b07a54",
+  "hair_colour": "#d0d0d4",
+  "eye_colour": "#4a3020",
+  "keys": {
+   "age_elder": 0.86,
+   "build_heavy": 0.75,
+   "lips_full": 0.52
+  },
+  "parts": [
+   {
+    "part": "hair_braid",
+    "tint": "#d0d0d4"
+   },
+   {
+    "part": "dress",
+    "tint": "#2a2a23"
+   },
+   {
+    "part": "scarf",
+    "tint": "#4b463d"
+   },
+   {
+    "part": "shoes",
+    "tint": "#2f3328"
+   }
+  ],
+  "armour": {},
+  "height": 0.984,
+  "wear": 0.54,
+  "name": "Weaver",
+  "role": "weaver",
+  "kind": "townsfolk"
+ },
+ "potter_m": {
+  "sex": "m",
+  "skin": "#8a5a3a",
+  "hair_colour": "#b08040",
+  "eye_colour": "#3a5a3a",
+  "keys": {
+   "build_muscular": 0.86,
+   "face_soft": 0.75,
+   "nose_big": 0.5
+  },
+  "parts": [
+   {
+    "part": "beard_full",
+    "tint": "#b08040"
+   },
+   {
+    "part": "shirt_short",
+    "tint": "#3e362b"
+   },
+   {
+    "part": "pants",
+    "tint": "#2b2925"
+   },
+   {
+    "part": "apron",
+    "tint": "#3e362b"
+   },
+   {
+    "part": "shoes",
+    "tint": "#2a2a23"
+   }
+  ],
+  "armour": {},
+  "height": 1.001,
+  "wear": 0.48,
+  "scalp_shadow": 0.35,
+  "name": "Potter",
+  "role": "potter",
+  "kind": "townsfolk"
+ },
+ "potter_f": {
+  "sex": "f",
+  "skin": "#b07a54",
+  "hair_colour": "#8a5a2a",
+  "eye_colour": "#3a5a3a",
+  "keys": {
+   "build_heavy": 0.89
+  },
+  "parts": [
+   {
+    "part": "hair_short",
+    "tint": "#8a5a2a"
+   },
+   {
+    "part": "dress",
+    "tint": "#3e362b"
+   },
+   {
+    "part": "apron",
+    "tint": "#3e362b"
+   },
+   {
+    "part": "shoes",
+    "tint": "#403a33"
+   }
+  ],
+  "armour": {},
+  "height": 0.979,
+  "wear": 0.31,
+  "name": "Potter",
+  "role": "potter",
+  "kind": "townsfolk"
+ },
+ "glassblower_m": {
+  "sex": "m",
+  "skin": "#8a5a3a",
+  "hair_colour": "#1a120c",
+  "eye_colour": "#4a3020",
+  "keys": {
+   "build_thin": 0.82,
+   "face_soft": 0.61
+  },
+  "parts": [
+   {
+    "part": "hair_wild",
+    "tint": "#1a120c"
+   },
+   {
+    "part": "beard_braided",
+    "tint": "#1a120c"
+   },
+   {
+    "part": "shirt_short",
+    "tint": "#3b2a20"
+   },
+   {
+    "part": "pants",
+    "tint": "#2b2925"
+   },
+   {
+    "part": "apron",
+    "tint": "#3f3428"
+   },
+   {
+    "part": "gloves",
+    "tint": "#3e362b"
+   },
+   {
+    "part": "boots",
+    "tint": "#3a2e24"
+   }
+  ],
+  "armour": {},
+  "height": 0.97,
+  "wear": 0.41,
+  "name": "Glassblower",
+  "role": "glassblower",
+  "kind": "townsfolk"
+ },
+ "glassblower_f": {
+  "sex": "f",
+  "skin": "#6b4632",
+  "hair_colour": "#8a5a2a",
+  "eye_colour": "#2a2a2a",
+  "keys": {
+   "build_thin": 0.56,
+   "lips_full": 0.74
+  },
+  "parts": [
+   {
+    "part": "hair_braid",
+    "tint": "#8a5a2a"
+   },
+   {
+    "part": "shirt_short",
+    "tint": "#3e362b"
+   },
+   {
+    "part": "pants",
+    "tint": "#343430"
+   },
+   {
+    "part": "apron",
+    "tint": "#3b2a20"
+   },
+   {
+    "part": "gloves",
+    "tint": "#4a4134"
+   },
+   {
+    "part": "boots",
+    "tint": "#2a2a23"
+   }
+  ],
+  "armour": {},
+  "height": 0.948,
+  "wear": 0.45,
+  "name": "Glassblower",
+  "role": "glassblower",
+  "kind": "townsfolk"
+ },
+ "candlemaker_m": {
+  "sex": "m",
+  "skin": "#d0a07a",
+  "hair_colour": "#d0d0d4",
+  "eye_colour": "#4a3020",
+  "keys": {
+   "age_elder": 0.86,
+   "face_broad": 0.42,
+   "face_narrow": 0.44,
+   "face_soft": 0.66,
+   "nose_big": 0.97,
+   "lips_full": 0.6
+  },
+  "parts": [
+   {
+    "part": "hair_long",
+    "tint": "#d0d0d4"
+   },
+   {
+    "part": "tunic",
+    "tint": "#3f3428"
+   },
+   {
+    "part": "pants",
+    "tint": "#4b463d"
+   },
+   {
+    "part": "apron",
+    "tint": "#2a2a23"
+   },
+   {
+    "part": "shoes",
+    "tint": "#2b2925"
+   }
+  ],
+  "armour": {},
+  "height": 1.015,
+  "wear": 0.33,
+  "stubble": 0.32,
+  "name": "Candlemaker",
+  "role": "candlemaker",
+  "kind": "townsfolk"
+ },
+ "candlemaker_f": {
+  "sex": "f",
+  "skin": "#b07a54",
+  "hair_colour": "#8a8a8a",
+  "eye_colour": "#5a6a7a",
+  "keys": {
+   "age_elder": 0.97,
+   "build_thin": 0.47,
+   "face_broad": 0.73,
+   "face_soft": 0.92,
+   "lips_full": 0.8
+  },
+  "parts": [
+   {
+    "part": "hair_bun",
+    "tint": "#8a8a8a"
+   },
+   {
+    "part": "dress",
+    "tint": "#3a2e24"
+   },
+   {
+    "part": "apron",
+    "tint": "#3f3428"
+   },
+   {
+    "part": "shoes",
+    "tint": "#2f3328"
+   }
+  ],
+  "armour": {},
+  "height": 0.913,
+  "wear": 0.3,
+  "name": "Candlemaker",
+  "role": "candlemaker",
+  "kind": "townsfolk"
+ },
+ "innkeeper_m": {
+  "sex": "m",
+  "skin": "#c8906a",
+  "hair_colour": "#4a3020",
+  "eye_colour": "#2a2a2a",
+  "keys": {
+   "build_muscular": 0.58,
+   "face_broad": 0.74
+  },
+  "parts": [
+   {
+    "part": "hair_wild",
+    "tint": "#4a3020"
+   },
+   {
+    "part": "beard_goatee",
+    "tint": "#4a3020"
+   },
+   {
+    "part": "shirt",
+    "tint": "#4b463d"
+   },
+   {
+    "part": "pants",
+    "tint": "#403a33"
+   },
+   {
+    "part": "apron",
+    "tint": "#4a4134"
+   },
+   {
+    "part": "belt",
+    "tint": "#2b2925"
+   },
+   {
+    "part": "shoes",
+    "tint": "#343430"
+   }
+  ],
+  "armour": {},
+  "height": 1.02,
+  "wear": 0.3,
+  "name": "Innkeeper",
+  "role": "innkeeper",
+  "kind": "townsfolk"
+ },
+ "innkeeper_f": {
+  "sex": "f",
+  "skin": "#4a3020",
+  "hair_colour": "#4a3020",
+  "eye_colour": "#3a5a3a",
+  "keys": {
+   "build_muscular": 0.6,
+   "face_broad": 0.31
+  },
+  "parts": [
+   {
+    "part": "hair_bun",
+    "tint": "#4a3020"
+   },
+   {
+    "part": "dress",
+    "tint": "#2b2925"
+   },
+   {
+    "part": "apron",
+    "tint": "#3e362b"
+   },
+   {
+    "part": "shoes",
+    "tint": "#343430"
+   }
+  ],
+  "armour": {},
+  "height": 0.931,
+  "wear": 0.36,
+  "name": "Innkeeper",
+  "role": "innkeeper",
+  "kind": "townsfolk"
+ },
+ "barmaid_m": {
+  "sex": "m",
+  "skin": "#c8906a",
+  "hair_colour": "#b08040",
+  "eye_colour": "#4a3020",
+  "keys": {
+   "build_muscular": 0.74,
+   "face_narrow": 0.69,
+   "lips_full": 0.44
+  },
+  "parts": [
+   {
+    "part": "hair_wild",
+    "tint": "#b08040"
+   },
+   {
+    "part": "shirt",
+    "tint": "#3e362b"
+   },
+   {
+    "part": "breeches",
+    "tint": "#2b2925"
+   },
+   {
+    "part": "apron",
+    "tint": "#4a4134"
+   },
+   {
+    "part": "shoes",
+    "tint": "#3f3428"
+   }
+  ],
+  "armour": {},
+  "height": 0.962,
+  "wear": 0.41,
+  "stubble": 0.58,
+  "name": "Tavern server",
+  "role": "barmaid",
+  "kind": "townsfolk"
+ },
+ "barmaid_f": {
+  "sex": "f",
+  "skin": "#b07a54",
+  "hair_colour": "#b08040",
+  "eye_colour": "#3a5a3a",
+  "keys": {
+   "face_broad": 0.96
+  },
+  "parts": [
+   {
+    "part": "hair_braid",
+    "tint": "#b08040"
+   },
+   {
+    "part": "dress",
+    "tint": "#2b2925"
+   },
+   {
+    "part": "apron",
+    "tint": "#2b2925"
+   },
+   {
+    "part": "shoes",
+    "tint": "#3a2e24"
+   },
+   {
+    "part": "scarf",
+    "tint": "#4a4134"
+   }
+  ],
+  "armour": {},
+  "height": 0.9,
+  "wear": 0.53,
+  "name": "Tavern server",
+  "role": "barmaid",
+  "kind": "townsfolk"
+ },
+ "stablehand_m": {
+  "sex": "m",
+  "skin": "#8a5a3a",
+  "hair_colour": "#4a3020",
+  "eye_colour": "#3a5a3a",
+  "keys": {
+   "build_heavy": 0.42,
+   "face_broad": 0.59,
+   "face_narrow": 0.34,
+   "face_soft": 0.67,
+   "lips_full": 0.93
+  },
+  "parts": [
+   {
+    "part": "hair_long",
+    "tint": "#4a3020"
+   },
+   {
+    "part": "beard_braided",
+    "tint": "#4a3020"
+   },
+   {
+    "part": "shirt",
+    "tint": "#2f3328"
+   },
+   {
+    "part": "breeches",
+    "tint": "#4a4134"
+   },
+   {
+    "part": "boots",
+    "tint": "#3e362b"
+   }
+  ],
+  "armour": {},
+  "height": 1.045,
+  "wear": 0.21,
+  "name": "Stablehand",
+  "role": "stablehand",
+  "kind": "townsfolk"
+ },
+ "stablehand_f": {
+  "sex": "f",
+  "skin": "#f0c8a8",
+  "hair_colour": "#2a1a10",
+  "eye_colour": "#3a5a3a",
+  "keys": {
+   "face_broad": 0.36
+  },
+  "parts": [
+   {
+    "part": "hair_long",
+    "tint": "#2a1a10"
+   },
+   {
+    "part": "shirt",
+    "tint": "#343430"
+   },
+   {
+    "part": "pants",
+    "tint": "#4a4134"
+   },
+   {
+    "part": "boots",
+    "tint": "#343430"
+   }
+  ],
+  "armour": {},
+  "height": 0.9,
+  "wear": 0.21,
+  "name": "Stablehand",
+  "role": "stablehand",
+  "kind": "townsfolk"
+ },
+ "shepherd_m": {
+  "sex": "m",
+  "skin": "#d0a07a",
+  "hair_colour": "#2a1a10",
+  "eye_colour": "#2a4a6a",
+  "keys": {
+   "nose_big": 0.34
+  },
+  "parts": [
+   {
+    "part": "hair_short",
+    "tint": "#2a1a10"
+   },
+   {
+    "part": "beard_braided",
+    "tint": "#2a1a10"
+   },
+   {
+    "part": "tunic",
+    "tint": "#3e362b"
+   },
+   {
+    "part": "pants",
+    "tint": "#3b2a20"
+   },
+   {
+    "part": "cloak",
+    "tint": "#2f3328"
+   },
+   {
+    "part": "hood",
+    "tint": "#3a2e24"
+   },
+   {
+    "part": "boots",
+    "tint": "#2b2925"
+   }
+  ],
+  "armour": {},
+  "height": 1.035,
+  "wear": 0.37,
+  "name": "Shepherd",
+  "role": "shepherd",
+  "kind": "townsfolk"
+ },
+ "shepherd_f": {
+  "sex": "f",
+  "skin": "#4a3020",
+  "hair_colour": "#2a1a10",
+  "eye_colour": "#2a4a6a",
+  "keys": {
+   "face_broad": 0.7,
+   "lips_full": 0.8
+  },
+  "parts": [
+   {
+    "part": "hair_ponytail",
+    "tint": "#2a1a10"
+   },
+   {
+    "part": "dress",
+    "tint": "#4b463d"
+   },
+   {
+    "part": "cloak",
+    "tint": "#352f27"
+   },
+   {
+    "part": "hood",
+    "tint": "#2f3328"
+   },
+   {
+    "part": "boots",
+    "tint": "#3b2a20"
+   }
+  ],
+  "armour": {},
+  "height": 0.906,
+  "wear": 0.38,
+  "name": "Shepherd",
+  "role": "shepherd",
+  "kind": "townsfolk"
+ },
+ "milkmaid_m": {
+  "sex": "m",
+  "skin": "#6b4632",
+  "hair_colour": "#1a120c",
+  "eye_colour": "#2a4a6a",
+  "keys": {
+   "build_heavy": 0.5,
+   "face_soft": 0.38,
+   "nose_big": 0.79
+  },
+  "parts": [
+   {
+    "part": "hair_cropped",
+    "tint": "#1a120c"
+   },
+   {
+    "part": "beard_goatee",
+    "tint": "#1a120c"
+   },
+   {
+    "part": "shirt",
+    "tint": "#3a2e24"
+   },
+   {
+    "part": "pants",
+    "tint": "#3e362b"
+   },
+   {
+    "part": "apron",
+    "tint": "#403a33"
+   },
+   {
+    "part": "shoes",
+    "tint": "#4b463d"
+   }
+  ],
+  "armour": {},
+  "height": 1.029,
+  "wear": 0.54,
+  "name": "Dairy hand",
+  "role": "milkmaid",
+  "kind": "townsfolk"
+ },
+ "milkmaid_f": {
+  "sex": "f",
+  "skin": "#b07a54",
+  "hair_colour": "#1a120c",
+  "eye_colour": "#3a5a3a",
+  "keys": {
+   "build_thin": 0.98,
+   "face_broad": 0.64
+  },
+  "parts": [
+   {
+    "part": "hair_bun",
+    "tint": "#1a120c"
+   },
+   {
+    "part": "dress",
+    "tint": "#3e362b"
+   },
+   {
+    "part": "apron",
+    "tint": "#2b2925"
+   },
+   {
+    "part": "scarf",
+    "tint": "#2a2a23"
+   },
+   {
+    "part": "shoes",
+    "tint": "#3e362b"
+   }
+  ],
+  "armour": {},
+  "height": 0.954,
+  "wear": 0.37,
+  "name": "Dairy hand",
+  "role": "milkmaid",
+  "kind": "townsfolk"
+ },
+ "beekeeper_m": {
+  "sex": "m",
+  "skin": "#c8906a",
+  "hair_colour": "#6a4020",
+  "eye_colour": "#5a6a7a",
+  "keys": {
+   "face_broad": 0.5,
+   "face_soft": 0.92,
+   "lips_full": 0.94
+  },
+  "parts": [
+   {
+    "part": "hair_wild",
+    "tint": "#6a4020"
+   },
+   {
+    "part": "beard_goatee",
+    "tint": "#6a4020"
+   },
+   {
+    "part": "robe",
+    "tint": "#3e362b"
+   },
+   {
+    "part": "hood",
+    "tint": "#3a2e24"
+   },
+   {
+    "part": "gloves",
+    "tint": "#3a2e24"
+   },
+   {
+    "part": "boots",
+    "tint": "#2a2a23"
+   }
+  ],
+  "armour": {},
+  "height": 0.959,
+  "wear": 0.41,
+  "name": "Beekeeper",
+  "role": "beekeeper",
+  "kind": "townsfolk"
+ },
+ "beekeeper_f": {
+  "sex": "f",
+  "skin": "#c8906a",
+  "hair_colour": "#8a8a8a",
+  "eye_colour": "#6a5a3a",
+  "keys": {
+   "age_elder": 0.91,
+   "build_thin": 0.89,
+   "nose_big": 0.41
+  },
+  "parts": [
+   {
+    "part": "hair_braid",
+    "tint": "#8a8a8a"
+   },
+   {
+    "part": "robe",
+    "tint": "#352f27"
+   },
+   {
+    "part": "hood",
+    "tint": "#352f27"
+   },
+   {
+    "part": "gloves",
+    "tint": "#3a2e24"
+   },
+   {
+    "part": "boots",
+    "tint": "#4a4134"
+   }
+  ],
+  "armour": {},
+  "height": 0.941,
+  "wear": 0.25,
+  "name": "Beekeeper",
+  "role": "beekeeper",
+  "kind": "townsfolk"
+ },
+ "gravedigger_m": {
+  "sex": "m",
+  "skin": "#e0b090",
+  "hair_colour": "#b08040",
+  "eye_colour": "#6a5a3a",
+  "keys": {
+   "nose_big": 1.0
+  },
+  "parts": [
+   {
+    "part": "hair_ponytail",
+    "tint": "#b08040"
+   },
+   {
+    "part": "beard_goatee",
+    "tint": "#b08040"
+   },
+   {
+    "part": "tunic",
+    "tint": "#3b2a20"
+   },
+   {
+    "part": "pants",
+    "tint": "#4b463d"
+   },
+   {
+    "part": "boots",
+    "tint": "#2a2a23"
+   },
+   {
+    "part": "hood",
+    "tint": "#4a4134"
+   },
+   {
+    "part": "gloves",
+    "tint": "#4b463d"
+   }
+  ],
+  "armour": {},
+  "height": 0.95,
+  "wear": 0.4,
+  "name": "Gravedigger",
+  "role": "gravedigger",
+  "kind": "townsfolk"
+ },
+ "gravedigger_f": {
+  "sex": "f",
+  "skin": "#b07a54",
+  "hair_colour": "#6a4020",
+  "eye_colour": "#2a2a2a",
+  "keys": {
+   "build_heavy": 0.59,
+   "face_broad": 0.51,
+   "face_narrow": 0.84,
+   "lips_full": 0.6
+  },
+  "parts": [
+   {
+    "part": "hair_ponytail",
+    "tint": "#6a4020"
+   },
+   {
+    "part": "tunic",
+    "tint": "#2b2925"
+   },
+   {
+    "part": "pants",
+    "tint": "#4b463d"
+   },
+   {
+    "part": "boots",
+    "tint": "#2b2925"
+   },
+   {
+    "part": "hood",
+    "tint": "#3f3428"
+   }
+  ],
+  "armour": {},
+  "height": 0.981,
+  "wear": 0.51,
+  "name": "Gravedigger",
+  "role": "gravedigger",
+  "kind": "townsfolk"
+ },
+ "lamplighter_m": {
+  "sex": "m",
+  "skin": "#d0a07a",
+  "hair_colour": "#b08040",
+  "eye_colour": "#3a5a3a",
+  "keys": {
+   "build_muscular": 0.71,
+   "face_narrow": 0.96,
+   "face_soft": 0.78,
+   "lips_full": 0.78
+  },
+  "parts": [
+   {
+    "part": "hair_ponytail",
+    "tint": "#b08040"
+   },
+   {
+    "part": "tunic",
+    "tint": "#2a2a23"
+   },
+   {
+    "part": "pants",
+    "tint": "#2f3328"
+   },
+   {
+    "part": "boots",
+    "tint": "#3e362b"
+   },
+   {
+    "part": "cap",
+    "tint": "#4a4134"
+   },
+   {
+    "part": "cloak",
+    "tint": "#343430"
+   }
+  ],
+  "armour": {},
+  "height": 1.014,
+  "wear": 0.31,
+  "stubble": 0.2,
+  "name": "Lamplighter",
+  "role": "lamplighter",
+  "kind": "townsfolk"
+ },
+ "lamplighter_f": {
+  "sex": "f",
+  "skin": "#b07a54",
+  "hair_colour": "#1a120c",
+  "eye_colour": "#5a6a7a",
+  "keys": {
+   "build_heavy": 0.86,
+   "face_narrow": 0.65
+  },
+  "parts": [
+   {
+    "part": "hair_braid",
+    "tint": "#1a120c"
+   },
+   {
+    "part": "dress",
+    "tint": "#3e362b"
+   },
+   {
+    "part": "cloak",
+    "tint": "#4b463d"
+   },
+   {
+    "part": "cap",
+    "tint": "#4a4134"
+   },
+   {
+    "part": "shoes",
+    "tint": "#403a33"
+   }
+  ],
+  "armour": {},
+  "height": 0.971,
+  "wear": 0.35,
+  "name": "Lamplighter",
+  "role": "lamplighter",
+  "kind": "townsfolk"
+ },
+ "crier_m": {
+  "sex": "m",
+  "skin": "#c8906a",
+  "hair_colour": "#b08040",
+  "eye_colour": "#2a2a2a",
+  "keys": {
+   "face_narrow": 0.87
+  },
+  "parts": [
+   {
+    "part": "beard_goatee",
+    "tint": "#b08040"
+   },
+   {
+    "part": "tunic",
+    "tint": "#352f27"
+   },
+   {
+    "part": "pants",
+    "tint": "#3a2e24"
+   },
+   {
+    "part": "boots",
+    "tint": "#352f27"
+   },
+   {
+    "part": "cap",
+    "tint": "#3e362b"
+   },
+   {
+    "part": "sash",
+    "tint": "#343430"
+   }
+  ],
+  "armour": {},
+  "height": 0.992,
+  "wear": 0.56,
+  "scalp_shadow": 0.35,
+  "name": "Town crier",
+  "role": "crier",
+  "kind": "townsfolk"
+ },
+ "crier_f": {
+  "sex": "f",
+  "skin": "#e0b090",
+  "hair_colour": "#1a120c",
+  "eye_colour": "#3a5a3a",
+  "keys": {
+   "build_heavy": 0.44,
+   "face_narrow": 0.63,
+   "lips_full": 0.95
+  },
+  "parts": [
+   {
+    "part": "hair_short",
+    "tint": "#1a120c"
+   },
+   {
+    "part": "dress",
+    "tint": "#4b463d"
+   },
+   {
+    "part": "sash",
+    "tint": "#403a33"
+   },
+   {
+    "part": "cap",
+    "tint": "#2a2a23"
+   },
+   {
+    "part": "shoes",
+    "tint": "#403a33"
+   }
+  ],
+  "armour": {},
+  "height": 0.932,
+  "wear": 0.39,
+  "name": "Town crier",
+  "role": "crier",
+  "kind": "townsfolk"
+ },
+ "taxman_m": {
+  "sex": "m",
+  "skin": "#f0c8a8",
+  "hair_colour": "#8a8a8a",
+  "eye_colour": "#5a6a7a",
+  "keys": {
+   "age_elder": 0.84,
+   "build_muscular": 0.57,
+   "face_narrow": 0.55
+  },
+  "parts": [
+   {
+    "part": "hair_ponytail",
+    "tint": "#8a8a8a"
+   },
+   {
+    "part": "robe",
+    "tint": "#161d2c"
+   },
+   {
+    "part": "belt",
+    "tint": "#161d2c"
+   },
+   {
+    "part": "shoes",
+    "tint": "#4a2410"
+   },
+   {
+    "part": "cap",
+    "tint": "#3d1d1b"
+   }
+  ],
+  "armour": {},
+  "height": 0.979,
+  "wear": 0.58,
+  "stubble": 0.01,
+  "name": "Tax collector",
+  "role": "taxman",
+  "kind": "townsfolk"
+ },
+ "taxman_f": {
+  "sex": "f",
+  "skin": "#c8906a",
+  "hair_colour": "#8a5a2a",
+  "eye_colour": "#6a5a3a",
+  "keys": {
+   "build_heavy": 0.4,
+   "face_broad": 0.46,
+   "face_soft": 0.71
+  },
+  "parts": [
+   {
+    "part": "hair_ponytail",
+    "tint": "#8a5a2a"
+   },
+   {
+    "part": "dress",
+    "tint": "#283322"
+   },
+   {
+    "part": "belt",
+    "tint": "#4a3414"
+   },
+   {
+    "part": "shoes",
+    "tint": "#3d1d1b"
+   },
+   {
+    "part": "cap",
+    "tint": "#4a2410"
+   }
+  ],
+  "armour": {},
+  "height": 0.934,
+  "wear": 0.33,
+  "name": "Tax collector",
+  "role": "taxman",
+  "kind": "townsfolk"
+ },
+ "courier_m": {
+  "sex": "m",
+  "skin": "#6b4632",
+  "hair_colour": "#2a1a10",
+  "eye_colour": "#3a5a3a",
+  "keys": {
+   "build_heavy": 0.69,
+   "nose_big": 0.95
+  },
+  "parts": [
+   {
+    "part": "hair_short",
+    "tint": "#2a1a10"
+   },
+   {
+    "part": "tunic",
+    "tint": "#3a2e24"
+   },
+   {
+    "part": "pants",
+    "tint": "#3f3428"
+   },
+   {
+    "part": "boots",
+    "tint": "#2b2925"
+   },
+   {
+    "part": "belt",
+    "tint": "#2b2925"
+   },
+   {
+    "part": "cloak",
+    "tint": "#403a33"
+   }
+  ],
+  "armour": {},
+  "height": 1.039,
+  "wear": 0.23,
+  "stubble": 0.13,
+  "name": "Courier",
+  "role": "courier",
+  "kind": "townsfolk"
+ },
+ "courier_f": {
+  "sex": "f",
+  "skin": "#4a3020",
+  "hair_colour": "#8a8a8a",
+  "eye_colour": "#4a3020",
+  "keys": {
+   "age_elder": 0.81,
+   "build_muscular": 0.77,
+   "face_narrow": 0.93,
+   "lips_full": 0.58
+  },
+  "parts": [
+   {
+    "part": "hair_long",
+    "tint": "#8a8a8a"
+   },
+   {
+    "part": "tunic",
+    "tint": "#4b463d"
+   },
+   {
+    "part": "pants",
+    "tint": "#3e362b"
+   },
+   {
+    "part": "boots",
+    "tint": "#3a2e24"
+   },
+   {
+    "part": "belt",
+    "tint": "#2f3328"
+   },
+   {
+    "part": "cloak",
+    "tint": "#2a2a23"
+   }
+  ],
+  "armour": {},
+  "height": 0.942,
+  "wear": 0.59,
+  "name": "Courier",
+  "role": "courier",
+  "kind": "townsfolk"
+ },
+ "ferryman_m": {
+  "sex": "m",
+  "skin": "#4a3020",
+  "hair_colour": "#8a8a8a",
+  "eye_colour": "#2a2a2a",
+  "keys": {
+   "age_elder": 0.99,
+   "face_broad": 0.75,
+   "nose_big": 0.64
+  },
+  "parts": [
+   {
+    "part": "hair_short",
+    "tint": "#8a8a8a"
+   },
+   {
+    "part": "beard_goatee",
+    "tint": "#8a8a8a"
+   },
+   {
+    "part": "shirt",
+    "tint": "#2b2925"
+   },
+   {
+    "part": "pants",
+    "tint": "#2f3328"
+   },
+   {
+    "part": "boots",
+    "tint": "#2b2925"
+   },
+   {
+    "part": "hood",
+    "tint": "#3e362b"
+   }
+  ],
+  "armour": {},
+  "height": 0.993,
+  "wear": 0.39,
+  "name": "Ferryman",
+  "role": "ferryman",
+  "kind": "townsfolk"
+ },
+ "ferryman_f": {
+  "sex": "f",
+  "skin": "#6b4632",
+  "hair_colour": "#8a5a2a",
+  "eye_colour": "#3a5a3a",
+  "keys": {},
+  "parts": [
+   {
+    "part": "hair_ponytail",
+    "tint": "#8a5a2a"
+   },
+   {
+    "part": "shirt",
+    "tint": "#3e362b"
+   },
+   {
+    "part": "pants",
+    "tint": "#403a33"
+   },
+   {
+    "part": "boots",
+    "tint": "#2b2925"
+   },
+   {
+    "part": "hood",
+    "tint": "#2b2925"
+   }
+  ],
+  "armour": {},
+  "height": 0.898,
+  "wear": 0.47,
+  "name": "Ferryman",
+  "role": "ferryman",
+  "kind": "townsfolk"
+ },
+ "sailor_m": {
+  "sex": "m",
+  "skin": "#d0a07a",
+  "hair_colour": "#6a4020",
+  "eye_colour": "#3a5a3a",
+  "keys": {
+   "build_thin": 0.54,
+   "face_broad": 0.34,
+   "nose_big": 0.91
+  },
+  "parts": [
+   {
+    "part": "hair_ponytail",
+    "tint": "#6a4020"
+   },
+   {
+    "part": "beard_braided",
+    "tint": "#6a4020"
+   },
+   {
+    "part": "shirt_short",
+    "tint": "#2b2925"
+   },
+   {
+    "part": "pants",
+    "tint": "#352f27"
+   },
+   {
+    "part": "sash",
+    "tint": "#352f27"
+   },
+   {
+    "part": "shoes",
+    "tint": "#4a4134"
+   }
+  ],
+  "armour": {},
+  "height": 0.979,
+  "wear": 0.22,
+  "name": "Sailor",
+  "role": "sailor",
+  "kind": "townsfolk"
+ },
+ "sailor_f": {
+  "sex": "f",
+  "skin": "#e0b090",
+  "hair_colour": "#b08040",
+  "eye_colour": "#2a2a2a",
+  "keys": {
+   "build_heavy": 0.51,
+   "nose_big": 0.33
+  },
+  "parts": [
+   {
+    "part": "hair_braid",
+    "tint": "#b08040"
+   },
+   {
+    "part": "shirt_short",
+    "tint": "#2b2925"
+   },
+   {
+    "part": "pants",
+    "tint": "#2f3328"
+   },
+   {
+    "part": "sash",
+    "tint": "#4a4134"
+   },
+   {
+    "part": "shoes",
+    "tint": "#2b2925"
+   }
+  ],
+  "armour": {},
+  "height": 0.948,
+  "wear": 0.51,
+  "name": "Sailor",
+  "role": "sailor",
+  "kind": "townsfolk"
+ },
+ "dockworker_m": {
+  "sex": "m",
+  "skin": "#d0a07a",
+  "hair_colour": "#2a1a10",
+  "eye_colour": "#3a5a3a",
+  "keys": {
+   "build_heavy": 0.93,
+   "face_broad": 0.81
+  },
+  "parts": [
+   {
+    "part": "hair_wild",
+    "tint": "#2a1a10"
+   },
+   {
+    "part": "beard_goatee",
+    "tint": "#2a1a10"
+   },
+   {
+    "part": "tunic_sleeveless",
+    "tint": "#2f3328"
+   },
+   {
+    "part": "pants",
+    "tint": "#3f3428"
+   },
+   {
+    "part": "boots",
+    "tint": "#3e362b"
+   },
+   {
+    "part": "belt",
+    "tint": "#2f3328"
+   }
+  ],
+  "armour": {},
+  "height": 0.972,
+  "wear": 0.46,
+  "name": "Dockworker",
+  "role": "dockworker",
+  "kind": "townsfolk"
+ },
+ "dockworker_f": {
+  "sex": "f",
+  "skin": "#f0c8a8",
+  "hair_colour": "#8a5a2a",
+  "eye_colour": "#2a2a2a",
+  "keys": {
+   "build_heavy": 0.72,
+   "face_narrow": 0.52
+  },
+  "parts": [
+   {
+    "part": "hair_long",
+    "tint": "#8a5a2a"
+   },
+   {
+    "part": "shirt_short",
+    "tint": "#4a4134"
+   },
+   {
+    "part": "pants",
+    "tint": "#4a4134"
+   },
+   {
+    "part": "boots",
+    "tint": "#2a2a23"
+   },
+   {
+    "part": "belt",
+    "tint": "#3b2a20"
+   }
+  ],
+  "armour": {},
+  "height": 0.953,
+  "wear": 0.3,
+  "name": "Dockworker",
+  "role": "dockworker",
+  "kind": "townsfolk"
+ },
+ "fisherman_m": {
+  "sex": "m",
+  "skin": "#b07a54",
+  "hair_colour": "#8a5a2a",
+  "eye_colour": "#6a5a3a",
+  "keys": {
+   "lips_full": 0.46
+  },
+  "parts": [
+   {
+    "part": "shirt",
+    "tint": "#3f3428"
+   },
+   {
+    "part": "pants",
+    "tint": "#2b2925"
+   },
+   {
+    "part": "boots",
+    "tint": "#3b2a20"
+   },
+   {
+    "part": "cap",
+    "tint": "#3f3428"
+   }
+  ],
+  "armour": {},
+  "height": 1.032,
+  "wear": 0.36,
+  "scalp_shadow": 0.35,
+  "stubble": 0.26,
+  "name": "Fisher",
+  "role": "fisherman",
+  "kind": "townsfolk"
+ },
+ "fisherman_f": {
+  "sex": "f",
+  "skin": "#f0c8a8",
+  "hair_colour": "#4a3020",
+  "eye_colour": "#2a4a6a",
+  "keys": {
+   "face_narrow": 0.57
+  },
+  "parts": [
+   {
+    "part": "hair_braid",
+    "tint": "#4a3020"
+   },
+   {
+    "part": "shirt",
+    "tint": "#3f3428"
+   },
+   {
+    "part": "skirt",
+    "tint": "#3f3428"
+   },
+   {
+    "part": "boots",
+    "tint": "#3f3428"
+   },
+   {
+    "part": "scarf",
+    "tint": "#2a2a23"
+   }
+  ],
+  "armour": {},
+  "height": 0.949,
+  "wear": 0.28,
+  "name": "Fisher",
+  "role": "fisherman",
+  "kind": "townsfolk"
+ },
+ "apothecary_m": {
+  "sex": "m",
+  "skin": "#8a5a3a",
+  "hair_colour": "#d0d0d4",
+  "eye_colour": "#3a5a3a",
+  "keys": {
+   "age_elder": 0.92,
+   "build_heavy": 0.52,
+   "face_soft": 0.54
+  },
+  "parts": [
+   {
+    "part": "hair_ponytail",
+    "tint": "#d0d0d4"
+   },
+   {
+    "part": "beard_full",
+    "tint": "#d0d0d4"
+   },
+   {
+    "part": "robe",
+    "tint": "#403a33"
+   },
+   {
+    "part": "apron",
+    "tint": "#3a2e24"
+   },
+   {
+    "part": "belt",
+    "tint": "#3f3428"
+   },
+   {
+    "part": "shoes",
+    "tint": "#2b2925"
+   }
+  ],
+  "armour": {},
+  "height": 0.952,
+  "wear": 0.36,
+  "name": "Apothecary",
+  "role": "apothecary",
+  "kind": "townsfolk"
+ },
+ "apothecary_f": {
+  "sex": "f",
+  "skin": "#d0a07a",
+  "hair_colour": "#8a8a8a",
+  "eye_colour": "#2a4a6a",
+  "keys": {
+   "age_elder": 0.66,
+   "lips_full": 0.56
+  },
+  "parts": [
+   {
+    "part": "hair_bun",
+    "tint": "#8a8a8a"
+   },
+   {
+    "part": "dress",
+    "tint": "#343430"
+   },
+   {
+    "part": "apron",
+    "tint": "#4a4134"
+   },
+   {
+    "part": "belt",
+    "tint": "#3f3428"
+   },
+   {
+    "part": "shoes",
+    "tint": "#2f3328"
+   }
+  ],
+  "armour": {},
+  "height": 0.976,
+  "wear": 0.52,
+  "name": "Apothecary",
+  "role": "apothecary",
+  "kind": "townsfolk"
+ },
+ "physician_m": {
+  "sex": "m",
+  "skin": "#6b4632",
+  "hair_colour": "#4a3020",
+  "eye_colour": "#5a6a7a",
+  "keys": {
+   "build_heavy": 0.41
+  },
+  "parts": [
+   {
+    "part": "hair_short",
+    "tint": "#4a3020"
+   },
+   {
+    "part": "robe",
+    "tint": "#283322"
+   },
+   {
+    "part": "belt",
+    "tint": "#161d2c"
+   },
+   {
+    "part": "shoes",
+    "tint": "#3e1420"
+   },
+   {
+    "part": "cap",
+    "tint": "#1d3232"
+   }
+  ],
+  "armour": {},
+  "height": 0.968,
+  "wear": 0.43,
+  "stubble": 0.17,
+  "name": "Physician",
+  "role": "physician",
+  "kind": "townsfolk"
+ },
+ "physician_f": {
+  "sex": "f",
+  "skin": "#e0b090",
+  "hair_colour": "#b08040",
+  "eye_colour": "#6a5a3a",
+  "keys": {
+   "build_thin": 0.43,
+   "face_narrow": 0.9,
+   "nose_big": 0.84
+  },
+  "parts": [
+   {
+    "part": "hair_ponytail",
+    "tint": "#b08040"
+   },
+   {
+    "part": "robe",
+    "tint": "#4a3414"
+   },
+   {
+    "part": "belt",
+    "tint": "#3d1d1b"
+   },
+   {
+    "part": "shoes",
+    "tint": "#1d3232"
+   },
+   {
+    "part": "cap",
+    "tint": "#4a3414"
+   }
+  ],
+  "armour": {},
+  "height": 0.928,
+  "wear": 0.27,
+  "name": "Physician",
+  "role": "physician",
+  "kind": "townsfolk"
+ },
+ "midwife_m": {
+  "sex": "m",
+  "skin": "#c8906a",
+  "hair_colour": "#2a1a10",
+  "eye_colour": "#2a4a6a",
+  "keys": {
+   "face_broad": 0.77
+  },
+  "parts": [
+   {
+    "part": "beard_full",
+    "tint": "#2a1a10"
+   },
+   {
+    "part": "tunic",
+    "tint": "#2f3328"
+   },
+   {
+    "part": "pants",
+    "tint": "#3a2e24"
+   },
+   {
+    "part": "apron",
+    "tint": "#2b2925"
+   },
+   {
+    "part": "shoes",
+    "tint": "#2b2925"
+   }
+  ],
+  "armour": {},
+  "height": 0.982,
+  "wear": 0.2,
+  "scalp_shadow": 0.35,
+  "name": "Midwife",
+  "role": "midwife",
+  "kind": "townsfolk"
+ },
+ "midwife_f": {
+  "sex": "f",
+  "skin": "#8a5a3a",
+  "hair_colour": "#8a8a8a",
+  "eye_colour": "#5a6a7a",
+  "keys": {
+   "age_elder": 0.98,
+   "face_broad": 0.45
+  },
+  "parts": [
+   {
+    "part": "hair_short",
+    "tint": "#8a8a8a"
+   },
+   {
+    "part": "dress",
+    "tint": "#3a2e24"
+   },
+   {
+    "part": "apron",
+    "tint": "#3b2a20"
+   },
+   {
+    "part": "scarf",
+    "tint": "#3f3428"
+   },
+   {
+    "part": "shoes",
+    "tint": "#403a33"
+   }
+  ],
+  "armour": {},
+  "height": 0.955,
+  "wear": 0.4,
+  "name": "Midwife",
+  "role": "midwife",
+  "kind": "townsfolk"
+ },
+ "pilgrim_m": {
+  "sex": "m",
+  "skin": "#c8906a",
+  "hair_colour": "#8a5a2a",
+  "eye_colour": "#3a5a3a",
+  "keys": {
+   "face_broad": 0.3,
+   "face_narrow": 0.49,
+   "face_soft": 0.53,
+   "nose_big": 0.4,
+   "lips_full": 0.34
+  },
+  "parts": [
+   {
+    "part": "hair_cropped",
+    "tint": "#8a5a2a"
+   },
+   {
+    "part": "robe",
+    "tint": "#3a2e24"
+   },
+   {
+    "part": "cloak",
+    "tint": "#2b2925"
+   },
+   {
+    "part": "hood",
+    "tint": "#2b2925"
+   },
+   {
+    "part": "shoes",
+    "tint": "#2a2a23"
+   },
+   {
+    "part": "belt",
+    "tint": "#3f3428"
+   }
+  ],
+  "armour": {},
+  "height": 0.977,
+  "wear": 0.31,
+  "stubble": 0.09,
+  "name": "Pilgrim",
+  "role": "pilgrim",
+  "kind": "townsfolk"
+ },
+ "pilgrim_f": {
+  "sex": "f",
+  "skin": "#e0b090",
+  "hair_colour": "#b08040",
+  "eye_colour": "#5a6a7a",
+  "keys": {
+   "build_thin": 0.76,
+   "nose_big": 0.82,
+   "lips_full": 0.78
+  },
+  "parts": [
+   {
+    "part": "hair_bun",
+    "tint": "#b08040"
+   },
+   {
+    "part": "robe",
+    "tint": "#3b2a20"
+   },
+   {
+    "part": "cloak",
+    "tint": "#343430"
+   },
+   {
+    "part": "hood",
+    "tint": "#3e362b"
+   },
+   {
+    "part": "shoes",
+    "tint": "#352f27"
+   },
+   {
+    "part": "belt",
+    "tint": "#3f3428"
+   }
+  ],
+  "armour": {},
+  "height": 0.936,
+  "wear": 0.58,
+  "name": "Pilgrim",
+  "role": "pilgrim",
+  "kind": "townsfolk"
+ },
+ "hedgeknight_m": {
+  "sex": "m",
+  "skin": "#d0a07a",
+  "hair_colour": "#6a4020",
+  "eye_colour": "#3a5a3a",
+  "keys": {
+   "build_thin": 0.79
+  },
+  "parts": [
+   {
+    "part": "hair_ponytail",
+    "tint": "#6a4020"
+   },
+   {
+    "part": "beard_short",
+    "tint": "#6a4020"
+   },
+   {
+    "part": "gambeson",
+    "tint": "#3f3428"
+   },
+   {
+    "part": "pants",
+    "tint": "#3f3428"
+   },
+   {
+    "part": "boots",
+    "tint": "#4b463d"
+   },
+   {
+    "part": "belt",
+    "tint": "#2a2a23"
+   },
+   {
+    "part": "cloak",
+    "tint": "#2b2925"
+   }
+  ],
+  "armour": {
+   "chest": "chain",
+   "feet": "boots"
+  },
+  "height": 1.035,
+  "wear": 0.47,
+  "name": "Wandering knight",
+  "role": "hedgeknight",
+  "kind": "townsfolk"
+ },
+ "hedgeknight_f": {
+  "sex": "f",
+  "skin": "#d0a07a",
+  "hair_colour": "#8a8a8a",
+  "eye_colour": "#3a5a3a",
+  "keys": {
+   "age_elder": 0.9,
+   "build_thin": 0.51,
+   "face_broad": 0.54,
+   "lips_full": 0.89
+  },
+  "parts": [
+   {
+    "part": "hair_long",
+    "tint": "#8a8a8a"
+   },
+   {
+    "part": "gambeson",
+    "tint": "#4a4134"
+   },
+   {
+    "part": "pants",
+    "tint": "#2a2a23"
+   },
+   {
+    "part": "boots",
+    "tint": "#343430"
+   },
+   {
+    "part": "belt",
+    "tint": "#3b2a20"
+   },
+   {
+    "part": "cloak",
+    "tint": "#352f27"
+   }
+  ],
+  "armour": {
+   "chest": "chain",
+   "feet": "boots"
+  },
+  "height": 0.897,
+  "wear": 0.23,
+  "name": "Wandering knight",
+  "role": "hedgeknight",
+  "kind": "townsfolk"
+ },
+ "veteran_m": {
+  "sex": "m",
+  "skin": "#8a5a3a",
+  "hair_colour": "#4a3020",
+  "eye_colour": "#5a6a7a",
+  "keys": {
+   "build_heavy": 0.78,
+   "face_narrow": 0.86
+  },
+  "parts": [
+   {
+    "part": "hair_cropped",
+    "tint": "#4a3020"
+   },
+   {
+    "part": "beard_braided",
+    "tint": "#4a3020"
+   },
+   {
+    "part": "gambeson",
+    "tint": "#2a2a23"
+   },
+   {
+    "part": "pants",
+    "tint": "#3e362b"
+   },
+   {
+    "part": "boots",
+    "tint": "#403a33"
+   },
+   {
+    "part": "belt",
+    "tint": "#3e362b"
+   }
+  ],
+  "armour": {
+   "head": "pothelm"
+  },
+  "height": 0.979,
+  "wear": 0.36,
+  "name": "Retired soldier",
+  "role": "veteran",
+  "kind": "townsfolk"
+ },
+ "veteran_f": {
+  "sex": "f",
+  "skin": "#6b4632",
+  "hair_colour": "#1a120c",
+  "eye_colour": "#2a2a2a",
+  "keys": {
+   "face_narrow": 0.57
+  },
+  "parts": [
+   {
+    "part": "hair_bun",
+    "tint": "#1a120c"
+   },
+   {
+    "part": "gambeson",
+    "tint": "#3b2a20"
+   },
+   {
+    "part": "pants",
+    "tint": "#4a4134"
+   },
+   {
+    "part": "boots",
+    "tint": "#4b463d"
+   },
+   {
+    "part": "belt",
+    "tint": "#4a4134"
+   }
+  ],
+  "armour": {
+   "head": "pothelm"
+  },
+  "height": 0.908,
+  "wear": 0.42,
+  "name": "Retired soldier",
+  "role": "veteran",
+  "kind": "townsfolk"
+ },
+ "widow_m": {
+  "sex": "m",
+  "skin": "#b07a54",
+  "hair_colour": "#d0d0d4",
+  "eye_colour": "#2a4a6a",
+  "keys": {
+   "age_elder": 0.67,
+   "build_heavy": 0.85,
+   "nose_big": 0.88
+  },
+  "parts": [
+   {
+    "part": "hair_long",
+    "tint": "#d0d0d4"
+   },
+   {
+    "part": "robe",
+    "tint": "#4a4134"
+   },
+   {
+    "part": "scarf",
+    "tint": "#3e362b"
+   },
+   {
+    "part": "shoes",
+    "tint": "#3b2a20"
+   }
+  ],
+  "armour": {},
+  "height": 0.952,
+  "wear": 0.45,
+  "stubble": 0.57,
+  "name": "Old widow",
+  "role": "widow",
+  "kind": "townsfolk"
+ },
+ "widow_f": {
+  "sex": "f",
+  "skin": "#e0b090",
+  "hair_colour": "#8a8a8a",
+  "eye_colour": "#5a6a7a",
+  "keys": {
+   "age_elder": 0.91,
+   "build_thin": 0.94,
+   "face_narrow": 0.32,
+   "face_soft": 0.73,
+   "nose_big": 0.82,
+   "lips_full": 0.52
+  },
+  "parts": [
+   {
+    "part": "hair_bun",
+    "tint": "#8a8a8a"
+   },
+   {
+    "part": "dress",
+    "tint": "#2a2a23"
+   },
+   {
+    "part": "scarf",
+    "tint": "#4a4134"
+   },
+   {
+    "part": "hood",
+    "tint": "#3b2a20"
+   },
+   {
+    "part": "shoes",
+    "tint": "#4a4134"
+   }
+  ],
+  "armour": {},
+  "height": 0.895,
+  "wear": 0.34,
+  "name": "Old widow",
+  "role": "widow",
+  "kind": "townsfolk"
+ },
+ "grandfather_m": {
+  "sex": "m",
+  "skin": "#c8906a",
+  "hair_colour": "#d0d0d4",
+  "eye_colour": "#4a3020",
+  "keys": {
+   "age_elder": 0.89,
+   "build_muscular": 0.69,
+   "face_broad": 0.86,
+   "face_narrow": 0.78
+  },
+  "parts": [
+   {
+    "part": "hair_long",
+    "tint": "#d0d0d4"
+   },
+   {
+    "part": "beard_short",
+    "tint": "#d0d0d4"
+   },
+   {
+    "part": "tunic",
+    "tint": "#3b2a20"
+   },
+   {
+    "part": "pants",
+    "tint": "#2a2a23"
+   },
+   {
+    "part": "cloak",
+    "tint": "#3e362b"
+   },
+   {
+    "part": "shoes",
+    "tint": "#2a2a23"
+   }
+  ],
+  "armour": {},
+  "height": 1.031,
+  "wear": 0.29,
+  "name": "Grandfather",
+  "role": "grandfather",
+  "kind": "townsfolk"
+ },
+ "grandfather_f": {
+  "sex": "f",
+  "skin": "#4a3020",
+  "hair_colour": "#d0d0d4",
+  "eye_colour": "#2a2a2a",
+  "keys": {
+   "age_elder": 0.88,
+   "build_heavy": 0.89,
+   "face_broad": 0.94,
+   "nose_big": 0.53
+  },
+  "parts": [
+   {
+    "part": "hair_braid",
+    "tint": "#d0d0d4"
+   },
+   {
+    "part": "dress",
+    "tint": "#352f27"
+   },
+   {
+    "part": "cloak",
+    "tint": "#2a2a23"
+   },
+   {
+    "part": "shoes",
+    "tint": "#4b463d"
+   }
+  ],
+  "armour": {},
+  "height": 0.94,
+  "wear": 0.25,
+  "name": "Grandfather",
+  "role": "grandfather",
+  "kind": "townsfolk"
+ },
+ "urchin_m": {
+  "sex": "m",
+  "skin": "#8a5a3a",
+  "hair_colour": "#2a1a10",
+  "eye_colour": "#6a5a3a",
+  "keys": {
+   "age_teen": 0.61,
+   "face_broad": 0.53,
+   "nose_big": 0.73
+  },
+  "parts": [
+   {
+    "part": "hair_long",
+    "tint": "#2a1a10"
+   },
+   {
+    "part": "beard_braided",
+    "tint": "#2a1a10"
+   },
+   {
+    "part": "tunic_sleeveless",
+    "tint": "#4b463d"
+   },
+   {
+    "part": "breeches",
+    "tint": "#343430"
+   }
+  ],
+  "armour": {},
+  "height": 0.997,
+  "wear": 0.52,
+  "name": "Street urchin",
+  "role": "urchin",
+  "kind": "townsfolk"
+ },
+ "urchin_f": {
+  "sex": "f",
+  "skin": "#b07a54",
+  "hair_colour": "#b08040",
+  "eye_colour": "#2a4a6a",
+  "keys": {
+   "age_teen": 0.64,
+   "build_thin": 0.51,
+   "face_broad": 0.67
+  },
+  "parts": [
+   {
+    "part": "hair_ponytail",
+    "tint": "#b08040"
+   },
+   {
+    "part": "dress",
+    "tint": "#4a4134"
+   }
+  ],
+  "armour": {},
+  "height": 0.958,
+  "wear": 0.58,
+  "name": "Street urchin",
+  "role": "urchin",
+  "kind": "townsfolk"
+ },
+ "lady_m": {
+  "sex": "m",
+  "skin": "#8a5a3a",
+  "hair_colour": "#2a1a10",
+  "eye_colour": "#2a4a6a",
+  "keys": {},
+  "parts": [
+   {
+    "part": "hair_short",
+    "tint": "#2a1a10"
+   },
+   {
+    "part": "beard_full",
+    "tint": "#2a1a10"
+   },
+   {
+    "part": "robe",
+    "tint": "#4a3414"
+   },
+   {
+    "part": "sash",
+    "tint": "#161d2c"
+   },
+   {
+    "part": "shoes",
+    "tint": "#4a3414"
+   }
+  ],
+  "armour": {},
+  "height": 1.005,
+  "wear": 0.53,
+  "name": "Noble lady",
+  "role": "lady",
+  "kind": "townsfolk"
+ },
+ "lady_f": {
+  "sex": "f",
+  "skin": "#8a5a3a",
+  "hair_colour": "#6a4020",
+  "eye_colour": "#3a5a3a",
+  "keys": {
+   "face_narrow": 0.47,
+   "face_soft": 0.82,
+   "nose_big": 0.82
+  },
+  "parts": [
+   {
+    "part": "hair_braid",
+    "tint": "#6a4020"
+   },
+   {
+    "part": "dress",
+    "tint": "#1d3232"
+   },
+   {
+    "part": "sash",
+    "tint": "#4a3414"
+   },
+   {
+    "part": "cloak",
+    "tint": "#3e1420"
+   },
+   {
+    "part": "shoes",
+    "tint": "#4a3414"
+   }
+  ],
+  "armour": {},
+  "height": 0.902,
+  "wear": 0.54,
+  "name": "Noble lady",
+  "role": "lady",
+  "kind": "townsfolk"
+ },
+ "merchantwife_m": {
+  "sex": "m",
+  "skin": "#d0a07a",
+  "hair_colour": "#1a120c",
+  "eye_colour": "#5a6a7a",
+  "keys": {
+   "lips_full": 0.49
+  },
+  "parts": [
+   {
+    "part": "hair_wild",
+    "tint": "#1a120c"
+   },
+   {
+    "part": "beard_braided",
+    "tint": "#1a120c"
+   },
+   {
+    "part": "tunic",
+    "tint": "#3d1d1b"
+   },
+   {
+    "part": "pants",
+    "tint": "#3d1d1b"
+   },
+   {
+    "part": "belt",
+    "tint": "#161d2c"
+   },
+   {
+    "part": "shoes",
+    "tint": "#3d1d1b"
+   }
+  ],
+  "armour": {},
+  "height": 1.03,
+  "wear": 0.25,
+  "name": "Merchant's spouse",
+  "role": "merchantwife",
+  "kind": "townsfolk"
+ },
+ "merchantwife_f": {
+  "sex": "f",
+  "skin": "#f0c8a8",
+  "hair_colour": "#8a8a8a",
+  "eye_colour": "#5a6a7a",
+  "keys": {
+   "age_elder": 0.99,
+   "face_soft": 0.69,
+   "nose_big": 0.99,
+   "lips_full": 0.61
+  },
+  "parts": [
+   {
+    "part": "hair_bun",
+    "tint": "#8a8a8a"
+   },
+   {
+    "part": "dress",
+    "tint": "#33203a"
+   },
+   {
+    "part": "belt",
+    "tint": "#1d3232"
+   },
+   {
+    "part": "scarf",
+    "tint": "#3e1420"
+   },
+   {
+    "part": "shoes",
+    "tint": "#1f283a"
+   }
+  ],
+  "armour": {},
+  "height": 0.972,
+  "wear": 0.23,
+  "name": "Merchant's spouse",
+  "role": "merchantwife",
+  "kind": "townsfolk"
+ },
+ "cook_m": {
+  "sex": "m",
+  "skin": "#d0a07a",
+  "hair_colour": "#b08040",
+  "eye_colour": "#2a4a6a",
+  "keys": {
+   "build_thin": 0.83,
+   "face_broad": 0.96,
+   "nose_big": 0.43,
+   "lips_full": 0.75
+  },
+  "parts": [
+   {
+    "part": "hair_long",
+    "tint": "#b08040"
+   },
+   {
+    "part": "beard_braided",
+    "tint": "#b08040"
+   },
+   {
+    "part": "shirt_short",
+    "tint": "#3a2e24"
+   },
+   {
+    "part": "pants",
+    "tint": "#352f27"
+   },
+   {
+    "part": "apron",
+    "tint": "#2f3328"
+   },
+   {
+    "part": "cap",
+    "tint": "#3e362b"
+   },
+   {
+    "part": "shoes",
+    "tint": "#3b2a20"
+   }
+  ],
+  "armour": {},
+  "height": 0.953,
+  "wear": 0.58,
+  "name": "Cook",
+  "role": "cook",
+  "kind": "townsfolk"
+ },
+ "cook_f": {
+  "sex": "f",
+  "skin": "#e0b090",
+  "hair_colour": "#8a8a8a",
+  "eye_colour": "#3a5a3a",
+  "keys": {
+   "age_elder": 0.72,
+   "build_heavy": 0.7,
+   "lips_full": 0.53
+  },
+  "parts": [
+   {
+    "part": "hair_bun",
+    "tint": "#8a8a8a"
+   },
+   {
+    "part": "dress",
+    "tint": "#2b2925"
+   },
+   {
+    "part": "apron",
+    "tint": "#4a4134"
+   },
+   {
+    "part": "cap",
+    "tint": "#3a2e24"
+   },
+   {
+    "part": "shoes",
+    "tint": "#352f27"
+   }
+  ],
+  "armour": {},
+  "height": 0.971,
+  "wear": 0.52,
+  "name": "Cook",
+  "role": "cook",
+  "kind": "townsfolk"
+ },
+ "apprentice_m": {
+  "sex": "m",
+  "skin": "#f0c8a8",
+  "hair_colour": "#1a120c",
+  "eye_colour": "#6a5a3a",
+  "keys": {
+   "face_soft": 0.87,
+   "nose_big": 0.91
+  },
+  "parts": [
+   {
+    "part": "hair_wild",
+    "tint": "#1a120c"
+   },
+   {
+    "part": "beard_goatee",
+    "tint": "#1a120c"
+   },
+   {
+    "part": "shirt",
+    "tint": "#3a2e24"
+   },
+   {
+    "part": "breeches",
+    "tint": "#2f3328"
+   },
+   {
+    "part": "apron",
+    "tint": "#352f27"
+   },
+   {
+    "part": "shoes",
+    "tint": "#403a33"
+   }
+  ],
+  "armour": {},
+  "height": 1.024,
+  "wear": 0.46,
+  "name": "Apprentice",
+  "role": "apprentice",
+  "kind": "townsfolk"
+ },
+ "apprentice_f": {
+  "sex": "f",
+  "skin": "#e0b090",
+  "hair_colour": "#8a5a2a",
+  "eye_colour": "#5a6a7a",
+  "keys": {
+   "face_soft": 0.43,
+   "lips_full": 0.66
+  },
+  "parts": [
+   {
+    "part": "hair_braid",
+    "tint": "#8a5a2a"
+   },
+   {
+    "part": "shirt",
+    "tint": "#3f3428"
+   },
+   {
+    "part": "skirt",
+    "tint": "#3a2e24"
+   },
+   {
+    "part": "apron",
+    "tint": "#3b2a20"
+   },
+   {
+    "part": "shoes",
+    "tint": "#343430"
+   }
+  ],
+  "armour": {},
+  "height": 0.943,
+  "wear": 0.42,
+  "name": "Apprentice",
+  "role": "apprentice",
+  "kind": "townsfolk"
+ },
+ "sweep_m": {
+  "sex": "m",
+  "skin": "#e0b090",
+  "hair_colour": "#b08040",
+  "eye_colour": "#5a6a7a",
+  "keys": {
+   "build_muscular": 0.92,
+   "face_narrow": 0.78,
+   "lips_full": 0.49
+  },
+  "parts": [
+   {
+    "part": "hair_ponytail",
+    "tint": "#b08040"
+   },
+   {
+    "part": "beard_braided",
+    "tint": "#b08040"
+   },
+   {
+    "part": "shirt",
+    "tint": "#343430"
+   },
+   {
+    "part": "breeches",
+    "tint": "#2b2925"
+   },
+   {
+    "part": "cap",
+    "tint": "#3e362b"
+   },
+   {
+    "part": "boots",
+    "tint": "#2f3328"
+   }
+  ],
+  "armour": {},
+  "height": 0.954,
+  "wear": 0.44,
+  "name": "Chimney sweep",
+  "role": "sweep",
+  "kind": "townsfolk"
+ },
+ "sweep_f": {
+  "sex": "f",
+  "skin": "#b07a54",
+  "hair_colour": "#1a120c",
+  "eye_colour": "#6a5a3a",
+  "keys": {
+   "lips_full": 0.44
+  },
+  "parts": [
+   {
+    "part": "hair_short",
+    "tint": "#1a120c"
+   },
+   {
+    "part": "shirt",
+    "tint": "#3e362b"
+   },
+   {
+    "part": "pants",
+    "tint": "#3e362b"
+   },
+   {
+    "part": "cap",
+    "tint": "#4a4134"
+   },
+   {
+    "part": "boots",
+    "tint": "#352f27"
+   }
+  ],
+  "armour": {},
+  "height": 0.953,
+  "wear": 0.26,
+  "name": "Chimney sweep",
+  "role": "sweep",
+  "kind": "townsfolk"
+ },
+ "ratcatcher_m": {
+  "sex": "m",
+  "skin": "#f0c8a8",
+  "hair_colour": "#8a5a2a",
+  "eye_colour": "#3a5a3a",
+  "keys": {
+   "build_thin": 0.56,
+   "face_soft": 0.97
+  },
+  "parts": [
+   {
+    "part": "hair_long",
+    "tint": "#8a5a2a"
+   },
+   {
+    "part": "tunic",
+    "tint": "#352f27"
+   },
+   {
+    "part": "pants",
+    "tint": "#403a33"
+   },
+   {
+    "part": "boots",
+    "tint": "#2f3328"
+   },
+   {
+    "part": "belt",
+    "tint": "#3f3428"
+   },
+   {
+    "part": "gloves",
+    "tint": "#343430"
+   },
+   {
+    "part": "hood",
+    "tint": "#343430"
+   }
+  ],
+  "armour": {},
+  "height": 0.961,
+  "wear": 0.27,
+  "stubble": 0.05,
+  "name": "Ratcatcher",
+  "role": "ratcatcher",
+  "kind": "townsfolk"
+ },
+ "ratcatcher_f": {
+  "sex": "f",
+  "skin": "#4a3020",
+  "hair_colour": "#1a120c",
+  "eye_colour": "#3a5a3a",
+  "keys": {
+   "face_broad": 0.34,
+   "face_soft": 0.8
+  },
+  "parts": [
+   {
+    "part": "hair_short",
+    "tint": "#1a120c"
+   },
+   {
+    "part": "tunic",
+    "tint": "#2f3328"
+   },
+   {
+    "part": "pants",
+    "tint": "#2a2a23"
+   },
+   {
+    "part": "boots",
+    "tint": "#2b2925"
+   },
+   {
+    "part": "belt",
+    "tint": "#4a4134"
+   },
+   {
+    "part": "gloves",
+    "tint": "#352f27"
+   }
+  ],
+  "armour": {},
+  "height": 0.934,
+  "wear": 0.45,
+  "name": "Ratcatcher",
+  "role": "ratcatcher",
+  "kind": "townsfolk"
+ },
+ "falconer_m": {
+  "sex": "m",
+  "skin": "#b07a54",
+  "hair_colour": "#d0d0d4",
+  "eye_colour": "#2a2a2a",
+  "keys": {
+   "age_elder": 0.72,
+   "build_heavy": 0.84,
+   "face_soft": 0.99
+  },
+  "parts": [
+   {
+    "part": "hair_wild",
+    "tint": "#d0d0d4"
+   },
+   {
+    "part": "beard_goatee",
+    "tint": "#d0d0d4"
+   },
+   {
+    "part": "jerkin",
+    "tint": "#2a2a23"
+   },
+   {
+    "part": "shirt",
+    "tint": "#3f3428"
+   },
+   {
+    "part": "pants",
+    "tint": "#3a2e24"
+   },
+   {
+    "part": "boots",
+    "tint": "#2f3328"
+   },
+   {
+    "part": "gloves",
+    "tint": "#4a4134"
+   }
+  ],
+  "armour": {},
+  "height": 0.992,
+  "wear": 0.43,
+  "name": "Falconer",
+  "role": "falconer",
+  "kind": "townsfolk"
+ },
+ "falconer_f": {
+  "sex": "f",
+  "skin": "#d0a07a",
+  "hair_colour": "#d0d0d4",
+  "eye_colour": "#2a4a6a",
+  "keys": {
+   "age_elder": 0.97
+  },
+  "parts": [
+   {
+    "part": "hair_braid",
+    "tint": "#d0d0d4"
+   },
+   {
+    "part": "jerkin",
+    "tint": "#2b2925"
+   },
+   {
+    "part": "shirt",
+    "tint": "#4b463d"
+   },
+   {
+    "part": "pants",
+    "tint": "#3b2a20"
+   },
+   {
+    "part": "boots",
+    "tint": "#3a2e24"
+   },
+   {
+    "part": "gloves",
+    "tint": "#3e362b"
+   }
+  ],
+  "armour": {},
+  "height": 0.947,
+  "wear": 0.48,
+  "name": "Falconer",
+  "role": "falconer",
+  "kind": "townsfolk"
+ },
+ "woodcutter_m": {
+  "sex": "m",
+  "skin": "#c8906a",
+  "hair_colour": "#8a8a8a",
+  "eye_colour": "#2a2a2a",
+  "keys": {
+   "age_elder": 0.86,
+   "build_thin": 0.61,
+   "face_soft": 0.32,
+   "nose_big": 0.42
+  },
+  "parts": [
+   {
+    "part": "beard_braided",
+    "tint": "#8a8a8a"
+   },
+   {
+    "part": "shirt",
+    "tint": "#2a2a23"
+   },
+   {
+    "part": "pants",
+    "tint": "#343430"
+   },
+   {
+    "part": "boots",
+    "tint": "#352f27"
+   },
+   {
+    "part": "belt",
+    "tint": "#3b2a20"
+   }
+  ],
+  "armour": {},
+  "height": 1.011,
+  "wear": 0.35,
+  "scalp_shadow": 0.35,
+  "name": "Woodcutter",
+  "role": "woodcutter",
+  "kind": "townsfolk"
+ },
+ "woodcutter_f": {
+  "sex": "f",
+  "skin": "#8a5a3a",
+  "hair_colour": "#6a4020",
+  "eye_colour": "#2a4a6a",
+  "keys": {
+   "build_heavy": 0.65,
+   "nose_big": 0.78
+  },
+  "parts": [
+   {
+    "part": "hair_short",
+    "tint": "#6a4020"
+   },
+   {
+    "part": "shirt",
+    "tint": "#2b2925"
+   },
+   {
+    "part": "pants",
+    "tint": "#2b2925"
+   },
+   {
+    "part": "boots",
+    "tint": "#3a2e24"
+   },
+   {
+    "part": "belt",
+    "tint": "#343430"
+   }
+  ],
+  "armour": {},
+  "height": 0.937,
+  "wear": 0.56,
+  "name": "Woodcutter",
+  "role": "woodcutter",
+  "kind": "townsfolk"
+ },
+ "charcoal_m": {
+  "sex": "m",
+  "skin": "#c8906a",
+  "hair_colour": "#4a3020",
+  "eye_colour": "#2a2a2a",
+  "keys": {
+   "build_muscular": 0.55,
+   "face_narrow": 0.95,
+   "face_soft": 1.0
+  },
+  "parts": [
+   {
+    "part": "hair_long",
+    "tint": "#4a3020"
+   },
+   {
+    "part": "beard_short",
+    "tint": "#4a3020"
+   },
+   {
+    "part": "tunic_sleeveless",
+    "tint": "#3e362b"
+   },
+   {
+    "part": "pants",
+    "tint": "#403a33"
+   },
+   {
+    "part": "boots",
+    "tint": "#343430"
+   },
+   {
+    "part": "apron",
+    "tint": "#3a2e24"
+   }
+  ],
+  "armour": {},
+  "height": 0.962,
+  "wear": 0.42,
+  "name": "Charcoal burner",
+  "role": "charcoal",
+  "kind": "townsfolk"
+ },
+ "charcoal_f": {
+  "sex": "f",
+  "skin": "#c8906a",
+  "hair_colour": "#b08040",
+  "eye_colour": "#3a5a3a",
+  "keys": {
+   "face_soft": 0.68,
+   "nose_big": 0.38,
+   "lips_full": 0.32
+  },
+  "parts": [
+   {
+    "part": "hair_braid",
+    "tint": "#b08040"
+   },
+   {
+    "part": "tunic",
+    "tint": "#3f3428"
+   },
+   {
+    "part": "pants",
+    "tint": "#343430"
+   },
+   {
+    "part": "boots",
+    "tint": "#2a2a23"
+   },
+   {
+    "part": "apron",
+    "tint": "#3a2e24"
+   }
+  ],
+  "armour": {},
+  "height": 0.898,
+  "wear": 0.41,
+  "name": "Charcoal burner",
+  "role": "charcoal",
+  "kind": "townsfolk"
+ },
+ "ropemaker_m": {
+  "sex": "m",
+  "skin": "#6b4632",
+  "hair_colour": "#6a4020",
+  "eye_colour": "#4a3020",
+  "keys": {
+   "build_thin": 0.79
+  },
+  "parts": [
+   {
+    "part": "hair_cropped",
+    "tint": "#6a4020"
+   },
+   {
+    "part": "shirt",
+    "tint": "#3a2e24"
+   },
+   {
+    "part": "pants",
+    "tint": "#403a33"
+   },
+   {
+    "part": "shoes",
+    "tint": "#3f3428"
+   },
+   {
+    "part": "belt",
+    "tint": "#3a2e24"
+   }
+  ],
+  "armour": {},
+  "height": 1.019,
+  "wear": 0.32,
+  "stubble": 0.12,
+  "name": "Ropemaker",
+  "role": "ropemaker",
+  "kind": "townsfolk"
+ },
+ "ropemaker_f": {
+  "sex": "f",
+  "skin": "#c8906a",
+  "hair_colour": "#8a5a2a",
+  "eye_colour": "#4a3020",
+  "keys": {
+   "face_soft": 0.71
+  },
+  "parts": [
+   {
+    "part": "hair_ponytail",
+    "tint": "#8a5a2a"
+   },
+   {
+    "part": "shirt",
+    "tint": "#2f3328"
+   },
+   {
+    "part": "skirt",
+    "tint": "#2f3328"
+   },
+   {
+    "part": "shoes",
+    "tint": "#3f3428"
+   },
+   {
+    "part": "belt",
+    "tint": "#3b2a20"
+   }
+  ],
+  "armour": {},
+  "height": 0.969,
+  "wear": 0.29,
+  "name": "Ropemaker",
+  "role": "ropemaker",
+  "kind": "townsfolk"
+ },
+ "cobbler_m": {
+  "sex": "m",
+  "skin": "#8a5a3a",
+  "hair_colour": "#1a120c",
+  "eye_colour": "#5a6a7a",
+  "keys": {
+   "build_heavy": 0.77,
+   "face_broad": 0.81
+  },
+  "parts": [
+   {
+    "part": "hair_short",
+    "tint": "#1a120c"
+   },
+   {
+    "part": "shirt",
+    "tint": "#4a4134"
+   },
+   {
+    "part": "pants",
+    "tint": "#2a2a23"
+   },
+   {
+    "part": "apron",
+    "tint": "#4b463d"
+   },
+   {
+    "part": "shoes",
+    "tint": "#352f27"
+   }
+  ],
+  "armour": {},
+  "height": 0.959,
+  "wear": 0.28,
+  "stubble": 0.11,
+  "name": "Cobbler",
+  "role": "cobbler",
+  "kind": "townsfolk"
+ },
+ "cobbler_f": {
+  "sex": "f",
+  "skin": "#c8906a",
+  "hair_colour": "#6a4020",
+  "eye_colour": "#5a6a7a",
+  "keys": {
+   "face_soft": 0.84,
+   "lips_full": 0.31
+  },
+  "parts": [
+   {
+    "part": "hair_ponytail",
+    "tint": "#6a4020"
+   },
+   {
+    "part": "dress",
+    "tint": "#3f3428"
+   },
+   {
+    "part": "apron",
+    "tint": "#3f3428"
+   },
+   {
+    "part": "shoes",
+    "tint": "#2f3328"
+   }
+  ],
+  "armour": {},
+  "height": 0.961,
+  "wear": 0.54,
+  "name": "Cobbler",
+  "role": "cobbler",
+  "kind": "townsfolk"
+ },
+ "tailor_m": {
+  "sex": "m",
+  "skin": "#8a5a3a",
+  "hair_colour": "#8a5a2a",
+  "eye_colour": "#3a5a3a",
+  "keys": {
+   "build_thin": 0.61
+  },
+  "parts": [
+   {
+    "part": "hair_ponytail",
+    "tint": "#8a5a2a"
+   },
+   {
+    "part": "beard_goatee",
+    "tint": "#8a5a2a"
+   },
+   {
+    "part": "tunic",
+    "tint": "#161d2c"
+   },
+   {
+    "part": "pants",
+    "tint": "#33203a"
+   },
+   {
+    "part": "sash",
+    "tint": "#283322"
+   },
+   {
+    "part": "shoes",
+    "tint": "#1d3232"
+   }
+  ],
+  "armour": {},
+  "height": 0.969,
+  "wear": 0.5,
+  "name": "Tailor",
+  "role": "tailor",
+  "kind": "townsfolk"
+ },
+ "tailor_f": {
+  "sex": "f",
+  "skin": "#d0a07a",
+  "hair_colour": "#6a4020",
+  "eye_colour": "#2a2a2a",
+  "keys": {},
+  "parts": [
+   {
+    "part": "hair_bun",
+    "tint": "#6a4020"
+   },
+   {
+    "part": "dress",
+    "tint": "#33203a"
+   },
+   {
+    "part": "sash",
+    "tint": "#33203a"
+   },
+   {
+    "part": "shoes",
+    "tint": "#4a3414"
+   }
+  ],
+  "armour": {},
+  "height": 0.949,
+  "wear": 0.37,
+  "name": "Tailor",
+  "role": "tailor",
+  "kind": "townsfolk"
+ },
+ "jeweller_m": {
+  "sex": "m",
+  "skin": "#f0c8a8",
+  "hair_colour": "#6a4020",
+  "eye_colour": "#4a3020",
+  "keys": {
+   "face_narrow": 0.85,
+   "nose_big": 0.6,
+   "lips_full": 0.82
+  },
+  "parts": [
+   {
+    "part": "hair_short",
+    "tint": "#6a4020"
+   },
+   {
+    "part": "robe",
+    "tint": "#1d3232"
+   },
+   {
+    "part": "belt",
+    "tint": "#161d2c"
+   },
+   {
+    "part": "shoes",
+    "tint": "#161d2c"
+   },
+   {
+    "part": "cap",
+    "tint": "#1d3232"
+   }
+  ],
+  "armour": {},
+  "height": 0.959,
+  "wear": 0.3,
+  "stubble": 0.25,
+  "name": "Jeweller",
+  "role": "jeweller",
+  "kind": "townsfolk"
+ },
+ "jeweller_f": {
+  "sex": "f",
+  "skin": "#8a5a3a",
+  "hair_colour": "#b08040",
+  "eye_colour": "#6a5a3a",
+  "keys": {
+   "build_muscular": 0.8,
+   "face_narrow": 0.87,
+   "face_soft": 0.42
+  },
+  "parts": [
+   {
+    "part": "hair_long",
+    "tint": "#b08040"
+   },
+   {
+    "part": "dress",
+    "tint": "#4a3414"
+   },
+   {
+    "part": "belt",
+    "tint": "#3e1420"
+   },
+   {
+    "part": "shoes",
+    "tint": "#4a3414"
+   },
+   {
+    "part": "scarf",
+    "tint": "#161d2c"
+   }
+  ],
+  "armour": {},
+  "height": 0.898,
+  "wear": 0.39,
+  "name": "Jeweller",
+  "role": "jeweller",
+  "kind": "townsfolk"
+ },
+ "clerk_m": {
+  "sex": "m",
+  "skin": "#b07a54",
+  "hair_colour": "#6a4020",
+  "eye_colour": "#4a3020",
+  "keys": {
+   "build_muscular": 0.7,
+   "face_broad": 0.75
+  },
+  "parts": [
+   {
+    "part": "hair_long",
+    "tint": "#6a4020"
+   },
+   {
+    "part": "beard_full",
+    "tint": "#6a4020"
+   },
+   {
+    "part": "tunic",
+    "tint": "#4a4134"
+   },
+   {
+    "part": "pants",
+    "tint": "#403a33"
+   },
+   {
+    "part": "belt",
+    "tint": "#2a2a23"
+   },
+   {
+    "part": "shoes",
+    "tint": "#3b2a20"
+   }
+  ],
+  "armour": {},
+  "height": 1.012,
+  "wear": 0.37,
+  "name": "Clerk",
+  "role": "clerk",
+  "kind": "townsfolk"
+ },
+ "clerk_f": {
+  "sex": "f",
+  "skin": "#e0b090",
+  "hair_colour": "#8a5a2a",
+  "eye_colour": "#6a5a3a",
+  "keys": {
+   "build_heavy": 0.96,
+   "face_soft": 0.77
+  },
+  "parts": [
+   {
+    "part": "hair_short",
+    "tint": "#8a5a2a"
+   },
+   {
+    "part": "dress",
+    "tint": "#2b2925"
+   },
+   {
+    "part": "belt",
+    "tint": "#3e362b"
+   },
+   {
+    "part": "shoes",
+    "tint": "#4b463d"
+   }
+  ],
+  "armour": {},
+  "height": 0.908,
+  "wear": 0.31,
+  "name": "Clerk",
+  "role": "clerk",
+  "kind": "townsfolk"
+ },
+ "captain_m": {
+  "sex": "m",
+  "skin": "#b07a54",
+  "hair_colour": "#6a4020",
+  "eye_colour": "#2a4a6a",
+  "keys": {
+   "face_soft": 0.65
+  },
+  "parts": [
+   {
+    "part": "hair_ponytail",
+    "tint": "#6a4020"
+   },
+   {
+    "part": "beard_short",
+    "tint": "#6a4020"
+   },
+   {
+    "part": "gambeson",
+    "tint": "#4b463d"
+   },
+   {
+    "part": "pants",
+    "tint": "#352f27"
+   },
+   {
+    "part": "boots",
+    "tint": "#4b463d"
+   },
+   {
+    "part": "belt",
+    "tint": "#352f27"
+   },
+   {
+    "part": "cloak",
+    "tint": "#352f27"
+   }
+  ],
+  "armour": {
+   "head": "nasalhelm",
+   "chest": "chain"
+  },
+  "height": 0.986,
+  "wear": 0.52,
+  "name": "Guard captain",
+  "role": "captain",
+  "kind": "townsfolk"
+ },
+ "captain_f": {
+  "sex": "f",
+  "skin": "#6b4632",
+  "hair_colour": "#6a4020",
+  "eye_colour": "#5a6a7a",
+  "keys": {
+   "build_heavy": 0.94,
+   "face_narrow": 0.98
+  },
+  "parts": [
+   {
+    "part": "hair_braid",
+    "tint": "#6a4020"
+   },
+   {
+    "part": "gambeson",
+    "tint": "#343430"
+   },
+   {
+    "part": "pants",
+    "tint": "#3f3428"
+   },
+   {
+    "part": "boots",
+    "tint": "#4b463d"
+   },
+   {
+    "part": "belt",
+    "tint": "#3f3428"
+   },
+   {
+    "part": "cloak",
+    "tint": "#2a2a23"
+   }
+  ],
+  "armour": {
+   "head": "nasalhelm",
+   "chest": "chain"
+  },
+  "height": 0.983,
+  "wear": 0.38,
+  "name": "Guard captain",
+  "role": "captain",
+  "kind": "townsfolk"
+ },
+ "watchman_m": {
+  "sex": "m",
+  "skin": "#b07a54",
+  "hair_colour": "#b08040",
+  "eye_colour": "#4a3020",
+  "keys": {
+   "build_muscular": 0.93,
+   "face_broad": 0.56,
+   "face_soft": 0.91,
+   "lips_full": 0.91
+  },
+  "parts": [
+   {
+    "part": "hair_short",
+    "tint": "#b08040"
+   },
+   {
+    "part": "moustache",
+    "tint": "#b08040"
+   },
+   {
+    "part": "gambeson",
+    "tint": "#3f3428"
+   },
+   {
+    "part": "pants",
+    "tint": "#352f27"
+   },
+   {
+    "part": "boots",
+    "tint": "#403a33"
+   },
+   {
+    "part": "hood",
+    "tint": "#4a4134"
+   },
+   {
+    "part": "cloak",
+    "tint": "#3e362b"
+   }
+  ],
+  "armour": {
+   "head": "kettlehat"
+  },
+  "height": 0.997,
+  "wear": 0.26,
+  "name": "Night watchman",
+  "role": "watchman",
+  "kind": "townsfolk"
+ },
+ "watchman_f": {
+  "sex": "f",
+  "skin": "#4a3020",
+  "hair_colour": "#8a8a8a",
+  "eye_colour": "#6a5a3a",
+  "keys": {
+   "age_elder": 0.68,
+   "build_thin": 0.84
+  },
+  "parts": [
+   {
+    "part": "hair_short",
+    "tint": "#8a8a8a"
+   },
+   {
+    "part": "gambeson",
+    "tint": "#352f27"
+   },
+   {
+    "part": "pants",
+    "tint": "#2f3328"
+   },
+   {
+    "part": "boots",
+    "tint": "#4a4134"
+   },
+   {
+    "part": "hood",
+    "tint": "#3b2a20"
+   },
+   {
+    "part": "cloak",
+    "tint": "#2f3328"
+   }
+  ],
+  "armour": {
+   "head": "kettlehat"
+  },
+  "height": 0.9,
+  "wear": 0.41,
+  "name": "Night watchman",
+  "role": "watchman",
+  "kind": "townsfolk"
+ },
+ "king_aldmoor": {
+  "sex": "m",
+  "skin": "#f0c8a8",
+  "hair_colour": "#d0d0d4",
+  "eye_colour": "#2a2a2a",
+  "keys": {
+   "age_elder": 0.96,
+   "build_muscular": 0.4
+  },
+  "parts": [
+   {
+    "part": "hair_cropped",
+    "tint": "#d0d0d4"
+   },
+   {
+    "part": "beard_braided",
+    "tint": "#d0d0d4"
+   },
+   {
+    "part": "robe",
+    "tint": "#33203a"
+   },
+   {
+    "part": "cloak",
+    "tint": "#4a3414"
+   },
+   {
+    "part": "sash",
+    "tint": "#33203a"
+   },
+   {
+    "part": "shoes",
+    "tint": "#1d3232"
+   }
+  ],
+  "armour": {
+   "head": "gildcrown"
+  },
+  "height": 1.019,
+  "wear": 0.41,
+  "name": "The King of Aldmoor",
+  "kind": "unique"
+ },
+ "banker": {
+  "sex": "m",
+  "skin": "#c8906a",
+  "hair_colour": "#4a3020",
+  "eye_colour": "#2a2a2a",
+  "keys": {
+   "lips_full": 0.73
+  },
+  "parts": [
+   {
+    "part": "beard_goatee",
+    "tint": "#4a3020"
+   },
+   {
+    "part": "robe",
+    "tint": "#3e1420"
+   },
+   {
+    "part": "belt",
+    "tint": "#161d2c"
+   },
+   {
+    "part": "cap",
+    "tint": "#283322"
+   },
+   {
+    "part": "shoes",
+    "tint": "#161d2c"
+   }
+  ],
+  "armour": {},
+  "height": 1.037,
+  "wear": 0.29,
+  "scalp_shadow": 0.35,
+  "name": "Banker",
+  "kind": "unique"
+ },
+ "gate_guard": {
+  "sex": "m",
+  "skin": "#e0b090",
+  "hair_colour": "#2a1a10",
+  "eye_colour": "#3a5a3a",
+  "keys": {
+   "build_thin": 0.54,
+   "face_soft": 0.89,
+   "lips_full": 0.34
+  },
+  "parts": [
+   {
+    "part": "hair_short",
+    "tint": "#2a1a10"
+   },
+   {
+    "part": "gambeson",
+    "tint": "#3a2e24"
+   },
+   {
+    "part": "pants",
+    "tint": "#4a4134"
+   },
+   {
+    "part": "boots",
+    "tint": "#3a2e24"
+   },
+   {
+    "part": "cloak",
+    "tint": "#3e362b"
+   }
+  ],
+  "armour": {
+   "head": "kettlehat",
+   "chest": "chain"
+  },
+  "height": 1.039,
+  "wear": 0.47,
+  "stubble": 0.44,
+  "name": "Gate guard",
+  "kind": "unique"
+ },
+ "altar_keeper": {
+  "sex": "f",
+  "skin": "#8a5a3a",
+  "hair_colour": "#d0d0d4",
+  "eye_colour": "#5a6a7a",
+  "keys": {
+   "age_elder": 0.65,
+   "nose_big": 0.84,
+   "lips_full": 0.88
+  },
+  "parts": [
+   {
+    "part": "hair_braid",
+    "tint": "#d0d0d4"
+   },
+   {
+    "part": "robe",
+    "tint": "#3e1420"
+   },
+   {
+    "part": "hood",
+    "tint": "#3d1d1b"
+   },
+   {
+    "part": "sash",
+    "tint": "#33203a"
+   },
+   {
+    "part": "shoes",
+    "tint": "#283322"
+   }
+  ],
+  "armour": {},
+  "height": 0.913,
+  "wear": 0.44,
+  "name": "Altar keeper",
+  "kind": "unique"
+ },
+ "shopkeeper": {
+  "sex": "m",
+  "skin": "#b07a54",
+  "hair_colour": "#4a3020",
+  "eye_colour": "#2a4a6a",
+  "keys": {
+   "build_heavy": 0.56,
+   "face_broad": 0.37
+  },
+  "parts": [
+   {
+    "part": "hair_wild",
+    "tint": "#4a3020"
+   },
+   {
+    "part": "beard_goatee",
+    "tint": "#4a3020"
+   },
+   {
+    "part": "shirt",
+    "tint": "#3b2a20"
+   },
+   {
+    "part": "pants",
+    "tint": "#403a33"
+   },
+   {
+    "part": "apron",
+    "tint": "#2a2a23"
+   },
+   {
+    "part": "shoes",
+    "tint": "#3f3428"
+   }
+  ],
+  "armour": {},
+  "height": 0.966,
+  "wear": 0.27,
+  "name": "Shopkeeper",
+  "kind": "unique"
+ },
+ "gambler": {
+  "sex": "m",
+  "skin": "#f0c8a8",
+  "hair_colour": "#6a4020",
+  "eye_colour": "#2a4a6a",
+  "keys": {
+   "build_heavy": 0.73
+  },
+  "parts": [
+   {
+    "part": "hair_cropped",
+    "tint": "#6a4020"
+   },
+   {
+    "part": "shirt",
+    "tint": "#33203a"
+   },
+   {
+    "part": "jerkin",
+    "tint": "#161d2c"
+   },
+   {
+    "part": "pants",
+    "tint": "#1f283a"
+   },
+   {
+    "part": "boots",
+    "tint": "#4a3414"
+   },
+   {
+    "part": "hood",
+    "tint": "#1d3232"
+   }
+  ],
+  "armour": {},
+  "height": 0.976,
+  "wear": 0.49,
+  "stubble": 0.06,
+  "name": "Gambler",
+  "kind": "unique"
+ },
+ "enchanter": {
+  "sex": "m",
+  "skin": "#f0c8a8",
+  "hair_colour": "#d0d0d4",
+  "eye_colour": "#5a6a7a",
+  "keys": {
+   "age_elder": 0.84,
+   "build_heavy": 0.57,
+   "face_broad": 0.9,
+   "face_soft": 0.66
+  },
+  "parts": [
+   {
+    "part": "hair_ponytail",
+    "tint": "#d0d0d4"
+   },
+   {
+    "part": "moustache",
+    "tint": "#d0d0d4"
+   },
+   {
+    "part": "robe",
+    "tint": "#4a2410"
+   },
+   {
+    "part": "sash",
+    "tint": "#1d3232"
+   },
+   {
+    "part": "shoes",
+    "tint": "#4a3414"
+   },
+   {
+    "part": "cloak",
+    "tint": "#283322"
+   }
+  ],
+  "armour": {
+   "head": "seerhood"
+  },
+  "height": 0.961,
+  "wear": 0.52,
+  "name": "Enchanter",
+  "kind": "unique"
+ },
+ "craft_master": {
+  "sex": "m",
+  "skin": "#b07a54",
+  "hair_colour": "#4a3020",
+  "eye_colour": "#5a6a7a",
+  "keys": {
+   "build_muscular": 0.54,
+   "face_broad": 0.79,
+   "face_narrow": 0.3,
+   "nose_big": 0.91
+  },
+  "parts": [
+   {
+    "part": "hair_ponytail",
+    "tint": "#4a3020"
+   },
+   {
+    "part": "beard_braided",
+    "tint": "#4a3020"
+   },
+   {
+    "part": "shirt_short",
+    "tint": "#4b463d"
+   },
+   {
+    "part": "pants",
+    "tint": "#2b2925"
+   },
+   {
+    "part": "apron",
+    "tint": "#4b463d"
+   },
+   {
+    "part": "gloves",
+    "tint": "#3b2a20"
+   },
+   {
+    "part": "boots",
+    "tint": "#2b2925"
+   }
+  ],
+  "armour": {},
+  "height": 0.963,
+  "wear": 0.29,
+  "name": "Crafting master",
+  "kind": "unique"
+ },
+ "material_trader": {
+  "sex": "f",
+  "skin": "#b07a54",
+  "hair_colour": "#6a4020",
+  "eye_colour": "#4a3020",
+  "keys": {
+   "build_muscular": 0.68,
+   "face_narrow": 0.35
+  },
+  "parts": [
+   {
+    "part": "hair_braid",
+    "tint": "#6a4020"
+   },
+   {
+    "part": "tunic",
+    "tint": "#3e362b"
+   },
+   {
+    "part": "pants",
+    "tint": "#3b2a20"
+   },
+   {
+    "part": "boots",
+    "tint": "#3a2e24"
+   },
+   {
+    "part": "cloak",
+    "tint": "#2a2a23"
+   },
+   {
+    "part": "belt",
+    "tint": "#3a2e24"
+   }
+  ],
+  "armour": {},
+  "height": 0.914,
+  "wear": 0.23,
+  "name": "Material trader",
+  "kind": "unique"
+ },
+ "vault_keeper": {
+  "sex": "m",
+  "skin": "#b07a54",
+  "hair_colour": "#d0d0d4",
+  "eye_colour": "#5a6a7a",
+  "keys": {
+   "age_elder": 0.87,
+   "build_thin": 0.69,
+   "face_narrow": 0.65
+  },
+  "parts": [
+   {
+    "part": "hair_short",
+    "tint": "#d0d0d4"
+   },
+   {
+    "part": "robe",
+    "tint": "#3e362b"
+   },
+   {
+    "part": "belt",
+    "tint": "#3b2a20"
+   },
+   {
+    "part": "shoes",
+    "tint": "#3a2e24"
+   }
+  ],
+  "armour": {
+   "head": "mailcoif"
+  },
+  "height": 1.038,
+  "wear": 0.23,
+  "stubble": 0.46,
+  "name": "Vault keeper",
+  "kind": "unique"
+ },
+ "guild_master": {
+  "sex": "f",
+  "skin": "#e0b090",
+  "hair_colour": "#4a3020",
+  "eye_colour": "#6a5a3a",
+  "keys": {
+   "face_narrow": 0.85
+  },
+  "parts": [
+   {
+    "part": "hair_long",
+    "tint": "#4a3020"
+   },
+   {
+    "part": "gambeson",
+    "tint": "#4a2410"
+   },
+   {
+    "part": "pants",
+    "tint": "#33203a"
+   },
+   {
+    "part": "boots",
+    "tint": "#4a2410"
+   },
+   {
+    "part": "cloak",
+    "tint": "#33203a"
+   }
+  ],
+  "armour": {
+   "chest": "leather"
+  },
+  "height": 0.936,
+  "wear": 0.52,
+  "name": "Guild master",
+  "kind": "unique"
+ },
+ "trinket_seller": {
+  "sex": "f",
+  "skin": "#f0c8a8",
+  "hair_colour": "#1a120c",
+  "eye_colour": "#3a5a3a",
+  "keys": {
+   "build_muscular": 0.81,
+   "face_soft": 0.85
+  },
+  "parts": [
+   {
+    "part": "hair_ponytail",
+    "tint": "#1a120c"
+   },
+   {
+    "part": "dress",
+    "tint": "#33203a"
+   },
+   {
+    "part": "sash",
+    "tint": "#283322"
+   },
+   {
+    "part": "scarf",
+    "tint": "#1d3232"
+   },
+   {
+    "part": "shoes",
+    "tint": "#1d3232"
+   }
+  ],
+  "armour": {},
+  "height": 0.964,
+  "wear": 0.28,
+  "name": "Trinket seller",
+  "kind": "unique"
+ },
+ "grace_keeper": {
+  "sex": "m",
+  "skin": "#6b4632",
+  "hair_colour": "#8a8a8a",
+  "eye_colour": "#5a6a7a",
+  "keys": {
+   "age_elder": 0.83,
+   "nose_big": 0.54
+  },
+  "parts": [
+   {
+    "part": "hair_wild",
+    "tint": "#8a8a8a"
+   },
+   {
+    "part": "beard_full",
+    "tint": "#8a8a8a"
+   },
+   {
+    "part": "robe",
+    "tint": "#2f3328"
+   },
+   {
+    "part": "hood",
+    "tint": "#2b2925"
+   },
+   {
+    "part": "shoes",
+    "tint": "#352f27"
+   }
+  ],
+  "armour": {},
+  "height": 0.995,
+  "wear": 0.24,
+  "name": "Keeper of the Sites of Grace",
+  "kind": "unique"
+ },
+ "steward": {
+  "sex": "m",
+  "skin": "#6b4632",
+  "hair_colour": "#1a120c",
+  "eye_colour": "#2a2a2a",
+  "keys": {
+   "build_muscular": 0.58,
+   "face_broad": 0.58,
+   "nose_big": 0.89
+  },
+  "parts": [
+   {
+    "part": "hair_long",
+    "tint": "#1a120c"
+   },
+   {
+    "part": "beard_goatee",
+    "tint": "#1a120c"
+   },
+   {
+    "part": "robe",
+    "tint": "#283322"
+   },
+   {
+    "part": "sash",
+    "tint": "#283322"
+   },
+   {
+    "part": "shoes",
+    "tint": "#4a3414"
+   }
+  ],
+  "armour": {},
+  "height": 1.036,
+  "wear": 0.38,
+  "name": "The ruler's steward",
+  "kind": "unique"
+ },
+ "housing_clerk": {
+  "sex": "f",
+  "skin": "#f0c8a8",
+  "hair_colour": "#2a1a10",
+  "eye_colour": "#3a5a3a",
+  "keys": {
+   "build_heavy": 0.73,
+   "face_broad": 0.7,
+   "face_soft": 0.95,
+   "nose_big": 0.41
+  },
+  "parts": [
+   {
+    "part": "hair_bun",
+    "tint": "#2a1a10"
+   },
+   {
+    "part": "dress",
+    "tint": "#3b2a20"
+   },
+   {
+    "part": "belt",
+    "tint": "#343430"
+   },
+   {
+    "part": "shoes",
+    "tint": "#2f3328"
+   }
+  ],
+  "armour": {},
+  "height": 0.973,
+  "wear": 0.52,
+  "name": "Housing Office clerk",
+  "kind": "unique"
+ },
+ "stablemaster": {
+  "sex": "m",
+  "skin": "#6b4632",
+  "hair_colour": "#8a5a2a",
+  "eye_colour": "#5a6a7a",
+  "keys": {
+   "face_soft": 0.97
+  },
+  "parts": [
+   {
+    "part": "hair_wild",
+    "tint": "#8a5a2a"
+   },
+   {
+    "part": "beard_braided",
+    "tint": "#8a5a2a"
+   },
+   {
+    "part": "shirt",
+    "tint": "#2f3328"
+   },
+   {
+    "part": "jerkin",
+    "tint": "#343430"
+   },
+   {
+    "part": "breeches",
+    "tint": "#3e362b"
+   },
+   {
+    "part": "boots",
+    "tint": "#343430"
+   },
+   {
+    "part": "gloves",
+    "tint": "#403a33"
+   }
+  ],
+  "armour": {},
+  "height": 1.011,
+  "wear": 0.42,
+  "name": "Stablemaster",
+  "kind": "unique"
+ },
+ "mount_trader": {
+  "sex": "f",
+  "skin": "#6b4632",
+  "hair_colour": "#1a120c",
+  "eye_colour": "#2a2a2a",
+  "keys": {
+   "build_muscular": 0.79,
+   "nose_big": 0.3
+  },
+  "parts": [
+   {
+    "part": "hair_bun",
+    "tint": "#1a120c"
+   },
+   {
+    "part": "tunic",
+    "tint": "#403a33"
+   },
+   {
+    "part": "pants",
+    "tint": "#403a33"
+   },
+   {
+    "part": "boots",
+    "tint": "#343430"
+   },
+   {
+    "part": "cloak",
+    "tint": "#403a33"
+   }
+  ],
+  "armour": {},
+  "height": 0.951,
+  "wear": 0.27,
+  "name": "Mount trader",
+  "kind": "unique"
+ },
+ "hall_clerk": {
+  "sex": "m",
+  "skin": "#6b4632",
+  "hair_colour": "#6a4020",
+  "eye_colour": "#2a2a2a",
+  "keys": {
+   "build_muscular": 0.62,
+   "face_narrow": 0.8,
+   "nose_big": 0.39
+  },
+  "parts": [
+   {
+    "part": "hair_ponytail",
+    "tint": "#6a4020"
+   },
+   {
+    "part": "beard_goatee",
+    "tint": "#6a4020"
+   },
+   {
+    "part": "tunic",
+    "tint": "#3e362b"
+   },
+   {
+    "part": "pants",
+    "tint": "#352f27"
+   },
+   {
+    "part": "belt",
+    "tint": "#352f27"
+   },
+   {
+    "part": "shoes",
+    "tint": "#2a2a23"
+   }
+  ],
+  "armour": {},
+  "height": 0.969,
+  "wear": 0.42,
+  "name": "Adventurers' Hall clerk",
+  "kind": "unique"
+ },
+ "weaponsmith": {
+  "sex": "m",
+  "skin": "#4a3020",
+  "hair_colour": "#b08040",
+  "eye_colour": "#2a2a2a",
+  "keys": {
+   "build_heavy": 0.4,
+   "face_soft": 0.75
+  },
+  "parts": [
+   {
+    "part": "hair_cropped",
+    "tint": "#b08040"
+   },
+   {
+    "part": "beard_braided",
+    "tint": "#b08040"
+   },
+   {
+    "part": "shirt_short",
+    "tint": "#3f3428"
+   },
+   {
+    "part": "pants",
+    "tint": "#2b2925"
+   },
+   {
+    "part": "apron",
+    "tint": "#4b463d"
+   },
+   {
+    "part": "gloves",
+    "tint": "#2f3328"
+   },
+   {
+    "part": "boots",
+    "tint": "#2f3328"
+   }
+  ],
+  "armour": {},
+  "height": 1.019,
+  "wear": 0.44,
+  "name": "The Weaponsmith",
+  "kind": "unique"
+ },
+ "armorer": {
+  "sex": "f",
+  "skin": "#f0c8a8",
+  "hair_colour": "#6a4020",
+  "eye_colour": "#6a5a3a",
+  "keys": {
+   "build_thin": 0.65,
+   "face_broad": 0.5
+  },
+  "parts": [
+   {
+    "part": "hair_bun",
+    "tint": "#6a4020"
+   },
+   {
+    "part": "shirt_short",
+    "tint": "#3a2e24"
+   },
+   {
+    "part": "pants",
+    "tint": "#3b2a20"
+   },
+   {
+    "part": "apron",
+    "tint": "#4a4134"
+   },
+   {
+    "part": "gloves",
+    "tint": "#3a2e24"
+   },
+   {
+    "part": "boots",
+    "tint": "#2f3328"
+   }
+  ],
+  "armour": {
+   "chest": "leather"
+  },
+  "height": 0.898,
+  "wear": 0.37,
+  "name": "The Armorer",
+  "kind": "unique"
+ },
+ "wand_maker": {
+  "sex": "m",
+  "skin": "#8a5a3a",
+  "hair_colour": "#8a8a8a",
+  "eye_colour": "#4a3020",
+  "keys": {
+   "age_elder": 0.85,
+   "face_soft": 0.46,
+   "nose_big": 0.95,
+   "lips_full": 0.52
+  },
+  "parts": [
+   {
+    "part": "hair_long",
+    "tint": "#8a8a8a"
+   },
+   {
+    "part": "beard_goatee",
+    "tint": "#8a8a8a"
+   },
+   {
+    "part": "robe",
+    "tint": "#4a3414"
+   },
+   {
+    "part": "sash",
+    "tint": "#3d1d1b"
+   },
+   {
+    "part": "cap",
+    "tint": "#4a3414"
+   },
+   {
+    "part": "shoes",
+    "tint": "#283322"
+   }
+  ],
+  "armour": {},
+  "height": 0.993,
+  "wear": 0.35,
+  "name": "Wand maker",
+  "kind": "unique"
+ },
+ "trinketsmith": {
+  "sex": "m",
+  "skin": "#f0c8a8",
+  "hair_colour": "#2a1a10",
+  "eye_colour": "#2a4a6a",
+  "keys": {
+   "build_muscular": 0.49,
+   "face_broad": 0.99,
+   "face_narrow": 0.39,
+   "nose_big": 0.63
+  },
+  "parts": [
+   {
+    "part": "hair_ponytail",
+    "tint": "#2a1a10"
+   },
+   {
+    "part": "tunic",
+    "tint": "#4a4134"
+   },
+   {
+    "part": "apron",
+    "tint": "#352f27"
+   },
+   {
+    "part": "pants",
+    "tint": "#2b2925"
+   },
+   {
+    "part": "shoes",
+    "tint": "#343430"
+   }
+  ],
+  "armour": {},
+  "height": 0.972,
+  "wear": 0.42,
+  "stubble": 0.56,
+  "name": "Trinketsmith",
+  "kind": "unique"
+ },
+ "alchemist": {
+  "sex": "f",
+  "skin": "#e0b090",
+  "hair_colour": "#6a4020",
+  "eye_colour": "#3a5a3a",
+  "keys": {
+   "build_muscular": 0.89,
+   "face_broad": 0.5
+  },
+  "parts": [
+   {
+    "part": "hair_long",
+    "tint": "#6a4020"
+   },
+   {
+    "part": "robe",
+    "tint": "#2a2a23"
+   },
+   {
+    "part": "apron",
+    "tint": "#4a4134"
+   },
+   {
+    "part": "gloves",
+    "tint": "#3f3428"
+   },
+   {
+    "part": "shoes",
+    "tint": "#352f27"
+   }
+  ],
+  "armour": {},
+  "height": 0.921,
+  "wear": 0.34,
+  "name": "Alchemist",
+  "kind": "unique"
+ },
+ "gem_cutter": {
+  "sex": "m",
+  "skin": "#6b4632",
+  "hair_colour": "#d0d0d4",
+  "eye_colour": "#2a2a2a",
+  "keys": {
+   "age_elder": 0.71,
+   "face_broad": 0.4,
+   "face_soft": 0.96,
+   "lips_full": 0.56
+  },
+  "parts": [
+   {
+    "part": "hair_ponytail",
+    "tint": "#d0d0d4"
+   },
+   {
+    "part": "robe",
+    "tint": "#3d1d1b"
+   },
+   {
+    "part": "apron",
+    "tint": "#4a2410"
+   },
+   {
+    "part": "cap",
+    "tint": "#4a2410"
+   },
+   {
+    "part": "shoes",
+    "tint": "#4a3414"
+   }
+  ],
+  "armour": {},
+  "height": 0.957,
+  "wear": 0.23,
+  "stubble": 0.05,
+  "name": "Gem Cutter",
+  "kind": "unique"
+ },
+ "innkeeper_inn": {
+  "sex": "f",
+  "skin": "#c8906a",
+  "hair_colour": "#2a1a10",
+  "eye_colour": "#4a3020",
+  "keys": {
+   "build_heavy": 0.89,
+   "face_soft": 0.64
+  },
+  "parts": [
+   {
+    "part": "hair_long",
+    "tint": "#2a1a10"
+   },
+   {
+    "part": "dress",
+    "tint": "#3b2a20"
+   },
+   {
+    "part": "apron",
+    "tint": "#2b2925"
+   },
+   {
+    "part": "shoes",
+    "tint": "#3a2e24"
+   }
+  ],
+  "armour": {},
+  "height": 0.917,
+  "wear": 0.47,
+  "name": "Innkeeper of the Inn",
+  "kind": "unique"
+ },
+ "coachmaster": {
+  "sex": "m",
+  "skin": "#8a5a3a",
+  "hair_colour": "#b08040",
+  "eye_colour": "#6a5a3a",
+  "keys": {
+   "build_muscular": 0.88,
+   "face_broad": 0.86,
+   "face_soft": 0.51,
+   "lips_full": 0.64
+  },
+  "parts": [
+   {
+    "part": "hair_cropped",
+    "tint": "#b08040"
+   },
+   {
+    "part": "beard_braided",
+    "tint": "#b08040"
+   },
+   {
+    "part": "tunic",
+    "tint": "#4a4134"
+   },
+   {
+    "part": "pants",
+    "tint": "#3a2e24"
+   },
+   {
+    "part": "boots",
+    "tint": "#343430"
+   },
+   {
+    "part": "cloak",
+    "tint": "#352f27"
+   },
+   {
+    "part": "cap",
+    "tint": "#3a2e24"
+   }
+  ],
+  "armour": {},
+  "height": 1.041,
+  "wear": 0.33,
+  "name": "Coachmaster",
+  "kind": "unique"
+ },
+ "portal_keeper": {
+  "sex": "f",
+  "skin": "#4a3020",
+  "hair_colour": "#d0d0d4",
+  "eye_colour": "#4a3020",
+  "keys": {
+   "age_elder": 0.97,
+   "build_muscular": 0.76
+  },
+  "parts": [
+   {
+    "part": "hair_ponytail",
+    "tint": "#d0d0d4"
+   },
+   {
+    "part": "robe",
+    "tint": "#1f283a"
+   },
+   {
+    "part": "hood",
+    "tint": "#1f283a"
+   },
+   {
+    "part": "sash",
+    "tint": "#4a3414"
+   },
+   {
+    "part": "shoes",
+    "tint": "#1d3232"
+   }
+  ],
+  "armour": {},
+  "height": 0.897,
+  "wear": 0.37,
+  "name": "Portal keeper",
+  "kind": "unique"
+ },
+ "cartographer": {
+  "sex": "f",
+  "skin": "#d0a07a",
+  "hair_colour": "#1a120c",
+  "eye_colour": "#3a5a3a",
+  "keys": {},
+  "parts": [
+   {
+    "part": "hair_ponytail",
+    "tint": "#1a120c"
+   },
+   {
+    "part": "tunic",
+    "tint": "#3f3428"
+   },
+   {
+    "part": "pants",
+    "tint": "#2b2925"
+   },
+   {
+    "part": "boots",
+    "tint": "#2b2925"
+   },
+   {
+    "part": "cloak",
+    "tint": "#4a4134"
+   },
+   {
+    "part": "belt",
+    "tint": "#3e362b"
+   }
+  ],
+  "armour": {},
+  "height": 0.966,
+  "wear": 0.25,
+  "name": "Ilsabet Marrow, cartographer",
+  "kind": "unique"
+ },
+ "lefisha_priest": {
+  "sex": "m",
+  "skin": "#4a3020",
+  "hair_colour": "#2a1a10",
+  "eye_colour": "#3a5a3a",
+  "keys": {
+   "nose_big": 0.69
+  },
+  "parts": [
+   {
+    "part": "hair_ponytail",
+    "tint": "#2a1a10"
+   },
+   {
+    "part": "beard_braided",
+    "tint": "#2a1a10"
+   },
+   {
+    "part": "robe",
+    "tint": "#4a3414"
+   },
+   {
+    "part": "sash",
+    "tint": "#4a2410"
+   },
+   {
+    "part": "shoes",
+    "tint": "#3e1420"
+   }
+  ],
+  "armour": {
+   "head": "sunhalo"
+  },
+  "height": 0.98,
+  "wear": 0.46,
+  "name": "Priest of Lefisha",
+  "kind": "unique"
+ },
+ "measurer": {
+  "sex": "m",
+  "skin": "#4a3020",
+  "hair_colour": "#8a8a8a",
+  "eye_colour": "#5a6a7a",
+  "keys": {
+   "age_elder": 0.95,
+   "face_broad": 0.8,
+   "nose_big": 0.88,
+   "lips_full": 0.43
+  },
+  "parts": [
+   {
+    "part": "hair_long",
+    "tint": "#8a8a8a"
+   },
+   {
+    "part": "beard_full",
+    "tint": "#8a8a8a"
+   },
+   {
+    "part": "robe",
+    "tint": "#3e362b"
+   },
+   {
+    "part": "hood",
+    "tint": "#2b2925"
+   },
+   {
+    "part": "belt",
+    "tint": "#2a2a23"
+   },
+   {
+    "part": "shoes",
+    "tint": "#2b2925"
+   }
+  ],
+  "armour": {},
+  "height": 1.027,
+  "wear": 0.33,
+  "name": "Measurer at the Helm",
+  "kind": "unique"
+ },
+ "hand_keeper": {
+  "sex": "f",
+  "skin": "#d0a07a",
+  "hair_colour": "#d0d0d4",
+  "eye_colour": "#2a4a6a",
+  "keys": {
+   "age_elder": 0.65,
+   "build_heavy": 0.66,
+   "face_soft": 0.42
+  },
+  "parts": [
+   {
+    "part": "hair_bun",
+    "tint": "#d0d0d4"
+   },
+   {
+    "part": "robe",
+    "tint": "#3b2a20"
+   },
+   {
+    "part": "cloak",
+    "tint": "#2a2a23"
+   },
+   {
+    "part": "hood",
+    "tint": "#3b2a20"
+   },
+   {
+    "part": "shoes",
+    "tint": "#3b2a20"
+   }
+  ],
+  "armour": {},
+  "height": 0.943,
+  "wear": 0.38,
+  "name": "Keeper at the Lowered Hand",
+  "kind": "unique"
+ },
+ "master_brandt": {
+  "sex": "m",
+  "skin": "#4a3020",
+  "hair_colour": "#d0d0d4",
+  "eye_colour": "#3a5a3a",
+  "keys": {
+   "age_elder": 0.65,
+   "nose_big": 0.86
+  },
+  "parts": [
+   {
+    "part": "hair_wild",
+    "tint": "#d0d0d4"
+   },
+   {
+    "part": "beard_short",
+    "tint": "#d0d0d4"
+   },
+   {
+    "part": "shirt_short",
+    "tint": "#3b2a20"
+   },
+   {
+    "part": "pants",
+    "tint": "#2a2a23"
+   },
+   {
+    "part": "apron",
+    "tint": "#343430"
+   },
+   {
+    "part": "gloves",
+    "tint": "#352f27"
+   },
+   {
+    "part": "boots",
+    "tint": "#343430"
+   }
+  ],
+  "armour": {},
+  "height": 0.99,
+  "wear": 0.26,
+  "name": "Master Brandt",
+  "kind": "unique"
+ },
+ "lefisha": {
+  "sex": "f",
+  "skin": "#f2d4c0",
+  "hair_colour": "#d8b46a",
+  "eye_colour": "#7ab0e0",
+  "keys": {
+   "face_soft": 0.25,
+   "face_narrow": 0.35,
+   "build_thin": 0.15
+  },
+  "parts": [
+   {
+    "part": "hair_flowing",
+    "tint": "#e6c886"
+   },
+   {
+    "part": "robe_divine",
+    "tint": "#f6f2ea"
+   },
+   {
+    "part": "sash",
+    "tint": "#c9a24a"
+   },
+   {
+    "part": "cloak",
+    "tint": "#fbf8f2"
+   },
+   {
+    "part": "shoes",
+    "tint": "#c9a24a"
+   }
+  ],
+  "armour": {
+   "head": "sunhalo"
+  },
+  "height": 0.95,
+  "wear": 0.0,
+  "name": "Lefisha",
+  "kind": "unique",
+  "stubble": 0.0,
+  "scalp_shadow": 0.0,
+  "eye_glow": true,
+  "aura": "#fff1c8"
+ },
+ "velmora": {
+  "sex": "f",
+  "skin": "#6b4632",
+  "hair_colour": "#8a8a8a",
+  "eye_colour": "#2a2a2a",
+  "keys": {
+   "age_elder": 0.64
+  },
+  "parts": [
+   {
+    "part": "hair_short",
+    "tint": "#8a8a8a"
+   },
+   {
+    "part": "robe",
+    "tint": "#3d1d1b"
+   },
+   {
+    "part": "scarf",
+    "tint": "#33203a"
+   },
+   {
+    "part": "shoes",
+    "tint": "#1f283a"
+   }
+  ],
+  "armour": {},
+  "height": 0.978,
+  "wear": 0.24,
+  "name": "Archivist Velmora",
+  "kind": "unique"
+ },
+ "brannoch": {
+  "sex": "m",
+  "skin": "#4a3020",
+  "hair_colour": "#8a8a8a",
+  "eye_colour": "#2a2a2a",
+  "keys": {
+   "age_elder": 0.88,
+   "face_soft": 0.41,
+   "lips_full": 1.0
+  },
+  "parts": [
+   {
+    "part": "hair_short",
+    "tint": "#8a8a8a"
+   },
+   {
+    "part": "beard_short",
+    "tint": "#8a8a8a"
+   },
+   {
+    "part": "tunic",
+    "tint": "#2a2a23"
+   },
+   {
+    "part": "pants",
+    "tint": "#3b2a20"
+   },
+   {
+    "part": "cloak",
+    "tint": "#4a4134"
+   },
+   {
+    "part": "boots",
+    "tint": "#352f27"
+   }
+  ],
+  "armour": {},
+  "height": 1.013,
+  "wear": 0.52,
+  "name": "Old Brannoch",
+  "kind": "unique"
+ },
+ "ysolde": {
+  "sex": "f",
+  "skin": "#8a5a3a",
+  "hair_colour": "#2a1a10",
+  "eye_colour": "#3a5a3a",
+  "keys": {
+   "face_narrow": 0.62,
+   "nose_big": 0.46,
+   "lips_full": 0.89
+  },
+  "parts": [
+   {
+    "part": "hair_ponytail",
+    "tint": "#2a1a10"
+   },
+   {
+    "part": "robe",
+    "tint": "#4b463d"
+   },
+   {
+    "part": "cloak",
+    "tint": "#4a4134"
+   },
+   {
+    "part": "hood",
+    "tint": "#4b463d"
+   },
+   {
+    "part": "shoes",
+    "tint": "#4b463d"
+   }
+  ],
+  "armour": {},
+  "height": 0.949,
+  "wear": 0.46,
+  "name": "Pilgrim Ysolde",
+  "kind": "unique"
+ },
+ "hask": {
+  "sex": "m",
+  "skin": "#f0c8a8",
+  "hair_colour": "#d0d0d4",
+  "eye_colour": "#5a6a7a",
+  "keys": {
+   "age_elder": 0.78,
+   "build_heavy": 0.61,
+   "face_narrow": 0.65,
+   "lips_full": 0.6
+  },
+  "parts": [
+   {
+    "part": "hair_wild",
+    "tint": "#d0d0d4"
+   },
+   {
+    "part": "beard_short",
+    "tint": "#d0d0d4"
+   },
+   {
+    "part": "robe",
+    "tint": "#2b2925"
+   },
+   {
+    "part": "hood",
+    "tint": "#352f27"
+   },
+   {
+    "part": "sash",
+    "tint": "#2a2a23"
+   }
+  ],
+  "armour": {
+   "head": "bonemask"
+  },
+  "height": 0.989,
+  "wear": 0.26,
+  "name": "Bone-Reader Hask",
+  "kind": "unique"
+ },
+ "edda": {
+  "sex": "f",
+  "skin": "#e0b090",
+  "hair_colour": "#6a4020",
+  "eye_colour": "#3a5a3a",
+  "keys": {
+   "face_soft": 0.31
+  },
+  "parts": [
+   {
+    "part": "hair_bun",
+    "tint": "#6a4020"
+   },
+   {
+    "part": "gambeson",
+    "tint": "#4b463d"
+   },
+   {
+    "part": "pants",
+    "tint": "#343430"
+   },
+   {
+    "part": "boots",
+    "tint": "#343430"
+   },
+   {
+    "part": "cloak",
+    "tint": "#2f3328"
+   }
+  ],
+  "armour": {
+   "chest": "chain"
+  },
+  "height": 0.98,
+  "wear": 0.4,
+  "name": "Edda of the Oath",
+  "kind": "unique"
+ },
+ "tomm": {
+  "sex": "m",
+  "skin": "#f0c8a8",
+  "hair_colour": "#d0d0d4",
+  "eye_colour": "#6a5a3a",
+  "keys": {
+   "age_elder": 0.6
+  },
+  "parts": [
+   {
+    "part": "hair_long",
+    "tint": "#d0d0d4"
+   },
+   {
+    "part": "tunic",
+    "tint": "#2a2a23"
+   },
+   {
+    "part": "pants",
+    "tint": "#352f27"
+   },
+   {
+    "part": "cloak",
+    "tint": "#343430"
+   },
+   {
+    "part": "hood",
+    "tint": "#3b2a20"
+   },
+   {
+    "part": "boots",
+    "tint": "#2f3328"
+   }
+  ],
+  "armour": {},
+  "height": 1.032,
+  "wear": 0.32,
+  "stubble": 0.51,
+  "name": "Tomm the Watcher",
+  "kind": "unique"
+ },
+ "saro": {
+  "sex": "m",
+  "skin": "#f0c8a8",
+  "hair_colour": "#d0d0d4",
+  "eye_colour": "#2a4a6a",
+  "keys": {
+   "age_elder": 0.83,
+   "build_heavy": 0.43
+  },
+  "parts": [
+   {
+    "part": "hair_long",
+    "tint": "#d0d0d4"
+   },
+   {
+    "part": "beard_braided",
+    "tint": "#d0d0d4"
+   },
+   {
+    "part": "robe",
+    "tint": "#4a4134"
+   },
+   {
+    "part": "sash",
+    "tint": "#3f3428"
+   },
+   {
+    "part": "shoes",
+    "tint": "#3f3428"
+   }
+  ],
+  "armour": {},
+  "height": 1.006,
+  "wear": 0.51,
+  "name": "Old Saro",
+  "kind": "unique"
+ },
+ "kesh": {
+  "sex": "f",
+  "skin": "#b07a54",
+  "hair_colour": "#4a3020",
+  "eye_colour": "#4a3020",
+  "keys": {
+   "build_thin": 0.99,
+   "face_broad": 0.59,
+   "face_soft": 0.58,
+   "lips_full": 0.92
+  },
+  "parts": [
+   {
+    "part": "hair_bun",
+    "tint": "#4a3020"
+   },
+   {
+    "part": "tunic",
+    "tint": "#4b463d"
+   },
+   {
+    "part": "pants",
+    "tint": "#3a2e24"
+   },
+   {
+    "part": "boots",
+    "tint": "#343430"
+   },
+   {
+    "part": "cloak",
+    "tint": "#3a2e24"
+   },
+   {
+    "part": "hood",
+    "tint": "#3f3428"
+   }
+  ],
+  "armour": {
+   "feet": "frostboots"
+  },
+  "height": 0.969,
+  "wear": 0.58,
+  "name": "Kesh of the Peak",
+  "kind": "unique"
+ },
+ "ysmay": {
+  "sex": "f",
+  "skin": "#8a5a3a",
+  "hair_colour": "#6a4020",
+  "eye_colour": "#5a6a7a",
+  "keys": {
+   "build_muscular": 0.98,
+   "nose_big": 0.39,
+   "lips_full": 0.49
+  },
+  "parts": [
+   {
+    "part": "hair_bun",
+    "tint": "#6a4020"
+   },
+   {
+    "part": "dress",
+    "tint": "#4a3414"
+   },
+   {
+    "part": "cloak",
+    "tint": "#161d2c"
+   },
+   {
+    "part": "shoes",
+    "tint": "#1d3232"
+   }
+  ],
+  "armour": {},
+  "height": 0.962,
+  "wear": 0.43,
+  "name": "Ysmay",
+  "kind": "unique"
+ },
+ "varo": {
+  "sex": "m",
+  "skin": "#6b4632",
+  "hair_colour": "#b08040",
+  "eye_colour": "#6a5a3a",
+  "keys": {
+   "build_muscular": 0.72
+  },
+  "parts": [
+   {
+    "part": "moustache",
+    "tint": "#b08040"
+   },
+   {
+    "part": "jerkin",
+    "tint": "#2b2925"
+   },
+   {
+    "part": "shirt",
+    "tint": "#343430"
+   },
+   {
+    "part": "pants",
+    "tint": "#3f3428"
+   },
+   {
+    "part": "boots",
+    "tint": "#3b2a20"
+   },
+   {
+    "part": "cloak",
+    "tint": "#2a2a23"
+   }
+  ],
+  "armour": {
+   "chest": "shadow"
+  },
+  "height": 1.034,
+  "wear": 0.41,
+  "scalp_shadow": 0.35,
+  "name": "Varo the Exile",
+  "kind": "unique"
+ },
+ "anu": {
+  "sex": "f",
+  "skin": "#d0a07a",
+  "hair_colour": "#8a8a8a",
+  "eye_colour": "#6a5a3a",
+  "keys": {
+   "age_elder": 0.71
+  },
+  "parts": [
+   {
+    "part": "hair_long",
+    "tint": "#8a8a8a"
+   },
+   {
+    "part": "robe",
+    "tint": "#3a2e24"
+   },
+   {
+    "part": "sash",
+    "tint": "#2a2a23"
+   },
+   {
+    "part": "shoes",
+    "tint": "#2b2925"
+   }
+  ],
+  "armour": {},
+  "height": 0.986,
+  "wear": 0.27,
+  "name": "Anu of the Open Door",
+  "kind": "unique"
+ },
+ "corrin": {
+  "sex": "m",
+  "skin": "#e0b090",
+  "hair_colour": "#b08040",
+  "eye_colour": "#6a5a3a",
+  "keys": {
+   "build_thin": 0.57,
+   "face_narrow": 0.4
+  },
+  "parts": [
+   {
+    "part": "hair_short",
+    "tint": "#b08040"
+   },
+   {
+    "part": "moustache",
+    "tint": "#b08040"
+   },
+   {
+    "part": "tunic",
+    "tint": "#4b463d"
+   },
+   {
+    "part": "pants",
+    "tint": "#2a2a23"
+   },
+   {
+    "part": "boots",
+    "tint": "#4b463d"
+   },
+   {
+    "part": "belt",
+    "tint": "#3f3428"
+   }
+  ],
+  "armour": {},
+  "height": 0.964,
+  "wear": 0.49,
+  "name": "Corrin Ashe",
+  "kind": "unique"
+ },
+ "vey": {
+  "sex": "f",
+  "skin": "#f0c8a8",
+  "hair_colour": "#d0d0d4",
+  "eye_colour": "#3a5a3a",
+  "keys": {
+   "age_elder": 0.7
+  },
+  "parts": [
+   {
+    "part": "hair_braid",
+    "tint": "#d0d0d4"
+   },
+   {
+    "part": "robe",
+    "tint": "#403a33"
+   },
+   {
+    "part": "hood",
+    "tint": "#3f3428"
+   },
+   {
+    "part": "apron",
+    "tint": "#3a2e24"
+   }
+  ],
+  "armour": {},
+  "height": 0.913,
+  "wear": 0.45,
+  "name": "Mother Vey",
+  "kind": "unique"
+ },
+ "odric": {
+  "sex": "m",
+  "skin": "#4a3020",
+  "hair_colour": "#2a1a10",
+  "eye_colour": "#2a2a2a",
+  "keys": {
+   "build_thin": 0.64,
+   "face_soft": 0.41,
+   "nose_big": 0.49
+  },
+  "parts": [
+   {
+    "part": "robe",
+    "tint": "#33203a"
+   },
+   {
+    "part": "cap",
+    "tint": "#4a3414"
+   },
+   {
+    "part": "belt",
+    "tint": "#161d2c"
+   },
+   {
+    "part": "shoes",
+    "tint": "#4a2410"
+   }
+  ],
+  "armour": {},
+  "height": 0.975,
+  "wear": 0.4,
+  "scalp_shadow": 0.35,
+  "stubble": 0.5,
+  "name": "Odric Fennimore",
+  "kind": "unique"
+ },
+ "tamsa": {
+  "sex": "f",
+  "skin": "#4a3020",
+  "hair_colour": "#8a5a2a",
+  "eye_colour": "#5a6a7a",
+  "keys": {
+   "build_thin": 0.59
+  },
+  "parts": [
+   {
+    "part": "hair_ponytail",
+    "tint": "#8a5a2a"
+   },
+   {
+    "part": "tunic",
+    "tint": "#4b463d"
+   },
+   {
+    "part": "pants",
+    "tint": "#2f3328"
+   },
+   {
+    "part": "boots",
+    "tint": "#3b2a20"
+   },
+   {
+    "part": "cloak",
+    "tint": "#3e362b"
+   }
+  ],
+  "armour": {
+   "head": "embercowl"
+  },
+  "height": 0.913,
+  "wear": 0.37,
+  "name": "Tamsa Emberwake",
+  "kind": "unique"
+ },
+ "wenna": {
+  "sex": "f",
+  "skin": "#4a3020",
+  "hair_colour": "#4a3020",
+  "eye_colour": "#5a6a7a",
+  "keys": {
+   "build_thin": 0.91,
+   "face_broad": 0.41,
+   "face_narrow": 0.4
+  },
+  "parts": [
+   {
+    "part": "hair_long",
+    "tint": "#4a3020"
+   },
+   {
+    "part": "shirt",
+    "tint": "#343430"
+   },
+   {
+    "part": "pants",
+    "tint": "#3f3428"
+   },
+   {
+    "part": "boots",
+    "tint": "#403a33"
+   },
+   {
+    "part": "apron",
+    "tint": "#3b2a20"
+   }
+  ],
+  "armour": {},
+  "height": 0.923,
+  "wear": 0.57,
+  "name": "Wenna Burrowe",
+  "kind": "unique"
+ },
+ "ollo": {
+  "sex": "m",
+  "skin": "#4a3020",
+  "hair_colour": "#d0d0d4",
+  "eye_colour": "#2a2a2a",
+  "keys": {
+   "age_elder": 0.92,
+   "build_thin": 0.59,
+   "face_soft": 0.89
+  },
+  "parts": [
+   {
+    "part": "hair_wild",
+    "tint": "#d0d0d4"
+   },
+   {
+    "part": "robe",
+    "tint": "#283322"
+   },
+   {
+    "part": "cloak",
+    "tint": "#1d3232"
+   },
+   {
+    "part": "sash",
+    "tint": "#161d2c"
+   },
+   {
+    "part": "shoes",
+    "tint": "#283322"
+   }
+  ],
+  "armour": {
+   "head": "seerhood"
+  },
+  "height": 1.036,
+  "wear": 0.41,
+  "stubble": 0.3,
+  "name": "Magister Ollo Thrane",
+  "kind": "unique"
+ },
+ "ferrin": {
+  "sex": "m",
+  "skin": "#6b4632",
+  "hair_colour": "#8a5a2a",
+  "eye_colour": "#2a2a2a",
+  "keys": {
+   "build_muscular": 0.84,
+   "lips_full": 0.68
+  },
+  "parts": [
+   {
+    "part": "hair_short",
+    "tint": "#8a5a2a"
+   },
+   {
+    "part": "moustache",
+    "tint": "#8a5a2a"
+   },
+   {
+    "part": "jerkin",
+    "tint": "#3b2a20"
+   },
+   {
+    "part": "shirt",
+    "tint": "#343430"
+   },
+   {
+    "part": "pants",
+    "tint": "#4a4134"
+   },
+   {
+    "part": "boots",
+    "tint": "#2a2a23"
+   }
+  ],
+  "armour": {},
+  "height": 0.987,
+  "wear": 0.52,
+  "name": "Ferrin Gall",
+  "kind": "unique"
+ },
+ "dura": {
+  "sex": "f",
+  "skin": "#6b4632",
+  "hair_colour": "#2a1a10",
+  "eye_colour": "#5a6a7a",
+  "keys": {
+   "face_broad": 0.78,
+   "face_narrow": 0.84
+  },
+  "parts": [
+   {
+    "part": "hair_bun",
+    "tint": "#2a1a10"
+   },
+   {
+    "part": "gambeson",
+    "tint": "#343430"
+   },
+   {
+    "part": "pants",
+    "tint": "#352f27"
+   },
+   {
+    "part": "boots",
+    "tint": "#2b2925"
+   },
+   {
+    "part": "belt",
+    "tint": "#3b2a20"
+   }
+  ],
+  "armour": {
+   "chest": "gladiator",
+   "legs": "hunterchaps"
+  },
+  "height": 0.902,
+  "wear": 0.42,
+  "name": "Dura the Undefeated",
+  "kind": "unique"
+ },
+ "callow": {
+  "sex": "f",
+  "skin": "#4a3020",
+  "hair_colour": "#2a1a10",
+  "eye_colour": "#5a6a7a",
+  "keys": {
+   "face_narrow": 0.74,
+   "lips_full": 0.48
+  },
+  "parts": [
+   {
+    "part": "hair_braid",
+    "tint": "#2a1a10"
+   },
+   {
+    "part": "robe",
+    "tint": "#2a2a23"
+   },
+   {
+    "part": "hood",
+    "tint": "#352f27"
+   },
+   {
+    "part": "sash",
+    "tint": "#3a2e24"
+   },
+   {
+    "part": "shoes",
+    "tint": "#3e362b"
+   }
+  ],
+  "armour": {},
+  "height": 0.982,
+  "wear": 0.58,
+  "name": "Sister Callow",
+  "kind": "unique"
+ },
+ "hesk": {
+  "sex": "f",
+  "skin": "#d0a07a",
+  "hair_colour": "#b08040",
+  "eye_colour": "#4a3020",
+  "keys": {
+   "build_muscular": 0.84,
+   "face_broad": 0.69,
+   "nose_big": 0.36,
+   "lips_full": 0.9
+  },
+  "parts": [
+   {
+    "part": "hair_bun",
+    "tint": "#b08040"
+   },
+   {
+    "part": "dress",
+    "tint": "#33203a"
+   },
+   {
+    "part": "cloak",
+    "tint": "#4a3414"
+   },
+   {
+    "part": "sash",
+    "tint": "#161d2c"
+   },
+   {
+    "part": "shoes",
+    "tint": "#161d2c"
+   }
+  ],
+  "armour": {},
+  "height": 0.977,
+  "wear": 0.37,
+  "name": "Envoy Tessaly Hesk",
+  "kind": "unique"
+ },
+ "eryndor": {
+  "sex": "m",
+  "skin": "#8a5a3a",
+  "hair_colour": "#d0d0d4",
+  "eye_colour": "#2a2a2a",
+  "keys": {
+   "age_elder": 0.83,
+   "lips_full": 0.6
+  },
+  "parts": [
+   {
+    "part": "hair_cropped",
+    "tint": "#d0d0d4"
+   },
+   {
+    "part": "beard_full",
+    "tint": "#d0d0d4"
+   },
+   {
+    "part": "robe",
+    "tint": "#283322"
+   },
+   {
+    "part": "cloak",
+    "tint": "#4a3414"
+   },
+   {
+    "part": "shoes",
+    "tint": "#161d2c"
+   }
+  ],
+  "armour": {
+   "head": "leafcirclet"
+  },
+  "height": 0.99,
+  "wear": 0.23,
+  "name": "Eryndor",
+  "kind": "unique"
+ },
+ "malrec": {
+  "sex": "m",
+  "skin": "#b07a54",
+  "hair_colour": "#4a3020",
+  "eye_colour": "#3a5a3a",
+  "keys": {
+   "build_thin": 0.56,
+   "face_narrow": 0.5
+  },
+  "parts": [
+   {
+    "part": "hair_ponytail",
+    "tint": "#4a3020"
+   },
+   {
+    "part": "moustache",
+    "tint": "#4a3020"
+   },
+   {
+    "part": "robe",
+    "tint": "#3d1d1b"
+   },
+   {
+    "part": "cloak",
+    "tint": "#4a3414"
+   },
+   {
+    "part": "belt",
+    "tint": "#4a2410"
+   },
+   {
+    "part": "boots",
+    "tint": "#161d2c"
+   }
+  ],
+  "armour": {
+   "chest": "dreadarc"
+  },
+  "height": 0.953,
+  "wear": 0.36,
+  "name": "Malrec Voss",
+  "kind": "unique"
+ },
+ "elowen": {
+  "sex": "f",
+  "skin": "#8a5a3a",
+  "hair_colour": "#8a8a8a",
+  "eye_colour": "#3a5a3a",
+  "keys": {
+   "age_elder": 0.89,
+   "face_broad": 0.7,
+   "face_narrow": 0.43,
+   "face_soft": 0.45
+  },
+  "parts": [
+   {
+    "part": "hair_braid",
+    "tint": "#8a8a8a"
+   },
+   {
+    "part": "robe",
+    "tint": "#343430"
+   },
+   {
+    "part": "scarf",
+    "tint": "#3e362b"
+   },
+   {
+    "part": "shoes",
+    "tint": "#3f3428"
+   }
+  ],
+  "armour": {},
+  "height": 0.922,
+  "wear": 0.21,
+  "name": "Elowen the Recordkeeper",
+  "kind": "unique"
+ },
+ "serath": {
+  "sex": "m",
+  "skin": "#b07a54",
+  "hair_colour": "#8a5a2a",
+  "eye_colour": "#4a3020",
+  "keys": {
+   "build_muscular": 0.98,
+   "face_broad": 0.72,
+   "nose_big": 0.41
+  },
+  "parts": [
+   {
+    "part": "hair_short",
+    "tint": "#8a5a2a"
+   },
+   {
+    "part": "tunic",
+    "tint": "#4b463d"
+   },
+   {
+    "part": "pants",
+    "tint": "#2a2a23"
+   },
+   {
+    "part": "boots",
+    "tint": "#2f3328"
+   },
+   {
+    "part": "cloak",
+    "tint": "#4b463d"
+   },
+   {
+    "part": "hood",
+    "tint": "#3e362b"
+   }
+  ],
+  "armour": {},
+  "height": 0.978,
+  "wear": 0.22,
+  "stubble": 0.18,
+  "name": "Serath",
+  "kind": "unique"
+ },
+ "rowan": {
+  "sex": "f",
+  "skin": "#8a5a3a",
+  "hair_colour": "#2a1a10",
+  "eye_colour": "#2a4a6a",
+  "keys": {},
+  "parts": [
+   {
+    "part": "hair_long",
+    "tint": "#2a1a10"
+   },
+   {
+    "part": "tunic",
+    "tint": "#2f3328"
+   },
+   {
+    "part": "pants",
+    "tint": "#4a4134"
+   },
+   {
+    "part": "boots",
+    "tint": "#4b463d"
+   },
+   {
+    "part": "belt",
+    "tint": "#2b2925"
+   }
+  ],
+  "armour": {},
+  "height": 0.954,
+  "wear": 0.39,
+  "name": "Rowan",
+  "kind": "unique"
+ },
+ "garran": {
+  "sex": "m",
+  "skin": "#c8906a",
+  "hair_colour": "#2a1a10",
+  "eye_colour": "#2a4a6a",
+  "keys": {
+   "build_muscular": 0.81,
+   "face_broad": 0.57,
+   "face_narrow": 0.63
+  },
+  "parts": [
+   {
+    "part": "hair_cropped",
+    "tint": "#2a1a10"
+   },
+   {
+    "part": "beard_goatee",
+    "tint": "#2a1a10"
+   },
+   {
+    "part": "gambeson",
+    "tint": "#4a2410"
+   },
+   {
+    "part": "pants",
+    "tint": "#4a3414"
+   },
+   {
+    "part": "boots",
+    "tint": "#4a2410"
+   },
+   {
+    "part": "cloak",
+    "tint": "#1d3232"
+   }
+  ],
+  "armour": {
+   "chest": "plate",
+   "head": "nasalhelm"
+  },
+  "height": 1.001,
+  "wear": 0.52,
+  "name": "Garran Vale",
+  "kind": "unique"
+ },
+ "edda_kray": {
+  "sex": "f",
+  "skin": "#f0c8a8",
+  "hair_colour": "#2a1a10",
+  "eye_colour": "#4a3020",
+  "keys": {
+   "build_heavy": 0.66,
+   "lips_full": 0.77
+  },
+  "parts": [
+   {
+    "part": "hair_short",
+    "tint": "#2a1a10"
+   },
+   {
+    "part": "gambeson",
+    "tint": "#33203a"
+   },
+   {
+    "part": "pants",
+    "tint": "#283322"
+   },
+   {
+    "part": "boots",
+    "tint": "#161d2c"
+   },
+   {
+    "part": "cloak",
+    "tint": "#1f283a"
+   }
+  ],
+  "armour": {
+   "chest": "stormward",
+   "legs": "cuisses"
+  },
+  "height": 0.959,
+  "wear": 0.35,
+  "name": "Marshal Edda Kray",
+  "kind": "unique"
+ },
+ "nessa": {
+  "sex": "f",
+  "skin": "#4a3020",
+  "hair_colour": "#2a1a10",
+  "eye_colour": "#2a4a6a",
+  "keys": {
+   "build_thin": 0.52,
+   "lips_full": 0.78
+  },
+  "parts": [
+   {
+    "part": "hair_short",
+    "tint": "#2a1a10"
+   },
+   {
+    "part": "tunic",
+    "tint": "#3e362b"
+   },
+   {
+    "part": "pants",
+    "tint": "#343430"
+   },
+   {
+    "part": "boots",
+    "tint": "#403a33"
+   },
+   {
+    "part": "cloak",
+    "tint": "#2f3328"
+   },
+   {
+    "part": "hood",
+    "tint": "#2b2925"
+   }
+  ],
+  "armour": {
+   "feet": "windboots"
+  },
+  "height": 0.956,
+  "wear": 0.38,
+  "name": "Nessa Farwalker",
+  "kind": "unique"
+ },
+ "pale_broker": {
+  "sex": "m",
+  "skin": "#c8906a",
+  "hair_colour": "#1a120c",
+  "eye_colour": "#4a3020",
+  "keys": {
+   "build_thin": 0.96,
+   "face_narrow": 0.37,
+   "nose_big": 0.55
+  },
+  "parts": [
+   {
+    "part": "hair_wild",
+    "tint": "#1a120c"
+   },
+   {
+    "part": "moustache",
+    "tint": "#1a120c"
+   },
+   {
+    "part": "robe",
+    "tint": "#1f283a"
+   },
+   {
+    "part": "cloak",
+    "tint": "#1f283a"
+   },
+   {
+    "part": "hood",
+    "tint": "#33203a"
+   },
+   {
+    "part": "shoes",
+    "tint": "#161d2c"
+   }
+  ],
+  "armour": {},
+  "height": 1.048,
+  "wear": 0.37,
+  "name": "The Pale Broker",
+  "kind": "unique"
+ },
+ "tessel": {
+  "sex": "f",
+  "skin": "#4a3020",
+  "hair_colour": "#1a120c",
+  "eye_colour": "#3a5a3a",
+  "keys": {
+   "build_heavy": 0.86,
+   "face_soft": 0.81,
+   "lips_full": 0.49
+  },
+  "parts": [
+   {
+    "part": "hair_ponytail",
+    "tint": "#1a120c"
+   },
+   {
+    "part": "robe",
+    "tint": "#2a2a23"
+   },
+   {
+    "part": "hood",
+    "tint": "#2f3328"
+   },
+   {
+    "part": "sash",
+    "tint": "#3b2a20"
+   }
+  ],
+  "armour": {},
+  "height": 0.978,
+  "wear": 0.25,
+  "name": "Sister Tessel",
+  "kind": "unique"
+ },
+ "hilde": {
+  "sex": "f",
+  "skin": "#8a5a3a",
+  "hair_colour": "#8a5a2a",
+  "eye_colour": "#2a4a6a",
+  "keys": {
+   "build_thin": 0.43,
+   "nose_big": 0.33
+  },
+  "parts": [
+   {
+    "part": "hair_short",
+    "tint": "#8a5a2a"
+   },
+   {
+    "part": "dress",
+    "tint": "#4b463d"
+   },
+   {
+    "part": "apron",
+    "tint": "#2f3328"
+   },
+   {
+    "part": "shoes",
+    "tint": "#2a2a23"
+   }
+  ],
+  "armour": {},
+  "height": 0.949,
+  "wear": 0.59,
+  "name": "Hilde",
+  "kind": "unique"
+ },
+ "bram": {
+  "sex": "m",
+  "skin": "#e0b090",
+  "hair_colour": "#1a120c",
+  "eye_colour": "#6a5a3a",
+  "keys": {},
+  "parts": [
+   {
+    "part": "hair_long",
+    "tint": "#1a120c"
+   },
+   {
+    "part": "shirt",
+    "tint": "#3f3428"
+   },
+   {
+    "part": "pants",
+    "tint": "#352f27"
+   },
+   {
+    "part": "boots",
+    "tint": "#2b2925"
+   },
+   {
+    "part": "belt",
+    "tint": "#3b2a20"
+   }
+  ],
+  "armour": {},
+  "height": 0.974,
+  "wear": 0.45,
+  "stubble": 0.54,
+  "name": "Bram",
+  "kind": "unique"
+ },
+ "odo": {
+  "sex": "m",
+  "skin": "#b07a54",
+  "hair_colour": "#8a8a8a",
+  "eye_colour": "#5a6a7a",
+  "keys": {
+   "age_elder": 0.7,
+   "face_broad": 0.85
+  },
+  "parts": [
+   {
+    "part": "hair_ponytail",
+    "tint": "#8a8a8a"
+   },
+   {
+    "part": "tunic",
+    "tint": "#2a2a23"
+   },
+   {
+    "part": "pants",
+    "tint": "#2a2a23"
+   },
+   {
+    "part": "shoes",
+    "tint": "#403a33"
+   }
+  ],
+  "armour": {},
+  "height": 0.977,
+  "wear": 0.37,
+  "stubble": 0.54,
+  "name": "Odo",
+  "kind": "unique"
+ },
+ "wren": {
+  "sex": "f",
+  "skin": "#e0b090",
+  "hair_colour": "#8a5a2a",
+  "eye_colour": "#4a3020",
+  "keys": {
+   "face_soft": 0.48
+  },
+  "parts": [
+   {
+    "part": "hair_bun",
+    "tint": "#8a5a2a"
+   },
+   {
+    "part": "dress",
+    "tint": "#343430"
+   },
+   {
+    "part": "scarf",
+    "tint": "#4b463d"
+   },
+   {
+    "part": "shoes",
+    "tint": "#352f27"
+   }
+  ],
+  "armour": {},
+  "height": 0.982,
+  "wear": 0.58,
+  "name": "Wren",
+  "kind": "unique"
+ },
+ "greta": {
+  "sex": "f",
+  "skin": "#b07a54",
+  "hair_colour": "#2a1a10",
+  "eye_colour": "#3a5a3a",
+  "keys": {
+   "face_broad": 0.64,
+   "nose_big": 0.87
+  },
+  "parts": [
+   {
+    "part": "hair_long",
+    "tint": "#2a1a10"
+   },
+   {
+    "part": "dress",
+    "tint": "#2b2925"
+   },
+   {
+    "part": "apron",
+    "tint": "#343430"
+   },
+   {
+    "part": "shoes",
+    "tint": "#2b2925"
+   }
+  ],
+  "armour": {},
+  "height": 0.978,
+  "wear": 0.46,
+  "name": "Greta",
+  "kind": "unique"
+ },
+ "corwin": {
+  "sex": "m",
+  "skin": "#c8906a",
+  "hair_colour": "#4a3020",
+  "eye_colour": "#6a5a3a",
+  "keys": {},
+  "parts": [
+   {
+    "part": "hair_ponytail",
+    "tint": "#4a3020"
+   },
+   {
+    "part": "tunic",
+    "tint": "#4a4134"
+   },
+   {
+    "part": "pants",
+    "tint": "#352f27"
+   },
+   {
+    "part": "belt",
+    "tint": "#4b463d"
+   },
+   {
+    "part": "boots",
+    "tint": "#3f3428"
+   }
+  ],
+  "armour": {},
+  "height": 0.969,
+  "wear": 0.47,
+  "stubble": 0.25,
+  "name": "Corwin",
+  "kind": "unique"
+ },
+ "isolde": {
+  "sex": "f",
+  "skin": "#d0a07a",
+  "hair_colour": "#2a1a10",
+  "eye_colour": "#3a5a3a",
+  "keys": {
+   "build_heavy": 0.99,
+   "lips_full": 0.89
+  },
+  "parts": [
+   {
+    "part": "hair_short",
+    "tint": "#2a1a10"
+   },
+   {
+    "part": "dress",
+    "tint": "#3e1420"
+   },
+   {
+    "part": "sash",
+    "tint": "#4a3414"
+   },
+   {
+    "part": "shoes",
+    "tint": "#3d1d1b"
+   }
+  ],
+  "armour": {},
+  "height": 0.936,
+  "wear": 0.41,
+  "name": "Isolde",
+  "kind": "unique"
+ },
+ "fenn": {
+  "sex": "m",
+  "skin": "#4a3020",
+  "hair_colour": "#2a1a10",
+  "eye_colour": "#6a5a3a",
+  "keys": {
+   "build_muscular": 0.71,
+   "face_narrow": 0.54,
+   "nose_big": 0.41,
+   "lips_full": 0.45
+  },
+  "parts": [
+   {
+    "part": "shirt",
+    "tint": "#3b2a20"
+   },
+   {
+    "part": "breeches",
+    "tint": "#3b2a20"
+   },
+   {
+    "part": "boots",
+    "tint": "#4b463d"
+   }
+  ],
+  "armour": {},
+  "height": 0.961,
+  "wear": 0.31,
+  "scalp_shadow": 0.35,
+  "stubble": 0.05,
+  "name": "Fenn",
+  "kind": "unique"
+ },
+ "rosa": {
+  "sex": "f",
+  "skin": "#b07a54",
+  "hair_colour": "#b08040",
+  "eye_colour": "#2a4a6a",
+  "keys": {
+   "build_muscular": 0.96,
+   "lips_full": 0.94
+  },
+  "parts": [
+   {
+    "part": "hair_short",
+    "tint": "#b08040"
+   },
+   {
+    "part": "dress",
+    "tint": "#3e362b"
+   },
+   {
+    "part": "apron",
+    "tint": "#3f3428"
+   },
+   {
+    "part": "scarf",
+    "tint": "#2b2925"
+   }
+  ],
+  "armour": {},
+  "height": 0.946,
+  "wear": 0.42,
+  "name": "Rosa",
+  "kind": "unique"
+ },
+ "aldo": {
+  "sex": "m",
+  "skin": "#6b4632",
+  "hair_colour": "#d0d0d4",
+  "eye_colour": "#4a3020",
+  "keys": {
+   "age_elder": 0.91,
+   "face_narrow": 0.57,
+   "face_soft": 0.44
+  },
+  "parts": [
+   {
+    "part": "hair_wild",
+    "tint": "#d0d0d4"
+   },
+   {
+    "part": "tunic",
+    "tint": "#3a2e24"
+   },
+   {
+    "part": "pants",
+    "tint": "#2b2925"
+   },
+   {
+    "part": "cloak",
+    "tint": "#3b2a20"
+   },
+   {
+    "part": "shoes",
+    "tint": "#3b2a20"
+   }
+  ],
+  "armour": {},
+  "height": 0.987,
+  "wear": 0.58,
+  "stubble": 0.55,
+  "name": "Aldo",
+  "kind": "unique"
+ },
+ "maelis": {
+  "sex": "f",
+  "skin": "#c8906a",
+  "hair_colour": "#1a120c",
+  "eye_colour": "#2a4a6a",
+  "keys": {
+   "build_thin": 0.69,
+   "face_narrow": 0.66,
+   "nose_big": 0.79,
+   "lips_full": 0.92
+  },
+  "parts": [
+   {
+    "part": "hair_ponytail",
+    "tint": "#1a120c"
+   },
+   {
+    "part": "robe",
+    "tint": "#4a4134"
+   },
+   {
+    "part": "hood",
+    "tint": "#2b2925"
+   },
+   {
+    "part": "shoes",
+    "tint": "#343430"
+   }
+  ],
+  "armour": {},
+  "height": 0.894,
+  "wear": 0.34,
+  "name": "Sister Maelis",
+  "kind": "unique"
+ },
+ "jory": {
+  "sex": "m",
+  "skin": "#4a3020",
+  "hair_colour": "#8a5a2a",
+  "eye_colour": "#2a2a2a",
+  "keys": {
+   "age_teen": 0.93,
+   "build_heavy": 0.41,
+   "face_soft": 0.85
+  },
+  "parts": [
+   {
+    "part": "hair_ponytail",
+    "tint": "#8a5a2a"
+   },
+   {
+    "part": "shirt",
+    "tint": "#4b463d"
+   },
+   {
+    "part": "breeches",
+    "tint": "#403a33"
+   },
+   {
+    "part": "shoes",
+    "tint": "#3a2e24"
+   }
+  ],
+  "armour": {},
+  "height": 0.952,
+  "wear": 0.55,
+  "stubble": 0.06,
+  "name": "Jory",
+  "kind": "unique"
+ },
+ "nell": {
+  "sex": "f",
+  "skin": "#e0b090",
+  "hair_colour": "#8a8a8a",
+  "eye_colour": "#3a5a3a",
+  "keys": {
+   "age_elder": 0.6,
+   "build_thin": 0.68,
+   "face_broad": 0.63,
+   "lips_full": 0.31
+  },
+  "parts": [
+   {
+    "part": "hair_bun",
+    "tint": "#8a8a8a"
+   },
+   {
+    "part": "dress",
+    "tint": "#2a2a23"
+   },
+   {
+    "part": "scarf",
+    "tint": "#2b2925"
+   },
+   {
+    "part": "shoes",
+    "tint": "#2f3328"
+   }
+  ],
+  "armour": {},
+  "height": 0.938,
+  "wear": 0.35,
+  "name": "Old Nell",
+  "kind": "unique"
+ },
+ "garrick": {
+  "sex": "m",
+  "skin": "#c8906a",
+  "hair_colour": "#2a1a10",
+  "eye_colour": "#6a5a3a",
+  "keys": {
+   "nose_big": 0.95,
+   "lips_full": 0.54
+  },
+  "parts": [
+   {
+    "part": "gambeson",
+    "tint": "#4a4134"
+   },
+   {
+    "part": "pants",
+    "tint": "#3a2e24"
+   },
+   {
+    "part": "boots",
+    "tint": "#2f3328"
+   }
+  ],
+  "armour": {
+   "head": "pothelm"
+  },
+  "height": 0.966,
+  "wear": 0.45,
+  "scalp_shadow": 0.35,
+  "stubble": 0.13,
+  "name": "Garrick",
+  "kind": "unique"
+ },
+ "adv_fighter_m": {
+  "sex": "m",
+  "skin": "#6b4632",
+  "hair_colour": "#4a3020",
+  "eye_colour": "#2a4a6a",
+  "keys": {
+   "build_muscular": 0.82,
+   "face_broad": 0.72,
+   "nose_big": 0.55
+  },
+  "parts": [
+   {
+    "part": "hair_long",
+    "tint": "#4a3020"
+   },
+   {
+    "part": "gambeson",
+    "tint": "#3e362b"
+   },
+   {
+    "part": "pants",
+    "tint": "#3e362b"
+   }
+  ],
+  "armour": {
+   "head": "nasalhelm",
+   "chest": "plate",
+   "legs": "cuisses",
+   "feet": "ironboots",
+   "shield": "kshield"
+  },
+  "height": 1.013,
+  "wear": 0.31,
+  "stubble": 0.57,
+  "name": "Fighter",
+  "kind": "adventurer"
+ },
+ "adv_fighter_f": {
+  "sex": "f",
+  "skin": "#8a5a3a",
+  "hair_colour": "#8a8a8a",
+  "eye_colour": "#5a6a7a",
+  "keys": {
+   "age_elder": 0.86,
+   "build_muscular": 0.99,
+   "face_narrow": 0.47,
+   "lips_full": 0.83
+  },
+  "parts": [
+   {
+    "part": "hair_ponytail",
+    "tint": "#8a8a8a"
+   },
+   {
+    "part": "gambeson",
+    "tint": "#3a2e24"
+   },
+   {
+    "part": "pants",
+    "tint": "#4a4134"
+   }
+  ],
+  "armour": {
+   "head": "nasalhelm",
+   "chest": "plate",
+   "legs": "cuisses",
+   "feet": "ironboots",
+   "shield": "kshield"
+  },
+  "height": 0.92,
+  "wear": 0.3,
+  "name": "Fighter",
+  "kind": "adventurer"
+ },
+ "adv_barbarian_m": {
+  "sex": "m",
+  "skin": "#b07a54",
+  "hair_colour": "#2a1a10",
+  "eye_colour": "#2a2a2a",
+  "keys": {
+   "build_muscular": 0.75,
+   "nose_big": 0.72
+  },
+  "parts": [
+   {
+    "part": "beard_goatee",
+    "tint": "#2a1a10"
+   },
+   {
+    "part": "loincloth",
+    "tint": "#4b463d"
+   },
+   {
+    "part": "belt",
+    "tint": "#3a2e24"
+   },
+   {
+    "part": "bracers",
+    "tint": "#3a2e24"
+   }
+  ],
+  "armour": {
+   "legs": "hunterchaps",
+   "feet": "frostboots"
+  },
+  "height": 0.965,
+  "wear": 0.52,
+  "scalp_shadow": 0.35,
+  "name": "Barbarian",
+  "kind": "adventurer"
+ },
+ "adv_barbarian_f": {
+  "sex": "f",
+  "skin": "#b07a54",
+  "hair_colour": "#2a1a10",
+  "eye_colour": "#2a4a6a",
+  "keys": {
+   "build_muscular": 0.81,
+   "face_narrow": 0.82,
+   "lips_full": 0.33
+  },
+  "parts": [
+   {
+    "part": "hair_long",
+    "tint": "#2a1a10"
+   },
+   {
+    "part": "loincloth",
+    "tint": "#2f3328"
+   },
+   {
+    "part": "belt",
+    "tint": "#4a4134"
+   },
+   {
+    "part": "bracers",
+    "tint": "#3a2e24"
+   }
+  ],
+  "armour": {
+   "legs": "hunterchaps",
+   "feet": "frostboots"
+  },
+  "height": 0.914,
+  "wear": 0.23,
+  "name": "Barbarian",
+  "kind": "adventurer"
+ },
+ "adv_rogue_m": {
+  "sex": "m",
+  "skin": "#f0c8a8",
+  "hair_colour": "#6a4020",
+  "eye_colour": "#5a6a7a",
+  "keys": {
+   "face_broad": 0.99,
+   "face_soft": 0.96,
+   "nose_big": 0.47,
+   "lips_full": 0.78
+  },
+  "parts": [
+   {
+    "part": "beard_full",
+    "tint": "#6a4020"
+   },
+   {
+    "part": "shirt",
+    "tint": "#3a2e24"
+   },
+   {
+    "part": "pants",
+    "tint": "#4b463d"
+   },
+   {
+    "part": "gloves",
+    "tint": "#352f27"
+   },
+   {
+    "part": "cloak",
+    "tint": "#2b2925"
+   }
+  ],
+  "armour": {
+   "head": "shadecowl",
+   "chest": "shadow",
+   "feet": "shadeboots"
+  },
+  "height": 1.001,
+  "wear": 0.3,
+  "scalp_shadow": 0.35,
+  "name": "Rogue",
+  "kind": "adventurer"
+ },
+ "adv_rogue_f": {
+  "sex": "f",
+  "skin": "#b07a54",
+  "hair_colour": "#b08040",
+  "eye_colour": "#2a4a6a",
+  "keys": {
+   "build_muscular": 0.42,
+   "nose_big": 0.65
+  },
+  "parts": [
+   {
+    "part": "hair_short",
+    "tint": "#b08040"
+   },
+   {
+    "part": "shirt",
+    "tint": "#4a4134"
+   },
+   {
+    "part": "pants",
+    "tint": "#2a2a23"
+   },
+   {
+    "part": "gloves",
+    "tint": "#343430"
+   },
+   {
+    "part": "cloak",
+    "tint": "#4a4134"
+   }
+  ],
+  "armour": {
+   "head": "shadecowl",
+   "chest": "shadow",
+   "feet": "shadeboots"
+  },
+  "height": 0.976,
+  "wear": 0.4,
+  "name": "Rogue",
+  "kind": "adventurer"
+ },
+ "adv_ranger_m": {
+  "sex": "m",
+  "skin": "#c8906a",
+  "hair_colour": "#d0d0d4",
+  "eye_colour": "#3a5a3a",
+  "keys": {
+   "age_elder": 0.71,
+   "build_heavy": 0.79,
+   "nose_big": 0.57
+  },
+  "parts": [
+   {
+    "part": "beard_goatee",
+    "tint": "#d0d0d4"
+   },
+   {
+    "part": "shirt",
+    "tint": "#2f3328"
+   },
+   {
+    "part": "cloak",
+    "tint": "#3b2a20"
+   },
+   {
+    "part": "gloves",
+    "tint": "#3f3428"
+   }
+  ],
+  "armour": {
+   "head": "wolfhood",
+   "chest": "verdant",
+   "legs": "leafstride",
+   "feet": "boots"
+  },
+  "height": 1.039,
+  "wear": 0.25,
+  "scalp_shadow": 0.35,
+  "name": "Ranger",
+  "kind": "adventurer"
+ },
+ "adv_ranger_f": {
+  "sex": "f",
+  "skin": "#6b4632",
+  "hair_colour": "#d0d0d4",
+  "eye_colour": "#6a5a3a",
+  "keys": {
+   "age_elder": 0.78,
+   "build_heavy": 0.97
+  },
+  "parts": [
+   {
+    "part": "hair_bun",
+    "tint": "#d0d0d4"
+   },
+   {
+    "part": "shirt",
+    "tint": "#3e362b"
+   },
+   {
+    "part": "cloak",
+    "tint": "#343430"
+   },
+   {
+    "part": "gloves",
+    "tint": "#403a33"
+   }
+  ],
+  "armour": {
+   "head": "wolfhood",
+   "chest": "verdant",
+   "legs": "leafstride",
+   "feet": "boots"
+  },
+  "height": 0.983,
+  "wear": 0.21,
+  "name": "Ranger",
+  "kind": "adventurer"
+ },
+ "adv_cleric_m": {
+  "sex": "m",
+  "skin": "#6b4632",
+  "hair_colour": "#4a3020",
+  "eye_colour": "#2a4a6a",
+  "keys": {
+   "build_thin": 0.96,
+   "face_broad": 0.63
+  },
+  "parts": [
+   {
+    "part": "hair_short",
+    "tint": "#4a3020"
+   },
+   {
+    "part": "beard_full",
+    "tint": "#4a3020"
+   },
+   {
+    "part": "tunic",
+    "tint": "#4b463d"
+   },
+   {
+    "part": "pants",
+    "tint": "#2b2925"
+   }
+  ],
+  "armour": {
+   "head": "mailcoif",
+   "chest": "chain",
+   "feet": "boots",
+   "shield": "ironbuckler"
+  },
+  "height": 1.012,
+  "wear": 0.43,
+  "name": "Cleric",
+  "kind": "adventurer"
+ },
+ "adv_cleric_f": {
+  "sex": "f",
+  "skin": "#e0b090",
+  "hair_colour": "#6a4020",
+  "eye_colour": "#2a2a2a",
+  "keys": {
+   "build_muscular": 0.59,
+   "lips_full": 0.45
+  },
+  "parts": [
+   {
+    "part": "hair_bun",
+    "tint": "#6a4020"
+   },
+   {
+    "part": "tunic",
+    "tint": "#343430"
+   },
+   {
+    "part": "pants",
+    "tint": "#3b2a20"
+   }
+  ],
+  "armour": {
+   "head": "mailcoif",
+   "chest": "chain",
+   "feet": "boots",
+   "shield": "ironbuckler"
+  },
+  "height": 0.951,
+  "wear": 0.2,
+  "name": "Cleric",
+  "kind": "adventurer"
+ },
+ "adv_wizard_m": {
+  "sex": "m",
+  "skin": "#f0c8a8",
+  "hair_colour": "#8a8a8a",
+  "eye_colour": "#3a5a3a",
+  "keys": {
+   "age_elder": 0.99,
+   "build_heavy": 0.67,
+   "lips_full": 0.43
+  },
+  "parts": [
+   {
+    "part": "hair_long",
+    "tint": "#8a8a8a"
+   },
+   {
+    "part": "beard_braided",
+    "tint": "#8a8a8a"
+   },
+   {
+    "part": "shoes",
+    "tint": "#2a2a23"
+   }
+  ],
+  "armour": {
+   "head": "seerhood",
+   "chest": "arcrobe"
+  },
+  "height": 1.016,
+  "wear": 0.26,
+  "name": "Wizard",
+  "kind": "adventurer"
+ },
+ "adv_wizard_f": {
+  "sex": "f",
+  "skin": "#f0c8a8",
+  "hair_colour": "#8a8a8a",
+  "eye_colour": "#2a2a2a",
+  "keys": {
+   "age_elder": 0.72,
+   "build_muscular": 0.82,
+   "face_broad": 0.39,
+   "nose_big": 0.43,
+   "lips_full": 0.51
+  },
+  "parts": [
+   {
+    "part": "hair_bun",
+    "tint": "#8a8a8a"
+   },
+   {
+    "part": "shoes",
+    "tint": "#3b2a20"
+   }
+  ],
+  "armour": {
+   "head": "seerhood",
+   "chest": "arcrobe"
+  },
+  "height": 0.9,
+  "wear": 0.52,
+  "name": "Wizard",
+  "kind": "adventurer"
+ },
+ "adv_warlock_m": {
+  "sex": "m",
+  "skin": "#6b4632",
+  "hair_colour": "#8a8a8a",
+  "eye_colour": "#6a5a3a",
+  "keys": {
+   "age_elder": 0.78,
+   "build_thin": 0.5,
+   "face_broad": 0.93
+  },
+  "parts": [
+   {
+    "part": "hair_wild",
+    "tint": "#8a8a8a"
+   },
+   {
+    "part": "beard_braided",
+    "tint": "#8a8a8a"
+   },
+   {
+    "part": "pants",
+    "tint": "#3b2a20"
+   },
+   {
+    "part": "cloak",
+    "tint": "#3e362b"
+   }
+  ],
+  "armour": {
+   "head": "bonemask",
+   "chest": "voidwalk",
+   "feet": "shadeboots"
+  },
+  "height": 0.964,
+  "wear": 0.51,
+  "name": "Warlock",
+  "kind": "adventurer"
+ },
+ "adv_warlock_f": {
+  "sex": "f",
+  "skin": "#c8906a",
+  "hair_colour": "#8a5a2a",
+  "eye_colour": "#4a3020",
+  "keys": {
+   "face_broad": 0.55,
+   "face_narrow": 1.0,
+   "face_soft": 0.53
+  },
+  "parts": [
+   {
+    "part": "hair_ponytail",
+    "tint": "#8a5a2a"
+   },
+   {
+    "part": "pants",
+    "tint": "#352f27"
+   },
+   {
+    "part": "cloak",
+    "tint": "#2a2a23"
+   }
+  ],
+  "armour": {
+   "head": "bonemask",
+   "chest": "voidwalk",
+   "feet": "shadeboots"
+  },
+  "height": 0.986,
+  "wear": 0.32,
+  "name": "Warlock",
+  "kind": "adventurer"
+ },
+ "adv_bard_m": {
+  "sex": "m",
+  "skin": "#6b4632",
+  "hair_colour": "#1a120c",
+  "eye_colour": "#5a6a7a",
+  "keys": {
+   "lips_full": 0.43
+  },
+  "parts": [
+   {
+    "part": "hair_ponytail",
+    "tint": "#1a120c"
+   },
+   {
+    "part": "beard_goatee",
+    "tint": "#1a120c"
+   },
+   {
+    "part": "shirt",
+    "tint": "#3a2e24"
+   },
+   {
+    "part": "pants",
+    "tint": "#2a2a23"
+   },
+   {
+    "part": "cap",
+    "tint": "#403a33"
+   },
+   {
+    "part": "cloak",
+    "tint": "#2a2a23"
+   }
+  ],
+  "armour": {
+   "chest": "leather",
+   "feet": "boots"
+  },
+  "height": 0.979,
+  "wear": 0.4,
+  "name": "Bard",
+  "kind": "adventurer"
+ },
+ "adv_bard_f": {
+  "sex": "f",
+  "skin": "#f0c8a8",
+  "hair_colour": "#d0d0d4",
+  "eye_colour": "#3a5a3a",
+  "keys": {
+   "age_elder": 0.94,
+   "build_heavy": 0.45,
+   "face_narrow": 0.4,
+   "nose_big": 0.84
+  },
+  "parts": [
+   {
+    "part": "hair_long",
+    "tint": "#d0d0d4"
+   },
+   {
+    "part": "shirt",
+    "tint": "#2f3328"
+   },
+   {
+    "part": "pants",
+    "tint": "#2a2a23"
+   },
+   {
+    "part": "cap",
+    "tint": "#343430"
+   },
+   {
+    "part": "cloak",
+    "tint": "#4a4134"
+   }
+  ],
+  "armour": {
+   "chest": "leather",
+   "feet": "boots"
+  },
+  "height": 0.916,
+  "wear": 0.39,
+  "name": "Bard",
+  "kind": "adventurer"
+ },
+ "adv_knight_m": {
+  "sex": "m",
+  "skin": "#f0c8a8",
+  "hair_colour": "#6a4020",
+  "eye_colour": "#4a3020",
+  "keys": {
+   "build_muscular": 0.66,
+   "nose_big": 0.6,
+   "lips_full": 0.38
+  },
+  "parts": [
+   {
+    "part": "hair_wild",
+    "tint": "#6a4020"
+   },
+   {
+    "part": "beard_full",
+    "tint": "#6a4020"
+   },
+   {
+    "part": "gambeson",
+    "tint": "#3b2a20"
+   },
+   {
+    "part": "pants",
+    "tint": "#2f3328"
+   },
+   {
+    "part": "cloak",
+    "tint": "#403a33"
+   }
+  ],
+  "armour": {
+   "head": "greathelm",
+   "chest": "aegis",
+   "legs": "steeltassets",
+   "feet": "gildboots",
+   "shield": "kiteshield"
+  },
+  "height": 0.978,
+  "wear": 0.56,
+  "name": "Knight",
+  "kind": "adventurer"
+ },
+ "adv_knight_f": {
+  "sex": "f",
+  "skin": "#b07a54",
+  "hair_colour": "#d0d0d4",
+  "eye_colour": "#2a4a6a",
+  "keys": {
+   "age_elder": 0.84,
+   "build_muscular": 0.7,
+   "face_broad": 0.99,
+   "nose_big": 0.64
+  },
+  "parts": [
+   {
+    "part": "hair_long",
+    "tint": "#d0d0d4"
+   },
+   {
+    "part": "gambeson",
+    "tint": "#4b463d"
+   },
+   {
+    "part": "pants",
+    "tint": "#4a4134"
+   },
+   {
+    "part": "cloak",
+    "tint": "#2a2a23"
+   }
+  ],
+  "armour": {
+   "head": "greathelm",
+   "chest": "aegis",
+   "legs": "steeltassets",
+   "feet": "gildboots",
+   "shield": "kiteshield"
+  },
+  "height": 0.986,
+  "wear": 0.51,
+  "name": "Knight",
+  "kind": "adventurer"
+ },
+ "adv_mercenary_m": {
+  "sex": "m",
+  "skin": "#e0b090",
+  "hair_colour": "#8a5a2a",
+  "eye_colour": "#2a2a2a",
+  "keys": {
+   "build_muscular": 0.99,
+   "face_broad": 0.91,
+   "nose_big": 0.35
+  },
+  "parts": [
+   {
+    "part": "hair_ponytail",
+    "tint": "#8a5a2a"
+   },
+   {
+    "part": "beard_goatee",
+    "tint": "#8a5a2a"
+   },
+   {
+    "part": "gambeson",
+    "tint": "#3e362b"
+   },
+   {
+    "part": "pants",
+    "tint": "#343430"
+   }
+  ],
+  "armour": {
+   "head": "kettlehat",
+   "chest": "scale",
+   "legs": "chausses",
+   "feet": "ironboots"
+  },
+  "height": 1.009,
+  "wear": 0.29,
+  "name": "Mercenary",
+  "kind": "adventurer"
+ },
+ "adv_mercenary_f": {
+  "sex": "f",
+  "skin": "#6b4632",
+  "hair_colour": "#b08040",
+  "eye_colour": "#4a3020",
+  "keys": {
+   "face_broad": 0.57,
+   "nose_big": 0.41,
+   "lips_full": 0.56
+  },
+  "parts": [
+   {
+    "part": "hair_short",
+    "tint": "#b08040"
+   },
+   {
+    "part": "gambeson",
+    "tint": "#4b463d"
+   },
+   {
+    "part": "pants",
+    "tint": "#2f3328"
+   }
+  ],
+  "armour": {
+   "head": "kettlehat",
+   "chest": "scale",
+   "legs": "chausses",
+   "feet": "ironboots"
+  },
+  "height": 0.973,
+  "wear": 0.31,
+  "name": "Mercenary",
+  "kind": "adventurer"
+ },
+ "adv_delver_m": {
+  "sex": "m",
+  "skin": "#f0c8a8",
+  "hair_colour": "#8a5a2a",
+  "eye_colour": "#5a6a7a",
+  "keys": {
+   "face_narrow": 0.8,
+   "nose_big": 0.89
+  },
+  "parts": [
+   {
+    "part": "moustache",
+    "tint": "#8a5a2a"
+   },
+   {
+    "part": "shirt",
+    "tint": "#3f3428"
+   },
+   {
+    "part": "pants",
+    "tint": "#4a4134"
+   },
+   {
+    "part": "gloves",
+    "tint": "#4b463d"
+   },
+   {
+    "part": "belt",
+    "tint": "#2a2a23"
+   }
+  ],
+  "armour": {
+   "head": "lamphelm",
+   "chest": "leather",
+   "feet": "boots"
+  },
+  "height": 0.99,
+  "wear": 0.54,
+  "scalp_shadow": 0.35,
+  "name": "Delver",
+  "kind": "adventurer"
+ },
+ "adv_delver_f": {
+  "sex": "f",
+  "skin": "#d0a07a",
+  "hair_colour": "#1a120c",
+  "eye_colour": "#2a2a2a",
+  "keys": {
+   "build_heavy": 0.53
+  },
+  "parts": [
+   {
+    "part": "hair_ponytail",
+    "tint": "#1a120c"
+   },
+   {
+    "part": "shirt",
+    "tint": "#4a4134"
+   },
+   {
+    "part": "pants",
+    "tint": "#4b463d"
+   },
+   {
+    "part": "gloves",
+    "tint": "#2b2925"
+   },
+   {
+    "part": "belt",
+    "tint": "#3b2a20"
+   }
+  ],
+  "armour": {
+   "head": "lamphelm",
+   "chest": "leather",
+   "feet": "boots"
+  },
+  "height": 0.907,
+  "wear": 0.54,
+  "name": "Delver",
+  "kind": "adventurer"
+ },
+ "varrow_shieldman_1": {
+  "sex": "m",
+  "skin": "#c89a78",
+  "hair_colour": "#b08850",
+  "eye_colour": "#4a3a2a",
+  "keys": {
+   "build_thin": 0.52,
+   "face_broad": 0.77,
+   "build_muscular": 0.8
+  },
+  "parts": [
+   {
+    "part": "hair_short",
+    "tint": "#b08850"
+   },
+   {
+    "part": "beard_full",
+    "tint": "#b08850"
+   },
+   {
+    "part": "gambeson",
+    "tint": "#3a1210"
+   },
+   {
+    "part": "pants",
+    "tint": "#2a2a23"
+   },
+   {
+    "part": "belt",
+    "tint": "#4a3220"
+   },
+   {
+    "part": "cloak",
+    "tint": "#3a1210"
+   }
+  ],
+  "armour": {
+   "head": "varrow_kettle",
+   "chest": "varrow_plate",
+   "legs": "varrow_tassets",
+   "feet": "varrow_sabatons",
+   "shield": "varrow_tower"
+  },
+  "weapon": {
+   "grip": "grip_leather_wrap_iron",
+   "guard": "guard_straight_crossguard_iron",
+   "head": "head_arming_blade_iron"
+  },
+  "height": 1.042,
+  "wear": 0.37,
+  "stubble": 0.03,
+  "name": "Varrowmark shieldman",
+  "role": "varrow_shieldman",
+  "kind": "soldier",
+  "kingdom": "varrowmark",
+  "mounted": false
+ },
+ "varrow_shieldman_2": {
+  "sex": "m",
+  "skin": "#a8785a",
+  "hair_colour": "#6a4020",
+  "eye_colour": "#3a5a3a",
+  "keys": {
+   "build_thin": 0.55,
+   "face_broad": 0.43,
+   "build_muscular": 0.54
+  },
+  "parts": [
+   {
+    "part": "hair_short",
+    "tint": "#6a4020"
+   },
+   {
+    "part": "beard_full",
+    "tint": "#6a4020"
+   },
+   {
+    "part": "gambeson",
+    "tint": "#3a1210"
+   },
+   {
+    "part": "pants",
+    "tint": "#2a2a23"
+   },
+   {
+    "part": "belt",
+    "tint": "#4a3220"
+   },
+   {
+    "part": "cloak",
+    "tint": "#3a1210"
+   }
+  ],
+  "armour": {
+   "head": "varrow_kettle",
+   "chest": "varrow_plate",
+   "legs": "varrow_tassets",
+   "feet": "varrow_sabatons",
+   "shield": "varrow_tower"
+  },
+  "weapon": {
+   "grip": "grip_leather_wrap_iron",
+   "guard": "guard_straight_crossguard_iron",
+   "head": "head_arming_blade_iron"
+  },
+  "height": 1.038,
+  "wear": 0.42,
+  "stubble": 0.11,
+  "name": "Varrowmark shieldman",
+  "role": "varrow_shieldman",
+  "kind": "soldier",
+  "kingdom": "varrowmark",
+  "mounted": false
+ },
+ "varrow_shieldman_3": {
+  "sex": "f",
+  "skin": "#7a5038",
+  "hair_colour": "#1a1a1a",
+  "eye_colour": "#3a5a3a",
+  "keys": {
+   "build_thin": 0.5,
+   "face_broad": 0.24,
+   "build_muscular": 0.75
+  },
+  "parts": [
+   {
+    "part": "hair_ponytail",
+    "tint": "#1a1a1a"
+   },
+   {
+    "part": "gambeson",
+    "tint": "#3a1210"
+   },
+   {
+    "part": "pants",
+    "tint": "#2a2a23"
+   },
+   {
+    "part": "belt",
+    "tint": "#4a3220"
+   },
+   {
+    "part": "cloak",
+    "tint": "#3a1210"
+   }
+  ],
+  "armour": {
+   "head": "varrow_kettle",
+   "chest": "varrow_plate",
+   "legs": "varrow_tassets",
+   "feet": "varrow_sabatons",
+   "shield": "varrow_tower"
+  },
+  "weapon": {
+   "grip": "grip_leather_wrap_iron",
+   "guard": "guard_straight_crossguard_iron",
+   "head": "head_arming_blade_iron"
+  },
+  "height": 0.991,
+  "wear": 0.59,
+  "stubble": 0.0,
+  "name": "Varrowmark shieldman",
+  "role": "varrow_shieldman",
+  "kind": "soldier",
+  "kingdom": "varrowmark",
+  "mounted": false
+ },
+ "varrow_shieldman_4": {
+  "sex": "m",
+  "skin": "#e0b090",
+  "hair_colour": "#2a1a10",
+  "eye_colour": "#3a5a3a",
+  "keys": {
+   "build_thin": 0.58,
+   "face_broad": 0.3,
+   "build_muscular": 0.57
+  },
+  "parts": [
+   {
+    "part": "hair_short",
+    "tint": "#2a1a10"
+   },
+   {
+    "part": "beard_short",
+    "tint": "#2a1a10"
+   },
+   {
+    "part": "gambeson",
+    "tint": "#3a1210"
+   },
+   {
+    "part": "pants",
+    "tint": "#2a2a23"
+   },
+   {
+    "part": "belt",
+    "tint": "#4a3220"
+   },
+   {
+    "part": "cloak",
+    "tint": "#3a1210"
+   }
+  ],
+  "armour": {
+   "head": "varrow_kettle",
+   "chest": "varrow_plate",
+   "legs": "varrow_tassets",
+   "feet": "varrow_sabatons",
+   "shield": "varrow_tower"
+  },
+  "weapon": {
+   "grip": "grip_leather_wrap_iron",
+   "guard": "guard_straight_crossguard_iron",
+   "head": "head_arming_blade_iron"
+  },
+  "height": 1.023,
+  "wear": 0.5,
+  "stubble": 0.12,
+  "name": "Varrowmark shieldman",
+  "role": "varrow_shieldman",
+  "kind": "soldier",
+  "kingdom": "varrowmark",
+  "mounted": false
+ },
+ "varrow_shieldman_5": {
+  "sex": "m",
+  "skin": "#a8785a",
+  "hair_colour": "#8a8a8a",
+  "eye_colour": "#4a3a2a",
+  "keys": {
+   "build_thin": 0.32,
+   "face_broad": 0.42,
+   "build_muscular": 0.57
+  },
+  "parts": [
+   {
+    "part": "hair_short",
+    "tint": "#8a8a8a"
+   },
+   {
+    "part": "beard_full",
+    "tint": "#8a8a8a"
+   },
+   {
+    "part": "gambeson",
+    "tint": "#3a1210"
+   },
+   {
+    "part": "pants",
+    "tint": "#2a2a23"
+   },
+   {
+    "part": "belt",
+    "tint": "#4a3220"
+   },
+   {
+    "part": "cloak",
+    "tint": "#3a1210"
+   }
+  ],
+  "armour": {
+   "head": "varrow_kettle",
+   "chest": "varrow_plate",
+   "legs": "varrow_tassets",
+   "feet": "varrow_sabatons",
+   "shield": "varrow_tower"
+  },
+  "weapon": {
+   "grip": "grip_leather_wrap_iron",
+   "guard": "guard_straight_crossguard_iron",
+   "head": "head_arming_blade_iron"
+  },
+  "height": 0.985,
+  "wear": 0.39,
+  "stubble": 0.36,
+  "name": "Varrowmark shieldman",
+  "role": "varrow_shieldman",
+  "kind": "soldier",
+  "kingdom": "varrowmark",
+  "mounted": false
+ },
+ "varrow_shieldman_6": {
+  "sex": "f",
+  "skin": "#e0b090",
+  "hair_colour": "#2a1a10",
+  "eye_colour": "#4a3a2a",
+  "keys": {
+   "build_thin": 0.47,
+   "face_broad": 0.4,
+   "build_muscular": 0.62
+  },
+  "parts": [
+   {
+    "part": "hair_long",
+    "tint": "#2a1a10"
+   },
+   {
+    "part": "gambeson",
+    "tint": "#3a1210"
+   },
+   {
+    "part": "pants",
+    "tint": "#2a2a23"
+   },
+   {
+    "part": "belt",
+    "tint": "#4a3220"
+   },
+   {
+    "part": "cloak",
+    "tint": "#3a1210"
+   }
+  ],
+  "armour": {
+   "head": "varrow_kettle",
+   "chest": "varrow_plate",
+   "legs": "varrow_tassets",
+   "feet": "varrow_sabatons",
+   "shield": "varrow_tower"
+  },
+  "weapon": {
+   "grip": "grip_leather_wrap_iron",
+   "guard": "guard_straight_crossguard_iron",
+   "head": "head_arming_blade_iron"
+  },
+  "height": 1.036,
+  "wear": 0.36,
+  "stubble": 0.0,
+  "name": "Varrowmark shieldman",
+  "role": "varrow_shieldman",
+  "kind": "soldier",
+  "kingdom": "varrowmark",
+  "mounted": false
+ },
+ "varrow_hammer_1": {
+  "sex": "m",
+  "skin": "#e0b090",
+  "hair_colour": "#1a1a1a",
+  "eye_colour": "#4a3a2a",
+  "keys": {
+   "build_thin": 0.22,
+   "face_broad": 0.79,
+   "build_muscular": 0.51
+  },
+  "parts": [
+   {
+    "part": "hair_short",
+    "tint": "#1a1a1a"
+   },
+   {
+    "part": "gambeson",
+    "tint": "#3a1210"
+   },
+   {
+    "part": "pants",
+    "tint": "#2a2a23"
+   },
+   {
+    "part": "belt",
+    "tint": "#4a3220"
+   },
+   {
+    "part": "cloak",
+    "tint": "#3a1210"
+   }
+  ],
+  "armour": {
+   "head": "varrow_greathelm",
+   "chest": "varrow_plate",
+   "legs": "varrow_tassets",
+   "feet": "varrow_sabatons"
+  },
+  "weapon": {
+   "grip": "grip_iron_banded_haft_iron",
+   "guard": "guard_collar_axe_mace_iron",
+   "head": "head_warhammer_head_iron"
+  },
+  "height": 0.981,
+  "wear": 0.54,
+  "stubble": 0.22,
+  "name": "Varrowmark hammer",
+  "role": "varrow_hammer",
+  "kind": "soldier",
+  "kingdom": "varrowmark",
+  "mounted": false
+ },
+ "varrow_hammer_2": {
+  "sex": "m",
+  "skin": "#a8785a",
+  "hair_colour": "#b08850",
+  "eye_colour": "#3a5a3a",
+  "keys": {
+   "build_thin": 0.38,
+   "face_broad": 0.62,
+   "build_muscular": 0.75
+  },
+  "parts": [
+   {
+    "part": "hair_short",
+    "tint": "#b08850"
+   },
+   {
+    "part": "gambeson",
+    "tint": "#3a1210"
+   },
+   {
+    "part": "pants",
+    "tint": "#2a2a23"
+   },
+   {
+    "part": "belt",
+    "tint": "#4a3220"
+   },
+   {
+    "part": "cloak",
+    "tint": "#3a1210"
+   }
+  ],
+  "armour": {
+   "head": "varrow_greathelm",
+   "chest": "varrow_plate",
+   "legs": "varrow_tassets",
+   "feet": "varrow_sabatons"
+  },
+  "weapon": {
+   "grip": "grip_iron_banded_haft_iron",
+   "guard": "guard_collar_axe_mace_iron",
+   "head": "head_warhammer_head_iron"
+  },
+  "height": 1.04,
+  "wear": 0.58,
+  "stubble": 0.57,
+  "name": "Varrowmark hammer",
+  "role": "varrow_hammer",
+  "kind": "soldier",
+  "kingdom": "varrowmark",
+  "mounted": false
+ },
+ "varrow_hammer_3": {
+  "sex": "f",
+  "skin": "#c89a78",
+  "hair_colour": "#8a6a40",
+  "eye_colour": "#3a4a6a",
+  "keys": {
+   "build_thin": 0.34,
+   "face_broad": 0.51,
+   "build_muscular": 0.81
+  },
+  "parts": [
+   {
+    "part": "hair_long",
+    "tint": "#8a6a40"
+   },
+   {
+    "part": "gambeson",
+    "tint": "#3a1210"
+   },
+   {
+    "part": "pants",
+    "tint": "#2a2a23"
+   },
+   {
+    "part": "belt",
+    "tint": "#4a3220"
+   },
+   {
+    "part": "cloak",
+    "tint": "#3a1210"
+   }
+  ],
+  "armour": {
+   "head": "varrow_greathelm",
+   "chest": "varrow_plate",
+   "legs": "varrow_tassets",
+   "feet": "varrow_sabatons"
+  },
+  "weapon": {
+   "grip": "grip_iron_banded_haft_iron",
+   "guard": "guard_collar_axe_mace_iron",
+   "head": "head_warhammer_head_iron"
+  },
+  "height": 1.04,
+  "wear": 0.54,
+  "stubble": 0.0,
+  "name": "Varrowmark hammer",
+  "role": "varrow_hammer",
+  "kind": "soldier",
+  "kingdom": "varrowmark",
+  "mounted": false
+ },
+ "varrow_hammer_4": {
+  "sex": "m",
+  "skin": "#a8785a",
+  "hair_colour": "#8a6a40",
+  "eye_colour": "#4a3a2a",
+  "keys": {
+   "build_thin": 0.28,
+   "face_broad": 0.51,
+   "build_muscular": 0.65
+  },
+  "parts": [
+   {
+    "part": "hair_short",
+    "tint": "#8a6a40"
+   },
+   {
+    "part": "beard_short",
+    "tint": "#8a6a40"
+   },
+   {
+    "part": "gambeson",
+    "tint": "#3a1210"
+   },
+   {
+    "part": "pants",
+    "tint": "#2a2a23"
+   },
+   {
+    "part": "belt",
+    "tint": "#4a3220"
+   },
+   {
+    "part": "cloak",
+    "tint": "#3a1210"
+   }
+  ],
+  "armour": {
+   "head": "varrow_greathelm",
+   "chest": "varrow_plate",
+   "legs": "varrow_tassets",
+   "feet": "varrow_sabatons"
+  },
+  "weapon": {
+   "grip": "grip_iron_banded_haft_iron",
+   "guard": "guard_collar_axe_mace_iron",
+   "head": "head_warhammer_head_iron"
+  },
+  "height": 1.002,
+  "wear": 0.51,
+  "stubble": 0.06,
+  "name": "Varrowmark hammer",
+  "role": "varrow_hammer",
+  "kind": "soldier",
+  "kingdom": "varrowmark",
+  "mounted": false
+ },
+ "varrow_hammer_5": {
+  "sex": "m",
+  "skin": "#e0b090",
+  "hair_colour": "#8a8a8a",
+  "eye_colour": "#4a3a2a",
+  "keys": {
+   "build_thin": 0.52,
+   "face_broad": 0.58,
+   "build_muscular": 0.79
+  },
+  "parts": [
+   {
+    "part": "hair_short",
+    "tint": "#8a8a8a"
+   },
+   {
+    "part": "beard_short",
+    "tint": "#8a8a8a"
+   },
+   {
+    "part": "gambeson",
+    "tint": "#3a1210"
+   },
+   {
+    "part": "pants",
+    "tint": "#2a2a23"
+   },
+   {
+    "part": "belt",
+    "tint": "#4a3220"
+   },
+   {
+    "part": "cloak",
+    "tint": "#3a1210"
+   }
+  ],
+  "armour": {
+   "head": "varrow_greathelm",
+   "chest": "varrow_plate",
+   "legs": "varrow_tassets",
+   "feet": "varrow_sabatons"
+  },
+  "weapon": {
+   "grip": "grip_iron_banded_haft_iron",
+   "guard": "guard_collar_axe_mace_iron",
+   "head": "head_warhammer_head_iron"
+  },
+  "height": 0.993,
+  "wear": 0.31,
+  "stubble": 0.59,
+  "name": "Varrowmark hammer",
+  "role": "varrow_hammer",
+  "kind": "soldier",
+  "kingdom": "varrowmark",
+  "mounted": false
+ },
+ "varrow_hammer_6": {
+  "sex": "f",
+  "skin": "#e0b090",
+  "hair_colour": "#b08850",
+  "eye_colour": "#4a3a2a",
+  "keys": {
+   "build_thin": 0.21,
+   "face_broad": 0.64,
+   "build_muscular": 0.64
+  },
+  "parts": [
+   {
+    "part": "hair_braid",
+    "tint": "#b08850"
+   },
+   {
+    "part": "gambeson",
+    "tint": "#3a1210"
+   },
+   {
+    "part": "pants",
+    "tint": "#2a2a23"
+   },
+   {
+    "part": "belt",
+    "tint": "#4a3220"
+   },
+   {
+    "part": "cloak",
+    "tint": "#3a1210"
+   }
+  ],
+  "armour": {
+   "head": "varrow_greathelm",
+   "chest": "varrow_plate",
+   "legs": "varrow_tassets",
+   "feet": "varrow_sabatons"
+  },
+  "weapon": {
+   "grip": "grip_iron_banded_haft_iron",
+   "guard": "guard_collar_axe_mace_iron",
+   "head": "head_warhammer_head_iron"
+  },
+  "height": 1.032,
+  "wear": 0.34,
+  "stubble": 0.0,
+  "name": "Varrowmark hammer",
+  "role": "varrow_hammer",
+  "kind": "soldier",
+  "kingdom": "varrowmark",
+  "mounted": false
+ },
+ "saelith_lancer_1": {
+  "sex": "m",
+  "skin": "#d0a07a",
+  "hair_colour": "#8a8a8a",
+  "eye_colour": "#3a4a6a",
+  "keys": {
+   "build_thin": 0.33,
+   "face_broad": 0.32
+  },
+  "parts": [
+   {
+    "part": "hair_short",
+    "tint": "#8a8a8a"
+   },
+   {
+    "part": "beard_full",
+    "tint": "#8a8a8a"
+   },
+   {
+    "part": "gambeson",
+    "tint": "#1f3d78"
+   },
+   {
+    "part": "pants",
+    "tint": "#2a2a23"
+   },
+   {
+    "part": "belt",
+    "tint": "#4a3220"
+   },
+   {
+    "part": "cloak",
+    "tint": "#1f3d78"
+   }
+  ],
+  "armour": {
+   "head": "saelith_helm",
+   "chest": "saelith_scale",
+   "legs": "saelith_chausses",
+   "feet": "saelith_boots",
+   "shield": "saelith_kite"
+  },
+  "weapon": {
+   "grip": "grip_long_shaft_iron",
+   "guard": "guard_langets_polearm_iron",
+   "head": "head_spear_tip_iron"
+  },
+  "height": 1.052,
+  "wear": 0.42,
+  "stubble": 0.1,
+  "name": "Saelith lancer",
+  "role": "saelith_lancer",
+  "kind": "soldier",
+  "kingdom": "saelith",
+  "mounted": true
+ },
+ "saelith_lancer_2": {
+  "sex": "m",
+  "skin": "#d0a07a",
+  "hair_colour": "#8a6a40",
+  "eye_colour": "#3a4a6a",
+  "keys": {
+   "build_thin": 0.32,
+   "face_broad": 0.47
+  },
+  "parts": [
+   {
+    "part": "hair_short",
+    "tint": "#8a6a40"
+   },
+   {
+    "part": "beard_full",
+    "tint": "#8a6a40"
+   },
+   {
+    "part": "gambeson",
+    "tint": "#1f3d78"
+   },
+   {
+    "part": "pants",
+    "tint": "#2a2a23"
+   },
+   {
+    "part": "belt",
+    "tint": "#4a3220"
+   },
+   {
+    "part": "cloak",
+    "tint": "#1f3d78"
+   }
+  ],
+  "armour": {
+   "head": "saelith_helm",
+   "chest": "saelith_scale",
+   "legs": "saelith_chausses",
+   "feet": "saelith_boots",
+   "shield": "saelith_kite"
+  },
+  "weapon": {
+   "grip": "grip_long_shaft_iron",
+   "guard": "guard_langets_polearm_iron",
+   "head": "head_spear_tip_iron"
+  },
+  "height": 1.016,
+  "wear": 0.45,
+  "stubble": 0.44,
+  "name": "Saelith lancer",
+  "role": "saelith_lancer",
+  "kind": "soldier",
+  "kingdom": "saelith",
+  "mounted": true
+ },
+ "saelith_lancer_3": {
+  "sex": "f",
+  "skin": "#d0a07a",
+  "hair_colour": "#1a1a1a",
+  "eye_colour": "#3a5a3a",
+  "keys": {
+   "build_thin": 0.32,
+   "face_broad": 0.44
+  },
+  "parts": [
+   {
+    "part": "hair_braid",
+    "tint": "#1a1a1a"
+   },
+   {
+    "part": "gambeson",
+    "tint": "#1f3d78"
+   },
+   {
+    "part": "pants",
+    "tint": "#2a2a23"
+   },
+   {
+    "part": "belt",
+    "tint": "#4a3220"
+   },
+   {
+    "part": "cloak",
+    "tint": "#1f3d78"
+   }
+  ],
+  "armour": {
+   "head": "saelith_helm",
+   "chest": "saelith_scale",
+   "legs": "saelith_chausses",
+   "feet": "saelith_boots",
+   "shield": "saelith_kite"
+  },
+  "weapon": {
+   "grip": "grip_long_shaft_iron",
+   "guard": "guard_langets_polearm_iron",
+   "head": "head_spear_tip_iron"
+  },
+  "height": 1.01,
+  "wear": 0.6,
+  "stubble": 0.0,
+  "name": "Saelith lancer",
+  "role": "saelith_lancer",
+  "kind": "soldier",
+  "kingdom": "saelith",
+  "mounted": true
+ },
+ "saelith_lancer_4": {
+  "sex": "m",
+  "skin": "#e8c0a0",
+  "hair_colour": "#6a4020",
+  "eye_colour": "#4a3a2a",
+  "keys": {
+   "build_thin": 0.4,
+   "face_broad": 0.4
+  },
+  "parts": [
+   {
+    "part": "hair_short",
+    "tint": "#6a4020"
+   },
+   {
+    "part": "gambeson",
+    "tint": "#1f3d78"
+   },
+   {
+    "part": "pants",
+    "tint": "#2a2a23"
+   },
+   {
+    "part": "belt",
+    "tint": "#4a3220"
+   },
+   {
+    "part": "cloak",
+    "tint": "#1f3d78"
+   }
+  ],
+  "armour": {
+   "head": "saelith_helm",
+   "chest": "saelith_scale",
+   "legs": "saelith_chausses",
+   "feet": "saelith_boots",
+   "shield": "saelith_kite"
+  },
+  "weapon": {
+   "grip": "grip_long_shaft_iron",
+   "guard": "guard_langets_polearm_iron",
+   "head": "head_spear_tip_iron"
+  },
+  "height": 1.002,
+  "wear": 0.53,
+  "stubble": 0.52,
+  "name": "Saelith lancer",
+  "role": "saelith_lancer",
+  "kind": "soldier",
+  "kingdom": "saelith",
+  "mounted": true
+ },
+ "saelith_lancer_5": {
+  "sex": "m",
+  "skin": "#b88a68",
+  "hair_colour": "#8a6a40",
+  "eye_colour": "#4a3a2a",
+  "keys": {
+   "build_thin": 0.48,
+   "face_broad": 0.6
+  },
+  "parts": [
+   {
+    "part": "hair_short",
+    "tint": "#8a6a40"
+   },
+   {
+    "part": "beard_full",
+    "tint": "#8a6a40"
+   },
+   {
+    "part": "gambeson",
+    "tint": "#1f3d78"
+   },
+   {
+    "part": "pants",
+    "tint": "#2a2a23"
+   },
+   {
+    "part": "belt",
+    "tint": "#4a3220"
+   },
+   {
+    "part": "cloak",
+    "tint": "#1f3d78"
+   }
+  ],
+  "armour": {
+   "head": "saelith_helm",
+   "chest": "saelith_scale",
+   "legs": "saelith_chausses",
+   "feet": "saelith_boots",
+   "shield": "saelith_kite"
+  },
+  "weapon": {
+   "grip": "grip_long_shaft_iron",
+   "guard": "guard_langets_polearm_iron",
+   "head": "head_spear_tip_iron"
+  },
+  "height": 1.025,
+  "wear": 0.5,
+  "stubble": 0.5,
+  "name": "Saelith lancer",
+  "role": "saelith_lancer",
+  "kind": "soldier",
+  "kingdom": "saelith",
+  "mounted": true
+ },
+ "saelith_lancer_6": {
+  "sex": "f",
+  "skin": "#b88a68",
+  "hair_colour": "#8a6a40",
+  "eye_colour": "#3a4a6a",
+  "keys": {
+   "build_thin": 0.49,
+   "face_broad": 0.77
+  },
+  "parts": [
+   {
+    "part": "hair_long",
+    "tint": "#8a6a40"
+   },
+   {
+    "part": "gambeson",
+    "tint": "#1f3d78"
+   },
+   {
+    "part": "pants",
+    "tint": "#2a2a23"
+   },
+   {
+    "part": "belt",
+    "tint": "#4a3220"
+   },
+   {
+    "part": "cloak",
+    "tint": "#1f3d78"
+   }
+  ],
+  "armour": {
+   "head": "saelith_helm",
+   "chest": "saelith_scale",
+   "legs": "saelith_chausses",
+   "feet": "saelith_boots",
+   "shield": "saelith_kite"
+  },
+  "weapon": {
+   "grip": "grip_long_shaft_iron",
+   "guard": "guard_langets_polearm_iron",
+   "head": "head_spear_tip_iron"
+  },
+  "height": 0.994,
+  "wear": 0.56,
+  "stubble": 0.0,
+  "name": "Saelith lancer",
+  "role": "saelith_lancer",
+  "kind": "soldier",
+  "kingdom": "saelith",
+  "mounted": true
+ },
+ "saelith_bowman_1": {
+  "sex": "m",
+  "skin": "#8a5a40",
+  "hair_colour": "#1a1a1a",
+  "eye_colour": "#4a3a2a",
+  "keys": {
+   "build_thin": 0.3,
+   "face_broad": 0.6
+  },
+  "parts": [
+   {
+    "part": "hair_short",
+    "tint": "#1a1a1a"
+   },
+   {
+    "part": "gambeson",
+    "tint": "#1f3d78"
+   },
+   {
+    "part": "pants",
+    "tint": "#2a2a23"
+   },
+   {
+    "part": "belt",
+    "tint": "#4a3220"
+   },
+   {
+    "part": "cloak",
+    "tint": "#1f3d78"
+   }
+  ],
+  "armour": {
+   "head": "saelith_coif",
+   "chest": "saelith_leather",
+   "legs": "saelith_chausses",
+   "feet": "saelith_boots"
+  },
+  "weapon": {
+   "grip": "grip_bow_handle_iron",
+   "guard": "guard_bow_riser_iron",
+   "head": "head_bow_limbs_iron"
+  },
+  "height": 1.045,
+  "wear": 0.49,
+  "stubble": 0.48,
+  "name": "Saelith bowman",
+  "role": "saelith_bowman",
+  "kind": "soldier",
+  "kingdom": "saelith",
+  "mounted": false
+ },
+ "saelith_bowman_2": {
+  "sex": "m",
+  "skin": "#b88a68",
+  "hair_colour": "#8a6a40",
+  "eye_colour": "#3a5a3a",
+  "keys": {
+   "build_thin": 0.5,
+   "face_broad": 0.7
+  },
+  "parts": [
+   {
+    "part": "hair_short",
+    "tint": "#8a6a40"
+   },
+   {
+    "part": "beard_full",
+    "tint": "#8a6a40"
+   },
+   {
+    "part": "gambeson",
+    "tint": "#1f3d78"
+   },
+   {
+    "part": "pants",
+    "tint": "#2a2a23"
+   },
+   {
+    "part": "belt",
+    "tint": "#4a3220"
+   },
+   {
+    "part": "cloak",
+    "tint": "#1f3d78"
+   }
+  ],
+  "armour": {
+   "head": "saelith_coif",
+   "chest": "saelith_leather",
+   "legs": "saelith_chausses",
+   "feet": "saelith_boots"
+  },
+  "weapon": {
+   "grip": "grip_bow_handle_iron",
+   "guard": "guard_bow_riser_iron",
+   "head": "head_bow_limbs_iron"
+  },
+  "height": 1.05,
+  "wear": 0.51,
+  "stubble": 0.59,
+  "name": "Saelith bowman",
+  "role": "saelith_bowman",
+  "kind": "soldier",
+  "kingdom": "saelith",
+  "mounted": false
+ },
+ "saelith_bowman_3": {
+  "sex": "f",
+  "skin": "#d0a07a",
+  "hair_colour": "#8a6a40",
+  "eye_colour": "#4a3a2a",
+  "keys": {
+   "build_thin": 0.26,
+   "face_broad": 0.79
+  },
+  "parts": [
+   {
+    "part": "hair_long",
+    "tint": "#8a6a40"
+   },
+   {
+    "part": "gambeson",
+    "tint": "#1f3d78"
+   },
+   {
+    "part": "pants",
+    "tint": "#2a2a23"
+   },
+   {
+    "part": "belt",
+    "tint": "#4a3220"
+   },
+   {
+    "part": "cloak",
+    "tint": "#1f3d78"
+   }
+  ],
+  "armour": {
+   "head": "saelith_coif",
+   "chest": "saelith_leather",
+   "legs": "saelith_chausses",
+   "feet": "saelith_boots"
+  },
+  "weapon": {
+   "grip": "grip_bow_handle_iron",
+   "guard": "guard_bow_riser_iron",
+   "head": "head_bow_limbs_iron"
+  },
+  "height": 1.055,
+  "wear": 0.44,
+  "stubble": 0.0,
+  "name": "Saelith bowman",
+  "role": "saelith_bowman",
+  "kind": "soldier",
+  "kingdom": "saelith",
+  "mounted": false
+ },
+ "saelith_bowman_4": {
+  "sex": "m",
+  "skin": "#8a5a40",
+  "hair_colour": "#8a8a8a",
+  "eye_colour": "#4a3a2a",
+  "keys": {
+   "build_thin": 0.27,
+   "face_broad": 0.67
+  },
+  "parts": [
+   {
+    "part": "hair_short",
+    "tint": "#8a8a8a"
+   },
+   {
+    "part": "beard_full",
+    "tint": "#8a8a8a"
+   },
+   {
+    "part": "gambeson",
+    "tint": "#1f3d78"
+   },
+   {
+    "part": "pants",
+    "tint": "#2a2a23"
+   },
+   {
+    "part": "belt",
+    "tint": "#4a3220"
+   },
+   {
+    "part": "cloak",
+    "tint": "#1f3d78"
+   }
+  ],
+  "armour": {
+   "head": "saelith_coif",
+   "chest": "saelith_leather",
+   "legs": "saelith_chausses",
+   "feet": "saelith_boots"
+  },
+  "weapon": {
+   "grip": "grip_bow_handle_iron",
+   "guard": "guard_bow_riser_iron",
+   "head": "head_bow_limbs_iron"
+  },
+  "height": 1.03,
+  "wear": 0.53,
+  "stubble": 0.38,
+  "name": "Saelith bowman",
+  "role": "saelith_bowman",
+  "kind": "soldier",
+  "kingdom": "saelith",
+  "mounted": false
+ },
+ "saelith_bowman_5": {
+  "sex": "m",
+  "skin": "#d0a07a",
+  "hair_colour": "#8a8a8a",
+  "eye_colour": "#3a5a3a",
+  "keys": {
+   "build_thin": 0.28,
+   "face_broad": 0.55
+  },
+  "parts": [
+   {
+    "part": "hair_short",
+    "tint": "#8a8a8a"
+   },
+   {
+    "part": "gambeson",
+    "tint": "#1f3d78"
+   },
+   {
+    "part": "pants",
+    "tint": "#2a2a23"
+   },
+   {
+    "part": "belt",
+    "tint": "#4a3220"
+   },
+   {
+    "part": "cloak",
+    "tint": "#1f3d78"
+   }
+  ],
+  "armour": {
+   "head": "saelith_coif",
+   "chest": "saelith_leather",
+   "legs": "saelith_chausses",
+   "feet": "saelith_boots"
+  },
+  "weapon": {
+   "grip": "grip_bow_handle_iron",
+   "guard": "guard_bow_riser_iron",
+   "head": "head_bow_limbs_iron"
+  },
+  "height": 1.041,
+  "wear": 0.35,
+  "stubble": 0.43,
+  "name": "Saelith bowman",
+  "role": "saelith_bowman",
+  "kind": "soldier",
+  "kingdom": "saelith",
+  "mounted": false
+ },
+ "saelith_bowman_6": {
+  "sex": "f",
+  "skin": "#e8c0a0",
+  "hair_colour": "#1a1a1a",
+  "eye_colour": "#4a3a2a",
+  "keys": {
+   "build_thin": 0.27,
+   "face_broad": 0.74
+  },
+  "parts": [
+   {
+    "part": "hair_ponytail",
+    "tint": "#1a1a1a"
+   },
+   {
+    "part": "gambeson",
+    "tint": "#1f3d78"
+   },
+   {
+    "part": "pants",
+    "tint": "#2a2a23"
+   },
+   {
+    "part": "belt",
+    "tint": "#4a3220"
+   },
+   {
+    "part": "cloak",
+    "tint": "#1f3d78"
+   }
+  ],
+  "armour": {
+   "head": "saelith_coif",
+   "chest": "saelith_leather",
+   "legs": "saelith_chausses",
+   "feet": "saelith_boots"
+  },
+  "weapon": {
+   "grip": "grip_bow_handle_iron",
+   "guard": "guard_bow_riser_iron",
+   "head": "head_bow_limbs_iron"
+  },
+  "height": 1.057,
+  "wear": 0.44,
+  "stubble": 0.0,
+  "name": "Saelith bowman",
+  "role": "saelith_bowman",
+  "kind": "soldier",
+  "kingdom": "saelith",
+  "mounted": false
+ }
+}

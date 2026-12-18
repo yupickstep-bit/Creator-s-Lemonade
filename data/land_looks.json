@@ -1,0 +1,398 @@
+{
+ "lands": {
+  "plains": {
+   "name": "Grassy Plains",
+   "ground": "lands/meadow_grass",
+   "ground2": "lands/sparse_grass",
+   "path": "lands/grass_path",
+   "cliff": "world/cliff_rock",
+   "fog": "#8a9aa8",
+   "sun": "#fff1dc",
+   "ambient": "#6f7a86",
+   "trees": [
+    "oak",
+    "big_oak"
+   ],
+   "notes": "Rolling meadows, the starting land"
+  },
+  "forest": {
+   "name": "Whispering Forest",
+   "ground": "lands/forest_leaves",
+   "ground2": "lands/forest_moss",
+   "path": "world/dirt",
+   "cliff": "lands/lichen_rock",
+   "fog": "#4a5a52",
+   "sun": "#f0e6cc",
+   "ambient": "#4a5650",
+   "trees": [
+    "oak",
+    "pine",
+    "big_oak"
+   ],
+   "notes": "Dense, misty, dim under the canopy"
+  },
+  "frost": {
+   "name": "Frostreach",
+   "ground": "lands/snow_ground",
+   "ground2": "lands/winter_leaves",
+   "path": "lands/packed_snow",
+   "cliff": "lands/frozen_rock",
+   "fog": "#b8c8d8",
+   "sun": "#e8f0ff",
+   "ambient": "#8090a8",
+   "trees": [
+    "pine",
+    "dead"
+   ],
+   "notes": "Snow, ice, cold light"
+  },
+  "hell": {
+   "name": "The Burning Wastes",
+   "ground": "lands/ash_flats",
+   "ground2": "lands/burned_ground",
+   "path": "world/lava_rock",
+   "cliff": "lands/volcanic_rock",
+   "fog": "#4a2018",
+   "sun": "#ffb07a",
+   "ambient": "#5a3028",
+   "trees": [
+    "dead"
+   ],
+   "notes": "Ash plains, lava rivers, glowing cracks"
+  },
+  "divine": {
+   "name": "Celestial Heights",
+   "ground": "lands/celestial_grass",
+   "ground2": "world/marble",
+   "path": "world/marble_tiles",
+   "cliff": "lands/celestial_stone",
+   "fog": "#e8e0d0",
+   "sun": "#fff8e0",
+   "ambient": "#b0a890",
+   "trees": [
+    "big_oak"
+   ],
+   "notes": "Bright, pale gold, light motes in the air"
+  },
+  "desert": {
+   "name": "Sunscorch Desert",
+   "ground": "lands/desert_sand",
+   "ground2": "lands/red_sand",
+   "path": "world/flagstone",
+   "cliff": "lands/sandstone_cliff",
+   "fog": "#d8b890",
+   "sun": "#fff0d0",
+   "ambient": "#a08060",
+   "trees": [
+    "cactus"
+   ],
+   "notes": "Dunes, mesas, heat haze"
+  },
+  "shattered": {
+   "name": "The Shattered Plains",
+   "ground": "lands/cracked_earth",
+   "ground2": "lands/withered_grass",
+   "path": "lands/rock_ground",
+   "cliff": "world/quarry_rock",
+   "fog": "#9a9080",
+   "sun": "#ffe8c8",
+   "ambient": "#7a7060",
+   "trees": [
+    "dead"
+   ],
+   "notes": "Plateaus split by chasms, highstorms"
+  },
+  "wyrm": {
+   "name": "The Wyrmreach",
+   "ground": "lands/wyrm_scorch",
+   "ground2": "lands/red_earth",
+   "path": "lands/rock_ground",
+   "cliff": "lands/volcanic_rock",
+   "fog": "#5a3a3a",
+   "sun": "#ffd0a0",
+   "ambient": "#5a4040",
+   "trees": [
+    "dead",
+    "pine"
+   ],
+   "notes": "Dragon country: scorched stone and bone"
+  },
+  "thunder": {
+   "name": "Thunderreach",
+   "ground": "lands/storm_slate",
+   "ground2": "lands/withered_grass",
+   "path": "lands/rock_ground",
+   "cliff": "world/cliff_rock",
+   "fog": "#5a6878",
+   "sun": "#d8e4ff",
+   "ambient": "#4a5668",
+   "trees": [
+    "pine",
+    "dead"
+   ],
+   "notes": "Storm-lashed slate shelves, lightning"
+  },
+  "hour": {
+   "name": "The Shattered Hour",
+   "ground": "lands/hour_sand",
+   "ground2": "lands/cracked_earth",
+   "path": "world/marble_tiles",
+   "cliff": "lands/celestial_stone",
+   "fog": "#c8b080",
+   "sun": "#fff0c0",
+   "ambient": "#8a7a5a",
+   "trees": [
+    "dead"
+   ],
+   "notes": "Golden time-sand, frozen moments, clock ruins"
+  },
+  "verdant": {
+   "name": "The Verdant Expanse",
+   "ground": "lands/forest_moss",
+   "ground2": "lands/marsh_mud",
+   "path": "world/dirt",
+   "cliff": "lands/lichen_rock",
+   "fog": "#3a5a40",
+   "sun": "#f0f0c8",
+   "ambient": "#3a4a38",
+   "trees": [
+    "big_oak",
+    "oak"
+   ],
+   "notes": "Overgrown jungle-swamp"
+  },
+  "ashen": {
+   "name": "Ashenfall",
+   "ground": "lands/ash_flats",
+   "ground2": "lands/burned_ground",
+   "path": "world/gravel",
+   "cliff": "lands/volcanic_rock",
+   "fog": "#6a6460",
+   "sun": "#e0d0c0",
+   "ambient": "#504a48",
+   "trees": [
+    "dead"
+   ],
+   "notes": "Falling ash, burned forests"
+  },
+  "battle": {
+   "name": "The Eternal Battlefield",
+   "ground": "lands/battle_mud",
+   "ground2": "lands/withered_grass",
+   "path": "world/dirt",
+   "cliff": "world/quarry_rock",
+   "fog": "#6a6058",
+   "sun": "#e8d8c0",
+   "ambient": "#504840",
+   "trees": [
+    "dead"
+   ],
+   "notes": "Mud, broken weapons, banners"
+  },
+  "unwritten": {
+   "name": "The Unwritten Expanse",
+   "ground": "lands/blank_stone",
+   "ground2": "lands/pale_rocks",
+   "path": "world/flagstone",
+   "cliff": "lands/pale_rocks",
+   "fog": "#d8d8d8",
+   "sun": "#ffffff",
+   "ambient": "#a0a0a0",
+   "trees": [
+    "dead"
+   ],
+   "notes": "A land not yet finished: colour fades in near you"
+  },
+  "drowned": {
+   "name": "The Drowned Kingdom",
+   "ground": "lands/black_sand",
+   "ground2": "lands/marsh_mud",
+   "path": "lands/pebbles",
+   "cliff": "world/damp_brick",
+   "fog": "#2a3a40",
+   "sun": "#c8d8e0",
+   "ambient": "#2a3438",
+   "trees": [
+    "dead"
+   ],
+   "notes": "Sunken ruins, black shores, the open sea"
+  },
+  "hollow": {
+   "name": "The Hollow Below",
+   "ground": "lands/lichen_rock",
+   "ground2": "world/cave_rock",
+   "path": "world/gravel",
+   "cliff": "world/cave_rock",
+   "fog": "#1a2020",
+   "sun": "#a0c0b0",
+   "ambient": "#202828",
+   "trees": [],
+   "notes": "A world under the world"
+  },
+  "worldroot": {
+   "name": "The Worldroot Depths",
+   "ground": "lands/roots",
+   "ground2": "lands/forest_moss",
+   "path": "world/dirt",
+   "cliff": "lands/lichen_rock",
+   "fog": "#1a2418",
+   "sun": "#c0d0a0",
+   "ambient": "#1e2a1c",
+   "trees": [],
+   "notes": "Among the roots of the world tree"
+  },
+  "archive": {
+   "name": "The Infinite Archive",
+   "ground": "lands/archive_floor",
+   "ground2": "world/floorboards",
+   "path": "world/marble_tiles",
+   "cliff": "world/castle_stone",
+   "fog": "#3a3028",
+   "sun": "#ffe0b0",
+   "ambient": "#3a3028",
+   "trees": [],
+   "notes": "Endless halls of shelves"
+  },
+  "dream": {
+   "name": "The Dreaming Lands",
+   "ground": "lands/dream_moss",
+   "ground2": "lands/celestial_grass",
+   "path": "world/marble_tiles",
+   "cliff": "lands/celestial_stone",
+   "fog": "#5a4a7a",
+   "sun": "#e0d0ff",
+   "ambient": "#4a3a6a",
+   "trees": [
+    "big_oak"
+   ],
+   "notes": "Soft violet light, glowing spores"
+  },
+  "orr_plain": {
+   "name": "Orrin's Silence: Footfall Plain",
+   "ground": "lands/pale_rocks",
+   "ground2": "lands/withered_grass",
+   "path": "lands/rock_ground",
+   "cliff": "world/quarry_rock",
+   "fog": "#b0aca4",
+   "sun": "#f0ece0",
+   "ambient": "#8a8680",
+   "trees": [],
+   "notes": "Giant footprints make the lakes"
+  },
+  "orr_court": {
+   "name": "Orrin's Silence: Standing Court",
+   "ground": "lands/pale_rocks",
+   "ground2": "world/flagstone",
+   "path": "world/flagstone",
+   "cliff": "world/castle_stone",
+   "fog": "#b0aca4",
+   "sun": "#f0ece0",
+   "ambient": "#8a8680",
+   "trees": [],
+   "notes": "The Hollow Stair"
+  },
+  "orr_ribs": {
+   "name": "Orrin's Silence: Ribfields",
+   "ground": "lands/pale_rocks",
+   "ground2": "lands/cracked_earth",
+   "path": "lands/rock_ground",
+   "cliff": "world/quarry_rock",
+   "fog": "#a8a49c",
+   "sun": "#f0ece0",
+   "ambient": "#86827c",
+   "trees": [],
+   "notes": "Ribs of a fallen giant"
+  },
+  "orr_sea": {
+   "name": "Orrin's Silence: Leaning Sea",
+   "ground": "lands/black_sand",
+   "ground2": "lands/pebbles",
+   "path": "lands/rock_ground",
+   "cliff": "world/cliff_rock",
+   "fog": "#90a0a8",
+   "sun": "#e8f0f0",
+   "ambient": "#708088",
+   "trees": [],
+   "notes": "A sea that leans"
+  },
+  "sea": {
+   "name": "The open sea",
+   "ground": "lands/black_sand",
+   "ground2": "lands/pebbles",
+   "path": "lands/pebbles",
+   "cliff": "world/cliff_rock",
+   "fog": "#5a7080",
+   "sun": "#f0f0e8",
+   "ambient": "#506070",
+   "trees": [],
+   "notes": "Shores and sea bed"
+  }
+ },
+ "dungeons": {
+  "dungeon": {
+   "name": "the Dungeon",
+   "wall": "world/dungeon_wall",
+   "floor": "world/dungeon_floor",
+   "ceiling": "world/dungeon_ceiling",
+   "fog": "#0a0806"
+  },
+  "crypt": {
+   "name": "the Crypt",
+   "wall": "world/crypt_wall",
+   "floor": "world/flagstone",
+   "ceiling": "world/dungeon_ceiling",
+   "fog": "#08080a"
+  },
+  "lava": {
+   "name": "the Lava Caves",
+   "wall": "lands/volcanic_rock",
+   "floor": "world/lava_rock",
+   "ceiling": "lands/volcanic_rock",
+   "fog": "#200806"
+  },
+  "flooded": {
+   "name": "the Flooded Ruins",
+   "wall": "world/damp_brick",
+   "floor": "world/mossy_ruins",
+   "ceiling": "world/dungeon_ceiling",
+   "fog": "#061014"
+  },
+  "ice": {
+   "name": "the Ice Cavern",
+   "wall": "world/ice",
+   "floor": "lands/packed_snow",
+   "ceiling": "lands/frozen_rock",
+   "fog": "#0a1420"
+  }
+ },
+ "caves": {
+  "plains": {
+   "wall": "world/cave_rock",
+   "floor": "world/gravel"
+  },
+  "forest": {
+   "wall": "lands/lichen_rock",
+   "floor": "world/gravel"
+  },
+  "frost": {
+   "wall": "lands/frozen_rock",
+   "floor": "world/gravel"
+  },
+  "hell": {
+   "wall": "lands/volcanic_rock",
+   "floor": "world/gravel"
+  },
+  "divine": {
+   "wall": "lands/celestial_stone",
+   "floor": "world/gravel"
+  },
+  "wyrm": {
+   "wall": "lands/volcanic_rock",
+   "floor": "world/gravel"
+  },
+  "desert": {
+   "wall": "lands/sandstone_cliff",
+   "floor": "world/gravel"
+  }
+ }
+}

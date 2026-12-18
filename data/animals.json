@@ -1,0 +1,575 @@
+{
+ "wolf": {
+  "model": "res://assets/models/creatures/wolf/wolf.glb",
+  "sets": [
+   "creatures/fur",
+   "creatures/fur",
+   "creatures/keratin"
+  ],
+  "coats": {
+   "grey": [
+    "#5a5650",
+    "#3e3a36",
+    "#1a1814"
+   ],
+   "black": [
+    "#1e1c1a",
+    "#141210",
+    "#101010"
+   ],
+   "frost": [
+    "#9a9c9e",
+    "#d0d4d8",
+    "#202020"
+   ]
+  },
+  "eye": "#c08020"
+ },
+ "pet_wolf": {
+  "model": "res://assets/models/creatures/pet_wolf/pet_wolf.glb",
+  "sets": [
+   "creatures/fur",
+   "creatures/fur",
+   "creatures/keratin"
+  ],
+  "coats": {
+   "light": [
+    "#8a8478",
+    "#c8c0b0",
+    "#5a3a20"
+   ],
+   "grey": [
+    "#6a665e",
+    "#8a8680",
+    "#5a3a20"
+   ]
+  },
+  "eye": "#b07a20"
+ },
+ "mount_wolf": {
+  "model": "res://assets/models/creatures/mount_wolf/mount_wolf.glb",
+  "sets": [
+   "creatures/fur",
+   "creatures/fur",
+   "creatures/keratin"
+  ],
+  "coats": {
+   "snow": [
+    "#d8dadc",
+    "#f0f2f4",
+    "#3a3a3c"
+   ],
+   "ash": [
+    "#6e6c6a",
+    "#a8a6a2",
+    "#2a2a2a"
+   ]
+  },
+  "eye": "#7ac8f0"
+ },
+ "fox": {
+  "model": "res://assets/models/creatures/fox/fox.glb",
+  "sets": [
+   "creatures/fur",
+   "creatures/fur",
+   "creatures/keratin"
+  ],
+  "coats": {
+   "red": [
+    "#8a3a14",
+    "#e8e0d8",
+    "#141010"
+   ],
+   "arctic": [
+    "#e8e8e6",
+    "#ffffff",
+    "#202020"
+   ],
+   "silver": [
+    "#2a2a2c",
+    "#8a8a8c",
+    "#101010"
+   ]
+  },
+  "eye": "#c08020"
+ },
+ "dog": {
+  "model": "res://assets/models/creatures/dog/dog.glb",
+  "sets": [
+   "creatures/coat_short",
+   "creatures/fur",
+   "creatures/keratin"
+  ],
+  "coats": {
+   "brown": [
+    "#5a3a20",
+    "#3a2614",
+    "#1a1410"
+   ],
+   "black": [
+    "#1a1816",
+    "#121110",
+    "#101010"
+   ],
+   "brindle": [
+    "#4a3826",
+    "#2a1e14",
+    "#1a1410"
+   ],
+   "white": [
+    "#c8c2b8",
+    "#e0dcd4",
+    "#2a2420"
+   ]
+  },
+  "eye": "#4a2a10"
+ },
+ "cat": {
+  "model": "res://assets/models/creatures/cat/cat.glb",
+  "sets": [
+   "creatures/coat_short",
+   "creatures/coat_short",
+   "creatures/keratin"
+  ],
+  "coats": {
+   "tabby": [
+    "#6a5a44",
+    "#4a3c2c",
+    "#e0c0b0"
+   ],
+   "ginger": [
+    "#a05a24",
+    "#c88a4a",
+    "#e0c0b0"
+   ],
+   "black": [
+    "#141414",
+    "#202020",
+    "#302826"
+   ],
+   "grey": [
+    "#6a6a6c",
+    "#8a8a8c",
+    "#d8b8b0"
+   ]
+  },
+  "eye": "#a0b020"
+ },
+ "mount_panther": {
+  "model": "res://assets/models/creatures/mount_panther/mount_panther.glb",
+  "sets": [
+   "creatures/coat_short",
+   "creatures/coat_short",
+   "creatures/keratin"
+  ],
+  "coats": {
+   "black": [
+    "#121016",
+    "#1a1420",
+    "#2a2a2e"
+   ]
+  },
+  "eye": "#a060ff"
+ },
+ "deer": {
+  "model": "res://assets/models/creatures/deer/deer.glb",
+  "sets": [
+   "creatures/coat_short",
+   "creatures/hair_long",
+   "creatures/keratin"
+  ],
+  "coats": {
+   "red": [
+    "#6a4024",
+    "#c8b090",
+    "#5a4a38"
+   ]
+  },
+  "eye": "#140c08"
+ },
+ "mount_stag": {
+  "model": "res://assets/models/creatures/mount_stag/mount_stag.glb",
+  "sets": [
+   "creatures/coat_short",
+   "creatures/hair_long",
+   "creatures/keratin"
+  ],
+  "coats": {
+   "pale": [
+    "#b8b4ac",
+    "#e4e0d8",
+    "#e8e8f0"
+   ]
+  },
+  "eye": "#1a1410"
+ },
+ "cow": {
+  "model": "res://assets/models/creatures/cow/cow.glb",
+  "sets": [
+   "creatures/coat_short",
+   "creatures/hair_long",
+   "creatures/keratin"
+  ],
+  "coats": {
+   "brown": [
+    "#4a2c1a",
+    "#2a1a10",
+    "#5a4a3a"
+   ],
+   "black": [
+    "#161412",
+    "#0e0c0a",
+    "#5a4a3a"
+   ],
+   "highland": [
+    "#8a4a20",
+    "#a85a24",
+    "#5a4a3a"
+   ]
+  },
+  "eye": "#140c08"
+ },
+ "sheep": {
+  "model": "res://assets/models/creatures/sheep/sheep.glb",
+  "sets": [
+   "creatures/coat_short",
+   "creatures/fur",
+   "creatures/keratin"
+  ],
+  "coats": {
+   "white": [
+    "#2a2420",
+    "#d8d0c0",
+    "#3a3028"
+   ],
+   "blackface": [
+    "#141210",
+    "#cfc6b4",
+    "#3a3028"
+   ]
+  },
+  "eye": "#2a1a08"
+ },
+ "goat": {
+  "model": "res://assets/models/creatures/goat/goat.glb",
+  "sets": [
+   "creatures/coat_short",
+   "creatures/hair_long",
+   "creatures/keratin"
+  ],
+  "coats": {
+   "white": [
+    "#c8c2b4",
+    "#e0dacc",
+    "#2a221c"
+   ],
+   "brown": [
+    "#5a3a24",
+    "#3a2618",
+    "#2a221c"
+   ],
+   "pied": [
+    "#2a2420",
+    "#d0c8b8",
+    "#2a221c"
+   ]
+  },
+  "eye": "#6a5a20"
+ },
+ "pig": {
+  "model": "res://assets/models/creatures/pig/pig.glb",
+  "sets": [
+   "creatures/coat_short",
+   "creatures/hair_long",
+   "creatures/keratin"
+  ],
+  "coats": {
+   "pink": [
+    "#c89080",
+    "#b07868",
+    "#2a221c"
+   ],
+   "spotted": [
+    "#c08878",
+    "#2a2020",
+    "#2a221c"
+   ]
+  },
+  "eye": "#140c08"
+ },
+ "boar": {
+  "model": "res://assets/models/creatures/boar/boar.glb",
+  "sets": [
+   "creatures/fur",
+   "creatures/fur",
+   "creatures/keratin"
+  ],
+  "coats": {
+   "wild": [
+    "#2e2620",
+    "#1a1612",
+    "#2a221c"
+   ]
+  },
+  "eye": "#1a0c08"
+ },
+ "bear": {
+  "model": "res://assets/models/creatures/bear/bear.glb",
+  "sets": [
+   "creatures/fur",
+   "creatures/fur",
+   "creatures/keratin"
+  ],
+  "coats": {
+   "brown": [
+    "#3e2a1a",
+    "#2a1c12",
+    "#1a1612"
+   ],
+   "black": [
+    "#161412",
+    "#0e0c0a",
+    "#1a1612"
+   ],
+   "polar": [
+    "#d8d2c4",
+    "#e8e2d4",
+    "#2a2a2a"
+   ],
+   "cave": [
+    "#4a4038",
+    "#2e2620",
+    "#a09080"
+   ]
+  },
+  "eye": "#1a0c08"
+ },
+ "rat": {
+  "model": "res://assets/models/creatures/rat/rat.glb",
+  "sets": [
+   "creatures/fur",
+   "creatures/fur",
+   "creatures/keratin"
+  ],
+  "coats": {
+   "sewer": [
+    "#4a4238",
+    "#3a322a",
+    "#c89080"
+   ]
+  },
+  "eye": "#a01010"
+ },
+ "rabbit": {
+  "model": "res://assets/models/creatures/rabbit/rabbit.glb",
+  "sets": [
+   "creatures/fur",
+   "creatures/fur",
+   "creatures/keratin"
+  ],
+  "coats": {
+   "wild": [
+    "#6a5a46",
+    "#e8e2d8",
+    "#c8a090"
+   ],
+   "white": [
+    "#e8e6e2",
+    "#ffffff",
+    "#e0b0b0"
+   ]
+  },
+  "eye": "#140c08"
+ },
+ "horse": {
+  "model": "res://assets/models/creatures/mount_horse/mount_horse.glb",
+  "sets": [
+   "creatures/coat_short",
+   "creatures/hair_long",
+   "creatures/keratin"
+  ],
+  "eye": "#140c08",
+  "coats": {
+   "bay": [
+    "#4a2c1a",
+    "#140e0a",
+    "#2a2420"
+   ],
+   "chestnut": [
+    "#6a3416",
+    "#4a2410",
+    "#3a2c24"
+   ],
+   "black": [
+    "#1c1410",
+    "#0c0a08",
+    "#2a2420"
+   ],
+   "grey": [
+    "#8a8580",
+    "#d8d4cc",
+    "#3a3430"
+   ],
+   "white": [
+    "#d8d4cc",
+    "#e8e4dc",
+    "#5a4a40"
+   ],
+   "palomino": [
+    "#b08a4a",
+    "#e8dcc0",
+    "#3a3028"
+   ]
+  },
+  "note": "uses the mount_horse model and gear"
+ },
+ "mount_kelpie": {
+  "model": "res://assets/models/creatures/mount_horse/mount_horse.glb",
+  "sets": [
+   "creatures/hide",
+   "creatures/hair_long",
+   "creatures/keratin"
+  ],
+  "eye": "#40e0c0",
+  "coats": {
+   "kelpie": [
+    "#1e4a44",
+    "#2a5a2a",
+    "#1a2a28"
+   ]
+  },
+  "note": "mount_horse model; wet teal hide and a weed-green mane (add a wet sheen: roughness 0.2)"
+ },
+ "mount_unicorn": {
+  "model": "res://assets/models/creatures/mount_horse/mount_horse.glb",
+  "sets": [
+   "creatures/coat_short",
+   "creatures/hair_long",
+   "creatures/keratin"
+  ],
+  "eye": "#5a7ab0",
+  "coats": {
+   "pearl": [
+    "#e8e4e0",
+    "#f4f0ec",
+    "#d8d0e0"
+   ]
+  },
+  "gear": [
+   "unicorn_horn"
+  ],
+  "note": "mount_horse model plus unicorn_horn.glb"
+ },
+ "hen": {
+  "model": "res://assets/models/creatures/hen/hen.glb",
+  "sets": [
+   "creatures/coat_short",
+   "creatures/hair_long",
+   "creatures/keratin"
+  ],
+  "coats": {
+   "default": [
+    "#6a4024",
+    "#3a2414",
+    "#d8a030"
+   ],
+   "white": [
+    "#c8c0b0",
+    "#a8a090",
+    "#d8a030"
+   ]
+  },
+  "eye": "#100c08",
+  "bird": true
+ },
+ "rooster": {
+  "model": "res://assets/models/creatures/rooster/rooster.glb",
+  "sets": [
+   "creatures/coat_short",
+   "creatures/hair_long",
+   "creatures/keratin"
+  ],
+  "coats": {
+   "default": [
+    "#8a3a14",
+    "#1a2a1a",
+    "#d8a030"
+   ]
+  },
+  "eye": "#100c08",
+  "bird": true
+ },
+ "raven": {
+  "model": "res://assets/models/creatures/raven/raven.glb",
+  "sets": [
+   "creatures/coat_short",
+   "creatures/hair_long",
+   "creatures/keratin"
+  ],
+  "coats": {
+   "default": [
+    "#141418",
+    "#0c0c10",
+    "#202020"
+   ]
+  },
+  "eye": "#100c08",
+  "bird": true
+ },
+ "owl": {
+  "model": "res://assets/models/creatures/owl/owl.glb",
+  "sets": [
+   "creatures/coat_short",
+   "creatures/hair_long",
+   "creatures/keratin"
+  ],
+  "coats": {
+   "default": [
+    "#7a5a3a",
+    "#5a4028",
+    "#c8b080"
+   ]
+  },
+  "eye": "#e0a020",
+  "bird": true
+ },
+ "eagle": {
+  "model": "res://assets/models/creatures/eagle/eagle.glb",
+  "sets": [
+   "creatures/coat_short",
+   "creatures/hair_long",
+   "creatures/keratin"
+  ],
+  "coats": {
+   "default": [
+    "#3a2a1c",
+    "#2a2016",
+    "#d8b030"
+   ]
+  },
+  "eye": "#d0a030",
+  "bird": true
+ },
+ "duck": {
+  "model": "res://assets/models/creatures/duck/duck.glb",
+  "sets": [
+   "creatures/coat_short",
+   "creatures/hair_long",
+   "creatures/keratin"
+  ],
+  "coats": {
+   "default": [
+    "#5a4a3a",
+    "#1e4a2a",
+    "#e08020"
+   ],
+   "female": [
+    "#6a5440",
+    "#4a3a2a",
+    "#c07020"
+   ]
+  },
+  "eye": "#100c08",
+  "bird": true
+ }
+}

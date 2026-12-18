@@ -1,0 +1,121 @@
+{
+ "mount_horse": {
+  "model": "res://assets/models/creatures/mount_horse/mount_horse.glb",
+  "sets": [
+   "creatures/coat_short",
+   "creatures/hair_long",
+   "creatures/keratin"
+  ],
+  "coats": {
+   "bay": [
+    "#4a2c1a",
+    "#140e0a",
+    "#2a2420"
+   ],
+   "black": [
+    "#1c1410",
+    "#0c0a08",
+    "#2a2420"
+   ],
+   "grey": [
+    "#8a8580",
+    "#d8d4cc",
+    "#3a3430"
+   ],
+   "chestnut": [
+    "#6a3416",
+    "#4a2410",
+    "#3a2c24"
+   ]
+  },
+  "gear": {
+   "tack_saddle": {
+    "file": "res://assets/models/creatures/mount_horse/tack_saddle.glb",
+    "sets": [
+     "people/leather",
+     "people/wool",
+     "world/iron"
+    ],
+    "tints": [
+     "#3a2418",
+     "#5a1a14",
+     "#9a9a9a"
+    ]
+   },
+   "tack_bridle": {
+    "file": "res://assets/models/creatures/mount_horse/tack_bridle.glb",
+    "sets": [
+     "people/leather",
+     "people/leather",
+     "world/iron"
+    ],
+    "tints": [
+     "#2a1810",
+     "#2a1810",
+     "#a0a0a0"
+    ]
+   },
+   "barding_varrowmark": {
+    "file": "res://assets/models/creatures/mount_horse/barding_varrowmark.glb",
+    "sets": [
+     "world/iron",
+     "people/wool",
+     "world/bronze"
+    ],
+    "tints": [
+     "#3a3a3c",
+     "#5a0e0c",
+     "#c09040"
+    ]
+   }
+  },
+  "gaits": [
+   [
+    "idle",
+    0.0
+   ],
+   [
+    "walk",
+    1.6
+   ],
+   [
+    "trot",
+    3.8
+   ],
+   [
+    "canter",
+    6.5
+   ],
+   [
+    "gallop",
+    11.0
+   ]
+  ],
+  "clips": [
+   "idle",
+   "idle_breathe",
+   "walk",
+   "trot",
+   "canter",
+   "gallop",
+   "turn_l",
+   "turn_r",
+   "jump_gather",
+   "jump_air",
+   "jump_land",
+   "rear",
+   "buck",
+   "swim",
+   "shake_water",
+   "hit",
+   "death",
+   "mount_on",
+   "mount_off"
+  ],
+  "sockets": {
+   "saddle": "socket_saddle",
+   "rider": "socket_rider",
+   "bridle": "socket_bridle"
+  }
+ }
+}
