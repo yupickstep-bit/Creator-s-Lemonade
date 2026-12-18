@@ -1324,6 +1324,7 @@ func kill(e: Enemy) -> void:
 			prog.endless = 1; quests.life_add("endless")
 			later(3.0, func(): pages.show_story("end", func(): say("Endless mode is open: the Stair-Keep goes on past floor 100, and the floors keep getting harder.", Color("#ffcf6a"))))
 		play_music("scary_2_crypt")
+	e.leave_body()
 	e.queue_free()
 
 

@@ -44,7 +44,7 @@ func _ready() -> void:
 	sparks = _particles(Color(k.sparks), 24, 0.8, 0.012, Vector3(0, 0.6, 0)); at.add_child(sparks)
 	var at2 := BoneAttachment3D.new(); at2.bone_name = "socket_particles_trail"; skel.add_child(at2)
 	smoke = _particles(Color(k.smoke), 16, 1.4, 0.05, Vector3(0, 0.15, 0)); at2.add_child(smoke)
-	Quality.changed.connect(func(_l): _apply_quality())
+	Quality.changed.connect(_on_quality)   # a method (not a lambda), so it disconnects when the wisp is freed
 	_apply_quality()
 	play("idle_hover")
 
@@ -60,6 +60,9 @@ func _fade_to(v: float, secs: float) -> void:
 func _process(delta: float) -> void:
 	_t += delta
 	if light: light.light_energy = (1.5 + 0.25 * sin(_t * 9.0) + 0.15 * sin(_t * 23.0)) * float(_mat.get_shader_parameter("fade") if _mat.get_shader_parameter("fade") != null else 1.0)
+
+func _on_quality(_l) -> void:
+	_apply_quality()
 
 func _apply_quality() -> void:
 	var low: bool = Quality.level == Quality.Level.LOW
