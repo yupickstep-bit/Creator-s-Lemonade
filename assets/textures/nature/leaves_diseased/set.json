@@ -1,0 +1,7 @@
+{
+ "uv_metres": 1,
+ "triplanar": false,
+ "alpha_scissor": true,
+ "notes": "Leaf/needle/sprig/grass card atlas, diseased. Four 1024 cells: TL broadleaf, TR pine needles, BL small-leaf sprig, BR grass. Alpha scissor 0.5, two-sided.",
+ "low_roughness": 0.6199999451637268
+}
