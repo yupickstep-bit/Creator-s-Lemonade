@@ -306,7 +306,7 @@ func _well(x: float, z: float) -> void:
 	var ring := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = 0.9; cm.bottom_radius = 0.9; cm.height = 0.8
 	ring.mesh = cm; ring.material_override = stone; ring.position = Vector3(x, 0.4, z); add_child(ring)
 	var water := MeshInstance3D.new(); var wc := CylinderMesh.new(); wc.top_radius = 0.75; wc.bottom_radius = 0.75; wc.height = 0.05
-	water.mesh = wc; water.material_override = _mat(Color("#2a5a8a")); water.position = Vector3(x, 0.7, z); add_child(water)
+	water.mesh = wc; var pw := WorldArt.pool(Color("#2a5a8a")); water.material_override = pw if pw != null else _mat(Color("#2a5a8a")); water.position = Vector3(x, 0.7, z); add_child(water)
 	g.dun.map[int(z) * N + int(x)] = 1
 
 

@@ -30,13 +30,21 @@ uniform float patch_amount : hint_range(0.0, 1.0) = 0.35;
 uniform float cliff_start : hint_range(0.0, 1.0) = 0.55;            // 0 = flat, 1 = vertical
 uniform float cliff_end : hint_range(0.0, 1.0) = 0.72;
 uniform vec3 tint : source_color = vec3(1.0);
+// Creator's Lemonade (scripts/wild.gd): masks come from the chunk mesh instead of the vertex colour:
+// UV2.x path, UV2.y rock (mountains), UV.x snow (peaks); COLOR is the old land colour, used only for its
+// brightness against base_col (shade, darker water beds). top_only samples ground layers from above (cheaper).
+uniform bool use_vertex_masks = false;
+uniform vec3 base_col = vec3(0.5);
+uniform bool top_only = false;
 
 varying vec3 wpos;
 varying vec3 wnrm;
+varying vec4 vmask;
 
 void vertex() {
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	wnrm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	vmask = use_vertex_masks ? vec4(UV2.x, UV2.y, UV.x, dot(COLOR.rgb, vec3(0.3, 0.59, 0.11)) / max(0.02, dot(base_col, vec3(0.3, 0.59, 0.11)))) : vec4(COLOR.r, 0.0, 0.0, 1.0);
 }
 
 // triplanar sample of one map
@@ -58,16 +66,22 @@ vec3 tri_n(sampler2D t, float metres, vec3 w, vec3 wp, vec3 wn) {
 }
 
 void fragment() {
-	vec3 w = pow(abs(wnrm), vec3(4.0)); w /= (w.x + w.y + w.z);
+	vec3 wc = pow(abs(wnrm), vec3(4.0)); wc /= (wc.x + wc.y + wc.z);
+	vec3 w = top_only ? vec3(0.0, 1.0, 0.0) : wc;          // ground, patches and paths
 	float slope = 1.0 - clamp(wnrm.y, 0.0, 1.0);
-	float m_cliff = smoothstep(cliff_start, cliff_end, slope);
+	float m_cliff = max(smoothstep(cliff_start, cliff_end, slope), use_vertex_masks ? clamp(vmask.y, 0.0, 1.0) : 0.0);
 	float nz = texture(patch_noise, wpos.xz / patch_metres).r;
-	float m_g2 = max(smoothstep(1.0 - patch_amount - 0.08, 1.0 - patch_amount + 0.08, nz), COLOR.g);
-	float m_path = COLOR.r * (1.0 - m_cliff);
+	float m_g2 = max(smoothstep(1.0 - patch_amount - 0.08, 1.0 - patch_amount + 0.08, nz), use_vertex_masks ? 0.0 : COLOR.g);
+	float m_path = clamp(vmask.x, 0.0, 1.0) * (1.0 - m_cliff);
 
 	vec3 col = mix(tri(ground_albedo, ground_metres, w, wpos).rgb, tri(ground2_albedo, ground2_metres, w, wpos).rgb, m_g2);
 	col = mix(col, tri(path_albedo, path_metres, w, wpos).rgb, m_path);
-	col = mix(col, tri(cliff_albedo, cliff_metres, w, wpos).rgb, m_cliff);
+	col = mix(col, tri(cliff_albedo, cliff_metres, wc, wpos).rgb, m_cliff);
+	if (use_vertex_masks) {
+		col *= clamp(vmask.w, 0.45, 1.3);
+		float lum = dot(col, vec3(0.3, 0.59, 0.11));
+		col = mix(col, vec3(0.86, 0.9, 0.95) * (0.75 + lum * 0.6), clamp(vmask.z, 0.0, 1.0));
+	}
 	ALBEDO = col * tint;
 
 	if (low_quality) {
@@ -75,11 +89,11 @@ void fragment() {
 	} else {
 		vec3 orm = mix(tri(ground_orm, ground_metres, w, wpos).rgb, tri(ground2_orm, ground2_metres, w, wpos).rgb, m_g2);
 		orm = mix(orm, tri(path_orm, path_metres, w, wpos).rgb, m_path);
-		orm = mix(orm, tri(cliff_orm, cliff_metres, w, wpos).rgb, m_cliff);
+		orm = mix(orm, tri(cliff_orm, cliff_metres, wc, wpos).rgb, m_cliff);
 		AO = orm.r; ROUGHNESS = orm.g; METALLIC = orm.b;
 		vec3 n = normalize(mix(tri_n(ground_normal, ground_metres, w, wpos, wnrm), tri_n(ground2_normal, ground2_metres, w, wpos, wnrm), m_g2));
 		n = normalize(mix(n, tri_n(path_normal, path_metres, w, wpos, wnrm), m_path));
-		n = normalize(mix(n, tri_n(cliff_normal, cliff_metres, w, wpos, wnrm), m_cliff));
+		n = normalize(mix(n, tri_n(cliff_normal, cliff_metres, wc, wpos, wnrm), m_cliff));
 		NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	}
 }

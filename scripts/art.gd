@@ -32,15 +32,17 @@ static func hi() -> bool:
 
 
 ## The dark-fantasy texture pack (assets/textures/<group>/<set>/{high,medium,low}, see docs/Batch2_World.md):
-## which pack set replaces each of the old Blender surfaces. Surfaces not listed (leaf, window, ladder, tuft)
-## have no tiling replacement in the pack and keep their old art. Castle walls use town_stone (grey weathered
+## which pack set replaces each of the old Blender surfaces. Surfaces not listed (leaf, window, tuft) have no
+## tiling replacement in the pack and keep their old art (the wild's trees and grass use the pack's nature
+## models and leaf atlases instead, scripts/world_art.gd; ladders are the pack's old_timber, its grimLadder). Castle walls use town_stone (grey weathered
 ## blocks): the pack's castle_stone is red brick, unlike its own notes. Houses use timber_plaster (beams painted in,
 ## like the old plaster art).
 const PBR := {"castle": "world/town_stone", "cfloor": "world/castle_floor", "dceil": "world/dungeon_ceiling",
 	"dfloor": "world/dungeon_floor", "dwall": "world/dungeon_wall", "plaza": "world/plaza", "wood": "world/planks",
 	"door": "world/dark_planks", "plaster": "world/timber_plaster", "roof": "world/clay_roof", "slate": "world/slate_roof",
 	"violet": "world/violet_slate", "ground": "world/grass_ground", "lawn": "world/grass_ground",
-	"lawnd": "world/grass_ground", "rock": "world/cliff_rock", "trim": "world/rusted_iron", "nature/bark": "nature/bark_oak"}
+	"lawnd": "world/grass_ground", "rock": "world/cliff_rock", "trim": "world/rusted_iron", "nature/bark": "nature/bark_oak",
+	"ladder": "world/old_timber"}
 ## Surfaces drawn over each land's vertex colours (surface_vc) expect a near-white texture, so the land's colour
 ## shows true. The pack's sets are darker and coloured: these multipliers bring each one back to the old
 ## texture's average brightness, per channel (worked out from the textures' averages).

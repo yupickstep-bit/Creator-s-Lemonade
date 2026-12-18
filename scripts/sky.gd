@@ -22,6 +22,9 @@ var rain: CPUParticles3D
 var snow: CPUParticles3D
 var ash: CPUParticles3D
 var dust: CPUParticles3D
+var embers: CPUParticles3D   # glowing embers with the ash (the pack's ember sprite)
+var leaves: GPUParticles3D   # falling leaves in the leafy lands
+var wind_k := -1.0           # the trees' wind strength last sent (Nature.set_wind)
 var flash := 0.0           # lightning
 var day := 1.0             # how light it is (0 night .. 1 day)
 var dayn := 0              # the calendar: days since the world began (Part 49: day was used for both)
@@ -100,25 +103,42 @@ void sky() {
 	COLOR = col;
 }"""
 	sky_mat = ShaderMaterial.new(); sky_mat.shader = sh
+	# the art pack's sky (scripts/sky/sky_lemonade.gdshader): its palette, sun, Milky Way and clouds; the old one if they don't load
+	var stars := WorldArt.tex("res://assets/textures/sky/stars.png"); var clouds := WorldArt.tex("res://assets/textures/sky/clouds.png")
+	if stars != null and clouds != null and ResourceLoader.exists("res://scripts/sky/sky_lemonade.gdshader"):
+		sky_mat.shader = load("res://scripts/sky/sky_lemonade.gdshader")
+		sky_mat.set_shader_parameter("stars_tex", stars); sky_mat.set_shader_parameter("clouds_tex", clouds)
 	var mt: Texture2D = load("res://assets/textures/sky/moon.png") if ResourceLoader.exists("res://assets/textures/sky/moon.png") else Art.tex("sky/moon")   # the texture pack's moon, else the original's
 	if mt != null: sky_mat.set_shader_parameter("moon_tex", mt); sky_mat.set_shader_parameter("has_moon", true)
 	sky = Sky.new(); sky.sky_material = sky_mat
 	sky.radiance_size = Sky.RADIANCE_SIZE_32
 	sun = DirectionalLight3D.new(); sun.shadow_enabled = true; sun.directional_shadow_max_distance = 60.0; add_child(sun)
 	moon = DirectionalLight3D.new(); moon.light_color = Color("#9ab0ff"); moon.light_energy = 0.18; add_child(moon)
-	rain = _particles(Color(0.7, 0.8, 1.0, 0.55), Vector3(0.02, 0.5, 0.02), Vector3(0, -22, 0), 900, 1.1)
-	snow = _particles(Color(1, 1, 1, 0.9), Vector3(0.07, 0.07, 0.07), Vector3(0.4, -1.6, 0.2), 700, 7.0)
-	ash = _particles(Color(1.0, 0.45, 0.15, 0.9), Vector3(0.05, 0.05, 0.05), Vector3(0.3, 0.8, 0.1), 300, 6.0)
-	dust = _particles(Color(0.9, 0.78, 0.55, 0.5), Vector3(0.06, 0.06, 0.06), Vector3(4.0, 0.2, 1.0), 400, 4.0)
+	rain = _particles(Color(0.7, 0.8, 1.0, 0.55), Vector3(0.02, 0.5, 0.02), Vector3(0, -22, 0), 900, 1.1, "rain")
+	snow = _particles(Color(1, 1, 1, 0.9), Vector3(0.07, 0.07, 0.07), Vector3(0.4, -1.6, 0.2), 700, 7.0, "snow")
+	ash = _particles(Color(0.42, 0.4, 0.38, 0.85), Vector3(0.06, 0.06, 0.06), Vector3(0.3, -0.6, 0.1), 300, 6.0, "ash")
+	embers = _particles(Color(1.0, 0.5, 0.15, 1.0), Vector3(0.05, 0.05, 0.05), Vector3(0.3, 0.8, 0.1), 60, 6.0, "ember")
+	dust = _particles(Color(0.85, 0.7, 0.5, 0.3), Vector3(0.6, 0.6, 0.6), Vector3(4.0, 0.2, 1.0), 120, 4.0, "dust")
+	# falling leaves in the leafy lands (the pack's scripts/nature/falling_leaves.gd), not on the lowest quality
+	if ResourceLoader.exists("res://scripts/nature/falling_leaves.gd"):
+		leaves = load("res://scripts/nature/falling_leaves.gd").new(); add_child(leaves); leaves.emitting = false
 	visible = false
 
 
-func _particles(c: Color, sz: Vector3, grav: Vector3, n: int, life: float) -> CPUParticles3D:
+## one kind of weather: the pack's sprite (assets/textures/weather) on a camera-facing quad, or the old tiny box
+## if it doesn't load. How many follows the quality setting (Quality particle_amount).
+func _particles(c: Color, sz: Vector3, grav: Vector3, n: int, life: float, sprite := "") -> CPUParticles3D:
 	var p := CPUParticles3D.new()
-	var m := BoxMesh.new(); m.size = sz
-	var mat := StandardMaterial3D.new(); mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.albedo_color = c; mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.material = mat
+	var pm: StandardMaterial3D = WorldArt.weather_mat(sprite, c, sz.y > sz.x * 2.0, sprite == "ember") if sprite != "" else null
+	var m: PrimitiveMesh
+	if pm != null:
+		var q := QuadMesh.new(); q.size = Vector2(maxf(sz.x, 0.03) * (1.6 if sz.y > sz.x * 2.0 else 1.3), sz.y * 1.3); q.material = pm; m = q
+		n = maxi(8, int(n * float(Quality.p("particle_amount"))))
+	else:
+		var bm := BoxMesh.new(); bm.size = sz
+		var mat := StandardMaterial3D.new(); mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.albedo_color = c; mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		bm.material = mat; m = bm
 	p.mesh = m; p.amount = n; p.lifetime = life; p.local_coords = false
 	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX; p.emission_box_extents = Vector3(18, 1, 18)
 	p.gravity = grav; p.direction = Vector3(0, -1, 0); p.spread = 5.0
@@ -135,6 +155,7 @@ func enable(v: bool) -> void:
 	sun.visible = v; moon.visible = v
 	var env: Environment = g.env
 	if v:
+		sky_mat.set_shader_parameter("high_quality", g.quality in ["full", "high"])   # second cloud layer, star twinkle
 		env.background_mode = Environment.BG_SKY
 		env.sky = sky
 		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
@@ -142,7 +163,8 @@ func enable(v: bool) -> void:
 	else:
 		env.background_mode = Environment.BG_COLOR
 		env.fog_sky_affect = 1.0
-		for p in [rain, snow, ash, dust]: p.emitting = false
+		for p in [rain, snow, ash, dust, embers]: p.emitting = false
+		if leaves: leaves.emitting = false
 		weather = "clear"; wx_k = 0.0
 
 
@@ -185,7 +207,8 @@ func tick(dt: float) -> void:
 	var dark := wx_k * (0.6 if weather == "rain" else (0.35 if weather == "snow" else (0.3 if weather == "ash" else 0.15)))
 	dark = maxf(dark, storm_k * 0.85)
 	if indoor:
-		for q2 in [rain, snow, ash, dust]: q2.emitting = false
+		for q2 in [rain, snow, ash, dust, embers]: q2.emitting = false
+		if leaves: leaves.emitting = false
 		sun.light_energy = 0.05; moon.light_energy = 0.0; sun.shadow_enabled = false
 		g.env.fog_light_color = Color("#0c0a0e"); g.env.fog_depth_end = 24.0
 		g.env.ambient_light_color = Color("#9a8ab0"); g.env.ambient_light_energy = 0.5
@@ -194,8 +217,18 @@ func tick(dt: float) -> void:
 	snow.emitting = weather == "snow" and wx_k > 0.15
 	ash.emitting = weather == "ash" and wx_k > 0.15
 	dust.emitting = weather == "dust" and wx_k > 0.15
+	embers.emitting = ash.emitting
 	for q in [rain, snow, ash, dust]: q.position = Vector3(p.x, p.position.y + 9.0, p.z)
-	ash.position.y = p.position.y - 2.0
+	ash.position.y = p.position.y + 6.0
+	embers.position = Vector3(p.x, p.position.y - 2.0, p.z)
+	if leaves:
+		leaves.emitting = g.in_wild and g.quality != "potato" and bk in ["plains", "forest", "verdant", "worldroot"] and day > 0.2
+		leaves.global_position = Vector3(p.x, p.position.y + 8.0, p.z)
+	# the trees sway harder in rain and storms (the pack's foliage wind: 0 calm, 1 storm, 2 highstorm)
+	var wk := snappedf(maxf(lerpf(0.35, 0.8 if weather in ["rain", "dust"] else 0.5, wx_k), storm_k * 2.0), 0.05)
+	if wk != wind_k:
+		wind_k = wk
+		RenderingServer.global_shader_parameter_set("wind_strength", wk)
 	dust.position = Vector3(p.x - 10.0, p.position.y - 0.5, p.z)
 	# lightning in heavy rain
 	flash = max(0.0, flash - dt * 3.0)

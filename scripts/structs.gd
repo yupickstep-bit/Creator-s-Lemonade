@@ -973,7 +973,8 @@ func build(p: Dictionary) -> void:
 	if K.water > 0.0:
 		var w := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = K.water; cm.bottom_radius = K.water; cm.height = 0.05; cm.radial_segments = 24; w.mesh = cm
 		var wm := StandardMaterial3D.new(); wm.albedo_color = Color(0.165, 0.353, 0.478, 0.75); wm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; wm.metallic = 0.3; wm.roughness = 0.1
-		w.material_override = wm; w.position.y = 0.12; n.add_child(w)
+		var pw := WorldArt.pool(Color(0.165, 0.353, 0.478))   # the art pack's water
+		w.material_override = pw if pw != null else wm; w.position.y = 0.12; n.add_child(w)
 	var B := {"node": n, "st": [], "chests": [], "folk": [], "sp": false}
 	built[p.id] = B
 	var R := rnd(p.seed + 3)

@@ -17,6 +17,8 @@ uniform float wave_height = 0.12;          // vertex waves (0 on Low)
 uniform float wave_speed = 0.6;
 uniform float normal_scale = 0.12;         // 1 / metres for normal_a
 uniform bool refraction = true;            // off on Low
+uniform bool vertex_tint = false;          // Creator's Lemonade: each land's water colour comes in the vertex colour (shallow; deep = shallow * deep_k)
+uniform float deep_k = 0.3;
 
 varying vec3 wpos;
 
@@ -40,11 +42,13 @@ void fragment() {
 	behind.xyz /= behind.w;
 	float thickness = max(0.0, VERTEX.z - behind.z);
 	float k = clamp(thickness / depth_fade, 0.0, 1.0);
-	vec3 water = mix(shallow, deep, k);
+	if (vertex_tint) { k = max(k, 1.0 - COLOR.a); thickness = mix(foam_width * 3.0, 0.0, COLOR.a); }   // the game marks the shore in the vertex alpha
+	vec3 sh = vertex_tint ? COLOR.rgb : shallow;
+	vec3 water = mix(sh, vertex_tint ? COLOR.rgb * deep_k : deep, k);
 	if (refraction) {
 		vec2 off = (n.xy - 0.5) * 0.03 * (1.0 - k);
 		vec3 under = texture(screen_tex, SCREEN_UV + off).rgb;
-		water = mix(under * shallow * 2.2, water, clamp(k * 1.4, 0.0, 1.0));
+		water = mix(under * sh * 2.2, water, clamp(k * 1.4, 0.0, 1.0));
 	}
 	float foam = (1.0 - smoothstep(0.0, foam_width, thickness)) * texture(foam_tex, uv1 * 3.0).r;
 	ALBEDO = mix(water, vec3(0.85, 0.9, 0.9), clamp(foam * 1.6, 0.0, 1.0));

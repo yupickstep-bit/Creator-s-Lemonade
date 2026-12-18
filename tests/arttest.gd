@@ -115,8 +115,12 @@ func _ready() -> void:
 	g.enter_town(false); g.enter_wild()
 	await frames(3)
 	check((str(g.wild.mats.ground.albedo_texture.resource_path).contains("lawnd") or str(g.wild.mats.ground.albedo_texture.resource_path).contains("grass_ground")), "the wild's ground has the grass detail")
-	var tm: Mesh = g.wild.tree_meshes.oak
-	check(tm.get_surface_count() == 2 and str(tm.surface_get_material(0).albedo_texture.resource_path).contains("bark") and str(tm.surface_get_material(1).albedo_texture.resource_path).contains("leaf"), "trees have bark trunks and leafy crowns")
+	var tm: Mesh = g.wild.pack_meshes.get("p|oak_mature|summer")
+	check(tm != null and tm.get_surface_count() == 2 and tm.surface_get_material(0) is ShaderMaterial and tm.surface_get_material(0).shader == WorldArt.FOLIAGE
+		and not tm.surface_get_material(0).get_shader_parameter("is_leaf") and tm.surface_get_material(1).get_shader_parameter("is_leaf")
+		and tm.surface_get_material(1).get_shader_parameter("albedo_tex") is Texture2D and tm.surface_get_material(1).get_shader_parameter("albedo_tex").get_image().has_mipmaps(),
+		"trees are the pack's oaks: bark trunks and leafy crowns that sway in the wind")
+	check(g.wild.tree_vars.size() == Wild.LANDK.size() and not g.wild.tree_vars[3].is_empty() and str(g.wild.tree_vars[3][0][0]).contains("pine"), "Frostreach grows the pack's pines (%s)" % [g.wild.tree_vars[3].map(func(v): return v[0])])
 	check(g.sky.sky_mat.get_shader_parameter("has_moon"), "the moon is the original's painting")
 	Settings.S.quality = q0
 	print("ARTTEST ", "OK" if fails == 0 else "FAILED", " (%d failed)" % fails)

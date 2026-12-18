@@ -115,6 +115,15 @@ var mats := {}
 var tree_meshes := {}
 var rock_mesh: Mesh
 var nature_meshes := {}
+## the art pack's nature (scripts/world_art.gd, data/land_art.json): instance key -> dressed Mesh, and per land
+## index the variants each tree tile / prop may grow ([key, weight, scale, coloured]). Empty = the old boxes.
+var pack_meshes := {}
+var tree_vars: Array = []
+var prop_vars: Array = []
+var land_base: Array = []      # per land index: its average old grass colour (linear), for the terrain shader
+var pack_ground := false       # the land ground uses the pack's terrain shader
+var tuft_k := 1.0              # share of grass tufts drawn (Quality foliage_density)
+var look_tier := ""
 var wall_mesh: Mesh
 var ladder_mesh: Mesh
 var water_mi: MeshInstance3D
@@ -411,7 +420,11 @@ func _mat_vc() -> StandardMaterial3D:
 
 
 func setup_look() -> void:
+	if not mats.is_empty() and look_tier != WorldArt.tier():
+		mats = {}; tree_meshes = {}; nature_meshes = {}   # the quality changed: dress the world again
 	if mats.is_empty():
+		look_tier = WorldArt.tier()
+		_setup_pack()
 		mats.ground = Art.surface_vc("lawnd", 0.3, 1.15)   # the original's Blender ground over each land's colours
 		mats.trees = _mat_vc()
 		var wsh := Shader.new()
@@ -430,7 +443,7 @@ void fragment() {
 	METALLIC = 0.0;
 	if (lava) { EMISSION = col * (0.9 + 0.4 * w); }
 }"""
-		mats.water = ShaderMaterial.new(); mats.water.shader = wsh
+		if not mats.has("water"): mats.water = ShaderMaterial.new(); mats.water.shader = wsh
 		mats.lava = ShaderMaterial.new(); mats.lava.shader = wsh
 		mats.lava.set_shader_parameter("lava", true); mats.lava.set_shader_parameter("c1", Color("#ff6a20"))
 		for k in ["oak", "bigoak", "pine", "dead", "crystal", "cactus"]: tree_meshes[k] = _tree_mesh(k)
@@ -444,6 +457,39 @@ void fragment() {
 		for r in int(CD * 2.5): _box(st3, Vector3(0.6, 0.06, 0.06), Vector3(0, -CD / 2.0 + 0.2 + r * 0.4, 0), Color(0.85, 0.85, 0.85))
 		st3.generate_normals(); ladder_mesh = st3.commit()
 		mats.walls = Art.surface_vc("castle", 0.4, 1.25)
+
+
+## the art pack's trees, bushes, rocks, pebbles, logs and grass for every land, and its ground and water
+## (scripts/world_art.gd). Anything that fails to load keeps the old look.
+func _setup_pack() -> void:
+	pack_meshes = {}
+	var tv: Array = []; var pv: Array = []; var lb: Array = []
+	for li in LANDK.size():
+		var id: String = LANDK[li]
+		var B: Dictionary = WBIO.get(id if id != "sea" else "plains", WBIO.plains)
+		var LA := WorldArt.land(id)
+		var leaves: String = str(LA.get("leaves", "summer"))
+		tv.append(_pack_vars(WorldArt.variants(str(LA.get("trees", B.get("tree", "oak"))), leaves), leaves))
+		var P := {}
+		for k in ["bush", "rock", "peb", "log", "tuft"]: P[k] = _pack_vars(WorldArt.variants(k, leaves, true), leaves)
+		pv.append(P)
+		var c := Color(0, 0, 0)
+		for gc in B.grass: c += Color(gc).srgb_to_linear()
+		lb.append(c / float(B.grass.size()))
+	tree_vars = tv; prop_vars = pv; land_base = lb
+	tuft_k = float(Quality.p("foliage_density")) if Engine.get_main_loop().root.has_node("Quality") else 1.0
+	pack_ground = WorldArt.terrain("plains", lb[1]) != null
+	var wm := WorldArt.water()
+	if wm != null: mats.water = wm
+
+
+func _pack_vars(vs: Array, leaves: String) -> Array:
+	var out: Array = []
+	for v in vs:
+		var key := "p|%s|%s" % [v[0], leaves]
+		pack_meshes[key] = WorldArt.model(v[0], leaves)
+		out.append([key, v[1], v[2], WorldArt.coloured(v[0])])
+	return out
 
 
 ## one merged tree per kind: blocky trunks and leaves with vertex colours (port of treeGeo)
@@ -566,11 +612,29 @@ func _build_job(ci: int, cj: int, ep: int) -> void:
 	var LN := CH / LAT + 1
 	var NBc := CH / GB
 	var gv := PackedVector3Array(); var gc := PackedColorArray()
-	var wv := PackedVector3Array(); var lv := PackedVector3Array()
+	var wv := PackedVector3Array(); var lv := PackedVector3Array(); var wcl := PackedColorArray()
 	var inst := {}
 	var H := PackedFloat32Array(); H.resize((CH + 1) * (CH + 1))
 	for j in CH + 1:
 		for i in CH + 1: H[j * (CH + 1) + i] = _lat_at(D.lh, LN, i, j)
+	# the pack's ground: per land, the natural tiles with their masks (path, rock, snow) at each corner
+	var TV: Array = tree_vars; var PV: Array = prop_vars
+	var pg := pack_ground
+	var lg := {}
+	var PM := PackedFloat32Array(); var RM := PackedFloat32Array(); var SM := PackedFloat32Array()
+	if pg:
+		PM.resize((CH + 1) * (CH + 1)); RM.resize(PM.size()); SM.resize(PM.size())
+		for j in CH + 1:
+			for i in CH + 1:
+				var np := 0; var nt := 0
+				for q in [Vector2i(i - 1, j - 1), Vector2i(i, j - 1), Vector2i(i - 1, j), Vector2i(i, j)]:
+					if q.x < 0 or q.y < 0 or q.x >= CH or q.y >= CH: continue
+					var tq: int = D.tiles[q.y * CH + q.x]
+					nt += 1
+					if tq == T_PATH or tq == T_KOPEN or tq == T_BRIDGE: np += 1
+				PM[j * (CH + 1) + i] = clampf(float(np) / maxf(1.0, float(nt)) * 2.0, 0.0, 1.0)
+				RM[j * (CH + 1) + i] = clampf((_lat_at(D.lm, LN, i, j) - 1.2) / 2.5, 0.0, 1.0)
+				SM[j * (CH + 1) + i] = clampf((H[j * (CH + 1) + i] - 10.0) / 2.0, 0.0, 1.0) if RM[j * (CH + 1) + i] > 0.0 else 0.0
 	for z in CH:
 		for x in CH:
 			var t: int = D.tiles[z * CH + x]
@@ -584,6 +648,17 @@ func _build_job(ci: int, cj: int, ep: int) -> void:
 				var y := -0.08 if t == T_WATER else 0.02
 				var arr := wv if t == T_WATER else lv
 				for p in [Vector3(wx, y, wz), Vector3(wx + 1, y, wz), Vector3(wx, y, wz + 1), Vector3(wx + 1, y, wz), Vector3(wx + 1, y, wz + 1), Vector3(wx, y, wz + 1)]: arr.append(p)
+				if t == T_WATER:   # each land's water colour; alpha = how near the shore this corner is (foam)
+					var wcol := Color(B.water).srgb_to_linear()
+					for ci3: int in [0, 1, 2, 1, 3, 2]:
+						var nw := 0; var nall := 0
+						for q in [Vector2i(-1, -1), Vector2i(0, -1), Vector2i(-1, 0), Vector2i(0, 0)]:
+							var qx: int = x + (ci3 & 1) + q.x; var qz: int = z + (ci3 >> 1) + q.y
+							if qx < 0 or qz < 0 or qx >= CH or qz >= CH: continue
+							nall += 1
+							if D.tiles[qz * CH + qx] != T_WATER: nw += 1
+						wcol.a = clampf(float(nw) / maxf(1.0, float(nall)) * 2.0, 0.0, 1.0)
+						wcl.append(wcol)
 				# the bed under the water
 				a = -0.6; b = -0.6; c = -0.6; d = -0.6
 			# a chasm: a dark floor far below and sheer walls; a bridge has both the deck and the depth under it
@@ -650,12 +725,27 @@ func _build_job(ci: int, cj: int, ep: int) -> void:
 				if hh > 10.0: col = col.lerp(Color("#f4f6fa"), clamp((hh - 10.0) / 2.0, 0.0, 1.0))
 			col = (col * (0.95 + h * 0.1)).srgb_to_linear(); col.a = 1.0
 			var P0 := Vector3(wx, a, wz); var P1 := Vector3(wx + 1, b, wz); var P2 := Vector3(wx, c, wz + 1); var P3 := Vector3(wx + 1, d, wz + 1)
-			for p in [P0, P1, P2, P1, P3, P2]: gv.append(p); gc.append(col)
+			if pg and not t in [T_KING, T_PLAZA, T_HOUSE, T_WALL, T_DFLOOR, T_DWALL, T_BRIDGE, T_HFLOOR, T_HWALL]:
+				# natural ground: the land's own surfaces (scripts/world/land_terrain.gdshader), masks per corner
+				if not lg.has(li): lg[li] = [PackedVector3Array(), PackedColorArray(), PackedVector2Array(), PackedVector2Array()]
+				var G: Array = lg[li]
+				var rk := 1.0 if t == T_CLIFF else (0.7 if t == T_MOUND else -1.0)
+				for ci2: int in [0, 1, 2, 1, 3, 2]:
+					var cx: int = x + (ci2 & 1); var cz: int = z + (ci2 >> 1)
+					var ck: int = cz * (CH + 1) + cx
+					G[0].append([P0, P1, P2, P3][ci2]); G[1].append(col)
+					G[2].append(Vector2(SM[ck], 0.0))
+					G[3].append(Vector2(PM[ck] if t != T_WATER and t != T_LAVA else 0.0, maxf(RM[ck], rk)))
+			else:
+				for p in [P0, P1, P2, P1, P3, P2]: gv.append(p); gc.append(col)
 			var gyv := (a + b + c + d) / 4.0
 			if t == T_TREE:
 				var k: String = B.tree
-				if not inst.has(k): inst[k] = []
 				var s0 := 0.8 + h * 0.45
+				var tvs: Array = TV[li] if li < TV.size() else []
+				if not tvs.is_empty():   # the pack's tree for this land, the same one on this tile every time
+					var v: Array = WorldArt.pick(tvs, wh2(wx, wz, 97)); k = v[0]; s0 *= float(v[2])
+				if not inst.has(k): inst[k] = []
 				inst[k].append(Transform3D(Basis(Vector3.UP, h * 6.0).scaled(Vector3(s0, s0 * (0.86 + wh2(wx, wz, 91) * 0.3), s0)), Vector3(wx + 0.5, gyv, wz + 0.5)))
 			elif t == T_GRASS:
 				var h3 := wh2(wx, wz, 313)
@@ -666,11 +756,19 @@ func _build_job(ci: int, cj: int, ep: int) -> void:
 				elif h3 < 0.0165 and not B.get("lava", false): kind = "log"; ncol = Color("#8a6a48")
 				if kind in ["bush", "peb", "log"] and Base.noprop.has(wz * WSIZE + wx): kind = ""   # gathered (Part 44)
 				if kind != "":
-					if not inst.has(kind): inst[kind] = []
 					var s2 := 0.8 + h * (0.7 if kind != "tuft" else 0.5)
 					var off := Vector2(0.5, 0.5) if kind != "tuft" and kind != "peb" else Vector2(0.2 + fmod(h * 6.0, 0.6), 0.2 + fmod(h * 9.0, 0.6))
 					ncol.a = 1.0
-					inst[kind].append([Transform3D(Basis(Vector3.UP, h * 6.0).scaled(Vector3(s2, s2, s2)), Vector3(wx + off.x, _lat_at(D.lh, LN, x + off.x, z + off.y), wz + off.y)), ncol.srgb_to_linear()])
+					var key := kind; var colr := true
+					var pvs: Array = PV[li][kind] if li < PV.size() else []
+					if not pvs.is_empty():   # the pack's bush, pebbles, log or grass
+						var v: Array = WorldArt.pick(pvs, wh2(wx, wz, 317)); key = v[0]; s2 *= float(v[2]); colr = v[3]
+						if kind == "tuft" and wh2(wx, wz, 331) > tuft_k: key = ""   # fewer tufts on lower quality
+						if kind == "peb": ncol = Color(B.rock).lightened(0.15)
+					if key != "":
+						if not inst.has(key): inst[key] = []
+						var tr := Transform3D(Basis(Vector3.UP, h * 6.0).scaled(Vector3(s2, s2, s2)), Vector3(wx + off.x, _lat_at(D.lh, LN, x + off.x, z + off.y), wz + off.y))
+						inst[key].append([tr, ncol.srgb_to_linear()] if colr else tr)
 			elif t == T_MOUND:
 				if not inst.has("wall"): inst["wall"] = []
 				var mcol: Color = (Color(B.rock).lerp(Color(B.cliff), h) * (0.85 + h * 0.25)).srgb_to_linear(); mcol.a = 1.0
@@ -682,6 +780,7 @@ func _build_job(ci: int, cj: int, ep: int) -> void:
 				inst["wall"].append([Transform3D(Basis().scaled(Vector3(1.0, 3.2, 1.0)), Vector3(wx + 0.5, gyv + 1.6, wz + 0.5)), hcol])
 			elif t == T_RUIN:
 				if not inst.has("wall"): inst["wall"] = []
+				if pg and wh2(wx, wz, 321) < 0.4: _decal(inst, "scorch" if bk in ["hell", "ashen", "wyrm", "battle"] else "moss", Vector3(wx + 0.5, gyv, wz + 0.5), 2.0, h)
 				var rcol: Color = (Color(B.cliff).lerp(Color(B.rock), h) * (0.9 + h * 0.2)).srgb_to_linear(); rcol.a = 1.0
 				var rh := 2.4 + h * 1.6
 				inst["wall"].append([Transform3D(Basis(Vector3.UP, h * 0.6).scaled(Vector3(0.9, rh, 0.9)), Vector3(wx + 0.5, gyv + rh / 2.0, wz + 0.5)), rcol])
@@ -696,9 +795,14 @@ func _build_job(ci: int, cj: int, ep: int) -> void:
 				var hh2 := 4.0 if t == T_WALL else 3.4
 				inst[wk].append([Transform3D(Basis().scaled(Vector3(1.0, hh2, 1.0)), Vector3(wx + 0.5, gyv + hh2 / 2.0, wz + 0.5)), wc])
 			elif t == T_ROCK:
-				if not inst.has("rock"): inst["rock"] = []
+				var rkey := "rock"; var rs := 1.0
+				var rvs: Array = PV[li]["rock"] if li < PV.size() else []
+				if not rvs.is_empty():
+					var v: Array = WorldArt.pick(rvs, wh2(wx, wz, 319)); rkey = v[0]; rs = float(v[2])
+				if not inst.has(rkey): inst[rkey] = []
 				var s1 := 0.7 + h * 0.6
-				inst["rock"].append([Transform3D(Basis(Vector3.UP, h * 6.0).scaled(Vector3(s1, min(1.3, s1), s1)), Vector3(wx + 0.5, gyv - 0.05, wz + 0.5)), Color(B.rock).lightened(0.15).srgb_to_linear()])
+				inst[rkey].append([Transform3D(Basis(Vector3.UP, h * 6.0).scaled(Vector3(s1 * rs, min(1.3, s1) * rs * (1.5 if rkey != "rock" else 1.0), s1 * rs)), Vector3(wx + 0.5, gyv - 0.05, wz + 0.5)), Color(B.rock).lightened(0.15).srgb_to_linear()])
+				if pg and wh2(wx, wz, 323) < 0.3: _decal(inst, "moss" if not bk in ["hell", "ashen", "wyrm", "desert"] else "dirt", Vector3(wx + 0.5, gyv, wz + 0.5), 1.4, h)
 				# ore veins: coloured flecks on the rocks that carry ore (Part 44)
 				var ore := Base.ore(wx, wz)
 				if ore != "":
@@ -712,11 +816,19 @@ func _build_job(ci: int, cj: int, ep: int) -> void:
 	for i in range(0, gv.size(), 3):
 		var nrm := (gv[i + 2] - gv[i]).cross(gv[i + 1] - gv[i]).normalized()
 		gn[i] = nrm; gn[i + 1] = nrm; gn[i + 2] = nrm
+	for li2 in lg:
+		var G2: Array = lg[li2]
+		var nn2 := PackedVector3Array(); nn2.resize(G2[0].size())
+		for i in range(0, G2[0].size(), 3):
+			var nrm2: Vector3 = (G2[0][i + 2] - G2[0][i]).cross(G2[0][i + 1] - G2[0][i]).normalized()
+			nn2[i] = nrm2; nn2[i + 1] = nrm2; nn2[i + 2] = nrm2
+		G2.append(nn2)
+	var decals: Array = inst.get("decal", []); inst.erase("decal")
 	# the MultiMesh buffers: 12 floats of transform and 4 of colour per instance
 	var bufs := {}
 	for k in inst:
 		var L: Array = inst[k]
-		var coloured: bool = k == "rock" or k == "wall" or k == "dwall" or k == "ladder" or nature_meshes.has(k)
+		var coloured: bool = k == "rock" or k == "wall" or k == "dwall" or k == "ladder" or nature_meshes.has(k) or (not L.is_empty() and L[0] is Array)
 		var stride := 16 if coloured else 12
 		var buf := PackedFloat32Array(); buf.resize(L.size() * stride)
 		for i in L.size():
@@ -729,10 +841,17 @@ func _build_job(ci: int, cj: int, ep: int) -> void:
 				var c: Color = L[i][1]
 				buf[o + 12] = c.r; buf[o + 13] = c.g; buf[o + 14] = c.b; buf[o + 15] = 1.0
 		bufs[k] = [buf, L.size(), coloured]
-	var R := {"ci": ci, "cj": cj, "gv": gv, "gc": gc, "gn": gn, "wv": wv, "lv": lv, "bufs": bufs}
+	var R := {"ci": ci, "cj": cj, "gv": gv, "gc": gc, "gn": gn, "wv": wv, "lv": lv, "wcl": wcl, "bufs": bufs, "lg": lg, "decals": decals}
 	mtx.lock()
 	done_q.append([chunk_key(ci, cj), D, R, ep])
 	mtx.unlock()
+
+
+## a weathering decal from the pack (moss at the foot of rocks and ruins, scorch in the burned lands), made on
+## the main thread with the chunk; skipped on the lowest quality
+static func _decal(inst: Dictionary, kind: String, at: Vector3, size: float, h: float) -> void:
+	if not inst.has("decal"): inst["decal"] = []
+	inst["decal"].append([kind, at, size, h])
 
 
 ## turn a chunk's arrays into what you see (main thread only: making meshes on worker threads can deadlock the renderer)
@@ -742,13 +861,23 @@ func _make_node(R: Dictionary) -> Node3D:
 	var am := ArrayMesh.new()
 	var arrs := []; arrs.resize(Mesh.ARRAY_MAX)
 	arrs[Mesh.ARRAY_VERTEX] = R.gv; arrs[Mesh.ARRAY_COLOR] = R.gc; arrs[Mesh.ARRAY_NORMAL] = R.gn
-	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrs)
-	am.surface_set_material(0, mats.ground)
+	if not R.gv.is_empty():
+		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrs)
+		am.surface_set_material(0, mats.ground)
+	# each land's own ground (the pack's terrain shader); the old look if its textures don't load
+	for li in R.lg:
+		var G: Array = R.lg[li]
+		var la := []; la.resize(Mesh.ARRAY_MAX)
+		la[Mesh.ARRAY_VERTEX] = G[0]; la[Mesh.ARRAY_COLOR] = G[1]; la[Mesh.ARRAY_TEX_UV] = G[2]; la[Mesh.ARRAY_TEX_UV2] = G[3]; la[Mesh.ARRAY_NORMAL] = G[4]
+		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, la)
+		var tm: Material = WorldArt.terrain(LANDK[li], land_base[li]) if li < land_base.size() else null
+		am.surface_set_material(am.get_surface_count() - 1, tm if tm != null else mats.ground)
 	var gmi := MeshInstance3D.new(); gmi.mesh = am; node.add_child(gmi)
 	for pair in [[R.wv, mats.water], [R.lv, mats.lava]]:
 		if pair[0].is_empty(): continue
 		var wa := []; wa.resize(Mesh.ARRAY_MAX); wa[Mesh.ARRAY_VERTEX] = pair[0]
 		var nn := PackedVector3Array(); nn.resize(pair[0].size()); nn.fill(Vector3.UP); wa[Mesh.ARRAY_NORMAL] = nn
+		if pair[0] == R.wv and R.wcl.size() == pair[0].size(): wa[Mesh.ARRAY_COLOR] = R.wcl
 		var wm := ArrayMesh.new(); wm.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, wa)
 		var wmi := MeshInstance3D.new(); wmi.mesh = wm; wmi.material_override = pair[1]; wmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		node.add_child(wmi)
@@ -756,12 +885,26 @@ func _make_node(R: Dictionary) -> Node3D:
 		var B: Array = R.bufs[k]
 		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.use_colors = B[2]
-		mm.mesh = ladder_mesh if k == "ladder" else rock_mesh if k == "rock" else (wall_mesh if k == "wall" or k == "dwall" else (nature_meshes[k] if nature_meshes.has(k) else tree_meshes[k]))
+		var pk: Mesh = pack_meshes.get(k)
+		if pk != null: mm.mesh = pk
+		else: mm.mesh = ladder_mesh if k == "ladder" else rock_mesh if k == "rock" else (wall_mesh if k == "wall" or k == "dwall" else (nature_meshes[k] if nature_meshes.has(k) else tree_meshes[k]))
 		mm.instance_count = B[1]
 		mm.buffer = B[0]
-		var mmi := MultiMeshInstance3D.new(); mmi.multimesh = mm; mmi.material_override = mats.walls if k == "wall" or k == "dwall" else (null if (tree_meshes.has(k) or k in ["rock", "bush", "peb", "log", "fleck"]) else mats.trees)
-		if k in ["tuft", "peb"]: mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mmi.visibility_range_end = 60.0
+		var mmi := MultiMeshInstance3D.new(); mmi.multimesh = mm; mmi.material_override = mats.walls if k == "wall" or k == "dwall" else (Art.surface("ladder", Color(0.9, 0.8, 0.7), 1.0) if k == "ladder" else null if (pk != null or tree_meshes.has(k) or k in ["rock", "bush", "peb", "log", "fleck"]) else mats.trees)
+		var model: String = k.get_slice("|", 1) if pk != null else k
+		mmi.set_meta("model", model)
+		if k in ["tuft", "peb"] or model.begins_with("grass") or model == "pebbles":
+			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mmi.visibility_range_end = float(WorldArt.cfg().get("tufts", {}).get(look_tier, 60.0))
 		node.add_child(mmi)
+	if look_tier != "low":
+		for dc in R.decals:
+			var tx: Array = WorldArt.decal_tex(dc[0])
+			if tx[0] == null: continue
+			var de := Decal.new(); de.texture_albedo = tx[0]; de.texture_normal = tx[1]
+			de.size = Vector3(dc[2], 1.2, dc[2]); de.position = dc[1] + Vector3(0, 0.3, 0); de.rotation.y = float(dc[3]) * TAU
+			de.cull_mask = 1; de.distance_fade_enabled = true; de.distance_fade_begin = 40.0; de.distance_fade_length = 15.0
+			node.add_child(de)
 	return node
 
 
