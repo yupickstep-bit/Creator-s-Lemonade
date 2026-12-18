@@ -157,3 +157,25 @@ mount_dragon, mount_drake, gb_thornmaw, gb_glasswing) were remodelled from scrat
   horns, neck and tail spikes and clawed feet. Hydras have slimmer necks and bigger heads.
 - Same file names and the same animation clips. Dragon bones are unchanged; animal joints were rebuilt with the new
   proportions and the rigs follow them, so nothing in the game code changes.
+
+## In the game: monsters, bosses, dragons and wisps (wired in)
+Every hostile creature the game spawns through `Game.spawn` now wears its pack model instead of the old puffed
+pixel sprite. `scripts/creatures/enemy_look.gd` (`EnemyLook`) builds it inside `Enemy.setup`; the table of which
+model each monster gets is `data/enemy_models.json` (by exact name for bosses and titans, by `aq` / `wyrm` field for
+water monsters and Wyrmreach dragons, then by body). Knights, death knights, cultists, ghosts and Kagemaru are
+PeopleKit looks (plate, robes, a see-through ghost with an aura); wisps are `Wisp.make` with the element's colour.
+- Visual only: hitbox (`cr`), `s`, speed, damage, ids and saves are unchanged. The model is scaled so its
+  max(height, width) matches the old sprite size `s` (per-model `k`, `fit: len` for long low bodies).
+- Clips follow the AI: idle, walk/run (charges, rolls and leaps run), wind-up, an attack clip per kit move
+  (`kit_slot`: breath, cast, heavy, roar...), a flinch on hits, sleep while a boss is dormant, fly clips while
+  flying (their root lift is taken off, the Enemy keeps its own flying height), and a death clip: the body stays
+  where it fell for a few seconds (`max_corpses` per quality) and goes at once if you leave the floor.
+- Hit flash and status tints (frozen, slowed...) are an overlay shader (`enemy_flash.gdshader`) set only while they
+  show. Elemental versions, elders and bosses tint the painted albedo with their colour (`tint` strengths).
+- Performance: one PackedScene per model (cached), tinted materials shared per colour, far models animate every
+  2nd/4th/8th frame (`distance_anim_lod.gd`) and off-screen ones not at all; on Low, small monsters cast no shadow.
+- Fallback: no model listed (`old`), the player's own body picture (YourArt), or a load failure keeps the old body.
+- Not replaced yet (no pack model): the spawner portal, the Heartgem Cocoon, the Colossus (extras.gd), the Vast's
+  giants, the Chained King, the Sleeper Below, the Eleven Gods' statues. Several titans borrow the nearest pack
+  model until they get their own (see the table in `data/enemy_models.json` `by_name`).
+- Screenshots: `tests/monstershots.gd`; test: `tests/monstertest.gd` (`-- --monstertest`).

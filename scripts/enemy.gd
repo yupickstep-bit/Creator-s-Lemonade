@@ -60,7 +60,8 @@ var under := false
 var ex := 0.0
 var ez := 0.0
 var lz := 0.0        # laser glare
-var body_mesh: MeshInstance3D
+var body_mesh: Node3D         # the old puffed sprite (MeshInstance3D), or the pack model (EnemyLook)
+var look: EnemyLook          # the art-pack model this monster wears, if it has one (data/enemy_models.json)
 var shadow_mi: MeshInstance3D
 var yaw := 0.0       # which way the body faces (turns toward you a little slowly)
 var anim_ph := 0.0
@@ -111,17 +112,24 @@ func setup(mon: Dictionary, px: float, pz: float, floor_n: int) -> void:
 	if m["body"] == "spawner":
 		ai = "spawner"; hp = 1e9; max_hp = 1e9; cd = 99.0; cr = 0.42
 		_make_portal(); _place(0.0); return
-	# the puffed 3D body, shared by every monster of this kind (port of mon3D)
-	var key := Tex.monster_key(m)
-	var tex := Tex.monster(m)
-	body_mesh = MeshInstance3D.new()
-	# the shape only depends on the outline, so all 8 colour variants of a body share one mesh
-	var shape_key: String = m["body"] + ("_crown" if (m.get("elder", false) or m.get("boss", false)) else "")
-	body_mesh.mesh = Puff.mesh_for(shape_key, tex.get_image())
-	body_mesh.material_override = Puff.material_for(key, tex)
-	var img_h: float = tex.get_height() / float(tex.get_width())
-	body_mesh.scale = Vector3(m["s"], m["s"] * img_h, m["s"])
-	add_child(body_mesh)
+	# the art-pack model (Batch 4); without one, the old puffed body
+	look = EnemyLook.make(m, self)
+	if look != null:
+		body_mesh = look
+		add_child(look)
+	else:
+		# the puffed 3D body, shared by every monster of this kind (port of mon3D)
+		var key := Tex.monster_key(m)
+		var tex := Tex.monster(m)
+		var pm := MeshInstance3D.new()
+		# the shape only depends on the outline, so all 8 colour variants of a body share one mesh
+		var shape_key: String = m["body"] + ("_crown" if (m.get("elder", false) or m.get("boss", false)) else "")
+		pm.mesh = Puff.mesh_for(shape_key, tex.get_image())
+		pm.material_override = Puff.material_for(key, tex)
+		var img_h: float = tex.get_height() / float(tex.get_width())
+		pm.scale = Vector3(m["s"], m["s"] * img_h, m["s"])
+		body_mesh = pm
+		add_child(body_mesh)
 	var sh: Array = Puff.shadow()
 	shadow_mi = MeshInstance3D.new(); shadow_mi.mesh = sh[0]; shadow_mi.material_override = sh[1]
 	shadow_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -149,6 +157,11 @@ func _make_portal() -> void:
 		r.material_override = rmat; r.position = Vector3(0, ry, 0.08); r.name = "Rune"; portal.add_child(r)
 	var l := OmniLight3D.new(); l.light_color = Color("#c46bff"); l.light_energy = 0.8; l.omni_range = 3.0; l.name = "Glow"
 	add_child(l)
+
+
+## dying: the model stays where it fell and plays its death clip (called by Game.kill)
+func leave_body() -> void:
+	if look: look.leave_body()
 
 
 func portal_face(nx: int, nz: int) -> void:
@@ -200,8 +213,11 @@ func _place(t: float) -> void:
 ## per-monster colour and hit flash, without breaking the shared material
 func _set_look(tint: Color, fl: float) -> void:
 	if body_mesh == null: return
-	if tint != _tint: _tint = tint; body_mesh.set_instance_shader_parameter("tint", tint)
-	if fl != _flash_v: _flash_v = fl; body_mesh.set_instance_shader_parameter("flash", fl)
+	if tint == _tint and fl == _flash_v: return
+	_tint = tint; _flash_v = fl
+	if look: look.set_look(tint, fl); return
+	(body_mesh as MeshInstance3D).set_instance_shader_parameter("tint", tint)
+	(body_mesh as MeshInstance3D).set_instance_shader_parameter("flash", fl)
 
 
 ## turn toward you and come alive: waddle when walking, breathe when standing, rear back before an attack,
@@ -210,6 +226,7 @@ func animate(dt: float, px: float, pz: float) -> void:
 	if body_mesh == null: return
 	var want := atan2(px - x, pz - z)
 	yaw += clamp(wrapf(want - yaw, -PI, PI), -3.2 * dt, 3.2 * dt)
+	if look: return   # the model turns itself (yaw) and its clips do the walking and breathing
 	anim_ph += dt * (9.0 if moved else 0.0)
 	var breath := sin(Time.get_ticks_msec() * 0.003 + ph) * 0.03
 	var lean_x := 0.0
@@ -455,6 +472,7 @@ func fire(g) -> void:
 			var me = wr.get_ref()
 			if me and me.hp > 0.0 and not me.dormant:
 				for i in n: g.e_dir(me, g.aim_e(me, (i - (n - 1) / 2.0) * 0.16), 6.0, {}))
+	if look: look.attack(k)
 	g.attack(self, k)
 
 

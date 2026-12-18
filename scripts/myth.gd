@@ -63,7 +63,9 @@ func alpha(e, force := false):
 	e.set_meta("alpha", true)
 	e.m = e.m.duplicate(); e.m.name = "Alpha " + str(e.m.name)
 	e.hp *= 1.5; e.max_hp *= 1.5; e.dmg *= 1.5; e.cr *= 1.22
-	if e.body_mesh:
+	if e.look:
+		e.body_mesh.scale *= 1.22; e.look.alpha_eyes()
+	elif e.body_mesh:
 		e.body_mesh.scale *= 1.22
 		var em := StandardMaterial3D.new(); em.albedo_color = Color("#ff2a1a"); em.emission_enabled = true; em.emission = Color("#ff2a1a"); em.emission_energy_multiplier = 3.0; em.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		for s in [-1.0, 1.0]:
