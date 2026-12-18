@@ -72,7 +72,7 @@ func _ready() -> void:
 		if Art.gear_icon({"cat": cat, "bases": [b], "rar": 3}) == null: gear_miss.append(b)
 	check(gear_miss.is_empty(), "armor and trinkets have their renders (%d missing: %s)" % [gear_miss.size(), str(gear_miss)])
 	var gi := Art.gear_icon({"cat": "arm", "bases": ["plate"], "rar": 5})
-	check(gi != null and gi.get_width() == 64, "a gear render is coloured for its item")
+	check(gi != null and str(gi.resource_path).contains("assets/icons/armour/"), "armour shows the art pack's icon")
 	var shapes := ["blob", "bone", "coil", "feather", "flower", "gem", "horn", "ingot", "leaf", "log", "mote", "nugget", "pelt", "ring", "rock", "shard", "shell", "thorn"]
 	check(shapes.all(func(s): return Art.mat_icon(s, Color.RED) != null), "all 18 material shapes")
 	# a new game: the Depths, Aldmoor, the wild, people and hands
@@ -91,7 +91,7 @@ func _ready() -> void:
 	check(shaded >= 10, "people wear textured cloth, leather and metal (%d parts)" % shaded)
 	p_weapon(sw)
 	await frames(2)
-	check(g.vm_parts.has("real") and is_instance_valid(g.vm_parts.real) and g.vm_parts.real.get_child(0) is MeshInstance3D, "your sword is the real model")
+	check(g.vm_parts.has("real") and is_instance_valid(g.vm_parts.real) and g.vm_parts.real.name == "PackWeapon" and g.vm_parts.real.find_children("*", "MeshInstance3D", true, false).size() >= 3, "your sword is the art pack's model (built from its parts)")
 	check(not g.vm_parts.W.sword.visible, "and the block sword steps aside")
 	var bw := DB.make_weapon(DB.WEAPONS.filter(func(x): return x.pat == "bow" and x.name.to_lower().contains("bow"))[0], 1)
 	p_weapon(bw)

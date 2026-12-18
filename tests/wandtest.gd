@@ -31,7 +31,7 @@ func _ready() -> void:
 	var w0 := Wands.make_wand(0); var w4 := Wands.make_wand(4)
 	check(Wands.is_wand(w0) and Wands.slots(w0) == 1 and Wands.slots(w4) == 5, "a Willow Wand has 1 slot, a Starwood Wand 5")
 	check(g.craft.MATI.has("arcana.wwood.0") and g.craft.MATI["arcana.wcore.7"].n == "World Core", "wand-wood and spell cores are materials")
-	check(Wands.gem_icon(gm) is ImageTexture, "gems have their cut-stone picture")
+	check(str(Wands.gem_icon(gm).resource_path).contains("assets/icons/gems/"), "gems have the art pack's cut-stone picture")
 	Saves.delete_slot(5)
 	g.new_game(5)
 	await frames(2)

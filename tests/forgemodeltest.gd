@@ -36,7 +36,8 @@ func _ready() -> void:
 	var U = g.forge_ui
 	p.mats = {"plains.ore.3": 8, "plains.wood.1": 4, "plains.hide.0": 4, "plains.ore.1": 8}
 	U.open(); U.F = F.duplicate(true); U.F.step = 3; await frames(3)
-	check(U.pv_box != null and U.pv_box.visible and U.pv_mi.mesh != null, "the Forge shows a turning model of what you're making")
+	check(U.pv_box != null and U.pv_box.visible and (U.pv_mi.mesh != null or U.pv_pack != null), "the Forge shows a turning model of what you're making")
+	check(U.pv_pack != null and U.pv_pack.find_children("*", "MeshInstance3D", true, false).size() >= 3, "built from the art pack's weapon parts")
 	var a0: float = U.pv_mi.get_parent().rotation.y
 	await frames(3)
 	check(U.pv_mi.get_parent().rotation.y != a0, "and it turns")

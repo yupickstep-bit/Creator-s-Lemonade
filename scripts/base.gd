@@ -1102,7 +1102,9 @@ func draw_hud(h, V: Vector2) -> void:
 		h.draw_rect(r, Color(0.05, 0.04, 0.03, 0.72))
 		h.draw_rect(r, Color("#ffd36a") if ring.get("tool", "") == k else Color("#5a4a38"), false, 2.0)
 		h._txt(r.position + Vector2(4, 11), BTIER[int(T.l)][0], 9, Color("#d8c8a8"))
-		h._txt(r.get_center() + Vector2(0, 6), {"hatchet": "🪓", "pick": "⛏", "sickle": "☾", "shovel": "⚒"}[k], 18, Color(["#8a8a94", "#d0844a", "#b8bcc4", "#d8dee6", "#9ae0ff", "#b890ff"][int(T.l)]), HORIZONTAL_ALIGNMENT_CENTER, 0)
+		var ti := ItemArt.tool_icon(k)   # the art pack's tool icon (Batch 5), tinted by the tool's tier
+		if ti != null: h.draw_texture_rect(ti, r.grow(-5), false, Color(["#c8c8d0", "#f0b080", "#e0e4ea", "#ffffff", "#c8f0ff", "#e0c8ff"][int(T.l)]))
+		else: h._txt(r.get_center() + Vector2(0, 6), {"hatchet": "🪓", "pick": "⛏", "sickle": "☾", "shovel": "⚒"}[k], 18, Color(["#8a8a94", "#d0844a", "#b8bcc4", "#d8dee6", "#9ae0ff", "#b890ff"][int(T.l)]), HORIZONTAL_ALIGNMENT_CENTER, 0)
 		var f: float = clampf(float(T.d) / BDUR[int(T.l)], 0.0, 1.0)
 		h.draw_rect(Rect2(r.position.x + 3, r.end.y - 6, 38, 3), Color("#222222"))
 		h.draw_rect(Rect2(r.position.x + 3, r.end.y - 6, 38 * f, 3), Color("#7ad86a") if f > 0.5 else (Color("#e0c050") if f > 0.2 else Color("#e0604a")))

@@ -1,6 +1,7 @@
 class_name ItemDraw
-## Draws an item's little picture on any canvas: a blade, a shield, a ring or a gem in its rarity colour,
-## with dots for socketed gems. Shared by the inventory and the town's shops.
+## Draws an item's little picture on any canvas: the art pack's icon (ItemArt, via Art.weapon_icon / gear_icon /
+## Wands.gem_icon), else the old picture in its rarity colour, with dots for socketed gems. Shared by the inventory,
+## the hotbar and the town's shops.
 
 
 static func rc(r: int) -> Color:
@@ -42,6 +43,8 @@ static func icon(ci: CanvasItem, it: Dictionary, r: Rect2) -> void:
 			var gc := Color(DB.IT.SHK[it.sk].c)
 			ci.draw_colored_polygon(PackedVector2Array([m + Vector2(0, -3.5) * u, m + Vector2(3, 0) * u, m + Vector2(0, 3.5) * u, m + Vector2(-3, 0) * u]), gc)
 		"potion":
+			var pp := ItemArt.icon(it)   # the art pack's potions
+			if pp != null: ci.draw_texture_rect(pp, r.grow(-r.size.x * 0.06), false); return
 			ci.draw_circle(m + Vector2(0, 1) * u, 2.6 * u, Color("#d33a3a"))
 			ci.draw_rect(Rect2(m + Vector2(-0.8, -3.6) * u, Vector2(1.6, 2.4) * u), Color("#c9c4d4"))
 	return_sockets(ci, it, r)

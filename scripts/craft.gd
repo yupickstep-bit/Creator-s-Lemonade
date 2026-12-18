@@ -380,9 +380,11 @@ func mat_icon(m: Dictionary, r: Rect2) -> void:
 
 
 static var _icons := {}
-## the material's 12x12 pixel icon from its line's shape (port of matIcon), outlined in dark
-static func icon_tex(m: Dictionary) -> ImageTexture:
+## the art pack's icon of the material; else its 12x12 pixel icon from its line's shape (port of matIcon), outlined in dark
+static func icon_tex(m: Dictionary) -> Texture2D:
 	if _icons.has(m.id): return _icons[m.id]
+	var pk := ItemArt.mat_icon(str(m.id))   # the art pack's icon of this material (Batch 5)
+	if pk != null: _icons[m.id] = pk; return pk
 	var D: Dictionary = DB_MSH.get_mats()
 	var real := Art.mat_icon(str(D.MSHAPE.get(m.line, "gem")), Color(m.c)) as ImageTexture   # the original's drawn shape, in the material's colour
 	if real != null: _icons[m.id] = real; return real

@@ -1838,7 +1838,9 @@ func add_pickup(kind: String, x: float, z: float, data: Dictionary) -> void:
 				var gm := SphereMesh.new(); gm.radius = 0.09; gm.height = 0.18; gm.radial_segments = 4; gm.rings = 2; mi.mesh = gm
 				c = Color(DB.IT.SHK[it.sk].c)
 		mi.material_override = _mat(c)
-		node.add_child(mi)
+		var pm := ItemArt.display_model(it)   # the art pack's model of it (Batch 5); else the old block
+		if pm != null: pm.name = "PackDrop"; node.add_child(pm); mi.queue_free()
+		else: node.add_child(mi)
 		var lab := Label3D.new(); lab.text = DB.full_name(it); lab.modulate = c; lab.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		lab.pixel_size = 0.0025; lab.font_size = 22; lab.position = Vector3(0, 0.38, 0); lab.outline_size = 6
 		lab.visibility_range_end = 5.0
@@ -1848,6 +1850,8 @@ func add_pickup(kind: String, x: float, z: float, data: Dictionary) -> void:
 		s.texture = Tex.coin() if kind == "coin" else Tex.heart()
 		s.billboard = BaseMaterial3D.BILLBOARD_ENABLED; s.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 		s.pixel_size = 0.028 if kind == "coin" else 0.04; s.shaded = false
+		var ci := ItemArt.coin_icon() if kind == "coin" else null   # the art pack's coins (Batch 5)
+		if ci != null: s.texture = ci; s.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS; s.pixel_size = 0.0022; s.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 		node = s
 	node.position = Vector3(x, 0.3 + Wild.gy(x, z), z)
 	add_child(node)
@@ -2162,6 +2166,8 @@ func _make_view_model() -> void:
 const VM_LEN := {"sword": 0.66, "dagger": 0.34, "axe": 0.6, "hammer": 0.64, "staff": 0.82, "spear": 1.3, "bow": 0.74}
 
 func _vm_real(w: Dictionary, fam: String) -> void:
+	if vm_parts.has("shield") and is_instance_valid(vm_parts.shield): vm_parts.shield.queue_free()
+	vm_parts.erase("shield"); vm_parts.orb.visible = true
 	if fam == "fist":   # bare hands: no weapon at all
 		if vm_parts.has("real") and is_instance_valid(vm_parts.real): vm_parts.real.queue_free()
 		vm_parts.erase("real")
@@ -2173,6 +2179,7 @@ func _vm_real(w: Dictionary, fam: String) -> void:
 	for c in vm_parts.W.staff.get_children(): c.visible = true
 	vm_parts.orb.position = Vector3(0, 0.55, 0)
 	if w.get("art") is Array: return     # a crafted weapon keeps the shape you drew
+	if ItemArt.view_model(self, w, fam): return   # the art pack's model (Batch 5); else the original's below
 	var kind := Art.weapon_kind(w)
 	var mesh := Art.weapon_mesh(w, kind)
 	if mesh == null: return
@@ -2224,7 +2231,7 @@ func _update_view_model(dt: float) -> void:
 	var rh: Node3D = vm_parts.rh; var lh: Node3D = vm_parts.lh
 	rh.position = Vector3(0.34, -0.33, -0.6) + bob; lh.position = Vector3(-0.34, -0.37, -0.6) + bob
 	rh.rotation = Vector3(-0.3, 0.2, -0.2); lh.rotation = Vector3(-0.2, -0.1, 0.15)
-	lh.visible = fam == "bow" or fam == "staff" or fam == "fist" or player.weapons.size() > 1
+	lh.visible = fam == "bow" or fam == "staff" or fam == "fist" or player.weapons.size() > 1 or vm_parts.has("shield")
 	vm_parts.light.light_energy = 0.0
 	match fam:
 		"sword", "dagger", "axe":    # a sweeping cut

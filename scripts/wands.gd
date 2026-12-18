@@ -241,10 +241,12 @@ static func migrate(p) -> int:
 
 # ---------------------------------------------------------------- pictures
 
-## a cut stone in its own colour, brighter and more sparkling the rarer it is
-static func gem_icon(it: Dictionary) -> ImageTexture:
+## the art pack's cut gem; else a cut stone in its own colour, brighter and more sparkling the rarer it is
+static func gem_icon(it: Dictionary) -> Texture2D:
 	var k := "%s:%d" % [it.get("sk", ""), int(it.get("rar", 0))]
 	if _gic.has(k): return _gic[k]
+	var pk := ItemArt.gem_icon(str(it.get("sk", "")))   # the art pack's cut stone (Batch 5)
+	if pk != null: _gic[k] = pk; return pk
 	var col := Color(RGEM.get(it.get("sk", ""), ["", "#b05cff"])[1])
 	var r := int(it.get("rar", 0))
 	var img := Image.create(64, 64, false, Image.FORMAT_RGBA8)
