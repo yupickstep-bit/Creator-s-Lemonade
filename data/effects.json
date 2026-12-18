@@ -1,0 +1,802 @@
+{
+"burning": {
+"n": "Burning",
+"cat": "D",
+"m": "dot",
+"p": 0.35,
+"t": 3,
+"ch": 0.5,
+"c": "#ff6a2a",
+"d": "Takes fire damage every second"
+},
+"poisoned": {
+"n": "Poisoned",
+"cat": "D",
+"m": "dot",
+"p": 0.18,
+"t": 6,
+"ch": 0.5,
+"c": "#8be04e",
+"d": "Slow toxic damage over time"
+},
+"bleeding": {
+"n": "Bleeding",
+"cat": "D",
+"m": "move",
+"p": 0.2,
+"t": 4,
+"ch": 0.45,
+"c": "#d33a3a",
+"d": "Loses health over time, 3x faster while moving"
+},
+"toxic": {
+"n": "Toxic",
+"cat": "D",
+"m": "grow",
+"p": 0.06,
+"t": 6,
+"ch": 0.4,
+"c": "#a8e04e",
+"d": "Poison damage that grows every second"
+},
+"corroded": {
+"n": "Corroded",
+"cat": "D",
+"m": "corrode",
+"p": 0.15,
+"t": 5,
+"ch": 0.4,
+"c": "#c9e04e",
+"d": "Acid damage that strips its armor, so it takes more damage"
+},
+"frostbite": {
+"n": "Frostbite",
+"cat": "D",
+"m": "frost",
+"p": 0.2,
+"t": 4,
+"ch": 0.45,
+"c": "#7fd8ff",
+"d": "Cold damage and 30% slower"
+},
+"electrified": {
+"n": "Electrified",
+"cat": "D",
+"m": "chain",
+"p": 0.2,
+"t": 4,
+"ch": 0.4,
+"c": "#ffe14d",
+"d": "Shock damage that jumps to a nearby foe every second"
+},
+"diseased": {
+"n": "Diseased",
+"cat": "D",
+"m": "disease",
+"p": 0.15,
+"t": 6,
+"ch": 0.4,
+"c": "#9aa060",
+"d": "Lingering damage, and it can't be healed"
+},
+"necrosis": {
+"n": "Necrosis",
+"cat": "D",
+"m": "necro",
+"p": 0.18,
+"t": 5,
+"ch": 0.35,
+"c": "#8a5ca0",
+"d": "Damage that also lowers its max HP"
+},
+"radiation": {
+"n": "Radiation",
+"cat": "D",
+"m": "delay",
+"p": 1.2,
+"t": 3,
+"ch": 0.4,
+"c": "#b6ff4d",
+"d": "Builds up, then bursts for big damage after 3 seconds"
+},
+"scalded": {
+"n": "Scalded",
+"cat": "D",
+"m": "dot",
+"p": 0.5,
+"t": 2,
+"ch": 0.45,
+"c": "#ffb0a0",
+"d": "Heavy steam damage for a short time"
+},
+"hemorrhage": {
+"n": "Hemorrhage",
+"cat": "D",
+"m": "move",
+"p": 0.35,
+"t": 6,
+"ch": 0.3,
+"c": "#c0203a",
+"d": "Heavy bleeding, far worse while it moves"
+},
+"infected": {
+"n": "Infected",
+"cat": "D",
+"m": "grow",
+"p": 0.03,
+"t": 9,
+"ch": 0.35,
+"c": "#c0b070",
+"d": "A wound that keeps getting worse"
+},
+"rotting": {
+"n": "Rotting",
+"cat": "D",
+"m": "disease",
+"p": 0.12,
+"t": 8,
+"ch": 0.35,
+"c": "#9a8a4a",
+"d": "Decay damage, and it can't be healed"
+},
+"soulburn": {
+"n": "Soul Burn",
+"cat": "D",
+"m": "soul",
+"p": 0.2,
+"t": 4,
+"ch": 0.35,
+"c": "#c46bff",
+"d": "Burns its spirit: damage and much slower attacks"
+},
+"stunned": {
+"n": "Stunned",
+"cat": "M",
+"m": "stun",
+"p": 0,
+"t": 1.2,
+"ch": 0.25,
+"c": "#fff3b0",
+"d": "Can't move or attack"
+},
+"frozen": {
+"n": "Frozen",
+"cat": "M",
+"m": "freeze",
+"p": 0,
+"t": 2,
+"ch": 0.2,
+"c": "#bfeaff",
+"d": "Encased in ice: can't move or attack, takes 20% more damage"
+},
+"paralyzed": {
+"n": "Paralyzed",
+"cat": "M",
+"m": "stun",
+"p": 0,
+"t": 1.8,
+"ch": 0.2,
+"c": "#ffe14d",
+"d": "Can't move or attack"
+},
+"rooted": {
+"n": "Rooted",
+"cat": "M",
+"m": "root",
+"p": 0,
+"t": 2.5,
+"ch": 0.35,
+"c": "#8aba5a",
+"d": "Can't move, but can still attack"
+},
+"slowed": {
+"n": "Slowed",
+"cat": "M",
+"m": "slow",
+"p": 0.5,
+"t": 3,
+"ch": 0.45,
+"c": "#9ad0ff",
+"d": "Moves and attacks at half speed"
+},
+"knockeddown": {
+"n": "Knocked Down",
+"cat": "M",
+"m": "stun",
+"p": 0,
+"t": 1,
+"ch": 0.3,
+"c": "#d9c9aa",
+"d": "Knocked off its feet for a moment"
+},
+"knockedback": {
+"n": "Knocked Back",
+"cat": "M",
+"m": "knock",
+"p": 1.6,
+"t": 0,
+"ch": 0.4,
+"c": "#ffffff",
+"d": "Pushed away from you"
+},
+"grappled": {
+"n": "Grappled",
+"cat": "M",
+"m": "root",
+"p": 0,
+"t": 2,
+"ch": 0.3,
+"c": "#c09a6a",
+"d": "Held in place"
+},
+"entangled": {
+"n": "Entangled",
+"cat": "M",
+"m": "root",
+"p": 0,
+"t": 2.5,
+"ch": 0.35,
+"c": "#6fb85a",
+"d": "Caught in vines: can't move, attacks slower"
+},
+"petrified": {
+"n": "Petrified",
+"cat": "M",
+"m": "freeze",
+"p": 0,
+"t": 3,
+"ch": 0.15,
+"c": "#b0b0b8",
+"d": "Turned to stone: stuck and brittle"
+},
+"sleep": {
+"n": "Sleep",
+"cat": "M",
+"m": "sleep",
+"p": 0,
+"t": 5,
+"ch": 0.25,
+"c": "#b0a0ff",
+"d": "Falls asleep until something hits it"
+},
+"dazed": {
+"n": "Dazed",
+"cat": "M",
+"m": "rate",
+"p": 0.5,
+"t": 2,
+"ch": 0.4,
+"c": "#ffd27a",
+"d": "Attacks half as often"
+},
+"staggered": {
+"n": "Staggered",
+"cat": "M",
+"m": "stagger",
+"p": 0,
+"t": 0.4,
+"ch": 0.45,
+"c": "#ffd0a0",
+"d": "Its next attack is delayed"
+},
+"pulled": {
+"n": "Pulled",
+"cat": "M",
+"m": "pull",
+"p": 1.4,
+"t": 0,
+"ch": 0.35,
+"c": "#d0b0ff",
+"d": "Dragged toward you"
+},
+"levitated": {
+"n": "Levitated",
+"cat": "M",
+"m": "levit",
+"p": 0,
+"t": 2,
+"ch": 0.25,
+"c": "#e0d0ff",
+"d": "Lifted off the ground and helpless"
+},
+"crippled": {
+"n": "Crippled",
+"cat": "M",
+"m": "cripple",
+"p": 0.35,
+"t": 4,
+"ch": 0.35,
+"c": "#d09080",
+"d": "Badly reduced movement"
+},
+"encumbered": {
+"n": "Encumbered",
+"cat": "M",
+"m": "slow",
+"p": 0.6,
+"t": 4,
+"ch": 0.4,
+"c": "#a09080",
+"d": "Weighed down: moves and attacks slower"
+},
+"stuck": {
+"n": "Stuck",
+"cat": "M",
+"m": "root",
+"p": 0,
+"t": 2.5,
+"ch": 0.35,
+"c": "#7a5a3a",
+"d": "Stuck in tar and can't move"
+},
+"suspended": {
+"n": "Suspended",
+"cat": "M",
+"m": "suspend",
+"p": 0,
+"t": 2,
+"ch": 0.15,
+"c": "#e0f0ff",
+"d": "Frozen in time; its other effects pause too"
+},
+"confused": {
+"n": "Confused",
+"cat": "I",
+"m": "rand",
+"p": 0,
+"t": 3,
+"ch": 0.3,
+"c": "#ff9de0",
+"d": "Wanders and shoots at random"
+},
+"charmed": {
+"n": "Charmed",
+"cat": "I",
+"m": "charm",
+"p": 0,
+"t": 4,
+"ch": 0.2,
+"c": "#ff7ab0",
+"d": "Fights other monsters for you"
+},
+"feared": {
+"n": "Feared",
+"cat": "I",
+"m": "flee",
+"p": 0,
+"t": 3,
+"ch": 0.3,
+"c": "#a0a0ff",
+"d": "Runs away and can't attack"
+},
+"berserk": {
+"n": "Berserk",
+"cat": "I",
+"m": "berserk",
+"p": 0,
+"t": 4,
+"ch": 0.2,
+"c": "#ff5050",
+"d": "Attacks other monsters wildly"
+},
+"taunted": {
+"n": "Taunted",
+"cat": "I",
+"m": "taunt",
+"p": 0,
+"t": 4,
+"ch": 0.4,
+"c": "#ffb347",
+"d": "Forced to come at you instead of hanging back"
+},
+"hypnotized": {
+"n": "Hypnotized",
+"cat": "I",
+"m": "charm",
+"p": 0,
+"t": 2.5,
+"ch": 0.25,
+"c": "#d68bff",
+"d": "Briefly fights for you"
+},
+"dominated": {
+"n": "Dominated",
+"cat": "I",
+"m": "charm",
+"p": 0,
+"t": 6,
+"ch": 0.12,
+"c": "#b060ff",
+"d": "Fully under your control for a while"
+},
+"insanity": {
+"n": "Insanity",
+"cat": "I",
+"m": "insane",
+"p": 0.15,
+"t": 4,
+"ch": 0.25,
+"c": "#ff60a0",
+"d": "Acts at random and hurts itself"
+},
+"hallucinating": {
+"n": "Hallucinating",
+"cat": "I",
+"m": "halluc",
+"p": 0,
+"t": 4,
+"ch": 0.35,
+"c": "#c0ffb0",
+"d": "Shoots at things that aren't there"
+},
+"despair": {
+"n": "Despair",
+"cat": "I",
+"m": "despair",
+"p": 0,
+"t": 5,
+"ch": 0.35,
+"c": "#7080b0",
+"d": "Deals less damage and attacks slower"
+},
+"enraged": {
+"n": "Enraged",
+"cat": "I",
+"m": "enrage",
+"p": 0,
+"t": 4,
+"ch": 0.3,
+"c": "#ff4040",
+"d": "Hits harder but takes 50% more damage"
+},
+"panicked": {
+"n": "Panicked",
+"cat": "I",
+"m": "panic",
+"p": 0,
+"t": 3,
+"ch": 0.3,
+"c": "#ffe0a0",
+"d": "Runs around making bad choices"
+},
+"distracted": {
+"n": "Distracted",
+"cat": "I",
+"m": "inacc",
+"p": 1.2,
+"t": 4,
+"ch": 0.45,
+"c": "#d0d0a0",
+"d": "Its shots go wide"
+},
+"amnesia": {
+"n": "Amnesia",
+"cat": "I",
+"m": "single",
+"p": 0,
+"t": 6,
+"ch": 0.35,
+"c": "#a0c0ff",
+"d": "Forgets its special attacks"
+},
+"nightmare": {
+"n": "Nightmare",
+"cat": "I",
+"m": "nightmare",
+"p": 0.2,
+"t": 4,
+"ch": 0.2,
+"c": "#8a5aca",
+"d": "Falls asleep and takes damage while it sleeps"
+},
+"madness": {
+"n": "Madness",
+"cat": "I",
+"m": "madness",
+"p": 34,
+"t": 6,
+"ch": 0.4,
+"c": "#ff40ff",
+"d": "A meter fills with each hit; when full it breaks down and takes big damage"
+},
+"blinded": {
+"n": "Blinded",
+"cat": "S",
+"m": "blind",
+"p": 0,
+"t": 4,
+"ch": 0.35,
+"c": "#f0f0f0",
+"d": "Can barely see: shots go wide and it notices you later"
+},
+"deafened": {
+"n": "Deafened",
+"cat": "S",
+"m": "deaf",
+"p": 0,
+"t": 6,
+"ch": 0.45,
+"c": "#c0c0c0",
+"d": "Doesn't notice you until you're close"
+},
+"silenced": {
+"n": "Silenced",
+"cat": "S",
+"m": "silence",
+"p": 0,
+"t": 3,
+"ch": 0.3,
+"c": "#80a0ff",
+"d": "Can't shoot"
+},
+"muted": {
+"n": "Muted",
+"cat": "S",
+"m": "silence",
+"p": 0,
+"t": 2,
+"ch": 0.35,
+"c": "#a0b0d0",
+"d": "Can't shoot for a moment"
+},
+"disoriented": {
+"n": "Disoriented",
+"cat": "S",
+"m": "rand",
+"p": 0,
+"t": 2.5,
+"ch": 0.35,
+"c": "#ffb0ff",
+"d": "Stumbles in random directions"
+},
+"dizzy": {
+"n": "Dizzy",
+"cat": "S",
+"m": "critIn",
+"p": 0.25,
+"t": 4,
+"ch": 0.4,
+"c": "#ffe0ff",
+"d": "Takes 25% more critical hits"
+},
+"concussed": {
+"n": "Concussed",
+"cat": "S",
+"m": "rate",
+"p": 0.6,
+"t": 4,
+"ch": 0.35,
+"c": "#d0b080",
+"d": "Slower reactions and attacks"
+},
+"numb": {
+"n": "Numb",
+"cat": "S",
+"m": "vuln",
+"p": 1.15,
+"t": 5,
+"ch": 0.45,
+"c": "#d0d0e0",
+"d": "Misjudges its own health: takes 15% more damage"
+},
+"weakened": {
+"n": "Weakened",
+"cat": "W",
+"m": "weak",
+"p": 0.6,
+"t": 5,
+"ch": 0.45,
+"c": "#b0b080",
+"d": "Deals 40% less damage"
+},
+"vulnerable": {
+"n": "Vulnerable",
+"cat": "W",
+"m": "vuln",
+"p": 1.3,
+"t": 5,
+"ch": 0.4,
+"c": "#ff8080",
+"d": "Takes 30% more damage"
+},
+"armorbreak": {
+"n": "Armor Break",
+"cat": "W",
+"m": "vuln",
+"p": 1.2,
+"t": 6,
+"ch": 0.45,
+"c": "#c0c0c0",
+"d": "Defense broken: takes 20% more damage"
+},
+"exposed": {
+"n": "Exposed",
+"cat": "W",
+"m": "critIn",
+"p": 0.3,
+"t": 5,
+"ch": 0.4,
+"c": "#ffd34d",
+"d": "Takes 30% more critical hits"
+},
+"sundered": {
+"n": "Sundered",
+"cat": "W",
+"m": "vuln",
+"p": 1.35,
+"t": 8,
+"ch": 0.3,
+"c": "#a0a0a0",
+"d": "Armor wrecked: takes 35% more damage"
+},
+"fatigued": {
+"n": "Fatigued",
+"cat": "W",
+"m": "rate",
+"p": 0.75,
+"t": 6,
+"ch": 0.45,
+"c": "#a0a0a0",
+"d": "Attacks slower"
+},
+"exhausted": {
+"n": "Exhausted",
+"cat": "W",
+"m": "exhaust",
+"p": 0,
+"t": 5,
+"ch": 0.3,
+"c": "#909090",
+"d": "Slower, weaker, and attacks less"
+},
+"marked": {
+"n": "Marked",
+"cat": "W",
+"m": "mark",
+"p": 1.6,
+"t": 6,
+"ch": 0.4,
+"c": "#ff4d6d",
+"d": "Takes 60% more damage from your main weapon"
+},
+"cursed": {
+"n": "Cursed",
+"cat": "W",
+"m": "curse",
+"p": 0,
+"t": 6,
+"ch": 0.35,
+"c": "#8a4caa",
+"d": "Random bad luck: weaker, slower or more fragile"
+},
+"hexed": {
+"n": "Hexed",
+"cat": "W",
+"m": "hex",
+"p": 0,
+"t": 6,
+"ch": 0.35,
+"c": "#9b4dcc",
+"d": "Drained: attacks slower and weaker"
+},
+"doomed": {
+"n": "Doomed",
+"cat": "W",
+"m": "doom",
+"p": 0,
+"t": 8,
+"ch": 0.15,
+"c": "#d040d0",
+"d": "When the 8-second timer runs out, takes huge damage"
+},
+"drained": {
+"n": "Drained",
+"cat": "W",
+"m": "rate",
+"p": 0.6,
+"t": 4,
+"ch": 0.4,
+"c": "#6a8aff",
+"d": "Energy drained: attacks slower"
+},
+"leeched": {
+"n": "Leeched",
+"cat": "W",
+"m": "leech",
+"p": 0.15,
+"t": 5,
+"ch": 0.4,
+"c": "#e03060",
+"d": "Its health flows to you"
+},
+"brittle": {
+"n": "Brittle",
+"cat": "W",
+"m": "brittle",
+"p": 1.4,
+"t": 6,
+"ch": 0.4,
+"c": "#e0e0ff",
+"d": "Blades, lances and orbiters deal 40% more"
+},
+"clumsy": {
+"n": "Clumsy",
+"cat": "W",
+"m": "fumble",
+"p": 0.35,
+"t": 6,
+"ch": 0.4,
+"c": "#c0a080",
+"d": "Fumbles 35% of its attacks"
+},
+"feeble": {
+"n": "Feeble",
+"cat": "W",
+"m": "weak",
+"p": 0.7,
+"t": 6,
+"ch": 0.45,
+"c": "#c0b080",
+"d": "Lower strength: 30% less damage"
+},
+"dullwitted": {
+"n": "Dull-Witted",
+"cat": "W",
+"m": "rate",
+"p": 0.8,
+"t": 6,
+"ch": 0.45,
+"c": "#90a0b0",
+"d": "Slower thinking: attacks slower"
+},
+"unlucky": {
+"n": "Unlucky",
+"cat": "W",
+"m": "fumble",
+"p": 0.25,
+"t": 8,
+"ch": 0.45,
+"c": "#80a070",
+"d": "Its attacks fail 25% of the time"
+},
+"disarmed": {
+"n": "Disarmed",
+"cat": "W",
+"m": "disarm",
+"p": 0,
+"t": 3,
+"ch": 0.25,
+"c": "#d0d0d0",
+"d": "Can't attack at all"
+},
+"sealed": {
+"n": "Sealed",
+"cat": "W",
+"m": "single",
+"p": 0,
+"t": 6,
+"ch": 0.4,
+"c": "#8090ff",
+"d": "Its special attacks are locked"
+},
+"nullified": {
+"n": "Nullified",
+"cat": "W",
+"m": "null",
+"p": 0,
+"t": 6,
+"ch": 0.4,
+"c": "#e8e8e8",
+"d": "Its element and healing are removed"
+},
+"exiled": {
+"n": "Exiled",
+"cat": "W",
+"m": "exile",
+"p": 0,
+"t": 3,
+"ch": 0.12,
+"c": "#ffffff",
+"d": "Banished from the fight for 3 seconds"
+}
+}

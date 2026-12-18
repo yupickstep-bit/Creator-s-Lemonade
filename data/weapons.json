@@ -1,0 +1,3595 @@
+[
+{
+"name": "Bent Staff",
+"pat": "bolt",
+"elems": [],
+"traits": [],
+"rar": 0,
+"mult": 0.93,
+"pic": 2,
+"no": 1
+},
+{
+"name": "Crude Hatchet",
+"pat": "boomerang",
+"elems": [],
+"traits": [],
+"rar": 0,
+"mult": 1.13,
+"pic": 9,
+"no": 2
+},
+{
+"name": "Iron Sword",
+"pat": "slash",
+"elems": [],
+"traits": [],
+"rar": 0,
+"mult": 0.91,
+"pic": 16,
+"no": 3
+},
+{
+"name": "Crude Shadow Sickle",
+"pat": "boomerang",
+"elems": [
+"void"
+],
+"traits": [],
+"rar": 0,
+"mult": 0.92,
+"pic": 24,
+"no": 4
+},
+{
+"name": "Simple Shadow Bow",
+"pat": "bow",
+"elems": [
+"void"
+],
+"traits": [],
+"rar": 0,
+"mult": 0.96,
+"pic": 33,
+"no": 5
+},
+{
+"name": "Rusty Longbow",
+"pat": "bow",
+"elems": [],
+"traits": [],
+"rar": 0,
+"mult": 1.15,
+"pic": 38,
+"no": 6
+},
+{
+"name": "Rusty Storm Mace",
+"pat": "hammer",
+"elems": [
+"shock"
+],
+"traits": [],
+"rar": 0,
+"mult": 0.99,
+"pic": 42,
+"no": 7
+},
+{
+"name": "Rough Battleaxe",
+"pat": "hammer",
+"elems": [],
+"traits": [],
+"rar": 0,
+"mult": 1.02,
+"pic": 45,
+"no": 8
+},
+{
+"name": "Bent Longsword",
+"pat": "slash",
+"elems": [],
+"traits": [],
+"rar": 0,
+"mult": 0.94,
+"pic": 51,
+"no": 9
+},
+{
+"name": "Worn Throwing Axe",
+"pat": "boomerang",
+"elems": [],
+"traits": [],
+"rar": 0,
+"mult": 1.08,
+"pic": 52,
+"no": 10
+},
+{
+"name": "Rusty Broadsword",
+"pat": "slash",
+"elems": [],
+"traits": [],
+"rar": 0,
+"mult": 1.03,
+"pic": 53,
+"no": 11
+},
+{
+"name": "Plain Flail",
+"pat": "whip",
+"elems": [],
+"traits": [],
+"rar": 0,
+"mult": 0.92,
+"pic": 62,
+"no": 12
+},
+{
+"name": "Chipped Spear",
+"pat": "spear",
+"elems": [],
+"traits": [],
+"rar": 0,
+"mult": 1.13,
+"pic": 67,
+"no": 13
+},
+{
+"name": "Crude Storm Greatsword",
+"pat": "slash",
+"elems": [
+"shock"
+],
+"traits": [
+"big"
+],
+"rar": 0,
+"mult": 1.05,
+"pic": 72,
+"no": 14
+},
+{
+"name": "Crude Claymore",
+"pat": "slash",
+"elems": [],
+"traits": [
+"big"
+],
+"rar": 0,
+"mult": 1.03,
+"pic": 89,
+"no": 15
+},
+{
+"name": "Rusty Saber",
+"pat": "slash",
+"elems": [],
+"traits": [],
+"rar": 0,
+"mult": 0.97,
+"pic": 108,
+"no": 16
+},
+{
+"name": "Chipped Blade",
+"pat": "slash",
+"elems": [],
+"traits": [],
+"rar": 0,
+"mult": 0.92,
+"pic": 119,
+"no": 17
+},
+{
+"name": "Old Venom Trident",
+"pat": "spear",
+"elems": [
+"poison"
+],
+"traits": [
+"multi"
+],
+"rar": 0,
+"mult": 1.02,
+"pic": 121,
+"no": 18
+},
+{
+"name": "Simple Wand",
+"pat": "bolt",
+"elems": [],
+"traits": [],
+"rar": 0,
+"mult": 0.97,
+"pic": 145,
+"no": 19
+},
+{
+"name": "Plain Storm Dagger",
+"pat": "dagger",
+"elems": [
+"shock"
+],
+"traits": [],
+"rar": 0,
+"mult": 1.01,
+"pic": 148,
+"no": 20
+},
+{
+"name": "Chipped Tomahawk",
+"pat": "boomerang",
+"elems": [],
+"traits": [],
+"rar": 0,
+"mult": 1.07,
+"pic": 152,
+"no": 21
+},
+{
+"name": "Chipped Crozier",
+"pat": "bolt",
+"elems": [],
+"traits": [],
+"rar": 0,
+"mult": 0.92,
+"pic": 159,
+"no": 22
+},
+{
+"name": "Simple Hatchet",
+"pat": "boomerang",
+"elems": [],
+"traits": [],
+"rar": 0,
+"mult": 0.94,
+"pic": 167,
+"no": 23
+},
+{
+"name": "Bent Warhammer",
+"pat": "hammer",
+"elems": [],
+"traits": [],
+"rar": 0,
+"mult": 1.06,
+"pic": 178,
+"no": 24
+},
+{
+"name": "Worn Shadow Rod",
+"pat": "siphon",
+"elems": [
+"void"
+],
+"traits": [],
+"rar": 0,
+"mult": 0.91,
+"pic": 187,
+"no": 25
+},
+{
+"name": "Rough Scythe",
+"pat": "slash",
+"elems": [],
+"traits": [
+"big"
+],
+"rar": 0,
+"mult": 1.02,
+"pic": 188,
+"no": 26
+},
+{
+"name": "Crude Lance",
+"pat": "spear",
+"elems": [],
+"traits": [],
+"rar": 0,
+"mult": 1.04,
+"pic": 191,
+"no": 27
+},
+{
+"name": "Worn Scepter",
+"pat": "bolt",
+"elems": [],
+"traits": [],
+"rar": 0,
+"mult": 0.91,
+"pic": 192,
+"no": 28
+},
+{
+"name": "Militia Wand",
+"pat": "bolt",
+"elems": [],
+"traits": [],
+"rar": 0,
+"mult": 1.09,
+"pic": 194,
+"no": 29
+},
+{
+"name": "Chipped Crossbow",
+"pat": "bow",
+"elems": [],
+"traits": [
+"pierce"
+],
+"rar": 0,
+"mult": 0.94,
+"pic": 199,
+"no": 30
+},
+{
+"name": "Old Halberd",
+"pat": "spear",
+"elems": [],
+"traits": [],
+"rar": 0,
+"mult": 1.01,
+"pic": 200,
+"no": 31
+},
+{
+"name": "Militia Storm Orb",
+"pat": "beam",
+"elems": [
+"shock"
+],
+"traits": [],
+"rar": 0,
+"mult": 0.97,
+"pic": 206,
+"no": 32
+},
+{
+"name": "Rusty Morningstar",
+"pat": "hammer",
+"elems": [],
+"traits": [],
+"rar": 0,
+"mult": 0.94,
+"pic": 214,
+"no": 33
+},
+{
+"name": "Worn Pistol",
+"pat": "bolt",
+"elems": [],
+"traits": [],
+"rar": 0,
+"mult": 0.98,
+"pic": 216,
+"no": 34
+},
+{
+"name": "Worn Frost Chakram",
+"pat": "shuriken",
+"elems": [
+"frost"
+],
+"traits": [],
+"rar": 0,
+"mult": 1.09,
+"pic": 218,
+"no": 35
+},
+{
+"name": "Bent Pike",
+"pat": "spear",
+"elems": [],
+"traits": [],
+"rar": 0,
+"mult": 0.91,
+"pic": 219,
+"no": 36
+},
+{
+"name": "Militia Venom Throwing Axe",
+"pat": "boomerang",
+"elems": [
+"poison"
+],
+"traits": [],
+"rar": 0,
+"mult": 1.09,
+"pic": 220,
+"no": 37
+},
+{
+"name": "Bent Zweihander",
+"pat": "slash",
+"elems": [],
+"traits": [
+"big"
+],
+"rar": 0,
+"mult": 0.99,
+"pic": 222,
+"no": 38
+},
+{
+"name": "Bent Venom Rifle",
+"pat": "bow",
+"elems": [
+"poison"
+],
+"traits": [
+"pierce"
+],
+"rar": 0,
+"mult": 1.02,
+"pic": 226,
+"no": 39
+},
+{
+"name": "Bent Partisan",
+"pat": "spear",
+"elems": [],
+"traits": [],
+"rar": 0,
+"mult": 1.12,
+"pic": 229,
+"no": 40
+},
+{
+"name": "Rough Hand Blaster",
+"pat": "bolt",
+"elems": [],
+"traits": [],
+"rar": 0,
+"mult": 1.12,
+"pic": 230,
+"no": 41
+},
+{
+"name": "Bent Cannon",
+"pat": "meteor",
+"elems": [],
+"traits": [],
+"rar": 0,
+"mult": 1.08,
+"pic": 238,
+"no": 42
+},
+{
+"name": "Chipped Venom Musket",
+"pat": "bow",
+"elems": [
+"poison"
+],
+"traits": [
+"pierce"
+],
+"rar": 0,
+"mult": 1.1,
+"pic": 247,
+"no": 43
+},
+{
+"name": "Old Launcher",
+"pat": "meteor",
+"elems": [],
+"traits": [],
+"rar": 0,
+"mult": 0.97,
+"pic": 251,
+"no": 44
+},
+{
+"name": "Worn Long Rifle",
+"pat": "bow",
+"elems": [],
+"traits": [
+"pierce"
+],
+"rar": 0,
+"mult": 1.0,
+"pic": 263,
+"no": 45
+},
+{
+"name": "Sturdy Sword",
+"pat": "slash",
+"elems": [],
+"traits": [],
+"rar": 1,
+"mult": 1.13,
+"pic": 0,
+"no": 46
+},
+{
+"name": "Sturdy Spear",
+"pat": "spear",
+"elems": [],
+"traits": [],
+"rar": 1,
+"mult": 1.11,
+"pic": 1,
+"no": 47
+},
+{
+"name": "Polished Lance",
+"pat": "spear",
+"elems": [],
+"traits": [],
+"rar": 1,
+"mult": 0.99,
+"pic": 15,
+"no": 48
+},
+{
+"name": "Steel Shadow Scepter",
+"pat": "siphon",
+"elems": [
+"void"
+],
+"traits": [],
+"rar": 1,
+"mult": 1.06,
+"pic": 19,
+"no": 49
+},
+{
+"name": "Hunter's Staff",
+"pat": "bolt",
+"elems": [],
+"traits": [],
+"rar": 1,
+"mult": 0.93,
+"pic": 22,
+"no": 50
+},
+{
+"name": "Tempered Longsword",
+"pat": "slash",
+"elems": [],
+"traits": [],
+"rar": 1,
+"mult": 1.05,
+"pic": 30,
+"no": 51
+},
+{
+"name": "Steel Storm Broadsword",
+"pat": "slash",
+"elems": [
+"shock"
+],
+"traits": [],
+"rar": 1,
+"mult": 1.14,
+"pic": 59,
+"no": 52
+},
+{
+"name": "Hunter's Dirk",
+"pat": "dagger",
+"elems": [],
+"traits": [],
+"rar": 1,
+"mult": 1.1,
+"pic": 73,
+"no": 53
+},
+{
+"name": "Polished Club",
+"pat": "hammer",
+"elems": [],
+"traits": [],
+"rar": 1,
+"mult": 1.08,
+"pic": 76,
+"no": 54
+},
+{
+"name": "Sturdy Shadow Warblade",
+"pat": "slash",
+"elems": [
+"void"
+],
+"traits": [
+"big"
+],
+"rar": 1,
+"mult": 1.0,
+"pic": 80,
+"no": 55
+},
+{
+"name": "Iron Tomahawk",
+"pat": "boomerang",
+"elems": [],
+"traits": [],
+"rar": 1,
+"mult": 1.12,
+"pic": 81,
+"no": 56
+},
+{
+"name": "Iron Saber",
+"pat": "slash",
+"elems": [],
+"traits": [],
+"rar": 1,
+"mult": 0.95,
+"pic": 85,
+"no": 57
+},
+{
+"name": "Sturdy Maul",
+"pat": "hammer",
+"elems": [],
+"traits": [],
+"rar": 1,
+"mult": 1.1,
+"pic": 88,
+"no": 58
+},
+{
+"name": "Hunter's Crozier",
+"pat": "bolt",
+"elems": [],
+"traits": [],
+"rar": 1,
+"mult": 0.98,
+"pic": 90,
+"no": 59
+},
+{
+"name": "Polished Venom Halberd",
+"pat": "spear",
+"elems": [
+"poison"
+],
+"traits": [],
+"rar": 1,
+"mult": 0.92,
+"pic": 97,
+"no": 60
+},
+{
+"name": "Steel Frost Greataxe",
+"pat": "hammer",
+"elems": [
+"frost"
+],
+"traits": [],
+"rar": 1,
+"mult": 1.11,
+"pic": 101,
+"no": 61
+},
+{
+"name": "Guard's Trident",
+"pat": "spear",
+"elems": [],
+"traits": [
+"multi"
+],
+"rar": 1,
+"mult": 1.14,
+"pic": 102,
+"no": 62
+},
+{
+"name": "Sturdy Shadow Mace",
+"pat": "hammer",
+"elems": [
+"void"
+],
+"traits": [],
+"rar": 1,
+"mult": 1.0,
+"pic": 112,
+"no": 63
+},
+{
+"name": "Polished Shadow Recurve Bow",
+"pat": "bow",
+"elems": [
+"void"
+],
+"traits": [],
+"rar": 1,
+"mult": 1.03,
+"pic": 113,
+"no": 64
+},
+{
+"name": "Hunter's Double Axe",
+"pat": "hammer",
+"elems": [],
+"traits": [],
+"rar": 1,
+"mult": 1.13,
+"pic": 136,
+"no": 65
+},
+{
+"name": "Soldier's Ember Hatchet",
+"pat": "boomerang",
+"elems": [
+"fire"
+],
+"traits": [],
+"rar": 1,
+"mult": 1.03,
+"pic": 153,
+"no": 66
+},
+{
+"name": "Guard's Throwing Axe",
+"pat": "boomerang",
+"elems": [],
+"traits": [],
+"rar": 1,
+"mult": 0.94,
+"pic": 155,
+"no": 67
+},
+{
+"name": "Trusty Greatsword",
+"pat": "slash",
+"elems": [],
+"traits": [
+"big"
+],
+"rar": 1,
+"mult": 0.95,
+"pic": 168,
+"no": 68
+},
+{
+"name": "Iron Shadow Blade",
+"pat": "slash",
+"elems": [
+"void"
+],
+"traits": [],
+"rar": 1,
+"mult": 1.1,
+"pic": 176,
+"no": 69
+},
+{
+"name": "Balanced Pike",
+"pat": "spear",
+"elems": [],
+"traits": [],
+"rar": 1,
+"mult": 0.94,
+"pic": 182,
+"no": 70
+},
+{
+"name": "Balanced Venom Pistol",
+"pat": "bolt",
+"elems": [
+"poison"
+],
+"traits": [],
+"rar": 1,
+"mult": 1.02,
+"pic": 208,
+"no": 71
+},
+{
+"name": "Tempered Venom Hand Blaster",
+"pat": "bolt",
+"elems": [
+"poison"
+],
+"traits": [],
+"rar": 1,
+"mult": 0.93,
+"pic": 212,
+"no": 72
+},
+{
+"name": "Trusty Wand",
+"pat": "bolt",
+"elems": [],
+"traits": [],
+"rar": 1,
+"mult": 0.94,
+"pic": 221,
+"no": 73
+},
+{
+"name": "Tempered Blaster",
+"pat": "scatter",
+"elems": [],
+"traits": [],
+"rar": 1,
+"mult": 1.11,
+"pic": 235,
+"no": 74
+},
+{
+"name": "Sturdy Venom Pistol",
+"pat": "bolt",
+"elems": [
+"poison"
+],
+"traits": [],
+"rar": 1,
+"mult": 1.08,
+"pic": 239,
+"no": 75
+},
+{
+"name": "Tempered Shadow Bombard",
+"pat": "meteor",
+"elems": [
+"void"
+],
+"traits": [],
+"rar": 1,
+"mult": 0.9,
+"pic": 244,
+"no": 76
+},
+{
+"name": "Iron Rifle",
+"pat": "bow",
+"elems": [],
+"traits": [
+"pierce"
+],
+"rar": 1,
+"mult": 1.06,
+"pic": 249,
+"no": 77
+},
+{
+"name": "Tempered Shadow Cannon",
+"pat": "meteor",
+"elems": [
+"void"
+],
+"traits": [],
+"rar": 1,
+"mult": 1.13,
+"pic": 255,
+"no": 78
+},
+{
+"name": "Masterwork Sword",
+"pat": "slash",
+"elems": [],
+"traits": [
+"multi"
+],
+"rar": 2,
+"mult": 1.0,
+"pic": 3,
+"no": 79
+},
+{
+"name": "Masterwork Storm Claymore",
+"pat": "slash",
+"elems": [
+"shock"
+],
+"traits": [
+"big",
+"pierce"
+],
+"rar": 2,
+"mult": 1.13,
+"pic": 11,
+"no": 80
+},
+{
+"name": "Keen Rod",
+"pat": "bolt",
+"elems": [],
+"traits": [
+"big"
+],
+"rar": 2,
+"mult": 1.06,
+"pic": 17,
+"no": 81
+},
+{
+"name": "Masterwork Longsword",
+"pat": "slash",
+"elems": [],
+"traits": [
+"big"
+],
+"rar": 2,
+"mult": 0.98,
+"pic": 20,
+"no": 82
+},
+{
+"name": "Silver Venom Tomahawk",
+"pat": "boomerang",
+"elems": [
+"poison"
+],
+"traits": [
+"parry"
+],
+"rar": 2,
+"mult": 1.11,
+"pic": 27,
+"no": 83
+},
+{
+"name": "Captain's Partisan",
+"pat": "spear",
+"elems": [],
+"traits": [
+"multi"
+],
+"rar": 2,
+"mult": 0.97,
+"pic": 35,
+"no": 84
+},
+{
+"name": "Valiant Shadow Staff",
+"pat": "siphon",
+"elems": [
+"void"
+],
+"traits": [
+"swift"
+],
+"rar": 2,
+"mult": 0.97,
+"pic": 37,
+"no": 85
+},
+{
+"name": "Masterwork Frost Zweihander",
+"pat": "slash",
+"elems": [
+"frost"
+],
+"traits": [
+"big",
+"multi"
+],
+"rar": 2,
+"mult": 0.97,
+"pic": 40,
+"no": 86
+},
+{
+"name": "Valiant Frost Spear",
+"pat": "spear",
+"elems": [
+"frost"
+],
+"traits": [
+"big"
+],
+"rar": 2,
+"mult": 1.0,
+"pic": 47,
+"no": 87
+},
+{
+"name": "Noble Shadow Warhammer",
+"pat": "hammer",
+"elems": [
+"void"
+],
+"traits": [
+"big"
+],
+"rar": 2,
+"mult": 0.96,
+"pic": 60,
+"no": 88
+},
+{
+"name": "Silver Scepter",
+"pat": "bolt",
+"elems": [],
+"traits": [
+"swift"
+],
+"rar": 2,
+"mult": 1.0,
+"pic": 66,
+"no": 89
+},
+{
+"name": "Fine Storm Hatchet",
+"pat": "boomerang",
+"elems": [
+"shock"
+],
+"traits": [
+"multi"
+],
+"rar": 2,
+"mult": 1.02,
+"pic": 69,
+"no": 90
+},
+{
+"name": "Masterwork Bow",
+"pat": "bow",
+"elems": [],
+"traits": [
+"big"
+],
+"rar": 2,
+"mult": 1.11,
+"pic": 74,
+"no": 91
+},
+{
+"name": "Silver Shadow Throwing Axe",
+"pat": "boomerang",
+"elems": [
+"void"
+],
+"traits": [
+"swift"
+],
+"rar": 2,
+"mult": 1.0,
+"pic": 77,
+"no": 92
+},
+{
+"name": "Silver Morningstar",
+"pat": "hammer",
+"elems": [],
+"traits": [
+"swift"
+],
+"rar": 2,
+"mult": 0.97,
+"pic": 82,
+"no": 93
+},
+{
+"name": "Valiant Lance",
+"pat": "spear",
+"elems": [],
+"traits": [
+"big"
+],
+"rar": 2,
+"mult": 0.99,
+"pic": 111,
+"no": 94
+},
+{
+"name": "Keen Broadsword",
+"pat": "slash",
+"elems": [],
+"traits": [
+"pierce"
+],
+"rar": 2,
+"mult": 1.15,
+"pic": 115,
+"no": 95
+},
+{
+"name": "Noble Whip",
+"pat": "whip",
+"elems": [],
+"traits": [
+"parry"
+],
+"rar": 2,
+"mult": 1.1,
+"pic": 117,
+"no": 96
+},
+{
+"name": "Knight's Shadow Reaper",
+"pat": "slash",
+"elems": [
+"void"
+],
+"traits": [
+"big",
+"swift"
+],
+"rar": 2,
+"mult": 1.1,
+"pic": 124,
+"no": 97
+},
+{
+"name": "Fine Frost Warblade",
+"pat": "slash",
+"elems": [
+"frost"
+],
+"traits": [
+"big",
+"swift"
+],
+"rar": 2,
+"mult": 0.91,
+"pic": 127,
+"no": 98
+},
+{
+"name": "Fine Halberd",
+"pat": "spear",
+"elems": [],
+"traits": [
+"swift"
+],
+"rar": 2,
+"mult": 1.13,
+"pic": 137,
+"no": 99
+},
+{
+"name": "Etched Shadow Saber",
+"pat": "slash",
+"elems": [
+"void"
+],
+"traits": [
+"parry"
+],
+"rar": 2,
+"mult": 1.15,
+"pic": 141,
+"no": 100
+},
+{
+"name": "Captain's Storm Blade",
+"pat": "slash",
+"elems": [
+"shock"
+],
+"traits": [
+"big"
+],
+"rar": 2,
+"mult": 1.07,
+"pic": 143,
+"no": 101
+},
+{
+"name": "Etched Venom Crozier",
+"pat": "flask",
+"elems": [
+"poison"
+],
+"traits": [
+"parry"
+],
+"rar": 2,
+"mult": 1.04,
+"pic": 144,
+"no": 102
+},
+{
+"name": "Valiant Storm Pike",
+"pat": "spear",
+"elems": [
+"shock"
+],
+"traits": [
+"big"
+],
+"rar": 2,
+"mult": 0.95,
+"pic": 147,
+"no": 103
+},
+{
+"name": "Fine Hook",
+"pat": "boomerang",
+"elems": [],
+"traits": [
+"big"
+],
+"rar": 2,
+"mult": 1.03,
+"pic": 150,
+"no": 104
+},
+{
+"name": "Gilded Waraxe",
+"pat": "hammer",
+"elems": [],
+"traits": [
+"parry"
+],
+"rar": 2,
+"mult": 0.98,
+"pic": 166,
+"no": 105
+},
+{
+"name": "Etched Shadow Tomahawk",
+"pat": "boomerang",
+"elems": [
+"void"
+],
+"traits": [
+"big"
+],
+"rar": 2,
+"mult": 1.01,
+"pic": 169,
+"no": 106
+},
+{
+"name": "Keen Arbalest",
+"pat": "bow",
+"elems": [],
+"traits": [
+"pierce",
+"multi"
+],
+"rar": 2,
+"mult": 1.05,
+"pic": 204,
+"no": 107
+},
+{
+"name": "Fine Shotgun",
+"pat": "scatter",
+"elems": [],
+"traits": [
+"parry"
+],
+"rar": 2,
+"mult": 1.11,
+"pic": 207,
+"no": 108
+},
+{
+"name": "Etched Ray Gun",
+"pat": "scatter",
+"elems": [],
+"traits": [
+"big"
+],
+"rar": 2,
+"mult": 0.93,
+"pic": 210,
+"no": 109
+},
+{
+"name": "Masterwork Wand",
+"pat": "bolt",
+"elems": [],
+"traits": [
+"multi"
+],
+"rar": 2,
+"mult": 0.91,
+"pic": 213,
+"no": 110
+},
+{
+"name": "Gilded Launcher",
+"pat": "meteor",
+"elems": [],
+"traits": [
+"multi"
+],
+"rar": 2,
+"mult": 1.07,
+"pic": 240,
+"no": 111
+},
+{
+"name": "Keen Frost Scattergun",
+"pat": "scatter",
+"elems": [
+"frost"
+],
+"traits": [
+"big"
+],
+"rar": 2,
+"mult": 0.99,
+"pic": 257,
+"no": 112
+},
+{
+"name": "Fine Blaster",
+"pat": "scatter",
+"elems": [],
+"traits": [
+"parry"
+],
+"rar": 2,
+"mult": 1.11,
+"pic": 260,
+"no": 113
+},
+{
+"name": "Mystic Ember Knife",
+"pat": "dagger",
+"elems": [
+"fire"
+],
+"traits": [
+"big"
+],
+"rar": 3,
+"mult": 1.07,
+"pic": 6,
+"no": 114
+},
+{
+"name": "Moonlit Partisan",
+"pat": "spear",
+"elems": [],
+"traits": [
+"parry"
+],
+"rar": 3,
+"mult": 0.99,
+"pic": 10,
+"no": 115
+},
+{
+"name": "Runed Shadow Spear",
+"pat": "spear",
+"elems": [
+"void"
+],
+"traits": [
+"multi"
+],
+"rar": 3,
+"mult": 1.07,
+"pic": 13,
+"no": 116
+},
+{
+"name": "Moonlit Frost Greatsword",
+"pat": "slash",
+"elems": [
+"frost"
+],
+"traits": [
+"big",
+"parry"
+],
+"rar": 3,
+"mult": 0.94,
+"pic": 18,
+"no": 117
+},
+{
+"name": "Warlord's Shadow Battleaxe",
+"pat": "hammer",
+"elems": [
+"void"
+],
+"traits": [
+"swift"
+],
+"rar": 3,
+"mult": 1.12,
+"pic": 44,
+"no": 118
+},
+{
+"name": "Bewitched Rod",
+"pat": "bolt",
+"elems": [],
+"traits": [
+"parry"
+],
+"rar": 3,
+"mult": 0.92,
+"pic": 54,
+"no": 119
+},
+{
+"name": "Moonlit Staff",
+"pat": "bolt",
+"elems": [],
+"traits": [
+"parry"
+],
+"rar": 3,
+"mult": 1.07,
+"pic": 58,
+"no": 120
+},
+{
+"name": "Wyrmscale Storm Lance",
+"pat": "spear",
+"elems": [
+"shock"
+],
+"traits": [
+"parry"
+],
+"rar": 3,
+"mult": 1.07,
+"pic": 68,
+"no": 121
+},
+{
+"name": "Enchanted Shadow Hatchet",
+"pat": "boomerang",
+"elems": [
+"void"
+],
+"traits": [
+"swift"
+],
+"rar": 3,
+"mult": 0.93,
+"pic": 84,
+"no": 122
+},
+{
+"name": "Bewitched Greataxe",
+"pat": "hammer",
+"elems": [],
+"traits": [
+"parry"
+],
+"rar": 3,
+"mult": 1.03,
+"pic": 87,
+"no": 123
+},
+{
+"name": "Sorcerous Sword",
+"pat": "slash",
+"elems": [],
+"traits": [
+"parry"
+],
+"rar": 3,
+"mult": 0.91,
+"pic": 99,
+"no": 124
+},
+{
+"name": "Enchanted Frost Longsword",
+"pat": "slash",
+"elems": [
+"frost"
+],
+"traits": [
+"multi"
+],
+"rar": 3,
+"mult": 1.09,
+"pic": 104,
+"no": 125
+},
+{
+"name": "Runed Longbow",
+"pat": "bow",
+"elems": [],
+"traits": [
+"swift"
+],
+"rar": 3,
+"mult": 1.05,
+"pic": 106,
+"no": 126
+},
+{
+"name": "Enchanted Shadow Scepter",
+"pat": "siphon",
+"elems": [
+"void"
+],
+"traits": [
+"multi"
+],
+"rar": 3,
+"mult": 0.96,
+"pic": 109,
+"no": 127
+},
+{
+"name": "Enchanted Shadow Broadsword",
+"pat": "slash",
+"elems": [
+"void"
+],
+"traits": [
+"pierce"
+],
+"rar": 3,
+"mult": 1.13,
+"pic": 116,
+"no": 128
+},
+{
+"name": "Glyphed Frost Halberd",
+"pat": "spear",
+"elems": [
+"frost"
+],
+"traits": [
+"parry"
+],
+"rar": 3,
+"mult": 1.05,
+"pic": 118,
+"no": 129
+},
+{
+"name": "Runed Shadow Saber",
+"pat": "slash",
+"elems": [
+"void"
+],
+"traits": [
+"multi"
+],
+"rar": 3,
+"mult": 1.01,
+"pic": 129,
+"no": 130
+},
+{
+"name": "Mystic Shadow Claymore",
+"pat": "slash",
+"elems": [
+"void"
+],
+"traits": [
+"big",
+"multi"
+],
+"rar": 3,
+"mult": 1.01,
+"pic": 131,
+"no": 131
+},
+{
+"name": "Warlord's Shadow Trident",
+"pat": "spear",
+"elems": [
+"void"
+],
+"traits": [
+"multi",
+"big"
+],
+"rar": 3,
+"mult": 1.02,
+"pic": 133,
+"no": 132
+},
+{
+"name": "Runed Double Axe",
+"pat": "hammer",
+"elems": [],
+"traits": [
+"pierce"
+],
+"rar": 3,
+"mult": 1.12,
+"pic": 134,
+"no": 133
+},
+{
+"name": "Bewitched Club",
+"pat": "hammer",
+"elems": [],
+"traits": [
+"big"
+],
+"rar": 3,
+"mult": 0.99,
+"pic": 146,
+"no": 134
+},
+{
+"name": "Arcane Chakram",
+"pat": "shuriken",
+"elems": [],
+"traits": [
+"pierce"
+],
+"rar": 3,
+"mult": 1.06,
+"pic": 149,
+"no": 135
+},
+{
+"name": "Moonlit Shadow Blade",
+"pat": "slash",
+"elems": [
+"void"
+],
+"traits": [
+"pierce"
+],
+"rar": 3,
+"mult": 1.11,
+"pic": 157,
+"no": 136
+},
+{
+"name": "Bewitched Venom Maul",
+"pat": "hammer",
+"elems": [
+"poison"
+],
+"traits": [
+"parry"
+],
+"rar": 3,
+"mult": 1.04,
+"pic": 160,
+"no": 137
+},
+{
+"name": "Wyrmscale Ember Wand",
+"pat": "bolt",
+"elems": [
+"fire"
+],
+"traits": [
+"pierce"
+],
+"rar": 3,
+"mult": 1.14,
+"pic": 164,
+"no": 138
+},
+{
+"name": "Runed Mace",
+"pat": "hammer",
+"elems": [],
+"traits": [
+"big"
+],
+"rar": 3,
+"mult": 1.13,
+"pic": 165,
+"no": 139
+},
+{
+"name": "Sorcerous Shadow Throwing Axe",
+"pat": "boomerang",
+"elems": [
+"void"
+],
+"traits": [
+"parry"
+],
+"rar": 3,
+"mult": 0.99,
+"pic": 170,
+"no": 140
+},
+{
+"name": "Mystic Frost Bombard",
+"pat": "meteor",
+"elems": [
+"frost"
+],
+"traits": [
+"big"
+],
+"rar": 3,
+"mult": 1.0,
+"pic": 242,
+"no": 141
+},
+{
+"name": "Moonlit Venom Shotgun",
+"pat": "scatter",
+"elems": [
+"poison"
+],
+"traits": [
+"big"
+],
+"rar": 3,
+"mult": 0.97,
+"pic": 243,
+"no": 142
+},
+{
+"name": "Bewitched Ray Gun",
+"pat": "scatter",
+"elems": [],
+"traits": [
+"big"
+],
+"rar": 3,
+"mult": 1.15,
+"pic": 246,
+"no": 143
+},
+{
+"name": "Wyrmscale Shadow Scattergun",
+"pat": "scatter",
+"elems": [
+"void"
+],
+"traits": [
+"multi"
+],
+"rar": 3,
+"mult": 1.05,
+"pic": 248,
+"no": 144
+},
+{
+"name": "Wyrmscale Venom Blaster",
+"pat": "scatter",
+"elems": [
+"poison"
+],
+"traits": [
+"pierce"
+],
+"rar": 3,
+"mult": 1.04,
+"pic": 250,
+"no": 145
+},
+{
+"name": "Wyrmscale Musket",
+"pat": "bow",
+"elems": [],
+"traits": [
+"pierce",
+"big"
+],
+"rar": 3,
+"mult": 0.95,
+"pic": 258,
+"no": 146
+},
+{
+"name": "Enchanted Storm Cannon",
+"pat": "meteor",
+"elems": [
+"shock"
+],
+"traits": [
+"big"
+],
+"rar": 3,
+"mult": 1.11,
+"pic": 261,
+"no": 147
+},
+{
+"name": "Kingslayer Ember Pike",
+"pat": "spear",
+"elems": [
+"fire"
+],
+"traits": [
+"big",
+"pierce"
+],
+"rar": 4,
+"mult": 1.15,
+"pic": 5,
+"no": 148
+},
+{
+"name": "Legend's Frost Sword",
+"pat": "slash",
+"elems": [
+"frost"
+],
+"traits": [
+"pierce",
+"multi"
+],
+"rar": 4,
+"mult": 1.07,
+"pic": 8,
+"no": 149
+},
+{
+"name": "Heroic Ember Partisan",
+"pat": "spear",
+"elems": [
+"fire"
+],
+"traits": [
+"pierce",
+"swift"
+],
+"rar": 4,
+"mult": 1.11,
+"pic": 14,
+"no": 150
+},
+{
+"name": "Sovereign Frost Crozier",
+"pat": "beam",
+"elems": [
+"frost"
+],
+"traits": [
+"pierce",
+"big"
+],
+"rar": 4,
+"mult": 1.1,
+"pic": 21,
+"no": 151
+},
+{
+"name": "Kingslayer Venom Zweihander",
+"pat": "slash",
+"elems": [
+"poison"
+],
+"traits": [
+"big",
+"swift",
+"parry"
+],
+"rar": 4,
+"mult": 1.09,
+"pic": 31,
+"no": 152
+},
+{
+"name": "Kingslayer Shadow Waraxe",
+"pat": "hammer",
+"elems": [
+"void"
+],
+"traits": [
+"parry",
+"swift"
+],
+"rar": 4,
+"mult": 1.03,
+"pic": 32,
+"no": 153
+},
+{
+"name": "Legend's Shadow Scythe",
+"pat": "slash",
+"elems": [
+"void"
+],
+"traits": [
+"big",
+"parry",
+"multi"
+],
+"rar": 4,
+"mult": 1.11,
+"pic": 34,
+"no": 154
+},
+{
+"name": "Kingsguard Storm Tomahawk",
+"pat": "boomerang",
+"elems": [
+"shock"
+],
+"traits": [
+"parry",
+"pierce"
+],
+"rar": 4,
+"mult": 1.1,
+"pic": 41,
+"no": 155
+},
+{
+"name": "Legend's Venom Trident",
+"pat": "spear",
+"elems": [
+"poison"
+],
+"traits": [
+"multi",
+"swift",
+"parry"
+],
+"rar": 4,
+"mult": 0.93,
+"pic": 49,
+"no": 156
+},
+{
+"name": "Kingsguard Spear",
+"pat": "spear",
+"elems": [],
+"traits": [
+"big",
+"pierce"
+],
+"rar": 4,
+"mult": 0.98,
+"pic": 56,
+"no": 157
+},
+{
+"name": "Fabled Warhammer",
+"pat": "hammer",
+"elems": [],
+"traits": [
+"big",
+"parry"
+],
+"rar": 4,
+"mult": 1.0,
+"pic": 57,
+"no": 158
+},
+{
+"name": "Kingslayer Lance",
+"pat": "spear",
+"elems": [],
+"traits": [
+"pierce",
+"parry"
+],
+"rar": 4,
+"mult": 1.07,
+"pic": 63,
+"no": 159
+},
+{
+"name": "Kingslayer Shadow Rod",
+"pat": "siphon",
+"elems": [
+"void"
+],
+"traits": [
+"swift",
+"big"
+],
+"rar": 4,
+"mult": 1.13,
+"pic": 70,
+"no": 160
+},
+{
+"name": "Kingslayer Scepter",
+"pat": "bolt",
+"elems": [],
+"traits": [
+"multi",
+"parry"
+],
+"rar": 4,
+"mult": 0.92,
+"pic": 83,
+"no": 161
+},
+{
+"name": "Fabled Battleaxe",
+"pat": "hammer",
+"elems": [],
+"traits": [
+"pierce",
+"parry"
+],
+"rar": 4,
+"mult": 0.94,
+"pic": 92,
+"no": 162
+},
+{
+"name": "Heroic Wand",
+"pat": "bolt",
+"elems": [],
+"traits": [
+"big",
+"pierce"
+],
+"rar": 4,
+"mult": 0.91,
+"pic": 94,
+"no": 163
+},
+{
+"name": "Kingsguard Shadow Longsword",
+"pat": "slash",
+"elems": [
+"void"
+],
+"traits": [
+"big",
+"parry"
+],
+"rar": 4,
+"mult": 0.91,
+"pic": 95,
+"no": 164
+},
+{
+"name": "Fabled Storm Recurve Bow",
+"pat": "bow",
+"elems": [
+"shock"
+],
+"traits": [
+"big",
+"swift"
+],
+"rar": 4,
+"mult": 0.98,
+"pic": 105,
+"no": 165
+},
+{
+"name": "Sovereign Frost Warblade",
+"pat": "slash",
+"elems": [
+"frost"
+],
+"traits": [
+"big",
+"parry",
+"swift"
+],
+"rar": 4,
+"mult": 1.13,
+"pic": 110,
+"no": 166
+},
+{
+"name": "Mythril Broadsword",
+"pat": "slash",
+"elems": [],
+"traits": [
+"pierce",
+"swift"
+],
+"rar": 4,
+"mult": 0.9,
+"pic": 120,
+"no": 167
+},
+{
+"name": "Fabled Venom Saber",
+"pat": "slash",
+"elems": [
+"poison"
+],
+"traits": [
+"parry",
+"big"
+],
+"rar": 4,
+"mult": 1.13,
+"pic": 128,
+"no": 168
+},
+{
+"name": "Titan's Venom Staff",
+"pat": "flask",
+"elems": [
+"poison"
+],
+"traits": [
+"parry",
+"pierce"
+],
+"rar": 4,
+"mult": 1.11,
+"pic": 130,
+"no": 169
+},
+{
+"name": "Kingslayer Nunchaku",
+"pat": "whip",
+"elems": [],
+"traits": [
+"pierce",
+"parry"
+],
+"rar": 4,
+"mult": 1.05,
+"pic": 135,
+"no": 170
+},
+{
+"name": "Fabled Sickle",
+"pat": "boomerang",
+"elems": [],
+"traits": [
+"swift",
+"parry"
+],
+"rar": 4,
+"mult": 1.03,
+"pic": 140,
+"no": 171
+},
+{
+"name": "Sovereign Hatchet",
+"pat": "boomerang",
+"elems": [],
+"traits": [
+"swift",
+"big"
+],
+"rar": 4,
+"mult": 1.02,
+"pic": 161,
+"no": 172
+},
+{
+"name": "Titan's Storm Morningstar",
+"pat": "hammer",
+"elems": [
+"shock"
+],
+"traits": [
+"pierce",
+"big"
+],
+"rar": 4,
+"mult": 1.14,
+"pic": 173,
+"no": 173
+},
+{
+"name": "Dragonbone Blade",
+"pat": "slash",
+"elems": [],
+"traits": [
+"swift",
+"pierce"
+],
+"rar": 4,
+"mult": 0.96,
+"pic": 174,
+"no": 174
+},
+{
+"name": "Legend's Shadow Club",
+"pat": "hammer",
+"elems": [
+"void"
+],
+"traits": [
+"parry",
+"big"
+],
+"rar": 4,
+"mult": 0.95,
+"pic": 175,
+"no": 175
+},
+{
+"name": "Legend's Claw",
+"pat": "dagger",
+"elems": [],
+"traits": [
+"swift",
+"multi"
+],
+"rar": 4,
+"mult": 1.0,
+"pic": 180,
+"no": 176
+},
+{
+"name": "Mythril Halberd",
+"pat": "spear",
+"elems": [],
+"traits": [
+"multi",
+"pierce"
+],
+"rar": 4,
+"mult": 1.08,
+"pic": 183,
+"no": 177
+},
+{
+"name": "Heroic Throwing Axe",
+"pat": "boomerang",
+"elems": [],
+"traits": [
+"swift",
+"pierce"
+],
+"rar": 4,
+"mult": 1.11,
+"pic": 186,
+"no": 178
+},
+{
+"name": "Kingsguard Greatsword",
+"pat": "slash",
+"elems": [],
+"traits": [
+"big",
+"parry",
+"swift"
+],
+"rar": 4,
+"mult": 0.98,
+"pic": 190,
+"no": 179
+},
+{
+"name": "Titan's Shadow Shotgun",
+"pat": "scatter",
+"elems": [
+"void"
+],
+"traits": [
+"multi",
+"parry"
+],
+"rar": 4,
+"mult": 0.94,
+"pic": 227,
+"no": 180
+},
+{
+"name": "Legend's Storm Ray Gun",
+"pat": "scatter",
+"elems": [
+"shock"
+],
+"traits": [
+"swift",
+"pierce"
+],
+"rar": 4,
+"mult": 0.93,
+"pic": 233,
+"no": 181
+},
+{
+"name": "Kingslayer Shadow Scattergun",
+"pat": "scatter",
+"elems": [
+"void"
+],
+"traits": [
+"big",
+"multi"
+],
+"rar": 4,
+"mult": 1.04,
+"pic": 234,
+"no": 182
+},
+{
+"name": "Titan's Shadow Blaster",
+"pat": "scatter",
+"elems": [
+"void"
+],
+"traits": [
+"big",
+"parry"
+],
+"rar": 4,
+"mult": 0.97,
+"pic": 241,
+"no": 183
+},
+{
+"name": "Fabled Storm Launcher",
+"pat": "meteor",
+"elems": [
+"shock"
+],
+"traits": [
+"swift",
+"big"
+],
+"rar": 4,
+"mult": 0.94,
+"pic": 252,
+"no": 184
+},
+{
+"name": "Kingslayer Shotgun",
+"pat": "scatter",
+"elems": [],
+"traits": [
+"swift",
+"pierce"
+],
+"rar": 4,
+"mult": 0.96,
+"pic": 253,
+"no": 185
+},
+{
+"name": "Titan's Shadow Bombard",
+"pat": "meteor",
+"elems": [
+"void"
+],
+"traits": [
+"multi",
+"big"
+],
+"rar": 4,
+"mult": 1.1,
+"pic": 256,
+"no": 186
+},
+{
+"name": "Titan's Crossbow",
+"pat": "bow",
+"elems": [],
+"traits": [
+"pierce",
+"parry",
+"big"
+],
+"rar": 4,
+"mult": 1.14,
+"pic": 262,
+"no": 187
+},
+{
+"name": "Timeless Storm Pike",
+"pat": "spear",
+"elems": [
+"shock"
+],
+"traits": [
+"pierce",
+"parry"
+],
+"rar": 5,
+"mult": 0.94,
+"pic": 12,
+"no": 188
+},
+{
+"name": "Dreamforged Partisan",
+"pat": "spear",
+"elems": [],
+"traits": [
+"pierce",
+"big"
+],
+"rar": 5,
+"mult": 1.0,
+"pic": 25,
+"no": 189
+},
+{
+"name": "Phantom Ember Sword",
+"pat": "slash",
+"elems": [
+"fire"
+],
+"traits": [
+"multi",
+"parry"
+],
+"rar": 5,
+"mult": 1.12,
+"pic": 29,
+"no": 190
+},
+{
+"name": "Astral Scepter",
+"pat": "bolt",
+"elems": [],
+"traits": [
+"pierce",
+"parry"
+],
+"rar": 5,
+"mult": 0.9,
+"pic": 50,
+"no": 191
+},
+{
+"name": "Astral Storm Claymore",
+"pat": "slash",
+"elems": [
+"shock"
+],
+"traits": [
+"big",
+"swift",
+"pierce"
+],
+"rar": 5,
+"mult": 1.0,
+"pic": 75,
+"no": 192
+},
+{
+"name": "Dreamforged Greataxe",
+"pat": "hammer",
+"elems": [],
+"traits": [
+"swift",
+"big"
+],
+"rar": 5,
+"mult": 1.03,
+"pic": 78,
+"no": 193
+},
+{
+"name": "Celestial Shadow Double Axe",
+"pat": "hammer",
+"elems": [
+"void"
+],
+"traits": [
+"parry",
+"swift"
+],
+"rar": 5,
+"mult": 1.02,
+"pic": 79,
+"no": 194
+},
+{
+"name": "Dreamforged Spear",
+"pat": "spear",
+"elems": [],
+"traits": [
+"multi",
+"big"
+],
+"rar": 5,
+"mult": 0.93,
+"pic": 91,
+"no": 195
+},
+{
+"name": "Prismatic Frost Zweihander",
+"pat": "slash",
+"elems": [
+"frost"
+],
+"traits": [
+"big",
+"swift",
+"parry"
+],
+"rar": 5,
+"mult": 1.0,
+"pic": 100,
+"no": 196
+},
+{
+"name": "Worldsplitter Shadow Bow",
+"pat": "bow",
+"elems": [
+"void"
+],
+"traits": [
+"pierce",
+"multi"
+],
+"rar": 5,
+"mult": 1.0,
+"pic": 125,
+"no": 197
+},
+{
+"name": "Eternal Frost Longsword",
+"pat": "slash",
+"elems": [
+"frost"
+],
+"traits": [
+"swift",
+"pierce"
+],
+"rar": 5,
+"mult": 1.05,
+"pic": 126,
+"no": 198
+},
+{
+"name": "Prismatic Storm Waraxe",
+"pat": "hammer",
+"elems": [
+"shock"
+],
+"traits": [
+"big",
+"pierce"
+],
+"rar": 5,
+"mult": 1.1,
+"pic": 132,
+"no": 199
+},
+{
+"name": "Astral Shadow Wand",
+"pat": "siphon",
+"elems": [
+"void"
+],
+"traits": [
+"parry",
+"swift"
+],
+"rar": 5,
+"mult": 0.93,
+"pic": 138,
+"no": 200
+},
+{
+"name": "Phantom Storm Maul",
+"pat": "hammer",
+"elems": [
+"shock"
+],
+"traits": [
+"parry",
+"multi"
+],
+"rar": 5,
+"mult": 1.03,
+"pic": 154,
+"no": 201
+},
+{
+"name": "Astral Storm Mace",
+"pat": "hammer",
+"elems": [
+"shock"
+],
+"traits": [
+"big",
+"parry"
+],
+"rar": 5,
+"mult": 1.13,
+"pic": 156,
+"no": 202
+},
+{
+"name": "Celestial Shadow Crozier",
+"pat": "siphon",
+"elems": [
+"void"
+],
+"traits": [
+"swift",
+"multi"
+],
+"rar": 5,
+"mult": 1.12,
+"pic": 162,
+"no": 203
+},
+{
+"name": "Cosmic Storm Rod",
+"pat": "chain",
+"elems": [
+"shock"
+],
+"traits": [
+"pierce",
+"parry"
+],
+"rar": 5,
+"mult": 1.04,
+"pic": 171,
+"no": 204
+},
+{
+"name": "Cosmic Lance",
+"pat": "spear",
+"elems": [],
+"traits": [
+"big",
+"pierce"
+],
+"rar": 5,
+"mult": 1.01,
+"pic": 179,
+"no": 205
+},
+{
+"name": "Worldsplitter Storm Broadsword",
+"pat": "slash",
+"elems": [
+"shock"
+],
+"traits": [
+"big",
+"pierce"
+],
+"rar": 5,
+"mult": 1.06,
+"pic": 181,
+"no": 206
+},
+{
+"name": "Astral Venom Saber",
+"pat": "slash",
+"elems": [
+"poison"
+],
+"traits": [
+"big",
+"parry"
+],
+"rar": 5,
+"mult": 1.13,
+"pic": 185,
+"no": 207
+},
+{
+"name": "Prismatic Venom Blade",
+"pat": "slash",
+"elems": [
+"poison"
+],
+"traits": [
+"big",
+"parry"
+],
+"rar": 5,
+"mult": 1.13,
+"pic": 195,
+"no": 208
+},
+{
+"name": "Dreamforged Storm Battleaxe",
+"pat": "hammer",
+"elems": [
+"shock"
+],
+"traits": [
+"multi",
+"big"
+],
+"rar": 5,
+"mult": 1.02,
+"pic": 196,
+"no": 209
+},
+{
+"name": "Eternal Storm Greataxe",
+"pat": "hammer",
+"elems": [
+"shock"
+],
+"traits": [
+"multi",
+"swift"
+],
+"rar": 5,
+"mult": 1.01,
+"pic": 197,
+"no": 210
+},
+{
+"name": "Celestial Storm Ray Gun",
+"pat": "scatter",
+"elems": [
+"shock"
+],
+"traits": [
+"big",
+"parry"
+],
+"rar": 5,
+"mult": 1.12,
+"pic": 225,
+"no": 211
+},
+{
+"name": "Worldsplitter Shadow Scattergun",
+"pat": "scatter",
+"elems": [
+"void"
+],
+"traits": [
+"multi",
+"parry"
+],
+"rar": 5,
+"mult": 1.04,
+"pic": 236,
+"no": 212
+},
+{
+"name": "Dreamforged Storm Blaster",
+"pat": "scatter",
+"elems": [
+"shock"
+],
+"traits": [
+"big",
+"parry"
+],
+"rar": 5,
+"mult": 0.91,
+"pic": 237,
+"no": 213
+},
+{
+"name": "Eternal Storm Cannon",
+"pat": "meteor",
+"elems": [
+"shock"
+],
+"traits": [
+"swift",
+"parry"
+],
+"rar": 5,
+"mult": 1.0,
+"pic": 245,
+"no": 214
+},
+{
+"name": "Dreamforged Frost Shotgun",
+"pat": "scatter",
+"elems": [
+"frost"
+],
+"traits": [
+"parry",
+"big"
+],
+"rar": 5,
+"mult": 1.03,
+"pic": 259,
+"no": 215
+},
+{
+"name": "Brimstone Ember Warblade",
+"pat": "slash",
+"elems": [
+"fire",
+"void"
+],
+"traits": [
+"big",
+"parry",
+"pierce",
+"multi"
+],
+"rar": 6,
+"mult": 0.92,
+"pic": 4,
+"no": 216
+},
+{
+"name": "Demonic Ember Sword",
+"pat": "slash",
+"elems": [
+"fire",
+"void"
+],
+"traits": [
+"parry",
+"pierce",
+"multi"
+],
+"rar": 6,
+"mult": 1.14,
+"pic": 23,
+"no": 217
+},
+{
+"name": "Damned Ember Greatsword",
+"pat": "slash",
+"elems": [
+"fire",
+"void"
+],
+"traits": [
+"big",
+"parry",
+"swift",
+"multi"
+],
+"rar": 6,
+"mult": 1.13,
+"pic": 28,
+"no": 218
+},
+{
+"name": "Demonic Ember Double Axe",
+"pat": "hammer",
+"elems": [
+"fire",
+"void"
+],
+"traits": [
+"swift",
+"parry",
+"multi"
+],
+"rar": 6,
+"mult": 0.91,
+"pic": 46,
+"no": 219
+},
+{
+"name": "Wicked Shadow Waraxe",
+"pat": "hammer",
+"elems": [
+"void",
+"fire"
+],
+"traits": [
+"parry",
+"pierce",
+"multi"
+],
+"rar": 6,
+"mult": 1.08,
+"pic": 48,
+"no": 220
+},
+{
+"name": "Sinful Ember Halberd",
+"pat": "spear",
+"elems": [
+"fire",
+"void"
+],
+"traits": [
+"pierce",
+"parry",
+"multi"
+],
+"rar": 6,
+"mult": 1.03,
+"pic": 55,
+"no": 221
+},
+{
+"name": "Doomforged Shadow Battleaxe",
+"pat": "hammer",
+"elems": [
+"void",
+"fire"
+],
+"traits": [
+"parry",
+"swift",
+"big"
+],
+"rar": 6,
+"mult": 1.13,
+"pic": 61,
+"no": 222
+},
+{
+"name": "Accursed Ember Warhammer",
+"pat": "hammer",
+"elems": [
+"fire",
+"void"
+],
+"traits": [
+"multi",
+"parry",
+"big"
+],
+"rar": 6,
+"mult": 0.99,
+"pic": 71,
+"no": 223
+},
+{
+"name": "Abyssal Shadow Greataxe",
+"pat": "hammer",
+"elems": [
+"void",
+"fire"
+],
+"traits": [
+"pierce",
+"multi",
+"parry"
+],
+"rar": 6,
+"mult": 1.13,
+"pic": 96,
+"no": 224
+},
+{
+"name": "Doomforged Shadow Morningstar",
+"pat": "hammer",
+"elems": [
+"void",
+"fire"
+],
+"traits": [
+"big",
+"multi",
+"parry"
+],
+"rar": 6,
+"mult": 0.99,
+"pic": 107,
+"no": 225
+},
+{
+"name": "Brimstone Ember Longbow",
+"pat": "bow",
+"elems": [
+"fire",
+"void"
+],
+"traits": [
+"swift",
+"parry",
+"multi"
+],
+"rar": 6,
+"mult": 1.01,
+"pic": 114,
+"no": 226
+},
+{
+"name": "Demonic Shadow Double Axe",
+"pat": "hammer",
+"elems": [
+"void",
+"fire"
+],
+"traits": [
+"pierce",
+"multi",
+"big"
+],
+"rar": 6,
+"mult": 0.99,
+"pic": 123,
+"no": 227
+},
+{
+"name": "Demonic Ember Trident",
+"pat": "spear",
+"elems": [
+"fire",
+"void"
+],
+"traits": [
+"multi",
+"big",
+"pierce",
+"swift"
+],
+"rar": 6,
+"mult": 1.08,
+"pic": 139,
+"no": 228
+},
+{
+"name": "Infernal Shadow Claymore",
+"pat": "slash",
+"elems": [
+"void",
+"fire"
+],
+"traits": [
+"big",
+"pierce",
+"multi",
+"parry"
+],
+"rar": 6,
+"mult": 0.91,
+"pic": 142,
+"no": 229
+},
+{
+"name": "Accursed Shadow Zweihander",
+"pat": "slash",
+"elems": [
+"void",
+"fire"
+],
+"traits": [
+"big",
+"parry",
+"swift",
+"multi"
+],
+"rar": 6,
+"mult": 1.1,
+"pic": 151,
+"no": 230
+},
+{
+"name": "Brimstone Shadow Tomahawk",
+"pat": "boomerang",
+"elems": [
+"void",
+"fire"
+],
+"traits": [
+"swift",
+"big",
+"multi"
+],
+"rar": 6,
+"mult": 1.13,
+"pic": 163,
+"no": 231
+},
+{
+"name": "Infernal Ember Warblade",
+"pat": "slash",
+"elems": [
+"fire",
+"void"
+],
+"traits": [
+"big",
+"pierce",
+"parry",
+"swift"
+],
+"rar": 6,
+"mult": 1.06,
+"pic": 184,
+"no": 232
+},
+{
+"name": "Wicked Ember Longsword",
+"pat": "slash",
+"elems": [
+"fire",
+"void"
+],
+"traits": [
+"swift",
+"pierce",
+"parry"
+],
+"rar": 6,
+"mult": 1.08,
+"pic": 198,
+"no": 233
+},
+{
+"name": "Sinful Ember Club",
+"pat": "hammer",
+"elems": [
+"fire",
+"void"
+],
+"traits": [
+"swift",
+"big",
+"parry"
+],
+"rar": 6,
+"mult": 0.96,
+"pic": 202,
+"no": 234
+},
+{
+"name": "Hellforged Ember Greatsword",
+"pat": "slash",
+"elems": [
+"fire",
+"void"
+],
+"traits": [
+"big",
+"pierce",
+"parry",
+"swift"
+],
+"rar": 6,
+"mult": 0.97,
+"pic": 203,
+"no": 235
+},
+{
+"name": "Hellforged Ember Ray Gun",
+"pat": "scatter",
+"elems": [
+"fire",
+"void"
+],
+"traits": [
+"big",
+"multi",
+"parry"
+],
+"rar": 6,
+"mult": 0.95,
+"pic": 211,
+"no": 236
+},
+{
+"name": "Brimstone Ember Arbalest",
+"pat": "bow",
+"elems": [
+"fire",
+"void"
+],
+"traits": [
+"pierce",
+"big",
+"swift",
+"parry"
+],
+"rar": 6,
+"mult": 1.0,
+"pic": 217,
+"no": 237
+},
+{
+"name": "Doomforged Ember Scattergun",
+"pat": "scatter",
+"elems": [
+"fire",
+"void"
+],
+"traits": [
+"swift",
+"parry",
+"multi"
+],
+"rar": 6,
+"mult": 1.06,
+"pic": 223,
+"no": 238
+},
+{
+"name": "Brimstone Ember Broadsword",
+"pat": "slash",
+"elems": [
+"fire",
+"void"
+],
+"traits": [
+"big",
+"pierce",
+"multi"
+],
+"rar": 6,
+"mult": 1.06,
+"pic": 228,
+"no": 239
+},
+{
+"name": "Infernal Ember Launcher",
+"pat": "meteor",
+"elems": [
+"fire",
+"void"
+],
+"traits": [
+"big",
+"swift",
+"parry"
+],
+"rar": 6,
+"mult": 1.01,
+"pic": 254,
+"no": 240
+},
+{
+"name": "Infernal Shadow Blaster",
+"pat": "scatter",
+"elems": [
+"void",
+"fire"
+],
+"traits": [
+"big",
+"pierce",
+"parry"
+],
+"rar": 6,
+"mult": 0.92,
+"pic": 264,
+"no": 241
+},
+{
+"name": "Sacred Saber",
+"pat": "slash",
+"elems": [
+"holy"
+],
+"traits": [
+"parry",
+"swift",
+"pierce"
+],
+"rar": 7,
+"mult": 0.99,
+"pic": 7,
+"no": 242
+},
+{
+"name": "Archangel's Staff",
+"pat": "bolt",
+"elems": [
+"holy"
+],
+"traits": [
+"big",
+"swift",
+"parry"
+],
+"rar": 7,
+"mult": 0.96,
+"pic": 26,
+"no": 243
+},
+{
+"name": "Holy Trident",
+"pat": "spear",
+"elems": [
+"holy"
+],
+"traits": [
+"multi",
+"parry",
+"swift",
+"big"
+],
+"rar": 7,
+"mult": 1.06,
+"pic": 36,
+"no": 244
+},
+{
+"name": "Hallowed Crossbow",
+"pat": "bow",
+"elems": [
+"holy"
+],
+"traits": [
+"pierce",
+"parry",
+"big",
+"swift"
+],
+"rar": 7,
+"mult": 0.97,
+"pic": 39,
+"no": 245
+},
+{
+"name": "Heavenly Blade",
+"pat": "slash",
+"elems": [
+"holy"
+],
+"traits": [
+"big",
+"swift",
+"multi"
+],
+"rar": 7,
+"mult": 1.03,
+"pic": 43,
+"no": 246
+},
+{
+"name": "Sacred Pike",
+"pat": "spear",
+"elems": [
+"holy"
+],
+"traits": [
+"swift",
+"multi",
+"big"
+],
+"rar": 7,
+"mult": 0.99,
+"pic": 64,
+"no": 247
+},
+{
+"name": "Sacred Boomerang",
+"pat": "boomerang",
+"elems": [
+"holy"
+],
+"traits": [
+"swift",
+"parry",
+"multi"
+],
+"rar": 7,
+"mult": 0.94,
+"pic": 65,
+"no": 248
+},
+{
+"name": "Divine Crozier",
+"pat": "nova",
+"elems": [
+"holy"
+],
+"traits": [
+"big",
+"pierce",
+"parry"
+],
+"rar": 7,
+"mult": 1.01,
+"pic": 86,
+"no": 249
+},
+{
+"name": "Saintly Sword",
+"pat": "slash",
+"elems": [
+"holy"
+],
+"traits": [
+"swift",
+"multi",
+"pierce"
+],
+"rar": 7,
+"mult": 1.04,
+"pic": 93,
+"no": 250
+},
+{
+"name": "Saintly Longsword",
+"pat": "slash",
+"elems": [
+"holy"
+],
+"traits": [
+"swift",
+"multi",
+"pierce"
+],
+"rar": 7,
+"mult": 1.11,
+"pic": 98,
+"no": 251
+},
+{
+"name": "Blessed Recurve Bow",
+"pat": "bow",
+"elems": [
+"holy"
+],
+"traits": [
+"multi",
+"pierce",
+"swift"
+],
+"rar": 7,
+"mult": 1.12,
+"pic": 103,
+"no": 252
+},
+{
+"name": "Heavenly Rod",
+"pat": "nova",
+"elems": [
+"holy"
+],
+"traits": [
+"parry",
+"multi",
+"pierce"
+],
+"rar": 7,
+"mult": 0.98,
+"pic": 122,
+"no": 253
+},
+{
+"name": "Archangel's Sun Disk",
+"pat": "nova",
+"elems": [
+"holy"
+],
+"traits": [
+"big",
+"parry",
+"swift"
+],
+"rar": 7,
+"mult": 1.06,
+"pic": 158,
+"no": 254
+},
+{
+"name": "Blessed Crystal",
+"pat": "nova",
+"elems": [
+"holy"
+],
+"traits": [
+"swift",
+"pierce",
+"multi"
+],
+"rar": 7,
+"mult": 0.91,
+"pic": 172,
+"no": 255
+},
+{
+"name": "Blessed Broadsword",
+"pat": "slash",
+"elems": [
+"holy"
+],
+"traits": [
+"big",
+"swift",
+"parry"
+],
+"rar": 7,
+"mult": 1.15,
+"pic": 177,
+"no": 256
+},
+{
+"name": "Heavenly Claymore",
+"pat": "slash",
+"elems": [
+"holy"
+],
+"traits": [
+"big",
+"parry",
+"swift",
+"pierce"
+],
+"rar": 7,
+"mult": 0.98,
+"pic": 189,
+"no": 257
+},
+{
+"name": "Blessed Saber",
+"pat": "slash",
+"elems": [
+"holy"
+],
+"traits": [
+"multi",
+"big",
+"parry"
+],
+"rar": 7,
+"mult": 1.05,
+"pic": 193,
+"no": 258
+},
+{
+"name": "Radiant Staff",
+"pat": "bolt",
+"elems": [
+"holy"
+],
+"traits": [
+"swift",
+"multi",
+"big"
+],
+"rar": 7,
+"mult": 1.03,
+"pic": 201,
+"no": 259
+},
+{
+"name": "Radiant Partisan",
+"pat": "spear",
+"elems": [
+"holy"
+],
+"traits": [
+"multi",
+"big",
+"pierce"
+],
+"rar": 7,
+"mult": 0.97,
+"pic": 205,
+"no": 260
+},
+{
+"name": "Divine Shotgun",
+"pat": "scatter",
+"elems": [
+"holy"
+],
+"traits": [
+"multi",
+"swift",
+"pierce"
+],
+"rar": 7,
+"mult": 1.04,
+"pic": 209,
+"no": 261
+},
+{
+"name": "Blessed Wheel",
+"pat": "orbit",
+"elems": [
+"holy"
+],
+"traits": [
+"multi",
+"parry",
+"big"
+],
+"rar": 7,
+"mult": 1.08,
+"pic": 215,
+"no": 262
+},
+{
+"name": "Divine Arbalest",
+"pat": "bow",
+"elems": [
+"holy"
+],
+"traits": [
+"pierce",
+"swift",
+"multi",
+"parry"
+],
+"rar": 7,
+"mult": 1.07,
+"pic": 224,
+"no": 263
+},
+{
+"name": "Archangel's Crescent",
+"pat": "boomerang",
+"elems": [
+"holy"
+],
+"traits": [
+"parry",
+"multi",
+"swift"
+],
+"rar": 7,
+"mult": 1.03,
+"pic": 231,
+"no": 264
+},
+{
+"name": "Holy Bombard",
+"pat": "meteor",
+"elems": [
+"holy"
+],
+"traits": [
+"pierce",
+"big",
+"multi"
+],
+"rar": 7,
+"mult": 1.09,
+"pic": 232,
+"no": 265
+}
+]

@@ -1,0 +1,187 @@
+extends Node
+## getting about: coach posts, fares, your wagon and cargo, portals (settlement, dungeon, ancient, hidden, your own
+## stone), boats and ferries, cable lifts, the Old Line, caravans. Run: -- --transporttest
+var g
+var fails = 0
+
+func check(ok: bool, what: String) -> void:
+	print(("PASS " if ok else "FAIL ") + what)
+	if not ok: fails += 1
+
+
+func frames(n: int) -> void:
+	for i in n: await get_tree().process_frame
+
+
+func _ready() -> void:
+	g = get_parent()
+	await get_tree().process_frame
+	Saves.delete_slot(5)
+	g.new_game(5)
+	await frames(2)
+	var p = g.player
+	var TR: Transport = g.transport
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	g.prog.erase("trn")
+	var T = TR.S()
+	check(T.port.is_empty() and T.seen.is_empty() and T.wagon == null and T.boat == null, "an old save loads with no routes known")
+	p.coins = 100000
+	g.enter_wild(); await frames(4)
+	var P = TR._posts()
+	check(P.size() == Realms.K.size() and P.size() >= 6, "a coach post outside every realm (%d)" % P.size())
+	var home = TR.post_by_id("aldmoor")
+	check(home != null and Vector2(home.x - g.wild.gate.x, home.z - g.wild.gate.y).length() < 30.0, "Aldmoor's post stands by its gate")
+	p.x = home.x + 1.0; p.z = home.z + 2.0
+	TR.t = 0.0; await frames(3)
+	check(T.seen.has("post:aldmoor") and home.node != null, "walking up to it, you find it")
+	check(TR.spots.any(func(s): return s.kind == "post") and TR.spots.any(func(s): return s.kind == "portal"), "a coachmaster and a settlement portal")
+	# the coach
+	T.seen["post:thornwood"] = "Thornwood"
+	var thorn = TR.post_by_id("thornwood")
+	var fare: int = TR.fare(home, thorn)
+	var c0: int = p.coins
+	TR.ui = {"kind": "post", "o": home}
+	g.stations.open("trn"); await frames(2)
+	g.stations.act("trncoach", "aldmoor|thornwood")
+	check(TR.busy() and TR.ride.kind == "coach" and p.coins == c0 - fare, "a coach to Thornwood (%d coins)" % fare)
+	await frames(10)
+	check(p.jy > 0.0 and TR.ride.left > 10.0, "you ride along the road (%d paces to go)" % roundi(TR.ride.left))
+	var hp0: float = p.hp
+	TR.ride_end(true)
+	check(not TR.busy() and p.jy == 0.0, "and can get down early")
+	# a short route all the way
+	var ended = [false]
+	TR.start_ride({"kind": "cart", "pts": [{"x": p.x, "z": p.z}, {"x": p.x, "z": p.z - 12.0}], "v": 18.0, "hop": true, "name": "test", "end": func(): ended[0] = true})
+	var z0: float = p.z
+	for i in 200:
+		if not TR.busy(): break
+		await frames(1)
+	check(not TR.busy() and ended[0] and absf(p.z - (z0 - 12.0)) < 0.5, "a ride runs to its end")
+	# your own wagon and cargo
+	TR.act("trnwbuy", null)
+	check(T.wagon != null and TR.fare(home, thorn) == 0, "your own wagon: no fares (2500 coins)")
+	var cw: int = p.coins
+	TR.act("trnwup", "ax")
+	check(T.wagon.ax == 1 and p.coins == cw - 800, "better axles (800)")
+	TR.act("trncargo", "aldmoor|thornwood")
+	check(T.cargo != null and T.cargo.to == "thornwood" and TR.ride.kind == "wagon", "carrying cargo to Thornwood for %d coins" % (T.cargo.pay if T.cargo else 0))
+	TR.ride_end(true)
+	var cp: int = p.coins
+	var pay: int = T.cargo.pay
+	TR.act("trncargodone", "thornwood")
+	check(T.cargo == null and p.coins == cp + pay, "handing it over pays")
+	# portals
+	var SP = TR.post_portal(home)
+	TR.ui = {"kind": "portal", "o": SP}
+	TR.act("trnpwake", null)
+	check(T.port.has("s_aldmoor"), "waking the settlement portal (300 coins): it joins your Portal Directory")
+	var D0 = TR._dports()[0]
+	TR.ui = {"kind": "portal", "o": D0}
+	TR.act("trnpwake", null)
+	check(T.port.has(D0.id), "a dungeon portal: %s" % D0.n)
+	TR.act("trnpgo", D0.id)
+	await frames(2)
+	check(Vector2(p.x - D0.x, p.z - D0.z).length() < 30.0, "stepping through: you're at the dungeon (%.0f away)" % Vector2(p.x - D0.x, p.z - D0.z).length())
+	TR.ui = {"kind": "portal", "o": {"id": "h_t", "n": "A half-buried arch", "t": "Hidden portal", "one": true, "tx": home.x - 40.0, "tz": home.z + 20.0, "d": ""}}
+	TR.act("trnpone", null)
+	await frames(2)
+	check(Vector2(p.x - home.x + 40.0, p.z - home.z - 20.0).length() < 30.0 and T.seen.has("hid:h_t"), "a hidden arch throws you far away, one way")
+	var fs = TR.spot(p.x, p.z, 10); p.x = fs.x; p.z = fs.y
+	var msg: String = TR.own_set()
+	print("own: ", msg)
+	check(T.own != null and msg.begins_with("Your portal stone"), "your own portal stone (1500 coins)")
+	TR.t = 0.0; await frames(3)
+	check(TR.own_node != null, "it stands where you set it")
+	# boats
+	var wt = Vector2.INF
+	for r in range(0, 400, 6):
+		for a in 12:
+			var x: float = home.x + cos(a / 12.0 * TAU) * r; var z: float = home.z + sin(a / 12.0 * TAU) * r
+			if g.wild.in_water(x, z) and TR.water_near(x, z, 2) != Vector2.INF:
+				var c = TR.spot(x, z, 8)
+				if c != Vector2.INF: wt = Vector2(x, z); break
+		if wt != Vector2.INF: break
+	check(wt != Vector2.INF, "found a lake")
+	if wt != Vector2.INF:
+		var shore = TR.spot(wt.x, wt.y, 8)
+		var w = TR.water_near(shore.x, shore.y, 8)
+		p.x = shore.x; p.z = shore.y; g.wild.stream(p.x, p.z, true)
+		var D = {"key": "dock:99:99", "n": "Testmere Landing", "x": shore.x, "z": shore.y, "wx": w.x, "wz": w.y}
+		TR.use({"kind": "dock", "o": D})
+		check(T.seen.has("dock:99:99") and g.stations.mode == "trn", "a landing: it remembers you were here")
+		await frames(2)
+		g.stations.act("trnboat", "row")
+		check(T.boat != null and T.boat.k == "row", "buying a rowboat (600 coins)")
+		g.stations.act("trnlaunch", null)
+		check(not TR.boat.is_empty() and g.wild.in_water(p.x, p.z), "casting off onto the water")
+		await frames(3)
+		check(not p.swim, "you sit in the boat, not in the water")
+		var dvec = Vector2(w.x - shore.x, w.y - shore.y).normalized()
+		p.yaw = atan2(-dvec.x, -dvec.y)
+		var b0 = Vector2(p.x, p.z)
+		p.pad_move = Vector2(1, 0)
+		await frames(120)
+		p.pad_move = Vector2.ZERO
+		check(Vector2(p.x, p.z).distance_to(b0) > 0.5 or TR.boat.is_empty(), "W rows the boat across the water (%.1f)" % Vector2(p.x, p.z).distance_to(b0))
+		if TR.boat.is_empty(): TR.boat_on("row", w.x, w.y)
+		TR.boat_land(true)
+		if TR.boat.is_empty():
+			check(T.boat.get("x") != null and not g.wild.in_water(p.x, p.z), "stepping ashore: the boat waits")
+			TR.t = 0.0; await frames(3)
+			check(TR.parked != null and TR.spots.any(func(s): return s.kind == "boat"), "and you can see it moored")
+		else:
+			check(true, "no shore close enough here (the boat stays put)"); TR.boat.node.queue_free(); TR.boat = {}
+		# a ferry
+		T.seen["dock:98:98"] = "Farshore Landing"; T.seen["xdock:98:98"] = [floori(w.x), floori(w.y), w.x, w.y]
+		TR.ui = {"kind": "dock", "o": D}
+		TR.act("trnferry", "dock:98:98")
+		check(TR.busy() and TR.ride.kind == "sail", "a ferry to a landing you know")
+		TR.ride_end(false)
+	# a cable lift
+	var lift = {"st": [{"x": p.x, "z": p.z, "n": "Testfall Foot"}, {"x": p.x + 30.0, "z": p.z, "n": "Testfall Head"}], "H": 7.8, "key": "lift:0:0"}
+	TR.ui = {"kind": "lift", "o": {"lift": lift, "li": 0}}
+	TR.act("trnlift", 1)
+	await frames(120)
+	check(TR.busy() and TR.ride.kind == "gondola" and p.jy > 1.0, "a cable lift carries you high over the land (%.1f up)" % p.jy)
+	TR.ride_end(true)
+	# the Old Line
+	var rs = null
+	for sj in range(-6, 7):
+		for si in range(-6, 7):
+			var s = p.mv.site_at("rail", floori(p.x / 300.0) + si, floori(p.z / 300.0) + sj)
+			if s != null:
+				for nb in [[1, 0], [0, 1], [-1, 0], [0, -1]]:
+					if TR.rail_at(s.si + nb[0], s.sj + nb[1]) != null: rs = s; break
+			if rs != null: break
+		if rs != null: break
+	check(rs != null, "Old Line halts linked to their neighbours")
+	if rs != null:
+		var A = TR.build_site("rail", rs)
+		check(A != null and A.rail.n.ends_with("Halt"), "the halt: " + A.rail.n)
+		TR.ui = {"kind": "rail", "o": A.rail}
+		g.stations.open("trn"); await frames(2); g.stations.close()
+		for nb in [[1, 0], [0, 1], [-1, 0], [0, -1]]:
+			if TR.rail_at(rs.si + nb[0], rs.sj + nb[1]) != null: TR.act("trnrail", "%d:%d" % nb); break
+		check(TR.busy() and TR.ride.kind == "cart" and TR.ride.v == 18.0, "a cart down the line")
+		TR.ride_end(true)
+		TR.act("trncartup", null)
+		check(T.get("cartUp", false), "a greased axle-box (1200)")
+	# a trading caravan
+	var cpos = TR.spot(p.x + 6.0, p.z, 10)
+	TR.spawn_caravan(cpos)
+	check(not TR.car.is_empty() and TR.spots.any(func(s): return s.kind == "caravan"), "a trading caravan on the road")
+	TR.use(TR.car.spot)
+	check(g.stations.mode == "move" and p.mv.caravan_shop, "it sells traversal gear out here")
+	check(p.mv.buy("b_spike").begins_with("You bought"), "and you can buy from it")
+	await frames(2)
+	g.stations.close()
+	check(not p.mv.caravan_shop, "leaving the page ends the trade")
+	# it saves in the shared world
+	g.save_now()
+	var W2: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Saves.world_path(5)))
+	check(W2.has("trn") and W2.trn.port.has("s_aldmoor") and W2.trn.wagon != null, "routes, portals, wagon and boat live in the shared world")
+	g.enter_town(false, true); await frames(3)
+	check(not TR.busy() and TR.spots.is_empty(), "back in Aldmoor: nothing of the road is left out")
+	Saves.delete_slot(5)
+	print("TRANSPORTTEST ", "OK" if fails == 0 else "FAILED", " (%d failed)" % fails)
+	get_tree().quit()

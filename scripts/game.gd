@@ -1,0 +1,2301 @@
+extends Node3D
+## The game: builds each dungeon floor, spawns monsters, runs combat, loot and the stairs.
+## Ported from the JS game's dungeon mode (startFloor0, spawn, fire0, hit, eFire, hurtP).
+
+const MAX_EP := 160
+## the 'weapon' for ability damage (frost nova, storm, arcane, retaliate)
+const ABIT := {"cat": "atk", "pat": "nova", "elems": [], "traits": [], "dmg": 0.0, "ench": [], "sock": [], "rar": 0, "name": "ability", "mod": ""}          # enemy projectiles on screen at once (same cap as the original)
+
+var dun: Dungeon
+var player: Player
+var hud: Control
+var env: Environment
+var music: AudioStreamPlayer
+var view_model: Node3D
+var floor_n := 1
+var time := 0.0
+var enemies: Array = []
+var pshots: Array = []       # your projectiles
+var eshots: Array = []       # monsters' projectiles
+var fx: Array = []           # short-lived effects
+var pending: Array = []      # delayed blasts (meteor, flask)
+var pickups: Array = []      # coins, hearts, weapons, chests
+var guard: Enemy = null
+var boss_fight := false
+var stairs_sealed := false
+var over := false
+var msgs: Array = []
+var reveal_t := 0.0
+var near_pick = null
+var _ball: SphereMesh
+var _mats := {}
+var best_floor := 1
+var show_char := false
+var inv: Control
+var inv_vault := false
+const VAULTMAX := 48
+var vault: Array = []    # kept through death, saved with the slot's progress
+var title: Control
+var lounge: Control       # Lefisha's Lounge, where characters are made
+var forge_ui: Control     # the Forge (the Crafting Table opens it)
+var in_title := true
+var slot := 0
+var codex := {}          # every creature number you've met
+var life := {}           # life stats for this computer
+var autosave_t := 60.0
+var extras: Extras
+var town: Town
+var stations: Control
+var in_town := false
+var prog := {}            # this slot's lasting progress: Vault, best floor, levels, treasury, trophies
+var stock: Array = []      # the merchant's wares
+var elev_ui: Control
+var craft: Control
+var part_uid := 0
+var wild: Wild
+var depths: Dungeon
+var in_wild := false
+var wild_spawn_t := 0.0
+var low := {}            # Lower Aldmoor, built when you come near it (scripts/aldmoor.gd)
+var wild_lv_t := 0.0
+var prebuild: Array = []   # monster body shapes still to build (one per frame)
+var look_t = null      # the monster you're aiming at, for the HUD
+var look_cd := 0.0
+var hazards: Array = []
+var timers: Array = []
+var shake_t := 0.0
+var flame_cd := 0.0
+
+
+func _ready() -> void:
+	randomize()
+	_ball = SphereMesh.new(); _ball.radius = 0.1; _ball.height = 0.2; _ball.radial_segments = 8; _ball.rings = 4
+	var we := WorldEnvironment.new()
+	env = Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.fog_enabled = true
+	env.fog_mode = Environment.FOG_MODE_DEPTH
+	env.fog_depth_begin = 2.0
+	env.fog_depth_end = 13.0
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.glow_enabled = true
+	env.glow_intensity = 0.6
+	we.environment = env
+	add_child(we)
+	dun = Dungeon.new(); add_child(dun)
+	depths = dun
+	wild = Wild.new(); wild.g = self; wild.visible = false; add_child(wild)
+	sky = SkyDay.new(); sky.g = self; add_child(sky)
+	fauna = Fauna.new(); fauna.g = self; add_child(fauna)
+	mounts = Mounts.new(); mounts.g = self; add_child(mounts)
+	pets = Pets.new(); pets.g = self; add_child(pets)
+	transport = Transport.new(); transport.g = self; add_child(transport)
+	tp = ThirdP.new(); tp.g = self; tp.on = bool(Settings.val("tp")); add_child(tp)
+	realm_world = RealmWorld.new(); realm_world.g = self; add_child(realm_world)
+	shattered = Shattered.new(); shattered.g = self; add_child(shattered)
+	places = Places.new(); places.g = self; add_child(places)
+	vast = Vast.new(); vast.g = self; add_child(vast)   # the giants of the first age (Part 39)
+	wyrm = Wyrm.new(); wyrm.g = self; add_child(wyrm)   # the Wyrmreach: dragons, Anelse, the God Dragons (Part 40)
+	king = King.new(); king.g = self; add_child(king)   # the Chained King and Yusoshi's lamp (Part 41)
+	div = Divinity.new(); div.g = self; add_child(div)   # the Eleventh Divinity (Part 41)
+	story = Story.new(); story.g = self; add_child(story)   # the storylines, the Kingdom page, the quest tracker (Part 42)
+	cine = Cine.new(); cine.g = self; add_child(cine)   # the opening cutscene
+	pages = StoryPages.new(); pages.g = self; add_child(pages)   # story pages with art (Part 43)
+	Divinity.setup()
+	quests = Quests.new(); quests.g = self; add_child(quests)
+	orrin = Orrin.new(); orrin.g = self; add_child(orrin)   # Orrin's Silence and The Ninth Name (Part 43)
+	base = Base.new(); base.g = self; add_child(base)   # gathering and base building (Part 44)
+	myth = Myth.new(); myth.g = self; add_child(myth)
+	final = Final.new(); final.g = self; add_child(final)
+	blades = Blades.new(); blades.g = self; add_child(blades)   # Shardblades and Anelse Blades (Part 47)
+	deep = Deep.new(); deep.g = self; add_child(deep)
+	spec = Spec.new(); spec.g = self; add_child(spec)   # the 13 specialization traditions (Part 48)
+	split = Split.new(); split.g = self; add_child(split)   # two players on one screen (Part 50)
+	world2 = World2.new(); world2.g = self; add_child(world2)   # the map you uncover, the far view, rain, the signpost, the gate, animals, camps, companions (Part 49)
+   # the Sleeper Below, Satan, the gates of Aldmoor (Part 47)   # the loading screen, key rebinding, save backups, the reach arc (Part 46)   # alpha and water monsters, Mythical items, the Coin Cave (Part 45)
+	story.add_ach()   # the storylines' achievements, now that the achievements page exists
+	div.add_lore()   # the Divinity's chapters and journal pages
+	Realms.ensure()   # the kingdoms, dungeons and roads are laid out once (about 0.2 s)
+	extras = Extras.new(); extras.g = self; add_child(extras)
+	town = Town.new(); town.g = self; add_child(town)
+	player = Player.new(); add_child(player); player.g_ref = self; player.mv = Move.new(self, player)
+	var lamp := OmniLight3D.new()   # the light you carry
+	lamp.light_color = Color("#ffd7a0"); lamp.light_energy = 0.9; lamp.omni_range = 5.5; lamp.position = Vector3(0.15, 0.1, 0)
+	player.add_child(lamp)
+	_make_view_model()
+	music = AudioStreamPlayer.new(); music.volume_db = -10.0; music.bus = "Music"; add_child(music)
+	soundtrack = Music.new(); soundtrack.g = self; add_child(soundtrack)
+	figure = Figure.new(); figure.g = self; add_child(figure)
+	graves = Graves.new(self); add_child(graves)
+	pad = Pad.new(); pad.g = self; add_child(pad)
+	var layer := CanvasLayer.new(); add_child(layer)
+	hud = preload("res://scripts/hud.gd").new()
+	hud.g = self
+	hud.set_anchors_preset(Control.PRESET_FULL_RECT)
+	hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(hud)
+	inv = preload("res://scripts/inventory.gd").new()
+	inv.g = self
+	inv.set_anchors_preset(Control.PRESET_FULL_RECT)
+	inv.visible = false
+	layer.add_child(inv)
+	stations = preload("res://scripts/stations.gd").new()
+	stations.g = self
+	stations.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(stations)
+	elev_ui = preload("res://scripts/elevator.gd").new()
+	elev_ui.g = self
+	elev_ui.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(elev_ui)
+	book = preload("res://scripts/book_ui.gd").new()
+	book.g = self
+	book.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(book)
+	realm_ui = preload("res://scripts/realm_ui.gd").new()
+	realm_ui.g = self
+	realm_ui.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(realm_ui)
+	craft = preload("res://scripts/craft.gd").new()
+	craft.g = self
+	craft.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(craft)
+	talk_ui = TalkUI.new(); talk_ui.g = self; layer.add_child(talk_ui)
+	people = People.new(); people.g = self; add_child(people)
+	roads = Roads.new(); roads.g = self; add_child(roads)
+	structs = Structs.new(); structs.g = self; add_child(structs)
+	Lands.setup(self)
+	exped = Expeditions.new(); exped.g = self; add_child(exped); Expeditions.setup(self)
+	net = Net.new(); net.g = self; add_child(net)
+	net_ui = preload("res://scripts/net_ui.gd").new()
+	net_ui.g = self
+	net_ui.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(net_ui)
+	worldmap = preload("res://scripts/worldmap.gd").new()
+	worldmap.g = self
+	worldmap.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(worldmap)
+	title = preload("res://scripts/title.gd").new()
+	title.g = self
+	title.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(title)
+	settings_ui = preload("res://scripts/settings_ui.gd").new()
+	settings_ui.g = self
+	settings_ui.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(settings_ui)
+	forge_ui = preload("res://scripts/forge_ui.gd").new()
+	forge_ui.g = self
+	layer.add_child(forge_ui)
+	lounge = preload("res://scripts/lounge.gd").new()
+	lounge.g = self
+	layer.add_child(lounge)
+	Chars.load_all()
+	Settings.load_all(); Settings.apply(self)
+	DB.lean = func() -> Array:
+		if in_title: return [[], 4, false]
+		var W: Dictionary = player.worn()
+		var miss: Array = ["head", "chest", "legs", "feet"].filter(func(k): return W[k] < 0)
+		return [miss, 4 - miss.size(), floor_n <= 3 or (4 - miss.size()) < 2]
+	worldmap.prepare()
+	reload_meta()
+	get_tree().set_auto_accept_quit(false)
+	to_title()
+	if OS.get_cmdline_user_args().size() > 0 and FileAccess.file_exists("res://tests/" + OS.get_cmdline_user_args()[0].trim_prefix("--") + ".gd"):
+		# the older tests open stations directly, so only the talk test sees the first-time introductions
+		talk_ui.no_intros = OS.get_cmdline_user_args()[0] != "--talktest"
+		add_child(load(("res://tests/" + OS.get_cmdline_user_args()[0].trim_prefix("--") + ".gd")).new())
+
+
+## the title screen, with a dungeon floor slowly turning behind it
+func to_title() -> void:
+	in_title = true; slot = 0; over = false; hard_fallen = false
+	if prebuild.is_empty() and not Puff._meshes.has("slime"):
+		# one example monster per body shape (plain and crowned), so all shapes get built ahead of play
+		var seen := {}
+		for m in DB.MONS + DB.BOSSES:
+			var k: String = m.body + ("_crown" if (m.get("elder", false) or m.get("boss", false)) else "")
+			if not seen.has(k): seen[k] = true; prebuild.append([k, m])
+	new_run(false)
+	for e in enemies: e.dormant = true
+	title.open()
+	play_music("scary_3_something_follows")
+
+
+func new_game(n: int) -> void:
+	Saves.delete_run(n)
+	slot = n
+	prog = Saves.load_prog(n)
+	_char_in()
+	vault = Saves.fix_list(prog.get("vault", []))
+	best_floor = max(1, int(prog.get("best", 0)))
+	life.runs = int(life.get("runs", 0)) + 1
+	deep.on_new()   # a new world's gates stay shut until Floor 10
+	in_title = false; title.close()
+	new_run(true)
+	player.potions = 2
+	stock = []
+	enter_town(false)
+	say("Welcome to Aldmoor. The Stair-Keep leads down into the Depths.", Color("#f6cf4e"))
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func continue_game(n: int) -> void:
+	var sv = Saves.load_run(n)
+	if sv == null: new_game(n); return
+	slot = n
+	prog = Saves.load_prog(n)
+	_char_in()
+	vault = Saves.fix_list(prog.get("vault", []))
+	best_floor = max(1, int(prog.get("best", 0)))
+	in_title = false; title.close()
+	over = false
+	Saves.apply_run(self, sv)
+	stock = Saves.fix_list(sv.get("stock", []))
+	deep.on_load()   # saves from before Part 47 keep their gates open
+	final.load_show("Waking the kingdom…")   # the loading screen (Part 46)
+	if sv.get("wild", false):
+		Wild.deep = sv.get("deep", false)
+		enter_wild(Vector2(float(sv.get("wx", 0.0)), float(sv.get("wz", 0.0))))
+		say("Welcome back to the wild.", Color("#9fd8ff"))
+	elif sv.get("town", false):
+		enter_town(false)
+		say("Welcome back to Aldmoor.", Color("#9fd8ff"))
+	else:
+		start_floor()
+		say("Welcome back. Floor %d." % floor_n, Color("#9fd8ff"))
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+## the character you play: magic from older saves moves onto them; they're marked as chosen
+func _char_in() -> void:
+	var c := Chars.me()
+	if prog.has("mp"):
+		c.mp = max(float(c.get("mp", 0.0)), float(prog.mp)); prog.erase("mp")
+	c.chosen = true
+	Chars.save()
+
+
+func reload_meta() -> void:
+	var meta := Saves.load_meta()
+	for no in meta.get("codex", []): codex[int(no)] = true
+	sky.tod = fmod(float(meta.get("tod", 0.12)), 1.0)
+	sky.dayn = int(meta.get("dayn", 0))
+	var L: Dictionary = meta.get("life", {})
+	if not L.is_empty(): life = L
+	if life.is_empty(): life = {"kills": 0, "maxFloor": 0, "deaths": 0, "runs": 0}
+
+
+func _prebuild_step() -> void:
+	var t0 := Time.get_ticks_msec()
+	while not prebuild.is_empty() and Time.get_ticks_msec() - t0 < 12:
+		var job: Array = prebuild.pop_front()
+		if not Puff._meshes.has(job[0]): Puff.mesh_for(job[0], Tex.monster(job[1]).get_image())
+
+
+## Aldmoor: build the town and put you at its gate. Coming up from the Depths earns 5% on the treasury
+## and the merchant restocks.
+func enter_town(from_depths: bool, from_wild := false, wake := false) -> void:
+	_clear()
+	if in_wild: leave_wild()
+	msgs = []
+	stairs_sealed = false
+	in_town = true
+	town.build_town()
+	if from_wild:
+		player.x = town.gate_at.x + 1.2; player.z = town.gate_at.y; player.yaw = -PI / 2.0
+	if from_depths:
+		var b: int = int(prog.get("bank", 0))
+		if b > 0:
+			var add := roundi(b * 0.05)
+			prog.bank = b + add
+			say("The crown adds %d coins of interest to your treasury." % add, Color("#f6cf4e"))
+		stock = []
+	if stock.is_empty(): stock = stations.make_stock()
+	if wake and int(Aldmoor.rh(self).tier) > 0:
+		town.go_inside("house")   # you wake up in your own house
+		player.x = 20.0 - Aldmoor.TIERS[int(prog.rh.tier)][0] / 2 + 1.6; player.z = 20.0 - Aldmoor.TIERS[int(prog.rh.tier)][1] / 2 + 2.6
+	play_music("scary_3_something_follows")
+	save_now()
+
+
+## the Stair-Keep (or the lift) takes you down to a floor
+func leave_town(f: int) -> void:
+	town.clear_town()
+	if in_wild: leave_wild()
+	msgs = []
+	in_town = false
+	floor_n = f
+	Sfx.play("stairs")
+	start_floor()
+
+
+## out through Aldmoor's west gate into the wild lands (or back to where you saved)
+func enter_wild(at := Vector2.INF) -> void:
+	_clear()
+	town.clear_town()
+	in_town = false; in_wild = true; stairs_sealed = false
+	msgs = []
+	dun = wild
+	if at == Vector2.INF: at = Vector2(wild.gate.x - 3.0, wild.gate.y)
+	player.x = at.x; player.z = at.y; player.jy = 0.0; player.vy = 0.0; player.pitch = 0.0; player.yaw = PI / 2.0
+	env.fog_depth_begin = 30.0; env.fog_depth_end = 95.0
+	sky.enable(true)
+	wild.enter(at)
+	_wild_env()
+	floor_n = Wild.level_at(player.x, player.z)
+	Sfx.play("stairs")
+	play_music("scary_3_something_follows")
+	say("The wild lands. Aldmoor's gate is behind you: walk up to it and press G to go back in.", Color("#c9e4a0"))
+	save_now()
+
+
+var sky: SkyDay
+var fauna: Fauna
+var mounts: Mounts      # horses and rare creatures: taming, riding, stables (scripts/mounts.gd)
+var pets: Pets          # a Wisp, Wolf or Bat at your side (scripts/pets.gd)
+var exped: Expeditions    # expeditions, Ilsabet Marrow, restoration, lost designs, writings (scripts/expeditions.gd)
+var structs: Structs      # ruins, towers, wonders, posts, their interiors and puzzles, the Discovery Journal (scripts/structs.gd)
+var roads: Roads          # towns, shops and inns, crowds, trade wagons, war fronts, highstorms (scripts/roads.gd)
+var people: People         # townsfolk, the shrine and church, weddings, the People page (scripts/people.gd)
+var talk_ui: TalkUI       # talking to anyone, and first-time introductions (scripts/talk.gd, talk_ui.gd)
+var transport: Transport   # coaches, wagons, portals, boats, lifts, the Old Line (scripts/transport.gd)
+var tp: ThirdP          # third person, F3 (scripts/thirdp.gd)
+var realm_world: RealmWorld
+var shattered: Shattered
+var places: Places
+var vast: Vast
+var wyrm: Wyrm
+var king: King
+var div: Divinity
+var story: Story
+var cine: Cine
+var orrin: Orrin
+var base: Base
+var myth: Myth
+var final: Final
+var blades: Blades
+var deep: Deep
+var spec: Spec
+var world2: World2
+var split: Split
+var pages: StoryPages
+var _sty_skip := false
+var quests: Quests
+var book: Control
+var cave := {}            # the cave you're in, if any: {id, bk, x, z, lv}
+var in_cave := false
+var graves: Graves
+var hard_fallen := false   # a Hardcore character died: the run is over for good
+var death_t := 0.0
+var dforge_chance := 0.18          # the "You died" card
+var death_msg: Array = []
+var xp_fl: Array = []       # "+12 EXP" floating up by the bar
+var realm_ui: Control
+var realm_t := 5.0
+var dip_t := 30.0
+var wild_land := ""
+var net: Net
+var soundtrack: Music
+var figure: Figure
+var pad: Pad
+var worldmap: Control
+var settings_ui: Control
+var view_k := 1.0
+var quality := "full"
+var _fog_set := Vector2(-1, -1)
+var _fog_base := Vector2(2, 13)
+var net_ui: Control
+
+
+func leave_wild() -> void:
+	low_clear()
+	wild.leave()
+	in_wild = false
+	dun = depths
+	player.swim = false
+	fauna.clear()
+	mounts.clear()
+	if transport.busy():
+		if not transport.ride.is_empty(): transport.ride_end(true)
+		if not transport.boat.is_empty(): transport.boat.node.queue_free(); transport.boat = {}
+	transport.clear()
+	roads.clear()
+	structs.clear()
+	realm_world.clear()
+	shattered.clear()
+	places.clear()
+	Wild.deep = false
+	sky.indoor = false
+
+
+func _wild_env() -> void:
+	var bk := Wild.land_at(player.x, player.z)
+	var B: Dictionary = Wild.WBIO[bk if bk != "sea" else "plains"]
+	var _fc := Color(B.fog)
+	if bk != wild_land:
+		if wild_land != "": say("You enter %s (level %d)." % [Wild.WNAME[bk], Wild.level_at(player.x, player.z)], Color("#e8c070"))
+		wild_land = bk
+
+
+## the living wild around you: chunks, the land's level, monsters that come and go, swimming (port of wildTick)
+func wild_tick(dt: float) -> void:
+	wild.stream(player.x, player.z)
+	var LA := Aldmoor.low_at(self)
+	var near_low: bool = not Wild.deep and Vector2(player.x - LA.x + 30.0, player.z - LA.y).length() < 110.0
+	if near_low and low.is_empty(): low = Aldmoor.low_build(self, wild)
+	elif not near_low and not low.is_empty(): low_clear()
+	if not low.is_empty(): Aldmoor.low_collide(player, low.boxes)
+	wild_lv_t -= dt
+	if wild_lv_t <= 0.0:
+		wild_lv_t = 0.5
+		floor_n = Wild.level_at(player.x, player.z)
+		_wild_env()
+	player.swim = wild.in_water(player.x, player.z) and player.jy < 0.05
+	for e in enemies.duplicate():
+		if e.has_meta("wild") and Vector2(e.x - player.x, e.z - player.z).length() > 52.0:
+			enemies.erase(e); e.queue_free()
+	wild_spawn_t -= dt
+	if wild_spawn_t > 0.0 or realm_world.safe(player.x, player.z) or Wild.deep or Aldmoor.in_ward(self, player.x, player.z): return
+	wild_spawn_t = 0.6
+	if Vector2(player.x - wild.gate.x, player.z - wild.gate.y).length() < 30.0: return
+	if enemies.filter(func(e): return e.has_meta("wild")).size() >= 16: return
+	for t in 12:
+		var a := randf() * TAU; var r := 22.0 + randf() * 12.0
+		var x = player.x + cos(a) * r; var z = player.z + sin(a) * r
+		if wild.is_wall(x, z) or wild.in_water(x, z) or Vector2(x - wild.gate.x, z - wild.gate.y).length() < 25.0 or realm_world.safe(x, z): continue
+		var lv := Wild.level_at(x, z); var bk := Wild.land_at(x, z)
+		var B: Dictionary = Wild.WBIO[bk if bk != "sea" else "plains"]
+		var pool: Array = DB.MONS.filter(func(m): return not m.get("boss", false) and int(m.get("minF", 1)) <= max(1, lv) and m.body in B.bodies and not (m.get("el", "") in B.noel))
+		if pool.is_empty(): pool = DB.MONS.filter(func(m): return not m.get("boss", false) and int(m.get("minF", 1)) <= 1)
+		if bk == "shattered" and randf() < 0.3:
+			var ve = shattered.vb_spawn(["soldier", "crawler", "wraith", "skull", "caller"].pick_random(), x, z, lv)
+			ve.set_meta("wild", true)
+			break
+		var wm = Wyrm.wild_mon(lv) if bk == "wyrm" else null   # dragons fill the Wyrmreach
+		var f0 := floor_n; floor_n = lv
+		var e := spawn(wm if wm != null else pool.pick_random(), x, z)
+		myth.alpha(e)
+		floor_n = f0
+		e.set_meta("wild", true); e.set_meta("lv", lv)
+		break
+
+
+func save_now() -> void:
+	if in_title or slot <= 0 or over: return
+	Saves.save_run(self)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		save_now()
+		net.leave(true)
+		get_tree().quit()
+
+
+func new_run(_begin := true) -> void:
+	floor_n = 1; over = false
+	player.hp = 100.0; player.max_hp = 100.0; player.coins = 0; player.kills = 0
+	player.burn = 0.0; player.pT = 0.0; player.slow_t = 0.0
+	# every life starts in a loincloth with bare fists (WORN GEAR); the merchant, chests and monsters do the rest
+	player.sack = []; player.bag = []; player.gw = 5
+	player.hot = []; player.hsel = 0; player.lhand = null; player.ensure_hot()
+	player.mats = {}; player.parts = []; craft.C = craft.craft_new()
+	player.sync_hands()
+	player.recompute(); player.hp = player.max_hp
+	player.cur = 0
+	start_floor()
+
+
+func say(t: String, col: Color = Color("#f3e6c8")) -> void:
+	msgs.append({"t": t, "c": col, "life": 5.0})
+	if msgs.size() > 5: msgs.pop_front()
+
+
+func _clear() -> void:
+	if town: town.clear_town()
+	for e in enemies: e.queue_free()
+	for q in pshots + eshots: q.mesh.queue_free()
+	for f in fx: f.node.queue_free()
+	for p in pickups: p.node.queue_free()
+	for h in hazards: h.mesh.queue_free()
+	hazards = []; timers = []
+	near_pick = null; look_t = null
+	extras.clear()
+	if vast: vast.clear_floor()
+	enemies = []; pshots = []; eshots = []; fx = []; pickups = []; pending = []
+	guard = null; boss_fight = false
+	if graves: graves.reset_view()
+	death_t = 0.0
+
+
+## a cave out in the wild: rough rock halls full of the land's monsters, a guardian in the deepest one, and the
+## way back out where the stairs would be (port of the JS wcave floors)
+func enter_cave(c: Dictionary) -> void:
+	var lv: int = Wild.level_at(c.x + 0.5, c.z + 7.0)
+	_clear()
+	leave_wild()
+	in_cave = true; cave = c.duplicate(); cave.lv = lv
+	floor_n = lv
+	var CB := {"plains": ["#8a7a68", "#0b0908", "#8a7458", "#a89880"], "forest": ["#6a7258", "#070a06", "#6a8a58", "#8a9070"], "frost": ["#a8c0d8", "#0a1220", "#90b4dc", "#c8dcf0"],
+		"hell": ["#7a3a2a", "#1a0603", "#b0502a", "#a05844"], "divine": ["#d8d0b8", "#141008", "#d8c890", "#e0d8c0"], "wyrm": ["#5a4a4a", "#100606", "#a87a6a", "#6a5450"], "desert": ["#b88a58", "#140c04", "#c8a070", "#c8a878"]}
+	var C: Array = CB.get(c.bk, CB.plains)
+	var B := {"n": "a cave", "wall": C[0], "floor": C[3], "ceil": "#605850", "fog": C[1], "hemi": C[2], "bodies": Wild.WBIO[c.bk].bodies}
+	env.background_color = Color(B.fog); env.fog_light_color = Color(B.fog)
+	env.ambient_light_color = Color(B.hemi); env.ambient_light_energy = 0.55
+	env.fog_depth_end = 13.0
+	player.jy = 0.0; player.vy = 0.0; stairs_sealed = false
+	dun.WH = 2.6
+	dun.generate()
+	dun.compute_doors()
+	dun.build(B)
+	var r0: Dictionary = dun.rooms[0]
+	player.x = r0.cx + 0.5; player.z = r0.cz + 0.5; player.pitch = 0.0
+	player.yaw = atan2(-(dun.rooms[1].cx - r0.cx), -(dun.rooms[1].cz - r0.cz))
+	var by_d: Array = dun.rooms.slice(1).filter(func(r): return r != dun.stairs)
+	by_d.sort_custom(func(a, b): return Vector2(a.cx - r0.cx, a.cz - r0.cz).length() > Vector2(b.cx - r0.cx, b.cz - r0.cz).length())
+	var deepest: Dictionary = by_d[0] if not by_d.is_empty() else dun.stairs
+	var pool: Array = DB.MONS.filter(func(m): return not m.boss and m.minF <= lv and m.body in B.bodies and not m.get("elder", false))
+	if pool.is_empty(): pool = DB.MONS.filter(func(m): return not m.boss and m.minF <= lv)
+	for k in 12 + randi() % 6:
+		var cc: Vector2 = dun.random_cell(by_d.pick_random() if not by_d.is_empty() else dun.stairs)
+		var e := spawn(pool.pick_random(), cc.x, cc.y); e.set_meta("lv", lv)
+	var el: Array = DB.MONS.filter(func(m): return not m.boss and m.get("elder", false) and m.body in B.bodies)
+	if not el.is_empty():
+		guard = spawn(el.pick_random(), deepest.cx + 0.5, deepest.cz + 0.5); guard.dormant = true; guard.set_meta("lv", lv)
+	for k in 2:
+		var c2: Vector2 = dun.random_cell(by_d.pick_random() if not by_d.is_empty() else deepest)
+		add_chest(c2.x, c2.y, 1 if k == 1 else 0)
+	say("You enter a cave in the %s. The way out is where the stairs would be." % Wild.WNAME[c.bk], Color("#e8d8b0"))
+	play_music("scary_2_crypt")
+	save_now()
+
+
+func leave_cave() -> void:
+	in_cave = false
+	Sfx.play("stairs")
+	var c := cave
+	cave = {}
+	enter_wild(Vector2(c.x + 0.5, c.z + 7.5))
+	player.yaw = 0.0
+
+
+func start_floor() -> void:
+	_clear()
+	if in_wild: leave_wild()
+	in_cave = false
+	sky.enable(false)
+	in_town = false
+	var B := DB.biome_of(floor_n)
+	player.phx = false
+	env.background_color = Color(B.fog); env.fog_light_color = Color(B.fog)
+	env.ambient_light_color = Color(B.hemi); env.ambient_light_energy = 0.55
+	env.fog_depth_end = 13.0
+	player.jy = 0.0; player.vy = 0.0
+	stairs_sealed = false
+	# the Colossus wakes a little more every 10th floor; after floor 10 a Mob Rush comes 1 time in 30
+	if floor_n % 10 == 0 and not in_title:
+		extras.colo_floor()
+		_floor_done(B); return
+	if floor_n > 10 and floor_n % 5 != 0 and randf() < 1.0 / 30.0 and not in_title:
+		extras.rush_floor()
+		_floor_done(B); return
+	dun.WH = 4.2 if floor_n % 5 == 0 else 2.6
+	dun.generate()
+	if randf() < 0.55: extras.add_secret()
+	dun.compute_doors()
+	if player.A.has("light"): dun.seen.fill(1)   # Lantern Light reveals the whole floor
+	deep.make_pit()   # the Sleeper Below, on some floors
+	dun.build(B)
+	var r0: Dictionary = dun.rooms[0]
+	player.x = r0.cx + 0.5; player.z = r0.cz + 0.5; player.jy = 0.0; player.vy = 0.0; player.pitch = 0.0
+	player.yaw = atan2(-(dun.rooms[1].cx - r0.cx), -(dun.rooms[1].cz - r0.cz))
+	# who lives here: the boss room is the big hall (or the farthest room), the rest are for fights
+	var dist0 := func(r): return Vector2(r.cx - r0.cx, r.cz - r0.cz).length()
+	var by_d: Array = dun.rooms.slice(1).filter(func(r): return r != dun.stairs)
+	by_d.sort_custom(func(a, b): return dist0.call(a) > dist0.call(b))
+	var boss_r = null
+	for r in by_d:
+		if r.big: boss_r = r; break
+	if boss_r == null: boss_r = by_d[0]
+	var fight: Array = by_d.filter(func(r): return r != boss_r) + [dun.stairs]
+	extras.boss_room = boss_r
+	# a swarm room: spawners on its walls and a few fast monsters already out (port of the swarm room)
+	var swarm_r = fight[randi() % maxi(1, fight.size() - 1)] if fight.size() > 1 else null
+	if swarm_r != null and not in_title:
+		fight.erase(swarm_r)
+		for k in 2 + (1 if floor_n >= 6 else 0): extras.add_spawner(swarm_r)
+		for k in 3:
+			var cs: Vector2 = dun.random_cell(swarm_r, 1.0)
+			var sw = spawn(extras.swarm_pool().pick_random(), cs.x, cs.y); sw.hp *= 0.55
+		if fight.is_empty(): fight = [dun.stairs]
+	var pool: Array = DB.MONS.filter(func(m): return not m.boss and m.minF <= floor_n)
+	var fresh: Array = pool.filter(func(m): return m.minF >= floor_n - 5)
+	var bodies: Array = B.get("bodies", [])
+	var n := mini(30, 5 + roundi(floor_n * 3.5))
+	for k in n:
+		var src: Array = fresh if (randf() < 0.7 and not fresh.is_empty()) else pool
+		if not bodies.is_empty() and randf() < 0.5:
+			var themed := src.filter(func(m): return m.body in bodies)
+			if not themed.is_empty(): src = themed
+		var c: Vector2 = dun.random_cell(fight.pick_random())
+		myth.alpha(spawn(src.pick_random(), c.x, c.y))
+	# the guardian waits in its hall; every 5th floor it's one of the 8 named bosses and the stairs stay sealed
+	var named: bool = floor_n % 5 == 0
+	var gm: Dictionary
+	if named:
+		gm = DB.BOSSES[(floor_n / 5 - 1) % DB.BOSSES.size()].duplicate()
+		gm.hp *= 1.1 * 2.4; gm.dmg *= 2.4; gm.s = 3.2
+	else:
+		gm = DB.make_guardian(floor_n)
+	guard = spawn(gm, boss_r.cx + 0.5, boss_r.cz + 0.5)
+	guard.dormant = true
+	if floor_n <= 3 and not named:
+		var kq: float = [1.0, 0.55, 0.7, 0.85][floor_n]
+		guard.hp *= kq; guard.max_hp *= kq; guard.dmg *= kq
+	stairs_sealed = named
+	# chests
+	var nc := 1 + (1 if randf() < 0.35 else 0)
+	for k in nc:
+		var c2: Vector2 = dun.random_cell(fight.pick_random())
+		add_chest(c2.x, c2.y, 1 if randf() < 0.2 + floor_n * 0.02 else 0)
+	var c3: Vector2 = dun.random_cell(boss_r, 1.0)
+	add_chest(c3.x, c3.y, 1)
+	# the Vault (Castle Aldmoor's, until the town is ported): in the first room of floor 1
+	if floor_n == 1: add_vault(r0.cx + 0.5 + 1.5, r0.cz + 0.5)
+	if not in_title:
+		extras.place_traps(r0, boss_r)
+		if extras.secret != null: extras.secret_stuff()
+		if floor_n > 1 and floor_n % 10 == 1: say("You descend into " + B.n + ".", Color("#9fd8ff"))
+	if named:
+		say("Floor %d. The ground trembles: the HUGE %s waits, and the stairs stay sealed until it falls." % [floor_n, gm.name], Color("#ffb52e"))
+	else:
+		say("Floor %d. %s waits in the great hall." % [floor_n, gm.name])
+	vast.on_floor()   # the Sleeper's pit, on some floors
+	_floor_done(B)
+
+
+## what every kind of floor does once it's built: the elevator, music, records and the autosave
+func _floor_done(_B: Dictionary) -> void:
+	deep.dress_pit()
+	if not in_cave and not in_town: deep.on_floor(floor_n, best_floor)
+	if not in_title:
+		extras.add_elevator()
+		# sometimes, past the eighth floor, an Ancient Dwarven Forge still burns (rfsDunTick)
+		if not in_cave and floor_n >= 8 and floor_n % 5 != 0 and randf() < float(dforge_chance): add_dforge()
+		play_music("scary_2_crypt" if floor_n % 2 else "scary_3_something_follows")
+	best_floor = max(best_floor, floor_n)
+	life.maxFloor = max(int(life.get("maxFloor", 0)), floor_n)
+	save_now()
+
+
+func spawn(m: Dictionary, x: float, z: float) -> Enemy:
+	var e := Enemy.new()
+	add_child(e)
+	e.setup(m, x, z, floor_n)
+	enemies.append(e)
+	return e
+
+
+func on_boss_wake(e: Enemy) -> void:
+	if e == guard:
+		boss_fight = true
+		extras.lock_boss_doors(true)
+		say(e.m.name + " awakens!", Color("#ff6a5a"))
+		play_music("calm_before_boss_01")
+
+
+func play_music(name: String) -> void:
+	if soundtrack.on() and not Music.TRK.is_empty(): return   # the soundtrack picks by mood
+	var s = load("res://music/%s.ogg" % name)
+	if s == null: return
+	if music.stream == s and music.playing: return
+	s.loop = true
+	music.stream = s
+	music.play()
+
+
+# ---------------------------------------------------------------- input
+
+func _unhandled_input(e: InputEvent) -> void:
+	if in_title or talk_ui.visible or people.lounge != null or elev_ui.visible or stations.visible or craft.visible or forge_ui.visible or realm_ui.visible or book.visible or net_ui.busy() or settings_ui.busy() or worldmap.visible: return
+	if inv.visible:
+		if e is InputEventKey and e.pressed and not e.echo and e.physical_keycode in [KEY_ESCAPE, KEY_I, KEY_TAB, KEY_E]:
+			inv.close(); Input.mouse_mode = Input.MOUSE_MODE_CAPTURED; save_now()
+			get_viewport().set_input_as_handled()
+		return
+	if e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_I and not over:
+		inv.open(); return
+	if e is InputEventMouseButton and e.pressed and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		_hot_pick(player.hsel + (1 if e.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1)); return
+	if e is InputEventMouseButton and e.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and not over:
+		save_now()
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		get_viewport().set_input_as_handled()
+		return
+	if e is InputEventMouseButton and e.pressed and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		pass
+	if e is InputEventKey and e.pressed and not e.echo:
+		match e.physical_keycode:
+			KEY_ESCAPE: settings_ui.open_pause()
+			KEY_M: worldmap.open()
+			KEY_SPACE: player.try_jump()
+			KEY_X: if not wyrm.slow_time() and player.mv and not mounts.riding() and not transport.busy(): player.mv.slide_try()   # Chronavar's Patience, or a slide
+			KEY_Z: wyrm.space_step()   # Astraveth's Folded Star
+			KEY_F: if player.mv and not mounts.riding() and not transport.busy(): player.mv.hook_fire()
+			KEY_V: if not over and not transport.busy(): mounts.call_mount()
+			KEY_F3: tp.toggle()
+			KEY_F10: stations.open("creative")   # Creative mode (Part 45)
+			KEY_F9: stations.open("skills")   # the traditions (Part 48)
+			KEY_F5, KEY_F6, KEY_F7, KEY_F8: if not over: spec.cast(e.physical_keycode - KEY_F5)
+			KEY_T: if not over and not transport.busy(): talk_open()
+			KEY_P: if not over: stations.open("people")
+			KEY_K: if not over: stations.open("discover")
+			KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9:
+				# holding a wand, 1-5 cast its spells; otherwise they pick a hotbar slot
+				if e.physical_keycode > KEY_5 or over or not Wands.cast(self, e.physical_keycode - KEY_1): _hot_pick(e.physical_keycode - KEY_1)
+			KEY_TAB: swap_hand()
+			KEY_E: if not over: inv.open()            # E opens the inventory, G talks and uses (the original's keys)
+			KEY_G: interact()
+			KEY_C: show_char = not show_char
+			KEY_J: if not over: book.open("journal")
+			KEY_L: if not over: vast.open_book("forge")   # the Chronicle of Forgeborn
+			KEY_U: story.toggle_qt()   # the quest tracker
+			KEY_O: if not over: stations.open("storylines")   # the Storylines page (and the Kingdom page)
+			KEY_N: if not over: net_ui.open()
+			KEY_Y: if not over: net_ui.chat()
+			KEY_H: player.drink_potion(self)
+			KEY_ENTER: if over: to_title()
+			KEY_Q:
+				if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and not over:
+					save_now(); to_title()
+			KEY_F11:
+				Settings.S.fullscreen = not bool(Settings.val("fullscreen")); Settings.apply(self); Settings.save_all()
+
+
+## choose a hotbar slot: what's in it goes into your right hand
+var hot_name_t := 0.0
+
+func _hot_pick(j: int) -> void:
+	player.select_hot(j)
+	hot_name_t = 1.8
+	Sfx.play("swing", -26.0, 1.4)
+
+
+func swap_hand() -> void:
+	if player.weapons.size() > 1: player.cur = 1 - player.cur
+
+
+# ---------------------------------------------------------------- the frame
+
+func _process(dt: float) -> void:
+	dt = min(dt, 0.05)
+	if cine and cine.on: return   # the opening cutscene has the screen
+	if pages and pages.on: return   # so do the story pages
+	time += dt
+	soundtrack.tick(dt)
+	figure.tick(dt, inv.visible)
+	_view_fog()
+	for m in msgs: m.life -= dt
+	msgs = msgs.filter(func(m): return m.life > 0.0)
+	_tick_fx(dt)
+	_flicker()
+	view_model.visible = not in_title and not tp.on
+	if in_title or not prebuild.is_empty(): _prebuild_step()
+	if in_title:
+		player.yaw += dt * 0.12; player.pitch = 0.0
+		player.position = Vector3(player.x, Player.EYE, player.z); player.rotation = Vector3(0, player.yaw, 0)
+		return
+	if over or talk_ui.visible or people.lounge != null or inv.visible or elev_ui.visible or stations.visible or craft.visible or forge_ui.visible or realm_ui.visible or book.visible or net_ui.busy() or settings_ui.busy() or worldmap.visible: return
+	if in_town: town.tick(dt)
+	vast.tick(dt)
+	wyrm.tick(dt)
+	king.tick(dt)
+	div.tick(dt)
+	story.tick(dt)
+	orrin.tick(dt)
+	base.tick(dt)
+	myth.tick(dt)
+	blades.tick(dt)
+	deep.tick(dt)
+	spec.tick(dt)
+	world2.tick(dt)
+	quests.tick(dt)
+	if in_wild:
+		wild_tick(dt); realm_world.tick(dt); shattered.tick(dt); places.tick(dt)
+		if not in_wild: return
+		if not Wild.deep: fauna.tick(dt)
+		sky.indoor = realm_world.in_dun != "" or Wild.deep or king.fog_cap() > 0.0   # the hollow mountain is dark inside
+	realm_t -= dt
+	if realm_t <= 0.0: realm_t = 5.0; Realms.tick(self)
+	dip_t -= dt
+	if dip_t <= 0.0: dip_t = 45.0; Realms.dip_tick(self)
+	if in_town or in_wild: sky.tick(dt)
+	autosave_t -= dt
+	if autosave_t <= 0.0: autosave_t = 60.0; save_now()
+	player.tick(dt, self)
+	mounts.tick(dt)
+	people.tick(dt)
+	roads.tick(dt)
+	structs.tick(dt)
+	exped.tick(dt)
+	transport.tick(dt)
+	pets.tick(dt)
+	tp.tick(dt)
+	shake_t = max(0.0, shake_t - dt)
+	if shake_t > 0.0:
+		player.cam.h_offset = randf_range(-1, 1) * shake_t * 0.08
+		player.cam.v_offset = randf_range(-1, 1) * shake_t * 0.08
+	else:
+		player.cam.h_offset = 0.0; player.cam.v_offset = 0.0
+	_update_view_model(dt)
+	for e in enemies: e.tick(dt, self)
+	_tick_pshots(dt)
+	player.ab_tick(dt, self)
+	extras.trap_tick(dt)
+	extras.doors_tick(dt)
+	extras.secret_tick()
+	extras.rush_tick(dt)
+	extras.colo_tick(dt)
+	_tick_eshots(dt)
+	_tick_hazards(dt)
+	_tick_timers(dt)
+	_tick_pending(dt)
+	for e in enemies.duplicate():
+		if e.hp <= 0.0: kill(e)
+	_tick_pickups(dt)
+	graves.tick(dt); graves.despawn_tick()
+	Chars.tick(dt, self)
+	death_t -= dt
+	for f in xp_fl: f.t += dt
+	xp_fl = xp_fl.filter(func(f): return f.t < 1.6)
+	look_cd -= dt
+	if look_cd <= 0.0: look_cd = 0.1; look_t = aim_target()
+	if look_t != null and not is_instance_valid(look_t): look_t = null
+	reveal_t -= dt
+	if reveal_t <= 0.0 and not in_wild: reveal_t = 0.2; _reveal()
+	# stairs
+	if in_cave and int(player.x) == dun.stairs.cx and int(player.z) == dun.stairs.cz:
+		if cave.has("st") or cave.has("realm"): structs.back()
+		else: leave_cave()
+		return
+	if int(player.x) == dun.stairs.cx and int(player.z) == dun.stairs.cz:
+		if stairs_sealed:
+			if not msgs.any(func(m): return m.t.begins_with("Sealed")): say("Sealed. The stairs open when the boss falls.", Color("#ff9a7a"))
+		else:
+			Sfx.play("stairs"); floor_n += 1; start_floor(); return
+	if player.hp <= 0.0 and player.A.has("phoenix") and not player.phx:
+		player.phx = true; player.hp = player.max_hp * 0.5; player.burn = 0.0; player.pT = 0.0
+		say("Your Phoenix Feather flares! You rise again.", Color("#ff9a3c")); fx_ring(Vector3(player.x, 0.05, player.z), 3.0, Color("#ff9a3c"))
+	if player.hp <= 0.0 and Settings.val("keepInv"):
+		# Keep inventory: you wake in Aldmoor with everything you carried
+		life.deaths = int(life.get("deaths", 0)) + 1
+		player.hp = player.max_hp; player.burn = 0.0; player.pT = 0.0; player.slow_t = 0.0
+		if in_cave: in_cave = false; cave = {}
+		enter_town(false, false, true)
+		say("You fall... and wake in Aldmoor, everything you carried still with you.", Color("#ff9a7a"))
+		return
+	if player.hp <= 0.0 and people.mercy(): pass
+	if player.hp <= 0.0:
+		die()
+
+
+## you fall: everything you carry stays where you fell as a grave for 10 minutes, and you wake in Aldmoor
+## (the original's death since graves came in). Worn gear, skills, the Vault and the Treasury stay with you.
+func die() -> void:
+	var where: String = "in Aldmoor" if in_town else ("in a cave of " + Wild.WNAME.get(cave.get("bk", ""), "the wild lands") if in_cave else ("in " + Wild.WNAME.get(Wild.land_at(player.x, player.z), "the wild lands") if in_wild else "on floor %d" % floor_n))
+	var nb: int = player.bag.size() + player.hot.filter(func(w): return w != null and not w.get("fist", false)).size()
+	var lost: int = player.coins
+	life.deaths = int(life.get("deaths", 0)) + 1
+	# Hardcore: they are gone, with every save they had
+	if Chars.hard_death(where):
+		over = true; hard_fallen = true
+		player.hp = 0.0
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		play_music("game_over_01")
+		var m0 := Saves.load_meta(); m0.codex = codex.keys(); m0.life = life; Saves.save_meta(m0)
+		return
+	prog.vault = vault; prog.best = max(int(prog.get("best", 0)), floor_n)
+	graves.make(where)
+	player.hp = player.max_hp; player.burn = 0.0; player.pT = 0.0; player.pd = 0.0; player.slow_t = 0.0
+	player.inv = 2.0; player.phx = false; player.dash_t = -1.0
+	player.stam = player.stam_max(); player.mana = player.mana_max(); player.exh = false
+	var was_wild: bool = in_wild and not in_cave
+	if in_cave: in_cave = false; cave = {}
+	enter_town(false, false, true)
+	var bed: bool = was_wild and base.bed_ok()
+	if bed: enter_wild(base.bed_at())   # you slept in your base's bed: you wake there (b2DeathTick)
+	death_t = 4.5
+	death_msg = ["You died " + where, "Your pack (%d item%s), materials and %d coins lie where you fell. Get back within 10 minutes to recover them · you wake in %s" % [nb, "" if nb == 1 else "s", lost, "your bed" if bed else "Aldmoor"]]
+	Sfx.play("hurt", -4.0, 0.6)
+	var m := Saves.load_meta(); m.codex = codex.keys(); m.life = life; Saves.save_meta(m)
+	save_now()
+
+
+## the View distance setting stretches whatever fog the place set
+func _view_fog() -> void:
+	if not is_equal_approx(env.fog_depth_end, _fog_set.y) or not is_equal_approx(env.fog_depth_begin, _fog_set.x):
+		var b := Vector2(env.fog_depth_begin, env.fog_depth_end)
+		_fog_base = b
+	env.fog_depth_begin = _fog_base.x * view_k; env.fog_depth_end = _fog_base.y * view_k
+	_fog_set = Vector2(env.fog_depth_begin, env.fog_depth_end)
+	if vast and vast.fog_mul() != 1.0:   # Watcher's Sight, Blinded
+		env.fog_depth_end *= vast.fog_mul(); env.fog_depth_begin = minf(env.fog_depth_begin, env.fog_depth_end * 0.6)
+		_fog_set = Vector2(env.fog_depth_begin, env.fog_depth_end)
+	if king and king.fog_cap() > 0.0:   # inside the hollow mountain it is dark
+		env.fog_depth_end = minf(env.fog_depth_end, king.fog_cap()); env.fog_depth_begin = minf(env.fog_depth_begin, 2.5); _fog_set = Vector2(env.fog_depth_begin, env.fog_depth_end)
+	if world2: world2.far_fog(env); _fog_set = Vector2(env.fog_depth_begin, env.fog_depth_end)   # the far view pushes the haze out (Part 49)
+	player.cam.far = max(60.0, env.fog_depth_end + 10.0, vast.far_need() if vast else 0.0, orrin.far_need() if orrin else 0.0)
+
+
+func _flicker() -> void:
+	for f in get_tree().get_nodes_in_group("flame"):
+		f.frame = int(time * 14.0 + float(f.get_meta("ph", 0.0))) % 16
+	for l in get_tree().get_nodes_in_group("torch"):
+		var s: float = l.get_meta("flicker")
+		l.light_energy = 1.25 + sin(time * 9.0 + s) * 0.12 + sin(time * 23.0 + s * 2.0) * 0.08
+
+
+func _reveal() -> void:
+	var px := int(player.x); var pz := int(player.z)
+	for j in range(pz - 5, pz + 6):
+		for i in range(px - 5, px + 6):
+			if i < 0 or j < 0 or i >= dun.N or j >= dun.N: continue
+			if dun.seen[j * dun.N + i]: continue
+			if Vector2(i - px, j - pz).length() <= 5.5 and dun.los(player.x, player.z, i + 0.5, j + 0.5):
+				dun.seen[j * dun.N + i] = 1
+			elif dun.map[j * dun.N + i] == 1 and Vector2(i - px, j - pz).length() <= 5.5:
+				# walls next to a seen floor tile show up too
+				for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+					var a: int = i + d.x; var b: int = j + d.y
+					if a >= 0 and b >= 0 and a < dun.N and b < dun.N and dun.map[b * dun.N + a] == 0 and dun.seen[b * dun.N + a]:
+						dun.seen[j * dun.N + i] = 1; break
+
+
+# ---------------------------------------------------------------- your attacks (port of fire0)
+
+func _mat(c: Color) -> StandardMaterial3D:
+	var k := c.to_html()
+	if _mats.has(k): return _mats[k]
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = c
+	m.emission_enabled = true; m.emission = c; m.emission_energy_multiplier = 2.0
+	_mats[k] = m
+	return m
+
+
+func w_color(w: Dictionary) -> Color:
+	var el: Array = w.get("elems", [])
+	return Color(DB.EL[el[0]].c) if el.size() > 0 else Color("#cfe6ff")
+
+
+func _shot(w: Dictionary, off: float, spd: float, pc: int, life: float, r: float, d: float, extra: Dictionary = {}) -> void:
+	var A = player.aim_dir()
+	var a := atan2(A.z, A.x) + off
+	var hd := Vector2(A.x, A.z).length()
+	var vy = A.y / max(hd, 0.001)
+	var L := sqrt(1.0 + vy * vy)
+	var vel := Vector3(cos(a) / L, vy / L, sin(a) / L) * spd
+	var mesh := MeshInstance3D.new(); mesh.mesh = _ball; mesh.material_override = _mat(w_color(w))
+	mesh.scale = Vector3.ONE * max(0.6, r * 8.0)
+	var pos := Vector3(player.x, Player.EYE + player.jy - 0.15, player.z) + vel * 0.045
+	mesh.position = pos + Vector3(0, Wild.gy(pos.x, pos.z), 0)
+	add_child(mesh)
+	var q := {"mesh": mesh, "pos": pos, "vel": vel, "d": d, "w": w, "pc": pc, "l": life, "r": r, "hs": []}
+	if w.get("bounce", false) is bool and w.get("bounce", false): q.bounce = 2
+	if w.get("homing", false): q.homing = true
+	if w.get("split", false): q.split = true
+	q.merge(extra)
+	pshots.append(q)
+
+
+func player_fire(w: Dictionary) -> void:
+	var pat: String = w["pat"]
+	var n := 2 if "multi" in w["traits"] else 1
+	var pierce = "pierce" in w["traits"]
+	var area = player.w_area(w)
+	var d: float = player.w_dmg(w)
+	var c := w_color(w)
+	var A = player.aim_dir()
+	var a0 := atan2(A.z, A.x)
+	var melee := {"slash": [1.7, 1.1], "dagger": [1.3, 0.6], "hammer": [2.0, 1.2], "whip": [3.2, 0.35], "fist": [1.5, 0.8]}
+	if w.get("orbit", false):
+		for e in enemies:
+			if not e.dormant and Vector2(e.x - player.x, e.z - player.z).length() < 1.6 * area + e.cr: hit(e, d * 0.4, w)
+		fx_ring(Vector3(player.x, 0.1, player.z), 1.6 * area, c)
+	if melee.has(pat):
+		var R: float = melee[pat][0] * area * float(w.get("slash_mul", 1.0)); var half: float = melee[pat][1]
+		for k in n:
+			var aa := a0 + k * PI
+			for e in enemies:
+				if e.dormant: continue
+				var dd := Vector2(e.x - player.x, e.z - player.z).length()
+				var da: float = abs(wrapf(atan2(e.z - player.z, e.x - player.x) - aa, -PI, PI))
+				if dd < R + e.cr and da < half and dun.los(player.x, player.z, e.x, e.z):
+					hit(e, d, w)
+					if pat == "hammer": dun.move(e, cos(aa) * 0.6, sin(aa) * 0.6, e.cr)
+			fx_arc(aa, R, half, c)
+		myth.prism(w, d)   # Prismpaw's star-cats
+		if w.has("sb"): blades.on_swing(w, d)   # Bladewind, a living blade's forms
+		if pat == "hammer": fx_ring(Vector3(player.x + cos(a0) * 1.2, 0.05, player.z + sin(a0) * 1.2), 1.2, c)
+		Sfx.play({"hammer": "smash", "dagger": "stab", "whip": "whip", "fist": "punch"}.get(pat, "slash"), -6.0, 0.85 if w.has("sb") else 1.0)   # a sound for each kind of weapon
+		return
+	Sfx.play({"bolt": "zap", "chain": "zap", "nova": "boom", "meteor": "boom", "beam": "hum", "aura": "hum", "bow": "bow", "arrow": "bow", "multi": "bow", "spear": "throw", "throw": "throw", "shuriken": "throw", "boomerang": "throw", "siphon": "magic", "flask": "throw", "orbit": "magic"}.get(pat, "shoot"), -10.0)
+	match pat:
+		"bolt":
+			for k in n: _shot(w, (k - (n - 1) / 2.0) * 0.15, 11.0, 4 if pierce else 1, 1.4, 0.12 * sqrt(area), d)
+		"spear":
+			for k in n: _shot(w, (k - (n - 1) / 2.0) * 0.12, 16.0, 99, 1.0, 0.16 * sqrt(area), d)
+		"scatter":
+			var m := 5 + (n - 1) * 2
+			for k in m: _shot(w, (k - (m - 1) / 2.0) * 0.12, 12.0, 2 if pierce else 1, 0.55, 0.08 * sqrt(area), d)
+		"bow":
+			for k in n: _shot(w, (k - (n - 1) / 2.0) * 0.08, 20.0, 3 if pierce else 1, 1.5, 0.08, d)
+		"shuriken":
+			for k in 3 + (n - 1) * 2: _shot(w, (k - 1) * 0.22, 12.0, 1, 1.1, 0.09, d, {"bounce": 2})
+		"boomerang":
+			for k in n: _shot(w, (k - (n - 1) / 2.0) * 0.2, 10.0, 99, 1.6, 0.14 * sqrt(area), d, {"ret": 0.5})
+		"beam":
+			var origin := Vector3(player.x, Player.EYE + player.jy - 0.15, player.z)
+			var end := origin
+			for s in 60:
+				var p = origin + A * (s * 0.2)
+				if dun.is_wall(p.x, p.z) or p.y < 0.0: break
+				end = p
+			for e in enemies:
+				if e.dormant: continue
+				var ep := Vector3(e.x, e.eye_y(time), e.z)
+				var t: float = clamp((ep - origin).dot(A), 0.0, (end - origin).length())
+				if (origin + A * t).distance_to(ep) < e.cr + 0.25 * area: hit(e, d, w)
+			fx_line(origin + Vector3(0, -0.1, 0), end, c)
+		"nova", "orbit", "aura":
+			var R2: float = {"nova": 3.3, "orbit": 1.8, "aura": 1.8}[pat] * area
+			for e in enemies:
+				if not e.dormant and Vector2(e.x - player.x, e.z - player.z).length() < R2 + e.cr: hit(e, d, w)
+			fx_ring(Vector3(player.x, 0.1, player.z), R2, c)
+		"chain", "siphon":
+			var t0 = nearest(player.x, player.z, 7.0, [], true)
+			if t0 == null: return
+			var pts := [Vector3(player.x, Player.EYE - 0.2, player.z)]
+			var seen := [t0]; var cur = t0
+			for j in (3 if pat == "chain" else 1) + (2 if pierce else 0):
+				pts.append(Vector3(cur.x, cur.eye_y(time), cur.z))
+				hit(cur, d * (1.0 if j == 0 else 0.75), w)
+				if pat == "siphon": player.hp = min(player.max_hp, player.hp + d * 0.15)
+				cur = nearest(cur.x, cur.z, 3.5, seen, true)
+				if cur == null: break
+				seen.append(cur)
+			for i in pts.size() - 1: fx_line(pts[i], pts[i + 1], c)
+		"meteor", "flask":
+			var tgt = aim_target()
+			var at := Vector2(tgt.x, tgt.z) if tgt else Vector2(player.x, player.z) + Vector2(A.x, A.z).normalized() * 5.0
+			pending.append({"t": 0.45 if pat == "meteor" else 0.3, "x": at.x, "z": at.y, "R": (1.6 if pat == "meteor" else 1.3) * area, "d": d, "w": w, "pool": pat == "flask"})
+			fx_ring(Vector3(at.x, 0.06, at.y), 0.4, c)
+		_:
+			_shot(w, 0.0, 11.0, 1, 1.4, 0.12, d)
+
+
+func nearest(x: float, z: float, md: float, ex: Array, need_los: bool):
+	var best = null; var bd := md
+	for e in enemies:
+		if e.dormant or e in ex: continue
+		var d := Vector2(e.x - x, e.z - z).length()
+		if d < bd and (not need_los or dun.los(x, z, e.x, e.z)): bd = d; best = e
+	return best
+
+
+## the foe closest to where you're looking
+func aim_target():
+	var A = player.aim_dir()
+	var best = null; var ba := 0.35
+	for e in enemies:
+		if e.dormant: continue
+		var to := Vector3(e.x - player.x, e.eye_y(time) - Player.EYE, e.z - player.z)
+		if to.length() > 14.0: continue
+		var ang = A.angle_to(to)
+		if ang < ba and dun.los(player.x, player.z, e.x, e.z): ba = ang; best = e
+	return best
+
+
+func _tick_pshots(dt: float) -> void:
+	for q in pshots.duplicate():
+		q.l -= dt
+		if q.has("ret"):
+			q.ret -= dt
+			if q.ret <= 0.0:
+				var to = Vector3(player.x, Player.EYE - 0.15, player.z) - q.pos
+				q.vel = to.normalized() * 10.0
+				if to.length() < 0.5: q.l = 0.0
+		if q.get("homing", false):
+			var ht = nearest(q.pos.x, q.pos.z, 6.0, q.hs, true)
+			if ht:
+				var want: Vector3 = (Vector3(ht.x, ht.eye_y(time), ht.z) - q.pos).normalized() * q.vel.length()
+				q.vel = q.vel.lerp(want, min(1.0, dt * 4.0))
+		var np: Vector3 = q.pos + q.vel * dt
+		if dun.is_wall(np.x, np.z) or np.y < 0.0 or np.y > dun.WH:
+			if q.get("bounce", 0) > 0:
+				q.bounce -= 1
+				if dun.is_wall(np.x, q.pos.z): q.vel.x = -q.vel.x
+				if dun.is_wall(q.pos.x, np.z): q.vel.z = -q.vel.z
+				np = q.pos
+			elif not q.has("ret"):
+				q.l = 0.0
+		q.pos = np
+		q.mesh.position = np + Vector3(0, Wild.gy(np.x, np.z), 0)
+		for e in enemies:
+			if e.dormant or e in q.hs: continue
+			if Vector2(e.x - np.x, e.z - np.z).length() < e.cr + q.r and abs(e.eye_y(time) - np.y) < e.m.s * 0.6 + 0.2:
+				q.hs.append(e); hit(e, q.d, q.w); q.pc -= 1
+				if q.get("split", false):
+					q.split = false
+					for k in 3:
+						var sa := atan2(q.vel.z, q.vel.x) + (k - 1) * 0.6
+						var sm := MeshInstance3D.new(); sm.mesh = _ball; sm.material_override = q.mesh.material_override; sm.scale = q.mesh.scale * 0.6
+						sm.position = np; add_child(sm)
+						pshots.append({"mesh": sm, "pos": np, "vel": Vector3(cos(sa), 0, sin(sa)) * 9.0, "d": q.d * 0.4, "w": q.w, "pc": 1, "l": 0.5, "r": q.r * 0.7, "hs": [e]})
+				if q.pc <= 0: q.l = 0.0; break
+		if q.l <= 0.0:
+			q.mesh.queue_free(); pshots.erase(q)
+
+
+func _tick_pending(dt: float) -> void:
+	for b in pending.duplicate():
+		b.t -= dt
+		if b.t > 0.0: continue
+		pending.erase(b)
+		var c := w_color(b.w)
+		fx_ring(Vector3(b.x, 0.08, b.z), b.R, c)
+		for e in enemies:
+			if not e.dormant and Vector2(e.x - b.x, e.z - b.z).length() < b.R + e.cr:
+				hit(e, b.d, b.w)
+				if b.pool: e.burn = 2.0; e.bd = max(e.bd, b.d * 0.3)
+		Sfx.play("hit", -4.0, 0.6)
+
+
+## damage a monster (port of hit(): effects, crits, the six elements and enchantment procs)
+func hit(e: Enemy, d: float, w: Dictionary, no_chain := false) -> void:
+	if e.ai == "spawner": extras.spawner_hit(e); return
+	if e.dormant or e.hp <= 0.0 or e.under or (e.M and e.M.get("hide", false)): return
+	if w.has("forged"): d = Forge.weapon_hit(self, w.get("_src", w), d)   # forged weapons wear; broken, half as hard
+	if w.has("sb"): d *= blades.mul(w)   # an untrained Shardblade glances off; a bonded one bites
+	if w.name != "ability": d = spec.on_hit(e, d, w)   # sneaking, marks, dragons, bare hands (Part 48)
+	var Mx: Dictionary = e.M if e.M else Enemy.NOFX
+	if w.get("name", "") != "ability": d *= mounts.dmg_mul() * people.dmg_mul() * vast.dmg_mul()   # a Frost Wolf's pack hunting
+	d *= Mx.get("in", 1.0)
+	if e.rollT > 0.0: d *= 0.5
+	if e.stk.has("weaken"): d *= 1.0 + 0.07 * e.stk.weaken.n
+	if e.frzT > 0.0: d *= 1.2
+	if Mx.get("brit", 1.0) > 1.0 and w.get("pat", "") in ["slash", "spear", "orbit"]: d *= Mx.brit
+	if Mx.get("mark", 1.0) > 1.0 and not player.weapons.is_empty() and w == player.weapons[0]: d *= Mx.mark
+	e.st.erase("sleep")   # a sleeping foe wakes when hit
+	var col := Color.WHITE
+	var is_ab: bool = w.name == "ability"
+	var BX: Dictionary = {} if is_ab else player.bst_of(w)
+	var SX: Dictionary = {} if is_ab else player.sock_fx(w)
+	var crit: float = (float(player.st.get("crit", 0.05)) if is_ab else player.w_crit(w)) + Mx.get("critIn", 0.0)
+	if randf() < crit:
+		d *= 2.0 + (0.0 if is_ab else float(w.get("cs", {}).get("critd", 0.0))); col = Color("#ffd34d")
+	for el in w.get("elems", []):
+		match el:
+			"fire": e.burn = 3.0; e.bd = max(e.bd, d * 0.3)
+			"frost": e.slow = 1.5
+			"poison": e.pT = 4.0; e.pd = min(e.pd + d * 0.12, d * 1.5)
+			"holy": player.hp = min(player.max_hp, player.hp + 0.6)
+			"void":
+				if randf() < 0.2: d *= 2.0; col = Color("#c9a3ff")
+			"shock":
+				if not no_chain and randf() < 0.35:
+					var n2 = nearest(e.x, e.z, 3.0, [e], false)
+					if n2:
+						fx_line(Vector3(e.x, e.eye_y(time), e.z), Vector3(n2.x, n2.eye_y(time), n2.z), Color(DB.EL.shock.c))
+						hit(n2, d * 0.5, w, true)
+	e.hp -= d; e.flash = 0.1; e.aggro = true
+	if w.has("sb") and not no_chain: blades.on_hit(e, d, w)   # Soulsever, paralysis, the Surges
+	var no: int = int(e.m.get("no", 0))
+	if no > 0 and no <= DB.MONS.size() and not codex.has(no):
+		codex[no] = true; say("New creature: %s (#%d)" % [e.m.name, no], Color("#c9e4a0"))
+	pop_num(Vector3(e.x, e.eye_y(time) + e.m.s * 0.5, e.z), str(roundi(d)), col)
+	Sfx.play("hit", -12.0)
+	if no_chain: return
+	# Ember ability, gems, trinket boosts, lifesteal
+	if player.A.has("ember") and randf() < min(0.5, 0.12 * player.A.ember): e.burn = 3.0; e.bd = max(e.bd, d * 0.3)
+	if SX.get("twin", 0.0) > 0.0 and randf() < min(0.6, SX.twin): e.hp -= d; pop_text(e, "×2", Color("#ffd84a"))
+	if SX.get("leech", 0.0) > 0.0: player.hp = min(player.max_hp, player.hp + d * SX.leech)
+	if randf() < min(0.8, SX.get("ember", 0.0) + BX.get("burn", 0.0)): e.burn = 3.0; e.bd = max(e.bd, d * 0.35)
+	if randf() < min(0.8, SX.get("frost", 0.0) + BX.get("chill", 0.0)): e.slow = max(e.slow, 1.6)
+	if randf() < min(0.8, SX.get("venom", 0.0) + BX.get("venom", 0.0)): e.pT = 4.0; e.pd = max(e.pd, d * 0.15)
+	if randf() < min(0.7, SX.get("storm", 0.0) + BX.get("zap", 0.0)):
+		var nz = nearest(e.x, e.z, 3.5, [e], false)
+		if nz:
+			fx_line(Vector3(e.x, e.eye_y(time), e.z), Vector3(nz.x, nz.eye_y(time), nz.z), Color("#ffe88a"))
+			hit(nz, d * 0.6, w, true)
+	if SX.get("fortune", 0.0) > 0.0 and e.hp <= 0.0: drop_coins((6.0 + floor_n * 3.0) * SX.fortune * 4.0, e.x, e.z)
+	player.hp = min(player.max_hp, player.hp + d * (float(player.st.get("ls", 0.0)) + float(w.get("cs", {}).get("ls", 0.0))))
+	# trinket stacks and weapon enchantments
+	for k in player.procs:
+		if randf() < player.procs[k]: e.add_stack(k, d, self)
+	for k in w.get("ench", []):
+		var F: Dictionary = DB.FXD.get(k, {})
+		if not F.is_empty() and randf() < F.ch * (1.0 + BX.get("fx", 0.0)): e.add_fx(k, d, self)
+
+
+func kill(e: Enemy) -> void:
+	enemies.erase(e)
+	player.kills += 1
+	pets.on_kill()
+	life.kills = int(life.get("kills", 0)) + 1
+	Sfx.play("kill", -8.0)
+	fx_ring(Vector3(e.x, 0.05, e.z), e.m.s * 0.8, Color(e.m.c))
+	var boss: bool = e.m.get("boss", false)
+	var elder: bool = e.m.get("elder", false)
+	var luck: float = player.st.get("luck", 0.0)
+	# Vigor heals and Swiftness speeds you up on every kill
+	if player.A.has("vigor"): player.hp = min(player.max_hp, player.hp + 2.0 * player.A.vigor)
+	if player.A.has("swift"): player.swift_t = 2.0
+	# EXP: stronger monsters give much more, bosses ten times, elders three (rXpKill)
+	Wands.mat_drop(self, e)
+	var xp := Skills.xp_for(self, e) * (0.3 if e.minion else 1.0)
+	Skills.give_xp(self, xp)
+	xp_fl.append({"t": 0.0, "n": roundi(xp)})
+	var v := (3.0 + floor_n * 2.0) * (8.0 if boss else (2.0 if elder else (0.3 if e.minion else 1.0))) * myth.coin_mul()
+	drop_coins(v, e.x, e.z)
+	if not e.minion: craft.on_kill(e)
+	if in_wild: Realms.on_kill(self, e)
+	if e.has_meta("warK"): roads.war_kill(e)
+	if e.has_meta("rstG"): structs.on_kill(e)
+	if e.has_meta("dunboss"): realm_world.boss_down(e)
+	wyrm.on_kill(e)
+	div.on_kill(e)
+	story.on_kill(e)
+	orrin.on_kill(e)
+	base.on_kill(e)
+	myth.on_kill(e)
+	blades.on_kill(e)
+	deep.on_kill(e)
+	spec.on_kill(e)
+	world2.on_kill(e)
+	quests.on_kill(e)
+	if in_cave and e == guard: quests.life_add("caves")
+	if e.has_meta("titan") or e.has_meta("lairboss"): realm_world.giant_down(e)
+	if e.has_meta("cocoon") or e.has_meta("levi") or e.has_meta("void"): shattered.on_death(e)
+	if randf() < (1.0 if boss else (0.04 if e.minion else (0.25 if elder else 0.08))):
+		add_pickup("heart", e.x + 0.3, e.z - 0.2, {})
+	if boss:
+		# a boss drops a rare item, its own gear, and gems past floor 5 (port of the boss loot)
+		var r := randf()
+		var rar := 5 if r < 0.03 else (4 if r < 0.15 else (3 if r < 0.55 else 2))
+		add_pickup("item", e.x, e.z, {"it": DB.make_item(rar, floor_n)})
+		if e.m.has("gear_w"): add_pickup("item", e.x + 0.5, e.z, {"it": DB.gear_drop(e.m, luck, floor_n)})
+		if floor_n > 5:
+			add_pickup("item", e.x - 0.6, e.z + 0.4, {"it": DB.make_gem(DB.roll_rar(luck, floor_n, 1))})
+			if floor_n % 5 == 0: add_pickup("item", e.x + 0.6, e.z + 0.4, {"it": DB.make_gem(DB.roll_rar(luck, floor_n, 2))})
+	else:
+		var ch := (0.01 if e.minion else (0.1 if elder else 0.03)) + luck * 0.02
+		if e.m.has("gear_w") and randf() < ch * 0.5:
+			add_pickup("item", e.x, e.z, {"it": DB.gear_drop(e.m, luck, floor_n)})
+			say(e.m.name + " dropped some of its gear!", Color("#cfc0a0"))
+		if floor_n > 5 and not e.minion and randf() < (0.08 if elder else 0.015):
+			add_pickup("item", e.x + 0.25, e.z - 0.25, {"it": DB.make_gem(DB.roll_rar(luck, floor_n))})
+		if elder and randf() < 0.2: add_chest(e.x, e.z, 0)
+	if e == guard:
+		guard = null; boss_fight = false
+		extras.lock_boss_doors(false)
+		if stairs_sealed:
+			stairs_sealed = false
+			say("The stairs are open!", Color("#9fe4ff"))
+		say(e.m.name + " has fallen!", Color("#ffdf6b"))
+		if floor_n % 5 == 0 and e.m.has("body") and DB.BOSS_DEFS.any(func(b): return b.body == e.m.body):
+			var T: Dictionary = prog.get("trophies", {})
+			if not T.has(e.m.body):
+				T[e.m.body] = 1; prog.trophies = T; player.recompute()
+				later(2.5, func(): say("A trophy of %s will stand in the Hall of Trophies: +3%% damage forever!" % e.m.name, Color("#ffb347")))
+		if floor_n >= 100 and not in_cave and not in_wild and not prog.has("endless"):
+			# the Forgeborn falls: the ending's pages, and Endless mode opens (showStory('end'))
+			prog.endless = 1; quests.life_add("endless")
+			later(3.0, func(): pages.show_story("end", func(): say("Endless mode is open: the Stair-Keep goes on past floor 100, and the floors keep getting harder.", Color("#ffcf6a"))))
+		play_music("scary_2_crypt")
+	e.queue_free()
+
+
+## coins, with Greed and your coin gain (port of dropCoins)
+func drop_coins(v: float, x: float, z: float) -> void:
+	v *= 1.0 + 0.2 * player.A.get("greed", 0.0)
+	v *= 1.0 + float(player.st.get("gold", 0.0))
+	var n := mini(10, int(ceil(v / 4.0)))
+	for k in n:
+		var a := randf() * TAU; var r := randf() * 0.4
+		add_pickup("coin", x + cos(a) * r, z + sin(a) * r, {"v": maxi(1, roundi(v / n))})
+
+
+# ---------------------------------------------------------------- monster attacks (port of KA, eP, eDir, eLob, hz, epEnd, bossSpecial)
+
+const TX_COL := {"glob": "#7ad04a", "spore": "#b0d050", "bone": "#efe6d0", "web": "#f0f0f0", "rock": "#8a857c", "dagger": "#d8dce4",
+	"axe": "#b8bcc4", "ember": "#ff8a3a", "flame": "#ffb040", "wave": "#c9a3ff", "ghost": "#cfe6ff"}
+
+
+func later(t: float, f: Callable) -> void:
+	timers.append({"t": t, "f": f})
+
+
+func say_p(txt: String, c: Color) -> void:
+	var f = -player.cam.global_transform.basis.z
+	pop_num(Vector3(player.x + f.x * 0.9, Player.EYE - 0.1, player.z + f.z * 0.9), txt, c)
+
+
+## a heavy two-handed swing shakes the ground (rHeavyFx)
+func heavy_fx(w: Dictionary) -> void:
+	var a := player.aim_dir()
+	var at := Vector3(player.x + a.x * 1.6, 0.05, player.z + a.z * 1.6)
+	shake(0.38)
+	fx_ring(at, 1.9, w_color(w))
+	dust(at.x, at.z, 7)
+	Sfx.play("hit", -4.0, 0.7)
+
+
+## puffs of dust (rDust)
+func dust(x: float, z: float, n: int) -> void:
+	for i in n:
+		var a := randf() * TAU; var r := randf() * 0.5
+		var m := MeshInstance3D.new()
+		var sm := SphereMesh.new(); sm.radius = 0.12; sm.height = 0.24; sm.radial_segments = 6; sm.rings = 4
+		m.mesh = sm
+		var mat := StandardMaterial3D.new(); mat.albedo_color = Color(0.8, 0.73, 0.6, 0.55)
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.material_override = mat
+		m.position = Vector3(x + cos(a) * r, 0.12 + Wild.gy(x, z), z + sin(a) * r)
+		add_child(m)
+		var tw := create_tween().set_parallel()
+		tw.tween_property(m, "scale", Vector3.ONE * 2.6, 0.6)
+		tw.tween_property(mat, "albedo_color:a", 0.0, 0.6)
+		tw.chain().tween_callback(m.queue_free)
+
+
+func shake(v: float) -> void:
+	if not Settings.val("shake"): return
+	shake_t = max(shake_t, v)
+
+
+func pop_text(e: Enemy, txt: String, c: Color) -> void:
+	pop_num(Vector3(e.x, e.eye_y(time) + e.m.s * 0.7, e.z), txt, c)
+
+
+func aim_e(e: Enemy, o: float = 0.0) -> float:
+	return atan2(player.z - e.z, player.x - e.x) + o
+
+
+func ray_len(x: float, z: float, a: float, mx: float) -> float:
+	var s := 0.3
+	while s < mx and not dun.is_wall(x + cos(a) * s, z + sin(a) * s): s += 0.2
+	return s
+
+
+## one enemy projectile with any of the original's options (eP)
+func e_proj(e: Enemy, pos: Vector3, vel: Vector3, o: Dictionary = {}):
+	if eshots.size() > MAX_EP: return null
+	var el: String = o.get("el", e.m.get("el", ""))
+	var c: Color
+	if o.has("tx"): c = Color(TX_COL.get(o.tx, "#ffffff"))
+	elif el != "": c = Color(DB.EL[el].c)
+	else: c = Color("#ffdf6b") if e.m.get("boss", false) else Color("#ff4d4d")
+	if o.get("tx", "") == "glob" and el != "" and el != "poison": c = Color(DB.EL[el].c)
+	var mesh := MeshInstance3D.new(); mesh.mesh = _ball; mesh.material_override = _mat(c)
+	var sz: float = o.get("sz", 1.0) * (1.6 if e.m.get("boss", false) else 1.1)
+	mesh.scale = Vector3.ONE * sz
+	mesh.position = pos + Vector3(0, Wild.gy(pos.x, pos.z), 0); add_child(mesh)
+	var q := {"mesh": mesh, "pos": pos, "vel": vel, "home": 0.0, "el": el, "l": 5.0, "src": e, "gs": 1.0, "age": 0.0}
+	q.merge(o, true)
+	q.d = e.dmg * float(e.M.get("out", 1.0) if e.M else 1.0) * float(o.get("dm", 1.0))
+	if e.M and e.M.get("null", false): q.el = ""
+	if q.home is bool: q.home = 1.6 if q.home else 0.0
+	eshots.append(q)
+	return q
+
+
+## a shot fired straight at you along angle a (eDir)
+func e_dir(e: Enemy, a: float, spd: float, o: Dictionary = {}):
+	var y := e.eye_y(time)
+	var hd := maxf(1.0, Vector2(player.x - e.x, player.z - e.z).length())
+	var vy = (Player.EYE - 0.25 - y) / hd
+	return e_proj(e, Vector3(e.x + cos(a) * e.cr, y, e.z + sin(a) * e.cr), Vector3(cos(a) * spd, vy * spd, sin(a) * spd), o)
+
+
+## a lobbed shot that arcs to land on (tx,tz) (eLob)
+func e_lob(e: Enemy, tx: float, tz: float, o: Dictionary = {}):
+	var y0 := maxf(0.4, e.eye_y(time))
+	var dx := tx - e.x; var dz := tz - e.z
+	var hd := maxf(0.5, Vector2(dx, dz).length())
+	var sp: float = o.get("spd", 6.0)
+	var T := hd / sp; var gr := 9.0
+	var vy := (0.05 - y0 + 0.5 * gr * T * T) / T
+	var oo := {"g": gr}; oo.merge(o, true)
+	return e_proj(e, Vector3(e.x, y0, e.z), Vector3(dx / hd * sp, vy, dz / hd * sp), oo)
+
+
+## the old basic shot (eshot): aimed at you, normalized speed
+func enemy_shot(e: Enemy, off: float, spd: float, home: bool) -> void:
+	var sy := e.eye_y(time)
+	var dx = player.x - e.x; var dz = player.z - e.z
+	var hd = maxf(0.001, Vector2(dx, dz).length())
+	var a := atan2(dz, dx) + off
+	var vy = (Player.EYE - 0.25 - sy) / hd
+	var L := sqrt(1.0 + vy * vy)
+	e_proj(e, Vector3(e.x + cos(a) * e.cr, sy, e.z + sin(a) * e.cr), Vector3(cos(a) / L, vy / L, sin(a) / L) * spd, {"home": 1.6 if home else 0.0})
+
+
+func enemy_ring_shot(e: Enemy, a: float, spd: float) -> void:
+	e_proj(e, Vector3(e.x + cos(a) * e.cr, Player.EYE - 0.25, e.z + sin(a) * e.cr), Vector3(cos(a), 0, sin(a)) * spd)
+
+
+## a danger zone on the ground: a telegraphed blast, a lingering pool, a mine or a laser line (hz)
+func hz(o: Dictionary) -> void:
+	if hazards.size() > 70: return
+	var c := Color(o.get("c", "#ff3a2a"))
+	var mi := MeshInstance3D.new()
+	var mat := _fade_mat(c); mat.albedo_color.a = 0.15
+	if o.get("kind", "") == "beam":
+		var bm := BoxMesh.new(); bm.size = Vector3(0.22, 0.05, 1.0); mi.mesh = bm
+		mat.albedo_color.a = 0.35
+		var ax: float = o.x + cos(o.a) * o.L; var az: float = o.z + sin(o.a) * o.L
+		mi.position = Vector3((o.x + ax) / 2.0, Player.EYE - 0.3, (o.z + az) / 2.0)
+		mi.scale = Vector3(1, 1, o.L)
+		mi.rotation.y = -o.a + PI / 2.0
+	else:
+		var cm := CylinderMesh.new(); cm.top_radius = 1.0; cm.bottom_radius = 1.0; cm.height = 0.02; cm.radial_segments = 24
+		mi.mesh = cm; mi.position = Vector3(o.x, 0.05 + randf() * 0.01, o.z); mi.scale = Vector3(o.R, 1, o.R)
+	mi.material_override = mat
+	add_child(mi)
+	var h := {"t0": o.get("t", 1.0), "t": o.get("t", 1.0), "kind": "", "mesh": mi, "tk": 0.0}
+	h.merge(o, true)
+	h.t0 = h.t
+	hazards.append(h)
+
+
+func fissure(e: Enemy, a: float, n: int) -> void:
+	for i in range(1, n + 1):
+		var x := e.x + cos(a) * (e.cr + i * 0.75); var z := e.z + sin(a) * (e.cr + i * 0.75)
+		if dun.is_wall(x, z): break
+		hz({"x": x, "z": z, "R": 0.6, "t": 0.45 + i * 0.08, "dmg": e.dmg * 1.3, "el": e.m.el, "src": e, "ground": true, "c": "#d9b38c"})
+
+
+func summon(e: Enemy, body: String, n: int) -> void:
+	var pool := DB.MONS.filter(func(m): return m.body == body and not m.boss and not m.elder)
+	if pool.is_empty(): pool = [DB.MONS[0]]
+	for k in n:
+		if enemies.size() >= 60: break
+		var a := randf() * TAU
+		var x := e.x + cos(a) * (e.cr + 0.8); var z := e.z + sin(a) * (e.cr + 0.8)
+		if not dun.is_wall(x, z):
+			var s := spawn(pool.pick_random(), x, z); s.aggro = true; s.minion = true
+
+
+func _ring_out(e: Enemy, n: int, spd: float, y: float, at := Vector2.INF) -> void:
+	var c := Vector2(e.x, e.z) if at == Vector2.INF else at
+	for i in n:
+		var a := float(i) / n * TAU + e.ph
+		e_proj(e, Vector3(c.x + cos(a) * e.cr, y, c.y + sin(a) * e.cr), Vector3(cos(a) * spd, 0, sin(a) * spd))
+
+
+## every monster attack by name (KA in the original)
+func attack(e: Enemy, k: String) -> void:
+	var p = player
+	match k:
+		"single": enemy_shot(e, 0.0, 5.0, false)
+		"spread":
+			for o in [-0.28, 0.0, 0.28]: enemy_shot(e, o, 4.6, false)
+		"spread5":
+			for i in range(-2, 3): enemy_shot(e, i * 0.2, 5.0, false)
+		"burst": e.bq = 3; e.bT = 0.0
+		"homing": enemy_shot(e, 0.0, 2.6, true)
+		"homing3":
+			for o in [-0.6, 0.0, 0.6]: enemy_shot(e, o, 2.6, true)
+		"ring": _ring_out(e, 18 if e.m.get("boss", false) else 12, 3.6, Player.EYE - 0.25)
+		"special": boss_special(e)
+		"acid":
+			for j in e.eN(1):
+				e_lob(e, p.x + (randf_range(-1.25, 1.25) if j else 0.0), p.z + (randf_range(-1.25, 1.25) if j else 0.0),
+					{"spd": 5.5, "el": e.m.el if e.m.el != "" else "poison", "land": "pool", "pr": {"R": 0.65, "life": 3.5, "dmg": e.dmg * 0.45, "c": "#7ad04a"}, "tx": "glob"})
+		"screech":
+			var n := e.eN(3)
+			for j in n: e_dir(e, aim_e(e, (j - (n - 1) / 2.0) * 0.28), 4.0, {"grow": 1.8, "slowP": 1.4, "dm": 0.7, "tx": "wave", "sz": 1.3})
+		"spores":
+			for j in e.eN(3):
+				e_lob(e, p.x + (randf_range(-1.75, 1.75) if j else 0.0), p.z + (randf_range(-1.75, 1.75) if j else 0.0),
+					{"spd": 4.5, "el": e.m.el if e.m.el != "" else "poison", "land": "pool", "pr": {"R": 0.75, "life": 4.0, "dmg": e.dmg * 0.35, "c": "#b0d050"}, "tx": "spore", "sz": 1.1})
+		"bone":
+			var n := e.eN(1)
+			for j in n: e_dir(e, aim_e(e, (j - (n - 1) / 2.0) * 0.45), 6.0, {"ret": 0.8, "sz": 1.2, "dm": 1.1, "tx": "bone"})
+		"laser":
+			var a := aim_e(e)
+			hz({"kind": "beam", "x": e.x, "z": e.z, "a": a, "L": ray_len(e.x, e.z, a, 13.0), "t": 0.75, "dmg": e.dmg * 2.0, "el": e.m.el, "src": e, "c": "#ff2a2a"})
+			e.lz = 0.95
+			if e.pow_k > 1.2:
+				var wr = weakref(e)
+				later(0.55, func():
+					var e2 = wr.get_ref()
+					if e2 and e2.hp > 0.0:
+						var b: float = aim_e(e2)
+						hz({"kind": "beam", "x": e2.x, "z": e2.z, "a": b, "L": ray_len(e2.x, e2.z, b, 13.0), "t": 0.6, "dmg": e2.dmg * 2.0, "el": e2.m.el, "src": e2, "c": "#ff2a2a"})
+						e2.lz = 0.8)
+		"spiral":
+			var n := e.eN(10); var a0 := aim_e(e); var dir := 1.0 if e.ph > 3.0 else -1.0
+			for i in n: e_dir(e, a0 + i * TAU / n, 3.1, {"av": 1.5 * dir, "l": 4.5})
+		"wail":
+			var n := e.eN(6)
+			for i in n: e_dir(e, aim_e(e, i * TAU / n), 2.6, {"thru": true, "home": 1.4, "dm": 0.8, "tx": "ghost", "sz": 1.1})
+		"web":
+			var n := e.eN(1)
+			for j in n: e_dir(e, aim_e(e, (j - (n - 1) / 2.0) * 0.3), 5.5, {"web": true, "sz": 1.5, "dm": 0.5, "tx": "web"})
+		"fireball":
+			var n := e.eN(1)
+			for j in n: e_dir(e, aim_e(e, (j - (n - 1) / 2.0) * 0.3), 5.0, {"burst": 6, "l": 1.6, "sz": 1.05, "dm": 1.1, "el": e.m.el if e.m.el != "" else "fire"})
+		"fissure":
+			var n := e.eN(1)
+			for j in n: fissure(e, aim_e(e, (j - (n - 1) / 2.0) * 0.5), 10)
+		"runes":
+			for j in e.eN(3):
+				var a := randf() * TAU; var r := (1.4 + randf() * 1.2) if j else 0.0
+				hz({"x": p.x + cos(a) * r, "z": p.z + sin(a) * r, "R": 1.05, "t": 1.1 + j * 0.15, "dmg": e.dmg * 1.7, "el": e.m.el if e.m.el != "" else "void", "src": e, "c": "#c46bff"})
+		"boulder":
+			e_lob(e, p.x, p.z, {"spd": 5.0, "sz": 2.4, "rad": 0.6, "land": "shards", "n": e.eN(8), "dm": 1.6, "tx": "rock"})
+			if e.m.boss: pop_text(e, "BOULDER", Color("#c0b8a0"))
+		"slash":
+			var n := e.eN(7)
+			for j in n: e_dir(e, aim_e(e, (j - (n - 1) / 2.0) * 0.07), 6.2, {"dm": 0.8, "sz": 0.7})
+		"dagger":
+			var n := e.eN(2)
+			for j in n: e_dir(e, aim_e(e, (j - (n - 1) / 2.0) * 0.08), 8.5, {"dm": 0.75, "sz": 0.9, "tx": "dagger"})
+		"mine":
+			if e.mines < e.eN(3):
+				e.mines += 1
+				hz({"kind": "mine", "x": e.x, "z": e.z, "R": 0.9, "life": 25.0, "dmg": e.dmg * 2.2, "el": e.m.el, "src": e, "c": "#ffd84a"})
+			e_dir(e, aim_e(e), 5.0, {"dm": 0.6})
+		"sling":
+			for j in e.eN(3):
+				e_lob(e, p.x + randf_range(-1.2, 1.2), p.z + randf_range(-1.2, 1.2), {"spd": 6.0, "land": "boom", "R": 0.9, "dm": 0.9, "tx": "rock", "sz": 0.8})
+		"pounce":
+			var d := Vector2(p.x - e.x, p.z - e.z).length()
+			if d >= 1.1 and d <= 5.0:
+				e.leapT = 0.4; e.ldx = (p.x - e.x) / d; e.ldz = (p.z - e.z) / d; pop_text(e, "!", Color("#ff5a5a"))
+		"roll":
+			if Vector2(p.x - e.x, p.z - e.z).length() <= 8.0: e.rollW = 0.5; pop_text(e, "!", Color("#ffd84a"))
+		"charge":
+			var d := Vector2(p.x - e.x, p.z - e.z).length()
+			if d < 2.0 or d > 9.0:
+				if e.m.boss: attack(e, "slash")
+			else:
+				e.chW = 0.55; pop_text(e, "CHARGE!", Color("#ff5a3a"))
+		"flame":
+			e.flameT = 2.0 if e.m.boss else 1.4; e.fa = aim_e(e); pop_text(e, "FLAMES", Color("#ff8a3a"))
+		"fireballs":
+			for j in e.eN(3):
+				e_lob(e, p.x + (randf_range(-2, 2) if j else 0.0), p.z + (randf_range(-2, 2) if j else 0.0),
+					{"spd": 6.0, "el": "fire", "land": "pool", "pr": {"R": 1.3, "life": 3.0, "dmg": e.dmg * 0.4, "c": "#ff6a2a"}, "tx": "ember", "sz": 2.0, "dm": 1.2})
+			pop_text(e, "FIRE BOMBS", Color("#ff8a3a"))
+		"axe":
+			for o in [0.0, -0.5, 0.5].slice(0, 3 if e.m.boss else 1):
+				e_dir(e, aim_e(e, o), 6.5, {"ret": 0.9, "sz": 2.2, "rad": 0.55, "dm": 1.4, "tx": "axe"})
+			pop_text(e, "AXE", Color("#d0d0d0"))
+		"slam":
+			var d := Vector2(p.x - e.x, p.z - e.z).length(); var R := e.cr + 2.4
+			fx_ring(Vector3(e.x, 0.05, e.z), R, Color("#d9b38c")); shake(0.5)
+			if d < R and p.jy < 0.35: p.hurt_by(e.dmg * 2.0, e.m.el)
+			_ring_out(e, 24 if e.m.boss else 14, 2.8, Player.EYE - 0.35)
+			pop_text(e, "GROUND SLAM", Color("#d9b38c"))
+		"warcry": summon(e, "goblin", 3); pop_text(e, "WAR CRY", Color("#ffdf6b"))
+		"raise": summon(e, "skull", 3); pop_text(e, "RISE, MY SERVANTS", Color("#c46bff"))
+		"brood": summon(e, "spider", 4); pop_text(e, "THE BROOD HATCHES", Color("#c46bff"))
+		"stomp":
+			for o in [-0.5, 0.0, 0.5]: fissure(e, aim_e(e, o), 12)
+			shake(0.35); pop_text(e, "STOMP", Color("#d9b38c"))
+		"quake":
+			var a := aim_e(e); var n := 8 if e.m.body == "tyrant" else 5
+			for j in n: fissure(e, a + j * TAU / n, 12)
+			shake(0.45); pop_text(e, "QUAKE", Color("#d9b38c"))
+		"web3":
+			for o in [-0.35, 0.0, 0.35]: e_dir(e, aim_e(e, o), 5.5, {"web": true, "sz": 1.7, "dm": 0.6, "tx": "web"})
+			pop_text(e, "WEB", Color("#e8e2cf"))
+		"meteors":
+			for j in 7:
+				var a := randf() * TAU; var r := randf() * 3.5 if j else 0.0
+				hz({"x": p.x + cos(a) * r, "z": p.z + sin(a) * r, "R": 1.2, "t": 0.9 + j * 0.12, "dmg": e.dmg * 1.8, "el": "fire", "src": e, "c": "#ff6a2a", "big": true})
+			pop_text(e, "METEOR RAIN", Color("#ff6a2a"))
+		"hellfire":
+			for j in 5: enemy_shot(e, (j - 2) * 0.25, 3.4, true)
+			for i in 16:
+				var a := i / 16.0 * TAU
+				e_proj(e, Vector3(e.x, Player.EYE - 0.25, e.z), Vector3(cos(a) * 4.0, 0, sin(a) * 4.0))
+			pop_text(e, "HELLFIRE", Color("#ff3a1a"))
+		_: enemy_shot(e, 0.0, 5.0, false)
+
+
+func boss_special(e: Enemy) -> void:
+	var b: String = e.m.body
+	var d := maxf(0.001, Vector2(player.x - e.x, player.z - e.z).length())
+	match b:
+		"dragon":
+			for i in range(-5, 6): enemy_shot(e, i * 0.08, 6.5, false)
+			pop_text(e, "FIRE BREATH", Color("#ff8a3a"))
+		"minotaur", "dknight":
+			e.chargeT = 0.95; e.chit = false; e.cdx = (player.x - e.x) / d; e.cdz = (player.z - e.z) / d
+			pop_text(e, "CHARGE!", Color("#ff5a3a"))
+		"orc", "tyrant", "golem":
+			fx_ring(Vector3(e.x, 0.05, e.z), 3.2, Color("#d9b38c")); shake(0.5)
+			if d < 3.2: player.hurt_by(e.dmg * 2.0, e.m.el)
+			_ring_out(e, 24, 2.6, Player.EYE - 0.35)
+			pop_text(e, "GROUND SLAM", Color("#d9b38c"))
+		"lich", "spiderq":
+			summon(e, "skull" if b == "lich" else "spider", 3 if b == "lich" else 4)
+			pop_text(e, "RISE, MY SERVANTS" if b == "lich" else "THE BROOD HATCHES", Color("#c46bff"))
+		"demon": attack(e, "hellfire")
+		_:
+			for i in 28:
+				var a := i / 28.0 * TAU + e.ph
+				var sp := 3.0 + i % 2
+				e_proj(e, Vector3(e.x, Player.EYE - 0.25, e.z), Vector3(cos(a) * sp, 0, sin(a) * sp))
+			pop_text(e, "FURY", Color("#ffdf6b"))
+
+
+## a projectile's ending: pools, explosions, shards and embers (epEnd)
+func _ep_end(q: Dictionary) -> void:
+	var e = q.src
+	if not is_instance_valid(e): return
+	var land: String = q.get("land", "")
+	var at := Vector2(q.pos.x, q.pos.z)
+	if land == "pool" and q.has("pr"):
+		hz({"kind": "pool", "x": at.x, "z": at.y, "R": q.pr.R, "life": q.pr.life, "dmg": q.pr.dmg, "el": q.el, "src": e, "c": q.pr.c})
+	elif land == "boom":
+		var R: float = q.get("R", 1.0)
+		fx_ring(Vector3(at.x, 0.05, at.y), R, Color("#d9b38c"))
+		if not q.get("hitP", false) and Vector2(player.x - at.x, player.z - at.y).length() < R and player.jy < 0.35: player.hurt_by(q.d, q.el)
+	elif land == "shards":
+		fx_ring(Vector3(at.x, 0.05, at.y), 1.3, Color("#c0b8a0")); shake(0.2)
+		var n: int = q.get("n", 8)
+		for i in n:
+			var a := float(i) / n * TAU
+			e_proj(e, Vector3(at.x, Player.EYE - 0.3, at.y), Vector3(cos(a) * 4.2, 0, sin(a) * 4.2), {"dm": 0.6, "tx": "rock", "sz": 0.7})
+	var nb: int = q.get("burst", 0)
+	for i in nb:
+		var a := float(i) / nb * TAU
+		e_proj(e, Vector3(at.x - q.vel.x * 0.04, maxf(0.4, q.pos.y), at.y - q.vel.z * 0.04), Vector3(cos(a) * 3.6, 0, sin(a) * 3.6),
+			{"dm": 0.5, "el": q.el, "tx": "ember", "sz": 0.8, "l": 1.2})
+
+
+func _tick_eshots(dt: float) -> void:
+	var pp := Vector3(player.x, Player.EYE - 0.25 + player.jy, player.z)
+	for q in eshots.duplicate():
+		q.l -= dt; q.age += dt
+		if q.has("g"): q.vel.y -= q.g * dt
+		if q.get("flame", false):
+			var k := maxf(0.0, 1.0 - 2.2 * dt); q.vel *= k; q.mesh.scale *= 1.0 + 1.4 * dt
+		if q.has("grow"):
+			var g0: float = q.gs; q.gs = g0 + q.grow * dt; q.mesh.scale *= q.gs / g0
+		if q.has("av"):
+			var c := cos(q.av * dt); var s2 := sin(q.av * dt)
+			q.vel = Vector3(q.vel.x * c - q.vel.z * s2, q.vel.y, q.vel.x * s2 + q.vel.z * c)
+		if q.has("ret") and is_instance_valid(q.src):
+			q.rt = q.get("rt", 0.0) + dt
+			if q.rt > q.ret:
+				var to := Vector2(q.src.x - q.pos.x, q.src.z - q.pos.z)
+				var sp := maxf(4.0, Vector2(q.vel.x, q.vel.z).length())
+				var n := to.normalized() * sp
+				q.vel = Vector3(n.x, 0, n.y); q.thru = true
+				if to.length() < 0.6 or q.src.hp <= 0.0: q.l = 0.0
+		if q.home > 0.0:
+			var want: Vector3 = (Vector3(player.x, Player.EYE - 0.25, player.z) - q.pos).normalized() * q.vel.length()
+			q.vel = q.vel.lerp(want, min(1.0, dt * q.home))
+		q.pos += q.vel * dt
+		q.mesh.position = q.pos + Vector3(0, Wild.gy(q.pos.x, q.pos.z), 0)
+		if (dun.is_wall(q.pos.x, q.pos.z) and not q.get("thru", false)) or q.pos.y < 0.0: q.l = 0.0
+		elif q.l > 0.0 and q.pos.distance_to(pp) < float(q.get("rad", 0.62 if q.get("big", false) else 0.36)) * q.gs:
+			q.l = 0.0; q.hitP = true
+			if q.get("flame", false):
+				if flame_cd <= 0.0: flame_cd = 0.12; player.hurt_by(q.d, q.el, q.src)
+			elif player.defl > 0.0 and randf() < player.defl and player.dash_t <= -0.1:
+				say_p("deflected", Color("#cfe6ff")); Sfx.play("hit", -8.0, 1.6)
+				if q.src != null and is_instance_valid(q.src) and q.src is Enemy: hit(q.src, q.d * player.dfb * 3.0, ABIT, true)
+			else: player.hurt_by(q.d, q.el, q.src)
+			if q.get("web", false): player.slow_t = max(player.slow_t, 2.5); player.slow0 = player.slow_t; say("Webbed!", Color("#e8e2cf"))
+			if q.has("slowP"): player.slow_t = max(player.slow_t, q.slowP); player.slow0 = player.slow_t
+		if q.l <= 0.0 or q.age > 10.0:
+			_ep_end(q)
+			q.mesh.queue_free(); eshots.erase(q)
+
+
+func _tick_hazards(dt: float) -> void:
+	flame_cd -= dt
+	var p = player
+	for h in hazards.duplicate():
+		var keep := false
+		var mat: StandardMaterial3D = h.mesh.material_override
+		if h.kind == "pool":
+			h.life -= dt; h.tk -= dt
+			mat.albedo_color.a = 0.32 * min(1.0, h.life / 0.5)
+			if h.tk <= 0.0 and Vector2(p.x - h.x, p.z - h.z).length() < h.R and p.jy < 0.25:
+				h.tk = 0.5; p.hurt_by(h.dmg, h.el, h.get("src"))
+			keep = h.life > 0.0
+		elif h.kind == "mine":
+			h.life -= dt; h.arm = h.get("arm", 0.6) - dt
+			mat.albedo_color.a = 0.35 + 0.3 * sin(time * 8.0)
+			if h.arm <= 0.0 and Vector2(p.x - h.x, p.z - h.z).length() < 1.0:
+				h.kind = "blast"; h.t = 0.35; h.t0 = 0.35; h.R = 1.6; h.mesh.scale = Vector3(1.6, 1, 1.6)
+				if is_instance_valid(h.src): h.src.mines = maxi(0, h.src.mines - 1)
+			keep = h.life > 0.0 or h.kind == "blast"
+		else:
+			h.t -= dt
+			var k = 1.0 - maxf(0.0, h.t) / h.t0
+			mat.albedo_color.a = (0.3 if h.kind == "beam" else 0.12) + 0.5 * k * (0.75 + 0.25 * sin(time * 22.0))
+			if h.t > 0.0:
+				keep = true
+			elif h.kind == "beam":
+				var cx := cos(h.a); var cz := sin(h.a)
+				var dx: float = p.x - h.x; var dz: float = p.z - h.z
+				var al := dx * cx + dz * cz; var pp: float = abs(-dx * cz + dz * cx)
+				if al > 0.0 and al < h.L and pp < 0.45: p.hurt_by(h.dmg, h.el, h.get("src"))
+				fx_line(Vector3(h.x, Player.EYE - 0.3, h.z), Vector3(h.x + cx * h.L, Player.EYE - 0.3, h.z + cz * h.L), Color(h.c))
+			else:
+				if Vector2(p.x - h.x, p.z - h.z).length() < h.R + 0.2 and not (h.get("ground", false) and p.jy > 0.35):
+					p.hurt_by(h.dmg, h.el, h.get("src"))
+				fx_ring(Vector3(h.x, 0.06, h.z), h.R, Color(h.c))
+				if h.get("big", false): shake(0.25)
+				var rocks: int = h.get("rocks", 0)
+				if rocks > 0 and is_instance_valid(h.src):
+					for i in rocks:
+						var a := float(i) / rocks * TAU
+						e_proj(h.src, Vector3(h.x, Player.EYE - 0.3, h.z), Vector3(cos(a) * 4.0, 0, sin(a) * 4.0), {"tx": "rock", "sz": 0.8, "dm": 0.7})
+		if not keep:
+			h.mesh.queue_free(); hazards.erase(h)
+
+
+func _tick_timers(dt: float) -> void:
+	for t in timers.duplicate():
+		t.t -= dt
+		if t.t <= 0.0:
+			timers.erase(t)
+			t.f.call()
+
+
+# ---------------------------------------------------------------- loot
+
+func add_chest(x: float, z: float, tier: int) -> void:
+	var b := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(0.6, 0.4, 0.4)
+	var m := StandardMaterial3D.new(); m.albedo_color = Color("#d8a83a") if tier else Color("#7a5230")
+	m.metallic = 0.5 if tier else 0.0; m.roughness = 0.5
+	b.mesh = bm; b.material_override = m; b.position = Vector3(x, 0.2, z)
+	var lid := MeshInstance3D.new(); var lm := BoxMesh.new(); lm.size = Vector3(0.64, 0.08, 0.44)
+	var m2 := StandardMaterial3D.new(); m2.albedo_color = Color("#3a2a1a"); lid.mesh = lm; lid.material_override = m2
+	lid.position = Vector3(0, 0.22, 0); b.add_child(lid)
+	add_child(b)
+	pickups.append({"kind": "chest", "node": b, "x": x, "z": z, "tier": tier, "ph": randf() * TAU})
+
+
+func add_dforge() -> void:
+	for t in 12:
+		if dun.rooms.size() < 4: return
+		var r: Dictionary = dun.rooms[1 + randi() % (dun.rooms.size() - 1)]
+		if r == dun.stairs: continue
+		var x: float = r.cx + 0.5; var z: float = r.cz + 0.5
+		if dun.is_wall(x, z): continue
+		var n := Node3D.new(); n.position = Vector3(x, 0, z); add_child(n)
+		var st := _mat(Color("#5a5048"))
+		for B in [[Vector3(2.2, 1.0, 1.4), Vector3(0, 0.5, -0.4)], [Vector3(0.8, 2.4, 0.8), Vector3(0, 1.2, -1.0)], [Vector3(0.9, 0.25, 0.4), Vector3(0.8, 0.75, 0.6)]]:
+			var mi := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = B[0]; mi.mesh = bm; mi.material_override = st; mi.position = B[1]; n.add_child(mi)
+		var gl := OmniLight3D.new(); gl.light_color = Color("#ffb060"); gl.light_energy = 2.2; gl.omni_range = 7.0; gl.position = Vector3(0, 1.3, 0); n.add_child(gl)
+		var em := MeshInstance3D.new(); var sm := SphereMesh.new(); sm.radius = 0.3; sm.height = 0.6; em.mesh = sm; var emm := StandardMaterial3D.new(); emm.albedo_color = Color("#ffb060"); emm.emission_enabled = true; emm.emission = Color("#ffb060"); emm.emission_energy_multiplier = 2.0; em.material_override = emm; em.position = Vector3(0, 1.05, -0.4); n.add_child(em)
+		var lab := Label3D.new(); lab.text = "Ancient Dwarven Forge"; lab.modulate = Color("#ffb060"); lab.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		lab.pixel_size = 0.004; lab.font_size = 30; lab.outline_size = 8; lab.position = Vector3(0, 2.8, 0); n.add_child(lab)
+		pickups.append({"kind": "dforge", "node": n, "x": x, "z": z + 0.9, "ph": 0.0})
+		say("Somewhere on this floor, a hammer rings. An Ancient Dwarven Forge still burns down here.", Color("#ffb060"))
+		return
+
+
+func add_vault(x: float, z: float) -> void:
+	var b := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(0.8, 0.55, 0.5)
+	var m := StandardMaterial3D.new(); m.albedo_color = Color("#4a5a7a"); m.metallic = 0.7; m.roughness = 0.35
+	b.mesh = bm; b.material_override = m; b.position = Vector3(x, 0.275, z)
+	var band := MeshInstance3D.new(); var bb := BoxMesh.new(); bb.size = Vector3(0.84, 0.08, 0.54)
+	band.mesh = bb; band.material_override = _mat(Color("#9fd8ff")); band.position = Vector3(0, 0.12, 0); b.add_child(band)
+	var lab := Label3D.new(); lab.text = "The Vault"; lab.modulate = Color("#9fd8ff"); lab.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	lab.pixel_size = 0.003; lab.font_size = 24; lab.position = Vector3(0, 0.55, 0); lab.outline_size = 6; b.add_child(lab)
+	add_child(b)
+	pickups.append({"kind": "vault", "node": b, "x": x, "z": z, "ph": 0.0})
+
+
+func add_pickup(kind: String, x: float, z: float, data: Dictionary) -> void:
+	var node: Node3D
+	if kind == "item":
+		node = Node3D.new()
+		var it: Dictionary = data.it
+		var c := Color(DB.RC[mini(it.rar, DB.RC.size() - 1)])
+		var mi := MeshInstance3D.new()
+		match it.cat:
+			"atk":
+				var bm := BoxMesh.new(); bm.size = Vector3(0.06, 0.55, 0.12); mi.mesh = bm
+			"arm":
+				var bm2 := BoxMesh.new(); bm2.size = Vector3(0.32, 0.34, 0.16); mi.mesh = bm2
+			"trk":
+				var tm := TorusMesh.new(); tm.inner_radius = 0.08; tm.outer_radius = 0.14; mi.mesh = tm; mi.rotation.x = PI / 2.0
+			_:
+				var gm := SphereMesh.new(); gm.radius = 0.09; gm.height = 0.18; gm.radial_segments = 4; gm.rings = 2; mi.mesh = gm
+				c = Color(DB.IT.SHK[it.sk].c)
+		mi.material_override = _mat(c)
+		node.add_child(mi)
+		var lab := Label3D.new(); lab.text = DB.full_name(it); lab.modulate = c; lab.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		lab.pixel_size = 0.0025; lab.font_size = 22; lab.position = Vector3(0, 0.38, 0); lab.outline_size = 6
+		lab.visibility_range_end = 5.0
+		node.add_child(lab)
+	else:
+		var s := Sprite3D.new()
+		s.texture = Tex.coin() if kind == "coin" else Tex.heart()
+		s.billboard = BaseMaterial3D.BILLBOARD_ENABLED; s.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		s.pixel_size = 0.028 if kind == "coin" else 0.04; s.shaded = false
+		node = s
+	node.position = Vector3(x, 0.3 + Wild.gy(x, z), z)
+	add_child(node)
+	var p := {"kind": kind, "node": node, "x": x, "z": z, "ph": randf() * TAU}
+	p.merge(data)
+	pickups.append(p)
+
+
+func _tick_pickups(dt: float) -> void:
+	near_pick = null
+	var best := 1.3
+	for p in pickups.duplicate():
+		var d := Vector2(p.x - player.x, p.z - player.z).length()
+		match p.kind:
+			"coin":
+				if d < 1.6:   # coins fly to you
+					var k: float = min(1.0, dt * 8.0)
+					p.x += (player.x - p.x) * k; p.z += (player.z - p.z) * k
+				p.node.position = Vector3(p.x, 0.18 + sin(time * 4.0 + p.ph) * 0.04 + Wild.gy(p.x, p.z), p.z)
+				if d < 0.35:
+					player.coins += p.v; Sfx.play("coin", -14.0); p.node.queue_free(); pickups.erase(p)
+			"heart":
+				p.node.position.y = 0.3 + sin(time * 3.0 + p.ph) * 0.06 + Wild.gy(p.x, p.z)
+				if d < 0.5 and player.hp < player.max_hp:
+					player.hp = min(player.max_hp, player.hp + player.max_hp * 0.2); Sfx.play("coin", -8.0, 0.6)
+					p.node.queue_free(); pickups.erase(p)
+			"item":
+				p.node.rotation.y = time * 1.5
+				p.node.position.y = 0.4 + sin(time * 2.0 + p.ph) * 0.06 + Wild.gy(p.x, p.z)
+				if p.get("fresh", false):
+					if d > 1.0: p.fresh = false
+				elif d < 0.6:
+					# walking over loot puts it in your pack (port of the loot pickup)
+					if player.bag.size() >= player.BAGMAX:
+						if not p.get("warned", false): p.warned = true; say("Your pack is full. Open it with I and drop or store something.", Color("#ff9a7a"))
+					else:
+						var hk: int = player.hot.find(null) if p.it.get("cat", "") == "atk" else -1
+						if hk >= 0: player.hot[hk] = p.it; player.sync_hands()
+						else: player.bag.append(p.it)
+						p.node.queue_free(); pickups.erase(p)
+						say("Picked up " + DB.full_name(p.it) + ".", Color(DB.RC[mini(p.it.rar, DB.RC.size() - 1)]))
+						Sfx.play("coin", -8.0, 1.3)
+			"vault", "elevator", "dforge":
+				if d < best + (0.5 if p.kind == "elevator" else 0.0): best = d; near_pick = p
+			"chest":
+				if d < best: best = d; near_pick = p
+
+
+func interact() -> void:
+	if in_town:
+		var st = town.near_station()
+		if st != null:
+			if st.key != "gate" and not st.key.begins_with("door:") and not st.key.begins_with("gk:") and not st.key.begins_with("dv:") and not st.key.begins_with("sty:") and not st.key in ["exit", "person", "hbed", "hfire", "hgarden", "hchest", "hforge", "cart"] and talk_ui.intro(st.key, func(): _station_go(st)): return   # the first time: what they do
+			_station_go(st)
+			return
+	_interact_rest()
+
+
+## open a town station's page
+func _station_go(st: Dictionary) -> void:
+	if not _sty_skip and story.intercept(st, func(): _sty_skip = true; _station_go(st); _sty_skip = false): return   # a storyline is waiting with them
+	if true:
+		if true:
+			if st.key == "gate":
+				if not deep.gates_open(): say("The gates of Aldmoor stay shut. The King will open them once you have cleared Floor %d." % Deep.GATE, Color("#ffcf6a")); return
+				enter_wild(); return
+			if st.key.begins_with("door:"): town.go_inside(st.key.substr(5)); say("You go into " + ("your house" if st.key == "door:house" else st.n) + ".", Color("#e8dcc0")); return
+			if st.key == "exit": town.go_out(); return
+			if st.key.begins_with("gk:"): vast.use(st); return
+			if st.key.begins_with("dv:"): div.use_town(st); return
+			if st.key == "cart": exped.offer = exped.make_offer("Ilsabet"); stations.open("cart"); return
+			if st.key == "person":
+				talk_ui.open(st.talk); return
+			if st.key == "hbed":
+				var night0: bool = sky.tod > 0.5 or sky.tod < 0.02
+				say(Aldmoor.sleep(self), Color("#9fd8ff")); save_now()
+				if night0: stations.open("dreamask")   # on deep nights, the Dreaming Lands (Part 37)
+				return
+			if st.key == "hfire": say(Aldmoor.warm(self), Color("#ffb070")); return
+			if st.key == "hgarden": say(Aldmoor.harvest(self), Color("#9fe08a")); return
+			if st.key == "hchest": inv_vault = true; inv.open(); return
+			if st.key == "hforge": forge_ui.open(); return
+			if st.key == "king": realm_ui.open("aldmoor"); return
+			if st.key == "shrine":
+				if Talk.st(self).get("wed") == "n:Lefisha" and not people.church().m: people.open_lounge(); return
+				stations.open("church"); return
+			if st.key == "guild": book.open("guild", true); return
+			if st.key == "wshop": stations.open("wands"); return
+			if st.key == "manvil": stations.open("wands"); stations.tab = "anvil"; return
+			if st.key == "craft": forge_ui.open()   # the Forge; the old table is one click away
+			elif st.key == "brandt": forge_ui.open(); forge_ui.page = "lessons"
+			elif st.key in ["wsmith", "armorer"]: stations.open(st.key)
+			elif st.key == "mtrade": craft.open("trade")
+			else: stations.open(st.key)
+			return
+
+
+func _interact_rest() -> void:
+	if in_wild and Vector2(player.x - wild.gate.x, player.z - wild.gate.y).length() < 2.4:
+		enter_town(false, true); return
+	if in_wild and transport.busy(): transport.g_key(); return
+	if in_wild and transport.near_s != null: transport.use(transport.near_s); return
+	if in_wild and mounts.near_w != null and not mounts.riding():
+		mounts.mount(mounts.near_w, true); return
+	if myth.near_station() != null: myth.leave_cave(); return
+	if deep.near_station() != null: deep.lean(); return
+	var hd = world2.near_house()
+	if hd != null: world2.enter_house(hd); return
+	var rr = world2.near_resident()
+	if rr != null: world2.talk_resident(rr); return
+	var spn = spec.near_station()
+	if spn != null: spec.talk(spn.key); return
+	if (in_wild or (in_cave and (cave.has("st") or cave.has("realm")))) and structs.near_station() != null:
+		structs.use(structs.near_station()); return
+	if in_wild and roads.near_station() != null:
+		var rs0 = roads.near_station()
+		stations.tshop = rs0.shop; stations.open("tshop" if rs0.key == "tshop" else "inn"); return
+	if in_wild:
+		var bs = base.near_station()
+		if bs != null: base.use(bs); return
+		if wyrm.anelse_near() != null: wyrm.pull(); return
+		if king.lamp_near() != null: king.rub(); return
+		var sn = story.near_station()
+		if sn != null: story.talk(sn.key.substr(4)); return
+		var on = orrin.near_station()
+		if on != null: orrin.use(on); return
+		if wyrm.tame_near() != null: wyrm.tame(); return
+		var gs = vast.near_station()
+		if gs != null: vast.talk(gs.gk); return
+		var hs = places.near_station()
+		if hs != null: places.use(hs); return
+		var lad = shattered.near_ladder()
+		if lad != null: shattered.climb(lad); return
+		var ps = shattered.near_station()
+		if ps != null: shattered.talk(ps); return
+		var rs = realm_world.near_station()
+		if rs != null:
+			if rs.key == "ruler": realm_ui.open(rs.realm)
+			elif rs.key == "guild": book.open("guild", true)
+			elif rs.key == "craft": craft.open("craft")
+			elif rs.key == "mtrade": craft.open("trade")
+			return
+	if extras.near_crack: extras.break_crack(); return
+	if near_pick == null or not (near_pick in pickups) or not is_instance_valid(near_pick.node):
+		near_pick = null; return
+	if near_pick.kind == "elevator": elev_ui.open(); return
+	if near_pick.kind == "dforge": forge_ui.open("deep"); return
+	var p = near_pick
+	if p.kind == "chest":
+		Sfx.play("chest")
+		pickups.erase(p); p.node.queue_free()
+		if p.has("ruin"): places.ruin_opened(p.ruin); quests.jr_page()
+		if p.has("rst"): structs.chest_opened(p.rst)
+		var luck: float = player.st.get("luck", 0.0)
+		add_pickup("item", p.x, p.z, {"it": DB.make_item(DB.roll_rar(luck, floor_n, p.tier * 2), floor_n)})
+		if p.tier and randf() < 0.5: add_pickup("item", p.x + 0.4, p.z, {"it": DB.make_item(DB.roll_rar(luck, floor_n, 1), floor_n)})
+		if floor_n > 5 and randf() < 0.25: add_pickup("item", p.x - 0.4, p.z, {"it": DB.make_gem(DB.roll_rar(luck, floor_n))})
+		drop_coins((2.0 + floor_n) * (3 + p.tier * 4), p.x, p.z)
+		craft.on_chest(p.tier)
+		myth.on_chest(p.x, p.z)
+		blades.on_chest(p.x, p.z)
+		return
+	if p.kind == "vault":
+		inv_vault = true; inv.open()
+
+
+## put an item on the floor in front of you (from the inventory)
+func drop_on_floor(it: Dictionary) -> void:
+	var f = -player.cam.global_transform.basis.z
+	var at := Vector2(player.x + f.x * 0.8, player.z + f.z * 0.8)
+	if dun.is_wall(at.x, at.y): at = Vector2(player.x, player.z)
+	add_pickup("item", at.x, at.y, {"it": it, "fresh": true})
+
+
+# ---------------------------------------------------------------- effects
+
+func _fade_mat(c: Color) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_color = c; m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return m
+
+
+func fx_ring(at: Vector3, R: float, c: Color) -> void:
+	var t := TorusMesh.new(); t.inner_radius = 0.85; t.outer_radius = 1.0; t.rings = 24; t.ring_segments = 4
+	var mi := MeshInstance3D.new(); mi.mesh = t; mi.material_override = _fade_mat(c)
+	mi.position = at + Vector3(0, Wild.gy(at.x, at.z), 0); mi.scale = Vector3(R * 0.3, 0.05, R * 0.3); add_child(mi)
+	fx.append({"node": mi, "t": 0.0, "T": 0.35, "kind": "ring", "R": R})
+
+
+func fx_arc(a: float, R: float, half: float, c: Color) -> void:
+	var im := ImmediateMesh.new()
+	im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+	for i in 13:
+		var aa := a - half + 2.0 * half * i / 12.0
+		var lift := sin(float(i) / 12.0 * PI) * 0.12
+		im.surface_add_vertex(Vector3(cos(aa) * R * 0.86, lift, sin(aa) * R * 0.86))
+		im.surface_add_vertex(Vector3(cos(aa) * R, lift + 0.02, sin(aa) * R))
+	im.surface_end()
+	var mi := MeshInstance3D.new(); mi.mesh = im
+	var col := c; col.a = 0.35
+	mi.material_override = _fade_mat(col)
+	mi.position = Vector3(player.x, Player.EYE + player.jy - 0.25 + Wild.gy(player.x, player.z), player.z); add_child(mi)
+	fx.append({"node": mi, "t": 0.0, "T": 0.18, "kind": "fade"})
+
+
+func fx_line(a: Vector3, b: Vector3, c: Color) -> void:
+	a.y += Wild.gy(a.x, a.z); b.y += Wild.gy(b.x, b.z)
+	var im := ImmediateMesh.new()
+	var side := (b - a).cross(Vector3.UP).normalized() * 0.04
+	im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+	im.surface_add_vertex(a - side); im.surface_add_vertex(a + side)
+	im.surface_add_vertex(b - side); im.surface_add_vertex(b + side)
+	im.surface_end()
+	var mi := MeshInstance3D.new(); mi.mesh = im; mi.material_override = _fade_mat(c)
+	add_child(mi)
+	fx.append({"node": mi, "t": 0.0, "T": 0.15, "kind": "fade"})
+
+
+func pop_num(at: Vector3, txt: String, c: Color) -> void:
+	if not Settings.val("dmgNums"): return
+	var l := Label3D.new(); l.text = txt; l.modulate = c; l.outline_size = 10
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED; l.pixel_size = 0.0035; l.font_size = 28; l.fixed_size = false; l.no_depth_test = true
+	l.position = at + Vector3(randf_range(-0.15, 0.15), Wild.gy(at.x, at.z), randf_range(-0.15, 0.15)); add_child(l)
+	fx.append({"node": l, "t": 0.0, "T": 0.6, "kind": "num"})
+
+
+func _tick_fx(dt: float) -> void:
+	for f in fx.duplicate():
+		f.t += dt
+		var k: float = f.t / f.T
+		if k >= 1.0:
+			f.node.queue_free(); fx.erase(f); continue
+		match f.kind:
+			"ring":
+				var s: float = f.R * (0.3 + 0.7 * k)
+				f.node.scale = Vector3(s, 0.05, s)
+				f.node.material_override.albedo_color.a = 1.0 - k
+			"fade":
+				f.node.material_override.albedo_color.a = 0.45 * (1.0 - k)
+			"num":
+				f.node.position.y += dt * 0.8
+				f.node.modulate.a = 1.0 - k * k
+
+
+# ---------------------------------------------------------------- the weapon in your hand
+
+## first-person hands holding the weapon (in the spirit of the JS hand.js): a sword, an axe or hammer, a spear,
+## a bow or a staff with a glowing orb, chosen by the weapon's pattern, each with its own swing
+const VM_FAM := {"slash": "sword", "dagger": "dagger", "whip": "sword", "boomerang": "axe", "hammer": "hammer", "spear": "spear", "shuriken": "dagger",
+	"bow": "bow", "scatter": "bow", "bolt": "staff", "beam": "staff", "chain": "staff", "meteor": "staff", "nova": "staff", "aura": "staff",
+	"orbit": "staff", "siphon": "staff", "flask": "staff", "fist": "fist"}
+var vm_parts := {}
+var vm_mat: StandardMaterial3D
+var vm_glow: StandardMaterial3D
+var vm_key := ""
+var vm_fam := ""
+
+
+func _vm_box(par: Node3D, s: Vector3, p: Vector3, m: Material) -> MeshInstance3D:
+	var mi := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = s; mi.mesh = bm; mi.material_override = m; mi.position = p
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; par.add_child(mi)
+	return mi
+
+
+func _make_view_model() -> void:
+	view_model = Node3D.new()
+	player.cam.add_child(view_model)
+	var skin := _mat(Color("#e8b890")); var sleeve := _mat(Color("#5a4a6a")); var wood := _mat(Color("#5a3a22"))
+	vm_mat = StandardMaterial3D.new(); vm_mat.metallic = 0.7; vm_mat.roughness = 0.3
+	vm_glow = StandardMaterial3D.new(); vm_glow.emission_enabled = true; vm_glow.emission_energy_multiplier = 0.7
+	# the right hand and forearm, with every weapon it can hold (only one shows)
+	var rh := Node3D.new(); rh.position = Vector3(0.34, -0.33, -0.6); view_model.add_child(rh); vm_parts.rh = rh
+	_vm_box(rh, Vector3(0.09, 0.09, 0.32), Vector3(0.02, -0.04, 0.2), sleeve)
+	_vm_box(rh, Vector3(0.08, 0.08, 0.1), Vector3(0, 0, 0), skin)
+	var W := {}
+	var sword := Node3D.new(); rh.add_child(sword); W.sword = sword
+	_vm_box(sword, Vector3(0.035, 0.14, 0.035), Vector3(0, 0.02, 0), wood)
+	_vm_box(sword, Vector3(0.03, 0.03, 0.16), Vector3(0, 0.1, 0), wood)
+	_vm_box(sword, Vector3(0.025, 0.46, 0.06), Vector3(0, 0.34, 0), vm_mat)
+	var dagger := Node3D.new(); rh.add_child(dagger); W.dagger = dagger
+	_vm_box(dagger, Vector3(0.03, 0.1, 0.03), Vector3(0, 0.0, 0), wood)
+	_vm_box(dagger, Vector3(0.02, 0.22, 0.05), Vector3(0, 0.16, 0), vm_mat)
+	var axe := Node3D.new(); rh.add_child(axe); W.axe = axe
+	_vm_box(axe, Vector3(0.035, 0.5, 0.035), Vector3(0, 0.18, 0), wood)
+	_vm_box(axe, Vector3(0.03, 0.16, 0.2), Vector3(0, 0.38, 0.08), vm_mat)
+	var hammer := Node3D.new(); rh.add_child(hammer); W.hammer = hammer
+	_vm_box(hammer, Vector3(0.04, 0.55, 0.04), Vector3(0, 0.2, 0), wood)
+	_vm_box(hammer, Vector3(0.14, 0.14, 0.26), Vector3(0, 0.46, 0), vm_mat)
+	var spear := Node3D.new(); rh.add_child(spear); W.spear = spear
+	_vm_box(spear, Vector3(0.03, 0.03, 1.1), Vector3(0, 0.02, -0.3), wood)
+	_vm_box(spear, Vector3(0.02, 0.06, 0.16), Vector3(0, 0.02, -0.92), vm_mat)
+	var staff := Node3D.new(); rh.add_child(staff); W.staff = staff
+	_vm_box(staff, Vector3(0.04, 0.62, 0.04), Vector3(0, 0.2, 0), wood)
+	var orb := MeshInstance3D.new(); var sm := SphereMesh.new(); sm.radius = 0.045; sm.height = 0.09; orb.mesh = sm; orb.material_override = vm_glow
+	orb.position = Vector3(0, 0.55, 0); orb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; staff.add_child(orb); vm_parts.orb = orb
+	vm_parts.W = W
+	# the left hand: it holds the bow, and comes up to cast
+	var lh := Node3D.new(); lh.position = Vector3(-0.34, -0.37, -0.6); view_model.add_child(lh); vm_parts.lh = lh
+	_vm_box(lh, Vector3(0.09, 0.09, 0.32), Vector3(-0.02, -0.04, 0.2), sleeve)
+	_vm_box(lh, Vector3(0.08, 0.08, 0.1), Vector3(0, 0, 0), skin)
+	var bow := Node3D.new(); lh.add_child(bow); vm_parts.bow = bow
+	for i in 5:
+		var t := (i - 2) / 2.0
+		_vm_box(bow, Vector3(0.03, 0.16, 0.03), Vector3(0, t * 0.15, -0.02 - (1.0 - t * t) * 0.06), vm_mat).rotation.x = t * 0.5
+	_vm_box(bow, Vector3(0.006, 0.6, 0.006), Vector3(0, 0, 0.04), _mat(Color("#e8e0d0")))
+	var light := OmniLight3D.new(); light.light_energy = 0.0; light.omni_range = 2.5; light.position = Vector3(0.3, 0.2, -0.6); view_model.add_child(light); vm_parts.light = light
+
+
+## the original's real weapon model (hand.js) in place of the block one, sized and placed like it
+const VM_LEN := {"sword": 0.66, "dagger": 0.34, "axe": 0.6, "hammer": 0.64, "staff": 0.82, "spear": 1.3, "bow": 0.74}
+
+func _vm_real(w: Dictionary, fam: String) -> void:
+	if fam == "fist":   # bare hands: no weapon at all
+		if vm_parts.has("real") and is_instance_valid(vm_parts.real): vm_parts.real.queue_free()
+		vm_parts.erase("real")
+		for k in vm_parts.W: vm_parts.W[k].visible = false
+		vm_parts.bow.visible = false
+		return
+	if vm_parts.has("real") and is_instance_valid(vm_parts.real): vm_parts.real.queue_free()
+	vm_parts.erase("real")
+	for c in vm_parts.W.staff.get_children(): c.visible = true
+	vm_parts.orb.position = Vector3(0, 0.55, 0)
+	if w.get("art") is Array: return     # a crafted weapon keeps the shape you drew
+	var kind := Art.weapon_kind(w)
+	var mesh := Art.weapon_mesh(w, kind)
+	if mesh == null: return
+	var D := Art.weapon_data(kind)
+	var lo: Vector3 = D.lo; var hi: Vector3 = D.hi; var sz := hi - lo; var ctr := (lo + hi) / 2.0
+	var mi := MeshInstance3D.new(); mi.mesh = mesh; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var holder := Node3D.new(); holder.add_child(mi)
+	var long_y: bool = sz.y >= max(sz.x, sz.z) * 0.9
+	var L: float = VM_LEN.get(fam, 0.6)
+	var k: float = L / sz.y if long_y else 0.3 / max(sz.x, max(sz.y, sz.z))
+	mi.scale = Vector3.ONE * k
+	if fam == "bow" or not long_y:
+		mi.position = -ctr * k + (Vector3.ZERO if fam == "bow" else Vector3(0, 0.12, 0))
+	else:
+		mi.position = Vector3(-ctr.x * k, -0.08 - lo.y * k, -ctr.z * k)
+	if fam == "spear":
+		holder.rotation.x = -PI / 2.0; holder.position = Vector3(0, 0.02, 0.35)
+	var par: Node3D = vm_parts.lh if fam == "bow" else vm_parts.rh
+	par.add_child(holder)
+	vm_parts.real = holder
+	# the block weapon steps aside
+	if fam == "bow": vm_parts.bow.visible = false
+	elif vm_parts.W.has(fam): vm_parts.W[fam].visible = false
+	if fam == "staff":   # the orb sits on the real staff's head
+		vm_parts.W.staff.visible = true
+		for c in vm_parts.W.staff.get_children(): c.visible = c == vm_parts.orb
+		vm_parts.orb.position = Vector3(0, -0.08 + L, 0)
+
+
+func _update_view_model(dt: float) -> void:
+	if player.weapons.is_empty(): return
+	var w: Dictionary = player.weapons[player.cur]
+	var fam: String = VM_FAM.get(w.pat, "sword")
+	vm_fam = fam
+	var key: String = w.name + fam
+	if key != vm_key:
+		vm_key = key
+		var c := Color(DB.RC[w.rar]).lerp(w_color(w), 0.5)
+		vm_mat.albedo_color = c
+		vm_mat.emission_enabled = w.rar >= 3 or w.elems.size() > 0; vm_mat.emission = c; vm_mat.emission_energy_multiplier = 0.6
+		vm_glow.albedo_color = w_color(w); vm_glow.emission = w_color(w)
+		for k in vm_parts.W: vm_parts.W[k].visible = k == fam
+		vm_parts.bow.visible = fam == "bow"
+		vm_parts.light.light_color = w_color(w)
+		_vm_real(w, fam)
+	var sw: float = player.swing / 0.25          # 1 at the start of an attack, 0 when it's done
+	var e := sin(sw * PI)
+	var bob := Vector3(sin(player.bobt * 0.5) * 0.01, abs(cos(player.bobt * 0.5)) * 0.012, 0)
+	var rh: Node3D = vm_parts.rh; var lh: Node3D = vm_parts.lh
+	rh.position = Vector3(0.34, -0.33, -0.6) + bob; lh.position = Vector3(-0.34, -0.37, -0.6) + bob
+	rh.rotation = Vector3(-0.3, 0.2, -0.2); lh.rotation = Vector3(-0.2, -0.1, 0.15)
+	lh.visible = fam == "bow" or fam == "staff" or fam == "fist" or player.weapons.size() > 1
+	vm_parts.light.light_energy = 0.0
+	match fam:
+		"sword", "dagger", "axe":    # a sweeping cut
+			rh.rotation = Vector3(-0.3 - sw * 1.2, 0.2 + sw * 0.9, -0.2 - sw * 0.8)
+			rh.position += Vector3(-e * 0.18, e * 0.05, -e * 0.08)
+		"hammer":                    # raised high, then brought down hard
+			rh.rotation = Vector3(-0.3 + (0.9 * (sw * 2.0 - 1.0) if sw > 0.5 else -1.4 * (1.0 - sw * 2.0) * (1.0 if sw > 0.0 else 0.0)), 0.15, -0.15)
+			rh.position += Vector3(-e * 0.08, e * 0.1, 0)
+		"spear":                     # a thrust
+			rh.rotation = Vector3(0.0, 0.05, -0.1)
+			rh.position += Vector3(-0.08, 0.06, -e * 0.32)
+		"bow":                       # draw and loose
+			lh.position = Vector3(-0.12, -0.18, -0.55) + bob
+			lh.rotation = Vector3(0, 0, -0.15)
+			rh.position = Vector3(0.0, -0.2, -0.45 + e * 0.18) + bob
+			rh.rotation = Vector3(0, 0, 0)
+		"fist":                      # a punch: the right fist shoots forward, the left guards
+			rh.rotation = Vector3(0.1, 0.0, 0.0)
+			rh.position = Vector3(0.22, -0.3 + e * 0.06, -0.48 - e * 0.3) + bob
+			lh.position = Vector3(-0.22, -0.3, -0.5) + bob
+			lh.rotation = Vector3(0.1, 0, 0)
+		"staff":                     # push the staff forward and flare the orb
+			rh.position += Vector3(-0.05, 0.02 + e * 0.04, -e * 0.2)
+			lh.position = Vector3(-0.22, -0.28 + e * 0.12, -0.55 - e * 0.15) + bob
+			lh.rotation = Vector3(-0.4 - e * 0.6, 0, 0.3)
+			vm_parts.orb.scale = Vector3.ONE * (1.0 + e * 0.6 + sin(time * 6.0) * 0.06)
+			vm_parts.light.light_energy = 0.2 + e * 0.8
+	var _d := dt
+
+
+## who you could talk to right now (the nearest person within reach): {key, name, extra, x, z}
+func talk_target():
+	var L: Array = []
+	if in_town:
+		for s in town.stations:
+			if Talk.KIND.has(s.key): L.append({"x": s.x, "z": s.z, "key": "n:" + Talk.KIND[s.key], "name": Talk.KIND[s.key]})
+			if s.key == "shrine": L.append({"x": s.x, "z": s.z, "key": "n:Lefisha", "name": "Lefisha"})
+			if s.has("talk"): L.append({"x": s.x, "z": s.z, "key": s.talk.key, "name": s.talk.name, "extra": s.talk.extra})
+			if s.key == "cart": L.append({"x": s.x, "z": s.z, "key": "n:Ilsabet Marrow", "name": "Ilsabet Marrow", "extra": {"job": "the royal cartographer", "g": "f", "who": {"sty": "scholarly", "like": ["map", "book", "travel"]}}})
+		for f in people.list:
+			if f.vis: L.append({"x": f.x, "z": f.z, "key": "folk:" + f.fid, "name": f.name, "extra": {"who": f.d.who, "g": f.d.g, "age": f.d.who.age, "job": f.d.who.job}, "folk": f})
+	elif in_wild:
+		for s in realm_world.stations:
+			var R: Array = Realms.REALMS.filter(func(r): return r.id == s.get("realm", ""))
+			var rn: String = R[0].name if not R.is_empty() else "the realm"
+			match s.key:
+				"ruler": L.append({"x": s.x, "z": s.z, "key": "n:" + str(s.n), "name": str(s.n), "extra": {"job": "the ruler of " + rn, "who": {"sty": "courtly", "like": ["king", "war"], "noRom": true, "tr": {"proud": 0.8, "formal": 0.9}}}})
+				"guild": L.append({"x": s.x, "z": s.z, "key": "guild:" + s.realm, "name": "the Guild Master of " + rn, "extra": {"job": "the Guild Master of " + rn}})
+				"mtrade": L.append({"x": s.x, "z": s.z, "key": "mtrade:" + s.realm, "name": "the Material Trader of " + rn, "extra": {"job": "a material trader"}})
+		for s in shattered.stations:
+			if s.key == "prince": L.append({"x": s.x, "z": s.z, "key": "n:" + str(s.n), "name": str(s.n), "extra": {"job": "a prince of the Shattered Plains", "g": "m", "who": {"sty": "courtly", "noRom": true}}})
+		if not low.is_empty():
+			for f in low.folk: L.append(f)
+		for s in roads.stations:
+			L.append({"x": s.x, "z": s.z, "key": "shop:" + s.shop.id, "name": ("the innkeeper of " + s.n) if s.key == "inn" else ("the " + s.n), "extra": {"job": "the innkeeper at " + s.n if s.key == "inn" else "a shopkeeper, the " + s.n}})
+		for sp in transport.spots:
+			if sp.kind == "post": L.append({"x": sp.x, "z": sp.z, "key": "post:" + sp.o.id, "name": "the coachmaster of " + sp.o.n, "extra": {"job": "the coachmaster at the %s coach post" % sp.o.n}})
+	var best = null; var bd := 2.8
+	for o in L:
+		var d := Vector2(o.x - player.x, o.z - player.z).length()
+		if d < bd: bd = d; best = o
+	return best
+
+
+func low_clear() -> void:
+	if not low.is_empty() and is_instance_valid(low.node): low.node.queue_free()
+	low = {}
+
+
+func talk_open() -> void:
+	var t = talk_target()
+	if t == null: return
+	if t.has("folk"): t.folk.hold = true   # they stop to talk
+	talk_ui.open(t)

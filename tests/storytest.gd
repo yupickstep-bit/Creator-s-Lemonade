@@ -1,0 +1,198 @@
+extends Node
+## Storylines: the rumours, the people, decisions, objectives, duels, endings and boons; the crossovers and the
+## thirteenth story; the Kingdom page; the quest tracker (U); the Storylines page (O); the opening cutscene. Run: -- --storytest
+var g
+var fails = 0
+
+func check(ok: bool, what: String) -> void:
+	print(("PASS " if ok else "FAIL ") + what)
+	if not ok: fails += 1
+
+
+func frames(n: int) -> void:
+	for i in n: await get_tree().process_frame
+
+
+func station(key: String):
+	var L: Array = g.town.stations.filter(func(s): return s.key == key)
+	return L[0] if not L.is_empty() else null
+
+
+## play one storyline through: talk to whoever it names, take the first answer, do what is asked
+func drive(St: Story, id: String, limit := 40) -> void:
+	var n := 0
+	while not St.done(id) and n < limit:
+		n += 1
+		var q: Dictionary = St.S().s[id]; var step: Dictionary = St.cur(id); var o: Dictionary = step.get("obj", {})
+		if int(q.q) == 1:
+			if o.has("c"): St.S().c[o.c + ("@" + str(o.land) if o.get("land", "") != "" and o.get("land") != null else "")] = St.C(o.c) + float(o.n) + 1.0
+			if o.has("and"): St.S().c[o.and.c] = St.C(o.and.c) + float(o.and.n) + 1.0
+			if o.has("duel"): q.q = 2
+			if o.has("c") and o.c.begins_with("land:"): St.S().lands[o.c.substr(5)] = 1
+			if o.has("c") and o.c in ["level"]: Skills.sk(g).L = maxi(int(Skills.sk(g).L), int(o.n) + 1)
+			if o.has("c") and o.c.begins_with("lore:"): g.vast.lore_open(o.c.substr(5))
+			if o.has("c") and not St.obj_ok(o, q) and not o.has("duel"): q.q = 2   # facts this test can't easily make
+			St.t = 0.0; St.tick(0.01)
+		St.talk(step.at)
+		if St.dlg.is_empty(): continue
+		if o.has("pay"): g.player.coins += int(o.pay)
+		St.act(g.stations, "syopt", 0)
+
+
+func _ready() -> void:
+	g = get_parent()
+	await get_tree().process_frame
+	Saves.delete_slot(5)
+	g.new_game(5)
+	g.talk_ui.no_intros = true
+	await frames(3)
+	var p = g.player
+	var St: Story = g.story
+	p.hp = 1e9; p.max_hp = 1e9
+	check(Story.D.STYD.size() == 10 and Story.D.STYX.size() == 8 and Story.D.ALL.has("origin") and Story.D.ALL.size() == 19, "ten storylines, eight crossovers and the thirteenth")
+	var nsteps := 0
+	for k in Story.D.STYD: nsteps += Story.D.STYD[k].st.size()
+	check(nsteps >= 100, "%d steps across the ten" % nsteps)
+	check(St.S().s.is_empty(), "nothing has found you yet")
+	# a rumour, when the way you play points at it
+	Skills.sk(g).L = 6
+	St.hint_t = 0.0; St.t = 0.0; St.tick(0.01)
+	check(St.S().s.has("ruler") and int(St.S().s.ruler.st) == 1, "level 6: a rumour about the Crown of Aldmoor")
+	var ks = station("king")
+	g._station_go(ks); await frames(1)
+	check(g.stations.mode == "story" and int(St.S().s.ruler.st) == 2 and St.dlg.who.contains("King Aldric"), "King Aldric has an errand for you")
+	g.stations.act("syopt", 0)
+	check(int(St.S().s.ruler.q) == 1, "you take it on")
+	var lines := St.lines()
+	check(lines.any(func(l): return str(l[0]).contains("A knight's errand")), "the quest tracker shows it")
+	for i in 15:
+		var e = g.spawn(DB.MONS[0], p.x + 2, p.z); e.hp = 0.0; g.kill(e)
+	St.t = 0.0; St.tick(0.01)
+	check(int(St.S().s.ruler.q) == 2, "fifteen raiders: go back to the King")
+	g._station_go(ks); await frames(1)
+	check(St.dlg.lines.any(func(l): return str(l).begins_with("Fifteen")), "he hears your report")
+	var x0: int = int(Skills.sk(g).get("xp", 0)); var c0: int = p.coins
+	g.stations.act("syopt", 0)
+	check(int(St.S().s.ruler.i) == 1 and p.coins > c0, "the step is done, with a reward")
+	var bs = station("bank")
+	g._station_go(bs); await frames(1)
+	check(St.dlg.opts.size() == 4 and St.dlg.who.contains("Steward"), "the Royal Steward: the missing shipment, three answers")
+	g.stations.act("syopt", 1)
+	check(St.S().dec.ruler.ship == "feed" and float(St.S().e.ruler.people) == 2.0, "you pardon them: it is remembered")
+	g.stations.act("syopt", 0)
+	check(int(St.S().s.ruler.i) == 2, "and the story goes on")
+	# other business still works
+	g.stations.close()
+	St.S().s.ruler.q = 1
+	St.S().s.ruler.q = 1
+	g._station_go(ks); await frames(1)
+	check(St.dlg.is_empty() and not (g.stations.visible and g.stations.mode == "story"), "while you are busy with it, the King's own business")
+	if g.realm_ui.visible: g.realm_ui.close()
+	if g.talk_ui.visible: g.talk_ui.close()
+	g._station_go(bs); await frames(1)
+	check(g.stations.mode == "bank", "and the Treasury, when no story waits there")
+	g.stations.close(); St.S().s.ruler.q = 0
+	# play the rest of the Ruler's story
+	drive(St, "ruler")
+	check(St.done("ruler") and St.S().fl.has("kd"), "the Crown of Aldmoor, to the end")
+	var endk: String = St.S().s.ruler.end
+	check(endk != "" and Story.D.STYD.ruler.ends[endk][0] in St.S().titles, "an ending from what you decided: %s" % Story.D.STYD.ruler.ends[endk][0])
+	check(not St.S().boon.is_empty(), "and a lasting boon")
+	check(int(g.life.get("stydone", 0)) >= 1 and int(g.life.get("sty_ruler_s", 0)) >= 1, "story achievements count (%d, %d)" % [int(g.life.get("stydone", 0)), int(g.life.get("sty_ruler_s", 0))])
+	# the Kingdom page
+	check(St.kd_on(), "a Kingdom page")
+	var K := St.kd()
+	g.sky.dayn = 5; K.day = g.people.day() - 1; c0 = p.coins
+	St._kd_tick()
+	check(p.coins > c0 and float(K.tre) > 500.0, "a day passes: taxes in, and your share")
+	var tre0: float = K.tre
+	g.stations.open("kingdom"); await frames(1)
+	g.stations.act("syact", "fest")
+	check(float(K.tre) == tre0 - 250.0 and float(K.hap) > 50.0, "hold a festival")
+	g.stations.act("syadv", "steward"); g.stations.act("syadv", "veyra"); g.stations.act("syadv", "seraphine"); g.stations.act("syadv", "okon")
+	check(K.adv.size() == 3, "three advisers at most")
+	K.ev = {"t": Story.KEV[0][0], "o": Story.KEV[0][1]}
+	g.stations.act("syev", 1)
+	check(K.ev == null, "a matter decided")
+	g.stations.act("sytax", 2)
+	check(int(K.tax) == 2, "heavy taxes")
+	g.stations.close()
+	# a duel out in the world
+	var did := ""; var di := -1
+	for id in Story.D.STYD:
+		var stp: Array = Story.D.STYD[id].st
+		for i in stp.size():
+			if stp[i].get("obj", {}).has("duel") and did == "": did = id; di = i
+	check(did != "", "some stories end in a duel (%s)" % did)
+	St.S().s[did] = {"st": 2, "i": di, "q": 1}
+	var dl: Dictionary = Story.D.STYD[did].st[di].obj.duel
+	g.enter_wild(); await frames(2)
+	var spot := Vector2.ZERO
+	for t in 4000:
+		var x := randf() * Wild.WSIZE; var z := randf() * Wild.WSIZE
+		if Wild.land_at(x, z) == dl.land: spot = Vector2(x, z); break
+	p.x = spot.x; p.z = spot.y
+	St.t = 0.0; St.tick(0.01)
+	check(St.duel != null and St.duel.m.name == dl.n, "%s finds you in %s" % [dl.n, dl.land])
+	St.duel.hp = 0.0; g.kill(St.duel)
+	check(int(St.S().s[did].q) == 2, "victory: go back")
+	# story people in town
+	g.enter_town(false); await frames(2)
+	var pid := ""
+	for k in Story.D.STYN:
+		if Story.D.STYN[k].spot.has("town"): pid = k; break
+	for id in Story.D.STYD:
+		var stp2: Array = Story.D.STYD[id].st
+		for i in stp2.size():
+			if stp2[i].at == pid: St.S().s[id] = {"st": 2, "i": i, "q": 0}; break
+		if St.wanted().has(pid): break
+	St.t = 0.0; St.tick(0.01)
+	check(station("sty:" + pid) != null, "%s waits for you in town" % Story.D.STYN[pid].n)
+	g._station_go(station("sty:" + pid)); await frames(1)
+	check(g.stations.mode == "story" and St.dlg.who.begins_with(Story.D.STYN[pid].n), "and talks to you")
+	g.stations.close()
+	# the thirteenth story
+	for id in Story.D.STYD: St.S().s[id] = {"st": 3, "i": 99, "q": 0, "end": Story.D.STYD[id].ends.keys()[0]}
+	St.hint_t = 0.0; St.t = 0.0; St.tick(0.01)
+	var gotx: bool = St.S().s.keys().any(func(k): return str(k).begins_with("x"))
+	check(gotx, "two finished stories make a crossover")
+	for k in range(8): St.S().s["x%d" % k] = {"st": 3, "i": 9, "q": 0, "end": "done"}
+	St.hint_t = 0.0; St.t = 0.0; St.tick(0.01)
+	check(St.S().s.has("origin"), "seven finished: What the Stones Remember")
+	# the pages
+	g.stations.open("storylines"); await frames(2)
+	St.sel = "origin"; await frames(1)
+	g.stations.act("sykd", null); await frames(1)
+	check(g.stations.mode == "kingdom", "from Storylines to the Kingdom page")
+	g.stations.close()
+	for u in [g.realm_ui, g.talk_ui, g.book, g.inv]:
+		if u.visible: u.close()
+	print("DBG vis ", g.realm_ui.visible, g.talk_ui.visible, g.stations.visible, g.book.visible, g.inv.visible, g.over)
+	var ev := InputEventKey.new(); ev.physical_keycode = KEY_O; ev.pressed = true
+	g._unhandled_input(ev); await frames(1)
+	check(g.stations.visible and g.stations.mode == "storylines", "O opens the Storylines page")
+	g.stations.close()
+	St.qt = true
+	var ev2 := InputEventKey.new(); ev2.physical_keycode = KEY_U; ev2.pressed = true
+	g._unhandled_input(ev2)
+	check(not St.qt, "U hides the quest tracker")
+	St.toggle_qt()
+	# the opening cutscene
+	g.cine.play(); await frames(5)
+	check(g.cine.on and g.cine.cam.current and g.cine.cap.text.begins_with("Before the kingdoms"), "a new world: the flight over the world, narrated")
+	var tm0: float = g.time
+	await frames(3)
+	check(g.time == tm0, "the game waits while it plays")
+	for i in 200: g.cine._process(0.05)
+	check(g.cine.shot >= 1, "shot by shot (%d)" % g.cine.shot)
+	g.cine.stop()
+	for i in 40: g.cine._process(0.05)
+	check(not g.cine.on and g.player.cam.current, "Skip: back to the game")
+	g.save_now()
+	var prg := Saves.load_prog(5)
+	check(prg.get("story", {}).get("s", {}).has("ruler") and prg.get("story", {}).get("fl", {}).has("kd"), "it all saves")
+	g.prog.erase("story")
+	check(St.S().s.is_empty() and St.lines() is Array, "an old save without stories still loads")
+	Saves.delete_slot(5)
+	print("STORYTEST ", "OK" if fails == 0 else "FAILED", " (%d failed)" % fails)
+	get_tree().quit()

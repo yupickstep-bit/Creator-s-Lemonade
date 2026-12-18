@@ -1,0 +1,70 @@
+extends Node
+## Small synthesized sound effects (the JS game makes its sounds in code too).
+## Each sound is rendered once into a 16-bit WAV in memory, then played from a pool.
+
+const RATE := 22050
+var _snd := {}
+var _pool: Array[AudioStreamPlayer] = []
+var _next := 0
+
+
+func _ready() -> void:
+	Settings.ensure_buses()
+	for i in 12:
+		var p := AudioStreamPlayer.new()
+		p.bus = "SFX"
+		add_child(p)
+		_pool.append(p)
+	_snd["swing"] = _make(0.14, func(t, u): return _noise() * (1.0 - u) * 0.5 * sin(u * PI))
+	_snd["magic"] = _make(0.22, func(t, u): return sin(TAU * (500.0 + 900.0 * u) * t) * (1.0 - u) * 0.35)
+	_snd["hit"] = _make(0.09, func(t, u): return (_noise() * 0.6 + sin(TAU * 140.0 * t) * 0.6) * (1.0 - u))
+	_snd["hurt"] = _make(0.25, func(t, u): return sin(TAU * (220.0 - 120.0 * u) * t) * (1.0 - u) * 0.6 + _noise() * 0.15 * (1.0 - u))
+	_snd["kill"] = _make(0.3, func(t, u): return (_noise() * 0.5 + sin(TAU * (180.0 - 140.0 * u) * t) * 0.5) * pow(1.0 - u, 2))
+	_snd["coin"] = _make(0.16, func(t, u): return sin(TAU * (1300.0 if u < 0.35 else 1750.0) * t) * (1.0 - u) * 0.3)
+	_snd["shoot"] = _make(0.12, func(t, u): return sin(TAU * (700.0 - 400.0 * u) * t) * (1.0 - u) * 0.25)
+	_snd["dash"] = _make(0.18, func(t, u): return _noise() * sin(u * PI) * 0.35)
+	_snd["stairs"] = _make(0.6, func(t, u): return sin(TAU * (330.0 + 110.0 * floor(u * 4)) * t) * (1.0 - u) * 0.3)
+	_snd["chest"] = _make(0.4, func(t, u): return sin(TAU * (520.0 + 520.0 * floor(u * 3) / 2.0) * t) * (1.0 - u) * 0.3)
+	# a sound for each kind of attack, and the bigger moments (Part 47)
+	_snd["slash"] = _make(0.16, func(t, u): return _noise() * sin(u * PI) * (0.35 + 0.25 * sin(TAU * 900.0 * t)) * (1.0 - u))
+	_snd["stab"] = _make(0.08, func(t, u): return (_noise() * 0.5 + sin(TAU * 1200.0 * t) * 0.3) * pow(1.0 - u, 2))
+	_snd["smash"] = _make(0.28, func(t, u): return (sin(TAU * (90.0 - 40.0 * u) * t) * 0.8 + _noise() * 0.4 * (1.0 - u)) * pow(1.0 - u, 1.5))
+	_snd["whip"] = _make(0.12, func(t, u): return (_noise() * (1.0 if u > 0.75 else 0.2)) * (1.0 - u) * 0.7)
+	_snd["punch"] = _make(0.1, func(t, u): return (sin(TAU * 110.0 * t) * 0.8 + _noise() * 0.3) * pow(1.0 - u, 3))
+	_snd["bow"] = _make(0.2, func(t, u): return sin(TAU * (220.0 + 40.0 * sin(u * 30.0)) * t) * pow(1.0 - u, 2) * 0.45)
+	_snd["throw"] = _make(0.15, func(t, u): return _noise() * sin(u * PI) * 0.25 + sin(TAU * (400.0 + 300.0 * u) * t) * 0.1 * (1.0 - u))
+	_snd["zap"] = _make(0.18, func(t, u): return (sin(TAU * (1800.0 - 1200.0 * u) * t) * 0.3 + _noise() * 0.2 * (1.0 - u)) * (1.0 - u))
+	_snd["boom"] = _make(0.5, func(t, u): return (_noise() * 0.6 + sin(TAU * 60.0 * t) * 0.6) * pow(1.0 - u, 2))
+	_snd["hum"] = _make(0.3, func(t, u): return sin(TAU * 260.0 * t) * sin(u * PI) * 0.3 + sin(TAU * 390.0 * t) * sin(u * PI) * 0.15)
+	_snd["roar"] = _make(0.8, func(t, u): return (sin(TAU * (140.0 + 40.0 * sin(u * 18.0)) * t) * 0.5 + _noise() * 0.35) * sin(u * PI) * 0.8)
+	_snd["level"] = _make(0.7, func(t, u): return sin(TAU * (440.0 * pow(1.5, floor(u * 4))) * t) * (1.0 - u) * 0.3)
+
+
+func _noise() -> float:
+	return randf() * 2.0 - 1.0
+
+
+func _make(len_s: float, f: Callable) -> AudioStreamWAV:
+	var n := int(len_s * RATE)
+	var data := PackedByteArray()
+	data.resize(n * 2)
+	for i in n:
+		var t := float(i) / RATE
+		var v: float = clamp(f.call(t, float(i) / n), -1.0, 1.0)
+		data.encode_s16(i * 2, int(v * 32000.0))
+	var w := AudioStreamWAV.new()
+	w.format = AudioStreamWAV.FORMAT_16_BITS
+	w.mix_rate = RATE
+	w.data = data
+	return w
+
+
+func play(name: String, vol_db: float = -6.0, pitch: float = 1.0) -> void:
+	if not _snd.has(name):
+		return
+	var p := _pool[_next]
+	_next = (_next + 1) % _pool.size()
+	p.stream = _snd[name]
+	p.volume_db = vol_db
+	p.pitch_scale = pitch * randf_range(0.94, 1.06)
+	p.play()

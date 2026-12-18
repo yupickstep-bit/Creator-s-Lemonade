@@ -1,0 +1,493 @@
+extends Control
+## The HUD, drawn every frame: health, coins, floor, your two weapons, the boss bar,
+## messages, a minimap of what you've explored, the crosshair and the hurt flash.
+
+var g
+var font: Font
+var fps_t := 0.0
+
+
+func _ready() -> void:
+	font = ThemeDB.fallback_font
+
+
+func _process(_dt: float) -> void:
+	queue_redraw()
+
+
+func _txt(p: Vector2, s: String, size: int, c: Color, align := HORIZONTAL_ALIGNMENT_LEFT, _w := -1.0) -> void:
+	var tw := font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	if align == HORIZONTAL_ALIGNMENT_CENTER: p.x -= tw / 2.0
+	elif align == HORIZONTAL_ALIGNMENT_RIGHT: p.x -= tw
+	draw_string_outline(font, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 5, Color(0, 0, 0, 0.85))
+	draw_string(font, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, c)
+
+
+func _draw() -> void:
+	if g == null or g.player == null or g.in_title: return
+	var V := size
+	var p = g.player
+	# hurt flash and status tints
+	if p.hurt > 0.0:
+		draw_rect(Rect2(Vector2.ZERO, V), Color(0.8, 0.05, 0.05, p.hurt * 0.6))
+	if p.burn > 0.0: draw_rect(Rect2(Vector2.ZERO, V), Color(1, 0.4, 0.1, 0.08))
+	if p.pT > 0.0: draw_rect(Rect2(Vector2.ZERO, V), Color(0.4, 0.9, 0.2, 0.07))
+	# crosshair
+	var c := V / 2.0
+	if g.split and g.split.on: c.x = V.x / 4.0   # split screen: Player 1 has the left half
+	var near = g.near_pick
+	if Settings.val("crosshair"): _cross(c)
+	var st = g.town.near_station() if g.in_town else null
+	if g.world2 and g.world2.near_house() != null:
+		_txt(c + Vector2(0, 48), "[G] go into " + g.world2.near_house().name, 18, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+	elif g.world2 and g.world2.near_resident() != null:
+		_txt(c + Vector2(0, 48), "[G] talk to " + g.world2.near_resident().name, 18, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+	elif g.spec and g.spec.near_station() != null and st == null:
+		_txt(c + Vector2(0, 48), "[G] " + g.spec.near_station().n, 18, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+	elif g.in_wild and Vector2(g.player.x - g.wild.gate.x, g.player.z - g.wild.gate.y).length() < 2.4:
+		_txt(c + Vector2(0, 48), "[G] enter Aldmoor", 18, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+	elif g.in_wild and g.transport.near_s != null:
+		_txt(c + Vector2(0, 48), "[G] " + g.transport.near_s.label, 18, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+	elif g.in_wild and g.mounts.near_w != null and not g.mounts.riding():
+		var nw: Dictionary = g.mounts.near_w
+		_txt(c + Vector2(0, 48), "[G] leap on the %s and tame it" % Mounts.SP[nw.c.sp].n, 18, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+		_txt(c + Vector2(0, 68), nw.c.name, 13, Color(Mounts.RAR_C[Mounts.rar(nw.c.sp)]), HORIZONTAL_ALIGNMENT_CENTER, 0)
+	elif (g.in_wild or (g.in_cave and (g.cave.has("st") or g.cave.has("realm")))) and g.structs.near_station() != null:
+		_txt(c + Vector2(0, 48), "[G] " + g.structs.near_station().n, 18, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+	elif g.in_wild and g.roads.near_station() != null:
+		var rs2 = g.roads.near_station()
+		_txt(c + Vector2(0, 48), "[G] " + ("rest at " if rs2.key == "inn" else "shop at the ") + rs2.n, 18, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+	elif g.in_wild and g.wyrm.anelse_near() != null:
+		_txt(c + Vector2(0, 48), "[G] " + g.wyrm.anelse_near().n, 18, Color("#fff4d0"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+	elif g.in_wild and g.base.near_station() != null:
+		_txt(c + Vector2(0, 48), "[G] " + g.base.near_station().n, 18, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+	elif g.in_wild and g.orrin.near_station() != null:
+		_txt(c + Vector2(0, 48), "[G] " + g.orrin.near_station().n, 18, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+	elif g.in_wild and g.story.near_station() != null:
+		_txt(c + Vector2(0, 48), "[G] " + g.story.near_station().n, 18, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+	elif g.in_wild and g.king.lamp_near() != null:
+		_txt(c + Vector2(0, 48), "[G] rub the lamp", 18, Color("#9ac8ff"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+	elif g.in_wild and g.wyrm.tame_near() != null:
+		_txt(c + Vector2(0, 48), "[G] " + g.wyrm.tame_near().n, 18, Color("#ffe8a0"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+	elif g.in_wild and g.vast.near_station() != null:
+		_txt(c + Vector2(0, 48), "[G] " + g.vast.near_station().n, 18, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+	elif g.in_wild and g.places.near_station() != null:
+		_txt(c + Vector2(0, 48), "[G] " + g.places.prompt(g.places.near_station()), 18, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+	elif g.in_wild and g.shattered.near_ladder() != null:
+		_txt(c + Vector2(0, 48), "[G] climb " + ("down into the chasm" if g.shattered.near_ladder().down else "up the ladder"), 18, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+	elif g.in_wild and g.shattered.near_station() != null:
+		_txt(c + Vector2(0, 48), "[G] speak with " + g.shattered.near_station().n, 18, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+	elif g.in_wild and g.realm_world.near_station() != null:
+		var rs = g.realm_world.near_station()
+		_txt(c + Vector2(0, 48), "[G] " + ("speak with " if rs.key == "ruler" else "") + rs.n, 18, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+	elif st != null:
+		_txt(c + Vector2(0, 48), "[G] " + ("talk to " if st.key == "person" else ("go into " if st.key.begins_with("door:") else ("leave by " if st.key == "exit" else ""))) + st.n, 18, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+	elif g.extras.near_crack:
+		_txt(c + Vector2(0, 48), "[G] break the cracked wall", 18, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+	elif near != null:
+		var what: String = {"chest": "open the chest", "vault": "open the Vault", "elevator": "ride the elevator", "dforge": "forge at the Ancient Dwarven Forge"}.get(near.kind, "")
+		_txt(c + Vector2(0, 48), "[G] " + what, 18, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+	# someone you're looking for
+	var tp = g.people.track_pos() if g.people else null
+	if tp != null:
+		var cam: Camera3D = g.player.cam
+		var sp := cam.unproject_position(tp)
+		var behind := cam.is_position_behind(tp)
+		if behind: sp = Vector2(V.x - sp.x, V.y - 30)
+		sp = Vector2(clampf(sp.x, 30, V.x - 30), clampf(sp.y, 40, V.y - 30))
+		var tk = Talk.st(g).track
+		_txt(sp, "▼ %s · %d m" % [g.people.name_of(tk).split(" ")[-1], roundi(Vector2(tp.x - g.player.x, tp.z - g.player.z).length())], 13, Color("#ffcf6a"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+	# someone you could talk to
+	if not g.talk_ui.visible and not g.transport.busy():
+		var tt = g.talk_target()
+		if tt != null: _txt(c + Vector2(0, 74), "[T] talk to " + str(tt.name), 15, Color("#e8d8b8"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+	# health
+	var hb := Rect2(24, V.y - 54, 300, 22)
+	draw_rect(hb, Color(0, 0, 0, 0.6))
+	var k: float = clamp(p.hp / p.max_hp, 0.0, 1.0)
+	draw_rect(Rect2(hb.position + Vector2(2, 2), Vector2((hb.size.x - 4) * k, hb.size.y - 4)), Color("#d23a3a").lerp(Color("#5fd35f"), k))
+	_txt(hb.position + Vector2(8, 17), "%d / %d" % [roundi(p.hp), roundi(p.max_hp)], 16, Color.WHITE)
+	# the Vast's effects, with the seconds left (GHUD)
+	var by := hb.position.y - 10.0
+	for b in g.vast.badges():
+		var bw: float = font.get_string_size(b[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 14
+		draw_rect(Rect2(24, by - 16, bw, 18), Color(0, 0, 0, 0.6)); draw_rect(Rect2(24, by - 16, 3, 18), b[1])
+		_txt(Vector2(32, by - 3), b[0], 13, b[1]); by -= 21
+	# dash
+	var dk: float = clamp(1.0 - p.dash_cd / 0.85, 0.0, 1.0)
+	draw_rect(Rect2(24, V.y - 28, 300 * dk, 4), Color("#9fe4ff") if dk >= 1.0 else Color(0.6, 0.8, 1, 0.4))
+	# coins, floor, kills
+	if g.in_town:
+		var I := {"castle": "Castle Aldmoor · the Great Hall", "hall": "the Adventurers' Hall", "kings": "the Old Kings' Hall", "house": "your %s" % Aldmoor.TN[int(Aldmoor.rh(g).tier)]}
+		_txt(Vector2(24, 36), "Aldmoor  ·  " + (I[g.town.inside] if I.has(g.town.inside) else Aldmoor.district(p.x, p.z)), 22, Color("#f6cf4e"))
+	elif g.in_cave and g.cave.has("realm"):
+		_txt(Vector2(24, 36), "%s  ·  depth %d  ·  level %d" % [(Divinity.name_of(g.cave.realm) if Divinity.is_dv(g.cave.realm) else (Orrin.OD[g.cave.realm].n if Orrin.is_od(g.cave.realm) else Wild.WNAME[g.cave.realm])), int(g.cave.depth) + 1, g.floor_n], 22, Color("#d0b0ff"))
+	elif g.in_cave and g.cave.has("st"):
+		var sp: Dictionary = Structs.by.get(g.cave.st, {})
+		_txt(Vector2(24, 36), "%s  ·  %s %d of %d  ·  level %d" % [sp.get("name", "?"), "floor" if Structs.T[sp.t]["in"][2] == "up" else "level", int(g.cave.fl) + 1, int(sp.get("nf", 1)), g.floor_n], 22, Color("#e8d8b0"))
+	elif g.in_cave and g.cave.has("room"): _txt(Vector2(24, 36), g.world2.room_title(), 22, Color("#e8d8b0"))
+	elif g.in_cave: _txt(Vector2(24, 36), ("The Coin Cave  ·  level %d" % g.floor_n) if g.cave.get("coin", false) else ("A cave in the %s  ·  level %d" % [Wild.WNAME[g.cave.bk], g.floor_n]), 22, Color("#e8d8b0"))
+	elif g.in_wild:
+		var where: String = Wild.WNAME[Wild.land_at(p.x, p.z)]
+		if g.realm_world.in_dun != "": where = Realms.K[g.realm_world.in_dun].dun.n
+		elif g.realm_world.in_realm != "": where = "Kingdom of " + Realms.K[g.realm_world.in_realm].name
+		elif Wild.deep: where = "The Chasms"
+		elif g.roads.town_at(p.x, p.z, 18.0) != null: where = g.roads.town_at(p.x, p.z, 18.0).name
+		elif not g.low.is_empty() and Vector2(p.x - Aldmoor.low_at(g).x + 30.0, p.z - Aldmoor.low_at(g).y).length() < 32.0: where = "Lower Aldmoor"
+		elif Aldmoor.in_ward(g, p.x, p.z): where = "Aldmoor · Outer Ward"
+		_txt(Vector2(24, 36), "%s  ·  level %d%s%s" % [where, g.floor_n, "  ·  swimming" if p.swim else "", g.roads.storm_hud()], 22, Color("#ff9a7a") if g.roads.storm.ph != "none" else Color("#c9e4a0"))
+	else: _txt(Vector2(24, 36), "Floor %d  ·  %s" % [g.floor_n, DB.biome_of(g.floor_n).n], 22, Color("#f3e6c8"))
+	if g.in_town or g.in_wild:
+		var wn: String = {"clear": "", "rain": " · rain", "snow": " · snow", "ash": " · falling ash", "dust": " · dust storm"}.get(g.sky.weather if g.sky.wx_k > 0.3 else "clear", "")
+		_txt(Vector2(24, 88), g.sky.clock_name() + wn, 16, Color("#c9c4d4"))
+	_txt(Vector2(24, 62), "%d coins   %d kills   %d potion%s [H]" % [p.coins, p.kills, p.potions, "" if p.potions == 1 else "s"], 18, Color("#f6cf4e"))
+	if g.people:
+		var bl: Array = []
+		for bk in [["rest", "Well Rested"], ["warm", "Warmed by the fire"], ["dmg", "Blessed"], ["spd", "Blessing of the Road"], ["xp", "Blessing of Learning"]]:
+			if g.people.buffs.has(bk[0]): bl.append("%s %d:%02d" % [bk[1], int(g.people.buffs[bk[0]]) / 60, int(g.people.buffs[bk[0]]) % 60])
+		if not bl.is_empty(): _txt(Vector2(24, 84), "  ·  ".join(bl), 14, Color("#9fd8ff"))
+	if g.story and not g.in_title: g.story.draw_tracker(self, V)   # the quest tracker (U): expeditions, storylines, the Divinity...
+	_hotbar(V, p)
+	if g.base: g.base.draw_hud(self, V)
+	if g.myth: g.myth.draw_hud(self, V)
+	if g.myth and g.myth.creative(): _txt(Vector2(V.x / 2, 22), "CREATIVE", 14, Color("#7de07d"), HORIZONTAL_ALIGNMENT_CENTER, 0)   # the Coin Cave's waves, the Treads' flight (Part 45)   # the gathering ring, the build ghost's label, the tool belt (Part 44)
+	_graves(V)
+	# weapons
+	for i in p.weapons.size():
+		var w: Dictionary = p.weapons[i]
+		var has_en: bool = not w.get("ench", []).is_empty()
+		var r := Rect2(V.x - 408 + i * 202, V.y - (78 if has_en else 64), 196, 58 if has_en else 44)
+		draw_rect(r, Color(0, 0, 0, 0.55))
+		draw_rect(r, Color(DB.RC[w.rar]) if i == p.cur else Color(1, 1, 1, 0.15), false, 2.0 if i == p.cur else 1.0)
+		_txt(r.position + Vector2(8, 18), DB.full_name(w), 14, _rc(w.rar))
+		_txt(r.position + Vector2(8, 36), "%s · %d dmg%s" % [DB.PATS[w.pat].n, roundi(p.w_dmg(w)), (" · %d gem%s" % [w.sock.size(), "s" if w.sock.size() > 1 else ""]) if not w.sock.is_empty() else ""], 13, Color("#c9c4d4"))
+		var ex := 8.0
+		for ek in w.get("ench", []):
+			var F: Dictionary = DB.FXD[ek]
+			_txt(r.position + Vector2(ex, 52), F.n, 12, Color(F.c))
+			ex += font.get_string_size(F.n, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 10
+		var ck: float = clamp(p.wcd[i] / w.cd, 0.0, 1.0)
+		if ck > 0.0: draw_rect(Rect2(r.position + Vector2(0, r.size.y - 3), Vector2(r.size.x * ck, 3)), Color(1, 1, 1, 0.5))
+	# boss bar
+	if g.extras.rush != null and not g.extras.rush.done and not g.extras.rush.boss:
+		_txt(Vector2(V.x / 2, 28), "MOB RUSH · wave %d of 3 · %d left" % [g.extras.rush.wave, g.enemies.size() + g.extras.rush.queue], 18, Color("#ff9a5a"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+	if g.guard != null and is_instance_valid(g.guard) and g.boss_fight:
+		var e = g.guard
+		var bb := Rect2(V.x / 2 - 260, 34, 520, 16)
+		draw_rect(bb, Color(0, 0, 0, 0.65))
+		draw_rect(Rect2(bb.position + Vector2(2, 2), Vector2((bb.size.x - 4) * clamp(e.hp / e.max_hp, 0.0, 1.0), 12)), Color("#c22a3a"))
+		_txt(Vector2(V.x / 2, 28), e.m.name, 20, Color("#ffdf6b"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+	# messages
+	var y := 160.0
+	for m in g.msgs:
+		var col: Color = m.c; col.a = clamp(m.life, 0.0, 1.0)
+		_txt(Vector2(V.x / 2, y), m.t, 18, col, HORIZONTAL_ALIGNMENT_CENTER, 0)
+		y += 26
+	if g.in_wild and g.realm_world.army_left > 0:
+		_txt(Vector2(V.x / 2, 118), ("The horde: %d left" if g.realm_world.fight.get("kind", "") == "titan" else "Goblins left: %d") % g.realm_world.army_left, 20, Color("#ffb070"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+	_gear_row(V, p)
+	if g.show_char: _char_panel(V, p)
+	if p.sink > 0.05: draw_rect(Rect2(Vector2.ZERO, V), Color(0.2, 0.45, 0.8, 0.22 * p.sink / 0.35))
+	if p.mv and p.mv.dv > 0.6: draw_rect(Rect2(Vector2.ZERO, V), Color(0.04, 0.2, 0.3, minf(0.75, 0.35 + p.mv.dv * 0.08)))   # under water
+	_effects(V, p)
+	_target(V)
+	if Settings.val("minimap"): _minimap(V)
+	# fps
+	if Settings.val("fps"): _txt(Vector2(V.x - 90, V.y - 80), "%d fps" % Engine.get_frames_per_second(), 14, Color(1, 1, 1, 0.5))
+	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and not g.over and not g.inv.visible and not g.stations.visible and not g.elev_ui.visible and not g.craft.visible and not g.forge_ui.visible and not g.realm_ui.visible and not g.book.visible and not g.net_ui.busy() and not g.settings_ui.busy() and not g.worldmap.visible and not g.talk_ui.visible:
+		draw_rect(Rect2(Vector2.ZERO, V), Color(0, 0, 0, 0.45))
+		_txt(Vector2(V.x / 2, V.y / 2 - 40), "Creator's Lemonade", 44, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+		_txt(Vector2(V.x / 2, V.y / 2 + 4), "Click to play · Q to save and go to the title", 24, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 0)
+		_txt(Vector2(V.x / 2, V.y / 2 + 44), "WASD move · mouse look · Left click attack · Right click other hand · Space jump · Shift: tap to roll, hold to sprint · Right click heavy attack (two-handed) · E inventory · G talk/use · wheel or 1–9 hotbar · Tab swap hands · C character · J journal · N multiplayer · Y chat · Esc pause", 15, Color("#c9c4d4"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+	if g.death_t > 0.0 and g.death_msg.size() == 2:
+		var a: float = clamp(g.death_t, 0.0, 1.0)
+		draw_rect(Rect2(Vector2.ZERO, V), Color(0.12, 0, 0, 0.55 * a))
+		_txt(Vector2(V.x / 2, V.y / 2 - 30), g.death_msg[0], 40, Color(1, 0.42, 0.35, a), HORIZONTAL_ALIGNMENT_CENTER, 0)
+		_txt(Vector2(V.x / 2, V.y / 2 + 12), g.death_msg[1], 17, Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_CENTER, 0)
+	if g.over and g.hard_fallen:
+		var ch := Chars.me()
+		draw_rect(Rect2(Vector2.ZERO, V), Color(0.12, 0.02, 0.02, 0.92))
+		_txt(Vector2(V.x / 2, V.y / 2 - 40), "%s has fallen" % ch.name, 44, Color("#ff6a5a"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+		_txt(Vector2(V.x / 2, V.y / 2 + 4), "Died %s, aged %d, at level %d." % [ch.get("diedWhere", ""), floori(float(ch.age)), int(Skills.sk(g).L)], 19, Color("#bfae94"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+		_txt(Vector2(V.x / 2, V.y / 2 + 32), "Hardcore characters do not come back. Lefisha will remember them. · Press Enter for the title screen", 17, Color("#bfae94"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+	elif g.over:
+		draw_rect(Rect2(Vector2.ZERO, V), Color(0.1, 0, 0, 0.6))
+		_txt(Vector2(V.x / 2, V.y / 2 - 20), "You fell on floor %d" % g.floor_n, 40, Color("#ff6a5a"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+		_txt(Vector2(V.x / 2, V.y / 2 + 24), "%d kills · %d coins · Your Vault is safe · Press Enter for the title screen" % [p.kills, p.coins], 20, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 0)
+
+
+func _minimap(V: Vector2) -> void:
+	if g.in_wild: _wild_map(V); return
+	var d = g.dun
+	var s := 4.0
+	var ms: float = d.N * s
+	var o := Vector2(V.x - ms - 20, 20)
+	draw_rect(Rect2(o - Vector2(4, 4), Vector2(ms + 8, ms + 8)), Color(0, 0, 0, 0.55))
+	for j in d.N:
+		for i in d.N:
+			var idx: int = j * d.N + i
+			if not d.seen[idx]: continue
+			var col := Color("#8a7a66") if d.map[idx] == 1 else Color("#2e2822")
+			if i == d.stairs.cx and j == d.stairs.cz: col = Color("#7fb0ff") if not g.stairs_sealed else Color("#ff6a5a")
+			draw_rect(Rect2(o + Vector2(i, j) * s, Vector2(s, s)), col)
+	for e in g.enemies:
+		var ei: int = int(e.z) * d.N + int(e.x)
+		if e.aggro and ei >= 0 and ei < d.seen.size() and e.x >= 0.0 and e.x < d.N and d.seen[ei]:
+			draw_rect(Rect2(o + Vector2(e.x, e.z) * s - Vector2(1.5, 1.5), Vector2(3, 3)), Color("#ff4d4d"))
+	var pp: Vector2 = o + Vector2(g.player.x, g.player.z) * s
+	var fwd := Vector2(-sin(g.player.yaw), -cos(g.player.yaw))
+	draw_colored_polygon(PackedVector2Array([pp + fwd * 6, pp + fwd.rotated(2.5) * 4, pp + fwd.rotated(-2.5) * 4]), Color("#f6cf4e"))
+
+
+## one effect badge: a coloured square with its short name and stack count; a dark shade drains down as it runs out
+func _badge(at: Vector2, sz: float, s: String, c: Color, k: float, n: int) -> void:
+	draw_rect(Rect2(at, Vector2(sz, sz)), Color(0, 0, 0, 0.7))
+	draw_rect(Rect2(at + Vector2(2, 2), Vector2(sz - 4, sz - 4)), c.darkened(0.25))
+	draw_rect(Rect2(at + Vector2(2, 2), Vector2(sz - 4, (sz - 4) * clamp(1.0 - k, 0.0, 1.0))), Color(0, 0, 0, 0.55))
+	_txt(at + Vector2(sz / 2, sz * 0.62), s, int(sz * 0.42), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 0)
+	if n > 1: _txt(at + Vector2(sz - 2, sz - 2), str(n), int(sz * 0.36), Color("#ffdf6b"), HORIZONTAL_ALIGNMENT_RIGHT, 0)
+
+
+## what is hurting you right now, above the health bar
+func _effects(V: Vector2, p) -> void:
+	var L: Array = p.effects()
+	for i in L.size():
+		var f: Dictionary = L[i]
+		var at := Vector2(24 + i * 40, V.y - 96)
+		_badge(at, 34, f.s, Color(f.c), f.t / max(f.t0, 0.01), 1)
+
+
+## the monster you're aiming at: name, health and the effects on it
+func _target(V: Vector2) -> void:
+	var e = g.look_t
+	if e == null or (g.boss_fight and e == g.guard): return
+	var w := 260.0
+	var o := Vector2(V.x / 2 - w / 2, 64 if not g.boss_fight else 76)
+	_txt(Vector2(V.x / 2, o.y), e.m.name, 16, Color(e.m.c).lerp(Color.WHITE, 0.5), HORIZONTAL_ALIGNMENT_CENTER, 0)
+	if e.ai == "spawner":
+		_txt(Vector2(V.x / 2, o.y + 20), "%d hit%s to shut it down" % [2 - e.sp_hits, "" if e.sp_hits == 1 else "s"], 14, Color("#e0b0ff"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+		return
+	draw_rect(Rect2(o + Vector2(0, 6), Vector2(w, 7)), Color(0, 0, 0, 0.6))
+	draw_rect(Rect2(o + Vector2(1, 7), Vector2((w - 2) * clamp(e.hp / e.max_hp, 0.0, 1.0), 5)), Color("#d23a3a"))
+	var items: Array = []
+	for k in e.st:
+		var F: Dictionary = DB.FXD[k]
+		var s0: Dictionary = e.st[k]
+		items.append([F.n.substr(0, 2), Color(F.c), s0.t / max(s0.get("t0", s0.t), 0.01), int(s0.get("n", 1))])
+	for k in e.stk:
+		var D: Dictionary = DB.PROC[k]
+		items.append([D.s, Color(D.c), e.stk[k].t / D.t, int(e.stk[k].n)])
+	if e.frzT > 0.0: items.append(["Fr", Color("#bfeaff"), e.frzT / 1.5, 1])
+	if e.burn > 0.0: items.append(["Bu", Color("#ff6a2a"), e.burn / 3.0, 1])
+	if e.pT > 0.0: items.append(["Po", Color("#8be04e"), e.pT / 4.0, 1])
+	if e.slow > 0.0: items.append(["Sl", Color("#9fe4ff"), e.slow / 1.5, 1])
+	var x0 := V.x / 2 - items.size() * 13.0
+	for i in items.size():
+		var it: Array = items[i]
+		_badge(Vector2(x0 + i * 26, o.y + 18), 24, it[0], it[1], it[2], it[3])
+
+
+
+func _rc(r: int) -> Color:
+	return Color(DB.RC[mini(r, DB.RC.size() - 1)])
+
+
+## your armor and trinkets as small coloured tiles above the weapon cards
+func _gear_row(V: Vector2, p) -> void:
+	var slots: Array = p.gear_list().slice(0, 12)
+	var x0 := V.x - 424.0
+	for i in slots.size():
+		var it = slots[i]
+		var r := Rect2(x0 + i * 30, V.y - 118, 26, 26)
+		draw_rect(r, Color(0, 0, 0, 0.55))
+		if it == null:
+			draw_rect(r, Color(1, 1, 1, 0.12), false, 1.0); continue
+		draw_rect(r.grow(-3), _rc(it.rar).darkened(0.35))
+		draw_rect(r, _rc(it.rar), false, 1.5)
+		var B: Dictionary = DB.IT.ARMS if it.cat == "arm" else DB.IT.TRKS
+		_txt(r.position + Vector2(13, 18), String(B[it.bases[0]].n).substr(0, 2), 12, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
+	_txt(Vector2(x0, V.y - 128), "[I] inventory  ·  [C] character  ·  pack %d/%d" % [p.bag.size(), p.BAGMAX], 12, Color(1, 1, 1, 0.45))
+
+
+func _char_panel(V: Vector2, p) -> void:
+	var R := Rect2(V.x / 2 - 430, 90, 860, V.y - 230)
+	draw_rect(R, Color(0.03, 0.02, 0.05, 0.9))
+	draw_rect(R, Color("#f6cf4e"), false, 1.5)
+	var x := R.position.x + 20; var y := R.position.y + 32
+	_txt(Vector2(x, y), "Character", 24, Color("#f6cf4e"))
+	y += 30
+	# stats
+	for k in p.STAT_KEYS:
+		var v: float = p.st.get(k, 0.0)
+		var txt: String = ("%d%%" % roundi(v * 100)) if k in p.PCT else ("%.1f" % v if k == "regen" else str(roundi(v)))
+		if k == "hp": txt = str(roundi(p.max_hp))
+		_txt(Vector2(x, y), p.STAT_NAMES[k], 15, Color("#c9c4d4"))
+		_txt(Vector2(x + 190, y), txt, 15, Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT)
+		y += 22
+	# gear
+	var gx := R.position.x + 250; var gy := R.position.y + 62
+	_txt(Vector2(gx, gy), "Armor & trinkets", 17, Color("#f6cf4e")); gy += 24
+	for it in p.gear_list():
+		var line := DB.full_name(it)
+		var bits: Array = []
+		var mm := DB.mod_of(it)
+		for k in it.s: bits.append(("+%d%% " % roundi(float(it.s[k]) * 100) if k in p.PCT else "+%.0f " % float(it.s[k])) + p.STAT_NAMES[k])
+		_txt(Vector2(gx, gy), line + "  · " + DB.IT.TRIBES[DB.tribe_of(it)].n, 14, _rc(it.rar)); gy += 17
+		_txt(Vector2(gx + 10, gy), ", ".join(bits) + ("" if mm.is_empty() else "  (%s %+d%%)" % [mm.n, roundi(float(mm.p) * 100)]), 12, Color("#a8a2b4")); gy += 20
+	# abilities
+	var ax := R.position.x + 590; var ay := R.position.y + 62
+	_txt(Vector2(ax, ay), "Active abilities", 17, Color("#f6cf4e")); ay += 22
+	for k in p.A:
+		_txt(Vector2(ax, ay), "%s  (strength %.1f)" % [DB.IT.ABIL[k].n, p.A[k]], 14, Color("#e8e2cf")); ay += 19
+	if p.A.is_empty(): _txt(Vector2(ax, ay), "none yet", 14, Color("#8a8494")); ay += 19
+	ay += 12
+	_txt(Vector2(ax, ay), "Tribe sets", 17, Color("#f6cf4e")); ay += 22
+	for tr in p.tribe_counts:
+		var T: Dictionary = DB.IT.TRIBES[tr]
+		var on := 0
+		for tier in T.t:
+			if p.tribe_counts[tr] >= tier[0]: on = int(tier[0])
+		_txt(Vector2(ax, ay), "%s ×%d%s" % [T.n, p.tribe_counts[tr], ("  (set %d active)" % on) if on > 0 else ""], 14, Color(T.c) if on > 0 else Color("#8a8494")); ay += 19
+	ay += 12
+	_txt(Vector2(ax, ay), "Trinket procs", 17, Color("#f6cf4e")); ay += 22
+	for k in p.procs:
+		_txt(Vector2(ax, ay), "%s: %d%% per hit" % [DB.PROC[k].n, roundi(p.procs[k] * 100)], 14, Color(DB.PROC[k].c)); ay += 19
+	# weapons and gems
+	gy = max(gy, R.position.y + 300) + 10
+	_txt(Vector2(gx, gy), "Weapons", 17, Color("#f6cf4e")); gy += 22
+	for w in p.weapons:
+		var mm2 := DB.mod_of(w)
+		_txt(Vector2(gx, gy), "%s  · %d dmg · %.2fs" % [DB.full_name(w), roundi(p.w_dmg(w)), p.w_cd(w)], 14, _rc(w.rar)); gy += 17
+		var gems: Array = w.sock.map(func(gm): return gm.name)
+		_txt(Vector2(gx + 10, gy), "Sockets %d/%d%s%s" % [w.sock.size(), DB.sock_cap(w), (": " + ", ".join(gems)) if not gems.is_empty() else "", ("  · traits: " + ", ".join(w.traits)) if not w.traits.is_empty() else ""], 12, Color("#a8a2b4")); gy += 20
+
+
+## out in the wild the minimap is the ground around you, 64 tiles across, north up
+func _wild_map(V: Vector2) -> void:
+	var tex: ImageTexture = g.wild.minimap(g.player.x, g.player.z, get_process_delta_time())
+	var s := 2.6
+	var ms := 64.0 * s
+	var o := Vector2(V.x - ms - 20, 20)
+	draw_rect(Rect2(o - Vector2(4, 4), Vector2(ms + 8, ms + 8)), Color(0, 0, 0, 0.55))
+	draw_texture_rect(tex, Rect2(o, Vector2(ms, ms)), false)
+	var c0: Vector2 = g.wild.mini_at - Vector2(32, 32)
+	for e in g.enemies:
+		var ep: Vector2 = (Vector2(e.x, e.z) - c0) * s
+		if ep.x > 0 and ep.y > 0 and ep.x < ms and ep.y < ms: draw_rect(Rect2(o + ep - Vector2(1.5, 1.5), Vector2(3, 3)), Color("#ff4d4d"))
+	var gp: Vector2 = (g.wild.gate - c0) * s
+	if gp.x > 0 and gp.y > 0 and gp.x < ms and gp.y < ms: draw_rect(Rect2(o + gp - Vector2(3, 3), Vector2(6, 6)), Color("#f6cf4e"))
+	var pp: Vector2 = o + (Vector2(g.player.x, g.player.z) - c0) * s
+	var fwd := Vector2(-sin(g.player.yaw), -cos(g.player.yaw))
+	draw_colored_polygon(PackedVector2Array([pp + fwd * 6, pp + fwd.rotated(2.5) * 4, pp + fwd.rotated(-2.5) * 4]), Color("#f6cf4e"))
+
+
+func _cross(c: Vector2) -> void:
+	draw_line(c + Vector2(-7, 0), c + Vector2(-2, 0), Color(1, 1, 1, 0.8), 2)
+	draw_line(c + Vector2(2, 0), c + Vector2(7, 0), Color(1, 1, 1, 0.8), 2)
+	draw_line(c + Vector2(0, -7), c + Vector2(0, -2), Color(1, 1, 1, 0.8), 2)
+	draw_line(c + Vector2(0, 2), c + Vector2(0, 7), Color(1, 1, 1, 0.8), 2)
+
+
+## the hotbar (rHudTick): your left hand, then 9 slots; the chosen one is raised and is in your right hand
+func _hotbar(V: Vector2, p) -> void:
+	p.ensure_hot()
+	var cs := 40.0; var gap := 4.0
+	var w := cs * 10 + gap * 9 + 12
+	var x0 := V.x / 2.0 - w / 2.0; var y0 := V.y - cs - 12
+	var two: bool = p.two_handed()
+	var L = p.lhand if p.lhand != null else p.shield()
+	var lr := Rect2(x0, y0, cs, cs)
+	ItemDraw.slot(self, L, lr)
+	if two: draw_rect(lr, Color(0, 0, 0, 0.6))
+	_txt(lr.position + Vector2(3, 11), "L", 10, Color("#7ac8ff"))
+	for i in 9:
+		var r := Rect2(x0 + cs + 12 + i * (cs + gap), y0 - (6.0 if i == p.hsel else 0.0), cs, cs)
+		ItemDraw.slot(self, p.hot[i], r, i == p.hsel)
+		_txt(r.position + Vector2(3, 11), str(i + 1), 10, Color("#9a8468"))
+	# the chosen slot's name, for a moment after you pick it
+	if g.hot_name_t > 0.0:
+		g.hot_name_t -= get_process_delta_time()
+		var it = p.hot[p.hsel]
+		var t: String = DB.full_name(it) if it != null else "Empty hand"
+		if it != null and DB.is_two(it): t += "  (two-handed)"
+		var c: Color = _rc(it.rar) if it != null else Color("#9a8468")
+		c.a = clamp(g.hot_name_t * 2.0, 0.0, 1.0)
+		_txt(Vector2(V.x / 2.0, y0 - 62), t, 17, c, HORIZONTAL_ALIGNMENT_CENTER, 0)
+	_bars(x0, y0, w, p)
+	if p.mv:
+		var ml: String = p.mv.hud_line()
+		if ml != "": _txt(Vector2(V.x / 2.0, y0 - 118), ml, 14, Color("#e8f6ff"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+	g.mounts.hud_draw(self, V)
+	var tl: String = g.transport.hud_line()
+	if tl != "": _txt(Vector2(V.x / 2.0, V.y - 140), tl, 15, Color("#ffe8c0"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+	_spell_bar(V, y0, p)
+
+
+## stamina and mana over the hotbar, EXP under them with your level and magic power (rBarsTick, #67's magic tag)
+func _bars(x0: float, y0: float, w: float, p) -> void:
+	var bw := w / 2.0 - 4.0
+	var sr := Rect2(x0, y0 - 30, bw, 10)
+	var mr := Rect2(x0 + bw + 8, y0 - 30, bw, 10)
+	for pair in [[sr, p.stam / max(1.0, p.stam_max()), Color("#e84a4a") if p.exh else Color("#c8e04a"), "Stamina %d/%d" % [roundi(p.stam), roundi(p.stam_max())]],
+			[mr, p.mana / max(1.0, p.mana_max()), Color("#5a9aff"), "Mana %d/%d" % [roundi(p.mana), roundi(p.mana_max())]]]:
+		var r: Rect2 = pair[0]
+		draw_rect(r, Color(0, 0, 0, 0.6))
+		draw_rect(Rect2(r.position + Vector2(1, 1), Vector2((r.size.x - 2) * clamp(pair[1], 0.0, 1.0), r.size.y - 2)), pair[2])
+		_txt(r.position + Vector2(4, -3), pair[3], 11, Color(1, 1, 1, 0.75))
+	var K := Skills.sk(g)
+	var need := Skills.xp_need(int(K.L))
+	var xr := Rect2(x0, y0 - 15, w, 5)
+	draw_rect(xr, Color(0, 0, 0, 0.6))
+	draw_rect(Rect2(xr.position, Vector2(xr.size.x * clamp(float(K.xp) / need, 0.0, 1.0), xr.size.y)), Color("#7de07d"))
+	var lt := "Level %d" % K.L
+	if int(K.pts) > 0: lt += " · %d point%s (E)" % [K.pts, "" if int(K.pts) == 1 else "s"]
+	var Vy := size.y
+	_txt(Vector2(24, Vy - 62), lt, 14, Color("#7de07d"))
+	_txt(Vector2(34 + font.get_string_size(lt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x, Vy - 62), "·  ✦ Magic ×%.2f" % Skills.mag_pow(g), 14, Color("#7ab4ff"))
+	for f in g.xp_fl:
+		var a: float = clamp(1.6 - f.t, 0.0, 1.0)
+		_txt(Vector2(x0 + w * 0.5, y0 - 40 - f.t * 26), "+%d EXP" % f.n, 14, Color(0.49, 0.88, 0.49, a), HORIZONTAL_ALIGNMENT_CENTER, 0)
+
+
+## your lost belongings: how long they have and which way they lie
+func _graves(V: Vector2) -> void:
+	var L: Array = g.graves.lines()
+	var y := 118.0
+	for o in L:
+		var c := Color("#9ae8ff")
+		if o.blink and int(Time.get_ticks_msec() / 400) % 2 == 0: c = Color("#ff9a7a")
+		_txt(Vector2(24, y), o.t, 14, c)
+		if o.a != null:
+			var tx: float = 24 + font.get_string_size(o.t, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 16
+			var cc := Vector2(tx, y - 5)
+			var d := Vector2(0, -7).rotated(-float(o.a))
+			draw_line(cc - d, cc + d, c, 2.0)
+			draw_line(cc + d, cc + d * 0.2 + d.orthogonal() * 0.6, c, 2.0)
+			draw_line(cc + d, cc + d * 0.2 - d.orthogonal() * 0.6, c, 2.0)
+		y += 20
+
+
+## the spell bar: shows above the hotbar while you hold a wand (rSpellBar)
+func _spell_bar(V: Vector2, y0: float, p) -> void:
+	var H := Wands.held(p)
+	if H.is_empty(): return
+	var w: Dictionary = H.w
+	var n := Wands.slots(w)
+	var bw := 64.0; var bh := 54.0
+	var x := V.x / 2.0 - (n * (bw + 5) - 5) / 2.0; var y := y0 - 50 - bh
+	for i in n:
+		var r := Rect2(x + i * (bw + 5), y, bw, bh)
+		var gm = w.sock[i] if i < w.sock.size() else null
+		draw_rect(r, Color(0.055, 0.04, 0.03, 0.8))
+		draw_rect(r, Color(Wands.RGEM[gm.sk][1]) if gm != null else Color("#3e3124"), false, 2.0)
+		_txt(r.position + Vector2(4, 12), str(i + 1), 11, Color("#ffcf6a"))
+		if gm != null:
+			draw_texture_rect(Wands.gem_icon(gm), Rect2(r.position + Vector2(bw / 2 - 13, 3), Vector2(26, 26)), false)
+			var nm: String = Wands.spell_of(gm)[0]
+			_txt(Vector2(r.get_center().x, r.end.y - 6), nm, 10 if nm.length() < 12 else 8, Color("#efe6d6"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+			var cd := Wands.cd_left(w, i)
+			if cd > 0.0:
+				draw_rect(r, Color(0, 0, 0, 0.62))
+				_txt(r.get_center() + Vector2(0, 5), "%.1f" % cd, 14, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 0)
+			elif p.mana < Wands.mana_cost(g, gm): draw_rect(r, Color(0.1, 0.2, 0.6, 0.35))
+		else: _txt(Vector2(r.get_center().x, r.end.y - 8), "empty", 10, Color("#6a6474"), HORIZONTAL_ALIGNMENT_CENTER, 0)

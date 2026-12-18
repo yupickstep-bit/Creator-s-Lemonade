@@ -1,0 +1,1905 @@
+{
+"ARMS": {
+"plate": {
+"n": "Plate",
+"s": {
+"def": 30,
+"hp": 20
+},
+"ab": "bulwark"
+},
+"robe": {
+"n": "Robe",
+"s": {
+"regen": 1.5,
+"hp": 10
+},
+"ab": "frostnova"
+},
+"spiked": {
+"n": "Spiked Mail",
+"s": {
+"thorns": 8,
+"def": 12
+},
+"ab": "retal"
+},
+"boots": {
+"n": "Leather Boots",
+"s": {
+"spd": 0.15,
+"hp": 10,
+"def": 4
+},
+"ab": "swift"
+},
+"ironboots": {
+"n": "Ironshod Boots",
+"s": {
+"spd": 0.08,
+"def": 16,
+"hp": 12
+},
+"ab": "bulwark"
+},
+"windboots": {
+"n": "Windwalker Boots",
+"s": {
+"spd": 0.28,
+"def": 3
+},
+"ab": "swift"
+},
+"chain": {
+"n": "Chainmail",
+"s": {
+"def": 20,
+"hp": 15
+},
+"ab": "bulwark"
+},
+"leather": {
+"n": "Leather Vest",
+"s": {
+"def": 8,
+"spd": 0.06,
+"crit": 0.03
+},
+"ab": "shade"
+},
+"scale": {
+"n": "Scale Mail",
+"s": {
+"def": 24,
+"thorns": 4
+},
+"ab": "retal"
+},
+"bone": {
+"n": "Bone Armor",
+"s": {
+"def": 14,
+"ls": 0.02
+},
+"ab": "leech"
+},
+"arcrobe": {
+"n": "Arcane Vestments",
+"s": {
+"cdr": 0.08,
+"area": 0.1,
+"hp": 8
+},
+"ab": "arcane"
+},
+"cinder": {
+"n": "Cinder Robe",
+"s": {
+"area": 0.08,
+"hp": 10,
+"regen": 0.5
+},
+"ab": "ember"
+},
+"holy": {
+"n": "Holy Vestments",
+"s": {
+"regen": 2.5,
+"hp": 15
+},
+"ab": "ward"
+},
+"dragon": {
+"n": "Dragonscale",
+"s": {
+"def": 28,
+"hp": 25,
+"thorns": 6
+},
+"ab": "giant"
+},
+"shadow": {
+"n": "Shadow Garb",
+"s": {
+"spd": 0.12,
+"crit": 0.06
+},
+"ab": "shade"
+},
+"golden": {
+"n": "Golden Cuirass",
+"s": {
+"def": 18,
+"luck": 0.25,
+"gold": 0.15
+},
+"ab": "greed"
+},
+"sandals": {
+"n": "Sandals",
+"s": {
+"spd": 0.2,
+"regen": 0.5
+},
+"ab": "vigor"
+},
+"greaves": {
+"n": "Greaves",
+"s": {
+"def": 22,
+"hp": 10
+},
+"ab": "bulwark"
+},
+"spurred": {
+"n": "Spurred Boots",
+"s": {
+"spd": 0.12,
+"thorns": 5
+},
+"ab": "retal"
+},
+"frostboots": {
+"n": "Frostwalkers",
+"s": {
+"spd": 0.15,
+"def": 6
+},
+"ab": "frostnova"
+},
+"emberboots": {
+"n": "Emberstriders",
+"s": {
+"spd": 0.18,
+"area": 0.05
+},
+"ab": "ember"
+},
+"shadeboots": {
+"n": "Shadowstep Boots",
+"s": {
+"spd": 0.22,
+"crit": 0.04
+},
+"ab": "shade"
+},
+"stormboots": {
+"n": "Stormtreads",
+"s": {
+"spd": 0.18,
+"cdr": 0.05
+},
+"ab": "storm"
+},
+"bloodboots": {
+"n": "Bloodtreads",
+"s": {
+"spd": 0.14,
+"ls": 0.015
+},
+"ab": "leech"
+},
+"gildboots": {
+"n": "Gilded Boots",
+"s": {
+"spd": 0.12,
+"luck": 0.2,
+"gold": 0.08
+},
+"ab": "greed"
+},
+"pilgrim": {
+"n": "Pilgrim Boots",
+"s": {
+"spd": 0.1,
+"hp": 20,
+"regen": 1
+},
+"ab": "giant"
+},
+"kshield": {
+"n": "Knight's Shield",
+"s": {
+"def": 10,
+"hp": 12
+},
+"ab": "bulwark",
+"defl": 0.08,
+"dfb": 0.3
+},
+"aegis": {
+"n": "Aegis Plate",
+"s": {
+"def": 24,
+"hp": 12
+},
+"ab": "bulwark",
+"defl": 0.15,
+"dfb": 0.4
+},
+"sunforged": {
+"n": "Sunforged Plate",
+"s": {
+"def": 26,
+"hp": 18,
+"regen": 0.6
+},
+"ab": "ward",
+"tribe": "heavenly"
+},
+"rosewraith": {
+"n": "Rosewraith Shroud",
+"s": {
+"hp": 14,
+"spd": 0.08,
+"crit": 0.05
+},
+"ab": "shade",
+"tribe": "arcane"
+},
+"glacier": {
+"n": "Glacierguard Armor",
+"s": {
+"def": 24,
+"hp": 16
+},
+"ab": "frostnova",
+"tribe": "dwarven"
+},
+"thornhide": {
+"n": "Thornhide Armor",
+"s": {
+"def": 16,
+"thorns": 10
+},
+"ab": "retal",
+"tribe": "beast"
+},
+"infernal": {
+"n": "Infernal Warplate",
+"s": {
+"def": 22,
+"area": 0.08
+},
+"ab": "ember",
+"tribe": "infernal"
+},
+"tidecaller": {
+"n": "Tidecaller Mail",
+"s": {
+"def": 18,
+"regen": 1.2,
+"cdr": 0.04
+},
+"ab": "vigor",
+"tribe": "elven"
+},
+"stormward": {
+"n": "Stormwarden Plate",
+"s": {
+"def": 20,
+"cdr": 0.06
+},
+"ab": "storm",
+"tribe": "arcane"
+},
+"phoenixm": {
+"n": "Phoenix Mantle",
+"s": {
+"hp": 20,
+"regen": 0.8
+},
+"ab": "phoenix",
+"tribe": "heavenly"
+},
+"bloodknight": {
+"n": "Bloodknight Armor",
+"s": {
+"def": 20,
+"ls": 0.025
+},
+"ab": "leech",
+"tribe": "infernal"
+},
+"bonelord": {
+"n": "Bonelord Armor",
+"s": {
+"def": 18,
+"thorns": 6
+},
+"ab": "fury",
+"tribe": "beast"
+},
+"titan": {
+"n": "Titan's Bulwark",
+"s": {
+"def": 34,
+"hp": 30,
+"spd": -0.06
+},
+"ab": "giant",
+"tribe": "dwarven"
+},
+"jade": {
+"n": "Jade Serpent Armor",
+"s": {
+"def": 16,
+"crit": 0.05,
+"luck": 0.15
+},
+"ab": "greed",
+"tribe": "elven"
+},
+"azure": {
+"n": "Azure Vanguard",
+"s": {
+"def": 22,
+"spd": 0.06
+},
+"ab": "swift",
+"tribe": "kingly"
+},
+"magma": {
+"n": "Magma Plate",
+"s": {
+"def": 28,
+"thorns": 5
+},
+"ab": "ember",
+"tribe": "dwarven"
+},
+"voidwalk": {
+"n": "Voidwalker Armor",
+"s": {
+"spd": 0.1,
+"crit": 0.06,
+"cdr": 0.04
+},
+"ab": "arcane",
+"tribe": "arcane"
+},
+"spectral": {
+"n": "Spectral Plate",
+"s": {
+"def": 14,
+"hp": 12,
+"crit": 0.04
+},
+"ab": "shade",
+"tribe": "heavenly"
+},
+"nightfall": {
+"n": "Nightfall Armor",
+"s": {
+"spd": 0.12,
+"crit": 0.07
+},
+"ab": "fury",
+"tribe": "infernal"
+},
+"verdant": {
+"n": "Verdant Ranger Mail",
+"s": {
+"def": 14,
+"spd": 0.1,
+"regen": 0.8
+},
+"ab": "vigor",
+"tribe": "elven"
+},
+"dreadarc": {
+"n": "Dread Arcanist Plate",
+"s": {
+"def": 18,
+"area": 0.12,
+"cdr": 0.05
+},
+"ab": "arcane",
+"tribe": "arcane"
+},
+"gladiator": {
+"n": "Bronze Gladiator Rig",
+"s": {
+"def": 22,
+"crit": 0.04,
+"thorns": 4
+},
+"ab": "fury",
+"tribe": "kingly"
+},
+"leathcap": {
+"n": "Leather Cap",
+"s": {
+"def": 4,
+"hp": 6
+},
+"ab": "vigor",
+"slot": "head",
+"lk": "cap",
+"lc": "#5a3e26",
+"ic": "hood"
+},
+"rawhood": {
+"n": "Raw Wool Hood",
+"s": {
+"regen": 0.6,
+"hp": 8
+},
+"ab": "vigor",
+"slot": "head",
+"lk": "hood",
+"lc": "#5a5040",
+"ic": "hood"
+},
+"pothelm": {
+"n": "Iron Pot Helm",
+"s": {
+"def": 9,
+"hp": 6
+},
+"ab": "bulwark",
+"slot": "head",
+"lk": "kettle",
+"lc": "#53575d",
+"ic": "helm"
+},
+"kettlehat": {
+"n": "Kettle Hat",
+"s": {
+"def": 8,
+"spd": 0.03
+},
+"ab": "swift",
+"slot": "head",
+"lk": "kettle",
+"lc": "#585c62",
+"ic": "helm"
+},
+"nasalhelm": {
+"n": "Nasal Helm",
+"s": {
+"def": 10,
+"crit": 0.02
+},
+"ab": "fury",
+"slot": "head",
+"lk": "nasal",
+"lc": "#5a5e64",
+"ic": "helm"
+},
+"mailcoif": {
+"n": "Mail Coif",
+"s": {
+"def": 8,
+"hp": 10
+},
+"ab": "bulwark",
+"slot": "head",
+"lk": "coif",
+"lc": "#5c6066",
+"ic": "coif"
+},
+"greathelm": {
+"n": "Great Helm",
+"s": {
+"def": 16,
+"hp": 8,
+"spd": -0.03
+},
+"ab": "giant",
+"slot": "head",
+"lk": "greathelm",
+"lc": "#5e6268",
+"ic": "helm"
+},
+"bascinet": {
+"n": "Hounskull Bascinet",
+"s": {
+"def": 14,
+"thorns": 4
+},
+"ab": "retal",
+"slot": "head",
+"lk": "greathelm",
+"lc": "#6a6e76",
+"ic": "helm"
+},
+"shadecowl": {
+"n": "Shadow Cowl",
+"s": {
+"crit": 0.05,
+"spd": 0.05
+},
+"ab": "shade",
+"slot": "head",
+"lk": "hood",
+"lc": "#24222a",
+"ic": "hood"
+},
+"seerhood": {
+"n": "Seer's Hood",
+"s": {
+"cdr": 0.05,
+"area": 0.05
+},
+"ab": "arcane",
+"slot": "head",
+"lk": "hood",
+"lc": "#2e2a4a",
+"ic": "hood"
+},
+"embercowl": {
+"n": "Ember Cowl",
+"s": {
+"area": 0.06,
+"hp": 6
+},
+"ab": "ember",
+"slot": "head",
+"lk": "hood",
+"lc": "#5a2418",
+"ic": "hood",
+"tribe": "infernal"
+},
+"rimehelm": {
+"n": "Rimeguard Helm",
+"s": {
+"def": 12,
+"hp": 6
+},
+"ab": "frostnova",
+"slot": "head",
+"lk": "nasal",
+"lc": "#6a8494",
+"ic": "helm",
+"tribe": "dwarven"
+},
+"bonemask": {
+"n": "Bone Mask",
+"s": {
+"def": 7,
+"ls": 0.012
+},
+"ab": "leech",
+"slot": "head",
+"lk": "helm",
+"lc": "#a89c80",
+"ic": "helm",
+"tribe": "beast"
+},
+"wolfhood": {
+"n": "Wolfpelt Hood",
+"s": {
+"spd": 0.05,
+"thorns": 4
+},
+"ab": "fury",
+"slot": "head",
+"lk": "hood",
+"lc": "#5a4c3c",
+"ic": "hood",
+"tribe": "beast"
+},
+"sunhalo": {
+"n": "Sunlit Circlet",
+"s": {
+"regen": 1,
+"hp": 8
+},
+"ab": "ward",
+"slot": "head",
+"lk": "crown",
+"lc": "#b09850",
+"ic": "crown",
+"tribe": "heavenly"
+},
+"stormcrown": {
+"n": "Storm Crown",
+"s": {
+"cdr": 0.05,
+"crit": 0.03
+},
+"ab": "storm",
+"slot": "head",
+"lk": "crown",
+"lc": "#5a6e94",
+"ic": "crown",
+"tribe": "arcane"
+},
+"gildcrown": {
+"n": "Gilded Crown",
+"s": {
+"luck": 0.2,
+"gold": 0.1
+},
+"ab": "greed",
+"slot": "head",
+"lk": "crown",
+"lc": "#a8843a",
+"ic": "crown",
+"tribe": "kingly"
+},
+"leafcirclet": {
+"n": "Leafwoven Circlet",
+"s": {
+"spd": 0.05,
+"regen": 0.5
+},
+"ab": "vigor",
+"slot": "head",
+"lk": "crown",
+"lc": "#6a8a4a",
+"ic": "crown",
+"tribe": "elven"
+},
+"dreadvisor": {
+"n": "Dread Visor",
+"s": {
+"def": 13,
+"crit": 0.03
+},
+"ab": "fury",
+"slot": "head",
+"lk": "greathelm",
+"lc": "#3a2626",
+"ic": "helm",
+"tribe": "infernal"
+},
+"pilgrimhood": {
+"n": "Pilgrim's Hood",
+"s": {
+"hp": 14,
+"regen": 0.4
+},
+"ab": "giant",
+"slot": "head",
+"lk": "hood",
+"lc": "#6a5e48",
+"ic": "hood"
+},
+"lamphelm": {
+"n": "Miner's Lamp Helm",
+"s": {
+"def": 6,
+"luck": 0.15
+},
+"ab": "light",
+"slot": "head",
+"lk": "kettle",
+"lc": "#7a6a4a",
+"ic": "helm"
+},
+"phoenixcrest": {
+"n": "Phoenix Crest",
+"s": {
+"hp": 10,
+"regen": 0.6
+},
+"ab": "phoenix",
+"slot": "head",
+"lk": "nasal",
+"lc": "#b8603a",
+"ic": "helm",
+"tribe": "heavenly"
+},
+"roughtrews": {
+"n": "Rough Trews",
+"s": {
+"hp": 6,
+"spd": 0.03
+},
+"ab": "vigor",
+"slot": "legs",
+"lk": "cloth",
+"lc": "#5a4e3c",
+"ic": "leggings"
+},
+"leathbreech": {
+"n": "Leather Breeches",
+"s": {
+"def": 5,
+"spd": 0.04
+},
+"ab": "swift",
+"slot": "legs",
+"lk": "leather",
+"lc": "#5a3e26",
+"ic": "leggings"
+},
+"paddedhose": {
+"n": "Padded Hose",
+"s": {
+"def": 6,
+"hp": 8
+},
+"ab": "bulwark",
+"slot": "legs",
+"lk": "cloth",
+"lc": "#7a6c52",
+"ic": "leggings"
+},
+"chausses": {
+"n": "Mail Chausses",
+"s": {
+"def": 10,
+"hp": 6
+},
+"ab": "bulwark",
+"slot": "legs",
+"lk": "mail",
+"lc": "#5c6066",
+"ic": "legs"
+},
+"cuisses": {
+"n": "Plate Cuisses",
+"s": {
+"def": 14,
+"hp": 8
+},
+"ab": "bulwark",
+"slot": "legs",
+"lk": "plate",
+"lc": "#5e6268",
+"ic": "legs"
+},
+"steeltassets": {
+"n": "Steel Tassets",
+"s": {
+"def": 12,
+"thorns": 3
+},
+"ab": "retal",
+"slot": "legs",
+"lk": "plate",
+"lc": "#53575d",
+"ic": "legs"
+},
+"shadowlegs": {
+"n": "Shadow Leggings",
+"s": {
+"crit": 0.04,
+"spd": 0.06
+},
+"ab": "shade",
+"slot": "legs",
+"lk": "cloth",
+"lc": "#24222a",
+"ic": "leggings"
+},
+"emberweave": {
+"n": "Emberweave Trousers",
+"s": {
+"area": 0.05,
+"hp": 8
+},
+"ab": "ember",
+"slot": "legs",
+"lk": "cloth",
+"lc": "#5a2418",
+"ic": "leggings",
+"tribe": "infernal"
+},
+"rimelegs": {
+"n": "Rimewalker Legguards",
+"s": {
+"def": 10,
+"spd": 0.04
+},
+"ab": "frostnova",
+"slot": "legs",
+"lk": "plate",
+"lc": "#6a8494",
+"ic": "legs",
+"tribe": "dwarven"
+},
+"bonelegs": {
+"n": "Bonebound Legguards",
+"s": {
+"def": 8,
+"ls": 0.012
+},
+"ab": "leech",
+"slot": "legs",
+"lk": "leather",
+"lc": "#a89c80",
+"ic": "legs",
+"tribe": "beast"
+},
+"stormlegs": {
+"n": "Stormweave Leggings",
+"s": {
+"cdr": 0.04,
+"spd": 0.04
+},
+"ab": "storm",
+"slot": "legs",
+"lk": "cloth",
+"lc": "#3a4a6a",
+"ic": "leggings",
+"tribe": "arcane"
+},
+"templarfaulds": {
+"n": "Templar Faulds",
+"s": {
+"def": 9,
+"regen": 0.6
+},
+"ab": "ward",
+"slot": "legs",
+"lk": "plate",
+"lc": "#a09884",
+"ic": "legs",
+"tribe": "heavenly"
+},
+"gildcuisses": {
+"n": "Gilded Cuisses",
+"s": {
+"def": 9,
+"luck": 0.15,
+"gold": 0.06
+},
+"ab": "greed",
+"slot": "legs",
+"lk": "plate",
+"lc": "#a8843a",
+"ic": "legs",
+"tribe": "kingly"
+},
+"leafstride": {
+"n": "Leafstride Leggings",
+"s": {
+"spd": 0.08,
+"regen": 0.4
+},
+"ab": "swift",
+"slot": "legs",
+"lk": "leather",
+"lc": "#4a5a34",
+"ic": "leggings",
+"tribe": "elven"
+},
+"titanlegs": {
+"n": "Titan's Legplates",
+"s": {
+"def": 20,
+"hp": 14,
+"spd": -0.04
+},
+"ab": "giant",
+"slot": "legs",
+"lk": "plate",
+"lc": "#5a5c62",
+"ic": "legs",
+"tribe": "dwarven"
+},
+"hunterchaps": {
+"n": "Hunter's Chaps",
+"s": {
+"crit": 0.04,
+"luck": 0.08
+},
+"ab": "fury",
+"slot": "legs",
+"lk": "leather",
+"lc": "#6a4a2a",
+"ic": "leggings",
+"tribe": "beast"
+},
+"bloodcuisses": {
+"n": "Bloodknight Cuisses",
+"s": {
+"def": 12,
+"ls": 0.015
+},
+"ab": "leech",
+"slot": "legs",
+"lk": "plate",
+"lc": "#5a2a22",
+"ic": "legs",
+"tribe": "infernal"
+},
+"runewraps": {
+"n": "Runed Legwraps",
+"s": {
+"cdr": 0.05,
+"area": 0.04
+},
+"ab": "arcane",
+"slot": "legs",
+"lk": "cloth",
+"lc": "#3a2e4a",
+"ic": "leggings",
+"tribe": "arcane"
+},
+"ironbuckler": {
+"n": "Iron Buckler",
+"s": {
+"def": 6,
+"crit": 0.02
+},
+"ab": "fury",
+"slot": "off",
+"lk": "buckler",
+"lc": "#5a5c62",
+"ic": "buckler",
+"defl": 0.06,
+"dfb": 0.25
+},
+"towershield": {
+"n": "Tower Shield",
+"s": {
+"def": 16,
+"hp": 10,
+"spd": -0.05
+},
+"ab": "bulwark",
+"slot": "off",
+"lk": "shield",
+"lc": "#4a3a2a",
+"ic": "shield",
+"defl": 0.12,
+"dfb": 0.45
+},
+"kiteshield": {
+"n": "Kite Shield",
+"s": {
+"def": 11,
+"hp": 8
+},
+"ab": "bulwark",
+"slot": "off",
+"lk": "shield",
+"lc": "#2a3a6a",
+"ic": "shield",
+"defl": 0.09,
+"dfb": 0.32
+},
+"thornshield": {
+"n": "Thornback Shield",
+"s": {
+"def": 9,
+"thorns": 7
+},
+"ab": "retal",
+"slot": "off",
+"lk": "shield",
+"lc": "#3a4a2a",
+"ic": "shield",
+"defl": 0.07,
+"dfb": 0.3,
+"tribe": "beast"
+},
+"sunaegis": {
+"n": "Sunward Aegis",
+"s": {
+"def": 10,
+"regen": 0.7
+},
+"ab": "ward",
+"slot": "off",
+"lk": "buckler",
+"lc": "#b09850",
+"ic": "buckler",
+"defl": 0.1,
+"dfb": 0.35,
+"tribe": "heavenly"
+},
+"rimewall": {
+"n": "Rimewall Shield",
+"s": {
+"def": 12,
+"hp": 6
+},
+"ab": "frostnova",
+"slot": "off",
+"lk": "shield",
+"lc": "#6a8494",
+"ic": "shield",
+"defl": 0.08,
+"dfb": 0.32,
+"tribe": "dwarven"
+}
+},
+"TRKS": {
+"ring": {
+"n": "Ring",
+"s": {
+"crit": 0.1,
+"cdr": 0.08
+},
+"ab": "ember",
+"ring": 1
+},
+"amulet": {
+"n": "Amulet",
+"s": {
+"ls": 0.03,
+"area": 0.15
+},
+"ab": "vigor"
+},
+"charm": {
+"n": "Charm",
+"s": {
+"luck": 0.3,
+"crit": 0.05
+},
+"ab": "greed"
+},
+"cloak": {
+"n": "Cloak",
+"s": {
+"spd": 0.08,
+"def": 6
+},
+"ab": "shade"
+},
+"gloves": {
+"n": "Gloves",
+"s": {
+"crit": 0.06
+},
+"ab": "fury"
+},
+"belt": {
+"n": "Belt",
+"s": {
+"hp": 15
+},
+"ab": "giant"
+},
+"circlet": {
+"n": "Circlet",
+"s": {
+"area": 0.1
+},
+"ab": "storm"
+},
+"lantern": {
+"n": "Lantern",
+"s": {
+"luck": 0.2
+},
+"ab": "light"
+},
+"totem": {
+"n": "Totem",
+"s": {
+"def": 8
+},
+"ab": "ward"
+},
+"fang": {
+"n": "Fang",
+"s": {
+"crit": 0.04
+},
+"ab": "leech"
+},
+"orb": {
+"n": "Orb",
+"s": {
+"cdr": 0.05
+},
+"ab": "arcane"
+},
+"feather": {
+"n": "Phoenix Feather",
+"s": {
+"regen": 0.5
+},
+"ab": "phoenix"
+},
+"shard": {
+"n": "Scaling Shard",
+"s": {},
+"special": 1
+},
+"sigil": {
+"n": "Ember Sigil",
+"s": {
+"area": 0.04
+},
+"bx": {
+"burn": 0.2
+}
+},
+"rime": {
+"n": "Rime Shard",
+"s": {
+"def": 4
+},
+"bx": {
+"chill": 0.25
+}
+},
+"vial": {
+"n": "Venom Vial",
+"s": {
+"crit": 0.02
+},
+"bx": {
+"venom": 0.22
+}
+},
+"coil": {
+"n": "Spark Coil",
+"s": {
+"cdr": 0.02
+},
+"bx": {
+"zap": 0.15
+}
+},
+"doll": {
+"n": "Hex Doll",
+"s": {
+"luck": 0.05
+},
+"bx": {
+"fx": 0.6
+}
+},
+"clover": {
+"n": "Four-Leaf Clover",
+"s": {
+"luck": 0.6
+}
+},
+"coin": {
+"n": "Lucky Coin",
+"s": {
+"luck": 0.35,
+"gold": 0.12
+}
+},
+"hourglass": {
+"n": "Hourglass",
+"s": {
+"regen": 0.3
+},
+"bx": {
+"cdr": 0.1
+}
+},
+"lens": {
+"n": "Eagle Lens",
+"s": {
+"crit": 0.03
+},
+"bx": {
+"crit": 0.08
+}
+},
+"whet": {
+"n": "Whetstone",
+"s": {},
+"bx": {
+"w": 0.15
+}
+},
+"mirror": {
+"n": "Mirror Charm",
+"s": {
+"def": 4
+},
+"defl": 0.12,
+"dfb": 0.5
+},
+"ironband": {
+"n": "Iron Band",
+"s": {
+"def": 4,
+"hp": 6
+},
+"ab": "bulwark",
+"ring": 1,
+"ic": "band"
+},
+"signet": {
+"n": "Signet Ring",
+"s": {
+"luck": 0.15,
+"gold": 0.08
+},
+"ab": "greed",
+"ring": 1,
+"ic": "band"
+},
+"bloodstone": {
+"n": "Bloodstone Ring",
+"s": {
+"ls": 0.015
+},
+"ab": "leech",
+"ring": 1,
+"ic": "ring"
+},
+"frostbite": {
+"n": "Frostbite Ring",
+"s": {
+"def": 3
+},
+"bx": {
+"chill": 0.2
+},
+"ring": 1,
+"ic": "ring"
+},
+"cinderring": {
+"n": "Cinder Ring",
+"s": {
+"area": 0.04
+},
+"bx": {
+"burn": 0.18
+},
+"ring": 1,
+"ic": "band"
+},
+"viperring": {
+"n": "Viper Ring",
+"s": {
+"crit": 0.03
+},
+"bx": {
+"venom": 0.18
+},
+"ring": 1,
+"ic": "ring"
+},
+"thunderring": {
+"n": "Thunder Ring",
+"s": {
+"cdr": 0.04
+},
+"bx": {
+"zap": 0.14
+},
+"ring": 1,
+"ic": "band"
+},
+"hastering": {
+"n": "Ring of Haste",
+"s": {
+"spd": 0.06
+},
+"ab": "swift",
+"ring": 1,
+"ic": "ring"
+},
+"vigorring": {
+"n": "Ring of Vigor",
+"s": {
+"hp": 12,
+"regen": 0.4
+},
+"ab": "vigor",
+"ring": 1,
+"ic": "band"
+},
+"nightshade": {
+"n": "Nightshade Ring",
+"s": {
+"crit": 0.05
+},
+"ab": "shade",
+"ring": 1,
+"ic": "ring"
+},
+"wardring": {
+"n": "Warding Ring",
+"s": {
+"def": 5,
+"regen": 0.3
+},
+"ab": "ward",
+"ring": 1,
+"ic": "band"
+},
+"knuckle": {
+"n": "Giant's Knuckle",
+"s": {
+"hp": 18
+},
+"ab": "giant",
+"ring": 1,
+"ic": "band"
+},
+"runering": {
+"n": "Runed Ring",
+"s": {
+"cdr": 0.05,
+"area": 0.03
+},
+"ab": "arcane",
+"ring": 1,
+"ic": "ring"
+}
+},
+"TR": {
+"multi": "Multishot: an extra bolt, blade or swing",
+"pierce": "Piercing: bolts pass through, chains jump further",
+"big": "Giant: 40% more area",
+"swift": "Swift: attacks 25% faster",
+"parry": "Parry: 12% chance to deflect an enemy shot back at it, with boosted damage"
+},
+"TPR": {
+"ring": [
+"burn",
+0.1
+],
+"amulet": [
+"sap",
+0.1
+],
+"charm": [
+"weaken",
+0.1
+],
+"cloak": [
+"slow",
+0.12
+],
+"gloves": [
+"bleed",
+0.12
+],
+"belt": [
+"sap",
+0.08
+],
+"circlet": [
+"shock",
+0.12
+],
+"lantern": [
+"burn",
+0.08
+],
+"totem": [
+"slow",
+0.1
+],
+"fang": [
+"bleed",
+0.14
+],
+"orb": [
+"shock",
+0.1
+],
+"feather": [
+"burn",
+0.12
+],
+"sigil": [
+"burn",
+0.15
+],
+"rime": [
+"freeze",
+0.12
+],
+"vial": [
+"poison",
+0.15
+],
+"coil": [
+"shock",
+0.15
+],
+"doll": [
+"weaken",
+0.12
+],
+"clover": [
+"poison",
+0.08
+],
+"coin": [
+"weaken",
+0.06
+],
+"hourglass": [
+"slow",
+0.14
+],
+"lens": [
+"weaken",
+0.1
+],
+"whet": [
+"bleed",
+0.12
+]
+},
+"AMODS": {
+"broken": {
+"n": "Broken",
+"dmg": -0.3,
+"w": 4
+},
+"dull": {
+"n": "Dull",
+"dmg": -0.15,
+"w": 8
+},
+"clumsy": {
+"n": "Clumsy",
+"spd": -0.15,
+"w": 7
+},
+"light": {
+"n": "Light",
+"spd": 0.1,
+"w": 10
+},
+"sharp": {
+"n": "Sharp",
+"dmg": 0.12,
+"w": 10
+},
+"keen": {
+"n": "Keen",
+"crit": 0.08,
+"w": 10
+},
+"large": {
+"n": "Large",
+"area": 0.15,
+"w": 9
+},
+"hasty": {
+"n": "Hasty",
+"spd": 0.18,
+"w": 7
+},
+"deadly": {
+"n": "Deadly",
+"dmg": 0.12,
+"spd": 0.08,
+"w": 5
+},
+"brutal": {
+"n": "Brutal",
+"dmg": 0.2,
+"crit": 0.05,
+"w": 4
+},
+"masterful": {
+"n": "Masterful",
+"dmg": 0.18,
+"spd": 0.15,
+"area": 0.1,
+"crit": 0.05,
+"w": 1.5
+}
+},
+"GMODS": {
+"cracked": {
+"n": "Cracked",
+"p": -0.25,
+"w": 5
+},
+"worn": {
+"n": "Worn",
+"p": -0.1,
+"w": 9
+},
+"sturdy": {
+"n": "Sturdy",
+"p": 0.1,
+"w": 10
+},
+"fine": {
+"n": "Fine",
+"p": 0.18,
+"w": 7
+},
+"warding": {
+"n": "Warding",
+"p": 0.25,
+"w": 4
+},
+"exalted": {
+"n": "Exalted",
+"p": 0.35,
+"w": 1.5
+}
+},
+"TRIBES": {
+"kingly": {
+"n": "Kingly",
+"c": "#f6cf4e",
+"d": "Crowned arms of old kings",
+"t": [
+[
+2,
+{
+"crit": 0.08,
+"gold": 0.15
+}
+],
+[
+4,
+{
+"dmg": 0.12,
+"gold": 0.3
+}
+],
+[
+6,
+{
+"dmg": 0.25,
+"crit": 0.12,
+"luck": 0.3
+}
+]
+]
+},
+"elven": {
+"n": "Elven",
+"c": "#7de07d",
+"d": "Light, swift and keen",
+"t": [
+[
+2,
+{
+"spd": 0.1
+}
+],
+[
+4,
+{
+"cdr": 0.1,
+"crit": 0.06
+}
+],
+[
+6,
+{
+"spd": 0.2,
+"cdr": 0.12,
+"area": 0.15
+}
+]
+]
+},
+"dwarven": {
+"n": "Dwarven",
+"c": "#d0a060",
+"d": "Forged deep and built to last",
+"t": [
+[
+2,
+{
+"def": 10
+}
+],
+[
+4,
+{
+"hp": 40,
+"def": 10
+}
+],
+[
+6,
+{
+"hp": 80,
+"def": 25,
+"regen": 2
+}
+]
+]
+},
+"infernal": {
+"n": "Infernal",
+"c": "#ff5a3a",
+"d": "Evil steel that drinks blood",
+"t": [
+[
+2,
+{
+"ls": 0.03
+}
+],
+[
+4,
+{
+"dmg": 0.15,
+"ls": 0.03
+}
+],
+[
+6,
+{
+"dmg": 0.3,
+"ls": 0.06,
+"thorns": 10
+}
+]
+]
+},
+"heavenly": {
+"n": "Heavenly",
+"c": "#fff1b8",
+"d": "Blessed and radiant",
+"t": [
+[
+2,
+{
+"regen": 1.5
+}
+],
+[
+4,
+{
+"area": 0.2,
+"regen": 1.5
+}
+],
+[
+6,
+{
+"regen": 4,
+"hp": 40,
+"luck": 0.2
+}
+]
+]
+},
+"arcane": {
+"n": "Arcane",
+"c": "#c46bff",
+"d": "Etched with old runes",
+"t": [
+[
+2,
+{
+"area": 0.12
+}
+],
+[
+4,
+{
+"cdr": 0.12,
+"area": 0.12
+}
+],
+[
+6,
+{
+"dmg": 0.15,
+"cdr": 0.15,
+"area": 0.2
+}
+]
+]
+},
+"beast": {
+"n": "Beastkin",
+"c": "#d08a4a",
+"d": "Bone, hide and fang",
+"t": [
+[
+2,
+{
+"thorns": 6
+}
+],
+[
+4,
+{
+"spd": 0.12,
+"crit": 0.06
+}
+],
+[
+6,
+{
+"dmg": 0.15,
+"spd": 0.15,
+"ls": 0.04
+}
+]
+]
+}
+},
+"BODYA": [
+"plate",
+"robe",
+"spiked",
+"chain",
+"leather",
+"scale",
+"bone",
+"arcrobe",
+"cinder",
+"holy",
+"dragon",
+"shadow",
+"golden",
+"aegis",
+"sunforged",
+"rosewraith",
+"glacier",
+"thornhide",
+"infernal",
+"tidecaller",
+"stormward",
+"phoenixm",
+"bloodknight",
+"bonelord",
+"titan",
+"jade",
+"azure",
+"magma",
+"voidwalk",
+"spectral",
+"nightfall",
+"verdant",
+"dreadarc",
+"gladiator"
+],
+"BOOTA": [
+"boots",
+"ironboots",
+"windboots",
+"sandals",
+"greaves",
+"spurred",
+"frostboots",
+"emberboots",
+"shadeboots",
+"stormboots",
+"bloodboots",
+"gildboots",
+"pilgrim"
+],
+"SHK": {
+"scale": {
+"n": "Ascendant",
+"c": "#c9b0ff",
+"v": 0.006,
+"w": 3
+},
+"twin": {
+"n": "Twin",
+"c": "#ffd84a",
+"v": 0.07,
+"w": 2
+},
+"might": {
+"n": "Might",
+"c": "#ff7a5a",
+"v": 0.12,
+"w": 2
+},
+"haste": {
+"n": "Haste",
+"c": "#7de0ff",
+"v": 0.05,
+"w": 2
+},
+"keen": {
+"n": "Keen",
+"c": "#ffffff",
+"v": 0.04,
+"w": 2
+},
+"vast": {
+"n": "Vast",
+"c": "#9adf6a",
+"v": 0.1,
+"w": 1.5
+},
+"leech": {
+"n": "Leech",
+"c": "#d03050",
+"v": 0.012,
+"w": 1.5
+},
+"ember": {
+"n": "Ember",
+"c": "#ff8a3a",
+"v": 0.1,
+"w": 1
+},
+"frost": {
+"n": "Frost",
+"c": "#9fe4ff",
+"v": 0.1,
+"w": 1
+},
+"venom": {
+"n": "Venom",
+"c": "#7ad04a",
+"v": 0.1,
+"w": 1
+},
+"storm": {
+"n": "Storm",
+"c": "#ffe88a",
+"v": 0.08,
+"w": 1
+},
+"fortune": {
+"n": "Fortune",
+"c": "#f6cf4e",
+"v": 0.15,
+"w": 1
+}
+},
+"ABIL": {
+"bulwark": {
+"n": "Bulwark"
+},
+"frostnova": {
+"n": "Frost Nova"
+},
+"retal": {
+"n": "Retaliate"
+},
+"swift": {
+"n": "Swiftness"
+},
+"ember": {
+"n": "Ember"
+},
+"vigor": {
+"n": "Vigor"
+},
+"greed": {
+"n": "Greed"
+},
+"shade": {
+"n": "Shade"
+},
+"fury": {
+"n": "Fury"
+},
+"giant": {
+"n": "Giant's Might"
+},
+"storm": {
+"n": "Stormcall"
+},
+"light": {
+"n": "Lantern Light"
+},
+"ward": {
+"n": "Ward"
+},
+"leech": {
+"n": "Bloodthirst"
+},
+"arcane": {
+"n": "Arcane Bolts"
+},
+"phoenix": {
+"n": "Rebirth"
+}
+}
+}

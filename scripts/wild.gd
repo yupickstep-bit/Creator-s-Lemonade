@@ -1,0 +1,932 @@
+class_name Wild
+extends Dungeon
+## The open world outside Aldmoor (port of the JS game's WORLD: landOfBlock, genRows/genTile, chunkBuild,
+## chunksTick, hillN, the mountains, water and swimming).
+## Nothing is stored for the whole world: every tile comes from deterministic noise, so the world costs the
+## same however far you walk. Chunks of 32×32 tiles are built on worker threads around you (ground as one
+## mesh, trees and rocks as MultiMeshes) and dropped when you walk away.
+## Gameplay stays on the flat tile grid like the rest of the game; hills and mountains only lift what you
+## see (Wild.gy gives the ground height under any point), and mountains are solid where they get steep.
+
+# the world's layout, same numbers as the JS game: lands of 2100 tiles in a 4×4 grid, Aldmoor in the middle
+const WB := 2100
+const WSIZE := 12800
+const WC := 3200
+const LOFS := 50
+const GB := 4
+const KX := WC - 24        # Aldmoor's 80×80 walled block
+const KZ := WC - 22
+const CH := 32             # chunk size in tiles
+const LAT := 4             # height lattice spacing in tiles
+const RADIUS := 3          # chunks kept around you
+const LANDK := ["sea", "plains", "forest", "frost", "hell", "divine", "desert", "shattered", "wyrm",
+	"thunder", "hour", "verdant", "ashen", "battle", "unwritten", "drowned", "hollow", "worldroot", "archive", "dream",   # the eleven new lands (scripts/lands.gd)
+	"orr_plain", "orr_court", "orr_ribs", "orr_sea"]   # Orrin's Silence (scripts/orrin.gd)
+## sea blocks (z * 4 + x) shared by two new lands, west half and east half (0 stays sea)
+const SPLIT := {0: [9, 10], 8: [11, 12], 13: [13, 14], 12: [0, 15]}
+## where each new land's centre is, and its danger range (rLandLv)
+const NEWC := {"thunder": [0, 0, 0], "hour": [0, 0, 1], "verdant": [0, 2, 0], "ashen": [0, 2, 1], "battle": [1, 3, 0], "unwritten": [1, 3, 1], "drowned": [0, 3, 1]}
+const LGRID := [[0, 3, 5, 8], [2, 1, 6, 8], [0, 4, 7, 7], [0, 0, 7, 7]]
+const ORR_X0 := LOFS + 4 * WB   # Orrin's Silence (scripts/orrin.gd)
+const ORR_Z0 := LOFS + WB
+const ORR_S := 2 * WB
+# tile kinds (the JS V_* numbers)
+const T_GRASS := 0
+const T_TREE := 1
+const T_ROCK := 2
+const T_WATER := 3
+const T_PATH := 4
+const T_FLOWER := 5
+const T_CLIFF := 6
+const T_LAVA := 11
+const T_KING := 15
+const T_KOPEN := 16
+const T_WALL := 7
+const T_BRIDGE := 8
+const T_PLAZA := 9
+const T_DWALL := 13
+const T_DFLOOR := 14
+const T_HOUSE := 17
+const T_RUIN := 10
+const T_CHASM := 19
+const T_MOUND := 20        # a cave's rocky mound
+const T_HWALL := 21        # a house wall
+const T_HFLOOR := 22       # a house floor
+const CD := 6.0            # how deep the Shattered Plains' chasms are
+const SPCB := 15           # chasm cell size, in 4×4 blocks
+const SOLID := [T_TREE, T_ROCK, T_CLIFF, T_LAVA, T_KING, T_WALL, T_DWALL, T_HOUSE, T_RUIN, T_MOUND, T_HWALL]
+
+const WBIO := {
+	"plains": {"seed": 4417, "grass": ["#4f9a36", "#5aa83c", "#468e30", "#62b042"], "path": "#a8885a", "water": "#3a7ad0", "flower": ["#e8d040", "#f080b0", "#ffffff", "#c070e0"], "fog": "#cfe2f0", "tree": "oak", "trees": 1.0, "tuft": 1, "wet": 0.27, "rock": "#8a857c", "cliff": "#7a756c",
+		"bodies": ["slime", "goblin", "rat", "bat", "shroom", "spider", "gnome", "kobold", "beetle", "imp", "skull", "worm", "eye", "golem"], "noel": ["void", "holy"]},
+	"forest": {"seed": 5121, "grass": ["#2f7a2a", "#37862e", "#2a6e26", "#3f9034"], "path": "#7a5a3a", "water": "#2f6a8a", "flower": ["#d0e070", "#ff9ad0", "#ffffff", "#b0e0ff"], "fog": "#a8d0a0", "tree": "bigoak", "trees": 2.3, "tuft": 1, "wet": 0.25, "rock": "#6a6a5a", "cliff": "#5a5a4c",
+		"bodies": ["shroom", "spider", "worm", "slime", "wisp", "beetle", "goblin", "rat", "bat"], "noel": ["void", "holy", "fire", "frost"]},
+	"frost": {"seed": 6203, "grass": ["#e8eef4", "#dfe8f0", "#f2f6fa", "#d6e0ec"], "path": "#a8b4c0", "water": "#8ac0e8", "flower": ["#ffffff", "#c8e8ff", "#a0d0ff", "#e0f0ff"], "fog": "#e4eefa", "tree": "pine", "trees": 0.9, "wet": 0.25, "rock": "#9aa4b0", "cliff": "#8a94a0",
+		"bodies": ["skull", "ghost", "golem", "wisp", "bat", "kobold", "gnome", "eye", "knight"], "noel": ["fire", "poison", "holy"]},
+	"hell": {"seed": 7019, "grass": ["#5a2a22", "#4a221c", "#64302a", "#3e1c18"], "path": "#2a2020", "water": "#ff5a10", "flower": ["#ff6a20", "#ffaa30", "#ff3010", "#ffd040"], "fog": "#7a3420", "tree": "dead", "trees": 0.45, "wet": 0.26, "lava": true, "rock": "#4a3a36", "cliff": "#3a2a26",
+		"bodies": ["imp", "cultist", "skull", "worm", "golem", "eye", "bat", "knight"], "noel": ["frost", "holy", "poison"]},
+	"divine": {"seed": 8111, "grass": ["#f0e8c0", "#e8dcae", "#f6f0d0", "#e0d4a0"], "path": "#d8d0b8", "water": "#a0e0ff", "flower": ["#ffffff", "#fff0a0", "#ffd0f0", "#c0f0ff"], "fog": "#fff6e0", "tree": "crystal", "trees": 0.7, "wet": 0.22, "rock": "#e8e4f0", "cliff": "#d0ccdc",
+		"bodies": ["wisp", "eye", "knight", "golem", "ghost", "gnome", "cultist"], "noel": ["fire", "void", "poison", "frost"]},
+	"desert": {"seed": 9133, "grass": ["#e8d08a", "#e2c67e", "#efda9c", "#dcc074"], "path": "#c8a464", "water": "#38b4c4", "flower": ["#ff7a40", "#ffd040", "#e05a8a", "#ffffff"], "fog": "#f6e4b8", "tree": "cactus", "trees": 0.5, "wet": 0.15, "rock": "#c8986a", "cliff": "#b88a58",
+		"bodies": ["worm", "beetle", "spider", "skull", "golem", "imp", "kobold", "rat", "eye", "cultist"], "noel": ["frost", "holy", "shock"]},
+	"shattered": {"seed": 9901, "grass": ["#9a8e78", "#8e836e", "#a69a82", "#847a66"], "path": "#7a6e5a", "water": "#3a6a8a", "flower": ["#c8a0ff", "#a0c0ff", "#ffffff", "#e0d0a0"], "fog": "#c8c4b8", "tree": "dead", "trees": 0.12, "wet": -1.0, "rock": "#7a7266", "cliff": "#5a544c",
+		"bodies": ["knight", "golem", "skull", "spider", "worm", "eye", "cultist", "ghost", "beetle"], "noel": ["holy", "frost"]},
+	"wyrm": {"seed": 7717, "grass": ["#6a5a48", "#5e5040", "#76644e", "#544638"], "path": "#4a3a30", "water": "#3a5a6a", "flower": ["#ff6a2a", "#ffb040", "#e0d0b0", "#c83a2a"], "fog": "#b8988a", "tree": "dead", "trees": 0.18, "wet": 0.12, "rock": "#4a3e3a", "cliff": "#3a302c",
+		"bodies": ["dragon", "golem", "knight", "skull", "wisp", "cultist", "ghost"], "noel": ["poison"]},
+	# the eleven new lands (port of RLAND's bio): seven on the uncharted sea, four below or beyond
+	"thunder": {"seed": 3311, "grass": ["#4a5a5a", "#526262", "#425050", "#5a6a68"], "path": "#5a5a5a", "water": "#3a5a7a", "flower": ["#c8e0ff", "#fff27a", "#ffffff", "#8aa0c8"], "fog": "#8a96a8", "tree": "pine", "trees": 0.6, "tuft": 1, "wet": 0.2, "rock": "#5a6068", "cliff": "#4a5058", "bodies": ["golem", "eye", "knight", "wisp", "bat", "kobold", "gnome", "minotaur"], "noel": ["fire", "poison"]},
+	"hour": {"seed": 3412, "grass": ["#7a6a8a", "#706080", "#846e92", "#665676"], "path": "#8a7a5a", "water": "#6a5aa0", "flower": ["#ffd860", "#9fd0ff", "#ffffff", "#c8a0ff"], "fog": "#a090b8", "tree": "crystal", "trees": 0.3, "tuft": 0, "wet": 0.1, "rock": "#6a6278", "cliff": "#5a5268", "bodies": ["golem", "eye", "ghost", "wisp", "knight", "lich"], "noel": ["poison"]},
+	"verdant": {"seed": 3513, "grass": ["#2a9a3a", "#34a844", "#24883a", "#3cb84a"], "path": "#6a5a32", "water": "#2a8a7a", "flower": ["#ff5a8a", "#ffe040", "#ffffff", "#a070ff"], "fog": "#9ad8a0", "tree": "bigoak", "trees": 2.6, "tuft": 1, "wet": 0.3, "rock": "#5a6a4a", "cliff": "#4a5a3a", "bodies": ["shroom", "spider", "slime", "wisp", "beetle", "worm", "troll", "goblin"], "noel": ["frost", "void"]},
+	"ashen": {"seed": 3614, "grass": ["#5a5652", "#4e4a46", "#66625c", "#46423e"], "path": "#3a3532", "water": "#7a6a60", "flower": ["#ff7a3a", "#c8c0b8", "#8a8078", "#ffb060"], "fog": "#6a625a", "tree": "dead", "trees": 0.5, "tuft": 0, "wet": 0.12, "rock": "#4a4644", "cliff": "#3a3634", "bodies": ["skull", "ghost", "imp", "cultist", "worm", "golem", "bat", "knight"], "noel": ["frost", "holy"]},
+	"battle": {"seed": 3715, "grass": ["#6a6248", "#5e5640", "#746a4e", "#56503a"], "path": "#4a4032", "water": "#5a4a3a", "flower": ["#c83a2a", "#a02a2a", "#e0d0a0", "#8a7a5a"], "fog": "#9a8a78", "tree": "dead", "trees": 0.2, "tuft": 1, "wet": 0.1, "rock": "#6a6258", "cliff": "#5a5248", "bodies": ["skull", "knight", "dknight", "ghost", "orc", "troll", "golem", "minotaur"], "noel": ["holy"]},
+	"unwritten": {"seed": 3816, "grass": ["#e8e4d8", "#dcd8cc", "#f0ece2", "#d4d0c4"], "path": "#2a2a2a", "water": "#1a1a2a", "flower": ["#2a2a2a", "#5a5a6a", "#ffffff", "#c8a060"], "fog": "#f4f0e8", "tree": "crystal", "trees": 0.25, "tuft": 0, "wet": 0.12, "rock": "#c8c4b8", "cliff": "#a8a498", "bodies": ["eye", "wisp", "ghost", "lich", "golem", "cultist"], "noel": []},
+	"drowned": {"seed": 3917, "grass": ["#3a6a5a", "#346050", "#42745e", "#2e5a4a"], "path": "#5a6a5a", "water": "#1a5a6a", "flower": ["#a0e0d0", "#ffffff", "#6ac0b0", "#d0e0a0"], "fog": "#7aa0a0", "tree": "dead", "trees": 0.35, "tuft": 1, "wet": 0.45, "rock": "#4a5a58", "cliff": "#3a4a48", "bodies": ["slime", "ghost", "skull", "worm", "spider", "shroom", "eye"], "noel": ["fire", "shock"]},
+	"hollow": {"seed": 4018, "grass": ["#4f9a36", "#5aa83c", "#468e30", "#62b042"], "path": "#a8885a", "water": "#3a7ad0", "flower": ["#e8d040", "#f080b0", "#ffffff", "#c070e0"], "fog": "#cfe2f0", "tree": "oak", "trees": 1.0, "tuft": 1, "wet": 0.27, "rock": "#8a857c", "cliff": "#7a756c", "bodies": ["worm", "golem", "spider", "kobold", "gnome", "beetle", "troll"], "noel": []},
+	"worldroot": {"seed": 4119, "grass": ["#4f9a36", "#5aa83c", "#468e30", "#62b042"], "path": "#a8885a", "water": "#3a7ad0", "flower": ["#e8d040", "#f080b0", "#ffffff", "#c070e0"], "fog": "#cfe2f0", "tree": "oak", "trees": 1.0, "tuft": 1, "wet": 0.27, "rock": "#8a857c", "cliff": "#7a756c", "bodies": ["shroom", "spider", "worm", "wisp", "troll", "beetle", "slime"], "noel": []},
+	"archive": {"seed": 4220, "grass": ["#4f9a36", "#5aa83c", "#468e30", "#62b042"], "path": "#a8885a", "water": "#3a7ad0", "flower": ["#e8d040", "#f080b0", "#ffffff", "#c070e0"], "fog": "#cfe2f0", "tree": "oak", "trees": 1.0, "tuft": 1, "wet": 0.27, "rock": "#8a857c", "cliff": "#7a756c", "bodies": ["eye", "ghost", "lich", "cultist", "wisp", "golem"], "noel": []},
+	# Orrin's Silence, east of the Desert and the Shattered Plains (port of ORR's RLAND bios)
+	"orr_plain": {"seed": 5101, "grass": ["#8a9478", "#929c80", "#7e8a70", "#98a286"], "path": "#b0a890", "water": "#5a7a8a", "flower": ["#e8e4d0", "#c8c0a0", "#ffffff", "#a8b0c0"], "fog": "#c8ccc4", "tree": "oak", "trees": 0.04, "tuft": 1, "wet": 0.12, "rock": "#a8a498", "cliff": "#98948a", "bodies": ["golem", "eye", "wisp", "bat", "knight", "minotaur", "gnome", "kobold"], "noel": ["fire"]},
+	"orr_court": {"seed": 5102, "grass": ["#a8a69a", "#b0aea2", "#9e9c90", "#b6b4a8"], "path": "#c4c0b0", "water": "#6a8088", "flower": ["#e8e4d0", "#ffffff", "#d8d0b8", "#b8c0c8"], "fog": "#d0d0c8", "tree": "pine", "trees": 0.02, "tuft": 0, "wet": 0.06, "rock": "#b8b4a8", "cliff": "#a8a498", "bodies": ["golem", "knight", "dknight", "eye", "wisp", "gnome", "minotaur", "bat"], "noel": ["fire", "poison"]},
+	"orr_ribs": {"seed": 5103, "grass": ["#c8c2b0", "#d0cab8", "#beb8a6", "#d6d0be"], "path": "#a89a84", "water": "#7a8a80", "flower": ["#ffffff", "#e8dcc0", "#d8d0b8", "#f0e8d0"], "fog": "#d8d4c8", "tree": "pine", "trees": 0.03, "tuft": 1, "wet": 0.08, "rock": "#e0dccc", "cliff": "#c8c4b4", "bodies": ["bat", "golem", "eye", "wisp", "knight", "minotaur", "kobold", "gnome"], "noel": ["fire"]},
+	"orr_sea": {"seed": 5104, "grass": ["#6a8480", "#728c88", "#607a76", "#789290"], "path": "#8a9490", "water": "#2a5a6a", "flower": ["#c8e0e0", "#ffffff", "#a0c8c8", "#e0f0f0"], "fog": "#b0c0c0", "tree": "pine", "trees": 0.02, "tuft": 1, "wet": 0.58, "rock": "#8a9894", "cliff": "#7a8884", "bodies": ["eye", "wisp", "golem", "bat", "knight", "dknight", "minotaur", "gnome"], "noel": ["fire"]},
+	"dream": {"seed": 4321, "grass": ["#4f9a36", "#5aa83c", "#468e30", "#62b042"], "path": "#a8885a", "water": "#3a7ad0", "flower": ["#e8d040", "#f080b0", "#ffffff", "#c070e0"], "fog": "#cfe2f0", "tree": "oak", "trees": 1.0, "tuft": 1, "wet": 0.27, "rock": "#8a857c", "cliff": "#7a756c", "bodies": ["wisp", "ghost", "eye", "slime", "imp", "gnome"], "noel": []},
+}
+const WLV := {"sea": 6, "plains": 6, "forest": 22, "frost": 38, "hell": 58, "divine": 78, "desert": 52, "shattered": 64, "wyrm": 88,
+	"thunder": 56, "hour": 96, "verdant": 34, "ashen": 68, "battle": 82, "unwritten": 110, "drowned": 62, "hollow": 74, "worldroot": 90, "archive": 100, "dream": 105, "orr_plain": 62, "orr_court": 74, "orr_ribs": 82, "orr_sea": 92}
+const WNAME := {"sea": "The Open Sea", "plains": "Grassy Plains", "forest": "Whispering Forest", "frost": "Frostreach", "hell": "The Burning Wastes", "divine": "Celestial Heights", "desert": "Sunscorch Desert", "shattered": "The Shattered Plains", "wyrm": "The Wyrmreach",
+	"thunder": "Thunderreach", "hour": "The Shattered Hour", "verdant": "The Verdant Expanse", "ashen": "Ashenfall", "battle": "The Eternal Battlefield", "unwritten": "The Unwritten Expanse", "drowned": "The Drowned Kingdom", "hollow": "The Hollow Below", "worldroot": "The Worldroot Depths", "archive": "The Infinite Archive", "dream": "The Dreaming Lands",
+	"orr_plain": "Orrin's Silence: the Footfall Plain", "orr_court": "Orrin's Silence: the Standing Court", "orr_ribs": "Orrin's Silence: the Ribfields", "orr_sea": "Orrin's Silence: the Leaning Sea"}
+
+static var active: Wild = null
+static var deep := false   # the player is down in a chasm (the Shattered Plains' second level)
+
+var g
+var data := {}             # chunk key -> {tiles, lh, lm, land}   (the ground's facts)
+var built := {}            # chunk key -> Node3D                   (what you see)
+var jobs := {}             # chunk key -> worker task id
+var done_q: Array = []     # finished builds waiting for the main thread
+var mtx := Mutex.new()
+var epoch := 0
+var old_jobs: Array = []
+var repl := {}             # chunk keys rebuilt in place (gathering, regrowth)
+var gate := Vector2(KX + 1.5, KZ + 22.5)
+var gate_leaves: Array = []
+var mats := {}
+var tree_meshes := {}
+var rock_mesh: Mesh
+var nature_meshes := {}
+var wall_mesh: Mesh
+var ladder_mesh: Mesh
+var water_mi: MeshInstance3D
+var castle: Node3D
+var mini_img: Image
+var mini_tex: ImageTexture
+var mini_at := Vector2(-999, -999)
+var mini_t := 0.0
+
+
+func _init() -> void:
+	N = WSIZE
+	WH = 60.0
+	stairs = {"cx": -999, "cz": -999}
+	rooms = []
+
+
+# ---------------------------------------------------------------- noise (the JS wh2/vnoise/fbm, 32-bit exact)
+
+static func wh2(x: int, y: int, s: int) -> float:
+	var h: int = (x * 374761393 + y * 668265263 + s * 1442695041) & 0xFFFFFFFF
+	h = h ^ (h >> 13)
+	h = (h * 1274126177) & 0xFFFFFFFF
+	h = h ^ (h >> 16)
+	return h / 4294967296.0
+
+
+static func vnoise(x: float, y: float, s: int) -> float:
+	var xi := floori(x); var yi := floori(y)
+	var xf := x - xi; var yf := y - yi
+	var u := xf * xf * (3.0 - 2.0 * xf); var v := yf * yf * (3.0 - 2.0 * yf)
+	var a := wh2(xi, yi, s); var b := wh2(xi + 1, yi, s); var c := wh2(xi, yi + 1, s); var d := wh2(xi + 1, yi + 1, s)
+	return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v
+
+
+static func fbm(x: float, y: float, s: int) -> float:
+	return vnoise(x, y, s) * 0.55 + vnoise(x * 2.1, y * 2.1, s + 7) * 0.3 + vnoise(x * 4.3, y * 4.3, s + 13) * 0.15
+
+
+# ---------------------------------------------------------------- the land
+
+## which land a 4×4 block is in (the borders wander, like the JS)
+static func land_of_block(bi: int, bj: int) -> int:
+	var x := bi * GB + 2.0; var z := bj * GB + 2.0
+	var wx := x + (fbm(x / 300.0, z / 300.0, 71) - 0.5) * 180.0
+	var wz := z + (fbm(x / 300.0, z / 300.0, 73) - 0.5) * 180.0
+	var rx := floori((wx - LOFS) / WB); var rz := floori((wz - LOFS) / WB)
+	# Orrin's Silence: two land-squares east of the Desert and the Shattered Plains
+	if wx >= ORR_X0 and wz >= ORR_Z0 and wx < ORR_X0 + ORR_S and wz < ORR_Z0 + ORR_S:
+		var u := (wx - ORR_X0) / ORR_S + (fbm(wx / 260.0, wz / 260.0, 81) - 0.5) * 0.05
+		var w := (wz - ORR_Z0) / ORR_S + (fbm(wx / 260.0, wz / 260.0, 83) - 0.5) * 0.05
+		return 23 if u > 0.755 else (20 if u < 0.34 else (21 if w < 0.62 else 22))
+	if rx < 0 or rz < 0 or rx > 3 or rz > 3: return 0
+	var v: int = LGRID[rz][rx]
+	if v != 0: return v
+	# the new lands take half of each uncharted sea block; the south-west keeps its open sea (RLSPLIT)
+	var sp = SPLIT.get(rz * 4 + rx)
+	if sp == null: return 0
+	var fx := (wx - LOFS - rx * WB) / WB + (fbm(wx / 200.0, wz / 200.0, 77) - 0.5) * 0.12
+	var k: int = sp[0] if fx < 0.5 else sp[1]
+	if k == 0: return 0
+	if k == 15 and fx < 0.62 and fbm(wx / 90.0, wz / 90.0, 79) > 0.5 + (fx - 0.5) * 3.0: return 0   # a ragged coast
+	return k
+
+
+static func land_at(x: float, z: float) -> String:
+	return LANDK[land_of_block(floori(x) >> 2, floori(z) >> 2)]
+
+
+## how strong monsters are here: the land's level, rising slowly with the distance from Aldmoor
+static func level_at(x: float, z: float) -> int:
+	var bk := land_at(x, z)
+	if bk.begins_with("orr_"): return 60 + int(clampf((x - ORR_X0) / ORR_S, 0.0, 1.0) * 44.0)
+	if NEWC.has(bk):
+		var c: Array = NEWC[bk]
+		var cx = LOFS + (c[0] + 0.25 + c[2] * 0.5) * WB; var cz = LOFS + (c[1] + 0.5) * WB
+		return WLV[bk] + int(minf(1.0, Vector2(x - cx, z - cz).length() / 1100.0) * 14.0)
+	return WLV[bk] + mini(15, int(Vector2(x - WC, z - WC).length() / 150.0))
+
+
+## raw height at a lattice point: rolling hills (hillN) and ridged mountains, flattened by water, the road and Aldmoor
+static func lat_raw(ix: int, iz: int) -> Vector2:
+	var x := float(ix * LAT); var z := float(iz * LAT)
+	var bi := (ix * LAT) >> 2; var bj := (iz * LAT) >> 2
+	var li := land_of_block(bi, bj)
+	if li == 0: return Vector2.ZERO
+	if li == 7: return Vector2.ZERO   # the Shattered Plains are flat plateaus cut by chasms
+	var B: Dictionary = WBIO[LANDK[li]]
+	var w := fbm(bi / 22.0, bj / 22.0, B.seed)
+	var shore: float = 1.0 if B.wet < 0.0 else clamp((w - B.wet) * 9.0, 0.0, 1.0)
+	# hills (port of hillN with a soft mask)
+	var n := 0.45 * sin(x * 0.071 + 1.3) * sin(z * 0.063 + 0.7) + 0.3 * sin((x * 0.8 + z * 0.6) * 0.093 + 2.1) + 0.2 * sin((-x * 0.5 + z * 0.87) * 0.121 + 0.4) * sin((x * 0.9 + z * 0.3) * 0.104) + 0.1 * sin(x * 0.19 + z * 0.05) * sin(z * 0.17 - x * 0.04)
+	var R := 0.45 + 0.55 * (0.5 + 0.5 * sin(x * 0.0097 + 0.3) * sin(z * 0.0083 + 1.1))
+	var hh: float = clamp(n * 0.72 + 0.5, 0.0, 1.0)
+	var mask := smoothstep(0.42, 0.62, fbm(x / 160.0, z / 160.0, 91))
+	var hill := 7.5 * R * hh * sqrt(hh) * mask
+	# mountains: ridges of a slow noise, only in some regions
+	var rn := fbm(x / 110.0, z / 110.0, 1234)
+	var ridge: float = 1.0 - abs(2.0 * rn - 1.0)
+	var mt := smoothstep(0.8, 0.97, ridge) * smoothstep(0.5, 0.62, fbm(x / 420.0, z / 420.0, 1241)) * 16.0
+	# keep Aldmoor and its road flat
+	var dk := Vector2(x - (KX + 40), z - (KZ + 40)).length()
+	var safe: float = min(smoothstep(60.0, 110.0, dk), Realms.flat(x, z, ix, iz))
+	return Vector2(hill * shore * safe, mt * shore * safe)
+
+
+# ---------------------------------------------------------------- the Shattered Plains' chasms (port of spCell/spF)
+
+static func sp_cell(gx: int, gz: int) -> Array:
+	return [gx, gz, (gx + 0.2 + wh2(gx, gz, 911) * 0.6) * SPCB, (gz + 0.2 + wh2(gx, gz, 912) * 0.6) * SPCB]
+
+
+## a 4×4 block of the Shattered Plains: plateau (0), chasm (1) or bridge (2). Plateaus are the cells of a jittered
+## grid, chasms run along their borders, and most neighbouring plateaus are joined by a bridge
+static func sp_f(bi: int, bj: int) -> int:
+	var cx := floori(bi / float(SPCB)); var cz := floori(bj / float(SPCB))
+	var x := bi + 0.5; var z := bj + 0.5
+	var d1 := 1e9; var d2 := 1e9; var A: Array = []; var Bc: Array = []
+	for oz in range(-1, 2):
+		for ox in range(-1, 2):
+			var c := sp_cell(cx + ox, cz + oz)
+			var d := Vector2(x - c[2], z - c[3]).length()
+			if d < d1: d2 = d1; Bc = A; d1 = d; A = c
+			elif d < d2: d2 = d; Bc = c
+	if wh2(A[0], A[1], 913) < 0.06: return 1
+	var ab: float = max(0.001, Vector2(Bc[2] - A[2], Bc[3] - A[3]).length())
+	var e := (d2 * d2 - d1 * d1) / (2.0 * ab)
+	var ka: int = A[0] * 1013 + A[1]; var kb: int = Bc[0] * 1013 + Bc[1]
+	var lo := mini(ka, kb); var hi := maxi(ka, kb)
+	var w := 0.8 + wh2(lo, hi, 914) * 0.85
+	if e > w: return 0
+	if wh2(Bc[0], Bc[1], 913) < 0.06 or wh2(lo, hi, 915) > 0.82: return 1
+	var vx: float = Bc[2] - A[2]; var vz: float = Bc[3] - A[3]
+	var t: float = clamp(((x - A[2]) * vx + (z - A[3]) * vz) / (ab * ab), 0.0, 1.0)
+	var px: float = A[2] + vx * t; var pz: float = A[3] + vz * t
+	return 2 if Vector2(x - px, z - pz).length() < 0.72 else 1
+
+
+## a ladder down into the chasm here? (port of ladderAt) Returns the direction toward the plateau, or Vector2i.ZERO
+func ladder_at(x: int, z: int) -> Vector2i:
+	if tile(x, z) != T_CHASM: return Vector2i.ZERO
+	var h := ((x * 73856093) ^ (z * 19349663)) & 0xFFFFFFFF
+	if h % 17 != 0: return Vector2i.ZERO
+	for d in [Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0)]:
+		var t1 := tile(x + d.x, z + d.y); var t2 := tile(x + d.x * 2, z + d.y * 2)
+		if t1 != T_CHASM and t1 != T_BRIDGE and not t1 in SOLID and not t2 in SOLID and t2 != T_CHASM: return d
+	return Vector2i.ZERO
+
+
+# ---------------------------------------------------------------- chunk facts
+
+static func chunk_key(ci: int, cj: int) -> int: return ci * 100000 + cj
+
+
+## the facts of one chunk: its tiles, its height lattice and its lands. Pure, so worker threads can make it.
+static func gen_data(ci: int, cj: int) -> Dictionary:
+	Realms.ensure()
+	var x0 := ci * CH; var z0 := cj * CH
+	var LN := CH / LAT + 1
+	var lh := PackedFloat32Array(); lh.resize(LN * LN)
+	var lm := PackedFloat32Array(); lm.resize(LN * LN)
+	for j in LN:
+		for i in LN:
+			var v := lat_raw(x0 / LAT + i, z0 / LAT + j)
+			lh[j * LN + i] = v.x + v.y; lm[j * LN + i] = v.y
+	var tiles := PackedByteArray(); tiles.resize(CH * CH)
+	var land := PackedByteArray(); land.resize((CH / GB) * (CH / GB))
+	var NBc := CH / GB
+	for bj in NBc:
+		for bi in NBc:
+			var BI := x0 / GB + bi; var BJ := z0 / GB + bj
+			var li := land_of_block(BI, BJ)
+			land[bj * NBc + bi] = li
+			var fill := func(v: int) -> void:
+				for z in GB:
+					for x in GB: tiles[(bj * GB + z) * CH + bi * GB + x] = v
+			if li == 0: fill.call(T_WATER); continue
+			if li == 7:
+				var sf := sp_f(BI, BJ)
+				if sf == 1: fill.call(T_CHASM); continue
+				if sf == 2: fill.call(T_BRIDGE); continue
+			var B: Dictionary = WBIO[LANDK[li]]
+			var sd: int = B.seed
+			var w := fbm(BI / 22.0, BJ / 22.0, sd)
+			if w < B.wet: fill.call(T_LAVA if B.get("lava", false) else T_WATER); continue
+			fill.call(T_GRASS)
+			var t := fbm(BI / 11.0 + 40.0, BJ / 11.0, sd + 1); var r := fbm(BI / 15.0, BJ / 15.0 + 70.0, sd + 2); var f := vnoise(BI / 6.0, BJ / 6.0, sd + 3)
+			if f > 0.74:
+				for q in 6:
+					var fx := int(wh2(BI * 7 + q, BJ, sd + 9) * GB); var fz := int(wh2(BI, BJ * 7 + q, sd + 9) * GB)
+					tiles[(bj * GB + fz) * CH + bi * GB + fx] = T_FLOWER
+			var td: float = min(0.95, (0.04 if t < 0.5 else min(0.95, (t - 0.5) * 3.2)) * B.trees + (0.06 if B.trees > 1.0 else 0.0))
+			var nt := 0
+			if wh2(BI, BJ, sd + 5) < td: nt = 3 if td > 0.7 else (2 if td > 0.4 else 1)
+			for q in nt:
+				var tx := int(wh2(BI * 3 + q, BJ, sd + 11) * GB); var tz := int(wh2(BI, BJ * 3 + q, sd + 12) * GB)
+				tiles[(bj * GB + tz) * CH + bi * GB + tx] = T_TREE
+			if wh2(BI, BJ, sd + 6) < (0.45 if r > 0.66 else 0.012):
+				var rx := int(wh2(BI, BJ, sd + 14) * GB); var rz := int(wh2(BI, BJ, sd + 15) * GB)
+				tiles[(bj * GB + rz) * CH + bi * GB + rx] = T_ROCK
+				if r > 0.74 and rx + 1 < GB: tiles[(bj * GB + rz) * CH + bi * GB + rx + 1] = T_ROCK
+	# mountains are solid where they rise high; then the road and Aldmoor's walls
+	for z in CH:
+		for x in CH:
+			var wx := x0 + x; var wz := z0 + z
+			var i := z * CH + x
+			if tiles[i] != T_WATER and tiles[i] != T_LAVA and _lat_at(lm, LN, x + 0.5, z + 0.5) > 3.2: tiles[i] = T_CLIFF
+	# the kingdoms, their dungeons and the roads
+	Realms.stamp(ci, cj, tiles)
+	for z in CH:
+		for x in CH:
+			var wx := x0 + x; var wz := z0 + z
+			var i := z * CH + x
+			if wx >= KX and wx < KX + 80 and wz >= KZ and wz < KZ + 80:
+				var lx := wx - KX; var lz := wz - KZ
+				tiles[i] = T_KOPEN if (lx <= 2 and lz >= 21 and lz <= 23) else T_KING
+			if wx < 4 or wz < 4 or wx >= WSIZE - 4 or wz >= WSIZE - 4: tiles[i] = T_CLIFF
+	# felled trees and broken rocks stay gone until they grow back (Part 44: scripts/base.gd)
+	var HV: Dictionary = Base.harv
+	for hk in HV:
+		var hx: int = hk % WSIZE; var hz: int = hk / WSIZE
+		if hx >= x0 and hx < x0 + CH and hz >= z0 and hz < z0 + CH: tiles[(hz - z0) * CH + hx - x0] = T_GRASS
+	return {"tiles": tiles, "lh": lh, "lm": lm, "land": land, "ci": ci, "cj": cj}
+
+
+## is the tile at (x, z) part of a chasm? (from the chasm noise alone, for the edges of a chunk)
+static func _pit_guess(x: int, z: int) -> bool:
+	var bi := x >> 2; var bj := z >> 2
+	if land_of_block(bi, bj) != 7: return false
+	return sp_f(bi, bj) != 0
+
+
+static func _lat_at(L: PackedFloat32Array, LN: int, lx: float, lz: float) -> float:
+	var fx := lx / LAT; var fz := lz / LAT
+	var ix := clampi(floori(fx), 0, LN - 2); var iz := clampi(floori(fz), 0, LN - 2)
+	var tx := fx - ix; var tz := fz - iz
+	var a := L[iz * LN + ix]; var b := L[iz * LN + ix + 1]; var c := L[(iz + 1) * LN + ix]; var d := L[(iz + 1) * LN + ix + 1]
+	return lerp(lerp(a, b, tx), lerp(c, d, tx), tz)
+
+
+func get_data(ci: int, cj: int) -> Dictionary:
+	var k := chunk_key(ci, cj)
+	var D = data.get(k)
+	if D == null:
+		D = gen_data(ci, cj); data[k] = D
+	return D
+
+
+func tile(x: int, z: int) -> int:
+	if x < 0 or z < 0 or x >= WSIZE or z >= WSIZE: return T_CLIFF
+	var D := get_data(x / CH, z / CH)
+	return D.tiles[(z % CH) * CH + (x % CH)]
+
+
+## the ground's height under a point (0 if its chunk isn't known yet)
+func height(x: float, z: float) -> float:
+	var ci := floori(x) / CH; var cj := floori(z) / CH
+	var D = data.get(chunk_key(ci, cj))
+	if D == null: return 0.0
+	var h := _lat_at(D.lh, CH / LAT + 1, x - ci * CH, z - cj * CH)
+	var t: int = D.tiles[(clampi(floori(z) - cj * CH, 0, CH - 1)) * CH + clampi(floori(x) - ci * CH, 0, CH - 1)]
+	if t == T_CHASM or (deep and t == T_BRIDGE): return -CD
+	return h - (0.08 if t == T_WATER else 0.0)
+
+
+static func gy(x: float, z: float) -> float:
+	return active.height(x, z) if active != null else 0.0
+
+
+# ---------------------------------------------------------------- collision (the Dungeon interface, on the endless grid)
+
+func is_wall(x: float, z: float) -> bool:
+	if not Base.solid.is_empty() and not deep and Base.solid.has(floori(z) * WSIZE + floori(x)): return true   # your base's walls (Part 44)
+	var t := tile(floori(x), floori(z))
+	if deep: return t != T_CHASM and t != T_BRIDGE
+	return t in SOLID or t == T_CHASM
+
+
+func wall_raw(x: int, z: int) -> bool:
+	return is_wall(x, z)
+
+
+func in_water(x: float, z: float) -> bool:
+	return tile(floori(x), floori(z)) == T_WATER
+
+
+# ---------------------------------------------------------------- what you see
+
+func _mat_vc() -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.roughness = 1.0
+	return m
+
+
+func setup_look() -> void:
+	if mats.is_empty():
+		mats.ground = Art.surface_vc("lawnd", 0.3, 1.15)   # the original's Blender ground over each land's colours
+		mats.trees = _mat_vc()
+		var wsh := Shader.new()
+		wsh.code = """shader_type spatial;
+render_mode cull_disabled, specular_schlick_ggx;
+uniform vec4 c1 : source_color = vec4(0.23, 0.48, 0.82, 1.0);
+uniform bool lava = false;
+varying vec3 wp;
+void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void fragment() {
+	float w = sin(wp.x * 1.7 + TIME * 1.3) * sin(wp.z * 1.3 - TIME * 1.1) * 0.5 + 0.5;
+	float s = smoothstep(0.82, 0.98, sin(wp.x * 0.9 + wp.z * 1.4 + TIME * 2.0) * 0.5 + 0.5);
+	vec3 col = c1.rgb * (0.82 + 0.25 * w) + vec3(s * 0.06);
+	ALBEDO = col;
+	ROUGHNESS = lava ? 0.9 : 0.15;
+	METALLIC = 0.0;
+	if (lava) { EMISSION = col * (0.9 + 0.4 * w); }
+}"""
+		mats.water = ShaderMaterial.new(); mats.water.shader = wsh
+		mats.lava = ShaderMaterial.new(); mats.lava.shader = wsh
+		mats.lava.set_shader_parameter("lava", true); mats.lava.set_shader_parameter("c1", Color("#ff6a20"))
+		for k in ["oak", "bigoak", "pine", "dead", "crystal", "cactus"]: tree_meshes[k] = _tree_mesh(k)
+		rock_mesh = _rock_mesh()
+		nature_meshes = _nature_meshes()
+		var bm := BoxMesh.new(); bm.size = Vector3.ONE
+		var st2 := SurfaceTool.new(); st2.create_from(bm, 0)
+		wall_mesh = st2.commit()
+		var st3 := SurfaceTool.new(); st3.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for sx in [-0.3, 0.3]: _box(st3, Vector3(0.08, CD + 0.4, 0.08), Vector3(sx, 0, 0), Color.WHITE)
+		for r in int(CD * 2.5): _box(st3, Vector3(0.6, 0.06, 0.06), Vector3(0, -CD / 2.0 + 0.2 + r * 0.4, 0), Color(0.85, 0.85, 0.85))
+		st3.generate_normals(); ladder_mesh = st3.commit()
+		mats.walls = Art.surface_vc("castle", 0.4, 1.25)
+
+
+## one merged tree per kind: blocky trunks and leaves with vertex colours (port of treeGeo)
+const BARKC := ["5a3a20", "4a2e18", "2a1a16"]
+
+## trunks get the original's bark, leaves its leaf surface; crystals and cacti their own
+func _tree_mesh(k: String) -> Mesh:
+	var raw := _tree_raw(k)
+	var bark := SurfaceTool.new(); bark.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var leaf := SurfaceTool.new(); leaf.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var nb := 0; var nl := 0
+	for b in raw:
+		if k in ["crystal", "cactus"] or b[2].to_html(false) in BARKC: _box(bark, b[0], b[1], b[2]); nb += 1
+		else: _box(leaf, b[0], b[1], b[2]); nl += 1
+	var mesh := ArrayMesh.new()
+	if nb > 0:
+		bark.generate_normals(); bark.commit(mesh)
+		var key: String = {"crystal": "nature/crystal", "cactus": "nature/cactus"}.get(k, "nature/bark")
+		var bm: StandardMaterial3D = Art.surface(key, Color(0.72, 0.56, 0.42), 1.2) if key == "nature/bark" else Art.surface_vc(key, 0.8, 1.2)
+		mesh.surface_set_material(mesh.get_surface_count() - 1, bm)
+	if nl > 0:
+		leaf.generate_normals(); leaf.commit(mesh)
+		mesh.surface_set_material(mesh.get_surface_count() - 1, Art.surface_vc("leaf", 0.9, 1.5))
+	return mesh
+
+
+## the boxes of a tree: [size, centre, colour]
+func _tree_raw(k: String) -> Array:
+	var out: Array = []
+	var st := out
+	var trunk := Color("#5a3a20")
+	match k:
+		"oak":
+			_tb(st, Vector3(0.22, 1.2, 0.22), Vector3(0, 0.6, 0), trunk)
+			_tb(st, Vector3(1.3, 0.9, 1.3), Vector3(0, 1.55, 0), Color("#3e8a2c"))
+			_tb(st, Vector3(0.8, 0.5, 0.8), Vector3(0.1, 2.15, -0.05), Color("#4a9a34"))
+		"bigoak":
+			_tb(st, Vector3(0.36, 2.0, 0.36), Vector3(0, 1.0, 0), Color("#4a2e18"))
+			_tb(st, Vector3(2.1, 1.3, 2.1), Vector3(0, 2.4, 0), Color("#2a6e22"))
+			_tb(st, Vector3(1.4, 0.9, 1.4), Vector3(-0.2, 3.3, 0.1), Color("#34802a"))
+			_tb(st, Vector3(0.8, 0.5, 0.8), Vector3(0.3, 3.9, -0.2), Color("#3e8a30"))
+		"pine":
+			_tb(st, Vector3(0.2, 0.9, 0.2), Vector3(0, 0.45, 0), trunk)
+			for i in 4:
+				var s := 1.5 - i * 0.33
+				_tb(st, Vector3(s, 0.55, s), Vector3(0, 0.9 + i * 0.5, 0), Color("#2e5a46").lerp(Color("#e8f0f4"), 0.15 + i * 0.12))
+		"dead":
+			_tb(st, Vector3(0.2, 1.8, 0.2), Vector3(0, 0.9, 0), Color("#2a1a16"))
+			_tb(st, Vector3(0.7, 0.12, 0.12), Vector3(0.3, 1.3, 0), Color("#2a1a16"))
+			_tb(st, Vector3(0.12, 0.12, 0.6), Vector3(0, 1.6, -0.25), Color("#2a1a16"))
+		"crystal":
+			_tb(st, Vector3(0.3, 1.6, 0.3), Vector3(0, 0.8, 0), Color("#a8e8ff"))
+			_tb(st, Vector3(0.2, 1.0, 0.2), Vector3(0.3, 0.5, 0.1), Color("#c8f0ff"))
+			_tb(st, Vector3(0.18, 0.8, 0.18), Vector3(-0.25, 0.4, -0.15), Color("#fff0c0"))
+		"cactus":
+			_tb(st, Vector3(0.32, 1.6, 0.32), Vector3(0, 0.8, 0), Color("#4a8a3a"))
+			_tb(st, Vector3(0.5, 0.2, 0.2), Vector3(0.3, 0.8, 0), Color("#4a8a3a"))
+			_tb(st, Vector3(0.2, 0.5, 0.2), Vector3(0.5, 1.05, 0), Color("#4a8a3a"))
+			_tb(st, Vector3(0.2, 0.4, 0.2), Vector3(-0.35, 1.1, 0), Color("#4a8a3a"))
+	return out
+
+
+static func _tb(out: Array, s: Vector3, c: Vector3, col: Color) -> void:
+	out.append([s, c, col])
+
+
+## grass tufts, bushes, pebbles and fallen logs (port of the JS chunk's tuft/bush/peb/log), white so each instance takes its colour
+func _nature_meshes() -> Dictionary:
+	var M := {}
+	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for b in [[-0.12, 0.0, 0.5, 0.15], [0.05, 0.08, 0.38, -0.2], [0.12, -0.06, 0.45, 0.3], [-0.04, -0.12, 0.3, 0.0]]:
+		_box(st, Vector3(0.05, b[2], 0.05), Vector3(b[0], b[2] / 2.0, b[1]), Color.WHITE)
+	st.generate_normals(); M.tuft = st.commit()
+	st = SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_box(st, Vector3(0.9, 0.55, 0.8), Vector3(0, 0.28, 0), Color.WHITE)
+	_box(st, Vector3(0.6, 0.4, 0.6), Vector3(0.15, 0.62, 0.05), Color(1.1, 1.1, 1.1))
+	_box(st, Vector3(0.5, 0.35, 0.5), Vector3(-0.25, 0.5, -0.15), Color(0.9, 0.9, 0.9))
+	st.generate_normals(); M.bush = st.commit(); M.bush.surface_set_material(0, Art.surface_vc("leaf", 1.2, 1.4))
+	st = SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_box(st, Vector3(0.22, 0.1, 0.18), Vector3(0, 0.05, 0), Color.WHITE)
+	_box(st, Vector3(0.14, 0.08, 0.14), Vector3(0.2, 0.04, 0.1), Color(0.85, 0.85, 0.85))
+	_box(st, Vector3(0.12, 0.07, 0.1), Vector3(-0.15, 0.035, 0.12), Color(1.1, 1.1, 1.1))
+	st.generate_normals(); M.peb = st.commit(); M.peb.surface_set_material(0, Art.surface_vc("rock", 1.5, 1.1))
+	st = SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_box(st, Vector3(1.3, 0.3, 0.3), Vector3(0, 0.15, 0), Color.WHITE)
+	_box(st, Vector3(0.06, 0.26, 0.26), Vector3(0.66, 0.15, 0), Color(1.4, 1.3, 1.0))
+	st.generate_normals(); M.log = st.commit(); M.log.surface_set_material(0, Art.surface_vc("nature/bark", 1.4, 1.5))
+	st = SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_box(st, Vector3(0.16, 0.16, 0.16), Vector3.ZERO, Color.WHITE)
+	st.generate_normals(); M.fleck = st.commit()
+	var fm := StandardMaterial3D.new(); fm.vertex_color_use_as_albedo = true; fm.emission_enabled = true; fm.emission = Color(0.07, 0.07, 0.07); M.fleck.surface_set_material(0, fm)
+	return M
+
+
+func _rock_mesh() -> Mesh:
+	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_box(st, Vector3(0.9, 0.55, 0.8), Vector3(0, 0.27, 0), Color.WHITE)
+	_box(st, Vector3(0.55, 0.35, 0.5), Vector3(0.15, 0.6, -0.05), Color(0.9, 0.9, 0.9))
+	st.generate_normals()
+	var m := st.commit()
+	m.surface_set_material(0, Art.surface_vc("rock", 0.7, 1.15))
+	return m
+
+
+static func _box(st: SurfaceTool, s: Vector3, c: Vector3, col: Color) -> void:
+	var h := s / 2.0
+	var P := [Vector3(-h.x, -h.y, -h.z), Vector3(h.x, -h.y, -h.z), Vector3(h.x, h.y, -h.z), Vector3(-h.x, h.y, -h.z),
+		Vector3(-h.x, -h.y, h.z), Vector3(h.x, -h.y, h.z), Vector3(h.x, h.y, h.z), Vector3(-h.x, h.y, h.z)]
+	var F := [[4, 5, 6, 7, 1.0], [1, 0, 3, 2, 0.9], [5, 1, 2, 6, 0.85], [0, 4, 7, 3, 0.85], [7, 6, 2, 3, 1.1], [0, 1, 5, 4, 0.6]]
+	for f in F:
+		var cc: Color = (col * f[4]).srgb_to_linear(); cc.a = 1.0
+		st.set_color(cc)
+		for idx in [f[0], f[1], f[2], f[0], f[2], f[3]]: st.add_vertex(P[idx] + c)
+
+
+## build one chunk's meshes from its facts (runs on a worker thread)
+func _build_job(ci: int, cj: int, ep: int) -> void:
+	var D := gen_data(ci, cj)
+	var x0 := ci * CH; var z0 := cj * CH
+	var LN := CH / LAT + 1
+	var NBc := CH / GB
+	var gv := PackedVector3Array(); var gc := PackedColorArray()
+	var wv := PackedVector3Array(); var lv := PackedVector3Array()
+	var inst := {}
+	var H := PackedFloat32Array(); H.resize((CH + 1) * (CH + 1))
+	for j in CH + 1:
+		for i in CH + 1: H[j * (CH + 1) + i] = _lat_at(D.lh, LN, i, j)
+	for z in CH:
+		for x in CH:
+			var t: int = D.tiles[z * CH + x]
+			var wx := x0 + x; var wz := z0 + z
+			var li: int = D.land[(z / GB) * NBc + x / GB]
+			var bk: String = LANDK[li] if li > 0 else "plains"
+			var B: Dictionary = WBIO[bk]
+			var h := wh2(wx, wz, 77)
+			var a := H[z * (CH + 1) + x]; var b := H[z * (CH + 1) + x + 1]; var c := H[(z + 1) * (CH + 1) + x]; var d := H[(z + 1) * (CH + 1) + x + 1]
+			if t == T_WATER or t == T_LAVA:
+				var y := -0.08 if t == T_WATER else 0.02
+				var arr := wv if t == T_WATER else lv
+				for p in [Vector3(wx, y, wz), Vector3(wx + 1, y, wz), Vector3(wx, y, wz + 1), Vector3(wx + 1, y, wz), Vector3(wx + 1, y, wz + 1), Vector3(wx, y, wz + 1)]: arr.append(p)
+				# the bed under the water
+				a = -0.6; b = -0.6; c = -0.6; d = -0.6
+			# a chasm: a dark floor far below and sheer walls; a bridge has both the deck and the depth under it
+			if t == T_CHASM or (t == T_BRIDGE and li == 7):
+				var fy := -CD
+				var fc := (Color("#1a141e") if h < 0.5 else Color("#141018")).srgb_to_linear()
+				for q in [Vector3(wx, fy, wz), Vector3(wx + 1, fy, wz), Vector3(wx, fy, wz + 1), Vector3(wx + 1, fy, wz), Vector3(wx + 1, fy, wz + 1), Vector3(wx, fy, wz + 1)]: gv.append(q); gc.append(fc)
+				var wcol := (Color(B.cliff) * (0.75 + h * 0.2)).srgb_to_linear()
+				for dd in [Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0)]:
+					var nx = x + dd.x; var nz = z + dd.y
+					var npit: bool
+					if nx >= 0 and nz >= 0 and nx < CH and nz < CH:
+						var nt: int = D.tiles[nz * CH + nx]
+						npit = nt == T_CHASM or (nt == T_BRIDGE and D.land[(nz / GB) * NBc + nx / GB] == 7)
+					else: npit = _pit_guess(wx + dd.x, wz + dd.y)
+					if npit: continue
+					# the edge this side, from the rim down to the floor (both faces, so winding doesn't matter)
+					var e0: Vector3; var e1: Vector3
+					match dd:
+						Vector2i(0, -1): e0 = Vector3(wx, 0, wz); e1 = Vector3(wx + 1, 0, wz)
+						Vector2i(1, 0): e0 = Vector3(wx + 1, 0, wz); e1 = Vector3(wx + 1, 0, wz + 1)
+						Vector2i(0, 1): e0 = Vector3(wx + 1, 0, wz + 1); e1 = Vector3(wx, 0, wz + 1)
+						_: e0 = Vector3(wx, 0, wz + 1); e1 = Vector3(wx, 0, wz)
+					var b0 := e0 + Vector3(0, fy, 0); var b1 := e1 + Vector3(0, fy, 0)
+					for q in [e0, e1, b0, e1, b1, b0, e0, b0, e1, e1, b0, b1]: gv.append(q); gc.append(wcol)
+				var ld := Vector2i.ZERO
+				if t == T_CHASM:
+					var hsh := ((wx * 73856093) ^ (wz * 19349663)) & 0xFFFFFFFF
+					if hsh % 17 == 0:
+						for dd2 in [Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0)]:
+							var nx2 = x + dd2.x; var nz2 = z + dd2.y
+							if nx2 >= 0 and nz2 >= 0 and nx2 < CH and nz2 < CH:
+								var t1: int = D.tiles[nz2 * CH + nx2]
+								if t1 != T_CHASM and t1 != T_BRIDGE and not t1 in SOLID: ld = dd2; break
+				if ld != Vector2i.ZERO:
+					if not inst.has("ladder"): inst["ladder"] = []
+					inst["ladder"].append([Transform3D(Basis(Vector3.UP, atan2(ld.x, ld.y)), Vector3(wx + 0.5 + ld.x * 0.45, fy / 2.0 + 0.2, wz + 0.5 + ld.y * 0.45)), Color("#8a6a40").srgb_to_linear()])
+				if t == T_CHASM: continue
+				# the bridge deck, seen from below too
+				var uc := Color("#3a2a18").srgb_to_linear()
+				for q in [Vector3(wx, -0.3, wz), Vector3(wx, -0.3, wz + 1), Vector3(wx + 1, -0.3, wz), Vector3(wx + 1, -0.3, wz), Vector3(wx, -0.3, wz + 1), Vector3(wx + 1, -0.3, wz + 1)]: gv.append(q); gc.append(uc)
+			var col: Color
+			var mt := _lat_at(D.lm, LN, x + 0.5, z + 0.5)
+			match t:
+				T_WATER, T_LAVA: col = Color(B.path).darkened(0.4)
+				T_PATH, T_KOPEN: col = Color(B.path)
+				T_FLOWER: col = Color(B.grass[int(h * 4.0) % 4]).lerp(Color(B.flower[int(h * 4.0)]), 0.3)   # a hint of flowers in the grass
+				T_CLIFF: col = Color(B.cliff)
+				T_KING: col = Color("#8a8478")
+				T_PLAZA, T_HOUSE, T_WALL: col = Color(B.path).lightened(0.35).lerp(Color("#c8bca8"), 0.5) if h < 0.5 else Color(B.path).lightened(0.3).lerp(Color("#b8ae9c"), 0.5)
+				T_DFLOOR, T_DWALL: col = Color("#3e363c") if h < 0.5 else Color("#342e34")
+				T_BRIDGE: col = Color("#8a6a40") if (wx + wz) % 2 else Color("#7a5a36")
+				T_HFLOOR, T_HWALL: col = Color("#8a6440") if (wx + wz) % 2 else Color("#7a5836")
+				T_MOUND: col = Color(B.rock)
+				_:
+					var n: int = B.grass.size() - 1
+					var tt: float = clamp(vnoise(wx * 0.09, wz * 0.09, B.seed) * 1.2 - 0.1 + (h - 0.5) * 0.06, 0.0, 0.999) * n
+					var gi := int(tt)
+					col = Color(B.grass[gi]).lerp(Color(B.grass[mini(n, gi + 1)]), tt - gi)
+			# mountains go to rock and then snow as they rise
+			if mt > 1.2 and t != T_WATER and t != T_LAVA:
+				var hh: float = (a + b + c + d) / 4.0
+				col = col.lerp(Color(B.cliff).lerp(Color(B.rock), h), clamp((mt - 1.2) / 2.5, 0.0, 1.0))
+				if hh > 10.0: col = col.lerp(Color("#f4f6fa"), clamp((hh - 10.0) / 2.0, 0.0, 1.0))
+			col = (col * (0.95 + h * 0.1)).srgb_to_linear(); col.a = 1.0
+			var P0 := Vector3(wx, a, wz); var P1 := Vector3(wx + 1, b, wz); var P2 := Vector3(wx, c, wz + 1); var P3 := Vector3(wx + 1, d, wz + 1)
+			for p in [P0, P1, P2, P1, P3, P2]: gv.append(p); gc.append(col)
+			var gyv := (a + b + c + d) / 4.0
+			if t == T_TREE:
+				var k: String = B.tree
+				if not inst.has(k): inst[k] = []
+				var s0 := 0.8 + h * 0.45
+				inst[k].append(Transform3D(Basis(Vector3.UP, h * 6.0).scaled(Vector3(s0, s0 * (0.86 + wh2(wx, wz, 91) * 0.3), s0)), Vector3(wx + 0.5, gyv, wz + 0.5)))
+			elif t == T_GRASS:
+				var h3 := wh2(wx, wz, 313)
+				var kind := ""; var ncol: Color
+				if B.has("tuft") and h < 0.1: kind = "tuft"; ncol = Color(B.grass[3]).lightened(0.08)
+				elif h3 < 0.009: kind = "bush"; ncol = Color(B.grass[2]) * 0.72
+				elif h3 < 0.014: kind = "peb"; ncol = Color(B.rock)
+				elif h3 < 0.0165 and not B.get("lava", false): kind = "log"; ncol = Color("#8a6a48")
+				if kind in ["bush", "peb", "log"] and Base.noprop.has(wz * WSIZE + wx): kind = ""   # gathered (Part 44)
+				if kind != "":
+					if not inst.has(kind): inst[kind] = []
+					var s2 := 0.8 + h * (0.7 if kind != "tuft" else 0.5)
+					var off := Vector2(0.5, 0.5) if kind != "tuft" and kind != "peb" else Vector2(0.2 + fmod(h * 6.0, 0.6), 0.2 + fmod(h * 9.0, 0.6))
+					ncol.a = 1.0
+					inst[kind].append([Transform3D(Basis(Vector3.UP, h * 6.0).scaled(Vector3(s2, s2, s2)), Vector3(wx + off.x, _lat_at(D.lh, LN, x + off.x, z + off.y), wz + off.y)), ncol.srgb_to_linear()])
+			elif t == T_MOUND:
+				if not inst.has("wall"): inst["wall"] = []
+				var mcol: Color = (Color(B.rock).lerp(Color(B.cliff), h) * (0.85 + h * 0.25)).srgb_to_linear(); mcol.a = 1.0
+				var mh := Realms.mound_h(wx + 0.5, wz + 0.5) * (0.85 + h * 0.3)
+				inst["wall"].append([Transform3D(Basis(Vector3.UP, h).scaled(Vector3(1.05, mh, 1.05)), Vector3(wx + 0.5, gyv + mh / 2.0 - 0.2, wz + 0.5)), mcol])
+			elif t == T_HWALL:
+				if not inst.has("wall"): inst["wall"] = []
+				var hcol := Color("#c8b898").srgb_to_linear(); hcol.a = 1.0
+				inst["wall"].append([Transform3D(Basis().scaled(Vector3(1.0, 3.2, 1.0)), Vector3(wx + 0.5, gyv + 1.6, wz + 0.5)), hcol])
+			elif t == T_RUIN:
+				if not inst.has("wall"): inst["wall"] = []
+				var rcol: Color = (Color(B.cliff).lerp(Color(B.rock), h) * (0.9 + h * 0.2)).srgb_to_linear(); rcol.a = 1.0
+				var rh := 2.4 + h * 1.6
+				inst["wall"].append([Transform3D(Basis(Vector3.UP, h * 0.6).scaled(Vector3(0.9, rh, 0.9)), Vector3(wx + 0.5, gyv + rh / 2.0, wz + 0.5)), rcol])
+			elif t == T_WALL or t == T_DWALL:
+				var wk := "wall" if t == T_WALL else "dwall"
+				if not inst.has(wk): inst[wk] = []
+				var wc: Color = Color("#c8c0b0") if t == T_WALL else Color("#4a3e4a")
+				if t == T_WALL and li > 0:
+					var KD = Realms.K.get({"forest": "thornwood", "frost": "frosthelm", "hell": "cindergate", "divine": "lumenspire", "desert": "sandhaven"}.get(bk, ""), null)
+					if KD != null: wc = Color(KD.wall)
+				wc = (wc * (0.9 + h * 0.2)).srgb_to_linear(); wc.a = 1.0
+				var hh2 := 4.0 if t == T_WALL else 3.4
+				inst[wk].append([Transform3D(Basis().scaled(Vector3(1.0, hh2, 1.0)), Vector3(wx + 0.5, gyv + hh2 / 2.0, wz + 0.5)), wc])
+			elif t == T_ROCK:
+				if not inst.has("rock"): inst["rock"] = []
+				var s1 := 0.7 + h * 0.6
+				inst["rock"].append([Transform3D(Basis(Vector3.UP, h * 6.0).scaled(Vector3(s1, min(1.3, s1), s1)), Vector3(wx + 0.5, gyv - 0.05, wz + 0.5)), Color(B.rock).lightened(0.15).srgb_to_linear()])
+				# ore veins: coloured flecks on the rocks that carry ore (Part 44)
+				var ore := Base.ore(wx, wz)
+				if ore != "":
+					if not inst.has("fleck"): inst["fleck"] = []
+					var oc: Color = Color(Base.ORECOL[ore]).srgb_to_linear(); oc.a = 1.0
+					for fk in 4:
+						var fa := wh2(wx, wz, 600 + fk) * TAU; var fr := 0.22 + wh2(wx, wz, 610 + fk) * 0.18
+						inst["fleck"].append([Transform3D(Basis(Vector3(0.3, 1, 0.2).normalized(), fk), Vector3(wx + 0.5 + cos(fa) * fr, gyv + 0.25 + wh2(wx, wz, 620 + fk) * 0.45, wz + 0.5 + sin(fa) * fr)), oc])
+	# flat normals, one per triangle, so the hills read (worked out here, off the main thread)
+	var gn := PackedVector3Array(); gn.resize(gv.size())
+	for i in range(0, gv.size(), 3):
+		var nrm := (gv[i + 2] - gv[i]).cross(gv[i + 1] - gv[i]).normalized()
+		gn[i] = nrm; gn[i + 1] = nrm; gn[i + 2] = nrm
+	# the MultiMesh buffers: 12 floats of transform and 4 of colour per instance
+	var bufs := {}
+	for k in inst:
+		var L: Array = inst[k]
+		var coloured: bool = k == "rock" or k == "wall" or k == "dwall" or k == "ladder" or nature_meshes.has(k)
+		var stride := 16 if coloured else 12
+		var buf := PackedFloat32Array(); buf.resize(L.size() * stride)
+		for i in L.size():
+			var tr: Transform3D = L[i][0] if coloured else L[i]
+			var o := i * stride
+			buf[o] = tr.basis.x.x; buf[o + 1] = tr.basis.y.x; buf[o + 2] = tr.basis.z.x; buf[o + 3] = tr.origin.x
+			buf[o + 4] = tr.basis.x.y; buf[o + 5] = tr.basis.y.y; buf[o + 6] = tr.basis.z.y; buf[o + 7] = tr.origin.y
+			buf[o + 8] = tr.basis.x.z; buf[o + 9] = tr.basis.y.z; buf[o + 10] = tr.basis.z.z; buf[o + 11] = tr.origin.z
+			if coloured:
+				var c: Color = L[i][1]
+				buf[o + 12] = c.r; buf[o + 13] = c.g; buf[o + 14] = c.b; buf[o + 15] = 1.0
+		bufs[k] = [buf, L.size(), coloured]
+	var R := {"ci": ci, "cj": cj, "gv": gv, "gc": gc, "gn": gn, "wv": wv, "lv": lv, "bufs": bufs}
+	mtx.lock()
+	done_q.append([chunk_key(ci, cj), D, R, ep])
+	mtx.unlock()
+
+
+## turn a chunk's arrays into what you see (main thread only: making meshes on worker threads can deadlock the renderer)
+func _make_node(R: Dictionary) -> Node3D:
+	var node := Node3D.new()
+	node.name = "chunk_%d_%d" % [R.ci, R.cj]
+	var am := ArrayMesh.new()
+	var arrs := []; arrs.resize(Mesh.ARRAY_MAX)
+	arrs[Mesh.ARRAY_VERTEX] = R.gv; arrs[Mesh.ARRAY_COLOR] = R.gc; arrs[Mesh.ARRAY_NORMAL] = R.gn
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrs)
+	am.surface_set_material(0, mats.ground)
+	var gmi := MeshInstance3D.new(); gmi.mesh = am; node.add_child(gmi)
+	for pair in [[R.wv, mats.water], [R.lv, mats.lava]]:
+		if pair[0].is_empty(): continue
+		var wa := []; wa.resize(Mesh.ARRAY_MAX); wa[Mesh.ARRAY_VERTEX] = pair[0]
+		var nn := PackedVector3Array(); nn.resize(pair[0].size()); nn.fill(Vector3.UP); wa[Mesh.ARRAY_NORMAL] = nn
+		var wm := ArrayMesh.new(); wm.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, wa)
+		var wmi := MeshInstance3D.new(); wmi.mesh = wm; wmi.material_override = pair[1]; wmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		node.add_child(wmi)
+	for k in R.bufs:
+		var B: Array = R.bufs[k]
+		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = B[2]
+		mm.mesh = ladder_mesh if k == "ladder" else rock_mesh if k == "rock" else (wall_mesh if k == "wall" or k == "dwall" else (nature_meshes[k] if nature_meshes.has(k) else tree_meshes[k]))
+		mm.instance_count = B[1]
+		mm.buffer = B[0]
+		var mmi := MultiMeshInstance3D.new(); mmi.multimesh = mm; mmi.material_override = mats.walls if k == "wall" or k == "dwall" else (null if (tree_meshes.has(k) or k in ["rock", "bush", "peb", "log", "fleck"]) else mats.trees)
+		if k in ["tuft", "peb"]: mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mmi.visibility_range_end = 60.0
+		node.add_child(mmi)
+	return node
+
+
+## rebuild one chunk now (after gathering changed its tiles); the old one stays until the new one is ready
+func rebuild(x: int, z: int) -> void:
+	var ci := x / CH; var cj := z / CH; var k := chunk_key(ci, cj)
+	data.erase(k)
+	if not built.has(k): return
+	if jobs.has(k): WorkerThreadPool.wait_for_task_completion(jobs[k]); jobs.erase(k)
+	repl[k] = true
+	_build_job(ci, cj, epoch)
+
+
+## keep the chunks around (wx, wz) built and drop the far ones (port of chunksTick)
+func stream(wx: float, wz: float, sync := false) -> void:
+	var ci0 := floori(wx) / CH; var cj0 := floori(wz) / CH
+	# finished builds join the scene, one or two a frame
+	mtx.lock()
+	var q := done_q.duplicate(); done_q.clear()
+	mtx.unlock()
+	for r in q:
+		var k: int = r[0]
+		if r[3] != epoch: continue
+		if jobs.has(k): WorkerThreadPool.wait_for_task_completion(jobs[k]); jobs.erase(k)
+		if repl.has(k):   # rebuilt after you gathered or regrew something: swap it in
+			repl.erase(k); data[k] = r[1]
+			if built.has(k): built[k].queue_free(); built.erase(k)
+		if not data.has(k): data[k] = r[1]
+		var ci: int = r[1].ci; var cj: int = r[1].cj
+		if abs(ci - ci0) > RADIUS + 1 or abs(cj - cj0) > RADIUS + 1 or built.has(k): continue
+		var nd := _make_node(r[2]); add_child(nd); built[k] = nd
+	# what to build next, nearest first
+	var want: Array = []
+	for dj in range(-RADIUS, RADIUS + 1):
+		for di in range(-RADIUS, RADIUS + 1):
+			var k2 := chunk_key(ci0 + di, cj0 + dj)
+			if not built.has(k2) and not jobs.has(k2): want.append([di * di + dj * dj, ci0 + di, cj0 + dj])
+	want.sort_custom(func(a, b): return a[0] < b[0])
+	for w in want:
+		if sync:
+			_build_job(w[1], w[2], epoch)
+		elif jobs.size() < 3:
+			var kk := chunk_key(w[1], w[2])
+			jobs[kk] = WorkerThreadPool.add_task(_build_job.bind(w[1], w[2], epoch))
+	if sync: stream(wx, wz, false); return
+	# drop what's far
+	for k3 in built.keys():
+		var ci3 := int(round(k3 / 100000.0)); var cj3: int = k3 - ci3 * 100000
+		if abs(ci3 - ci0) > RADIUS + 1 or abs(cj3 - cj0) > RADIUS + 1:
+			built[k3].queue_free(); built.erase(k3)
+	if data.size() > 400:
+		for k4 in data.keys():
+			var ci4 := int(round(k4 / 100000.0)); var cj4: int = k4 - ci4 * 100000
+			if abs(ci4 - ci0) > RADIUS + 3 or abs(cj4 - cj0) > RADIUS + 3: data.erase(k4)
+	if water_mi: water_mi.position = Vector3(wx, -0.1, wz)
+
+
+## Aldmoor seen from outside: its walls, towers and the main gate on the west side
+func _build_castle() -> void:
+	castle = Node3D.new(); add_child(castle)
+	var wm := Art.surface("castle", Color("#e0dad0"), 0.4)
+	var H := 7.0
+	var add := func(s: Vector3, p: Vector3, m: Material) -> void:
+		var mi := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = s; mi.mesh = bm; mi.material_override = m; mi.position = p; castle.add_child(mi)
+	# the four walls (west wall split by the gate)
+	add.call(Vector3(80, H, 2), Vector3(KX + 40, H / 2, KZ + 1), wm)
+	add.call(Vector3(80, H, 2), Vector3(KX + 40, H / 2, KZ + 79), wm)
+	add.call(Vector3(2, H, 80), Vector3(KX + 79, H / 2, KZ + 40), wm)
+	add.call(Vector3(4, H, 21), Vector3(KX + 2, H / 2, KZ + 10.5), wm)
+	add.call(Vector3(4, H, 56), Vector3(KX + 2, H / 2, KZ + 52), wm)
+	# the gate: a recess with a wooden door, towers either side, banners
+	add.call(Vector3(1, H, 3), Vector3(KX + 3.5, H / 2, KZ + 22.5), wm)
+	var door: StandardMaterial3D = Art.surface("door", Color.WHITE, 0.25)
+	# two leaves hinged at the sides that swing outward as you walk up (Part 49: SWING, addGate)
+	gate_leaves = []
+	for sd in [-1.0, 1.0]:
+		var hinge := Node3D.new(); hinge.position = Vector3(KX + 2.95, 0, KZ + 22.5 + sd * 1.3); castle.add_child(hinge)
+		var lf := MeshInstance3D.new(); var lb := BoxMesh.new(); lb.size = Vector3(0.2, 3.2, 1.3); lf.mesh = lb; lf.material_override = door
+		lf.position = Vector3(0, 1.6, -sd * 0.65); hinge.add_child(lf); gate_leaves.append(hinge)
+	add.call(Vector3(4, 1.6, 3.2), Vector3(KX + 1.5, H - 0.8, KZ + 22.5), wm)
+	for tz in [KZ + 19.0, KZ + 26.0]:
+		add.call(Vector3(4.4, H + 3.0, 4.4), Vector3(KX + 1.5, (H + 3.0) / 2, tz), wm)
+		var ban := StandardMaterial3D.new(); ban.albedo_color = Color("#6e1616")
+		add.call(Vector3(0.1, 3.0, 1.6), Vector3(KX - 0.75, 5.0, tz), ban)
+	for c in [Vector2(KX, KZ), Vector2(KX + 80, KZ), Vector2(KX + 80, KZ + 80), Vector2(KX, KZ + 80)]:
+		add.call(Vector3(5, H + 4.0, 5), Vector3(c.x, (H + 4.0) / 2, c.y), wm)
+	for tz2 in [KZ + 20.5, KZ + 24.5]:
+		var l := OmniLight3D.new(); l.light_color = Color("#ffc070"); l.light_energy = 1.0; l.omni_range = 6.0; l.position = Vector3(KX - 0.6, 3.2, tz2); castle.add_child(l)
+	var lab := Label3D.new(); lab.text = "Aldmoor"; lab.modulate = Color("#f6cf4e"); lab.outline_size = 14; lab.font_size = 72; lab.pixel_size = 0.01
+	lab.billboard = BaseMaterial3D.BILLBOARD_ENABLED; lab.position = Vector3(KX - 1, 8.5, KZ + 22.5); castle.add_child(lab)
+
+
+## when the game closes, let running builds finish before this node goes (they only make arrays now, so waiting is safe)
+func _exit_tree() -> void:
+	for k in jobs: WorkerThreadPool.wait_for_task_completion(jobs[k])
+	for t in old_jobs: WorkerThreadPool.wait_for_task_completion(t)
+	jobs.clear(); old_jobs.clear()
+
+
+## builds left over from a trip that ended: reap them once they're done, and drop what they made
+func _process(_dt: float) -> void:
+	for t in old_jobs.duplicate():
+		if WorkerThreadPool.is_task_completed(t): WorkerThreadPool.wait_for_task_completion(t); old_jobs.erase(t)
+	if active == null and not done_q.is_empty():
+		mtx.lock()
+		done_q.clear(); mtx.unlock()
+
+
+func enter(at: Vector2) -> void:
+	active = self
+	setup_look()
+	if castle == null: _build_castle()
+	if water_mi == null:
+		# a wide water plane under everything hides the gaps at the shores
+		water_mi = MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(240, 240); water_mi.mesh = pm
+		water_mi.material_override = mats.water; add_child(water_mi)
+		water_mi.visible = false
+	visible = true
+	stream(at.x, at.y, true)
+
+
+func leave() -> void:
+	active = null
+	visible = false
+	# builds still running finish on their own (waiting for them here can deadlock with the renderer);
+	# their results are thrown away when they land
+	epoch += 1
+	for k in jobs: old_jobs.append(jobs[k])
+	jobs.clear()
+	mtx.lock()
+	done_q.clear()
+	mtx.unlock()
+	for k in built: built[k].queue_free()
+	built.clear()
+
+
+# ---------------------------------------------------------------- the minimap
+
+func minimap(px: float, pz: float, dt: float) -> ImageTexture:
+	mini_t -= dt
+	if mini_tex != null and (mini_t > 0.0 or Vector2(px, pz).distance_to(mini_at) < 1.0): return mini_tex
+	mini_t = 0.25; mini_at = Vector2(px, pz)
+	var S := 64
+	if mini_img == null: mini_img = Image.create(S, S, false, Image.FORMAT_RGB8)
+	var x0 := floori(px) - S / 2; var z0 := floori(pz) - S / 2
+	for j in S:
+		for i in S:
+			var t := tile(x0 + i, z0 + j)
+			var bk := land_at(x0 + i, z0 + j) if (i % 8 == 0 and j % 8 == 0) else ""
+			var c: Color
+			match t:
+				T_WATER: c = Color("#2a5a9a")
+				T_LAVA: c = Color("#ff5a10")
+				T_TREE: c = Color("#1e4a1a")
+				T_ROCK, T_CLIFF: c = Color("#6a645c")
+				T_PATH, T_KOPEN, T_BRIDGE: c = Color("#a8885a")
+				T_KING, T_WALL, T_HOUSE: c = Color("#c8c0b0")
+				T_RUIN: c = Color("#7a7266")
+				T_PLAZA: c = Color("#8a8070")
+				T_DWALL: c = Color("#2a2430")
+				T_DFLOOR: c = Color("#4a3a52")
+				T_CHASM: c = Color("#0c0a10")
+				_: c = Color("#3e7a2e")
+			mini_img.set_pixel(i, j, c)
+			var _u := bk
+	if mini_tex == null: mini_tex = ImageTexture.create_from_image(mini_img)
+	else: mini_tex.update(mini_img)
+	return mini_tex

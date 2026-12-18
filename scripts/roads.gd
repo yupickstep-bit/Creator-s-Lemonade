@@ -1,0 +1,765 @@
+class_name Roads
+extends Node3D
+## The roads and the towns between the kingdoms (port of the original's townPlan, townBuild, houseTrim, stallMesh,
+## TTHEME, ctrinket, ELIX, SHOPK, tshopStock, the inns, realmMarket, CROWD/crowdTick, wagonSpawn/wagonStep/
+## wagonLost/wagonTick, warFront/warTick/warKill and the highstorms: stormStart, stormTick, stormShelter):
+## - Towns: three around Aldmoor and two around every kingdom, each with an inn, a square of shops, a well and
+##   lamp posts, built when you come near. Every kingdom has a market row outside its south gate.
+## - Shops: a Trinketsmith (trinkets with the land's own blessing), an Alchemist (potions and elixirs that bless
+##   you for a while), a Gem Cutter and an Armorer. New stock every 30 minutes. Inns: a bed and the news.
+## - Crowds: villagers go about their day in the towns and the kingdoms, and go home at night.
+## - Trade wagons travel the roads between the kingdoms with two guards, and bandits (or monsters) ambush some.
+##   Save one and its kingdom is grateful; lose it and the two kingdoms blame each other.
+## - War fronts: when two kingdoms are at war their armies fight halfway between them, and you join a side.
+## - Highstorms: a wall of storm sweeps across the lands every so often. Get to shelter.
+
+var g
+var built := {}          # town id (or "m:" + kingdom) -> Node3D
+var stations: Array = [] # {key: "tshop"|"inn", n, x, z, shop, town}
+var crowds := {}         # id -> {list, c, r}
+var wagons: Array = []
+var allies: Array = []   # wagon guards and soldiers on your side of a war: {node, x, z, hp, max, bow, cd, goal, war, wagon}
+var wg_t := 15.0
+var wf_t := 0.0
+var war_said := ""
+var storm := {"ph": "none", "t": 0.0}
+var st_t := -1.0         # time until the next highstorm (counts down out in the wilds)
+var st_d := 0.0
+var st_tip := -99.0
+var wall: MeshInstance3D  # the storm wall you see coming
+var _hm := {}
+
+const SHOPK := {"trink": {"n": "Trinketsmith", "folk": "merchant", "c": "#c9a24a"}, "alch": {"n": "Alchemist", "folk": "robe", "c": "#7ad05a"},
+	"gem": {"n": "Gem Cutter", "folk": "noble", "c": "#7ac0ff"}, "arms": {"n": "Armorer", "folk": "guard", "c": "#c05a3a"}, "inn": {"n": "Inn", "folk": "villager", "c": "#d08a3a"}}
+const TTHEME := {"plains": [["Knight's", "Royal", "Squire's", "Harvest"], {"hp": 14.0, "def": 4.0}], "forest": [["Druid's", "Mossbound", "Thornwood", "Fae"], {"spd": 0.05, "ls": 0.01}],
+	"frost": [["Frostrune", "Icebound", "Winterforged", "Hoarfrost"], {"def": 8.0, "regen": 0.6}], "hell": [["Hellforged", "Cinder", "Ashen", "Demonbound"], {"dmg": 0.06, "crit": 0.03}],
+	"divine": [["Sanctified", "Seraph's", "Radiant", "Haloed"], {"regen": 1.0, "luck": 0.1}], "desert": [["Scarab", "Sunbaked", "Pharaoh's", "Mirage"], {"gold": 0.12, "luck": 0.08}]}
+const ELIX := [["dmg", "Elixir of Might", 0.15], ["spd", "Quicksilver Draught", 0.1], ["crit", "Hawkeye Tonic", 0.06], ["regen", "Troll Blood", 3.0], ["def", "Ironskin Brew", 12.0],
+	["luck", "Lucky Clover Wine", 0.25], ["gold", "Gilded Nectar", 0.25], ["ls", "Vampire's Kiss", 0.02], ["area", "Giant's Ale", 0.12], ["cdr", "Clockwork Tea", 0.06]]
+const PCT := ["dmg", "spd", "crit", "luck", "gold", "ls", "area", "cdr"]
+const INNA := ["Prancing", "Sleeping", "Golden", "Drunken", "Merry", "Rusty"]
+const INNB := ["Pony", "Dragon", "Goose", "Knight", "Barrel", "Lantern"]
+const GOSSIP := ["They say the Titans grow restless after a highstorm.", "A guild bounty hunter came through here last week. Never came back.",
+	"Bandits on the roads again. Hire a guild sword if you travel.", "My cousin swears she saw a Shardblade in a dungeon chest.",
+	"There is a lamp out in the wilds that answers when you speak to it, they say."]
+
+
+func _m(k: String, c: Color, e := Color.BLACK) -> StandardMaterial3D:
+	if _hm.has(k): return _hm[k]
+	var m := StandardMaterial3D.new(); m.albedo_color = c; m.roughness = 0.9
+	if e != Color.BLACK: m.emission_enabled = true; m.emission = e; m.emission_energy_multiplier = 1.4
+	_hm[k] = m
+	return m
+
+
+func _box(par: Node3D, s: Vector3, p: Vector3, m: Material, ry := 0.0) -> MeshInstance3D:
+	var b := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = s; b.mesh = bm; b.material_override = m; b.position = p; b.rotation.y = ry
+	par.add_child(b)
+	return b
+
+
+func _label(par: Node3D, t: String, p: Vector3, c: Color, px := 0.006) -> void:
+	var l := Label3D.new(); l.text = t; l.modulate = c; l.outline_size = 12; l.font_size = 64; l.pixel_size = px
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED; l.position = p; par.add_child(l)
+
+
+func _folk(par: Node3D, kind: String, c: String, acc: String, at: Vector3, s := 1.0) -> Folk:
+	var f := Folk.make(kind, c, acc, s, hash(str(at)))
+	f.position = at; f.player_ref = g.player
+	par.add_child(f)
+	return f
+
+
+# ---------------------------------------------------------------- towns (townBuild, houseTrim, stallMesh)
+
+func town_at(x: float, z: float, r := 16.0):
+	for T in Realms.towns:
+		if Vector2(x - T.x, z - T.z).length() < r: return T
+	return null
+
+
+func build_town(T: Dictionary) -> void:
+	var n := Node3D.new(); n.name = "town_" + T.id; add_child(n)
+	built[T.id] = n
+	var K: Dictionary = Realms.K[T.k]
+	var home: bool = K.get("home", false)
+	var wallc := Color("#d8cbb0") if home else Color(K.wall).lightened(0.35)
+	var roofc := Color("#8a3a22") if home else Color(K.roof)
+	var x: float = T.x; var z: float = T.z
+	var y0 := Wild.gy(x, z)
+	var doors: Array = []
+	for h in Realms.TOWNH:
+		doors.append(_house(n, {"x": x + h[0], "z": z + h[1], "w": h[2], "d": h[3], "door": h[4], "sign": h[5]}, wallc, roofc, y0))
+	T.doors = doors
+	# the inn's keeper, by its door
+	var inn := {"sk": "inn", "bk": T.bk, "k": T.k, "id": T.id + ":inn", "name": "The %s %s" % [INNA[abs(hash(T.id)) % 6], INNB[abs(hash(T.id + "b")) % 6]]}
+	_folk(n, "villager", "#7a4a2a", "#e8c070", Vector3(x - 8.0, y0, z - 6.6))
+	stations.append({"key": "inn", "n": inn.name, "x": x - 8.0, "z": z - 5.8, "shop": inn, "town": T.id})
+	for S in Realms.TOWNSHOPS:
+		var sk: String = S[0]
+		if sk == "gem" and abs(hash(T.id)) % 2 == 1: sk = "arms"
+		_stall(n, T, K, sk, x + S[1], z + S[2], y0, T.id + ":" + sk)
+	# the well, lamp posts, the town's name
+	var well := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = 0.75; cm.bottom_radius = 0.8; cm.height = 0.9; well.mesh = cm
+	well.material_override = Art.surface("castle", Color("#9a948c"), 0.5); well.position = Vector3(x + 0.5, y0 + 0.45, z + 0.5); n.add_child(well)
+	_box(n, Vector3(1.8, 0.12, 0.12), Vector3(x + 0.5, y0 + 1.9, z + 0.5), _m("wood", Color("#4a3220")))
+	for s2 in [-1, 1]: _box(n, Vector3(0.12, 1.5, 0.12), Vector3(x + 0.5 + s2 * 0.85, y0 + 1.15, z + 0.5), _m("wood", Color("#4a3220")))
+	_label(n, T.name.to_upper(), Vector3(x + 0.5, y0 + 4.0, z + 12.0), Color("#f6cf4e"), 0.009)
+	for q in [Vector2(-6, 6), Vector2(6, 6), Vector2(-6, -7), Vector2(6, -7)]:
+		_box(n, Vector3(0.12, 2.4, 0.12), Vector3(x + q.x, y0 + 1.2, z + q.y), _m("iron", Color("#2a2a30")))
+		_box(n, Vector3(0.3, 0.3, 0.3), Vector3(x + q.x, y0 + 2.45, z + q.y), _m("lamp", Color("#ffd070"), Color("#c08020")))
+
+
+## a house with a stone footing, timber posts and beams, shutters, flower boxes, a lantern and a chimney (houseTrim)
+func _house(n: Node3D, o: Dictionary, wallc: Color, roofc: Color, y0: float) -> Dictionary:
+	var w: float = o.w; var d: float = o.d
+	var cx: float = o.x + w / 2.0; var cz: float = o.z + d / 2.0
+	var h := 3.0
+	_box(n, Vector3(w, h, d), Vector3(cx, y0 + h / 2.0, cz), Art.surface("plaster", wallc, 0.5))
+	_box(n, Vector3(w + 0.18, 0.4, d + 0.18), Vector3(cx, y0 + 0.2, cz), _m("stone", Color("#7a746c")))
+	var wood := _m("wood", Color("#4a3220"))
+	for sx in [-1, 1]:
+		for sz in [-1, 1]: _box(n, Vector3(0.2, h, 0.2), Vector3(cx + sx * w / 2.0, y0 + h / 2.0, cz + sz * d / 2.0), wood)
+	_box(n, Vector3(w + 0.06, 0.14, d + 0.06), Vector3(cx, y0 + h * 0.5, cz), wood)
+	var roof := MeshInstance3D.new(); var rm := PrismMesh.new(); rm.size = Vector3(w + 0.6, 1.8, d + 0.6)
+	roof.mesh = rm; roof.material_override = Art.surface("roof", roofc, 0.5); roof.position = Vector3(cx, y0 + h + 0.9, cz)
+	if d > w: roof.rotation.y = PI / 2.0; rm.size = Vector3(d + 0.6, 1.8, w + 0.6)
+	n.add_child(roof)
+	var side: String = o.door
+	var nv: Vector2 = {"s": Vector2(0, 1), "n": Vector2(0, -1), "e": Vector2(1, 0), "w": Vector2(-1, 0)}[side]
+	var fx: float = cx + nv.x * w / 2.0; var fz: float = cz + nv.y * d / 2.0
+	var ry := atan2(nv.x, nv.y)
+	_box(n, Vector3(1.1, 2.0, 0.08), Vector3(fx + nv.x * 0.04, y0 + 1.0, fz + nv.y * 0.04), _m("door", Color("#5a3a22")), ry)
+	_box(n, Vector3(1.35, 0.16, 0.14), Vector3(fx + nv.x * 0.06, y0 + 2.08, fz + nv.y * 0.06), wood, ry)
+	var ux := cos(ry); var uz := -sin(ry)
+	_box(n, Vector3(0.16, 0.24, 0.16), Vector3(fx + nv.x * 0.2 + ux * 0.9, y0 + 1.7, fz + nv.y * 0.2 + uz * 0.9), _m("lamp", Color("#ffd070"), Color("#c08020")))
+	var shc: String = ["#3a6aa8", "#a83a3a", "#3a8a5a", "#6a4a8a", "#c89a3a"][int(abs(cx * 7 + cz * 3)) % 5]
+	var span: float = w if side in ["n", "s"] else d
+	if span >= 4.0:
+		for off in [-1.0, 1.0]:
+			var px: float = fx + ux * off * span * 0.3 + nv.x * 0.05; var pz: float = fz + uz * off * span * 0.3 + nv.y * 0.05
+			_box(n, Vector3(0.7, 0.85, 0.05), Vector3(px, y0 + h * 0.62, pz), _m("win", Color("#2a3a50"), Color("#221808")), ry)
+			for s2 in [-1.0, 1.0]: _box(n, Vector3(0.28, 0.92, 0.06), Vector3(px + ux * s2 * 0.52, y0 + h * 0.62, pz + uz * s2 * 0.52), _m("sh" + shc, Color(shc)), ry)
+			_box(n, Vector3(0.85, 0.16, 0.22), Vector3(px + nv.x * 0.1, y0 + h * 0.62 - 0.55, pz + nv.y * 0.1), wood, ry)
+			for kk in [-1, 0, 1]: _box(n, Vector3(0.18, 0.14, 0.14), Vector3(px + nv.x * 0.12 + ux * kk * 0.25, y0 + h * 0.62 - 0.42, pz + nv.y * 0.12 + uz * kk * 0.25), _m("fl", Color("#e05a8a")) if kk else _m("lf", Color("#3a8a3a")), ry)
+	if w * d >= 24.0:
+		var along := w >= d
+		_box(n, Vector3(0.6, 1.8, 0.6), Vector3(cx + (w * 0.28 if along else 0.0), y0 + h + 1.2, cz + (0.0 if along else d * 0.28)), _m("stone", Color("#7a746c")))
+	if o.sign != "": _label(n, o.sign, Vector3(fx + nv.x * 0.4, y0 + 2.7, fz + nv.y * 0.4), Color("#ffb060"), 0.006)
+	return {"x": fx + nv.x * 0.8, "z": fz + nv.y * 0.8}
+
+
+## a market stall with a striped awning and its keeper (stallMesh, shopNpc)
+func _stall(n: Node3D, T, K: Dictionary, sk: String, x: float, z: float, y0: float, id: String) -> void:
+	var k: Dictionary = SHOPK[sk]
+	var wood := _m("wood", Color("#4a3220"))
+	_box(n, Vector3(2.2, 0.9, 0.8), Vector3(x, y0 + 0.45, z), wood)
+	for sx in [-1, 1]:
+		for sz in [-1, 1]: _box(n, Vector3(0.1, 2.3, 0.1), Vector3(x + sx * 1.05, y0 + 1.15, z + sz * 0.55), wood)
+	for i in 5: _box(n, Vector3(0.48, 0.08, 1.5), Vector3(x - 1.0 + i * 0.5, y0 + 2.3, z), _m("cv" + k.c, Color(k.c)) if i % 2 == 0 else _m("cvw", Color("#f0e8d8")))
+	for i in 4: _box(n, Vector3(0.28, 0.22, 0.28), Vector3(x - 0.75 + i * 0.5, y0 + 1.01, z + 0.05), _m("gd%d" % i, [Color("#d04a4a"), Color("#e0c040"), Color("#4a9ad0"), Color("#7ad05a")][i]))
+	_folk(n, k.folk, ["#5a4a2a", "#3a6a3a", "#2a3a6a", "#6a2a2a"][abs(hash(id)) % 4], "#e0c890", Vector3(x, y0, z - 0.85))
+	_label(n, k.n.to_upper(), Vector3(x, y0 + 2.85, z), Color("#f6cf4e"), 0.005)
+	var tn: String = T.name if T is Dictionary and T.has("name") and not T.has("dun") else K.name
+	stations.append({"key": "tshop", "n": k.n + " of " + tn, "x": x, "z": z - 1.6, "shop": {"sk": sk, "bk": K.bk if T == null else T.bk, "k": K.id, "id": id, "name": k.n + " of " + tn}, "town": T.id if T is Dictionary and T.has("id") and not T.has("dun") else "m:" + K.id})
+
+
+## the market row outside a kingdom's south gate (realmMarket)
+func build_market(id: String) -> void:
+	var K: Dictionary = Realms.K[id]
+	var n := Node3D.new(); n.name = "market_" + id; add_child(n)
+	built["m:" + id] = n
+	var z: float = K.z + 28.0
+	for M in Realms.MARKET: _stall(n, null, K, M[0], K.x + M[1], z, Wild.gy(K.x + M[1], z), id + ":" + M[0])
+	_label(n, K.name.to_upper() + " MARKET", Vector3(K.x + 0.5, 3.4, z - 2.5), Color("#f6cf4e"), 0.008)
+
+
+func unbuild(id: String) -> void:
+	if built.has(id): built[id].queue_free(); built.erase(id)
+	stations = stations.filter(func(s): return s.town != id)
+	if crowds.has(id): crowds.erase(id)
+
+
+func near_station():
+	var best = null; var bd := 2.4
+	for s in stations:
+		var d := Vector2(s.x - g.player.x, s.z - g.player.z).length()
+		if d < bd: bd = d; best = s
+	return best
+
+
+# ---------------------------------------------------------------- the shops (tshopStock, tPrice, tshopClick)
+
+func block() -> int: return int(Time.get_unix_time_from_system() / 1800.0)
+
+
+func stock(sh: Dictionary) -> Array:
+	var blk := block()
+	seed(hash(sh.id + "|" + str(blk)))
+	var lv: int = maxi(1, int(Realms.rk(g, sh.k).get("l", 1)))
+	var top := mini(6, 2 + lv / 3 + (1 if g.quests.rank() >= 4 else 0)) if g.quests.has_method("rank") else mini(6, 2 + lv / 3)
+	var R2 := func(): return mini(top, 1 + int(randf() * randf() * (top + 1)))
+	var f: int = maxi(1, g.best_floor)
+	var L: Array = []
+	match sh.sk:
+		"trink":
+			for i in 6:
+				var it: Dictionary = DB.make_gear("trk", R2.call() + (1 if i == 5 else 0), f)
+				var T: Array = TTHEME.get(sh.bk, TTHEME.plains)
+				it.name = T[0][randi() % T[0].size()] + " " + str(it.name).replace(DB.RN[it.rar] + " ", "")
+				for k in T[1]: it.s[k] = float(it.s.get(k, 0.0)) + float(T[1][k]) * (1.0 + it.rar * 0.35)
+				it.custom = sh.bk
+				L.append(it)
+		"gem":
+			for i in 6: L.append(DB.make_gem(R2.call()))
+		"arms":
+			for i in 6: L.append(DB.make_item(R2.call(), f, "atk" if i < 3 else "arm"))
+		"alch":
+			L.append({"cat": "potion", "name": "Healing Potion", "rar": 1})
+			for i in 5:
+				var e: Array = ELIX[randi() % ELIX.size()]; var t := 1 + randi() % 3
+				L.append({"cat": "elix", "elix": e[0], "name": e[1] + ("" if t == 1 else " " + ["", "II", "III"][t - 1]), "v": float(e[2]) * t, "min": 10 * t, "rar": t + 1})
+	randomize()
+	for i in L.size(): L[i].sid = "%s|%d|%d" % [sh.id, blk, i]
+	return L
+
+
+func price(it: Dictionary) -> int:
+	if it.cat == "elix": return roundi(40.0 * g.stations.shop_f() * pow(it.rar, 1.6))
+	return roundi(g.stations.price(it) * (1.3 if it.has("custom") else 1.0))
+
+
+func elix_txt(it: Dictionary) -> String:
+	var v: String = ("+%d%%" % roundi(it.v * 100.0)) if it.elix in PCT else ("+%s" % str(snappedf(it.v, 0.1)))
+	return "%s %s for %d minutes" % [v, Player.STAT_NAMES.get(it.elix, it.elix), it.min]
+
+
+func buy(sh: Dictionary, i: int) -> String:
+	var L := stock(sh)
+	if i < 0 or i >= L.size(): return ""
+	var it: Dictionary = L[i]; var p = g.player; var c := price(it)
+	var TB: Array = g.prog.get("tbuy", [])
+	if p.coins < c: return "Not enough coins."
+	if it.cat != "potion" and it.sid in TB: return "Sold."
+	if it.cat == "potion":
+		if p.potions >= 5: return "Your potion belt is full."
+		p.potions += 1
+	elif it.cat == "elix":
+		var E: Array = g.prog.get("elix", [])
+		E.append({"k": it.elix, "v": it.v, "u": Time.get_unix_time_from_system() + it.min * 60.0, "n": it.name})
+		g.prog.elix = E
+		p.recompute()
+	else:
+		if p.bag.size() >= p.BAGMAX: return "Your pack is full."
+		var o: Dictionary = it.duplicate(true); o.erase("sid")
+		p.bag.append(o)
+	p.coins -= c
+	if it.cat != "potion":
+		TB.append(it.sid)
+		if TB.size() > 300: TB = TB.slice(-200)
+		g.prog.tbuy = TB
+	Sfx.play("coin", -6.0)
+	if it.cat == "potion": return "Bought a Healing Potion."
+	if it.cat == "elix": return "You drink the %s: %s." % [it.name, elix_txt(it)]
+	return "Bought %s." % DB.full_name(it)
+
+
+func inn_cost() -> int: return roundi(20.0 * g.stations.shop_f())
+
+
+func inn(what: String) -> String:
+	var c := inn_cost() if what == "rest" else inn_cost() / 2
+	var p = g.player
+	if p.coins < c: return "Not enough coins."
+	p.coins -= c
+	if what == "rest":
+		p.hp = p.max_hp; p.burn = 0.0; p.pT = 0.0
+		Sfx.play("chest")
+		return "You sleep soundly and wake fully rested."
+	var D := Realms.dip(g)
+	var pool: Array = GOSSIP.duplicate()
+	for l in D.log.slice(0, 4): pool.append("Did you hear? " + str(l))
+	Sfx.play("coin")
+	g.prog.inn_talk = "\"" + str(pool.pick_random()) + "\""
+	return "You buy a round. Tongues loosen."
+
+
+## the elixirs you've drunk bless your stats until they wear off
+static func stats(g, st: Dictionary) -> void:
+	if g == null or not (g.prog is Dictionary) or not g.prog.has("elix"): return
+	var now := Time.get_unix_time_from_system()
+	for e in g.prog.elix:
+		if float(e.u) > now: st[e.k] = float(st.get(e.k, 0.0)) + float(e.v)
+
+
+# ---------------------------------------------------------------- crowds (crowdFor, crowdTick)
+
+func _spot(c: Vector2, r: float):
+	for t in 30:
+		var a := randf() * TAU; var d := randf() * r
+		var x := c.x + cos(a) * d; var z := c.y + sin(a) * d
+		if not g.wild.is_wall(x, z) and not g.wild.is_wall(x + 0.3, z) and not g.wild.is_wall(x, z + 0.3) and not g.wild.is_wall(x - 0.3, z) and not g.wild.is_wall(x, z - 0.3) and not g.wild.in_water(x, z): return Vector2(x, z)
+	return null
+
+
+const CROWDK := ["villager", "villager", "merchant", "robe", "villager", "guard"]
+const CROWDC := ["#7a5a3a", "#3a5a7a", "#6a3a4a", "#4a6a3a", "#8a6a2a", "#5a4a6a", "#2a4a4a"]
+
+
+func crowd_for(id: String, c: Vector2, r: float, n: int, doors, par: Node3D) -> void:
+	var list: Array = []
+	for i in n:
+		var q = _spot(c, r)
+		if q == null: continue
+		var kid := i % 7 == 6
+		var f := _folk(par, CROWDK[i % CROWDK.size()], CROWDC[i % CROWDC.size()], "", Vector3(q.x, Wild.gy(q.x, q.y), q.y), 0.7 if kid else 1.0)
+		list.append({"node": f, "x": q.x, "z": q.y, "tx": q.x, "tz": q.y, "w": randf() * 3.0, "home": doors[i % doors.size()] if doors is Array and not doors.is_empty() else null, "kid": kid})
+	crowds[id] = {"list": list, "c": c, "r": r}
+
+
+func _crowds(dt: float) -> void:
+	var p = g.player
+	var tod: float = g.sky.tod
+	var night := tod > 0.6 or tod < 0.03
+	var eve := tod >= 0.45 and tod <= 0.6
+	for id in Realms.K:
+		var K: Dictionary = Realms.K[id]
+		if K.get("home", false): continue
+		var cid: String = "k:" + str(id)
+		var dd := Vector2(K.x - p.x, K.z - p.z).length()
+		if dd < 90.0 and not crowds.has(cid) and g.realm_world.built.has(id): crowd_for(cid, Vector2(K.x, K.z + 4), 19.0, 18, null, g.realm_world.built[id])
+		elif dd > 130.0 and crowds.has(cid):
+			for v in crowds[cid].list:
+				if is_instance_valid(v.node): v.node.queue_free()
+			crowds.erase(cid)
+	for T in Realms.towns:
+		if built.has(T.id) and not crowds.has(T.id) and Vector2(T.x - p.x, T.z - p.z).length() < 90.0:
+			crowd_for(T.id, Vector2(T.x, T.z), 13.0, 12, T.get("doors"), built[T.id])
+	for id in crowds:
+		var C: Dictionary = crowds[id]
+		for v in C.list:
+			if not is_instance_valid(v.node): continue
+			var h = v.home
+			if night and h != null: v.tx = h.x; v.tz = h.z
+			elif night: v.node.visible = Vector2(v.x - p.x, v.z - p.z).length() < 10.0
+			else:
+				v.node.visible = true
+				v.w -= dt
+				if v.w <= 0.0:
+					v.w = 3.0 + randf() * 6.0
+					var q = _spot(C.c, 6.0 if eve else C.r)
+					if q != null: v.tx = q.x; v.tz = q.y
+			var d := Vector2(v.tx - v.x, v.tz - v.z)
+			if d.length() > 0.2:
+				var st := d.normalized() * (1.1 if v.kid else 1.3) * dt
+				if not g.wild.is_wall(v.x + st.x, v.z + st.y): v.x += st.x; v.z += st.y
+				else: v.w = 0.0
+				v.node.rotation.y = lerp_angle(v.node.rotation.y, atan2(d.x, d.y), min(1.0, dt * 6.0))
+			elif night and h != null: v.node.visible = false   # home for the night
+			v.node.position = Vector3(v.x, Wild.gy(v.x, v.z), v.z)
+
+
+# ---------------------------------------------------------------- allies: wagon guards and your side of a war
+
+func ally(col: String, kind: String, x: float, z: float, war := "", wagon = null) -> Dictionary:
+	var node := _folk(self, "archer" if kind == "bow" else "soldier", col, "#d8d8e0" if kind == "bow" else "#f6cf4e", Vector3(x, Wild.gy(x, z), z))
+	var hp: float = (120.0 + g.floor_n * 8.0) * (1.6 if wagon != null else 1.0)
+	var a := {"node": node, "x": x, "z": z, "hp": hp, "max": hp, "bow": kind == "bow", "cd": randf(), "goal": Vector2(x, z), "war": war, "wagon": wagon}
+	allies.append(a)
+	return a
+
+
+func _foe_of(a: Dictionary, e) -> bool:
+	if a.war != "": return e.get_meta("warK", "") == a.war
+	return e.has_meta("wgt") or e.has_meta("wild")
+
+
+func _allies(dt: float) -> void:
+	for a in allies.duplicate():
+		if a.hp <= 0.0 or not is_instance_valid(a.node):
+			if is_instance_valid(a.node): g.fx_ring(Vector3(a.x, 0.05, a.z), 0.8, Color("#8a8a8a")); a.node.queue_free()
+			allies.erase(a); continue
+		a.cd -= dt
+		var tgt = null; var bd := 16.0
+		for e in g.enemies:
+			if e.hp <= 0.0 or e.dormant or not _foe_of(a, e): continue
+			var d := Vector2(e.x - a.x, e.z - a.z).length()
+			if d < bd: bd = d; tgt = e
+		var goal: Vector2 = a.goal
+		if tgt != null: goal = Vector2(tgt.x, tgt.z)
+		var v := goal - Vector2(a.x, a.z)
+		var reach := 12.0 if a.bow else 1.3
+		if v.length() > (reach * 0.8 if tgt != null else 0.6):
+			var mv := v.normalized() * 2.8 * dt
+			if not g.wild.is_wall(a.x + mv.x, a.z + mv.y): a.x += mv.x; a.z += mv.y
+		if tgt != null and bd < reach and a.cd <= 0.0:
+			a.cd = 1.1 if a.bow else 0.8
+			var dmg: float = (10.0 + g.floor_n * 1.6) * (0.8 if a.bow else 1.0) * float(a.get("dm", 1.0))
+			tgt.hp -= dmg; tgt.flash = 0.1
+			a.node.attack()
+			if a.bow: g.fx_line(Vector3(a.x, 1.0 + Wild.gy(a.x, a.z), a.z), Vector3(tgt.x, tgt.eye_y(g.time), tgt.z), Color("#e8d8a0"))
+			if tgt.hp <= 0.0: g.kill(tgt)
+		for e in g.enemies:
+			if e.hp > 0.0 and _foe_of(a, e) and Vector2(e.x - a.x, e.z - a.z).length() < 1.3: a.hp -= e.dmg * 0.5 * dt
+		a.node.position = Vector3(a.x, Wild.gy(a.x, a.z), a.z)
+		if v.length() > 0.1: a.node.rotation.y = lerp_angle(a.node.rotation.y, atan2(v.x, v.y), min(1.0, dt * 8.0))
+
+
+# ---------------------------------------------------------------- trade wagons (wagonSpawn, wagonStep, wagonLost, wagonTick)
+
+func is_road(x: float, z: float) -> bool:
+	var t: int = g.wild.tile(floori(x), floori(z))
+	return t == Wild.T_PATH or t == Wild.T_BRIDGE
+
+
+func road_near(c: Vector2, r0: float, r1: float):
+	for t in 90:
+		var a := randf() * TAU; var r := r0 + randf() * (r1 - r0)
+		var x := c.x + cos(a) * r; var z := c.y + sin(a) * r
+		if is_road(x, z) and int(is_road(x + 1, z)) + int(is_road(x - 1, z)) + int(is_road(x, z + 1)) + int(is_road(x, z - 1)) >= 2:
+			return Vector2(floorf(x) + 0.5, floorf(z) + 0.5)
+	return null
+
+
+func at_war(a: String, b: String) -> bool: return Realms.dip(g).war.has(Realms.pk(a, b))
+func rel(a: String, b: String) -> float: return float(Realms.dip(g).rel.get(Realms.pk(a, b), 0.0))
+
+
+func wagon_mesh(col: String) -> Node3D:
+	var m := Node3D.new(); add_child(m)
+	var bed := _box(m, Vector3(1.5, 0.55, 0.95), Vector3(0, 0.55, 0), _m("wbed", Color("#7a5230")))
+	bed.name = "bed"
+	var cov := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = 0.55; cm.bottom_radius = 0.55; cm.height = 1.4; cov.mesh = cm
+	cov.material_override = _m("cov" + col, Color(col).lerp(Color.WHITE, 0.55)); cov.rotation.z = PI / 2.0; cov.position = Vector3(0, 0.85, 0); cov.scale = Vector3(1, 1, 0.9); m.add_child(cov)
+	for q in [Vector2(-0.5, -0.5), Vector2(0.5, -0.5), Vector2(-0.5, 0.5), Vector2(0.5, 0.5)]:
+		var wh := MeshInstance3D.new(); var wm := CylinderMesh.new(); wm.top_radius = 0.3; wm.bottom_radius = 0.3; wm.height = 0.1; wh.mesh = wm
+		wh.material_override = _m("wheel", Color("#3a2a1a")); wh.rotation.x = PI / 2.0; wh.position = Vector3(q.x, 0.3, q.y); m.add_child(wh)
+	var hm := _m("ox", Color("#6a4426"))
+	_box(m, Vector3(0.9, 0.5, 0.35), Vector3(1.4, 0.65, 0), hm)
+	_box(m, Vector3(0.3, 0.45, 0.25), Vector3(1.85, 0.9, 0), hm)
+	for q in [Vector2(1.1, -0.12), Vector2(1.1, 0.12), Vector2(1.7, -0.12), Vector2(1.7, 0.12)]: _box(m, Vector3(0.08, 0.5, 0.08), Vector3(q.x, 0.2, q.y), hm)
+	_box(m, Vector3(0.03, 0.6, 0.03), Vector3(-0.68, 1.5, 0), _m("wheel", Color("#3a2a1a")))
+	_box(m, Vector3(0.35, 0.25, 0.02), Vector3(-0.5, 1.65, 0), _m("flag" + col, Color(col)))
+	return m
+
+
+func wagon_spawn(c: Vector2):
+	var q = road_near(c, 30.0, 48.0)
+	if q == null: return null
+	var near: Array = Realms.K.keys()
+	near.sort_custom(func(a, b): return Vector2(Realms.K[a].x - q.x, Realms.K[a].z - q.y).length() < Vector2(Realms.K[b].x - q.x, Realms.K[b].z - q.y).length())
+	var org: String = near[0]
+	var dsts: Array = Realms.K.keys().filter(func(id): return id != org and not at_war(org, id) and rel(org, id) > -40.0)
+	if dsts.is_empty(): return null
+	var dst: String = dsts.pick_random()
+	var lv := Wild.level_at(q.x, q.y)
+	var hp := 380.0 * (1.0 + lv * 0.12)
+	var col: String = Realms.RCOL[org]
+	var w := {"node": wagon_mesh(col), "x": q.x, "z": q.y, "hp": hp, "max": hp, "org": org, "dst": dst, "hd": randf() * TAU, "vis": {},
+		"amb": randf() < (0.65 if rel(org, dst) < 0.0 else 0.45), "ambd": false, "done": false, "flash": 0.0, "id": "wg%d" % randi()}
+	w.guards = [ally(col, "spear", q.x + 1.0, q.y + 1.0, "", w), ally(col, "bow", q.x - 1.0, q.y - 1.0, "", w)]
+	wagons.append(w)
+	return w
+
+
+func _wagon_step(w: Dictionary, dt: float) -> void:
+	var D: Dictionary = Realms.K[w.dst]
+	w.flash -= dt
+	var att: bool = g.enemies.any(func(e): return e.get_meta("wgt", "") == w.id and e.hp > 0.0 and Vector2(e.x - w.x, e.z - w.z).length() < 6.0)
+	if not att:
+		var k := "%d,%d" % [floori(w.x), floori(w.z)]
+		w.vis[k] = true
+		if w.vis.size() > 400: w.vis.clear()
+		var best = null; var bs := -1e9
+		for a in 16:
+			var an := a / 16.0 * TAU
+			var nx: float = w.x + cos(an) * 1.2; var nz: float = w.z + sin(an) * 1.2
+			if not is_road(nx, nz): continue
+			var kk := "%d,%d" % [floori(nx), floori(nz)]
+			var sc: float = -Vector2(D.x - nx, D.z - nz).length() * 0.02 + cos(an - w.hd) * 1.2 - (3.0 if w.vis.has(kk) and kk != k else 0.0)
+			if sc > bs: bs = sc; best = an
+		if best != null:
+			var da := fposmod(best - w.hd + PI, TAU) - PI
+			w.hd += clampf(da, -2.5 * dt, 2.5 * dt)
+			var nx2: float = w.x + cos(w.hd) * 1.5 * dt; var nz2: float = w.z + sin(w.hd) * 1.5 * dt
+			if is_road(nx2, nz2): w.x = nx2; w.z = nz2
+			else: w.hd += dt * 2.0
+	w.node.position = Vector3(w.x, Wild.gy(w.x, w.z) + absf(sin(g.time * 6.0)) * 0.03, w.z)
+	w.node.rotation.y = -w.hd
+	for gd in w.guards:
+		if gd.hp > 0.0: gd.goal = Vector2(w.x - cos(w.hd) * 1.4 + (-0.9 if gd.bow else 0.9) * sin(w.hd), w.z - sin(w.hd) * 1.4)
+	var p = g.player
+	# an ambush, when you're close enough to see it
+	if w.amb and not w.ambd and Vector2(p.x - w.x, p.z - w.z).length() < 26.0 and not Wild.deep:
+		w.ambd = true
+		var lv := Wild.level_at(w.x, w.z); var bk := Wild.land_at(w.x, w.z)
+		var mon := randf() < 0.35
+		var nn := 4 + randi() % 4
+		for i in nn:
+			var a := randf() * TAU; var r := 9.0 + randf() * 4.0
+			var x: float = w.x + cos(a) * r; var z: float = w.z + sin(a) * r
+			if g.wild.is_wall(x, z) or g.wild.in_water(x, z): x = w.x + cos(a) * 5.0; z = w.z + sin(a) * 5.0
+			if g.wild.is_wall(x, z): continue
+			var e = _mon(lv, bk, x, z) if mon else bandit("chief" if i == 0 else ["cut", "cut", "hex", "brute"].pick_random(), x, z, lv)
+			e.set_meta("wgt", w.id); e.aggro = true
+		g.say("%s are attacking the %s trade wagon bound for %s! Defend it!" % ["Monsters" if mon else "Bandits", Realms.K[w.org].name, Realms.K[w.dst].name], Color("#ffb070"))
+		Sfx.play("hurt", -4.0, 0.6)
+	if w.ambd and not w.done and not g.enemies.any(func(e): return e.get_meta("wgt", "") == w.id and e.hp > 0.0):
+		w.done = true
+		var lv2 := Wild.level_at(w.x, w.z); var c := roundi(60 + lv2 * 14)
+		g.drop_coins(c, w.x, w.z)
+		Realms.gain(g, w.org, 40, true); Realms.adj(g, w.org, w.dst, 3)
+		g.life.wagons = int(g.life.get("wagons", 0)) + 1
+		g.quests.event("escort")
+		g.say("Wagon saved! The %s merchants thank you and press %d coins into your hand." % [Realms.K[w.org].name, c], Color("#7aff9a"))
+		Sfx.play("stairs")
+
+
+## a bandit on the road (banditSpawn): cutthroats, hexers, brutes and their chief
+func bandit(kind: String, x: float, z: float, lv: int):
+	var bp: Array = DB.MONS.filter(func(m): return not m.get("boss", false) and m.body in ["knight", "cultist", "goblin", "kobold"] and int(m.get("minF", 1)) <= lv and float(m.get("s", 1.0)) <= 1.4 and not m.get("elder", false))
+	if bp.is_empty(): bp = DB.MONS.filter(func(m): return not m.get("boss", false))
+	var m: Dictionary = bp.pick_random().duplicate()
+	m.name = {"chief": "Bandit Chief", "cut": "Cutthroat", "hex": "Hexer", "brute": "Bandit Brute"}[kind]; m.c = "#5a3a2a"
+	if kind == "chief": m.s = float(m.get("s", 1.0)) * 1.25
+	var f0: int = g.floor_n; g.floor_n = maxi(1, lv)
+	var e = g.spawn(m, x, z)
+	g.floor_n = f0
+	if kind == "chief": e.hp *= 2.2; e.max_hp = e.hp; e.dmg *= 1.3
+	elif kind == "brute": e.hp *= 1.5; e.max_hp = e.hp
+	e.set_meta("lv", lv); e.set_meta("bandit", kind)
+	return e
+
+
+func _mon(lv: int, bk: String, x: float, z: float):
+	var B: Dictionary = Wild.WBIO[bk if bk != "sea" else "plains"]
+	var pool: Array = DB.MONS.filter(func(m): return not m.get("boss", false) and int(m.get("minF", 1)) <= max(1, lv) and m.body in B.bodies and float(m.get("s", 1.0)) <= 2.0)
+	if pool.is_empty(): pool = DB.MONS.filter(func(m): return not m.get("boss", false) and int(m.get("minF", 1)) <= 1)
+	var f0: int = g.floor_n; g.floor_n = maxi(1, lv)
+	var e = g.spawn(pool.pick_random(), x, z)
+	g.floor_n = f0
+	e.set_meta("lv", lv)
+	return e
+
+
+func wagon_lost(w: Dictionary) -> void:
+	var lv := Wild.level_at(w.x, w.z)
+	g.drop_coins(roundi(40 + lv * 8), w.x, w.z)
+	for k in 2:
+		var pool: Array = g.craft.MATS.filter(func(m): return m.b == Wild.land_at(w.x, w.z) and int(m.t) <= 1)
+		if not pool.is_empty():
+			var m: Dictionary = pool.pick_random(); g.player.mats[m.id] = int(g.player.mats.get(m.id, 0)) + 1
+	Realms.adj(g, w.org, w.dst, -4, ["bandits on the road", "a lost caravan"].pick_random())
+	Realms.dlog(g, "A %s caravan bound for %s was destroyed on the road." % [Realms.K[w.org].name, Realms.K[w.dst].name])
+	g.say("The wagon is destroyed! Its goods spill across the road.", Color("#ff9a7a"))
+	for gd in w.guards: gd.wagon = null
+
+
+func _wagons(dt: float) -> void:
+	var p = g.player
+	for w in wagons.duplicate():
+		# whoever ambushed it goes for the wagon unless you're in their way
+		for e in g.enemies:
+			if e.get_meta("wgt", "") != w.id or e.hp <= 0.0 or e.dormant: continue
+			var v := Vector2(w.x - e.x, w.z - e.z)
+			if v.length() < 1.6: w.hp -= e.dmg * 0.6 * dt; w.flash = 0.1
+			elif Vector2(e.x - p.x, e.z - p.z).length() > 10.0:
+				var mv := v.normalized() * maxf(1.2, e.spd) * dt
+				g.dun.move(e, mv.x, mv.y, e.cr)
+		if w.hp <= 0.0:
+			wagon_lost(w); w.node.queue_free(); wagons.erase(w); continue
+		if Vector2(w.x - p.x, w.z - p.z).length() > 120.0:
+			w.node.queue_free()
+			for gd in w.guards:
+				if is_instance_valid(gd.node): gd.node.queue_free()
+				allies.erase(gd)
+			wagons.erase(w); continue
+		_wagon_step(w, dt)
+		var bed = w.node.get_node_or_null("bed")
+		if bed: bed.material_override = _m("wbedr", Color("#ff9090")) if w.flash > 0.0 else _m("wbed", Color("#7a5230"))
+	wg_t -= dt
+	if wg_t <= 0.0:
+		wg_t = 30.0 + randf() * 25.0
+		if wagons.size() < 2 and not Wild.deep and Wild.land_at(p.x, p.z) != "shattered": wagon_spawn(Vector2(p.x, p.z))
+
+
+# ---------------------------------------------------------------- war fronts (warFront, warTick, warKill)
+
+func front(k: String) -> Dictionary:
+	var ab := k.split("|")
+	var A: Dictionary = Realms.K[ab[0]]; var B: Dictionary = Realms.K[ab[1]]
+	return {"x": (A.x + B.x) / 2.0, "z": (A.z + B.z) / 2.0, "a": ab[0], "b": ab[1]}
+
+
+func side_of(F: Dictionary) -> String:
+	var pl: String = Realms.rd(g).get("pledge", "")
+	if pl == F.a or pl == F.b: return pl
+	return F.a if rel("aldmoor", F.a) >= rel("aldmoor", F.b) else F.b
+
+
+func _wars(dt: float) -> void:
+	wf_t -= dt
+	if wf_t > 0.0: return
+	wf_t = 3.0
+	var D := Realms.dip(g); var p = g.player
+	for k in D.war:
+		var F := front(k)
+		if Vector2(F.x - p.x, F.z - p.z).length() > 110.0: continue
+		var mine := side_of(F); var foe: String = F.b if mine == F.a else F.a
+		if war_said != k:
+			war_said = k
+			g.say("You reach the war front between %s and %s. You fight for %s." % [Realms.K[F.a].name, Realms.K[F.b].name, Realms.K[mine].name], Color("#ffb070"))
+		var al := allies.filter(func(a): return a.war == k and a.hp > 0.0).size()
+		var en: int = g.enemies.filter(func(e): return e.get_meta("warK", "") == k and e.hp > 0.0).size()
+		var lv := Wild.level_at(F.x, F.z)
+		for i in range(al, 7):
+			var a := randf() * TAU; var x: float = F.x + cos(a) * 6.0 - 8.0; var z: float = F.z + sin(a) * 6.0
+			if g.wild.is_wall(x, z) or g.wild.in_water(x, z): continue
+			var s := ally(Realms.RCOL[mine], ["sword", "spear", "bow"].pick_random(), x, z, k)
+			s.goal = Vector2(F.x, F.z)
+		for i in range(en, 7):
+			var a := randf() * TAU; var x: float = F.x + cos(a) * 6.0 + 8.0; var z: float = F.z + sin(a) * 6.0
+			if g.wild.is_wall(x, z) or g.wild.in_water(x, z): continue
+			var e = soldier(foe, x, z, lv)
+			e.set_meta("warK", k); e.set_meta("warSide", foe); e.aggro = true
+
+
+func soldier(rid: String, x: float, z: float, lv: int):
+	var B: Array = DB.MONS.filter(func(m): return m.body == "knight" and not m.get("el", "") and not m.get("elder", false) and not m.get("boss", false) and float(m.get("s", 1.0)) <= 1.4 and not m.has("titan"))
+	var m: Dictionary = (B[0] if not B.is_empty() else DB.MONS[0]).duplicate()
+	m.name = Realms.K[rid].name + " Soldier"; m.c = Realms.RCOL[rid]; m.el = ""
+	var f0: int = g.floor_n; g.floor_n = maxi(1, lv)
+	var e = g.spawn(m, x, z)
+	g.floor_n = f0
+	e.hp *= 1.6; e.max_hp = e.hp; e.dmg *= 1.2
+	e.set_meta("lv", lv)
+	return e
+
+
+## a soldier of the other side falls: your side's score in the war rises
+func war_kill(e) -> void:
+	var k: String = e.get_meta("warK", "")
+	var W = Realms.dip(g).war.get(k)
+	if W == null: return
+	var F := front(k)
+	var side: String = F.b if e.get_meta("warSide", "") == F.a else F.a
+	W.sc[side] = float(W.sc.get(side, 0)) + 0.25
+	Realms.gain(g, side, 6, true)
+
+
+# ---------------------------------------------------------------- highstorms (stormStart, stormEnd, stormTick, stormShelter)
+
+func shelter() -> bool:
+	var p = g.player
+	if not g.in_wild or g.in_cave or Wild.deep: return true
+	if g.wild.tile(floori(p.x), floori(p.z)) == Wild.T_HFLOOR: return true
+	for id in Realms.K:
+		var K: Dictionary = Realms.K[id]
+		if not K.get("home", false) and absf(p.x - K.x) < 23.0 and absf(p.z - K.z) < 23.0: return true
+	for C in Realms.camps:
+		if Vector2(C.x - p.x, C.z - p.z).length() < 22.0: return true
+	if town_at(p.x, p.z, 14.0) != null: return true   # under a town's eaves
+	return false
+
+
+func storm_start(now: bool) -> void:
+	storm.ph = "storm" if now else "warn"; storm.t = 70.0 if now else 35.0
+	if now: g.say("The highstorm hits!", Color("#a8bcd8"))
+	else:
+		g.say("The sky blackens in the east. A HIGHSTORM is coming! Get to shelter: a house, a town, a warcamp, a kingdom, or a cave.", Color("#a8bcd8"))
+		Sfx.play("hurt", -2.0, 0.3)
+
+
+func storm_end() -> void:
+	if storm.ph == "none": return
+	storm.ph = "none"; st_t = 600.0 + randf() * 420.0
+	g.say("The highstorm passes. The air crackles, washed clean.", Color("#a8d8ff"))
+	g.sky.storm_k = 0.0
+	if wall: wall.visible = false
+
+
+func storm_hud() -> String:
+	if storm.ph == "none": return ""
+	if storm.ph == "warn": return "  ·  HIGHSTORM COMING"
+	return "  ·  highstorm (sheltered)" if shelter() else "  ·  HIGHSTORM: find shelter!"
+
+
+func _storm(dt: float) -> void:
+	if st_t < 0.0: st_t = 420.0 + randf() * 300.0
+	var outw: bool = g.in_wild and not g.in_cave
+	if wall == null:
+		wall = MeshInstance3D.new(); var q := QuadMesh.new(); q.size = Vector2(900, 110); wall.mesh = q
+		var m := StandardMaterial3D.new(); m.albedo_color = Color(0.165, 0.15, 0.19, 0.88); m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.cull_mode = BaseMaterial3D.CULL_DISABLED; m.disable_fog = true
+		wall.material_override = m; wall.rotation.y = PI / 2.0; wall.visible = false; add_child(wall)
+	if storm.ph == "none":
+		if g.in_wild: st_t -= dt
+		if st_t <= 0.0: storm_start(false)
+		wall.visible = false; g.sky.storm_k = 0.0
+		return
+	storm.t -= dt
+	var p = g.player
+	if storm.ph == "warn":
+		var k := maxf(0.0, storm.t / 35.0)
+		wall.visible = outw
+		wall.position = Vector3(p.x + 12.0 + k * 220.0, 30.0, p.z)
+		wall.material_override.albedo_color.a = 0.55 + 0.35 * (1.0 - k)
+		g.sky.storm_k = (1.0 - k) * 0.5
+		if storm.t <= 0.0: storm_start(true)
+		return
+	wall.visible = false
+	g.sky.storm_k = 1.0 if outw else 0.0
+	if randf() < dt * 0.25: g.sky.flash = 1.0; g.later(0.3 + randf() * 0.9, func(): Sfx.play("hit", 0.0, 0.25))
+	if outw and not shelter():
+		# the storm pushes you west and batters you
+		var push := Vector2(-2.4 * (1.0 + sin(g.time * 1.3) * 0.4), sin(g.time * 0.7) * 0.6) * dt
+		if not g.wild.is_wall(p.x + push.x, p.z + push.y): p.x += push.x; p.z += push.y
+		st_d -= dt
+		if st_d <= 0.0:
+			st_d = 1.6
+			p.hp -= p.max_hp * 0.025; p.hurt = 0.2
+			if g.time - st_tip > 12.0: st_tip = g.time; g.say("The storm batters you! Get to shelter.", Color("#ff9a7a"))
+	if storm.t <= 0.0: storm_end()
+
+
+# ---------------------------------------------------------------- every frame
+
+func tick(dt: float) -> void:
+	_storm(dt)
+	if not g.in_wild or g.in_cave:
+		return
+	var p = g.player
+	for T in Realms.towns:
+		var d := Vector2(T.x - p.x, T.z - p.z).length()
+		if not built.has(T.id) and d < 220.0: build_town(T)
+		elif built.has(T.id) and d > 300.0: unbuild(T.id)
+	for id in Realms.K:
+		var K: Dictionary = Realms.K[id]
+		if K.get("home", false): continue
+		var d2 := Vector2(K.x - p.x, K.z + 28.0 - p.z).length()
+		if not built.has("m:" + id) and d2 < 200.0: build_market(id)
+		elif built.has("m:" + id) and d2 > 300.0: unbuild("m:" + id)
+	_crowds(dt)
+	_wagons(dt)
+	_wars(dt)
+	_allies(dt)
+	# elixirs wear off
+	if g.prog.has("elix") and Engine.get_process_frames() % 120 == 0:
+		var now := Time.get_unix_time_from_system()
+		var before: int = g.prog.elix.size()
+		g.prog.elix = g.prog.elix.filter(func(e): return float(e.u) > now)
+		if g.prog.elix.size() != before: p.recompute(); g.say("An elixir wears off.", Color("#a8a2b4"))
+
+
+## leaving the wilds: everything out here goes
+func clear() -> void:
+	for id in built.keys(): unbuild(id)
+	for w in wagons:
+		if is_instance_valid(w.node): w.node.queue_free()
+	for a in allies:
+		if is_instance_valid(a.node): a.node.queue_free()
+	for id in crowds:
+		for v in crowds[id].list:
+			if is_instance_valid(v.node): v.node.queue_free()
+	wagons = []; allies = []; crowds = {}; stations = []; war_said = ""
+	if wall: wall.visible = false

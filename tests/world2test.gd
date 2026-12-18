@@ -1,0 +1,125 @@
+extends Node
+## Part 49: the map you uncover and waypoints, the far view, seeded rain that people react to, danger warnings, the
+## signpost, Aldmoor's swinging gate, animals in town, warcamps that fall and are won back, a hired companion,
+## and the gates standing open from the start.
+## Run: -- --world2test
+var g
+var fails = 0
+
+func check(ok: bool, what: String) -> void:
+	print(("PASS " if ok else "FAIL ") + what)
+	if not ok: fails += 1
+
+
+func frames(n: int) -> void:
+	for i in n: await get_tree().process_frame
+
+
+func _ready() -> void:
+	g = get_parent()
+	await get_tree().process_frame
+	Saves.delete_slot(5)
+	g.new_game(5)
+	g.talk_ui.no_intros = true
+	await frames(3)
+	var p = g.player
+	var W: World2 = g.world2
+	p.hp = 1e9; p.max_hp = 1e9
+	check(g.deep.gates_open(), "the gates of Aldmoor stand open from the start")
+	# the map you uncover
+	W.tick(0.1)
+	check(W.fog_n == 396 and W.known(Wild.KX + 24, Wild.KZ + 22) and not W.known(Wild.KX + 2000, Wild.KZ + 2000), "you know Aldmoor; the rest of the world is dark")
+	W.reveal(Wild.KX + 2000, Wild.KZ + 2000, 80.0); W.fog_store()
+	var e64: String = g.prog.rmapE
+	W.fog_n = 0; W.fog_init()
+	check(W.known(Wild.KX + 2000, Wild.KZ + 2000) and str(g.prog.rmapE) == e64, "what you've seen is kept, in the original's format")
+	check(W.waypoint_at(5000, 5000, 10).begins_with("Waypoint 1") and W.wp.size() == 1, "right-click the map: a waypoint")
+	check(W.waypoint_at(5003, 5002, 10) == "Waypoint removed." and W.wp.is_empty(), "right-click it again: gone")
+	W.waypoint_at(Wild.KX - 40, Wild.KZ + 22, 10)
+	g.enter_wild(); await frames(4)
+	W.tick(0.1); await frames(1)
+	check(W.beams.size() == 1, "a beam of light marks it in the world")
+	g.worldmap.open(); await frames(3)
+	check(g.worldmap.visible, "the big map draws with its fog")
+	g.worldmap.close()
+	# the far view
+	for i in 4: W.tick(0.1); await frames(1)
+	check(W.far_root != null and W.far_root.visible and W.far_trees.multimesh.visible_instance_count > 100 and W.far_boxes.multimesh.instance_count > 40, "the far view: the land, tree clumps, castles and towns")
+	g._view_fog()
+	check(g.env.fog_depth_end >= 700.0 and p.cam.far >= g.env.fog_depth_end, "the haze is pushed far out (%d)" % roundi(g.env.fog_depth_end))
+	var hole: Vector4 = W.far_mat.get_shader_parameter("hole")
+	check(hole.x < p.x and hole.z > p.x and hole.y < p.z and hole.w > p.z, "with a hole where the detailed ground is")
+	# the signpost and the gate
+	check(W.sign != null and W.sign.get_child_count() > 6, "a signpost outside the gate names the way")
+	p.x = Wild.KX - 0.5; p.z = Wild.KZ + 22.5
+	for i in 30: W.gate_tick(0.05)
+	check(W.gate_open > 0.9 and absf(g.wild.gate_leaves[0].rotation.y) > 1.0, "the gate swings open as you walk up")
+	p.x = Wild.KX - 30.0
+	for i in 40: W.gate_tick(0.05)
+	check(W.gate_open < 0.1, "and closes behind you")
+	# a land far above you
+	var far_land := ""
+	for b in ["hell", "shattered", "wyrm", "divine"]:
+		if W.land_lv(b) > 30: far_land = b; break
+	var found := false
+	for j in 4:
+		for i in 4:
+			if not found and Wild.LANDK[Wild.LGRID[j][i]] == far_land:
+				p.x = Wild.LOFS + (i + 0.5) * Wild.WB; p.z = Wild.LOFS + (j + 0.5) * Wild.WB; found = true
+	W.last_land = ""; W.warn_tick()
+	check(W.warned.has(far_land), "crossing into %s: a danger warning" % far_land)
+	# seeded rain
+	var d := 0
+	while W.rain_plan(d) == null and d < 400: d += 1
+	var pl: Dictionary = W.rain_plan(d)
+	g.sky.dayn = d; g.sky.tod = (float(pl.a) + 0.5 - 6.0) / 24.0
+	check(W.rain_want() and W.weather_for("plains") == "rain" and W.weather_for("desert") == "", "day %d: rain from %d o'clock, the same for everyone" % [d, int(pl.a)])
+	g.enter_town(false); await frames(3)
+	g.sky.dayn = d; g.sky.tod = (float(pl.a) + 0.5 - 6.0) / 24.0
+	for i in 30: W.tick(0.5)
+	g.sky.tick(0.02)
+	check(W.raining() and g.sky.weather == "rain", "it rains in Aldmoor (hour %.1f day %d want %s k %.2f)" % [g.people.hour(), g.people.day(), W.rain_want(), W.rain_k])
+	var f: Dictionary = g.people.list[0]
+	var sp: Dictionary = g.people.plan(f, d, g.people.hour())
+	check(sp.k in ["shelter", "home", "away", "goal"], "people go under a roof (%s)" % sp.k)
+	check(W.rain_line("plain") != "", "and talk about it")
+	# animals in town
+	check(W.animals.size() >= 10, "%d animals in Aldmoor" % W.animals.size())
+	var a0: Vector2 = Vector2(W.animals[0].x, W.animals[0].z)
+	for i in 120: W.animals_tick(0.1)
+	check(W.animals.any(func(a): return Vector2(a.x, a.z).distance_to(Vector2(a.hx, a.hz)) < 6.0), "they wander near home")
+	# a warcamp falls
+	g.enter_wild(); await frames(3)
+	var C: Dictionary = Realms.camps[0]
+	var st: Dictionary = g.shattered.camp_state(C.id)
+	st.g = 0; W.camp_ra[C.id] = 0.0
+	if g.shattered.built.has(C.id): g.shattered.unbuild(C.id)
+	W.camp_tick(0.1)
+	check(float(st.get("fall", 0.0)) > 0.0, "a raid you weren't there to stop: the warcamp falls")
+	p.x = C.x + 30.0; p.z = C.z
+	g.wild.stream(p.x, p.z, true); await frames(3)
+	g.shattered.build(C)
+	var occ: Array = g.enemies.filter(func(e): return e.get_meta("occ", "") == C.id)
+	check(occ.size() >= 3, "%d Voidbringers hold it" % occ.size())
+	var pr0: int = g.shattered.prep(C.id)
+	for e in occ: e.hp = 0.0; g.kill(e)
+	check(float(st.get("fall", 0.0)) <= 0.0 and g.shattered.prep(C.id) > pr0, "you win it back: the prince remembers")
+	# a companion from the guild
+	p.coins = 100000
+	var m: Dictionary = World2.members()[0]
+	check(World2.members().size() == 30, "thirty guild members")
+	g.stations.open("hire"); await frames(2)
+	check(g.stations.visible and g.stations.mode == "hire", "the hire page")
+	g.stations.act("w2hire", m.id); g.stations.close()
+	check(W.hired() != null and W.hired().id == m.id, "hired: %s" % m.n)
+	p.x = Wild.KX - 40.0; p.z = Wild.KZ + 22.5
+	W.comp_t = 0.0
+	W.comp_tick(0.1)
+	check(W.comp != null and g.roads.allies.has(W.comp) and float(W.comp.dm) >= 1.2, "they walk with you out in the world")
+	W.comp.hp = 0.0; g.roads._allies(0.1); W.comp_tick(0.1)
+	check(W.comp == null and float(g.quests.gd().ko) > 0.0, "knocked out: back in two minutes")
+	g.save_now()
+	check(Saves.load_prog(5).has("rmapE") and Saves.load_prog(5).guild.get("hire") == m.id, "it saves")
+	Saves.delete_slot(5)
+	print("WORLD2TEST ", "OK" if fails == 0 else "FAILED", " (%d failed)" % fails)
+	get_tree().quit()

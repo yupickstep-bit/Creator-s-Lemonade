@@ -1,0 +1,880 @@
+class_name Transport
+extends Node3D
+## Getting about (port of the original's v127 stage G transport: TRN, trnRide, trnPosts, the portals, boats,
+## cable lifts, the Old Line and caravans). Every ride follows a real route between two real places; only
+## portals jump.
+## - A coach post outside every realm (Aldmoor's by its gate): coaches to any post you've found, or your own
+##   wagon (no fares, better axles and bed) that carries cargo between posts for pay.
+## - Portals: a settlement portal at every post, dungeon portals by the great dungeons, ancient arches in the
+##   wilds (woken once for a fee, then in your Portal Directory), hidden one-way arches, and your own portal stone.
+## - Boats: landings on lake shores sell a rowboat, sailing boat or cog; you steer it across the water and it
+##   waits where you step ashore. Ferries run between landings you've visited across the same water.
+## - Cable lifts in the high and broken lands: three stations on one cable.
+## - The Old Line: miners' rail halts all over, each linked to its neighbours; carts roll between them.
+## - Trading caravans wander the roads and sell traversal gear anywhere.
+## The routes you know, your wagon, boat, cargo and woken portals live in the shared world (prog.trn).
+
+const BOAT := {"row": {"n": "Rowboat", "p": 600, "v": 5.0, "d": "Small and slow, and it goes anywhere there is water."},
+	"sail": {"n": "Sailing boat", "p": 2400, "v": 8.5, "d": "Quick across open water."},
+	"cog": {"n": "Cog", "p": 9000, "v": 7.5, "d": "A proper ship. Ferrymen wave you through, so ferries cost you nothing."}}
+const NA := ["Ash", "Bram", "Cold", "Dun", "Elder", "Fen", "Grey", "Hollow", "Iron", "Kes", "Long", "Marl", "Nether", "Old", "Pike", "Quill", "Red", "Stone", "Thorn", "Under", "Vale", "Wind"]
+const NB := ["ford", "gate", "haven", "mouth", "reach", "stead", "wick", "holm", "cross", "fall", "mere", "rest"]
+const KINDS := ["aportal", "hportal", "dock", "lift", "rail"]
+
+var g
+var ride := {}       # a ride along a route: {kind, pts, v, h, hop, name, i, d, y, tot, left, node, end}
+var boat := {}       # you're in your boat: {k, v, sp, stuck, node, d}
+var posts: Array = []
+var dports: Array = []
+var sites: Array = []    # transport sites built near you: {kind, key, node, ...}
+var spots: Array = []    # things G can use: {kind, x, z, label, o}
+var car := {}
+var car_t := 120.0
+var parked = null
+var own_node = null
+var t := 0.0
+var near_s = null
+var ui := {}         # what the transport page shows: {kind, o}
+var mats := {}
+
+
+func S() -> Dictionary:
+	var T = g.prog.get("trn")
+	if not (T is Dictionary): T = {"v": 1}; g.prog.trn = T
+	for k in ["port", "seen"]:
+		if not (T.get(k) is Dictionary): T[k] = {}
+	for k in ["wagon", "boat", "cargo", "own"]:
+		if not T.has(k): T[k] = null
+	return T
+
+
+func busy() -> bool: return not ride.is_empty() or not boat.is_empty()
+
+
+static func dir_name(dx: float, dz: float) -> String:
+	return ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"][posmod(roundi(atan2(dx, -dz) / (PI / 4.0)), 8)]
+
+
+static func name_of(si: int, sj: int, k: int) -> String:
+	return NA[int(Move._h(si, sj, k) * NA.size()) % NA.size()] + NB[int(Move._h(si, sj, k + 1) * NB.size()) % NB.size()]
+
+
+func _free(x: float, z: float) -> bool:
+	return not g.wild.is_wall(x, z) and not g.wild.in_water(x, z) and Wild.land_at(x, z) != "sea"
+
+
+## the nearest open, dry tile to (x, z), within R
+func spot(x: float, z: float, R := 40) -> Vector2:
+	var cx := floori(x); var cz := floori(z)
+	for r in R + 1:
+		var n := maxi(1, r * 6)
+		for k in n:
+			var a := float(k) / n * TAU
+			var px := floori(cx + cos(a) * r); var pz := floori(cz + sin(a) * r)
+			if _free(px + 0.5, pz + 0.5): return Vector2(px + 0.5, pz + 0.5)
+	return Vector2.INF
+
+
+func out() -> bool: return g.in_wild and not g.in_cave and not Wild.deep and g.realm_world.in_dun == ""
+
+
+# ---------------------------------------------------------------- meshes
+
+func _m(c: Color) -> StandardMaterial3D:
+	var k := c.to_html()
+	if not mats.has(k):
+		var m := StandardMaterial3D.new(); m.albedo_color = c; m.roughness = 0.85; mats[k] = m
+	return mats[k]
+
+
+func _box(par: Node3D, s: Vector3, p: Vector3, c: Color) -> MeshInstance3D:
+	var mi := MeshInstance3D.new(); var b := BoxMesh.new(); b.size = s; mi.mesh = b; mi.material_override = _m(c); mi.position = p; par.add_child(mi)
+	return mi
+
+
+## a coach, wagon, caravan, cart, gondola or boat (trnMesh)
+func vmesh(kind: String) -> Node3D:
+	var n := Node3D.new(); var wheels: Array = []
+	var wheel := func(x: float, z: float, r: float):
+		var w := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = r; cm.bottom_radius = r; cm.height = 0.08; cm.radial_segments = 10
+		w.mesh = cm; w.material_override = _m(Color("#3a2a1a")); w.rotation.z = PI / 2.0; w.position = Vector3(x, r, z); n.add_child(w); wheels.append(w)
+	match kind:
+		"coach", "wagon", "caravan":
+			_box(n, Vector3(1.3, 0.12, 2.4), Vector3(0, 0.55, 0), Color("#8a6448"))
+			for s in [-1.0, 1.0]:
+				_box(n, Vector3(0.08, 0.5, 2.4), Vector3(s * 0.62, 0.85, 0), Color("#9a7454"))
+				wheel.call(s * 0.72, 0.8, 0.42); wheel.call(s * 0.72, -0.8, 0.42)
+			_box(n, Vector3(1.3, 0.5, 0.08), Vector3(0, 0.85, -1.18), Color("#9a7454"))
+			if kind != "wagon":
+				var c := MeshInstance3D.new(); var cm2 := CylinderMesh.new(); cm2.top_radius = 0.72; cm2.bottom_radius = 0.72; cm2.height = 2.2; cm2.radial_segments = 12
+				c.mesh = cm2; c.material_override = _m(Color("#c8605a") if kind == "caravan" else Color("#ece2cc")); c.rotation.x = PI / 2.0; c.position = Vector3(0, 1.05, -0.05); c.scale = Vector3(1, 1, 0.9); n.add_child(c)
+			for s in [-0.35, 0.35]:
+				Mounts._ell(0.22, 0.3, 0.6, _m(Color("#6a4a2e")), Vector3(s, 0.75, 2.2), n)
+				_box(n, Vector3(0.1, 0.5, 0.1), Vector3(s, 0.35, 2.5), Color("#6a4a2e")); _box(n, Vector3(0.1, 0.5, 0.1), Vector3(s, 0.35, 1.9), Color("#6a4a2e"))
+				Mounts._ell(0.12, 0.16, 0.25, _m(Color("#6a4a2e")), Vector3(s, 1.05, 2.85), n)
+		"cart":
+			_box(n, Vector3(0.9, 0.5, 1.3), Vector3(0, 0.55, 0), Color("#6a5a4a")); _box(n, Vector3(0.8, 0.08, 1.2), Vector3(0, 0.82, 0), Color("#2a2420"))
+			for s in [-1.0, 1.0]: wheel.call(s * 0.45, 0.45, 0.2); wheel.call(s * 0.45, -0.45, 0.2)
+		"gondola":
+			_box(n, Vector3(1.2, 0.9, 1.6), Vector3(0, -0.3, 0), Color("#8a6444")); _box(n, Vector3(1.3, 0.08, 1.7), Vector3(0, 0.2, 0), Color("#4a3a26"))
+			_box(n, Vector3(0.06, 1.6, 0.06), Vector3(0, 1.0, 0), Color("#2a2420"))
+		_:
+			var big := kind == "cog"; var w2 := 1.6 if big else (1.1 if kind == "sail" else 0.8); var l := 5.0 if big else (3.4 if kind == "sail" else 2.4)
+			# the hull: the lower half of a stretched sphere, open at the top, with a thwart across it
+			var hull := MeshInstance3D.new(); var hs := SphereMesh.new(); hs.radius = 1.0; hs.height = 1.0; hs.is_hemisphere = true; hs.radial_segments = 14; hs.rings = 5
+			hull.mesh = hs; var hm := _m(Color("#7a5434")).duplicate(); hm.cull_mode = BaseMaterial3D.CULL_DISABLED; hull.material_override = hm
+			hull.rotation.x = PI; hull.scale = Vector3(w2, 0.6, l / 2.0); hull.position.y = 0.38; n.add_child(hull)
+			_box(n, Vector3(w2 * 1.5, 0.06, 0.3), Vector3(0, 0.36, 0), Color("#9a7a54"))
+			if kind != "row":
+				_box(n, Vector3(0.08, 3.4 if big else 2.4, 0.08), Vector3(0, 1.7 if big else 1.4, 0.2), Color("#4a3a26"))
+				var sm := _m(Color("#ece2cc")).duplicate(); sm.cull_mode = BaseMaterial3D.CULL_DISABLED
+				var sl := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(2.0 if big else 1.4, 2.2 if big else 1.6); pm.orientation = PlaneMesh.FACE_Z
+				sl.mesh = pm; sl.material_override = sm; sl.position = Vector3(0, 2.0 if big else 1.6, 0.26); n.add_child(sl)
+			else:
+				for sd in [-1.0, 1.0]:
+					var o := _box(n, Vector3(0.05, 0.05, 1.4), Vector3(sd * 0.9, 0.42, 0), Color("#8a6a44")); o.rotation.y = sd * 0.5
+	n.set_meta("wheels", wheels)
+	return n
+
+
+func portal_mesh(col: Color) -> Node3D:
+	var n := Node3D.new()
+	for s in [-1.0, 1.0]: _box(n, Vector3(0.4, 3.0, 0.4), Vector3(s * 1.1, 1.5, 0), Color("#c8c8d0"))
+	_box(n, Vector3(2.8, 0.4, 0.5), Vector3(0, 3.1, 0), Color("#c8c8d0"))
+	var v := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(1.8, 2.8); pm.orientation = PlaneMesh.FACE_Z; v.mesh = pm
+	var vm := StandardMaterial3D.new(); vm.albedo_color = Color(col, 0.45); vm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; vm.cull_mode = BaseMaterial3D.CULL_DISABLED
+	vm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; v.material_override = vm; v.position.y = 1.5; n.add_child(v)
+	var l := OmniLight3D.new(); l.light_color = col; l.light_energy = 0.7; l.omni_range = 5.0; l.position.y = 1.5; n.add_child(l)
+	return n
+
+
+func _label(n: Node3D, txt: String, y: float, c := Color("#f6cf4e")) -> void:
+	if txt == "": return
+	var lab := Label3D.new(); lab.text = txt; lab.modulate = c; lab.outline_size = 12; lab.font_size = 48; lab.pixel_size = 0.004
+	lab.billboard = BaseMaterial3D.BILLBOARD_ENABLED; lab.position.y = y; n.add_child(lab)
+
+
+func _place(n: Node3D, x: float, z: float) -> Node3D:
+	n.position = Vector3(x, Wild.gy(x, z), z); add_child(n)
+	return n
+
+
+# ---------------------------------------------------------------- posts: one outside every realm
+
+func _posts() -> Array:
+	if not posts.is_empty() or Realms.K.is_empty(): return posts
+	for id in Realms.K:
+		var K: Dictionary = Realms.K[id]
+		var home: bool = id == "aldmoor"
+		var c := spot(g.wild.gate.x - 9.0, g.wild.gate.y + 6.0, 30) if home else spot(float(K.x) + 10.0, float(K.z) + 10.0, 40)
+		if c == Vector2.INF: continue
+		posts.append({"id": id, "n": Realms.REALMS.filter(func(r): return r.id == id)[0].name, "x": c.x, "z": c.y, "home": home, "node": null})
+	return posts
+
+
+func _dports() -> Array:
+	if not dports.is_empty() or Realms.K.is_empty(): return dports
+	for id in Realms.K:
+		var D = Realms.K[id].get("dun")
+		if not (D is Dictionary): continue
+		var c := spot(float(D.x) - 6.0, float(D.z) + 4.0, 30)
+		if c == Vector2.INF: continue
+		dports.append({"id": "d_" + id, "n": str(D.n), "t": "Dungeon portal", "x": c.x, "z": c.y, "fee": 500, "lv": 5, "d": "Stands outside %s." % D.n, "node": null})
+	return dports
+
+
+func post_portal(P: Dictionary) -> Dictionary:
+	return {"id": "s_" + P.id, "n": P.n + " Gate", "t": "Settlement portal", "x": P.x - 3.5, "z": P.z + 1.6, "fee": 300, "lv": 0, "d": "Stands beside the coach post outside %s." % P.n}
+
+
+# ---------------------------------------------------------------- the tick: what's around you
+
+func tick(dt: float) -> void:
+	if not ride.is_empty(): _ride_tick(dt)
+	if not boat.is_empty(): _boat_tick(dt)
+	if not out():
+		if not ride.is_empty(): ride_end(true)
+		if not boat.is_empty(): boat.node.queue_free(); boat = {}
+		if not sites.is_empty() or not spots.is_empty() or parked != null or not car.is_empty(): clear()
+		near_s = null
+		return
+	t -= dt
+	if t <= 0.0:
+		t = 1.0
+		_posts_tick(); _sites_tick(); _own_tick(); _parked_tick()
+	_caravan_tick(dt)
+	# what G would use
+	near_s = null
+	if busy(): return
+	var p = g.player; var nd := 2.3
+	for s in spots:
+		var d := Vector2(s.x - p.x, s.z - p.z).length()
+		if d < nd: nd = d; near_s = s
+
+
+func clear() -> void:
+	for P in posts + dports:
+		if P.node != null: P.node.queue_free(); P.node = null
+	for A in sites: A.node.queue_free()
+	sites = []; spots = []
+	if parked != null: parked.queue_free(); parked = null
+	if own_node != null: own_node.queue_free(); own_node = null
+	if not car.is_empty(): car.node.queue_free(); car = {}
+
+
+func _spot_add(kind: String, x: float, z: float, label: String, o) -> Dictionary:
+	var s := {"kind": kind, "x": x, "z": z, "label": label, "o": o}
+	spots.append(s)
+	return s
+
+
+func _spots_drop(o) -> void:
+	spots = spots.filter(func(s): return not is_same(s.o, o) and not (s.o is Dictionary and is_same(s.o.get("_site"), o)))
+
+
+func _posts_tick() -> void:
+	var p = g.player; var T := S()
+	for P in _posts():
+		var d := Vector2(P.x - p.x, P.z - p.z).length()
+		if d < 150.0 and P.node == null:
+			var n := Node3D.new()
+			var c := vmesh("coach"); c.position = Vector3(2.5, 0, 0); n.add_child(c)
+			var pm := portal_mesh(Color("#7ad0f0")); pm.position = Vector3(-3.5, 0, 0); n.add_child(pm)
+			_box(n, Vector3(0.14, 2.2, 0.14), Vector3(0, 1.1, 1.5), Color("#4a3a26")); _box(n, Vector3(1.2, 0.4, 0.06), Vector3(0, 2.0, 1.55), Color("#c8a060"))
+			_label(n, P.n + " coach post", 2.7)
+			P.node = _place(n, P.x, P.z)
+			_spot_add("post", P.x + 1.0, P.z + 0.6, "speak with the %s coachmaster" % P.n, P)
+			var SP := post_portal(P)
+			SP._site = P
+			_spot_add("portal", P.x - 3.5, P.z + 0.9, "use the settlement portal", SP)
+		elif P.node != null and d > 190.0:
+			P.node.queue_free(); P.node = null; _spots_drop(P)
+		if d < 12.0 and not T.seen.has("post:" + P.id):
+			T.seen["post:" + P.id] = P.n
+			g.say("Coach post found: %s. Coaches from here reach every post you have visited." % P.n, Color("#ffd27a"))
+	for D in _dports():
+		var d2 := Vector2(D.x - p.x, D.z - p.z).length()
+		if d2 < 150.0 and D.node == null:
+			var n2 := portal_mesh(Color("#d86a5a")); _label(n2, "Dungeon portal", 3.6, Color("#ff9a8a"))
+			D.node = _place(n2, D.x, D.z); _spot_add("portal", D.x, D.z + 0.8, "use the dungeon portal", D)
+		elif D.node != null and d2 > 190.0:
+			D.node.queue_free(); D.node = null; _spots_drop(D)
+
+
+## the sector sites (ancient and hidden portals, landings, cable lifts, Old Line halts)
+func _sites_tick() -> void:
+	var p = g.player; var mv = p.mv
+	for A in sites.duplicate():
+		if Vector2(A.x - p.x, A.z - p.z).length() > 200.0:
+			A.node.queue_free(); sites.erase(A); _spots_drop(A)
+	for kind in KINDS:
+		var SS: float = Move.SITE_K[kind][0]
+		for sj in range(floori((p.z - 150) / SS), floori((p.z + 150) / SS) + 1):
+			for si in range(floori((p.x - 150) / SS), floori((p.x + 150) / SS) + 1):
+				var key := "%s:%d:%d" % [kind, si, sj]
+				if sites.any(func(a): return a.key == key): continue
+				var s = mv.site_at(kind, si, sj)
+				if s == null or Vector2(s.x - p.x, s.z - p.z).length() > 150.0: continue
+				var A = build_site(kind, s)
+				if A != null: sites.append(A)
+
+
+func build_site(kind: String, s: Dictionary):
+	var land := Wild.land_at(s.x, s.z)
+	match kind:
+		"aportal":
+			var P := {"id": "a_%d_%d" % [s.si, s.sj], "n": "The %s Arch" % name_of(s.si, s.sj, 3), "t": "Ancient portal", "x": s.x, "z": s.z, "fee": 600, "lv": 8,
+				"d": "An old arch in the %s wilds." % Wild.WNAME.get(land, land)}
+			var n := portal_mesh(Color("#b08aff")); _label(n, "Ancient portal", 3.6, Color("#d8b8ff"))
+			var A := {"kind": kind, "key": s.key, "x": s.x, "z": s.z, "node": _place(n, s.x, s.z)}
+			P._site = A; _spot_add("portal", s.x, s.z + 0.8, "use the ancient portal", P)
+			return A
+		"hportal":
+			if not land in ["forest", "shattered", "frost", "desert"]: return null
+			var P2 := {"id": "h_%d_%d" % [s.si, s.sj], "n": "A half-buried arch", "t": "Hidden portal", "x": s.x, "z": s.z, "one": true,
+				"tx": Realms.WC * 2.0 - s.x, "tz": Realms.WC * 2.0 - s.z, "d": "Moss covers most of it. It was never on any map."}
+			var n2 := portal_mesh(Color("#6ad86a")); n2.scale = Vector3.ONE * 0.7
+			var A2 := {"kind": kind, "key": s.key, "x": s.x, "z": s.z, "node": _place(n2, s.x, s.z)}
+			P2._site = A2; _spot_add("portal", s.x, s.z + 0.6, "look at the mossy arch", P2)
+			return A2
+		"dock":
+			var w := water_near(s.x, s.z, 4)
+			if w == Vector2.INF: return null
+			var D := {"key": s.key, "n": name_of(s.si, s.sj, 7) + " Landing", "x": s.x, "z": s.z, "wx": w.x, "wz": w.y}
+			var n3 := Node3D.new()
+			var dx: float = w.x - s.x; var dz: float = w.y - s.z; var L := Vector2(dx, dz).length() + 2.0
+			var pl := _box(n3, Vector3(1.4, 0.12, L), Vector3(dx / 2.0, 0.25, dz / 2.0), Color("#8a6444")); pl.rotation.y = atan2(dx, dz)
+			for tt in [0.2, 0.8]:
+				var po := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = 0.09; cm.bottom_radius = 0.09; cm.height = 1.4; po.mesh = cm; po.material_override = _m(Color("#6a4a2e"))
+				po.position = Vector3(dx * tt + 0.6, 0.5, dz * tt); n3.add_child(po)
+			_label(n3, D.n, 2.2, Color("#9fd8ff"))
+			var A3 := {"kind": kind, "key": s.key, "x": s.x, "z": s.z, "node": _place(n3, s.x, s.z), "dock": D}
+			D._site = A3; _spot_add("dock", s.x, s.z, "use the landing", D)
+			return A3
+		"lift":
+			if not land in ["frost", "shattered", "wyrm", "hell", "desert"]: return null
+			var a := Move._h(s.si, s.sj, 9) * TAU
+			var st: Array = []
+			for i in 3:
+				var c := spot(s.x + cos(a) * 55.0 * i, s.z + sin(a) * 55.0 * i, 8)
+				if c == Vector2.INF: break
+				st.append({"x": c.x, "z": c.y, "n": name_of(s.si, s.sj, 11) + " " + ["Foot", "Halfway", "Head"][i]})
+			if st.size() < 2: return null
+			var n4 := Node3D.new(); var H := 9.0
+			for q in st:
+				_box(n4, Vector3(0.3, H + 0.6, 0.3), Vector3(q.x - s.x + 1.2, (H + 0.6) / 2.0 + Wild.gy(q.x, q.z) - Wild.gy(s.x, s.z), q.z - s.z), Color("#4a3a26"))
+				_box(n4, Vector3(2.4, 0.15, 2.4), Vector3(q.x - s.x, 0.08 + Wild.gy(q.x, q.z) - Wild.gy(s.x, s.z), q.z - s.z), Color("#6a5034"))
+			for i in st.size() - 1:
+				var Aq: Dictionary = st[i]; var Bq: Dictionary = st[i + 1]
+				var Lc := Vector2(Bq.x - Aq.x, Bq.z - Aq.z).length()
+				var cb := _box(n4, Vector3(0.05, 0.05, Lc), Vector3((Aq.x + Bq.x) / 2.0 - s.x + 1.2, H + 0.5, (Aq.z + Bq.z) / 2.0 - s.z), Color("#1a1814")); cb.rotation.y = atan2(Bq.x - Aq.x, Bq.z - Aq.z)
+			var lift := {"st": st, "H": H - 1.2, "key": s.key}
+			var A4 := {"kind": kind, "key": s.key, "x": s.x, "z": s.z, "node": _place(n4, s.x, s.z), "lift": lift}
+			for i in st.size():
+				var o := {"lift": lift, "li": i, "_site": A4}
+				_spot_add("lift", st[i].x, st[i].z + 0.9, "ride the cable lift (%s)" % st[i].n, o)
+			return A4
+		"rail":
+			var Stn := {"key": s.key, "si": s.si, "sj": s.sj, "x": s.x, "z": s.z, "n": name_of(s.si, s.sj, 13) + " Halt"}
+			var n5 := Node3D.new()
+			_box(n5, Vector3(3, 0.16, 3), Vector3(0, 0.08, 0), Color("#6a5034"))
+			var cart := vmesh("cart"); cart.position = Vector3(0.8, 0.1, 0); n5.add_child(cart)
+			_box(n5, Vector3(0.1, 1.8, 0.1), Vector3(-1.2, 0.9, -1.2), Color("#4a3a26"))
+			var lm := MeshInstance3D.new(); var sm := SphereMesh.new(); sm.radius = 0.14; sm.height = 0.28; lm.mesh = sm
+			var em := StandardMaterial3D.new(); em.albedo_color = Color("#ffc060"); em.emission_enabled = true; em.emission = Color("#ffc060"); lm.material_override = em; lm.position = Vector3(-1.2, 1.9, -1.2); n5.add_child(lm)
+			for nb in [[1, 0], [0, 1], [-1, 0], [0, -1]]:
+				var o2 = rail_at(s.si + nb[0], s.sj + nb[1])
+				if o2 == null: continue
+				var dx2: float = o2.x - s.x; var dz2: float = o2.z - s.z; var L2 := Vector2(dx2, dz2).length(); var seg := minf(L2 / 2.0 + 2.0, 170.0)
+				for off in [-0.25, 0.25]:
+					var r := _box(n5, Vector3(0.07, 0.07, seg), Vector3(dx2 / L2 * seg / 2.0 + dz2 / L2 * off, 0.1, dz2 / L2 * seg / 2.0 - dx2 / L2 * off), Color("#6a6a70"))
+					r.rotation.y = atan2(dx2, dz2)
+			_label(n5, Stn.n + " (Old Line)", 2.4, Color("#ffd8a0"))
+			var A5 := {"kind": kind, "key": s.key, "x": s.x, "z": s.z, "node": _place(n5, s.x, s.z), "rail": Stn}
+			Stn._site = A5; _spot_add("rail", s.x, s.z + 1.7, "use the Old Line halt", Stn)
+			return A5
+	return null
+
+
+func rail_at(si: int, sj: int):
+	return g.player.mv.site_at("rail", si, sj)
+
+
+func water_near(x: float, z: float, R: int) -> Vector2:
+	for r in range(1, R + 1):
+		for k in 8:
+			var a := k / 8.0 * TAU
+			var px := floori(x + cos(a) * r); var pz := floori(z + sin(a) * r)
+			if g.wild.in_water(px + 0.5, pz + 0.5):
+				var n := 0
+				for q in 8:
+					var b := q / 8.0 * TAU
+					if g.wild.in_water(px + 0.5 + cos(b) * 6.0, pz + 0.5 + sin(b) * 6.0): n += 1
+				if n >= 5: return Vector2(px + 0.5, pz + 0.5)
+	return Vector2.INF
+
+
+func water_way(ax: float, az: float, bx: float, bz: float) -> bool:
+	var w := 0
+	for i in 25:
+		if g.wild.in_water(ax + (bx - ax) * i / 24.0, az + (bz - az) * i / 24.0): w += 1
+	return w / 25.0 >= 0.6
+
+
+func _own_tick() -> void:
+	var o = S().own; var p = g.player
+	if o is Dictionary:
+		var d := Vector2(o.x - p.x, o.z - p.z).length()
+		if d < 120.0 and own_node == null:
+			var n := portal_mesh(Color("#f6cf4e")); n.scale = Vector3.ONE * 0.8; _label(n, "Your portal stone", 3.0)
+			own_node = _place(n, o.x, o.z)
+			_spot_add("portal", o.x, o.z + 0.7, "use your portal stone", {"id": "own", "n": "Your portal stone", "t": "Your own portal", "x": o.x, "z": o.z, "d": "Set down by you."})
+		elif own_node != null and d > 160.0:
+			own_node.queue_free(); own_node = null; spots = spots.filter(func(s): return not (s.o is Dictionary and s.o.get("id", "") == "own"))
+	elif own_node != null: own_node.queue_free(); own_node = null
+
+
+func _parked_tick() -> void:
+	var b = S().boat; var p = g.player
+	if b is Dictionary and b.get("x") != null and boat.is_empty():
+		var d := Vector2(b.x - p.x, b.z - p.z).length()
+		if d < 120.0 and parked == null:
+			parked = vmesh(b.k); parked.position = Vector3(b.x, -0.12, b.z); parked.rotation.y = float(b.get("yaw", 0.0)) + PI; add_child(parked)
+			_spot_add("boat", b.x, b.z, "board your " + BOAT[b.k].n.to_lower(), b)
+		elif parked != null and d > 160.0:
+			parked.queue_free(); parked = null; spots = spots.filter(func(s): return s.kind != "boat")
+	elif parked != null:
+		parked.queue_free(); parked = null; spots = spots.filter(func(s): return s.kind != "boat")
+
+
+func _caravan_tick(dt: float) -> void:
+	var p = g.player
+	car_t -= dt
+	if not car.is_empty():
+		car.t -= dt
+		var nx: float = car.x + car.dx * 1.4 * dt; var nz: float = car.z + car.dz * 1.4 * dt
+		if _free(nx, nz): car.x = nx; car.z = nz
+		else:
+			var a := randf() * TAU; car.dx = cos(a); car.dz = sin(a)
+		car.node.position = Vector3(car.x, Wild.gy(car.x, car.z), car.z); car.node.rotation.y = atan2(car.dx, car.dz)
+		for w in car.node.get_meta("wheels"): w.rotation.x += dt * 2.0
+		car.spot.x = car.x + 1.4; car.spot.z = car.z
+		var d := Vector2(car.x - p.x, car.z - p.z).length()
+		if (car.t <= 0.0 and d > 40.0) or d > 170.0:
+			car.node.queue_free(); spots.erase(car.spot); car = {}; car_t = 200.0 + randf() * 200.0
+		return
+	if car_t > 0.0 or busy(): return
+	car_t = 30.0
+	var a2 := randf() * TAU
+	var c := spot(p.x + cos(a2) * 45.0, p.z + sin(a2) * 45.0, 6)
+	if c == Vector2.INF or Vector2(c.x - p.x, c.y - p.z).length() < 25.0: return
+	spawn_caravan(c)
+
+
+func spawn_caravan(c: Vector2) -> void:
+	var n := vmesh("caravan"); _label(n, "Trading caravan", 2.6, Color("#ffb07a")); add_child(n)
+	var b := randf() * TAU
+	car = {"node": n, "x": c.x, "z": c.y, "dx": cos(b), "dz": sin(b), "t": 240.0}
+	car.spot = _spot_add("caravan", c.x + 1.4, c.y, "trade with the caravan (traversal gear)", null)
+
+
+# ---------------------------------------------------------------- riding a route (trnRide)
+
+func start_ride(o: Dictionary) -> void:
+	if busy(): return
+	var p = g.player
+	if g.mounts.riding(): g.mounts.dismount(true)
+	if p.mv: p.mv.cl = {}; p.mv.wr = {}; p.mv.gl = {}; p.mv.sl = 0.0; p.mv.grap = {}
+	ride = o
+	ride.merge({"i": 0, "d": 0.0, "y": 0.0, "t": 0.0}, true)
+	var tot := 0.0
+	for i in range(1, o.pts.size()): tot += Vector2(o.pts[i].x - o.pts[i - 1].x, o.pts[i].z - o.pts[i - 1].z).length()
+	ride.tot = tot; ride.left = tot
+	ride.node = vmesh(o.kind); ride.node.position = Vector3(p.x, Wild.gy(p.x, p.z), p.z); add_child(ride.node)
+	g.life.rides = int(g.life.get("rides", 0)) + 1
+	Sfx.play("stairs", -8.0, 0.8)
+
+
+func ride_end(early: bool) -> void:
+	if ride.is_empty(): return
+	var r := ride; ride = {}
+	var p = g.player
+	p.jy = 0.0; p.vy = 0.0
+	if is_instance_valid(r.node): r.node.queue_free()
+	if g.dun.is_wall(p.x, p.z):
+		var c := spot(p.x, p.z, 6)
+		if c != Vector2.INF: p.x = c.x; p.z = c.y
+	if not early and r.has("end"): r.end.call()
+	g.save_now()
+
+
+func _ride_tick(dt: float) -> void:
+	var r := ride; var p = g.player
+	r.t += dt
+	var left: float = r.v * dt
+	while left > 0.0 and r.i < r.pts.size() - 1:
+		var a: Dictionary = r.pts[r.i]; var b: Dictionary = r.pts[r.i + 1]
+		var L: float = maxf(0.001, Vector2(b.x - a.x, b.z - a.z).length())
+		var rem: float = L - r.d
+		if left < rem: r.d += left; left = 0.0
+		else: left -= rem; r.i += 1; r.d = 0.0
+	if r.i >= r.pts.size() - 1:
+		var e: Dictionary = r.pts.back(); p.x = e.x; p.z = e.z
+		g.wild.stream(p.x, p.z, true)
+		ride_end(false); return
+	var a2: Dictionary = r.pts[r.i]; var b2: Dictionary = r.pts[r.i + 1]
+	var L2: float = maxf(0.001, Vector2(b2.x - a2.x, b2.z - a2.z).length())
+	var k: float = r.d / L2
+	p.x = a2.x + (b2.x - a2.x) * k; p.z = a2.z + (b2.z - a2.z) * k
+	var done := 0.0
+	for i in range(1, r.i + 1): done += Vector2(r.pts[i].x - r.pts[i - 1].x, r.pts[i].z - r.pts[i - 1].z).length()
+	done += r.d
+	var edge := minf(done, float(r.tot) - done)
+	var yT: float = float(r.get("h", 0.0)) * minf(1.0, edge / 8.0)
+	r.y += (yT - r.y) * minf(1.0, dt * 3.0)
+	p.jy = maxf(0.06, r.y + 0.06); p.vy = 0.0
+	r.node.position = Vector3(p.x, Wild.gy(p.x, p.z) + r.y, p.z)
+	r.node.rotation.y = atan2(b2.x - a2.x, b2.z - a2.z)
+	if r.get("wheels", false):
+		for w in r.node.get_meta("wheels"): w.rotation.x += r.v * dt * 1.6
+	r.left = float(r.tot) - done
+
+
+## G while on a ride (get down where you can) or in a boat (step ashore)
+func g_key() -> void:
+	var p = g.player
+	if not ride.is_empty():
+		if not ride.get("hop", false): g.say("You can't get off here."); return
+		if _free(p.x, p.z): g.say("You climb down."); ride_end(true)
+		else: g.say("You cannot get down here.")
+	elif not boat.is_empty(): boat_land(true)
+
+
+func cam_h() -> float:
+	if not boat.is_empty(): return 0.35
+	if not ride.is_empty(): return 0.1 if ride.kind == "gondola" else 0.75
+	return 0.0
+
+
+func hud_line() -> String:
+	if not ride.is_empty(): return ("To " + str(ride.name) + "  ·  " if ride.has("name") else "") + "%d paces" % roundi(ride.left) + ("  ·  G to get down" if ride.get("hop", false) else "")
+	if not boat.is_empty(): return BOAT[boat.k].n + "  ·  W to row, steer with the mouse  ·  G to step ashore"
+	return ""
+
+
+# ---------------------------------------------------------------- boats
+
+func boat_on(k: String, x: float, z: float) -> void:
+	var p = g.player
+	if g.mounts.riding(): g.mounts.dismount(true)
+	if parked != null: parked.queue_free(); parked = null; spots = spots.filter(func(s): return s.kind != "boat")
+	boat = {"k": k, "v": BOAT[k].v, "sp": 0.0, "stuck": 0.0, "d": 0.0, "node": vmesh(k)}
+	add_child(boat.node)
+	p.x = x; p.z = z; p.jy = 0.06; p.vy = 0.0
+	if p.mv: p.mv.dv = 0.0; p.mv.gl = {}
+	Sfx.play("swing", -10.0, 0.6)
+	g.say("You cast off. W rows, the mouse steers. Run onto a shore or press G to step out.", Color("#9fd8ff"))
+
+
+## steering: called by the player instead of walking
+func boat_move(dt: float, f: float) -> void:
+	var B := boat; var p = g.player
+	B.sp += (f * B.v - B.sp) * minf(1.0, dt * 1.5)
+	var fx := -sin(p.yaw); var fz := -cos(p.yaw)
+	var dx: float = fx * B.sp * dt; var dz: float = fz * B.sp * dt
+	var moved := false
+	if g.wild.in_water(p.x + dx, p.z): p.x += dx; moved = true
+	if g.wild.in_water(p.x, p.z + dz): p.z += dz; moved = true
+	if not moved and absf(B.sp) > 0.6: B.stuck += dt
+	else: B.stuck = 0.0
+	if B.stuck > 0.5: boat_land(false)
+
+
+func _boat_tick(dt: float) -> void:
+	var p = g.player; var B := boat
+	p.jy = 0.06; p.vy = 0.0
+	B.node.position = Vector3(p.x, -0.12 + sin(g.time * 1.6) * 0.04, p.z)
+	B.node.rotation = Vector3(0, p.yaw + PI, sin(g.time * 1.1) * 0.03)
+	B.d += absf(B.sp) * dt
+	if B.d > 40.0: B.d = 0.0; g.life.sailm = int(g.life.get("sailm", 0)) + 40
+
+
+func boat_land(by_key: bool) -> void:
+	var p = g.player; var B := boat
+	if B.is_empty(): return
+	var c := Vector2.INF
+	for r in range(1, 4):
+		for k in 12:
+			var a: float = p.yaw + k / 12.0 * TAU
+			var x: float = p.x - sin(a) * r; var z: float = p.z - cos(a) * r
+			if _free(x, z): c = Vector2(x, z); break
+		if c != Vector2.INF: break
+	if c == Vector2.INF:
+		if by_key: g.say("There is no shore close enough to step onto.")
+		B.stuck = 0.0; return
+	S().boat = {"k": B.k, "x": p.x, "z": p.z, "yaw": p.yaw}
+	B.node.queue_free(); boat = {}
+	p.x = c.x; p.z = c.y; p.jy = 0.0; p.vy = 0.0
+	g.say("You step ashore. Your boat waits here.")
+	t = 0.0
+
+
+# ---------------------------------------------------------------- portals
+
+func port_to(x: float, z: float, msg: String) -> void:
+	var p = g.player
+	g.wild.stream(x, z, true)
+	var c := spot(x, z, 30)
+	if c == Vector2.INF: g.say("The far side is blocked."); return
+	p.x = c.x; p.z = c.y; p.jy = 0.0; p.vy = 0.0
+	g.wild.stream(p.x, p.z, true)
+	g.floor_n = Wild.level_at(p.x, p.z)
+	clear(); t = 0.0
+	Sfx.play("stairs")
+	g.fx_ring(Vector3(p.x, Wild.gy(p.x, p.z) + 0.1, p.z), 1.6, Color("#7ad0f0"))
+	g.say(msg, Color("#9fe4ff"))
+	g.life.portals = int(g.life.get("portals", 0)) + 1
+	g.save_now()
+
+
+func player_level() -> int: return int(Skills.sk(g).get("L", 1))
+
+
+# ---------------------------------------------------------------- fares and pay
+
+func fare(A: Dictionary, B: Dictionary) -> int:
+	return 0 if S().wagon != null else roundi(Vector2(B.x - A.x, B.z - A.z).length() * 0.35 / 5.0) * 5 + 20
+
+
+func cargo_pay(A: Dictionary, B: Dictionary) -> int:
+	var W = S().wagon
+	return roundi(Vector2(B.x - A.x, B.z - A.z).length() * 0.5 * (1.0 + 0.4 * (int(W.bed) if W != null else 0)) / 10.0) * 10 + 50
+
+
+func ferry_fare(D: Dictionary, c: Array) -> int:
+	var b = S().boat
+	if b is Dictionary and b.k == "cog": return 0
+	return roundi(Vector2(c[2] - D.wx, c[3] - D.wz).length() * 0.3 / 5.0) * 5 + 15
+
+
+func post_by_id(id: String):
+	for P in _posts():
+		if P.id == id: return P
+	return null
+
+
+# ---------------------------------------------------------------- G: open the right page
+
+func use(s: Dictionary) -> void:
+	match s.kind:
+		"caravan":
+			g.player.mv.caravan_shop = true
+			g.stations.open("move"); return
+		"boat":
+			var b: Dictionary = s.o; boat_on(b.k, b.x, b.z); return
+		"dock":
+			var T := S(); var D: Dictionary = s.o
+			if not T.seen.has(D.key): T.seen[D.key] = D.n; T.seen["x" + D.key] = [floori(D.x), floori(D.z), D.wx, D.wz]
+		"rail":
+			var T2 := S(); var R0: Dictionary = s.o
+			if not T2.seen.has(R0.key): T2.seen[R0.key] = R0.n
+	ui = {"kind": s.kind, "o": s.o}
+	g.stations.open("trn")
+
+
+func pay(n: int) -> bool:
+	var p = g.player
+	if p.coins < n: g.stations.say("Not enough coins.", Color("#ff9a8a")); Sfx.play("deny"); return false
+	p.coins -= n; Sfx.play("coin")
+	return true
+
+
+func act(a: String, arg) -> void:
+	var T := S(); var st = g.stations
+	match a:
+		"trncoach", "trncargo":
+			var ab: PackedStringArray = str(arg).split("|")
+			var A = post_by_id(ab[0]); var B = post_by_id(ab[1])
+			if A == null or B == null: return
+			var W = T.wagon
+			if a == "trncargo":
+				if W == null or T.cargo != null: return
+				T.cargo = {"to": B.id, "pay": cargo_pay(A, B), "n": B.n}
+				g.say("The wagon is loaded for %s. Hand the cargo to the coachmaster there." % B.n, Color("#ffd27a"))
+			elif W == null and not pay(fare(A, B)): return
+			st.close()
+			var bid: String = B.id; var bn: String = B.n
+			var endf := func():
+				g.say("You roll into %s." % bn, Color("#ffd27a"))
+				if not S().seen.has("post:" + bid): S().seen["post:" + bid] = bn
+			start_ride({"kind": "wagon" if W != null else "coach", "pts": [{"x": g.player.x, "z": g.player.z}, {"x": A.x, "z": A.z}, {"x": B.x, "z": B.z}],
+				"v": (14.0 + 2.0 * int(W.ax)) if W != null else 15.0, "wheels": true, "hop": true, "name": bn, "end": endf})
+		"trncargodone":
+			if T.cargo != null and T.cargo.to == arg:
+				g.player.coins += int(T.cargo.pay); st.say("Cargo delivered: %d coins." % T.cargo.pay, Color("#7de07d"))
+				T.cargo = null; Sfx.play("coin"); g.life.cargo = int(g.life.get("cargo", 0)) + 1
+		"trnwbuy":
+			if T.wagon == null and pay(2500): T.wagon = {"ax": 0, "bed": 0}; st.say("The wagon and its team are yours.", Color("#7de07d"))
+		"trnwup":
+			var W2 = T.wagon
+			if W2 != null and int(W2[arg]) < 3 and pay(800 * (int(W2[arg]) + 1)): W2[arg] = int(W2[arg]) + 1
+		"trnpwake":
+			var Q: Dictionary = ui.o
+			if not T.port.has(Q.id) and pay(int(Q.fee)):
+				T.port[Q.id] = {"id": Q.id, "n": Q.n, "t": Q.t, "d": Q.d, "x": Q.x, "z": Q.z}
+				st.say("%s joins your Portal Directory." % Q.n, Color("#9fe4ff"))
+				g.life.portalsWoken = int(g.life.get("portalsWoken", 0)) + 1
+		"trnpgo":
+			var Q2 = T.own if arg == "own" else T.port.get(arg)
+			if Q2 != null: st.close(); port_to(Q2.x, Q2.z, "You step out at %s." % Q2.get("n", "your portal stone"))
+		"trnpone":
+			var Q3: Dictionary = ui.o
+			if Q3.get("one", false): T.seen["hid:" + Q3.id] = 1; st.close(); port_to(Q3.tx, Q3.tz, "The arch lets go of you somewhere far away. There is no arch on this side.")
+		"trnboat":
+			var B2: Dictionary = BOAT[arg]
+			var trade := roundi(BOAT[T.boat.k].p * 0.5) if T.boat != null else 0
+			if pay(B2.p - trade): T.boat = {"k": arg}; st.say("The %s is yours." % B2.n, Color("#7de07d"))
+		"trnlaunch":
+			var D: Dictionary = ui.o
+			if T.boat != null: st.close(); boat_on(T.boat.k, D.wx, D.wz)
+		"trnferry":
+			var D2: Dictionary = ui.o; var c: Array = T.seen.get("x" + str(arg), [])
+			if c.is_empty(): return
+			if not pay(ferry_fare(D2, c)): return
+			st.close()
+			var fn: String = T.seen[arg]
+			var endf2 := func(): g.say("The ferry puts you ashore at %s." % fn, Color("#9fd8ff"))
+			start_ride({"kind": "sail", "pts": [{"x": g.player.x, "z": g.player.z}, {"x": D2.wx, "z": D2.wz}, {"x": float(c[2]), "z": float(c[3])}, {"x": c[0] + 0.5, "z": c[1] + 0.5}],
+				"v": 9.0, "name": fn, "end": endf2})
+		"trnlift":
+			var o: Dictionary = ui.o; var stn: Array = o.lift.st; var i: int = o.li; var j: int = int(arg)
+			var pts: Array = [{"x": g.player.x, "z": g.player.z}]
+			var k := i
+			while k != j:
+				pts.append({"x": stn[k].x, "z": stn[k].z}); k += 1 if j > i else -1
+			pts.append({"x": stn[j].x, "z": stn[j].z})
+			st.close()
+			var ln: String = stn[j].n
+			var endf3 := func(): g.say("The gondola settles at %s." % ln, Color("#ffd27a"))
+			start_ride({"kind": "gondola", "pts": pts, "v": 7.0, "h": o.lift.H, "name": ln, "end": endf3})
+			g.life.lifts = int(g.life.get("lifts", 0)) + 1
+		"trnrail":
+			var Stn: Dictionary = ui.o
+			var dd: PackedStringArray = str(arg).split(":")
+			var o2 = rail_at(Stn.si + int(dd[0]), Stn.sj + int(dd[1]))
+			if o2 == null: return
+			st.close()
+			var nm := name_of(o2.si, o2.sj, 13) + " Halt"; var okey: String = o2.key
+			var L: float = Vector2(o2.x - Stn.x, o2.z - Stn.z).length()
+			var endf4 := func():
+				if not S().seen.has(okey): S().seen[okey] = nm
+				g.life.railm = int(g.life.get("railm", 0)) + roundi(L)
+				g.say("The cart rolls into %s." % nm, Color("#ffd8a0"))
+			start_ride({"kind": "cart", "pts": [{"x": g.player.x, "z": g.player.z}, {"x": Stn.x, "z": Stn.z}, {"x": o2.x, "z": o2.z}], "v": 24.0 if T.get("cartUp", false) else 18.0,
+				"wheels": true, "hop": true, "name": nm, "end": endf4})
+		"trncartup":
+			if not T.get("cartUp", false) and pay(1200): T.cartUp = true
+		"trnown":
+			own_set()
+
+
+## set your own portal stone where you stand (from the Movement page)
+func own_set() -> String:
+	var p = g.player; var T := S()
+	if not out(): return "Set your portal stone down out in the open world."
+	if p.coins < 1500: return "A portal stone costs 1500 coins."
+	if not _free(p.x, p.z): return "Not here."
+	p.coins -= 1500
+	T.own = {"x": p.x, "z": p.z}
+	if own_node != null: own_node.queue_free(); own_node = null
+	spots = spots.filter(func(s): return not (s.o is Dictionary and s.o.get("id", "") == "own"))
+	t = 0.0
+	return "Your portal stone stands here now. Every woken portal can reach it."
+
+
+func summary() -> String:
+	var T := S(); var parts: Array = []
+	var cnt := {"post": 0, "dock": 0, "rail": 0}
+	for k in T.seen:
+		for kk in cnt:
+			if str(k).begins_with(kk + ":"): cnt[kk] += 1
+	parts.append("%d coach posts, %d landings, %d Old Line halts known" % [cnt.post, cnt.dock, cnt.rail])
+	parts.append("%d portals awake" % T.port.size())
+	if T.wagon != null: parts.append("a wagon")
+	if T.boat != null: parts.append("a " + BOAT[T.boat.k].n.to_lower())
+	if T.cargo != null: parts.append("cargo for %s (%d coins)" % [T.cargo.n, T.cargo.pay])
+	return "Routes: " + ", ".join(parts) + "."
+
+
+# ---------------------------------------------------------------- the page (drawn by Stations)
+
+func draw(st, R: Rect2, x: float, y: float) -> void:
+	var T := S(); var o = ui.get("o"); var p = g.player
+	var W: float = R.size.x - 48
+	var row := func(yy: float, h := 30.0): st.draw_rect(Rect2(x, yy, W, h), Color(0.09, 0.07, 0.11, 0.95))
+	match ui.get("kind", ""):
+		"post":
+			var P: Dictionary = o
+			st._txt(Vector2(x, y), "%s coach post" % P.n, 26, Color("#ffcf9a"))
+			y = st._wrap(Vector2(x, y + 22), "The coach takes the road to any post you have already found. You ride the whole way and can look about. Press G to get down early.", 13, Color("#a8a2b4"), W) + 6
+			if T.cargo != null and T.cargo.to == P.id:
+				row.call(y); st._txt(Vector2(x + 10, y + 20), "Your cargo is for this post.", 14, Color("#7de07d"))
+				st._btn(Rect2(x + W - 260, y + 3, 250, 24), "Hand it over (%d coins)" % T.cargo.pay, "trncargodone", P.id, true, true); y += 36
+			var any := false
+			for Q in _posts():
+				if Q.id == P.id or not T.seen.has("post:" + Q.id): continue
+				any = true; row.call(y)
+				st._txt(Vector2(x + 10, y + 20), "%s  ·  %d paces %s" % [Q.n, roundi(Vector2(Q.x - P.x, Q.z - P.z).length()), dir_name(Q.x - P.x, Q.z - P.z)], 14, Color.WHITE)
+				var arg: String = P.id + "|" + Q.id
+				if T.wagon != null:
+					st._btn(Rect2(x + W - 380, y + 3, 150, 24), "Drive my wagon", "trncoach", arg)
+					if T.cargo == null: st._btn(Rect2(x + W - 222, y + 3, 212, 24), "Carry cargo (+%d coins)" % cargo_pay(P, Q), "trncargo", arg)
+				else: st._btn(Rect2(x + W - 200, y + 3, 190, 24), "Ride (%d coins)" % fare(P, Q), "trncoach", arg, p.coins >= fare(P, Q))
+				y += 34
+			if not any: st._txt(Vector2(x, y + 16), "You have found no other post yet. Each realm has one outside its walls.", 14, Color("#a8a2b4")); y += 30
+			y += 14
+			row.call(y, 62)
+			st._txt(Vector2(x + 10, y + 20), "Your own wagon", 15, Color("#ffd8a8"))
+			if T.wagon != null:
+				st._txt(Vector2(x + 10, y + 42), "Axles %d/3 (speed), bed %d/3 (cargo pay). No fares, and you can carry cargo between posts." % [T.wagon.ax, T.wagon.bed], 13, Color("#c8bca8"))
+				if int(T.wagon.ax) < 3: st._btn(Rect2(x + W - 420, y + 18, 200, 26), "Better axles (%d)" % (800 * (int(T.wagon.ax) + 1)), "trnwup", "ax")
+				if int(T.wagon.bed) < 3: st._btn(Rect2(x + W - 210, y + 18, 200, 26), "Bigger bed (%d)" % (800 * (int(T.wagon.bed) + 1)), "trnwup", "bed")
+			else:
+				st._txt(Vector2(x + 10, y + 42), "A wagon and team of your own: no fares, and you can carry cargo between posts for pay.", 13, Color("#c8bca8"))
+				st._btn(Rect2(x + W - 210, y + 18, 200, 26), "Buy (2500 coins)", "trnwbuy", null, p.coins >= 2500)
+		"portal":
+			var Q: Dictionary = o
+			var known: bool = T.port.has(Q.id) or Q.id == "own"
+			if not known:
+				st._txt(Vector2(x, y), Q.n, 26, Color("#ffcf9a"))
+				y = st._wrap(Vector2(x, y + 24), "%s. %s" % [Q.t, Q.d], 14, Color("#a8a2b4"), W)
+				if Q.get("one", false):
+					y = st._wrap(Vector2(x, y + 10), "The arch is dark. It hums, and something on the far side pulls.", 14, Color("#efe6d6"), W)
+					st._btn(Rect2(x, y + 8, 240, 28), "Step through (one way)", "trnpone", null, true, true)
+				else:
+					y = st._wrap(Vector2(x, y + 10), "The arch is dark. Wake it once and it joins your Portal Directory for good.", 14, Color("#efe6d6"), W)
+					if player_level() >= int(Q.get("lv", 0)): st._btn(Rect2(x, y + 8, 240, 28), "Wake it (%d coins)" % int(Q.fee), "trnpwake", null, p.coins >= int(Q.fee), true)
+					else: st._txt(Vector2(x, y + 26), "The runes do not answer you yet. Come back at level %d." % int(Q.lv), 14, Color("#ff9a8a"))
+				return
+			st._txt(Vector2(x, y), "Portal Directory", 26, Color("#ffcf9a"))
+			y = st._wrap(Vector2(x, y + 22), "You stand at %s. Portals open only onto other portals you have woken." % Q.n, 13, Color("#a8a2b4"), W) + 6
+			var L: Array = T.port.values().filter(func(q): return q.id != Q.id)
+			if T.own != null and Q.id != "own": L.append({"id": "own", "n": "Your portal stone", "t": "Your own portal", "d": "Set down by you.", "x": T.own.x, "z": T.own.z})
+			for q in L:
+				row.call(y, 40)
+				st._txt(Vector2(x + 10, y + 17), q.n + "   ", 15, Color.WHITE)
+				st._txt(Vector2(x + 10 + st.font.get_string_size(q.n + "   ", HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x, y + 17), q.t, 12, Color("#7de0ff"))
+				st._txt(Vector2(x + 10, y + 34), "%s %d paces %s." % [q.d, roundi(Vector2(q.x - Q.x, q.z - Q.z).length()), dir_name(q.x - Q.x, q.z - Q.z)], 12, Color("#a89a86"))
+				st._btn(Rect2(x + W - 160, y + 8, 150, 26), "Step through", "trnpgo", q.id)
+				y += 44
+			if L.is_empty(): y = st._wrap(Vector2(x, y + 10), "No other portal is awake yet. Settlement portals stand by coach posts, dungeon portals by the great dungeons, and ancient ones out in the wilds.", 14, Color("#a8a2b4"), W)
+			y += 12
+			st._txt(Vector2(x, y + 14), ("Your portal stone stands %d paces %s. Move it from the Movement page." % [roundi(Vector2(T.own.x - Q.x, T.own.z - Q.z).length()), dir_name(T.own.x - Q.x, T.own.z - Q.z)]) if T.own != null else "You can set one portal stone of your own anywhere in the open world, from the Movement page (1500 coins).", 13, Color("#c8bca8"))
+		"dock":
+			var D: Dictionary = o; var B = T.boat
+			st._txt(Vector2(x, y), D.n, 26, Color("#ffcf9a"))
+			y = st._wrap(Vector2(x, y + 22), "A landing stage. In a boat, W rows and the mouse steers. Run the bow onto a shore, or press G, to step out. The boat stays where you leave it.", 13, Color("#a8a2b4"), W) + 6
+			row.call(y, 34 + 32 * 3)
+			st._txt(Vector2(x + 10, y + 20), "Your boat: " + (BOAT[B.k].n if B != null else "none"), 15, Color.WHITE)
+			if B != null: st._btn(Rect2(x + W - 260, y + 4, 250, 26), "Bring it round and cast off", "trnlaunch", null, true, true)
+			var by := y + 34
+			for k in BOAT:
+				if B != null and BOAT[k].p <= BOAT[B.k].p: continue
+				var cost: int = BOAT[k].p - (roundi(BOAT[B.k].p * 0.5) if B != null else 0)
+				st._btn(Rect2(x + 10, by, 280, 26), ("Trade up to a " if B != null else "Buy a ") + "%s (%d)" % [BOAT[k].n, cost], "trnboat", k, p.coins >= cost)
+				st._txt(Vector2(x + 300, by + 18), BOAT[k].d, 12, Color("#a89a86")); by += 32
+			y += 34 + 32 * 3 + 12
+			st._txt(Vector2(x, y + 4), "Ferries to landings you have visited across this water", 15, Color("#9fd8ff")); y += 14
+			var anyf := false
+			for k2 in T.seen:
+				if not str(k2).begins_with("dock:") or k2 == D.key: continue
+				var c: Array = T.seen.get("x" + k2, [])
+				if c.is_empty() or not water_way(D.wx, D.wz, c[2], c[3]): continue
+				anyf = true
+				var ff := ferry_fare(D, c)
+				st._btn(Rect2(x, y + 6, 300, 26), "%s (%s)" % [T.seen[k2], "free" if ff == 0 else "%d coins" % ff], "trnferry", k2, p.coins >= ff); y += 32
+			if not anyf: st._txt(Vector2(x, y + 20), "No ferry runs from here to any landing you know.", 13, Color("#a8a2b4"))
+		"lift":
+			var o3: Dictionary = o; var stn: Array = o3.lift.st
+			st._txt(Vector2(x, y), stn[o3.li].n, 26, Color("#ffcf9a"))
+			y = st._wrap(Vector2(x, y + 22), "A cable lift. Turn the crank and the gondola carries you over whatever lies between the stations.", 13, Color("#a8a2b4"), W) + 6
+			for j in stn.size():
+				if j == o3.li: continue
+				row.call(y)
+				st._txt(Vector2(x + 10, y + 20), "%s  ·  %d paces" % [stn[j].n, roundi(Vector2(stn[j].x - stn[o3.li].x, stn[j].z - stn[o3.li].z).length())], 14, Color.WHITE)
+				st._btn(Rect2(x + W - 110, y + 3, 100, 24), "Ride", "trnlift", j); y += 34
+		"rail":
+			var Stn: Dictionary = o
+			st._txt(Vector2(x, y), Stn.n, 26, Color("#ffcf9a"))
+			y = st._wrap(Vector2(x, y + 22), "A halt on the Old Line, the miners' railway nobody runs any more. The carts still roll. Throw the switch for the line you want.", 13, Color("#a8a2b4"), W) + 6
+			var anyr := false
+			for nb in [[1, 0, "East"], [0, 1, "South"], [-1, 0, "West"], [0, -1, "North"]]:
+				var o4 = rail_at(Stn.si + nb[0], Stn.sj + nb[1])
+				if o4 == null: continue
+				anyr = true; row.call(y)
+				st._txt(Vector2(x + 10, y + 20), "%s line to %s  ·  %d paces%s" % [nb[2], name_of(o4.si, o4.sj, 13) + " Halt", roundi(Vector2(o4.x - Stn.x, o4.z - Stn.z).length()), "" if T.seen.has(o4.key) else "  ·  you have not been there"], 14, Color.WHITE)
+				st._btn(Rect2(x + W - 110, y + 3, 100, 24), "Ride", "trnrail", "%d:%d" % [nb[0], nb[1]]); y += 34
+			if not anyr: st._txt(Vector2(x, y + 16), "The rails from here are all torn up.", 14, Color("#a8a2b4")); y += 30
+			y += 12
+			if T.get("cartUp", false): st._txt(Vector2(x, y + 16), "Your greased axle-box makes every cart faster.", 13, Color("#7de07d"))
+			else: st._btn(Rect2(x, y + 4, 420, 26), "Buy a greased axle-box (1200 coins): carts run a third faster", "trncartup", null, p.coins >= 1200)

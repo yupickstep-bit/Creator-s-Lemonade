@@ -1,0 +1,237 @@
+class_name SkyDay
+extends Node3D
+## The sky over Aldmoor and the wild lands (port of dayTick, sky.js and the weather):
+## a sky shader with a gradient, sun and moon with glow, twinkling stars and drifting clouds; a day-night
+## clock (one day = 8 minutes, like the JS DAYLEN) that tints the fog, the ambient light and the sun; and
+## weather by land: rain on the plains and in the forest, snow in Frostreach, ash in the Burning Wastes,
+## dust in the desert. Under ground (the Depths) all of this is switched off.
+
+const DAYLEN := 480.0
+
+var g
+var tod := 0.12            # time of day, 0..1 (0.25 noon, 0.75 midnight)
+var on := false
+var sky_mat: ShaderMaterial
+var sky: Sky
+var sun: DirectionalLight3D
+var moon: DirectionalLight3D
+var weather := "clear"     # clear | rain | snow | ash | dust
+var wx_k := 0.0            # how strong the weather is right now (eases in and out)
+var wx_t := 60.0           # time until the weather may change
+var rain: CPUParticles3D
+var snow: CPUParticles3D
+var ash: CPUParticles3D
+var dust: CPUParticles3D
+var flash := 0.0           # lightning
+var day := 1.0             # how light it is (0 night .. 1 day)
+var dayn := 0              # the calendar: days since the world began (Part 49: day was used for both)
+var tw := 0.0
+var storm_k := 0.0         # a highstorm (scripts/roads.gd): 0 none, up to 1 in the thick of it
+var indoor := false        # inside a kingdom's dungeon: dark, close fog, no weather
+
+
+func _ready() -> void:
+	var sh := Shader.new()
+	sh.code = """shader_type sky;
+uniform vec3 sun_dir = vec3(0.0, 1.0, 0.0);
+uniform float day = 1.0;
+uniform float tw = 0.0;
+uniform float tod = 0.25;
+uniform float cloud = 0.35;
+uniform float dark = 0.0;
+uniform vec3 fogc = vec3(0.84, 0.9, 0.96);
+uniform sampler2D moon_tex : source_color, filter_linear_mipmap;
+uniform bool has_moon = false;
+
+float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }
+float fbm(vec2 p) { float a = 0.5, s = 0.0; for (int i = 0; i < 5; i++) { s += a * vn(p); p *= 2.03; a *= 0.5; } return s; }
+
+void sky() {
+	vec3 d = EYEDIR;
+	float up = clamp(d.y, -1.0, 1.0);
+	// the gradient: deep blue at the top, pale near the horizon; navy at night; orange at dawn and dusk
+	vec3 top = mix(vec3(0.02, 0.03, 0.09), vec3(0.22, 0.45, 0.85), day);
+	vec3 hor = mix(vec3(0.05, 0.08, 0.16), vec3(0.72, 0.84, 0.95), day);
+	float sunside = max(0.0, dot(normalize(d.xz + vec2(0.0001)), normalize(sun_dir.xz + vec2(0.0001))));
+	hor = mix(hor, vec3(1.0, 0.55, 0.32), tw * (0.35 + 0.65 * sunside));
+	vec3 col = mix(hor, top, pow(max(up, 0.0), 0.55));
+	col = mix(col, fogc, smoothstep(0.25, -0.05, up));
+	// stars, only at night, slowly turning
+	if (day < 0.9 && up > 0.0) {
+		float a = tod * 6.2831 * 0.25;
+		vec3 r = vec3(d.x * cos(a) - d.z * sin(a), d.y, d.x * sin(a) + d.z * cos(a));
+		vec2 sp = r.xz / (r.y + 1.0) * 180.0;
+		float s = h21(floor(sp));
+		float tw2 = 0.6 + 0.4 * sin(TIME * 3.0 + s * 50.0);
+		float star = step(0.993, s) * smoothstep(0.5, 0.0, length(fract(sp) - 0.5)) * tw2;
+		col += vec3(star) * (1.0 - day) * (1.0 - cloud * 0.8);
+	}
+	// sun disc and glow; the moon on the other side
+	float sd = dot(d, sun_dir);
+	col += vec3(1.0, 0.85, 0.6) * pow(max(sd, 0.0), 300.0) * 3.0 * step(-0.1, sun_dir.y);
+	col += vec3(1.0, 0.7, 0.4) * pow(max(sd, 0.0), 12.0) * 0.35 * (day + tw);
+	float md = dot(d, -sun_dir);
+	if (has_moon) {
+		// the original's painted moon, facing you
+		vec3 mdir = -sun_dir;
+		vec3 mu = normalize(cross(mdir, abs(mdir.y) > 0.99 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0)));
+		vec3 mv = cross(mu, mdir);
+		vec2 muv = vec2(dot(d, mu), dot(d, mv)) / 0.05 * 0.5 + 0.5;
+		if (md > 0.0 && muv.x > 0.0 && muv.x < 1.0 && muv.y > 0.0 && muv.y < 1.0) {
+			vec4 m = texture(moon_tex, muv);
+			col = mix(col, m.rgb * 1.15, m.a * (1.0 - day * 0.85));
+		}
+	} else {
+		col += vec3(0.85, 0.9, 1.0) * smoothstep(0.9993, 0.9996, md) * (1.0 - day);
+	}
+	col += vec3(0.4, 0.5, 0.8) * pow(max(md, 0.0), 40.0) * 0.25 * (1.0 - day);
+	// clouds drifting over the top half
+	if (up > 0.0) {
+		vec2 cp = d.xz / (d.y + 0.15) * 1.6 + vec2(TIME * 0.008, TIME * 0.003);
+		float c = smoothstep(1.0 - cloud * 1.2, 1.15 - cloud * 0.6, fbm(cp));
+		vec3 cc = mix(vec3(0.12, 0.14, 0.2), vec3(1.0), day);
+		cc = mix(cc, vec3(1.0, 0.7, 0.5), tw * 0.5);
+		cc *= 1.0 - dark * 0.55;
+		col = mix(col, cc, c * smoothstep(0.0, 0.15, up) * 0.9);
+	}
+	col *= 1.0 - dark * 0.45;
+	COLOR = col;
+}"""
+	sky_mat = ShaderMaterial.new(); sky_mat.shader = sh
+	var mt := Art.tex("sky/moon")
+	if mt != null: sky_mat.set_shader_parameter("moon_tex", mt); sky_mat.set_shader_parameter("has_moon", true)
+	sky = Sky.new(); sky.sky_material = sky_mat
+	sky.radiance_size = Sky.RADIANCE_SIZE_32
+	sun = DirectionalLight3D.new(); sun.shadow_enabled = true; sun.directional_shadow_max_distance = 60.0; add_child(sun)
+	moon = DirectionalLight3D.new(); moon.light_color = Color("#9ab0ff"); moon.light_energy = 0.18; add_child(moon)
+	rain = _particles(Color(0.7, 0.8, 1.0, 0.55), Vector3(0.02, 0.5, 0.02), Vector3(0, -22, 0), 900, 1.1)
+	snow = _particles(Color(1, 1, 1, 0.9), Vector3(0.07, 0.07, 0.07), Vector3(0.4, -1.6, 0.2), 700, 7.0)
+	ash = _particles(Color(1.0, 0.45, 0.15, 0.9), Vector3(0.05, 0.05, 0.05), Vector3(0.3, 0.8, 0.1), 300, 6.0)
+	dust = _particles(Color(0.9, 0.78, 0.55, 0.5), Vector3(0.06, 0.06, 0.06), Vector3(4.0, 0.2, 1.0), 400, 4.0)
+	visible = false
+
+
+func _particles(c: Color, sz: Vector3, grav: Vector3, n: int, life: float) -> CPUParticles3D:
+	var p := CPUParticles3D.new()
+	var m := BoxMesh.new(); m.size = sz
+	var mat := StandardMaterial3D.new(); mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = c; mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.material = mat
+	p.mesh = m; p.amount = n; p.lifetime = life; p.local_coords = false
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX; p.emission_box_extents = Vector3(18, 1, 18)
+	p.gravity = grav; p.direction = Vector3(0, -1, 0); p.spread = 5.0
+	p.initial_velocity_min = 0.0; p.initial_velocity_max = 0.5
+	p.emitting = false; p.preprocess = 0.0
+	add_child(p)
+	return p
+
+
+## turn the open sky on (town or wild) or off (the Depths)
+func enable(v: bool) -> void:
+	on = v
+	visible = v
+	sun.visible = v; moon.visible = v
+	var env: Environment = g.env
+	if v:
+		env.background_mode = Environment.BG_SKY
+		env.sky = sky
+		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+		env.fog_sky_affect = 0.15
+	else:
+		env.background_mode = Environment.BG_COLOR
+		env.fog_sky_affect = 1.0
+		for p in [rain, snow, ash, dust]: p.emitting = false
+		weather = "clear"; wx_k = 0.0
+
+
+## what the weather can be in a land
+func _choices(bk: String) -> Array:
+	match bk:
+		"frost": return ["clear", "snow", "snow"]
+		"hell": return ["ash", "ash", "clear"]
+		"desert": return ["clear", "clear", "dust"]
+		"divine", "shattered", "hour", "unwritten": return ["clear", "clear", "clear"]
+		"thunder": return ["rain", "rain", "clear"]
+		"ashen": return ["ash", "ash", "ash", "clear"]
+		"battle": return ["clear", "dust", "clear"]
+		"drowned": return ["rain", "clear", "rain"]
+		_: return ["clear", "clear", "rain"]
+
+
+func tick(dt: float) -> void:
+	if not on: return
+	var t0 := tod
+	tod = fmod(tod + dt / DAYLEN, 1.0)
+	if tod < t0 - 0.5: dayn += 1   # past midnight's wrap (tod 0 is dawn)
+	var a := tod * TAU; var sh := sin(a); var sx := cos(a)
+	day = smoothstep(-0.18, 0.28, sh)
+	tw = max(0.0, 1.0 - abs(sh) / 0.32) * (1.0 if (cos(a) < 0.2 or tod > 0.4) else 0.7)
+	var p = g.player
+	var bk := Wild.land_at(p.x, p.z) if g.in_wild else "plains"
+	# weather comes and goes
+	wx_t -= dt
+	if wx_t <= 0.0:
+		wx_t = 70.0 + randf() * 110.0
+		var ch := _choices(bk)
+		weather = ch.pick_random()
+	if not weather in _choices(bk): weather = "clear" if not "clear" in _choices(bk) or randf() < 0.5 else _choices(bk)[0]
+	if g.world2 and not g.world2.no_wx:   # seeded rain that comes and goes, the same for everyone (Part 49)
+		var fw: String = g.world2.weather_for(bk)
+		if fw != "": weather = fw
+	var want := 0.0 if weather == "clear" else 1.0
+	wx_k = move_toward(wx_k, want, dt * 0.15)
+	var dark := wx_k * (0.6 if weather == "rain" else (0.35 if weather == "snow" else (0.3 if weather == "ash" else 0.15)))
+	dark = maxf(dark, storm_k * 0.85)
+	if indoor:
+		for q2 in [rain, snow, ash, dust]: q2.emitting = false
+		sun.light_energy = 0.05; moon.light_energy = 0.0; sun.shadow_enabled = false
+		g.env.fog_light_color = Color("#0c0a0e"); g.env.fog_depth_end = 24.0
+		g.env.ambient_light_color = Color("#9a8ab0"); g.env.ambient_light_energy = 0.5
+		return
+	rain.emitting = (weather == "rain" and wx_k > 0.15) or storm_k > 0.9
+	snow.emitting = weather == "snow" and wx_k > 0.15
+	ash.emitting = weather == "ash" and wx_k > 0.15
+	dust.emitting = weather == "dust" and wx_k > 0.15
+	for q in [rain, snow, ash, dust]: q.position = Vector3(p.x, p.position.y + 9.0, p.z)
+	ash.position.y = p.position.y - 2.0
+	dust.position = Vector3(p.x - 10.0, p.position.y - 0.5, p.z)
+	# lightning in heavy rain
+	flash = max(0.0, flash - dt * 3.0)
+	if weather == "rain" and wx_k > 0.8 and randf() < dt * 0.04:
+		flash = 1.0; g.later(0.4 + randf() * 1.2, func(): Sfx.play("hit", 0.0, 0.25))
+	# light: the sun by day, a pale moon at night (port of dayTick's colours)
+	var sun_dir := Vector3(sx, sh, 0.3).normalized()
+	sun.look_at_from_position(Vector3.ZERO, -sun_dir if sh > -0.05 else sun_dir * Vector3(-1, -1, 1), Vector3.UP if abs(sun_dir.y) < 0.99 else Vector3.RIGHT)
+	sun.light_color = Color("#ffa060") if tw > 0.3 else Color("#fff0d0")
+	sun.light_energy = (0.8 * day + 0.15 * tw) * (1.0 - dark * 0.6) + flash * 1.5
+	sun.shadow_enabled = day > 0.2 and g.quality != "potato"
+	moon.look_at_from_position(Vector3.ZERO, sun_dir, Vector3.UP if abs(sun_dir.y) < 0.99 else Vector3.RIGHT)
+	moon.light_energy = 0.2 * (1.0 - day)
+	var env: Environment = g.env
+	var fog := Color("#0b1226").lerp(Color("#d6e6f4"), day).lerp(Color("#e89a70"), tw * 0.55)
+	if g.in_wild:
+		var B: Dictionary = Wild.WBIO[bk if bk != "sea" else "plains"]
+		fog = fog.lerp(Color(B.fog) * (0.25 + 0.75 * day), 0.45)
+	fog = fog.lerp(Color("#6a7480") * (0.3 + 0.7 * day), dark)
+	env.fog_light_color = fog
+	env.ambient_light_color = Color("#4a5a98").lerp(Color("#dfeaff"), day).lerp(Color("#ffb890"), tw * 0.4)
+	env.ambient_light_energy = (0.25 + 0.3 * day) * (1.0 - dark * 0.3)
+	if g.in_wild:
+		env.fog_depth_end = lerp(95.0, 40.0 if weather in ["rain", "snow", "dust"] else 70.0, wx_k)
+		if storm_k > 0.0: env.fog_depth_end = minf(env.fog_depth_end, lerp(95.0, 34.0, storm_k))
+	sky_mat.set_shader_parameter("sun_dir", sun_dir)
+	sky_mat.set_shader_parameter("day", day)
+	sky_mat.set_shader_parameter("tw", tw)
+	sky_mat.set_shader_parameter("tod", tod)
+	sky_mat.set_shader_parameter("cloud", 0.35 + wx_k * 0.45)
+	sky_mat.set_shader_parameter("dark", dark - flash * 0.5)
+	sky_mat.set_shader_parameter("fogc", Vector3(fog.r, fog.g, fog.b))
+
+
+## "Morning", "Noon"... for the HUD
+func clock_name() -> String:
+	var h := int(fmod(tod * 24.0 + 6.0, 24.0))
+	var mm := int(fmod(tod * 24.0 * 60.0, 60.0))
+	return "%02d:%02d" % [h, mm]

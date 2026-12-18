@@ -1,0 +1,396 @@
+class_name Town
+extends Node3D
+## Aldmoor, the kingdom you start in (a compact version of the JS game's Aldmoor and Castle Aldmoor):
+## a walled plaza under the sky with the merchant, enchanter, gambler, the Site of Grace, the Royal
+## Treasury, the Vault, the Hall of Trophies, and the stair-keep that leads down into the Forgeborn Depths.
+## The town uses the dungeon's tile grid for walking and the minimap; its look is built here.
+
+const N := 40
+# every station: what it is, where its keeper stands, and the house behind it
+const STATIONS := [
+	{"key": "shop", "n": "Merchant", "x": 10.5, "z": 13.0, "house": [7, 7, 7, 5], "c": "#c9a24a", "roof": "#8a3a22", "folk": ["#6a4a2a", "#e8c89a"]},
+	{"key": "enchant", "n": "Enchanter", "x": 20.5, "z": 13.0, "house": [17, 7, 7, 5], "c": "#c46bff", "roof": "#4a3a6a", "folk": ["#4a2a6a", "#d8c0f0"]},
+	{"key": "gamble", "n": "Gambler", "x": 30.5, "z": 13.0, "house": [27, 7, 7, 5], "c": "#f6cf4e", "roof": "#2a5a3a", "folk": ["#2a4a2a", "#f0e0a0"]},
+	{"key": "bank", "n": "Royal Treasury", "x": 10.5, "z": 27.0, "house": [7, 28, 7, 5], "c": "#f6cf4e", "roof": "#3a3a5a", "folk": ["#3a3a6a", "#f6cf4e"]},
+	{"key": "trophies", "n": "Hall of Trophies", "x": 20.5, "z": 27.0, "house": [17, 28, 7, 5], "c": "#ffb347", "roof": "#5a2a2a", "folk": ["#5a2a2a", "#e0c0a0"]},
+	{"key": "stairs", "n": "Stair-Keep: the Depths", "x": 30.5, "z": 27.0, "house": [27, 28, 7, 5], "c": "#9fd8ff", "roof": "#2a2a30", "folk": ["#3a3d45", "#b8bcc4"]},
+]
+
+var g
+var stations: Array = []       # {key, n, x, z, node}
+var grace := Vector2(20.5, 20.5)
+var vault_at := Vector2(34.5, 20.5)
+var gate_at := Vector2(4.0, 20.5)
+var inside := ""                 # "" in the streets; "castle", "hall" or "house" inside a building (scripts/aldmoor.gd)
+
+
+## lay out the town on the shared grid, build it, and put you at the gate
+func build_town() -> void:
+	for c in get_children(): c.queue_free()
+	stations = []
+	inside = ""
+	var dun = g.dun
+	dun.clear_geometry()
+	var walls: Array = []
+	for s in STATIONS:
+		var h: Array = s.house
+		for j in range(h[1], h[1] + h[3]):
+			for i in range(h[0], h[0] + h[2]): walls.append(Vector2i(i, j))
+	# the castle wall along the east side holds the Vault; a well and benches in the plaza
+	for j in range(3, 37): walls.append(Vector2i(37, j))
+	dun.custom(N, Rect2i(3, 3, 34, 34), walls, Vector2i(-5, -5))
+	dun.WH = 3.0
+	dun.seen.fill(1)
+	# open sky, warm daylight
+	g.env.fog_depth_begin = 18.0; g.env.fog_depth_end = 60.0
+	g.sky.enable(true)
+	_ground()
+	for s in STATIONS: _house(s)
+	_castle_wall()
+	coin_pile()
+	if g.world2: g.world2.animals_spawn()   # hens, cats, dogs and the rest (Part 49)
+	_grace()
+	_vault()
+	_well(20.5, 33.5)
+	_craft_table(8.5, 20.5)
+	_west_gate()
+	_king(27.5, 20.5)
+	_stall({"key": "guild", "n": "Adventurers' Guild", "x": 25.5, "z": 16.5, "c": "#7ac0ff", "roof": "#2a3a5a", "folk": ["#2a4a6a", "#e0c070"]})
+	_stall({"key": "wshop", "n": "Wand Shop (Orsolya)", "x": 13.5, "z": 24.6, "c": "#c890ff", "roof": "#3a2a5a", "folk": ["#3a2a5a", "#e0d0f8"]})
+	_anvil(15.9, 24.6)
+	# the Weaponsmith and the Armorer: forged goods, repairs, and their forges; Master Brandt by the forge
+	_stall({"key": "wsmith", "n": "Weaponsmith (Hagen)", "x": 8.5, "z": 25.2, "c": "#ffb060", "roof": "#5a2a1a", "folk": ["#4a3a2a", "#c8a070"]})
+	_stall({"key": "armorer", "n": "Armorer (Osric)", "x": 31.5, "z": 23.6, "c": "#9fd0ff", "roof": "#2a3a4a", "folk": ["#3a4048", "#b8c0c8"]})
+	_brandt(6.2, 20.6)
+	# the Stablemaster by the West Gate: stables for your creatures, and pets
+	_stall({"key": "stable", "n": "Stablemaster (Wenna)", "x": 6.5, "z": 15.2, "c": "#d8b070", "roof": "#5a3a1a", "folk": ["#5a4a2a", "#e0c890"]})
+	_stall({"key": "mtrade", "n": "Material Trader", "x": 14.0, "z": 20.5, "c": "#c8a040", "roof": "#6a5a2a", "folk": ["#5a4a2a", "#d8c89a"]})
+	Aldmoor.dress(self)   # the districts: market stalls, lamp posts, the graveyard, training dummies
+	for k in Aldmoor.DOORS:
+		if k != "house" or int(Aldmoor.rh(g).tier) > 0: Aldmoor.door(self, k)
+	stations.append({"key": "housing", "n": "Royal Housing Office", "x": 6.5, "z": 34.2, "node": null})
+	_box(Vector3(1.4, 1.0, 0.6), Vector3(6.5, 0.5, 35.2), _surf("wood", Color("#a07a50"), 0.6))
+	g.dun.map[35 * N + 6] = 1
+	# Ilsabet Marrow, the royal cartographer, at her map table in Market Row (Part 38)
+	var cpos: Vector2 = Expeditions.CART
+	var il := Folk.make("robe", "#3a4a6a", "#e8dcc0", 1.0, 3313); il.position = Vector3(cpos.x, 0, cpos.y); il.player_ref = g.player; add_child(il)
+	_box(Vector3(1.4, 0.75, 0.8), Vector3(cpos.x + 1.2, 0.38, cpos.y), _surf("wood", Color("#6a4a30"), 0.6))
+	_box(Vector3(1.2, 0.02, 0.7), Vector3(cpos.x + 1.2, 0.77, cpos.y), _mat(Color("#e8dcc0")))
+	g.dun.map[int(cpos.y) * N + int(cpos.x + 1.2)] = 1
+	stations.append({"key": "cart", "n": "Ilsabet Marrow, the royal cartographer", "x": cpos.x, "z": cpos.y + 1.0, "node": il})
+	g.div.town_marks(self)   # the eleven marks by Lefisha's shrine (Part 41)
+	g.vast.town_npcs(self)   # Old Brannoch and Pilgrim Ysolde remember the Vast (Part 39)
+	g.people.spawn()   # the townsfolk and Lefisha's shrine
+	g.player.x = 20.5; g.player.z = 24.5; g.player.yaw = 0.0; g.player.pitch = 0.0
+
+
+func clear_town() -> void:
+	for c in get_children(): c.queue_free()
+	inside = ""
+	if g and g.people: g.people.list = []; g.people.shrine_node = null
+	stations = []
+
+
+## one of the original's painted banners (Aldmoor's tower, or the Depths' skull) hung on a wall
+static func banner(par: Node3D, at: Vector3, yaw: float, sz: Vector2, which := "aldmoor") -> MeshInstance3D:
+	var mi := MeshInstance3D.new(); var q := QuadMesh.new(); q.size = sz; mi.mesh = q
+	var m := StandardMaterial3D.new(); m.albedo_texture = Art.tex("deco/" + which)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR; m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS; m.roughness = 0.95
+	if m.albedo_texture == null: m.albedo_color = Color("#6e1616")
+	mi.material_override = m; mi.position = at; mi.rotation.y = yaw
+	par.add_child(mi)
+	return mi
+
+
+## surf: one of the original's Blender surfaces (castle, plaster, wood, roof, door, plaza...), tinted by c
+func _surf(surf: String, c := Color.WHITE, sc := 0.5) -> StandardMaterial3D:
+	return Art.surface(surf, Dungeon.tint(c) if c != Color.WHITE else c, sc)
+
+
+func _mat(c: Color, tex: Texture2D = null, tri := false) -> StandardMaterial3D:
+	if tex == Tex.wall(): return _surf("castle", c, 0.4)
+	var m := StandardMaterial3D.new(); m.albedo_color = c; m.roughness = 0.9
+	if tex:
+		m.albedo_texture = tex; m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
+		if tri: m.uv1_triplanar = true; m.uv1_world_triplanar = true
+	return m
+
+
+func _box(size: Vector3, pos: Vector3, m: Material, par: Node3D = null) -> MeshInstance3D:
+	var mi := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = size; mi.mesh = bm; mi.material_override = m
+	mi.position = pos; (par if par else self).add_child(mi); return mi
+
+
+## cobbles in the plaza, grass around it
+func _ground() -> void:
+	var cob := Image.create(16, 16, false, Image.FORMAT_RGBA8)
+	var rng := RandomNumberGenerator.new(); rng.seed = 5
+	for y in 16:
+		for x in 16:
+			var edge := (x % 8 == 0) or (y % 8 == 0 and (x / 8 + y / 8) % 2 == 0) or (y % 8 == 4 and (x / 8 + y / 8) % 2 == 1 and x % 8 == 4)
+			var v := rng.randf_range(0.82, 1.08)
+			cob.set_pixel(x, y, Color("#3a342c") if edge else Color(0.42 * v, 0.40 * v, 0.36 * v))
+	var gm := _surf("plaza", Color.WHITE, 0.35)
+	var pm := PlaneMesh.new(); pm.size = Vector2(N, N)
+	var mi := MeshInstance3D.new(); mi.mesh = pm; mi.material_override = gm; mi.position = Vector3(N / 2.0, 0, N / 2.0); add_child(mi)
+	# the town wall all around
+	var wm := _mat(Color("#b0a898"), Tex.wall(), true)
+	for side in [[N / 2.0, 1.5, N, 3.0], [N / 2.0, N - 1.5, N, 3.0], [1.5, N / 2.0, 3.0, N], [N - 1.5, N / 2.0, 3.0, N]]:
+		_box(Vector3(side[2], 4.0, side[3]), Vector3(side[0], 2.0, side[1]), wm)
+	# crenellations
+	for k in range(0, N, 2):
+		for pos in [Vector3(k + 0.5, 4.25, 0.5), Vector3(k + 0.5, 4.25, N - 0.5), Vector3(0.5, 4.25, k + 0.5), Vector3(N - 0.5, 4.25, k + 0.5)]:
+			_box(Vector3(0.9, 0.5, 0.9), pos, wm)
+
+
+## a timber-framed house with a pyramid roof, a door, a sign and its keeper in front
+func _house(s: Dictionary) -> void:
+	var h: Array = s.house
+	var cx: float = h[0] + h[2] / 2.0; var cz: float = h[1] + h[3] / 2.0
+	var plaster := _surf("plaster", Color.WHITE, 0.33)
+	var beam := _surf("wood", Color.WHITE, 0.6)
+	var H := 3.0
+	_box(Vector3(h[2], H, h[3]), Vector3(cx, H / 2.0, cz), plaster)
+	# timber frame on the street side
+	var front: float = h[1] + h[3] if h[1] < 20 else h[1]
+	var fz: float = front + (0.03 if h[1] < 20 else -0.03)
+	for i in range(0, int(h[2]) + 1, 2): _box(Vector3(0.18, H, 0.08), Vector3(h[0] + i, H / 2.0, fz), beam)
+	_box(Vector3(h[2], 0.18, 0.08), Vector3(cx, H - 0.1, fz), beam)
+	_box(Vector3(h[2], 0.18, 0.08), Vector3(cx, 1.4, fz), beam)
+	# roof
+	var roof := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = 0.0; cm.bottom_radius = max(h[2], h[3]) * 0.78; cm.height = 2.2; cm.radial_segments = 4
+	roof.mesh = cm; roof.material_override = _surf("roof", Color(s.roof), 0.45); roof.position = Vector3(cx, H + 1.1, cz); roof.rotation.y = PI / 4.0
+	roof.scale = Vector3(1.0, 1.0, float(h[3]) / h[2]); add_child(roof)
+	# door
+	_box(Vector3(1.1, 2.0, 0.1), Vector3(cx, 1.0, fz), _surf("door", Color.WHITE, 0.5))
+	# a hanging sign in the station's colour
+	var sign := _box(Vector3(1.6, 0.6, 0.08), Vector3(cx + 2.0, 2.3, fz + (0.5 if h[1] < 20 else -0.5)), _surf("wood", Color.WHITE, 0.8))
+	var lab := Label3D.new(); lab.text = s.n; lab.modulate = Color(s.c); lab.outline_size = 12; lab.font_size = 56; lab.pixel_size = 0.006
+	lab.billboard = BaseMaterial3D.BILLBOARD_ENABLED; lab.position = Vector3(s.x, 2.9, s.z); add_child(lab)
+	# lanterns either side of the door
+	for sx in [-0.9, 0.9]:
+		var l := OmniLight3D.new(); l.light_color = Color("#ffc070"); l.light_energy = 0.6; l.omni_range = 4.0
+		l.position = Vector3(cx + sx, 2.2, fz + (0.3 if h[1] < 20 else -0.3)); add_child(l)
+		_box(Vector3(0.15, 0.25, 0.15), l.position, g._mat(Color("#ffcf70")))
+	var node := _keeper(s)
+	stations.append({"key": s.key, "n": s.n, "x": s.x, "z": s.z, "node": node})
+
+
+## the person at the counter: a puffed townsperson in the station's colours
+func _keeper(s: Dictionary) -> Node3D:
+	var kinds := {"shop": "merchant", "enchant": "robe", "gamble": "villager", "bank": "knight", "stairs": "guard", "trophies": "knight", "king": "noble", "mtrade": "merchant", "guild": "knight"}
+	var root := Folk.make(kinds.get(s.key, "villager"), s.folk[0], s.folk[1], 1.05, hash(s.key))
+	root.position = Vector3(s.x, 0.0, s.z); root.player_ref = g.player
+	add_child(root)
+	# a counter in front, solid to walk into
+	var cz: float = s.z + (0.8 if s.z < 20 else -0.8)
+	_box(Vector3(1.6, 0.9, 0.5), Vector3(s.x, 0.45, cz), _surf("wood", Color.WHITE, 0.6))
+	for dx in [-1, 0, 1]: g.dun.map[int(cz) * N + int(s.x) + dx] = 1
+	return root
+
+
+## King Aldric on a dais in the plaza: the kingdoms, your pledge, royal tasks and the realm's affairs
+func _king(x: float, z: float) -> void:
+	_box(Vector3(3.0, 0.3, 2.2), Vector3(x, 0.15, z), _mat(Color("#a8a090"), Tex.wall(), true))
+	_box(Vector3(1.4, 2.4, 0.2), Vector3(x, 1.5, z + 0.9), _mat(Color("#6e1616")))
+	var node := _keeper({"key": "king", "x": x, "z": z, "folk": ["#6e1616", "#f6cf4e"]})
+	node.position.y = 0.3
+	var lab := Label3D.new(); lab.text = "King Aldric"; lab.modulate = Color("#f6cf4e"); lab.outline_size = 12; lab.font_size = 56; lab.pixel_size = 0.0035
+	lab.billboard = BaseMaterial3D.BILLBOARD_ENABLED; lab.position = Vector3(x, 3.0, z); add_child(lab)
+	stations.append({"key": "king", "n": "King Aldric", "x": x, "z": z - 1.6, "node": node})
+
+
+## the west wall and its gate out into the wild lands
+func _west_gate() -> void:
+	var wm := _mat(Color("#a8a090"), Tex.wall(), true)
+	_box(Vector3(1.0, 6.0, 15.5), Vector3(2.5, 3.0, 3.0 + 15.5 / 2.0), wm)
+	_box(Vector3(1.0, 6.0, 15.5), Vector3(2.5, 3.0, 37.0 - 15.5 / 2.0), wm)
+	_box(Vector3(1.0, 2.2, 3.0), Vector3(2.5, 4.9, 20.0), wm)
+	var door := _surf("door", Color.WHITE, 0.26)
+	_box(Vector3(0.25, 3.8, 1.5), Vector3(2.4, 1.9, 19.25), door)
+	_box(Vector3(0.25, 3.8, 1.5), Vector3(2.4, 1.9, 20.75), door)
+	_box(Vector3(0.3, 0.12, 2.9), Vector3(2.3, 2.6, 20.0), _mat(Color("#2a2a30")))
+	for z in [18.0, 22.0]:
+		var l := OmniLight3D.new(); l.light_color = Color("#ffc070"); l.light_energy = 0.7; l.omni_range = 4.0; l.position = Vector3(3.2, 3.0, z); add_child(l)
+	var lab := Label3D.new(); lab.text = "West Gate: the Wild Lands"; lab.modulate = Color("#c9e4a0"); lab.outline_size = 12; lab.font_size = 56; lab.pixel_size = 0.0035
+	lab.billboard = BaseMaterial3D.BILLBOARD_ENABLED; lab.position = Vector3(3.4, 4.3, 20.0); add_child(lab)
+	stations.append({"key": "gate", "n": "West Gate: the Wild Lands", "x": gate_at.x, "z": gate_at.y, "node": null})
+
+
+## the Crafting Table: a workbench with an anvil and tools, out in the plaza
+func _craft_table(x: float, z: float) -> void:
+	var wood := _surf("wood", Color.WHITE, 0.6); var iron := _mat(Color("#4a4c52"))
+	_box(Vector3(2.4, 0.12, 1.0), Vector3(x, 0.9, z), wood)
+	for dx in [-1.05, 1.05]:
+		for dz in [-0.4, 0.4]: _box(Vector3(0.12, 0.9, 0.12), Vector3(x + dx, 0.45, z + dz), wood)
+	_box(Vector3(0.5, 0.25, 0.3), Vector3(x - 0.6, 1.08, z), iron)          # anvil
+	_box(Vector3(0.7, 0.12, 0.22), Vector3(x - 0.6, 1.25, z), iron)
+	_box(Vector3(0.08, 0.06, 0.4), Vector3(x + 0.4, 1.0, z - 0.1), iron)    # hammer
+	_box(Vector3(0.1, 0.1, 0.12), Vector3(x + 0.4, 1.0, z + 0.12), wood)
+	_box(Vector3(0.35, 0.2, 0.25), Vector3(x + 0.8, 1.06, z + 0.1), _mat(Color("#c88a4a")))  # ore pile
+	var l := OmniLight3D.new(); l.light_color = Color("#ffb060"); l.light_energy = 0.7; l.omni_range = 4.0; l.position = Vector3(x, 2.0, z); add_child(l)
+	var lab := Label3D.new(); lab.text = "Crafting Table"; lab.modulate = Color("#e8c070"); lab.outline_size = 12; lab.font_size = 56; lab.pixel_size = 0.0035
+	lab.billboard = BaseMaterial3D.BILLBOARD_ENABLED; lab.position = Vector3(x, 2.2, z); add_child(lab)
+	for dx in [-1, 0, 1]: g.dun.map[int(z) * N + int(x) + dx] = 1
+	stations.append({"key": "craft", "n": "Crafting Table", "x": x, "z": z - 1.0, "node": null})
+
+
+## the Wand Shop's magic anvil, humming softly with a violet glow
+func _anvil(x: float, z: float) -> void:
+	var m := StandardMaterial3D.new(); m.albedo_color = Color("#3a3448"); m.emission_enabled = true; m.emission = Color("#2a1a4a")
+	_box(Vector3(0.4, 0.5, 0.3), Vector3(x, 0.25, z), m)
+	_box(Vector3(0.9, 0.25, 0.45), Vector3(x, 0.62, z), m)
+	var gl := MeshInstance3D.new(); var sm := SphereMesh.new(); sm.radius = 0.16; sm.height = 0.32; gl.mesh = sm
+	var gm := StandardMaterial3D.new(); gm.albedo_color = Color("#c890ff"); gm.emission_enabled = true; gm.emission = Color("#b05cff"); gm.emission_energy_multiplier = 2.5
+	gl.material_override = gm; gl.position = Vector3(x, 0.95, z); add_child(gl)
+	var l := OmniLight3D.new(); l.light_color = Color("#b05cff"); l.light_energy = 0.9; l.omni_range = 3.5; l.position = Vector3(x, 1.2, z); add_child(l)
+	var lab := Label3D.new(); lab.text = "Magic Anvil"; lab.modulate = Color("#c890ff"); lab.outline_size = 8; lab.font_size = 30; lab.pixel_size = 0.005
+	lab.billboard = BaseMaterial3D.BILLBOARD_ENABLED; lab.position = Vector3(x, 1.5, z); add_child(lab)
+	g.dun.map[int(z) * N + int(x)] = 1
+	stations.append({"key": "manvil", "n": "Magic Anvil", "x": x, "z": z - 0.2, "node": gl})
+
+
+## Master Brandt, the old smith, beside the forge: his apprenticeship
+func _brandt(x: float, z: float) -> void:
+	var b := Folk.make("merchant", "#3a2a1a", "#d8b080", 1.08, 77)
+	b.position = Vector3(x, 0.0, z); b.player_ref = g.player
+	add_child(b)
+	var lab := Label3D.new(); lab.text = "Master Brandt"; lab.modulate = Color("#ffb060"); lab.outline_size = 8; lab.font_size = 30; lab.pixel_size = 0.005
+	lab.billboard = BaseMaterial3D.BILLBOARD_ENABLED; lab.position = Vector3(x, 2.3, z); add_child(lab)
+	stations.append({"key": "brandt", "n": "Master Brandt (apprenticeship)", "x": x, "z": z + 0.6, "node": b})
+
+
+## an open market stall with an awning, for a keeper without a house
+func _stall(s: Dictionary) -> void:
+	var post := _surf("wood", Color.WHITE, 0.6)
+	for dx in [-1.0, 1.0]:
+		for dz in [-0.9, 0.6]: _box(Vector3(0.12, 2.4, 0.12), Vector3(s.x + dx, 1.2, s.z + dz), post)
+	_box(Vector3(2.3, 0.08, 1.8), Vector3(s.x, 2.45, s.z - 0.15), _surf("roof", Color(s.roof), 0.45))
+	for i in 4: _box(Vector3(0.5, 0.25, 0.04), Vector3(s.x - 0.85 + i * 0.57, 2.3, s.z - 1.06), _mat(Color(s.c) if i % 2 == 0 else Color("#f0e8d8")))
+	var lab := Label3D.new(); lab.text = s.n; lab.modulate = Color(s.c); lab.outline_size = 12; lab.font_size = 56; lab.pixel_size = 0.0035
+	lab.billboard = BaseMaterial3D.BILLBOARD_ENABLED; lab.position = Vector3(s.x, 2.75, s.z); add_child(lab)
+	var node := _keeper(s)
+	stations.append({"key": s.key, "n": s.n, "x": s.x, "z": s.z, "node": node})
+
+
+func _castle_wall() -> void:
+	var wm := _mat(Color("#a8a090"), Tex.wall(), true)
+	_box(Vector3(1.0, 6.0, 34.0), Vector3(37.5, 3.0, 20.0), wm)
+	for z in range(4, 37, 3): _box(Vector3(1.2, 0.6, 1.2), Vector3(37.5, 6.3, z + 0.5), wm)
+	# banners of Aldmoor
+	for z in [8.0, 32.0]:
+		banner(self, Vector3(36.94, 3.4, z), -PI / 2.0, Vector2(1.2, 2.4))
+
+
+## the Site of Grace: a golden glow where you level up
+func _grace() -> void:
+	var stone := _surf("castle", Color("#c8c4b8"), 0.6)
+	_box(Vector3(1.6, 0.3, 1.6), Vector3(grace.x, 0.15, grace.y), stone)
+	_box(Vector3(0.5, 1.4, 0.5), Vector3(grace.x, 1.0, grace.y), stone)
+	var orb := MeshInstance3D.new(); var sm := SphereMesh.new(); sm.radius = 0.28; sm.height = 0.56; orb.mesh = sm
+	orb.material_override = g._mat(Color("#ffd870")); orb.position = Vector3(grace.x, 2.0, grace.y); orb.name = "GraceOrb"; add_child(orb)
+	var l := OmniLight3D.new(); l.light_color = Color("#ffd870"); l.light_energy = 1.6; l.omni_range = 6.0; l.position = orb.position; add_child(l)
+	g.dun.map[int(grace.y) * N + int(grace.x)] = 1
+	var lab := Label3D.new(); lab.text = "Site of Grace"; lab.modulate = Color("#ffd870"); lab.outline_size = 8; lab.font_size = 30; lab.pixel_size = 0.006
+	lab.billboard = BaseMaterial3D.BILLBOARD_ENABLED; lab.position = Vector3(grace.x, 2.7, grace.y); add_child(lab)
+	stations.append({"key": "grace", "n": "Site of Grace", "x": grace.x, "z": grace.y, "node": orb})
+
+
+func _vault() -> void:
+	g.add_vault(vault_at.x, vault_at.y)
+
+
+func _well(x: float, z: float) -> void:
+	var stone := _mat(Color("#8a8478"), Tex.wall(), true)
+	var ring := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = 0.9; cm.bottom_radius = 0.9; cm.height = 0.8
+	ring.mesh = cm; ring.material_override = stone; ring.position = Vector3(x, 0.4, z); add_child(ring)
+	var water := MeshInstance3D.new(); var wc := CylinderMesh.new(); wc.top_radius = 0.75; wc.bottom_radius = 0.75; wc.height = 0.05
+	water.mesh = wc; water.material_override = _mat(Color("#2a5a8a")); water.position = Vector3(x, 0.7, z); add_child(water)
+	g.dun.map[int(z) * N + int(x)] = 1
+
+
+func tick(dt: float) -> void:
+	for s in stations:
+		if s.key == "grace" and is_instance_valid(s.node):
+			s.node.position.y = 2.0 + sin(g.time * 2.0) * 0.08
+		elif is_instance_valid(s.node):
+			# keepers turn to watch you
+			var want := atan2(g.player.x - s.x, g.player.z - s.z)
+			s.node.rotation.y = lerp_angle(s.node.rotation.y, want, min(1.0, dt * 3.0))
+	var _u := dt
+
+
+## the station you're standing at, if any
+func near_station():
+	var best = null; var bd := 2.2
+	for s in stations:
+		var d := Vector2(s.x - g.player.x, s.z - g.player.z).length()
+		if d < bd: bd = d; best = s
+	return best
+
+
+## step through a door: the castle's Great Hall, the Adventurers' Hall or your house (rRoom)
+func go_inside(kind: String) -> void:
+	for c in get_children(): c.queue_free()
+	if g.people: g.people.list = []; g.people.shrine_node = null
+	stations = []
+	g.dun.clear_geometry()
+	inside = kind
+	Aldmoor.build_inside(self, kind)
+	Sfx.play("stairs")
+
+
+## back out into the streets, in front of the door you came in by
+func go_out() -> void:
+	var k := inside
+	build_town()
+	if Aldmoor.DOORS.has(k):
+		var D: Dictionary = Aldmoor.DOORS[k]
+		var back := Vector2(-1.2, 0) if k == "castle" else (Vector2(0, 1.2) if k == "kings" else Vector2(0, -1.2))
+		g.player.x = D.x + back.x; g.player.z = D.z + back.y
+		g.player.yaw = PI / 2.0 if k == "castle" else (PI if k == "kings" else 0.0)
+	Sfx.play("stairs")
+
+
+## the Treasury's coin piles beside its keeper: the more you keep in the bank, the higher they stack (refreshPile)
+func coin_pile() -> void:
+	var old = get_node_or_null("CoinPile")
+	if old: remove_child(old); old.queue_free()
+	var B: int = int(g.prog.get("bank", 0)) if g.prog is Dictionary else 0
+	var total := mini(900, floori(sqrt(float(B)) * 2.4))
+	var G := Node3D.new(); G.name = "CoinPile"; add_child(G)
+	var plat := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(2.4, 0.12, 1.5); plat.mesh = bm
+	var wm := StandardMaterial3D.new(); wm.albedo_color = Color("#5a3a22"); plat.material_override = wm
+	plat.position = Vector3(12.6, 0.06, 26.2); G.add_child(plat)
+	if total < 1: return
+	var cm := CylinderMesh.new(); cm.top_radius = 0.1; cm.bottom_radius = 0.1; cm.height = 0.032; cm.radial_segments = 14
+	var mat := StandardMaterial3D.new(); mat.albedo_color = Color("#f0c850"); mat.metallic = 0.7; mat.roughness = 0.35
+	mat.emission_enabled = true; mat.emission = Color("#3a2600")
+	cm.material = mat
+	var rng := RandomNumberGenerator.new(); rng.seed = 97
+	var spots: Array = []
+	var x := 11.5
+	while x < 13.75:
+		var z := 25.55
+		while z < 26.9:
+			spots.append([x + rng.randf_range(-0.04, 0.04), z + rng.randf_range(-0.04, 0.04), absf(x - 12.6) + absf(z - 26.2) * 0.6 + rng.randf() * 0.5])
+			z += 0.21
+		x += 0.21
+	spots.sort_custom(func(a, b): return a[2] < b[2])
+	var nst := clampi(ceili(total / 10.0), 1, spots.size())
+	var hts: Array = []; var left := total
+	for i in nst:
+		var h := clampi(roundi(float(total) / nst * (0.4 + rng.randf() * 1.2)), 1, maxi(1, left)); hts.append(h); left -= h
+		if left <= 0: break
+	var i2 := 0
+	while left > 0: hts[i2 % hts.size()] += 1; left -= 1; i2 += 1
+	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = cm; mm.instance_count = total
+	var k := 0
+	for si in hts.size():
+		for c in int(hts[si]):
+			if k >= total: break
+			var b := Basis(Vector3.UP, rng.randf() * TAU).rotated(Vector3.RIGHT, rng.randf_range(-0.03, 0.03))
+			mm.set_instance_transform(k, Transform3D(b, Vector3(spots[si][0], 0.13 + c * 0.032, spots[si][1]))); k += 1
+	mm.instance_count = k
+	var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; G.add_child(mi)

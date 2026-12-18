@@ -1,0 +1,332 @@
+extends Node3D
+class_name Final
+## The final pass (Part 46):
+## - the loading screen (GLD, gLoadShow, gLoadTick): while you step into the world, until the land around you is
+##   built; a tip from the world, a bar, any key skips
+## - key rebinding (the Controls page, from the pause menu): any action to any key; kept in user://keys.json. The
+##   key you choose is passed on to the game as the key it replaces
+## - save backups: back up a world (all its characters' saves) to a file, see the list, restore one, open the folder
+## - the weapon's reach on the ground: a faint arc in front of you shows how far a melee weapon reaches
+
+const TIPS := ["Most of the lakes on the Grassy Plains are the footprints of the Wanderers.", "The Old Kings' Hall in Aldmoor keeps a room for every giant. Find one and its veil comes off.",
+	"On some nights a piece of the starry sky detaches itself and swims.", "Sailors measure the open sea in shadows. A shadow's length is most of a day.",
+	"Alpha monsters have red eyes and hit like a cart of stones. Their loot is worth it.", "Every tree and rock in the wilds can be gathered. Press B to build.",
+	"The Coin Cave opens every half hour at the Stair-Keep.", "Far to the east, past the dragons, statues stand that you can see from a day away.",
+	"A Strider has never once been seen to notice a person.", "Sleep in your own bed and you wake up Well Rested.", "Every fifth floor of the Depths, a named boss waits.",
+	"The Wand Shop sells gems that gather stone and wood at range."]
+## the actions you can rebind: [id, label, default key]
+const ACTIONS := [["fwd", "Move forward", KEY_W], ["back", "Move back", KEY_S], ["left", "Move left", KEY_A], ["right", "Move right", KEY_D], ["jump", "Jump", KEY_SPACE],
+	["inv", "Inventory", KEY_E], ["use", "Take, open, use", KEY_G], ["talk", "Talk", KEY_T], ["char", "Character", KEY_C], ["journal", "Journal", KEY_J], ["map", "Map of the lands", KEY_M],
+	["potion", "Potion", KEY_H], ["hook", "Grappling hook", KEY_F], ["slide", "Slide / slow time", KEY_X], ["step", "Space step", KEY_Z], ["mount", "Call your mount", KEY_V],
+	["build", "Build", KEY_B], ["quests", "Quest tracker", KEY_U], ["stories", "Storylines", KEY_O], ["people", "People", KEY_P], ["discover", "Discovery Journal", KEY_K],
+	["chronicle", "Chronicle", KEY_L], ["net", "Multiplayer", KEY_N], ["chat", "Chat", KEY_Y], ["creative", "Creative", KEY_F10],
+	["skills", "Skills (traditions)", KEY_F9], ["skill1", "Active skill 1", KEY_F5], ["skill2", "Active skill 2", KEY_F6], ["skill3", "Active skill 3", KEY_F7], ["skill4", "Active skill 4", KEY_F8]]
+const KEYS_PATH := "user://keys.json"
+
+var g
+var map := {}                   # action id -> the key you chose (only the changed ones)
+var waiting := ""               # the action waiting for its new key
+var _inj := false
+var _pend := {}             # keys we passed on, still to come through
+var load_on := false
+var load_t := 0.0
+var _tip_t := 0.0
+var lay: CanvasLayer
+var bar: ColorRect
+var what: Label
+var tip: Label
+var arc: MeshInstance3D
+var _arc_k := ""
+var page := "keys"
+var backups: Array = []
+var bmsg := ""
+
+
+func _ready() -> void:
+	load_keys()
+	lay = CanvasLayer.new(); lay.layer = 70; add_child(lay)
+	var bg := ColorRect.new(); bg.color = Color("#0a0608"); bg.set_anchors_preset(Control.PRESET_FULL_RECT); bg.mouse_filter = Control.MOUSE_FILTER_IGNORE; lay.add_child(bg)
+	var box := VBoxContainer.new(); box.set_anchors_preset(Control.PRESET_CENTER); box.position = Vector2(-300, -110); box.custom_minimum_size = Vector2(600, 0)
+	box.add_theme_constant_override("separation", 14); box.mouse_filter = Control.MOUSE_FILTER_IGNORE; lay.add_child(box)
+	var t := Label.new(); t.text = "Creator's Lemonade"; t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; t.add_theme_font_size_override("font_size", 44); t.add_theme_color_override("font_color", Color("#ffcf9a")); box.add_child(t)
+	what = Label.new(); what.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; what.add_theme_color_override("font_color", Color("#c8b8a0")); box.add_child(what)
+	var frame := ColorRect.new(); frame.color = Color("#8a6a3a"); frame.custom_minimum_size = Vector2(600, 14); box.add_child(frame)
+	var inner := ColorRect.new(); inner.color = Color("#1a120c"); inner.position = Vector2(2, 2); inner.size = Vector2(596, 10); frame.add_child(inner)
+	bar = ColorRect.new(); bar.color = Color("#e8a040"); bar.position = Vector2(2, 2); bar.size = Vector2(20, 10); frame.add_child(bar)
+	tip = Label.new(); tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; tip.custom_minimum_size = Vector2(600, 50)
+	tip.add_theme_color_override("font_color", Color("#a89a86")); box.add_child(tip)
+	var sk := Label.new(); sk.text = "Press any key to skip"; sk.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; sk.add_theme_font_size_override("font_size", 12); sk.add_theme_color_override("font_color", Color("#6a5e50")); box.add_child(sk)
+	lay.visible = false
+
+
+# ---------------------------------------------------------------- the loading screen
+
+func load_show(txt := "Waking the kingdom…") -> void:
+	if "--selftest" in OS.get_cmdline_user_args(): return
+	load_on = true; load_t = 0.0; _tip_t = 0.0; lay.visible = true
+	what.text = txt; tip.text = TIPS.pick_random(); bar.size.x = 24.0
+
+
+func load_hide() -> void:
+	load_on = false; lay.visible = false
+
+
+func _load_tick(dt: float) -> void:
+	if not load_on: return
+	load_t += dt; _tip_t += dt
+	if _tip_t > 5.0: _tip_t = 0.0; tip.text = TIPS.pick_random()
+	var frac := 1.0
+	if g.in_wild and g.wild:
+		var want := (Wild.RADIUS * 2 + 1) * (Wild.RADIUS * 2 + 1)
+		frac = clampf(float(g.wild.built.size()) / want, 0.0, 1.0)
+		what.text = "Raising the land around you… %d of %d" % [g.wild.built.size(), want] if frac < 1.0 else "Ready"
+	var b := clampf(frac * 0.85 + minf(0.15, load_t / 20.0), 0.04, 1.0)
+	bar.size.x = 596.0 * b
+	if (frac >= 1.0 and load_t > 1.2) or load_t > 12.0: load_hide()
+
+
+# ---------------------------------------------------------------- key rebinding
+
+func load_keys() -> void:
+	map = {}
+	if not FileAccess.file_exists(KEYS_PATH): return
+	var f := FileAccess.open(KEYS_PATH, FileAccess.READ)
+	var d = JSON.parse_string(f.get_as_text()) if f else null
+	if d is Dictionary:
+		for k in d: map[str(k)] = int(d[k])
+
+
+func save_keys() -> void:
+	var f := FileAccess.open(KEYS_PATH, FileAccess.WRITE)
+	if f: f.store_string(JSON.stringify(map))
+
+
+func default_of(id: String) -> int:
+	for A in ACTIONS:
+		if A[0] == id: return int(A[2])
+	return 0
+
+
+func key_of(id: String) -> int: return int(map.get(id, default_of(id)))
+
+
+func bind(id: String, key: int) -> void:
+	if key == default_of(id): map.erase(id)
+	else: map[id] = key
+	# a key belongs to one action: whoever had it goes back to its own default
+	for A in ACTIONS:
+		if A[0] != id and key_of(A[0]) == key: map.erase(A[0])
+	save_keys()
+
+
+func reset_keys() -> void:
+	map = {}; save_keys()
+
+
+## the key the game should see for a key you pressed (your key → the key it replaces), or -1 when unchanged
+func key_to(key: int) -> int:
+	for id in map:
+		if int(map[id]) == key: return default_of(id)
+	# a default key you've moved elsewhere no longer does its old job
+	for id in map:
+		if default_of(id) == key: return 0
+	return -1
+
+
+func _input(e: InputEvent) -> void:
+	if load_on and e is InputEventKey and e.pressed and load_t > 0.4: load_hide()
+	if not (e is InputEventKey) or _inj: return
+	var pk: int = e.physical_keycode
+	if int(_pend.get(pk, 0)) > 0:   # one we passed on ourselves
+		_pend[pk] = int(_pend[pk]) - 1
+		return
+	if waiting != "":
+		if e.pressed and not e.echo:
+			if e.physical_keycode != KEY_ESCAPE: bind(waiting, e.physical_keycode); bmsg = "%s is now on %s." % [label_of(waiting), OS.get_keycode_string(e.physical_keycode)]
+			waiting = ""
+		get_viewport().set_input_as_handled(); return
+	if map.is_empty(): return
+	var to := key_to(e.physical_keycode)
+	if to < 0: return
+	get_viewport().set_input_as_handled()
+	if to == 0: return
+	var ev: InputEventKey = e.duplicate()
+	ev.physical_keycode = to as Key; ev.keycode = to as Key
+	_pend[int(to)] = int(_pend.get(int(to), 0)) + 1
+	_inj = true; Input.parse_input_event(ev); _inj = false
+
+
+func label_of(id: String) -> String:
+	for A in ACTIONS:
+		if A[0] == id: return A[1]
+	return id
+
+
+# ---------------------------------------------------------------- save backups
+
+func backup_dir() -> String: return "user://backups"
+
+
+## everything one world keeps: each character's run and progress, the world itself, and the shared life stats
+func world_files(n: int) -> Array:
+	var L: Array = []
+	var d := DirAccess.open("user://")
+	if d == null: return L
+	for f in d.get_files():
+		if f.begins_with("slot_%d" % n) or f.begins_with("prog_%d" % n) or f == "world_%d.json" % n or f == "meta.json" or f.begins_with("chars_%d" % n): L.append(f)
+	return L
+
+
+func backup(n: int) -> String:
+	DirAccess.make_dir_recursive_absolute(backup_dir())
+	var files := {}
+	for f in world_files(n): files[f] = FileAccess.get_file_as_string("user://" + f)
+	if files.is_empty(): return ""
+	var stamp := Time.get_datetime_string_from_system().replace(":", "-").replace("T", "_")
+	var name := "world%d_%s.json" % [n, stamp]
+	var fa := FileAccess.open(backup_dir() + "/" + name, FileAccess.WRITE)
+	if fa == null: return ""
+	fa.store_string(JSON.stringify({"v": 1, "slot": n, "t": Time.get_unix_time_from_system(), "desc": Saves.describe(n), "files": files}))
+	fa.close()
+	return name
+
+
+func list_backups() -> Array:
+	var L: Array = []
+	var d := DirAccess.open(backup_dir())
+	if d == null: return L
+	for f in d.get_files():
+		if f.ends_with(".json"): L.append(f)
+	L.sort(); L.reverse()
+	return L
+
+
+## put a backup's files back (the world it came from, or another slot)
+func restore(name: String, n := -1) -> bool:
+	var d = JSON.parse_string(FileAccess.get_file_as_string(backup_dir() + "/" + name))
+	if not (d is Dictionary) or not d.has("files"): return false
+	var from: int = int(d.slot); if n < 0: n = from
+	for f in d.files:
+		var out: String = str(f)
+		if from != n: out = out.replace("slot_%d" % from, "slot_%d" % n).replace("prog_%d" % from, "prog_%d" % n).replace("world_%d" % from, "world_%d" % n).replace("chars_%d" % from, "chars_%d" % n)
+		var fa := FileAccess.open("user://" + out, FileAccess.WRITE)
+		if fa: fa.store_string(str(d.files[f])); fa.close()
+	return true
+
+
+# ---------------------------------------------------------------- the Options page (stations mode "options")
+
+func open(p := "keys") -> void:
+	page = p; waiting = ""; bmsg = ""; backups = list_backups()
+	if g.settings_ui.busy(): g.settings_ui.resume()
+	g.stations.open("options")
+
+
+func draw(s0, R: Rect2, x: float, y: float) -> void:
+	s0._txt(Vector2(x, y), "Options", 24, Color("#ffe8b0"))
+	s0._btn(Rect2(x + 140, y - 22, 150, 28), "Controls", "fnpage", "keys", true, page == "keys")
+	s0._btn(Rect2(x + 300, y - 22, 150, 28), "Save backups", "fnpage", "backups", true, page == "backups")
+	s0._btn(Rect2(x + 460, y - 22, 150, 28), "Your art", "fnpage", "art", true, page == "art")
+	y += 20
+	if page == "keys":
+		s0._txt(Vector2(x, y), "Click an action, then press its new key (Esc cancels). Mouse buttons and Shift stay as they are.", 13, Color("#a8a2b4")); y += 12
+		for i in ACTIONS.size():
+			var A: Array = ACTIONS[i]
+			var r := Rect2(x + (i % 3) * 360, y + (i / 3) * 34, 350, 30)
+			var lab: String = "%s: %s" % [A[1], "press a key…" if waiting == A[0] else OS.get_keycode_string(key_of(A[0]))]
+			s0._btn(r, lab, "fnkey", A[0], true, map.has(A[0]) or waiting == A[0])
+		y += ceili(ACTIONS.size() / 3.0) * 34 + 14
+		s0._btn(Rect2(x, y, 220, 28), "Reset all keys", "fnreset")
+	elif page == "backups":
+		var n: int = g.slot
+		s0._txt(Vector2(x, y), "A backup keeps a whole world (every character in it) in one file. Restore puts it back exactly as it was.", 13, Color("#a8a2b4")); y += 14
+		s0._btn(Rect2(x, y, 300, 30), "Back up this world (slot %d)" % n, "fnback", n, n > 0)
+		s0._btn(Rect2(x + 310, y, 240, 30), "Open the backups folder", "fnfolder")
+		y += 44
+		if backups.is_empty(): s0._txt(Vector2(x, y + 14), "No backups yet.", 14, Color("#7a7488"))
+		for i in mini(backups.size(), 14):
+			s0._txt(Vector2(x, y + 20), str(backups[i]), 14, Color("#efe6d6"))
+			s0._btn(Rect2(x + 420, y, 260, 28), "Restore into slot %d" % maxi(1, n), "fnrestore", backups[i], n > 0)
+			y += 32
+	if page == "art":   # Your art (artUI)
+		s0._txt(Vector2(x, y + 14), "Pick images from anywhere on your computer. Square images work best. They're copied into the game's own folder.", 13, Color("#a8a2b4")); y += 26
+		var col := 0; var row := 0
+		for grp in YourArt.slots():
+			s0._txt(Vector2(x, y + 16 + row * 30), grp[0], 15, Color("#f6cf4e")); row += 1
+			col = 0
+			for sl in grp[1]:
+				var bx: float = x + col * 270; var by: float = y + row * 30
+				if by > R.end.y - 50: break
+				var yi = YourArt.image(sl[0])
+				if yi != null: s0.draw_texture_rect(ImageTexture.create_from_image(yi), Rect2(bx, by + 2, 24, 24), false)
+				s0._txt(Vector2(bx + 28, by + 19), str(sl[1]).left(14), 12, Color("#efe6d6"))
+				s0._btn(Rect2(bx + 130, by, 64, 26), "Replace" if yi != null else "Upload", "fnartup", sl[0])
+				if yi != null: s0._btn(Rect2(bx + 198, by, 56, 26), "Clear", "fnartclr", sl[0])
+				col += 1
+				if col >= 4: col = 0; row += 1
+			if col > 0: row += 1
+	if bmsg != "": s0._txt(Vector2(x, R.end.y - 18), bmsg, 15, Color("#9ae07a"))
+
+
+func act(s0, a: String, arg) -> void:
+	match a:
+		"fnpage": page = arg; backups = list_backups()
+		"fnartclr": YourArt.clear(str(arg)); bmsg = "Back to the game's own picture."
+		"fnartup":
+			var fd := FileDialog.new(); fd.access = FileDialog.ACCESS_FILESYSTEM; fd.file_mode = FileDialog.FILE_MODE_OPEN_FILE
+			fd.filters = PackedStringArray(["*.png, *.jpg, *.jpeg, *.webp ; Images"]); fd.use_native_dialog = true; fd.title = "Pick an image"
+			var key := str(arg)
+			fd.file_selected.connect(func(f): bmsg = YourArt.put(key, f); fd.queue_free())
+			fd.canceled.connect(func(): fd.queue_free())
+			g.add_child(fd); fd.popup_centered(Vector2i(800, 600))
+		"fnkey": waiting = arg; bmsg = ""
+		"fnreset": reset_keys(); bmsg = "Every key is back where it started."
+		"fnback":
+			g.save_now()
+			var nm := backup(int(arg)); backups = list_backups()
+			bmsg = ("Backed up as " + nm) if nm != "" else "Nothing to back up yet."
+		"fnfolder":
+			DirAccess.make_dir_recursive_absolute(backup_dir())
+			OS.shell_open(ProjectSettings.globalize_path(backup_dir()))
+		"fnrestore":
+			if restore(str(arg), g.slot):
+				bmsg = "Restored. Loading it…"
+				s0.close(); g.continue_game(g.slot)
+			else: bmsg = "That backup couldn't be read."
+
+
+# ---------------------------------------------------------------- the weapon's reach on the ground
+
+const REACH := {"slash": [1.7, 1.1], "dagger": [1.3, 0.6], "hammer": [2.0, 1.2], "whip": [3.2, 0.35], "fist": [1.5, 0.8]}
+
+func _arc_tick() -> void:
+	var p = g.player
+	var w = p.weapons[p.cur] if p.weapons.size() > p.cur else null
+	var show: bool = w != null and REACH.has(str(w.get("pat", ""))) and not g.in_title and not g.over and not g.stations.visible and Settings.S.get("reach", true) != false
+	if not show:
+		if arc: arc.visible = false
+		return
+	var R: float = REACH[w.pat][0] * p.w_area(w) * float(w.get("slash_mul", 1.0)); var half: float = REACH[w.pat][1]
+	var key := "%.2f_%.2f" % [R, half]
+	if arc == null:
+		arc = MeshInstance3D.new(); var m := StandardMaterial3D.new(); m.albedo_color = Color(1, 0.9, 0.6, 0.35); m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.cull_mode = BaseMaterial3D.CULL_DISABLED; arc.material_override = m; arc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(arc)
+	if key != _arc_k:
+		_arc_k = key
+		var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var n := 20
+		for i in n:
+			var a0 := -half + 2.0 * half * i / n; var a1 := -half + 2.0 * half * (i + 1) / n
+			var o0 := Vector3(cos(a0), 0, sin(a0)); var o1 := Vector3(cos(a1), 0, sin(a1))
+			for v in [o0 * (R - 0.08), o1 * (R - 0.08), o1 * R, o0 * (R - 0.08), o1 * R, o0 * R]: st.add_vertex(v)
+		arc.mesh = st.commit()
+	var A: Vector3 = p.aim_dir()
+	arc.visible = true
+	arc.position = Vector3(p.x, (Wild.gy(p.x, p.z) if g.in_wild else 0.0) + 0.04, p.z)
+	arc.rotation = Vector3(0, -atan2(A.z, A.x), 0)
+
+
+func _process(dt: float) -> void:
+	if g == null or g.player == null: return
+	_load_tick(dt)
+	_arc_tick()

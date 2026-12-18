@@ -1,0 +1,110 @@
+extends Node
+## The final pass (Part 46): the loading screen, key rebinding, save backups, the reach arc and the Special items.
+## Run: -- --finaltest
+var g
+var fails = 0
+
+func check(ok: bool, what: String) -> void:
+	print(("PASS " if ok else "FAIL ") + what)
+	if not ok: fails += 1
+
+
+func frames(n: int) -> void:
+	for i in n: await get_tree().process_frame
+
+
+func _ready() -> void:
+	g = get_parent()
+	await get_tree().process_frame
+	Saves.delete_slot(5)
+	g.new_game(5)
+	g.talk_ui.no_intros = true
+	await frames(3)
+	var p = g.player
+	var F: Final = g.final
+	var M: Myth = g.myth
+	p.hp = 1e9; p.max_hp = 1e9
+	var keep_keys: Dictionary = F.map.duplicate()
+	# the loading screen
+	g.enter_wild(); await frames(2)
+	F.load_show()
+	check(F.load_on and F.lay.visible and F.tip.text != "", "the loading screen, with a tip")
+	for i in 14: F._load_tick(1.0)
+	check(not F.load_on and not F.lay.visible, "it goes when the land is ready (or after a while)")
+	F.load_show(); F.load_t = 1.0
+	var ev := InputEventKey.new(); ev.physical_keycode = KEY_Q; ev.pressed = true
+	F._input(ev)
+	check(not F.load_on, "any key skips it")
+	# key rebinding
+	F.reset_keys()
+	F.bind("map", KEY_F9)
+	check(F.key_of("map") == KEY_F9 and F.key_to(KEY_F9) == KEY_M and F.key_to(KEY_M) == 0, "Map on F9: F9 opens the map, M does nothing")
+	F.bind("journal", KEY_F9)
+	check(F.key_of("journal") == KEY_F9 and F.key_of("map") == KEY_M, "a key belongs to one action")
+	F.load_keys()
+	check(F.key_of("journal") == KEY_F9, "your keys are kept")
+	F.bind("map", KEY_F8)
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	var e8 := InputEventKey.new(); e8.physical_keycode = KEY_F8; e8.keycode = KEY_F8; e8.pressed = true
+	Input.parse_input_event(e8); await frames(3)
+	var e8u := e8.duplicate(); e8u.pressed = false; Input.parse_input_event(e8u); await frames(2)
+	check(g.worldmap.visible, "pressing F8 opens the map")
+	g.worldmap.close(); await frames(2)
+	F.reset_keys()
+	check(F.map.is_empty() and F.key_to(KEY_M) == -1, "reset all keys")
+	# save backups
+	p.coins = 1234; g.save_now()
+	var nm := F.backup(5)
+	check(nm != "" and F.list_backups().has(nm), "a world backed up to a file")
+	p.coins = 99; g.save_now()
+	check(F.restore(nm, 5) and int(Saves.load_run(5).get("coins", -1)) == 1234, "restored exactly as it was")
+	DirAccess.remove_absolute(F.backup_dir() + "/" + nm)
+	# the reach arc
+	p.coins = 0
+	await frames(2)
+	F._arc_tick()
+	check(F.arc != null and F.arc.visible, "your weapon's reach on the ground")
+	# the Special items
+	g.floor_n = 3; g.start_floor(); await frames(2)
+	for e in g.enemies.duplicate(): g.enemies.erase(e); e.queue_free()
+	var r0: Dictionary = g.dun.rooms[0]
+	p.x = r0.cx + 0.5; p.z = r0.cz + 0.5; p.yaw = 0.0; p.pitch = 0.0
+	var com: Dictionary = DB.MONS.filter(func(m): return not m.get("boss", false) and m.body != "spawner")[0]
+	var names: Array = M.SPECIAL.keys().map(func(k): return M.make(k).name)
+	check(names.size() == 6 and "Meteor Gauntlet" in names and "Black Hole Orb" in names, "six Special items")
+	var A: Vector3 = p.aim_dir()
+	var tgt := Vector2(p.x + A.x * 2.0, p.z + A.z * 2.0)
+	var e1 = g.spawn(com, tgt.x, tgt.y); e1.hp = 1e7; e1.max_hp = 1e7
+	var met := M.make("meteor")
+	check(M.fire(met) and M.mets.size() == 1, "the Meteor Gauntlet calls a meteor")
+	for i in 20: M.special_tick(0.05)
+	check(M.mets.is_empty() and e1.hp < 1e7, "it lands and burns")
+	var h0: float = e1.hp
+	check(M.fire(M.make("storm")) and e1.hp < h0, "the Stormcaller's lightning")
+	e1.x = tgt.x + 3.0; e1.z = tgt.y
+	h0 = e1.hp
+	check(M.fire(M.make("hole")) and M.holes.size() == 1, "a black hole")
+	for i in 22: M.special_tick(0.1)
+	check(M.holes.is_empty() and e1.hp < h0, "it drags them in and collapses")
+	p.sack.append({"it": M.make("magnet"), "x": 0, "y": 0}); p.sack.append({"it": M.make("cloak"), "x": 0, "y": 0}); p.sack.append({"it": M.make("lantern"), "x": 0, "y": 0}); p.recompute()
+	g.add_pickup("heart", p.x + 6.0, p.z, {})
+	var pk = g.pickups.back(); var d0: float = Vector2(pk.x - p.x, pk.z - p.z).length()
+	M._lantern_f = -1
+	for i in 20: M.special_tick(0.1)
+	check(not is_instance_valid(pk.node) or Vector2(pk.x - p.x, pk.z - p.z).length() < d0, "the Treasure Magnet pulls things to you")
+	check(g.dun.seen.count(0) == 0, "the Lantern of Truth shows the whole floor")
+	e1.aggro = true
+	for i in 15: M.special_tick(0.1)
+	check(M.hidden() and not e1.aggro, "stand still in the Shadow Cloak and they lose you")
+	g.stations.open("creative"); g.stations.act("mycr", null); var nb: int = p.bag.size(); g.stations.act("mycx", "special")
+	check(p.bag.size() == nb + 6, "the Special items on the Creative page")
+	g.stations.act("mycr", null); g.stations.close()
+	# the pages
+	F.open("keys"); await frames(2); F.open("backups"); await frames(2); g.stations.close()
+	g.settings_ui.open_pause(); await frames(1); g.settings_ui._pause_act("options"); await frames(2)
+	check(g.stations.visible and g.stations.mode == "options", "Controls & save backups from the pause menu")
+	g.stations.close()
+	F.map = keep_keys; F.save_keys()
+	Saves.delete_slot(5)
+	print("FINALTEST ", "OK" if fails == 0 else "FAILED", " (%d failed)" % fails)
+	get_tree().quit()

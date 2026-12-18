@@ -1,0 +1,322 @@
+class_name Dungeon
+extends Node3D
+## One dungeon floor: the room-and-corridor layout (a straight port of genMap from the JS game)
+## and its 3D build. Walls and floor tiles are each ONE MultiMesh, so a floor is a handful of draw calls.
+## Collision is a tile grid, like the original: no physics bodies, so it costs almost nothing.
+
+var N := 44
+var WH := 2.6
+var map := PackedByteArray()   # 1 = wall, 0 = open
+var rooms: Array = []           # {x,z,w,h,cx,cz,big}
+var stairs: Dictionary = {}
+var seen := PackedByteArray()   # explored tiles, for the minimap
+var doors: Array = []           # {x, z, axis, room, open, lock, mesh}
+var door_at := {}               # cell index -> door
+var wall_mm: MultiMesh
+var wall_idx := {}              # cell index -> wall instance, so a wall can be broken open
+var floor_mat: Material
+
+
+func is_wall(x: float, z: float) -> bool:
+	var i := int(floor(x)); var j := int(floor(z))
+	if i < 0 or j < 0 or i >= N or j >= N: return true
+	if map[j * N + i] >= 1: return true   # 1 = wall, 2 = the Sleeper's pit
+	# a locked door that has shut is a wall
+	var d = door_at.get(j * N + i)
+	return d != null and d.lock and d.open < 0.5
+
+
+func wall_raw(x: int, z: int) -> bool:
+	return x < 0 or z < 0 or x >= N or z >= N or map[z * N + x] >= 1
+
+
+## doors in every one-tile gap into a room (port of computeDoors)
+func compute_doors() -> void:
+	doors = []; door_at = {}
+	var add := func(x: int, z: int, axis: String, R: Dictionary) -> void:
+		var i := z * N + x
+		if wall_raw(x, z) or door_at.has(i): return
+		var d := {"x": x, "z": z, "axis": axis, "room": R, "open": 0.0, "lock": false, "mesh": null}
+		door_at[i] = d; doors.append(d)
+	for R in rooms:
+		for x in range(R.x, R.x + R.w):
+			for z in [R.z - 1, R.z + R.h]:
+				if wall_raw(x - 1, z) and wall_raw(x + 1, z): add.call(x, z, "z", R)
+		for z in range(R.z, R.z + R.h):
+			for x in [R.x - 1, R.x + R.w]:
+				if wall_raw(x, z - 1) and wall_raw(x, z + 1): add.call(x, z, "x", R)
+
+
+## knock a wall out (the secret room's cracked wall)
+func break_wall(x: int, z: int) -> void:
+	var i := z * N + x
+	map[i] = 0
+	if wall_idx.has(i) and wall_mm:
+		wall_mm.set_instance_transform(wall_idx[i], Transform3D(Basis().scaled(Vector3(0.001, 0.001, 0.001)), Vector3(x + 0.5, -10, z + 0.5)))
+	var pm := PlaneMesh.new(); pm.size = Vector2(1, 1)
+	var f := MeshInstance3D.new(); f.mesh = pm; f.material_override = floor_mat; f.position = Vector3(x + 0.5, 0, z + 0.5)
+	add_child(f)
+
+
+## does a circle of radius r at (x,z) touch a wall? (port of collide())
+func collide(x: float, z: float, r: float) -> bool:
+	for j in range(int(floor(z - r)), int(floor(z + r)) + 1):
+		for i in range(int(floor(x - r)), int(floor(x + r)) + 1):
+			if is_wall(i, j):
+				var nx: float = clamp(x, i, i + 1); var nz: float = clamp(z, j, j + 1)
+				if (nx - x) * (nx - x) + (nz - z) * (nz - z) < r * r:
+					return true
+	return false
+
+
+## slide along walls: try x, then z (port of move())
+func move(o: Object, dx: float, dz: float, r: float) -> void:
+	if o.has_meta("aq") and has_method("in_water"):   # water monsters never leave the water (Part 45)
+		if not collide(o.x + dx, o.z, r) and call("in_water", o.x + dx, o.z): o.x += dx
+		if not collide(o.x, o.z + dz, r) and call("in_water", o.x, o.z + dz): o.z += dz
+		return
+	if not collide(o.x + dx, o.z, r): o.x += dx
+	if not collide(o.x, o.z + dz, r): o.z += dz
+
+
+## line of sight across the tile grid (port of los())
+func los(ax: float, az: float, bx: float, bz: float) -> bool:
+	var d := Vector2(bx - ax, bz - az).length()
+	var n := int(ceil(d / 0.2))
+	for i in range(1, n):
+		var t := float(i) / n
+		if is_wall(ax + (bx - ax) * t, az + (bz - az) * t): return false
+	return true
+
+
+func _gap(a: Dictionary, b: Dictionary) -> float:
+	return max(0.0, abs(a.cx - b.cx) - (a.w + b.w) / 2.0) + max(0.0, abs(a.cz - b.cz) - (a.h + b.h) / 2.0)
+
+
+func _carve(a: Dictionary, b: Dictionary) -> void:
+	var x: int = a.cx; var z: int = a.cz
+	if randf() < 0.5:
+		while x != b.cx: map[z * N + x] = 0; x += signi(b.cx - x)
+		while z != b.cz: map[z * N + x] = 0; z += signi(b.cz - z)
+	else:
+		while z != b.cz: map[z * N + x] = 0; z += signi(b.cz - z)
+		while x != b.cx: map[z * N + x] = 0; x += signi(b.cx - x)
+	map[z * N + x] = 0
+
+
+## rooms, a big hall, a spanning tree of corridors plus a few loops. Returns the stairs room.
+func gen_map() -> Dictionary:
+	map.resize(N * N); map.fill(1); rooms = []
+	var PA := 36 if N >= 44 else 26
+	var PO := (N - PA) >> 1
+	var big = null
+	for t in 40:
+		var w := 2 * (4 + randi() % 3); var h := 2 * (4 + randi() % 3)
+		var x := PO + 1 + int(randf() * (PA - w - 2)); var z := PO + 1 + int(randf() * (PA - h - 2))
+		if x + w < N - 1 and z + h < N - 1:
+			big = {"x": x, "z": z, "w": w, "h": h, "cx": x + (w >> 1), "cz": z + (h >> 1), "big": true}
+			break
+	if big: rooms.append(big)
+	for t in 220:
+		if rooms.size() >= 9: break
+		var w: int = int(6 + randf() * 5) if PA > 26 else int(4 + randf() * 4)
+		var h: int = int(6 + randf() * 5) if PA > 26 else int(4 + randf() * 4)
+		var x := PO + 1 + int(randf() * (PA - w - 2)); var z := PO + 1 + int(randf() * (PA - h - 2))
+		var hit := false
+		for r in rooms:
+			if x < r.x + r.w + 1 and x + w + 1 > r.x and z < r.z + r.h + 1 and z + h + 1 > r.z: hit = true; break
+		if hit: continue
+		rooms.append({"x": x, "z": z, "w": w, "h": h, "cx": x + (w >> 1), "cz": z + (h >> 1), "big": false})
+	if big and rooms.size() > 2:
+		rooms.pop_front()
+		rooms.insert(1 + randi() % (rooms.size() - 1), big)
+	map.fill(1)
+	for r in rooms:
+		for j in range(r.z, r.z + r.h):
+			for i in range(r.x, r.x + r.w): map[j * N + i] = 0
+	# spanning tree: always link the nearest unlinked room
+	var linked := {}
+	var key := func(a, b) -> String:
+		var ia := rooms.find(a); var ib := rooms.find(b)
+		return "%d,%d" % [min(ia, ib), max(ia, ib)]
+	var in_t: Array = [rooms[0]]; var out: Array = rooms.slice(1)
+	while out.size() > 0:
+		var bd := 1e9; var ba = null; var bi := 0
+		for a in in_t:
+			for i in out.size():
+				var d := _gap(a, out[i])
+				if d < bd: bd = d; ba = a; bi = i
+		var b = out.pop_at(bi)
+		_carve(ba, b); linked[key.call(ba, b)] = true; in_t.append(b)
+	# a few extra loops
+	for a in rooms:
+		var near := rooms.filter(func(b): return b != a and not linked.has(key.call(a, b)))
+		near.sort_custom(func(p, q): return _gap(a, p) < _gap(a, q))
+		for b in near.slice(0, 1):
+			if _gap(a, b) < 9 and randf() < 0.7:
+				_carve(a, b); linked[key.call(a, b)] = true
+	# stairs: the room farthest from the start that isn't the big hall
+	var s: Dictionary = rooms[0]
+	var far: Dictionary = rooms[1]
+	for i in range(1, rooms.size()):
+		if not rooms[i].big: far = rooms[i]; break
+	for r in rooms:
+		if not r.big and r != s and Vector2(r.cx - s.cx, r.cz - s.cz).length() > Vector2(far.cx - s.cx, far.cz - s.cz).length():
+			far = r
+	return far
+
+
+func generate() -> void:
+	N = 44
+	while true:
+		stairs = gen_map()
+		if rooms.size() >= 6: break
+	seen.resize(N * N); seen.fill(0)
+	doors = []; door_at = {}
+
+
+## a hand-made level: one open hall with the given walls (rush arenas, the Colossus hall)
+func custom(n: int, open_rect: Rect2i, pillars: Array, st: Vector2i) -> void:
+	N = n
+	map.resize(N * N); map.fill(1)
+	for j in range(open_rect.position.y, open_rect.end.y):
+		for i in range(open_rect.position.x, open_rect.end.x): map[j * N + i] = 0
+	for c in pillars: map[c.y * N + c.x] = 1
+	var R := {"x": open_rect.position.x, "z": open_rect.position.y, "w": open_rect.size.x, "h": open_rect.size.y,
+		"cx": open_rect.position.x + open_rect.size.x / 2, "cz": open_rect.position.y + open_rect.size.y / 2, "big": true}
+	rooms = [R, R]
+	stairs = {"cx": st.x, "cz": st.y, "x": st.x, "z": st.y, "w": 1, "h": 1, "big": false}
+	seen.resize(N * N); seen.fill(1)
+	doors = []; door_at = {}
+
+
+## build the 3D floor: walls, floor, ceiling, stairs and torches, tinted by the biome
+func build(biome: Dictionary) -> void:
+	for c in get_children(): c.queue_free()
+	var wall_cells: Array = []; var floor_cells: Array = []
+	for z in N:
+		for x in N:
+			if map[z * N + x] == 1:
+				var touches := false
+				for d in [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]:
+					var a: int = x + d[0]; var b: int = z + d[1]
+					if a >= 0 and b >= 0 and a < N and b < N and map[b * N + a] == 0: touches = true; break
+				if touches: wall_cells.append(Vector2i(x, z))
+			elif map[z * N + x] == 0 and not (x == stairs.cx and z == stairs.cz):
+				floor_cells.append(Vector2i(x, z))
+
+	var wmat := Art.surface("dwall", tint(Color(biome.wall)), 0.5)
+	var box := BoxMesh.new(); box.size = Vector3(1, WH, 1)
+	wall_mm = _multi(box, wmat, wall_cells, WH / 2.0)
+	wall_idx = {}
+	for k in wall_cells.size(): wall_idx[wall_cells[k].y * N + wall_cells[k].x] = k
+
+	var fmat := Art.surface("dfloor", tint(Color(biome.floor)), 0.5)
+	var plane := PlaneMesh.new(); plane.size = Vector2(1, 1)
+	_multi(plane, fmat, floor_cells, 0.0)
+	floor_mat = fmat
+
+	var cmat := Art.surface("dceil", tint(Color(biome.ceil)) * 0.8, 0.35)
+	var cp := PlaneMesh.new(); cp.size = Vector2(N, N); cp.flip_faces = true
+	var ce := MeshInstance3D.new(); ce.mesh = cp; ce.material_override = cmat
+	ce.position = Vector3(N / 2.0, WH, N / 2.0); add_child(ce)
+
+	_build_stairs()
+	_build_torches(wall_cells)
+	# heavy wooden doors that slide up into the ceiling
+	var dmat := Art.surface("door", Color.WHITE, 1.0 / WH)
+	for d in doors:
+		var dm := BoxMesh.new(); dm.size = Vector3(1, WH, 0.14) if d.axis == "z" else Vector3(0.14, WH, 1)
+		var mi := MeshInstance3D.new(); mi.mesh = dm; mi.material_override = dmat
+		mi.position = Vector3(d.x + 0.5, WH / 2.0, d.z + 0.5); add_child(mi); d.mesh = mi
+
+
+## a place's colour, kept as a hue on the real stone (the surfaces carry their own light and dark)
+static func tint(c: Color) -> Color:
+	var m: float = max(0.05, max(c.r, max(c.g, c.b)))
+	var t := Color(c.r / m, c.g / m, c.b / m) * 0.92
+	t = t.lerp(Color(0.92, 0.92, 0.92), 0.45); t.a = 1.0
+	return t
+
+
+func _multi(mesh: Mesh, mat: Material, cells: Array, y: float) -> MultiMesh:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = mesh
+	mm.instance_count = cells.size()
+	for i in cells.size():
+		mm.set_instance_transform(i, Transform3D(Basis(), Vector3(cells[i].x + 0.5, y, cells[i].y + 0.5)))
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = mm; mi.material_override = mat
+	add_child(mi)
+	return mm
+
+
+## a stone stairwell going down, lit from below
+func _build_stairs() -> void:
+	var sx: float = stairs.cx + 0.5; var sz: float = stairs.cz + 0.5
+	var smat := Art.surface("dfloor", Color("#b8b0a4"), 0.8)
+	for k in 4:
+		var b := MeshInstance3D.new(); var bm := BoxMesh.new()
+		bm.size = Vector3(1, 0.12, 0.25); b.mesh = bm; b.material_override = smat
+		b.position = Vector3(sx, -0.1 - k * 0.22, sz - 0.375 + k * 0.25); add_child(b)
+	var hole := MeshInstance3D.new(); var hm := BoxMesh.new(); hm.size = Vector3(1, 0.05, 1)
+	var hmat := StandardMaterial3D.new(); hmat.albedo_color = Color.BLACK
+	hole.mesh = hm; hole.material_override = hmat; hole.position = Vector3(sx, -0.95, sz); add_child(hole)
+	var l := OmniLight3D.new(); l.light_color = Color("#7fb0ff"); l.light_energy = 1.6; l.omni_range = 3.5
+	l.position = Vector3(sx, 0.3, sz); add_child(l)
+
+
+## a torch's flame: the original's 16-frame flame, always facing you (game._flicker plays it)
+static func flame(size := 0.34) -> Node3D:
+	var t: Texture2D = Art.tex("fx/flame")
+	if t == null:
+		var mi := MeshInstance3D.new(); var fm := SphereMesh.new(); fm.radius = size * 0.2; fm.height = size * 0.5; mi.mesh = fm
+		var m := StandardMaterial3D.new(); m.albedo_color = Color("#ffb04a"); m.emission_enabled = true; m.emission = Color("#ff8a2a"); m.emission_energy_multiplier = 3.0
+		mi.material_override = m; return mi
+	var sp := Sprite3D.new(); sp.texture = t; sp.hframes = 4; sp.vframes = 4; sp.frame = randi() % 16
+	sp.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y; sp.shaded = false; sp.double_sided = true
+	sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISABLED; sp.transparent = true
+	sp.pixel_size = size / 128.0; sp.modulate = Color(1.6, 1.3, 1.1)
+	sp.set_meta("ph", randf() * 16.0); sp.add_to_group("flame")
+	return sp
+
+
+## warm torches on real walls (never in doorways), one in each room, a few in long halls
+func _build_torches(_wall_cells: Array) -> void:
+	var tmat := StandardMaterial3D.new(); tmat.albedo_color = Color("#ffb04a")
+	tmat.emission_enabled = true; tmat.emission = Color("#ff8a2a"); tmat.emission_energy_multiplier = 3.0
+	var stick := StandardMaterial3D.new(); stick.albedo_color = Color("#3a2a1a")
+	for r in rooms:
+		var spots := [[r.x + (r.w >> 1), r.z - 1, 0, 1], [r.x + (r.w >> 1), r.z + r.h, 0, -1], [r.x - 1, r.z + (r.h >> 1), 1, 0], [r.x + r.w, r.z + (r.h >> 1), -1, 0]]
+		spots.shuffle()
+		var placed := 0
+		for s in spots:
+			if placed >= (2 if r.big else 1): break
+			var wx: int = s[0]; var wz: int = s[1]
+			if wx < 0 or wz < 0 or wx >= N or wz >= N or map[wz * N + wx] != 1: continue
+			var px: float = wx + 0.5 + s[2] * 0.56; var pz: float = wz + 0.5 + s[3] * 0.56
+			var st := MeshInstance3D.new(); var sm := BoxMesh.new(); sm.size = Vector3(0.06, 0.3, 0.06)
+			st.mesh = sm; st.material_override = stick; st.position = Vector3(px, 1.45, pz); add_child(st)
+			var fl := Dungeon.flame(); fl.position = Vector3(px, 1.72, pz); add_child(fl)
+			var l := OmniLight3D.new(); l.light_color = Color("#ff9a4a"); l.light_energy = 1.4; l.omni_range = 6.0
+			l.omni_attenuation = 1.4; l.position = Vector3(px + s[2] * 0.2, 1.7, pz + s[3] * 0.2)
+			l.set_meta("flicker", randf() * 10.0)
+			l.add_to_group("torch"); add_child(l)
+			placed += 1
+
+
+## remove this floor's walls, floor, torches and doors (when going up to town)
+func clear_geometry() -> void:
+	for c in get_children(): c.queue_free()
+	doors = []; door_at = {}; wall_mm = null; wall_idx = {}
+
+
+func random_cell(r: Dictionary, m: float = 0.6) -> Vector2:
+	return Vector2(r.x + m + randf() * (r.w - 2 * m), r.z + m + randf() * (r.h - 2 * m))
+
+
+func room_at(x: float, z: float):
+	for r in rooms:
+		if x >= r.x and x < r.x + r.w and z >= r.z and z < r.z + r.h: return r
+	return null
