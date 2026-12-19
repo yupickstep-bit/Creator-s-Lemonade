@@ -1152,7 +1152,7 @@ func _tick_pshots(dt: float) -> void:
 				var want: Vector3 = (Vector3(ht.x, ht.eye_y(time), ht.z) - q.pos).normalized() * q.vel.length()
 				q.vel = q.vel.lerp(want, min(1.0, dt * 4.0))
 		var np: Vector3 = q.pos + q.vel * dt
-		if dun.is_wall(np.x, np.z) or np.y < 0.0 or np.y > dun.WH:
+		if dun.is_wall(np.x, np.z) or np.y < 0.0 or np.y > (dun.sky_h if dun.open_top else dun.WH):
 			if q.get("bounce", 0) > 0:
 				q.bounce -= 1
 				if dun.is_wall(np.x, q.pos.z): q.vel.x = -q.vel.x

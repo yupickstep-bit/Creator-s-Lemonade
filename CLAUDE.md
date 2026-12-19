@@ -15,9 +15,12 @@ Port history, part by part: `PORT_PLAN.md`. What's ported vs. missing: `FEATURE_
 - **Original art only:** Dark and Darker is visual inspiration only (grim, torchlit, worn) — never copy it.
 - **Ask first:** if a design decision could significantly affect existing gameplay or save data, explain it
   and ask the owner before doing it.
-- **Art handoff:** art (models, textures, animations) is made in a separate chat. Code uses placeholders, and
-  every coding reply that needs art ends with an `ART HANDOFF` block listing: kind, name, where in game, code
-  hook, size/format, look, states/variants, quality levels (Potato/Light/Full/High), placeholder now, priority.
+- **Art is made here (owner's change, 19 Dec 2026; replaces the old "art handoff" rule):** do NOT end replies with
+  `ART HANDOFF` blocks any more. When code needs art (models, textures, icons, UI art), make it in this workspace
+  with the owner's own pipeline: Blender scripts and 2D painters in `tools/art_kit/scripts/`, method and conventions
+  in `docs/Art_Pipeline_Summary.md` (metres, +Y up, tiers Potato/Light/Full/High, textures high/medium/low, own
+  models only, check a rendered sheet before shipping, say honestly what is weak). New build scripts go in
+  `tools/art_kit/scripts/` too. Blender is at `blender` (run `blender -b --python <script> -- <args>`).
 - **Saves:** old saves must keep loading. Keep internal ids and save keys when renaming; change display names only.
 - TUNE numbers in the spec are starting values: keep them in `data/*.json`, not in code.
 
@@ -56,7 +59,16 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   Guild rank, totals, last clear `prog.gate.last`, gates standing and broken). Achievements from `ranks.json`
   `achievements` (life keys `gates`, `gateS`, `breaks`). `Gates.reset()` runs on title/new/continue. `--gateuitest`;
   pictures `--gaterewardshots`. Gate clears pay Guild points (`ranks.json` `guild_pts`, doubled on a theme+rank first; breaks half; `Quests.add_pts`).
-  Not built (owner to decide): a separate Hunter rank,
+- Landscapes (done): what lies behind a gate (`scripts/gate/gate_scape.gd`, `data/gates/landscapes.json`). A gate
+  rolls a scene from its seed when it opens and keeps the id (`scape`; "" or missing = the built brick dungeon, so
+  older gates are unchanged; `Gates.GEN` is 3). Styles: `cave` (rock roof), `outdoor` (open sky, cliffs, clifftop
+  trees, its own sun), `dimension` (floating islands, `gate_void_sky.gdshader`). `GateGen.layout(..., shape)` keeps
+  the room graph and rounds rooms off / frays corridors (`_organic`); brick layouts are tile-for-tile as before.
+  `Dungeon.build` takes `wall_h`, `no_ceil` (`open_top`, `sky_h`), `no_walls`, `floor_depth`, `no_torches`,
+  `plain_cell`. `GateScape.dress` sets sky, fog, light, props and motes; `restore` gives the environment back
+  (leave, death, title). Scene ids are save data: add scenes, never rename or remove them. `--gatelandtest`;
+  pictures `--gatelandshots`.
+- Not built (owner to decide): a separate Hunter rank,
   a Gate Forge recipe, the spec's six more themes (need art), monsters from breaks attacking towns.
 
 ## Asset packs (`assets/`, pack scripts in `scripts/<subfolder>/`)

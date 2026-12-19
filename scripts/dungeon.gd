@@ -15,6 +15,8 @@ var door_at := {}               # cell index -> door
 var wall_mm: MultiMesh
 var wall_idx := {}              # cell index -> wall instance, so a wall can be broken open
 var floor_mat: Material
+var sky_h := 60.0               # how high a shot may fly under an open sky
+var open_top := false           # no roof (a gate's open-air or other-dimension landscape): shots fly as high as they like
 
 
 func is_wall(x: float, z: float) -> bool:
@@ -214,29 +216,64 @@ func build(biome: Dictionary) -> void:
 				floor_cells.append(Vector2i(x, z))
 
 	var wmat: Material = biome.wall_mat if biome.has("wall_mat") else Art.surface("dwall", tint(Color(biome.wall)), 0.5)   # a gate theme brings its own
-	var box := BoxMesh.new(); box.size = Vector3(1, WH, 1)
-	wall_mm = _multi(box, wmat, wall_cells, WH / 2.0)
-	wall_idx = {}
-	for k in wall_cells.size(): wall_idx[wall_cells[k].y * N + wall_cells[k].x] = k
+	open_top = bool(biome.get("no_ceil", false)); sky_h = float(biome.get("sky_h", 60.0))
+	wall_mm = null; wall_idx = {}
+	var plain: Vector2i = biome.get("plain_cell", Vector2i(-1, -1))   # the secret's cracked wall: a true square block, so the crack sits on its face
+	if biome.get("no_walls", false):   # an island in the void: its edge is the wall (only the secret's block is drawn)
+		wall_cells = [plain] if plain.x >= 0 else []
+		if not wall_cells.is_empty():
+			var pb := BoxMesh.new(); pb.size = Vector3(1, WH, 1)
+			wall_mm = _multi(pb, wmat, wall_cells, WH / 2.0)
+	elif biome.has("wall_h"):   # natural rock: every block its own height (the same every time, from the gate's seed)
+		var hr: Array = biome.wall_h
+		var ub := BoxMesh.new(); ub.size = Vector3.ONE
+		wall_mm = _multi(ub, wmat, wall_cells, 0.0)
+		for k in wall_cells.size():
+			var h := cell_h(wall_cells[k].x, wall_cells[k].y, int(biome.get("seed", 0)), float(hr[0]), float(hr[1]))
+			if wall_cells[k] == plain:
+				wall_mm.set_instance_transform(k, Transform3D(Basis().scaled(Vector3(1, h, 1)), Vector3(plain.x + 0.5, h / 2.0, plain.y + 0.5))); continue
+			# each block a little fat, turned and leaning, so the rock face isn't a ruled grid
+			var j := hash(Vector3i(wall_cells[k].x, wall_cells[k].y, int(biome.get("seed", 0)) + 7))
+			var j1 := float(j & 0xFF) / 255.0; var j2 := float((j >> 8) & 0xFF) / 255.0; var j3 := float((j >> 16) & 0xFF) / 255.0
+			var bs := Basis.from_euler(Vector3((j1 - 0.5) * 0.14, (j2 - 0.5) * 0.5, (j3 - 0.5) * 0.14)).scaled(Vector3(1.12 + j3 * 0.2, h + 0.3, 1.12 + j1 * 0.2))
+			wall_mm.set_instance_transform(k, Transform3D(bs, Vector3(wall_cells[k].x + 0.5, h / 2.0 - 0.1, wall_cells[k].y + 0.5)))
+	else:
+		var box := BoxMesh.new(); box.size = Vector3(1, WH, 1)
+		wall_mm = _multi(box, wmat, wall_cells, WH / 2.0)
+	if wall_mm: for k in wall_cells.size(): wall_idx[wall_cells[k].y * N + wall_cells[k].x] = k
 
 	var fmat: Material = biome.floor_mat if biome.has("floor_mat") else Art.surface("dfloor", tint(Color(biome.floor)), 0.5)
-	var plane := PlaneMesh.new(); plane.size = Vector2(1, 1)
-	_multi(plane, fmat, floor_cells, 0.0)
+	if biome.has("floor_depth"):   # floating ground: each tile is the top of a deep block
+		var fd := float(biome.floor_depth)
+		var fb := BoxMesh.new(); fb.size = Vector3(1, fd, 1)
+		_multi(fb, fmat, floor_cells, -fd / 2.0)
+	else:
+		var plane := PlaneMesh.new(); plane.size = Vector2(1, 1)
+		_multi(plane, fmat, floor_cells, 0.0)
 	floor_mat = fmat
 
-	var cmat: Material = biome.ceil_mat if biome.has("ceil_mat") else Art.surface("dceil", tint(Color(biome.ceil)) * 0.8, 0.35)
-	var cp := PlaneMesh.new(); cp.size = Vector2(N, N); cp.flip_faces = true
-	var ce := MeshInstance3D.new(); ce.mesh = cp; ce.material_override = cmat
-	ce.position = Vector3(N / 2.0, WH, N / 2.0); add_child(ce)
+	if not open_top:
+		var cmat: Material = biome.ceil_mat if biome.has("ceil_mat") else Art.surface("dceil", tint(Color(biome.ceil)) * 0.8, 0.35)
+		var cp := PlaneMesh.new(); cp.size = Vector2(N, N); cp.flip_faces = true
+		var ce := MeshInstance3D.new(); ce.mesh = cp; ce.material_override = cmat
+		ce.position = Vector3(N / 2.0, WH, N / 2.0); add_child(ce)
 
 	if not biome.get("no_stairs", false): _build_stairs()   # a gate's way out is a portal, drawn by Gates
-	_build_torches(wall_cells)
+	if not biome.get("no_torches", false): _build_torches(wall_cells)
 	# heavy wooden doors that slide up into the ceiling
 	var dmat := Art.surface("door", Color.WHITE, 1.0 / WH)
 	for d in doors:
 		var dm := BoxMesh.new(); dm.size = Vector3(1, WH, 0.14) if d.axis == "z" else Vector3(0.14, WH, 1)
 		var mi := MeshInstance3D.new(); mi.mesh = dm; mi.material_override = dmat
 		mi.position = Vector3(d.x + 0.5, WH / 2.0, d.z + 0.5); add_child(mi); d.mesh = mi
+
+
+## how tall the natural rock at a wall cell stands: rolling, with a little chatter, the same for the same seed
+static func cell_h(x: int, z: int, s: int, lo: float, hi: float) -> float:
+	var a := float(s % 97) * 0.37
+	var roll := 0.5 + 0.5 * sin(x * 0.61 + a) * cos(z * 0.53 - a * 1.7)
+	var chat := float(hash(Vector3i(x, z, s)) & 0xFFFF) / 65535.0
+	return lerpf(lo, hi, clampf(roll * 0.65 + chat * 0.35, 0.0, 1.0))
 
 
 ## a place's colour, kept as a hue on the real stone (the surfaces carry their own light and dark)

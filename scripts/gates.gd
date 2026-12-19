@@ -27,7 +27,7 @@ var _exit_cd := 0.0
 
 const DATA_R := "res://data/gates/ranks.json"
 const DATA_T := "res://data/gates/themes.json"
-const GEN := 2   # stamped on new gates: how their dungeon is built. Gates from before a change keep their old build.
+const GEN := 3   # stamped on new gates: how their dungeon is built. Gates from before a change keep their old build.
 
 
 func _ready() -> void:
@@ -135,7 +135,8 @@ func make_gate(x: float, z: float, rank := "", theme := "", flags := {}) -> Dict
 	var Q := {"id": id, "rank": rank, "shown": RANKS[rank_index(rank) - 1] if mis else rank, "theme": theme, "seed": seed,
 		"x": x, "z": z, "land": land, "lv": lv if lv >= int(el[0]) and lv <= int(el[1]) else dice.randi_range(int(el[0]), int(el[1])),
 		"rooms": dice.randi_range(int(ri.rooms[0]), int(ri.rooms[1])), "t0": float(G.t), "t1": float(G.t) + float(ri.get("life_min", 30)) * 60.0,
-		"state": "open", "red": red, "double": dbl, "mismatch": mis, "gen": GEN}
+		"state": "open", "red": red, "double": dbl, "mismatch": mis, "gen": GEN,
+		"scape": str(flags.scape) if flags.has("scape") else GateScape.pick(seed, rank, theme)}   # its landscape ("" = the built dungeon)
 	G.list.append(Q)
 	return Q
 
@@ -309,6 +310,8 @@ func draw(st, Rc: Rect2, x: float, y: float) -> void:
 	]
 	for t in lines:
 		st._txt(Vector2(x, y), t, 15, Color("#e8dcc0")); y += 24
+	var SC := GateScape.scene(q)
+	if not SC.is_empty(): st._txt(Vector2(x, y), str(SC.get("blurb", "")), 15, Color("#b8d0e0")); y += 24
 	if warn(q):
 		y = st._wrap(Vector2(x, y + 6), "Warning: this gate is far above your rank. Hunters of your standing don't come back from these.", 15, Color("#ff8a7a"), W)
 	if q.red:
@@ -332,6 +335,7 @@ func act(a: String, arg) -> void:
 ## a gate of any rank, theme and variant right beside you (for tests; not reachable from the game's menus)
 func debug_spawn(rank: String, theme := "", flags := {}) -> Dictionary:
 	var p = g.player
+	if not flags.has("scape"): flags = flags.duplicate(); flags.scape = ""   # the built dungeon unless a landscape is asked for
 	var Q := make_gate(p.x + 4.0, p.z, rank, theme, flags)
 	return Q
 
@@ -357,7 +361,8 @@ func _hidden_room(q: Dictionary) -> bool:
 
 ## step through: build the dungeon from the gate's seed and put you in its start room, by the way out
 func enter(q: Dictionary) -> void:
-	var L := GateGen.layout(int(q.seed), str(q.rank), rank_info(q.rank), int(q.get("rooms", 0)), _hidden_room(q))
+	var SC := GateScape.scene(q)   # {} for the built dungeon (and for every gate from before landscapes)
+	var L := _layout(q)
 	if not L.get("ok", false):
 		g.stations.say("The gate's far side won't hold together. (It couldn't be built from seed %d.)" % int(q.seed), Color("#ff8a7a")); return
 	if g.stations.visible: g.stations.visible = false; g.stations.mouse_filter = Control.MOUSE_FILTER_IGNORE; Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -384,15 +389,19 @@ func enter(q: Dictionary) -> void:
 	g.player.jy = 0.0; g.player.vy = 0.0; g.stairs_sealed = false
 	g.dun.WH = 2.6
 	g.dun.load_layout(L)
-	g.dun.compute_doors()
+	if SC.is_empty(): g.dun.compute_doors()   # natural ground has no doorways
+	else:
+		GateScape.biome(B, SC, q, g.dun)
+		if not L.secret.is_empty(): B.plain_cell = Vector2i(int(L.secret.x), int(L.secret.z))
 	g.dun.build(B)
+	if not SC.is_empty(): GateScape.dress(g, q, L, SC)
 	var S0: Dictionary = L.rooms[0]
 	g.player.x = S0.cx + 0.5; g.player.z = S0.cz + 0.5; g.player.pitch = 0.0
 	g.player.yaw = PI   # facing into the dungeon, the way out at your back
 	exits = [Vector2i(L.exit.cx, L.exit.cz)]
 	_portal_at(Vector2i(L.exit.cx, L.exit.cz), q, 0.0)
 	_fill(q, L)
-	g.say("You step through into %s. The way back is the gate behind you%s." % [B.n, ", but a red gate holds until its master falls" if q.red else ""], Color(rank_info(q.shown).get("colour", "#e8d8b0")))
+	g.say("You step through into %s. The way back is the gate behind you%s." % [B.n if SC.is_empty() else "%s, in %s" % [B.n, SC.get("name", "a strange place")], ", but a red gate holds until its master falls" if q.red else ""], Color(rank_info(q.shown).get("colour", "#e8d8b0")))
 	g.play_music("scary_2_crypt")
 	Sfx.play("stairs")
 	g.save_now()
@@ -409,6 +418,7 @@ static func foes() -> Dictionary:
 ## Mining rooms hold ore seams (Phase 5); a double dungeon's secret room holds its hidden second master.
 func _fill(q: Dictionary, L: Dictionary) -> void:
 	var dice := RandomNumberGenerator.new(); dice.seed = (int(q.seed) * 31 + 7) & 0x7FFFFFFF
+	_spots = {}
 	var BRK: Dictionary = layout_data().get("by_rank", {}).get(q.rank, {})
 	var FO := foes()
 	var FR: Dictionary = FO.get("by_rank", {}).get(q.rank, {})
@@ -542,8 +552,25 @@ func boss_def(theme: String) -> Dictionary:
 	return m
 
 
+var _spots := {}   # tiles already given out in a natural room (cleared each fill)
 func _cell_in(r: Dictionary, dice: RandomNumberGenerator) -> Vector2:
-	return Vector2(r.x + 0.8 + dice.randf() * (r.w - 1.6), r.z + 0.8 + dice.randf() * (r.h - 1.6))
+	var c := Vector2(r.x + 0.8 + dice.randf() * (r.w - 1.6), r.z + 0.8 + dice.randf() * (r.h - 1.6))
+	if not D.get("organic", false): return c
+	var N := int(D.N); var map: PackedByteArray = D.map
+	for t in 24:   # a natural room isn't a rectangle: roll again until the spot is open ground with room to move, not taken
+		var i := int(c.y) * N + int(c.x)
+		if map[i] == 0 and map[i - 1] == 0 and map[i + 1] == 0 and map[i - N] == 0 and map[i + N] == 0 and not _spots.has(i):
+			_spots[i] = true
+			return Vector2(floorf(c.x) + 0.5, floorf(c.y) + 0.5)
+		c = Vector2(r.x + 0.8 + dice.randf() * (r.w - 1.6), r.z + 0.8 + dice.randf() * (r.h - 1.6))
+	_spots[r.i] = int(_spots.get(r.i, 0)) + 1   # nowhere better: round the middle of the room, each a step apart
+	var a := float(_spots[r.i]) * 2.4
+	return Vector2(r.cx + 0.5 + cos(a) * 0.35, r.cz + 0.5 + sin(a) * 0.35)
+
+
+## the gate's layout, from its seed and its landscape
+func _layout(q: Dictionary) -> Dictionary:
+	return GateGen.layout(int(q.seed), str(q.rank), rank_info(q.rank), int(q.get("rooms", 0)), _hidden_room(q), GateScape.shape(GateScape.scene(q)))
 
 
 func _mon(q: Dictionary, key: String, m: Dictionary, c: Vector2, lv: int):
@@ -660,6 +687,8 @@ func at_exit() -> void:
 func leave() -> void:
 	var q := inside
 	var c: Dictionary = g.cave
+	if GateScape._on: g.depths.clear_geometry()   # its sun, lights and drifting motes go with it
+	GateScape.restore(g)
 	g.in_cave = false; g.cave = {}
 	inside = {}; D = {}; exits = []
 	Sfx.play("stairs")
@@ -675,6 +704,7 @@ func leave() -> void:
 func _left_behind() -> void:
 	if inside.get("state", "") == "cleared": _keep_last(inside)
 	if inside.get("state", "") == "inside": inside.state = "open"
+	GateScape.restore(g)
 	inside = {}; D = {}; exits = []
 
 
@@ -965,7 +995,7 @@ func mine(p: Dictionary) -> void:
 ## plan's loot test). Pack sizes are rolled here from the same range the dungeon uses.
 func sim_clear(q: Dictionary) -> Dictionary:
 	var out := {"mats": {}, "gear": [], "coins": 0, "xp": 0.0}
-	var L := GateGen.layout(int(q.seed), str(q.rank), rank_info(q.rank), int(q.get("rooms", 0)), _hidden_room(q))
+	var L := _layout(q)
 	if not L.get("ok", false): return out
 	var dice := _dice(q, "sim")
 	var LD := loot_data(); var ND: Dictionary = LD.get("node", {})
@@ -1001,7 +1031,8 @@ func title() -> String:
 	var K := {"start": "the threshold", "combat": "", "elite": "an elite's lair", "treasure": "a treasure room", "mining": "a seam of ore",
 		"secret": "a secret room", "preboss": "a quiet fire: rest here", "boss": "the master's hall"}
 	var where: String = K.get(r.get("kind", ""), "") if r != null else ""
-	return "Rank %s Gate · %s · level %d  ·  rooms %d/%d%s%s" % [inside.shown, theme_info(inside.theme).get("name", "?"), int(inside.lv),
+	var SC := GateScape.scene(inside)
+	return "Rank %s Gate · %s%s · level %d  ·  rooms %d/%d%s%s" % [inside.shown, theme_info(inside.theme).get("name", "?"), (" · " + str(SC.name).capitalize()) if SC.has("name") else "", int(inside.lv),
 		inside.get("been", []).size(), D.get("rooms", []).size(), ("  ·  " + where) if where != "" else "", "  ·  CLEARED" if inside.state == "cleared" else ""]
 
 
@@ -1088,6 +1119,7 @@ func _break_clear(id: String) -> void:
 
 ## a save was left or another is being loaded: nothing of the last session's gate run carries over
 func reset() -> void:
+	GateScape.restore(g)
 	inside = {}; D = {}; exits = []; card = {}; card_t = 0.0; banner_t = 0.0; brk_near = {}; near_gate = null; ui = {}
 
 

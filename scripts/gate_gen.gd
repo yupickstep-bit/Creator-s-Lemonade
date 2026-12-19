@@ -26,11 +26,12 @@ static func _rr(rng: RandomNumberGenerator, a) -> int:
 ## the whole layout for one gate: {ok, seed, attempt, N, map, rooms[], start, boss, exit, links[], secret}
 ## rooms: {x, z, w, h, cx, cz, big, kind, cell, depth, i}; kinds: start, combat, elite, treasure, mining, secret,
 ## preboss, boss. ri: the rank's entry in ranks.json.
-static func layout(seed: int, rank: String, ri: Dictionary, rooms := 0, force_secret := false) -> Dictionary:
+## shape: {} for the built dungeon, or a landscape's shape (landscapes.json `shape`): rooms rounded off, corridors frayed.
+static func layout(seed: int, rank: String, ri: Dictionary, rooms := 0, force_secret := false, shape: Dictionary = {}) -> Dictionary:
 	var L := data()
 	var tries := int(L.get("retries", 30))
 	for a in tries:
-		var D := _try(seed + a, rank, ri, L, rooms, force_secret)
+		var D := _try(seed + a, rank, ri, L, rooms, force_secret, shape)
 		if force_secret and not D.is_empty() and D.secret.is_empty() and a < tries - 1: continue   # a double dungeon needs its hidden room
 		if not D.is_empty() and check(D).is_empty():
 			D.seed = seed; D.attempt = a; D.ok = true
@@ -38,7 +39,7 @@ static func layout(seed: int, rank: String, ri: Dictionary, rooms := 0, force_se
 	return {"ok": false, "seed": seed}
 
 
-static func _try(s: int, rank: String, ri: Dictionary, L: Dictionary, want_rooms := 0, force_secret := false) -> Dictionary:
+static func _try(s: int, rank: String, ri: Dictionary, L: Dictionary, want_rooms := 0, force_secret := false, shape: Dictionary = {}) -> Dictionary:
 	var rng := RandomNumberGenerator.new(); rng.seed = s
 	var RK: Array = ["E", "D", "C", "B", "A", "S"]
 	var rk := RK.find(rank)
@@ -145,6 +146,7 @@ static func _try(s: int, rank: String, ri: Dictionary, L: Dictionary, want_rooms
 		var sz: Array = L.get("room_size", [6, 10])
 		if kinds[j] == "start": sz = L.get("start_size", [6, 6])
 		elif kinds[j] == "boss": sz = L.get("boss_size", [10, 10])
+		if not shape.is_empty() and kinds[j] != "boss": sz = shape.get("start_size" if kinds[j] == "start" else "room_size", sz)   # open country wants room
 		var hi := mini(int(sz[1]), CELL - 3)
 		var w := clampi(_rr(rng, [sz[0], hi]), 4, hi); var h := clampi(_rr(rng, [sz[0], hi]), 4, hi)
 		var x := ox + 1 + rng.randi_range(0, CELL - 2 - w - 1); var z := oz + 1 + rng.randi_range(0, CELL - 2 - h - 1)
@@ -159,11 +161,62 @@ static func _try(s: int, rank: String, ri: Dictionary, L: Dictionary, want_rooms
 		var wall := _corridor(map, N, A, B, CELL)
 		if l[2]: secret = wall   # the first tile out of the host room stays rock: a cracked wall to break
 	if not secret.is_empty(): map[int(secret.z) * N + int(secret.x)] = 1
+	if not shape.is_empty(): _organic(map, N, rooms, secret, s, shape)
 	# 7. the way out: by the start room's back wall; you arrive two steps in front of it
 	var S0: Dictionary = rooms[0]
 	var ex := {"cx": S0.cx, "cz": S0.z + 1, "x": S0.cx, "z": S0.z + 1, "w": 1, "h": 1, "big": false}
 	return {"N": N, "map": map, "rooms": rooms, "start": 0, "boss": boss_i, "exit": ex, "links": links,
-		"secret": secret, "count": count, "main": main_len}
+		"secret": secret, "count": count, "main": main_len, "organic": not shape.is_empty()}
+
+
+## natural ground instead of masonry: corridors fray wider here and there, and every room is rounded off into a
+## rough blob. The room's middle row and column stay open, so every corridor (they leave along those) still joins,
+## and the way out by the back wall stays clear. Its own dice, so the room graph is the one the seed always gives.
+static func _organic(map: PackedByteArray, N: int, rooms: Array, secret: Dictionary, s: int, shape: Dictionary) -> void:
+	var rng := RandomNumberGenerator.new(); rng.seed = hash([s, "organic"]) & 0x7FFFFFFF
+	var near := PackedByteArray(); near.resize(N * N); near.fill(0)   # 2 = in a room, 1 = right beside one
+	for r in rooms:
+		for z in range(maxi(0, r.z - 1), mini(N, r.z + r.h + 1)):
+			for x in range(maxi(0, r.x - 1), mini(N, r.x + r.w + 1)):
+				var inside: bool = x >= r.x and x < r.x + r.w and z >= r.z and z < r.z + r.h
+				near[z * N + x] = 2 if inside else maxi(near[z * N + x], 1)
+	# corridors: open a tile beside the path now and then (never beside a room, never by the secret's cracked wall)
+	var widen := float(shape.get("widen", 0.4))
+	for pass_i in int(shape.get("widen_passes", 1)):
+		var open: Array = []
+		for z in range(1, N - 1):
+			for x in range(1, N - 1):
+				if map[z * N + x] == 0 and near[z * N + x] != 2: open.append(Vector2i(x, z))
+		for c in open:
+			if rng.randf() >= widen: continue
+			var t: Vector2i = c + DIRS[rng.randi() % 4]
+			if t.x < 1 or t.y < 1 or t.x >= N - 1 or t.y >= N - 1: continue
+			if map[t.y * N + t.x] != 1 or near[t.y * N + t.x] != 0: continue
+			if not secret.is_empty() and maxi(absi(t.x - int(secret.x)), absi(t.y - int(secret.z))) <= 2: continue
+			map[t.y * N + t.x] = 0
+	# rooms: keep what lies inside a wobbling oval, plus the middle row and column
+	var rnd := float(shape.get("round", 1.0)); var rough := float(shape.get("rough", 0.25))
+	for r in rooms:
+		var p1 := rng.randf() * TAU; var p2 := rng.randf() * TAU; var p3 := rng.randf() * TAU
+		var mx: float = r.x + r.w / 2.0; var mz: float = r.z + r.h / 2.0
+		for z in range(r.z, r.z + r.h):
+			for x in range(r.x, r.x + r.w):
+				if x == r.cx or z == r.cz: continue
+				var dx: float = (x + 0.5 - mx) / (r.w / 2.0); var dz: float = (z + 0.5 - mz) / (r.h / 2.0)
+				var th := atan2(dz, dx)
+				var edge := rnd + rough * (0.5 * sin(2.0 * th + p1) + 0.3 * sin(3.0 * th + p2) + 0.2 * sin(5.0 * th + p3))
+				if sqrt(dx * dx + dz * dz) > edge: map[z * N + x] = 1
+		# anything cut off from the middle of the room is filled in, so nothing can stand somewhere it can't leave
+		var seen := {Vector2i(r.cx, r.cz): true}; var q: Array = [Vector2i(r.cx, r.cz)]
+		while not q.is_empty():
+			var c: Vector2i = q.pop_back()
+			for d in DIRS:
+				var n: Vector2i = c + d
+				if n.x < r.x or n.y < r.z or n.x >= r.x + r.w or n.y >= r.z + r.h or seen.has(n) or map[n.y * N + n.x] != 0: continue
+				seen[n] = true; q.append(n)
+		for z in range(r.z, r.z + r.h):
+			for x in range(r.x, r.x + r.w):
+				if map[z * N + x] == 0 and not seen.has(Vector2i(x, z)): map[z * N + x] = 1
 
 
 static func _pick(rng: RandomNumberGenerator, far: Array, opts: Array) -> Vector2i:
