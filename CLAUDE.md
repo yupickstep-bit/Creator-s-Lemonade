@@ -23,11 +23,14 @@ Port history, part by part: `PORT_PLAN.md`. What's ported vs. missing: `FEATURE_
 
 The full list of requested updates is `docs/Update_Spec.md`. Treat it as the roadmap, and check what the
 game already does before building any part of it (some may already exist under older names or keys).
-Queued after it: `docs/Dungeon_Rework_Plan.md` (generative ranked gates). Phase 1 is done: the five kingdom
-dungeons are off behind `Realms.USE_LEGACY_DUNGEONS` (old saves migrate in `Realms.migrate_legacy`); the
-owner's answers are at the end of `docs/dungeon-discovery.md`; `--layouttest` guards the world layout. It starts with a no-code
-Phase 0 discovery (`docs/dungeon-discovery.md`) and requires a check-in with the owner after every phase.
-It overlaps the spec's §3 "Dungeon gates" with different numbers — ask the owner which wins.
+Queued after it: `docs/Dungeon_Rework_Plan.md` (generative ranked gates). It requires a check-in with the owner
+after every phase. Phase 0 (no-code discovery) is `docs/dungeon-discovery.md`, with the owner's answers at its end;
+where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win.
+- Phase 1 (done): the five kingdom dungeons are off behind `Realms.USE_LEGACY_DUNGEONS`; old saves migrate in
+  `Realms.migrate_legacy`; `--layouttest` guards the world layout.
+- Phase 2 (done): ranked gates open in the wild (`scripts/gates.gd`, data `data/gates/ranks.json` + `themes.json`,
+  save key `prog.gate`, shared by a slot's characters; `--gatetest`, pictures `--gateshots`). Stepping through is
+  stubbed until Phase 3.
 
 ## Asset packs (`assets/`, pack scripts in `scripts/<subfolder>/`)
 

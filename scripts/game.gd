@@ -93,6 +93,7 @@ func _ready() -> void:
 	transport = Transport.new(); transport.g = self; add_child(transport)
 	tp = ThirdP.new(); tp.g = self; tp.on = bool(Settings.val("tp")); add_child(tp)
 	realm_world = RealmWorld.new(); realm_world.g = self; add_child(realm_world)
+	gates = Gates.new(); gates.g = self; add_child(gates)
 	shattered = Shattered.new(); shattered.g = self; add_child(shattered)
 	places = Places.new(); places.g = self; add_child(places)
 	vast = Vast.new(); vast.g = self; add_child(vast)   # the giants of the first age (Part 39)
@@ -371,6 +372,7 @@ var talk_ui: TalkUI       # talking to anyone, and first-time introductions (scr
 var transport: Transport   # coaches, wagons, portals, boats, lifts, the Old Line (scripts/transport.gd)
 var tp: ThirdP          # third person, F3 (scripts/thirdp.gd)
 var realm_world: RealmWorld
+var gates: Gates             # ranked gates that open in the wild (Dungeon Rework, scripts/gates.gd)
 var shattered: Shattered
 var places: Places
 var vast: Vast
@@ -432,6 +434,7 @@ func leave_wild() -> void:
 	roads.clear()
 	structs.clear()
 	realm_world.clear()
+	gates.clear()
 	shattered.clear()
 	places.clear()
 	Wild.deep = false
@@ -831,7 +834,7 @@ func _process(dt: float) -> void:
 	world2.tick(dt)
 	quests.tick(dt)
 	if in_wild:
-		wild_tick(dt); realm_world.tick(dt); shattered.tick(dt); places.tick(dt)
+		wild_tick(dt); realm_world.tick(dt); gates.tick(dt); shattered.tick(dt); places.tick(dt)
 		if not in_wild: return
 		if not Wild.deep: fauna.tick(dt)
 		sky.indoor = realm_world.in_dun != "" or Wild.deep or king.fog_cap() > 0.0   # the hollow mountain is dark inside
@@ -1965,6 +1968,7 @@ func _interact_rest() -> void:
 		enter_town(false, true); return
 	if in_wild and transport.busy(): transport.g_key(); return
 	if in_wild and transport.near_s != null: transport.use(transport.near_s); return
+	if in_wild and gates.near_gate != null: gates.use(gates.near_gate); return
 	if in_wild and mounts.near_w != null and not mounts.riding():
 		mounts.mount(mounts.near_w, true); return
 	if myth.near_station() != null: myth.leave_cave(); return

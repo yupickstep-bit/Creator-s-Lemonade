@@ -14,7 +14,7 @@ const SKINS := ["#f0c8a8", "#e0b090", "#d0a07a", "#c8906a", "#b07a54", "#8a5a3a"
 const HAIRS := ["#1a120c", "#2a1a10", "#4a3020", "#6a4020", "#8a5a2a", "#b08040", "#e8d090", "#8a8a8a", "#d0d0d4", "#7a2a14"]
 const BUILDS := {"slim": 0.88, "average": 1.0, "broad": 1.1, "heavy": 1.2}
 ## the keys of a slot's progress that belong to the world, not to whoever plays in it
-const WORLD_KEYS := ["giants", "ruins", "dip", "brdb", "trn", "vast", "rgod", "rgnest", "ran", "rwish", "orr", "prep", "prtask", "base"]   # brdb: the breeds on record
+const WORLD_KEYS := ["giants", "ruins", "dip", "brdb", "trn", "vast", "rgod", "rgnest", "ran", "rwish", "orr", "prep", "prtask", "base", "gate"]   # gate: the open ranked gates (scripts/gates.gd); brdb: the breeds on record
 
 static var list: Array = []
 static var cur := 1

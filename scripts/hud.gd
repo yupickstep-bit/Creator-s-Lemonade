@@ -48,6 +48,9 @@ func _draw() -> void:
 		_txt(c + Vector2(0, 48), "[G] enter Aldmoor", 18, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
 	elif g.in_wild and g.transport.near_s != null:
 		_txt(c + Vector2(0, 48), "[G] " + g.transport.near_s.label, 18, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+	elif g.in_wild and g.gates and g.gates.near_gate != null:
+		var gq: Dictionary = g.gates.near_gate
+		_txt(c + Vector2(0, 48), "[G] look into the Rank %s gate" % gq.shown, 18, Color(g.gates.rank_info(gq.shown).get("colour", "#ffffff")), HORIZONTAL_ALIGNMENT_CENTER, 0)
 	elif g.in_wild and g.mounts.near_w != null and not g.mounts.riding():
 		var nw: Dictionary = g.mounts.near_w
 		_txt(c + Vector2(0, 48), "[G] leap on the %s and tame it" % Mounts.SP[nw.c.sp].n, 18, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
@@ -374,6 +377,13 @@ func _wild_map(V: Vector2) -> void:
 	for e in g.enemies:
 		var ep: Vector2 = (Vector2(e.x, e.z) - c0) * s
 		if ep.x > 0 and ep.y > 0 and ep.x < ms and ep.y < ms: draw_rect(Rect2(o + ep - Vector2(1.5, 1.5), Vector2(3, 3)), Color("#ff4d4d"))
+	if g.gates:   # open gates: a ring in the rank's colour with its letter
+		for gq in g.gates.open_gates():
+			var qp: Vector2 = (Vector2(gq.x, gq.z) - c0) * s
+			if qp.x > 0 and qp.y > 0 and qp.x < ms and qp.y < ms:
+				var gc := Color(g.gates.rank_info(gq.shown).get("colour", "#ffffff"))
+				draw_circle(o + qp, 6.0, Color(0, 0, 0, 0.7)); draw_arc(o + qp, 5.5, 0, TAU, 16, gc, 2.0)
+				_txt(o + qp + Vector2(0, 4), gq.shown, 10, gc, HORIZONTAL_ALIGNMENT_CENTER, 0)
 	var gp: Vector2 = (g.wild.gate - c0) * s
 	if gp.x > 0 and gp.y > 0 and gp.x < ms and gp.y < ms: draw_rect(Rect2(o + gp - Vector2(3, 3), Vector2(6, 6)), Color("#f6cf4e"))
 	var pp: Vector2 = o + (Vector2(g.player.x, g.player.z) - c0) * s

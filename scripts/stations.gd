@@ -196,6 +196,7 @@ func _draw() -> void:
 		"move": _draw_move(R, x, y)
 		"stable": _draw_stable(R, x, y)
 		"trn": g.transport.draw(self, R, x, y)
+		"gate": g.gates.draw(self, R, x, y)
 		"people": _draw_people(R, x, y)
 		"church": _draw_church(R, x, y)
 		"housing": _draw_housing(R, x, y)
@@ -467,6 +468,7 @@ func act(a: String, arg) -> void:
 	var p = g.player
 	if a == "trnown": say(g.transport.own_set()); return
 	if a.begins_with("trn"): g.transport.act(a, arg); return
+	if a.begins_with("gate"): g.gates.act(a, arg); return
 	if a.begins_with("vx"): g.vast.act(self, a, arg); return
 	if a.begins_with("wy"): g.wyrm.act(self, a, arg); return
 	if a.begins_with("kg"): g.king.ui_act(a, arg); return

@@ -229,6 +229,11 @@ func _draw() -> void:
 	for T in Realms.towns:
 		_dot(Vector2(T.x, T.z), 4.5, Color("#e8c070"))
 		if big and zoom > 0.2: _txt(to_screen(Vector2(T.x, T.z)) + Vector2(0, -9), T.name, 11, Color("#f0dca0"))
+	if g.gates:   # open gates: a ring in the rank's colour with its letter
+		for gq in g.gates.open_gates():
+			var gs := to_screen(Vector2(gq.x, gq.z)); var gc := Color(g.gates.rank_info(gq.shown).get("colour", "#ffffff"))
+			draw_circle(gs, 7.0, Color(0, 0, 0, 0.75)); draw_arc(gs, 6.5, 0, TAU, 20, gc, 2.0)
+			_txt(gs + Vector2(0, 4), gq.shown, 11, gc)
 	for L in Realms.lairs:
 		var dead := Realms.lair_dead(g, L.type)
 		_dot(Vector2(L.x, L.z), 6.0, Color("#5a5a5a") if dead else Color("#c03030"))
@@ -289,6 +294,6 @@ func _draw() -> void:
 	draw_rect(Rect2(0, V.y - 34, V.x, 34), Color(0, 0, 0, 0.6))
 	_txt(Vector2(V.x / 2, V.y - 12), "Drag to look around · scroll to zoom · click your house to go home · right-click to place or remove a waypoint (up to 8) · M or Esc closes", 14, Color("#c9c4d4"))
 	var lx := 16.0; var ly := 70.0
-	for it in [["#f6cf4e", "Kingdoms"], ["#ff7a3a", "Titans"], ["#c03030", "Great lairs"], ["#d0a050", "Warcamps"], ["#8a5ad0", "Kingdom dungeons"], ["#ffd75a", "Your houses"], ["#9ae8ff", "Friends"]]:
+	for it in [["#f6cf4e", "Kingdoms"], ["#ff7a3a", "Titans"], ["#c03030", "Great lairs"], ["#d0a050", "Warcamps"], ["#4aa8ff", "Gates (rank letter)"], ["#ffd75a", "Your houses"], ["#9ae8ff", "Friends"]]:
 		draw_circle(Vector2(lx + 6, ly - 5), 5, Color(it[0])); _txt(Vector2(lx + 16, ly), it[1], 13, Color("#e8e2cf"), false); ly += 20
 	if msg_t > 0.0 and msg != "": _txt(Vector2(V.x / 2, V.y - 60), msg, 18, Color("#ffb0a0"))
