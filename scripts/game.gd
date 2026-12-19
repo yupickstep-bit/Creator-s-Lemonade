@@ -2148,16 +2148,57 @@ func _vm_box(par: Node3D, s: Vector3, p: Vector3, m: Material) -> MeshInstance3D
 	return mi
 
 
+## one of your own arms in first person: a tapered forearm running back out of view, a cuff, and a closed hand with
+## knuckles and a thumb. `side` is 1 for the right arm, -1 for the left. The node's origin is the grip, as before.
+## What it wears follows your body and your chest armour (_vm_dress).
+func _vm_arm(par: Node3D, side: float) -> void:
+	var part := func(mesh: Mesh, pos: Vector3, rot: Vector3, sc: Vector3, kind: String) -> void:
+		var mi := MeshInstance3D.new(); mi.mesh = mesh; mi.position = pos; mi.rotation = rot; mi.scale = sc
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.set_meta("vm", kind); par.add_child(mi)
+		if not vm_parts.has("arm"): vm_parts.arm = []
+		vm_parts.arm.append(mi)
+	var fore := CylinderMesh.new(); fore.top_radius = 0.056; fore.bottom_radius = 0.036; fore.height = 0.36; fore.radial_segments = 10; fore.rings = 1
+	part.call(fore, Vector3(0.02 * side, -0.045, 0.24), Vector3(PI / 2.0, 0, 0), Vector3(1, 1, 0.9), "sleeve")
+	var cuff := CylinderMesh.new(); cuff.top_radius = 0.043; cuff.bottom_radius = 0.046; cuff.height = 0.035; cuff.radial_segments = 10
+	part.call(cuff, Vector3(0.012 * side, -0.03, 0.075), Vector3(PI / 2.0, 0, 0), Vector3(1, 1, 0.9), "cuff")
+	# built at their real size (the skin is mapped in metres), with only a slight squash
+	var ball := SphereMesh.new(); ball.radius = 0.044; ball.height = 0.082; ball.radial_segments = 12; ball.rings = 6
+	part.call(ball, Vector3(0, -0.005, 0.012), Vector3.ZERO, Vector3(1.0, 1.0, 1.2), "skin")                          # the back of the hand
+	var kn := CapsuleMesh.new(); kn.radius = 0.019; kn.height = 0.086; kn.radial_segments = 8; kn.rings = 3
+	part.call(kn, Vector3(0, 0.008, -0.04), Vector3(0, 0, PI / 2.0), Vector3.ONE, "skin")                              # the curled fingers
+	var th := CapsuleMesh.new(); th.radius = 0.013; th.height = 0.066; th.radial_segments = 8; th.rings = 3
+	part.call(th, Vector3(-0.04 * side, 0.012, -0.012), Vector3(0.5, 0, 0.35 * side), Vector3.ONE, "skin")            # the thumb
+
+
+## dress your first-person arms: your own skin, and the sleeve of whatever is on your chest (bare arms with nothing on)
+var _vm_look := ""
+func _vm_dress() -> void:
+	if not vm_parts.has("arm"): return
+	var L: Dictionary = player.gear_look() if player else {}
+	var T: Array = L.get("torso", [])
+	var key := "%s|%s|%s" % [L.get("skin", ""), T, Art.tier()]
+	if key == _vm_look: return
+	_vm_look = key
+	var skin := Art.cloth("skin", Color(str(L.get("skin", "#c89a78"))).lerp(Color("#a89484"), 0.45))   # seen this close the full tint reads orange
+	var surf: String = {"robe": "wool", "mail": "mail", "jerkin": "leather", "gambeson": "gamb", "cuirass": "plate"}.get(str(T[0]) if T.size() > 0 else "", "")
+	var sleeve: Material = Art.cloth(surf, Color(str(T[1]))) if surf != "" and T.size() > 1 else skin
+	var cuff: Material = Art.cloth("leather", Color("#3a2a1c")) if surf != "" else skin
+	for mi in vm_parts.arm:
+		match str(mi.get_meta("vm")):
+			"skin": mi.material_override = skin
+			"sleeve": mi.material_override = sleeve
+			"cuff": mi.material_override = cuff; mi.visible = surf != ""
+
+
 func _make_view_model() -> void:
 	view_model = Node3D.new()
 	player.cam.add_child(view_model)
-	var skin := _mat(Color("#e8b890")); var sleeve := _mat(Color("#5a4a6a")); var wood := _mat(Color("#5a3a22"))
+	var wood: Material = Art.surface("wood", Color("#8a6a4a"), 0.5)
 	vm_mat = StandardMaterial3D.new(); vm_mat.metallic = 0.7; vm_mat.roughness = 0.3
 	vm_glow = StandardMaterial3D.new(); vm_glow.emission_enabled = true; vm_glow.emission_energy_multiplier = 0.7
 	# the right hand and forearm, with every weapon it can hold (only one shows)
 	var rh := Node3D.new(); rh.position = Vector3(0.34, -0.33, -0.6); view_model.add_child(rh); vm_parts.rh = rh
-	_vm_box(rh, Vector3(0.09, 0.09, 0.32), Vector3(0.02, -0.04, 0.2), sleeve)
-	_vm_box(rh, Vector3(0.08, 0.08, 0.1), Vector3(0, 0, 0), skin)
+	_vm_arm(rh, 1.0)
 	var W := {}
 	var sword := Node3D.new(); rh.add_child(sword); W.sword = sword
 	_vm_box(sword, Vector3(0.035, 0.14, 0.035), Vector3(0, 0.02, 0), wood)
@@ -2182,14 +2223,14 @@ func _make_view_model() -> void:
 	vm_parts.W = W
 	# the left hand: it holds the bow, and comes up to cast
 	var lh := Node3D.new(); lh.position = Vector3(-0.34, -0.37, -0.6); view_model.add_child(lh); vm_parts.lh = lh
-	_vm_box(lh, Vector3(0.09, 0.09, 0.32), Vector3(-0.02, -0.04, 0.2), sleeve)
-	_vm_box(lh, Vector3(0.08, 0.08, 0.1), Vector3(0, 0, 0), skin)
+	_vm_arm(lh, -1.0)
 	var bow := Node3D.new(); lh.add_child(bow); vm_parts.bow = bow
 	for i in 5:
 		var t := (i - 2) / 2.0
 		_vm_box(bow, Vector3(0.03, 0.16, 0.03), Vector3(0, t * 0.15, -0.02 - (1.0 - t * t) * 0.06), vm_mat).rotation.x = t * 0.5
-	_vm_box(bow, Vector3(0.006, 0.6, 0.006), Vector3(0, 0, 0.04), _mat(Color("#e8e0d0")))
+	_vm_box(bow, Vector3(0.006, 0.6, 0.006), Vector3(0, 0, 0.04), _mat(Color("#b8ae98")))
 	var light := OmniLight3D.new(); light.light_energy = 0.0; light.omni_range = 2.5; light.position = Vector3(0.3, 0.2, -0.6); view_model.add_child(light); vm_parts.light = light
+	_vm_look = ""; _vm_dress()
 
 
 ## the original's real weapon model (hand.js) in place of the block one, sized and placed like it
@@ -2240,6 +2281,7 @@ func _vm_real(w: Dictionary, fam: String) -> void:
 
 
 func _update_view_model(dt: float) -> void:
+	if Engine.get_process_frames() % 30 == 0: _vm_dress()   # your gear may have changed
 	if player.weapons.is_empty(): return
 	var w: Dictionary = player.weapons[player.cur]
 	var fam: String = VM_FAM.get(w.pat, "sword")

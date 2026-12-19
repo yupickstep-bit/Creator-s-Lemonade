@@ -34,7 +34,8 @@ func _ready() -> void:
 	check(SH.allies.filter(func(a): return a.camp == C.id).size() >= 5, "soldiers guard it (%d)" % SH.allies.size())
 	var ps = SH.stations[0]
 	p.x = ps.x; p.z = ps.z + 0.5
-	var nm: int = g.msgs.size()
+	g.msgs.clear()   # the list holds only the last few lines, so count from empty
+	var nm := 0
 	g.interact()
 	check(g.msgs.size() > nm and g.msgs[-1].t.begins_with(C.name), "the prince speaks: %s" % g.msgs[-1].t.substr(0, 60))
 	# a raid on the camp; the soldiers fight

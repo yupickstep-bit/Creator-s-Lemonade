@@ -148,24 +148,14 @@ func _ground() -> void:
 func _house(s: Dictionary) -> void:
 	var h: Array = s.house
 	var cx: float = h[0] + h[2] / 2.0; var cz: float = h[1] + h[3] / 2.0
-	var plaster := _surf("plaster", Color.WHITE, 0.33)
-	var beam := _surf("wood", Color.WHITE, 0.6)
 	var H := 3.0
-	_box(Vector3(h[2], H, h[3]), Vector3(cx, H / 2.0, cz), plaster)
-	# timber frame on the street side
-	var front: float = h[1] + h[3] if h[1] < 20 else h[1]
-	var fz: float = front + (0.03 if h[1] < 20 else -0.03)
-	for i in range(0, int(h[2]) + 1, 2): _box(Vector3(0.18, H, 0.08), Vector3(h[0] + i, H / 2.0, fz), beam)
-	_box(Vector3(h[2], 0.18, 0.08), Vector3(cx, H - 0.1, fz), beam)
-	_box(Vector3(h[2], 0.18, 0.08), Vector3(cx, 1.4, fz), beam)
-	# roof
-	var roof := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = 0.0; cm.bottom_radius = max(h[2], h[3]) * 0.78; cm.height = 2.2; cm.radial_segments = 4
-	roof.mesh = cm; roof.material_override = _surf("roof", Color(s.roof), 0.45); roof.position = Vector3(cx, H + 1.1, cz); roof.rotation.y = PI / 4.0
-	roof.scale = Vector3(1.0, 1.0, float(h[3]) / h[2]); add_child(roof)
-	# door
-	_box(Vector3(1.1, 2.0, 0.1), Vector3(cx, 1.0, fz), _surf("door", Color.WHITE, 0.5))
+	var north: bool = h[1] < 20   # houses north of the plaza face south, and the other way round
+	var front: float = h[1] + h[3] if north else h[1]
+	var fz: float = front + (0.03 if north else -0.03)
+	# the shop itself: its roof says what it is (clay for trade, slate for the keep's and the guild's, violet for the arcane)
+	HouseKit.build(self, h[0], h[1], h[2], h[3], 0.0, {"h": H, "door": "s" if north else "n", "roof": Color(s.roof), "lamp": false})
 	# a hanging sign in the station's colour
-	var sign := _box(Vector3(1.6, 0.6, 0.08), Vector3(cx + 2.0, 2.3, fz + (0.5 if h[1] < 20 else -0.5)), _surf("wood", Color.WHITE, 0.8))
+	var sign := _box(Vector3(1.6, 0.5, 0.08), Vector3(cx, 2.5, fz + (0.6 if north else -0.6)), _surf("wood", Color.WHITE, 0.8))   # over the door, clear of the windows
 	var lab := Label3D.new(); lab.text = s.n; lab.modulate = Color(s.c); lab.outline_size = 12; lab.font_size = 56; lab.pixel_size = 0.006
 	lab.billboard = BaseMaterial3D.BILLBOARD_ENABLED; lab.position = Vector3(s.x, 2.9, s.z); add_child(lab)
 	# lanterns either side of the door

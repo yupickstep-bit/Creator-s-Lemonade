@@ -451,10 +451,20 @@ func geo(t: String, open := false) -> Mesh:
 
 ## each tier's look; Land pieces take their land's own stone or wood (bTierMat)
 func tier_mat(tr: String, ld: String) -> StandardMaterial3D:
-	var key := "sig_" + ld if tr == "sig" else tr
+	var key := ("sig_" + ld if tr == "sig" else tr) + "|" + Art.tier()
 	if _mats.has(key): return _mats[key]
 	var c: Color = Color({"thatch": "#e8c878", "wood": "#a8743e", "stone": "#b8b2a6", "metal": "#c8d0d8", "arcane": "#c8b0ff", "station_wood": "#8a5a32", "station_stone": "#7a7670"}.get(tr,
 		{"plains": "#d8a060", "forest": "#8a7050", "frost": "#d8f0ff", "desert": "#f0d098", "hell": "#7a4a8a", "shattered": "#b0a0e0", "divine": "#ffffff", "wyrm": "#f0e4c8"}.get(ld, "#a8743e")))
+	# the pack's own surfaces under a worn tint; the flat colours below are only the fallback
+	var SETS := {"thatch": ["world/thatch", "#c8b890"], "wood": ["world/planks", "#c8b8a0"], "station_wood": ["world/planks", "#9a8a78"],
+		"stone": ["world/town_stone", "#c8c4bc"], "station_stone": ["world/town_stone", "#9a968e"], "metal": ["world/iron", "#c8ccd0"]}
+	var LANDS := {"plains": ["world/town_stone", "#d0b890"], "forest": ["world/old_timber", "#b8a888"], "frost": ["world/ice", "#d0e0ec"], "desert": ["lands/sandstone_cliff", "#e0d0b0"],
+		"hell": ["world/lava_rock", "#b098b8"], "shattered": ["world/quarry_rock", "#b0a8d0"], "divine": ["world/marble", "#d8d0bc"], "wyrm": ["world/marble", "#c8bca0"]}
+	var P = SETS.get(tr, LANDS.get(ld) if tr == "sig" else null)
+	if P != null:
+		var pm := Art.pack_material(P[0], Color(P[1]), true, true)
+		if pm != null:
+			_mats[key] = pm; return pm
 	var m := StandardMaterial3D.new(); m.albedo_color = c; m.roughness = 0.85
 	if tr == "metal": m.metallic = 0.5; m.roughness = 0.45
 	if tr == "arcane": m.emission_enabled = true; m.emission = c * 0.25

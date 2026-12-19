@@ -83,7 +83,7 @@ func build_town(T: Dictionary) -> void:
 	built[T.id] = n
 	var K: Dictionary = Realms.K[T.k]
 	var home: bool = K.get("home", false)
-	var wallc := Color("#d8cbb0") if home else Color(K.wall).lightened(0.35)
+	var wallc := Color("#d8cbb0") if home else Color(K.wall).lightened(0.6)   # the plaster is mid-grey: a tint can only darken it
 	var roofc := Color("#8a3a22") if home else Color(K.roof)
 	var x: float = T.x; var z: float = T.z
 	var y0 := Wild.gy(x, z)
@@ -102,62 +102,31 @@ func build_town(T: Dictionary) -> void:
 	# the well, lamp posts, the town's name
 	var well := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = 0.75; cm.bottom_radius = 0.8; cm.height = 0.9; well.mesh = cm
 	well.material_override = Art.surface("castle", Color("#9a948c"), 0.5); well.position = Vector3(x + 0.5, y0 + 0.45, z + 0.5); n.add_child(well)
-	_box(n, Vector3(1.8, 0.12, 0.12), Vector3(x + 0.5, y0 + 1.9, z + 0.5), _m("wood", Color("#4a3220")))
-	for s2 in [-1, 1]: _box(n, Vector3(0.12, 1.5, 0.12), Vector3(x + 0.5 + s2 * 0.85, y0 + 1.15, z + 0.5), _m("wood", Color("#4a3220")))
+	_box(n, Vector3(1.8, 0.12, 0.12), Vector3(x + 0.5, y0 + 1.9, z + 0.5), HouseKit.mat("ladder", Color("#8a7a68")))
+	for s2 in [-1, 1]: _box(n, Vector3(0.12, 1.5, 0.12), Vector3(x + 0.5 + s2 * 0.85, y0 + 1.15, z + 0.5), HouseKit.mat("ladder", Color("#8a7a68")))
 	_label(n, T.name.to_upper(), Vector3(x + 0.5, y0 + 4.0, z + 12.0), Color("#f6cf4e"), 0.009)
 	for q in [Vector2(-6, 6), Vector2(6, 6), Vector2(-6, -7), Vector2(6, -7)]:
-		_box(n, Vector3(0.12, 2.4, 0.12), Vector3(x + q.x, y0 + 1.2, z + q.y), _m("iron", Color("#2a2a30")))
+		_box(n, Vector3(0.12, 2.4, 0.12), Vector3(x + q.x, y0 + 1.2, z + q.y), HouseKit.mat("trim"))
 		_box(n, Vector3(0.3, 0.3, 0.3), Vector3(x + q.x, y0 + 2.45, z + q.y), _m("lamp", Color("#ffd070"), Color("#c08020")))
 
 
 ## a house with a stone footing, timber posts and beams, shutters, flower boxes, a lantern and a chimney (houseTrim)
 func _house(n: Node3D, o: Dictionary, wallc: Color, roofc: Color, y0: float) -> Dictionary:
-	var w: float = o.w; var d: float = o.d
-	var cx: float = o.x + w / 2.0; var cz: float = o.z + d / 2.0
-	var h := 3.0
-	_box(n, Vector3(w, h, d), Vector3(cx, y0 + h / 2.0, cz), Art.surface("plaster", wallc, 0.5))
-	_box(n, Vector3(w + 0.18, 0.4, d + 0.18), Vector3(cx, y0 + 0.2, cz), _m("stone", Color("#7a746c")))
-	var wood := _m("wood", Color("#4a3220"))
-	for sx in [-1, 1]:
-		for sz in [-1, 1]: _box(n, Vector3(0.2, h, 0.2), Vector3(cx + sx * w / 2.0, y0 + h / 2.0, cz + sz * d / 2.0), wood)
-	_box(n, Vector3(w + 0.06, 0.14, d + 0.06), Vector3(cx, y0 + h * 0.5, cz), wood)
-	var roof := MeshInstance3D.new(); var rm := PrismMesh.new(); rm.size = Vector3(w + 0.6, 1.8, d + 0.6)
-	roof.mesh = rm; roof.material_override = Art.surface("roof", roofc, 0.5); roof.position = Vector3(cx, y0 + h + 0.9, cz)
-	if d > w: roof.rotation.y = PI / 2.0; rm.size = Vector3(d + 0.6, 1.8, w + 0.6)
-	n.add_child(roof)
-	var side: String = o.door
-	var nv: Vector2 = {"s": Vector2(0, 1), "n": Vector2(0, -1), "e": Vector2(1, 0), "w": Vector2(-1, 0)}[side]
-	var fx: float = cx + nv.x * w / 2.0; var fz: float = cz + nv.y * d / 2.0
-	var ry := atan2(nv.x, nv.y)
-	_box(n, Vector3(1.1, 2.0, 0.08), Vector3(fx + nv.x * 0.04, y0 + 1.0, fz + nv.y * 0.04), _m("door", Color("#5a3a22")), ry)
-	_box(n, Vector3(1.35, 0.16, 0.14), Vector3(fx + nv.x * 0.06, y0 + 2.08, fz + nv.y * 0.06), wood, ry)
-	var ux := cos(ry); var uz := -sin(ry)
-	_box(n, Vector3(0.16, 0.24, 0.16), Vector3(fx + nv.x * 0.2 + ux * 0.9, y0 + 1.7, fz + nv.y * 0.2 + uz * 0.9), _m("lamp", Color("#ffd070"), Color("#c08020")))
-	var shc: String = ["#3a6aa8", "#a83a3a", "#3a8a5a", "#6a4a8a", "#c89a3a"][int(abs(cx * 7 + cz * 3)) % 5]
-	var span: float = w if side in ["n", "s"] else d
-	if span >= 4.0:
-		for off in [-1.0, 1.0]:
-			var px: float = fx + ux * off * span * 0.3 + nv.x * 0.05; var pz: float = fz + uz * off * span * 0.3 + nv.y * 0.05
-			_box(n, Vector3(0.7, 0.85, 0.05), Vector3(px, y0 + h * 0.62, pz), _m("win", Color("#2a3a50"), Color("#221808")), ry)
-			for s2 in [-1.0, 1.0]: _box(n, Vector3(0.28, 0.92, 0.06), Vector3(px + ux * s2 * 0.52, y0 + h * 0.62, pz + uz * s2 * 0.52), _m("sh" + shc, Color(shc)), ry)
-			_box(n, Vector3(0.85, 0.16, 0.22), Vector3(px + nv.x * 0.1, y0 + h * 0.62 - 0.55, pz + nv.y * 0.1), wood, ry)
-			for kk in [-1, 0, 1]: _box(n, Vector3(0.18, 0.14, 0.14), Vector3(px + nv.x * 0.12 + ux * kk * 0.25, y0 + h * 0.62 - 0.42, pz + nv.y * 0.12 + uz * kk * 0.25), _m("fl", Color("#e05a8a")) if kk else _m("lf", Color("#3a8a3a")), ry)
-	if w * d >= 24.0:
-		var along := w >= d
-		_box(n, Vector3(0.6, 1.8, 0.6), Vector3(cx + (w * 0.28 if along else 0.0), y0 + h + 1.2, cz + (0.0 if along else d * 0.28)), _m("stone", Color("#7a746c")))
-	if o.sign != "": _label(n, o.sign, Vector3(fx + nv.x * 0.4, y0 + 2.7, fz + nv.y * 0.4), Color("#ffb060"), 0.006)
+	var B := HouseKit.build(n, o.x, o.z, o.w, o.d, y0, {"door": o.door, "wall": wallc, "roof": roofc})
+	var fx: float = B.fx; var fz: float = B.fz; var nv: Vector2 = B.nv
+	if o.sign != "": _label(n, o.sign, Vector3(fx + nv.x * 0.8, y0 + 2.75, fz + nv.y * 0.8), Color("#ffb060"), 0.006)
 	return {"x": fx + nv.x * 0.8, "z": fz + nv.y * 0.8}
 
 
 ## a market stall with a striped awning and its keeper (stallMesh, shopNpc)
 func _stall(n: Node3D, T, K: Dictionary, sk: String, x: float, z: float, y0: float, id: String) -> void:
 	var k: Dictionary = SHOPK[sk]
-	var wood := _m("wood", Color("#4a3220"))
+	var wood: Material = HouseKit.mat("ladder", Color("#8a7a68"))
 	_box(n, Vector3(2.2, 0.9, 0.8), Vector3(x, y0 + 0.45, z), wood)
 	for sx in [-1, 1]:
 		for sz in [-1, 1]: _box(n, Vector3(0.1, 2.3, 0.1), Vector3(x + sx * 1.05, y0 + 1.15, z + sz * 0.55), wood)
-	for i in 5: _box(n, Vector3(0.48, 0.08, 1.5), Vector3(x - 1.0 + i * 0.5, y0 + 2.3, z), _m("cv" + k.c, Color(k.c)) if i % 2 == 0 else _m("cvw", Color("#f0e8d8")))
-	for i in 4: _box(n, Vector3(0.28, 0.22, 0.28), Vector3(x - 0.75 + i * 0.5, y0 + 1.01, z + 0.05), _m("gd%d" % i, [Color("#d04a4a"), Color("#e0c040"), Color("#4a9ad0"), Color("#7ad05a")][i]))
+	for i in 5: _box(n, Vector3(0.48, 0.08, 1.5), Vector3(x - 1.0 + i * 0.5, y0 + 2.3, z), Art.cloth("burlap", Color(k.c).darkened(0.3).lerp(Color("#6a5e50"), 0.35)) if i % 2 == 0 else Art.cloth("linen", Color("#a89e8a")))
+	for i in 4: _box(n, Vector3(0.28, 0.22, 0.28), Vector3(x - 0.75 + i * 0.5, y0 + 1.01, z + 0.05), Art.cloth("burlap", [Color("#7a4a3a"), Color("#8a7a48"), Color("#4a5a68"), Color("#5a6a44")][i]))
 	_folk(n, k.folk, ["#5a4a2a", "#3a6a3a", "#2a3a6a", "#6a2a2a"][abs(hash(id)) % 4], "#e0c890", Vector3(x, y0, z - 0.85), 1.0, str(k.n).to_lower().replace(" ", "_"))
 	_label(n, k.n.to_upper(), Vector3(x, y0 + 2.85, z), Color("#f6cf4e"), 0.005)
 	var tn: String = T.name if T is Dictionary and T.has("name") and not T.has("dun") else K.name

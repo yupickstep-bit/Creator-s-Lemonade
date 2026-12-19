@@ -985,7 +985,7 @@ func _build_castle() -> void:
 	add.call(Vector3(4, 1.6, 3.2), Vector3(KX + 1.5, H - 0.8, KZ + 22.5), wm)
 	for tz in [KZ + 19.0, KZ + 26.0]:
 		add.call(Vector3(4.4, H + 3.0, 4.4), Vector3(KX + 1.5, (H + 3.0) / 2, tz), wm)
-		var ban := StandardMaterial3D.new(); ban.albedo_color = Color("#6e1616")
+		var ban: Material = Art.cloth("linen", Color("#8a2a26"))   # worn cloth, not a flat red slab
 		add.call(Vector3(0.1, 3.0, 1.6), Vector3(KX - 0.75, 5.0, tz), ban)
 	for c in [Vector2(KX, KZ), Vector2(KX + 80, KZ), Vector2(KX + 80, KZ + 80), Vector2(KX, KZ + 80)]:
 		add.call(Vector3(5, H + 4.0, 5), Vector3(c.x, (H + 4.0) / 2, c.y), wm)

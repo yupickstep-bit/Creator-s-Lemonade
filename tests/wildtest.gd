@@ -95,7 +95,8 @@ func _ready() -> void:
 	g.sky.tod = 0.25; g.sky.tick(0.016)
 	check(g.sky.day > 0.9, "noon is bright")
 	g.sky.weather = "snow"; g.sky.wx_k = 1.0; g.sky.tick(0.016)
-	check(g.sky.weather == "snow" or g.sky.weather == "clear", "the forest doesn't snow (%s)" % g.sky.weather)
+	check(g.sky.weather in ["snow", "clear", "rain"],   # the world's own seeded rain may be falling
+		 "the forest doesn't snow (%s)" % g.sky.weather)
 	p.x = 2900.5; p.z = 3180.5
 	g.fauna.clear()
 	for i in 600:

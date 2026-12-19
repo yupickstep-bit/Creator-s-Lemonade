@@ -62,20 +62,12 @@ func build(id: String) -> void:
 	# houses and the keep
 	for h in k.houses:
 		var keep: bool = h[4] == "keep"
-		var H := 4.2 if keep else 3.0
 		var c := Vector3(h[0] + h[2] / 2.0, 0, h[1] + h[3] / 2.0)
-		_box(n, Vector3(h[2], H, h[3]), c + Vector3(0, H / 2.0, 0), wall if keep else plaster)
-		var roof := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = 0.0; cm.bottom_radius = max(h[2], h[3]) * 0.78; cm.height = 2.2 if not keep else 2.8; cm.radial_segments = 4
-		roof.mesh = cm; roof.material_override = roofm; roof.position = c + Vector3(0, H + cm.height / 2.0, 0); roof.rotation.y = PI / 4.0
-		roof.scale = Vector3(1.0, 1.0, float(h[3]) / h[2]); n.add_child(roof)
-		var dir: String = "s" if keep else h[4]
-		var dp: Vector3 = {"s": Vector3(0, 0, h[3] / 2.0 + 0.04), "n": Vector3(0, 0, -h[3] / 2.0 - 0.04), "e": Vector3(h[2] / 2.0 + 0.04, 0, 0), "w": Vector3(-h[2] / 2.0 - 0.04, 0, 0)}[dir]
-		var door := _box(n, Vector3(1.1, 2.0, 0.08) if dir in ["s", "n"] else Vector3(0.08, 2.0, 1.1), c + dp + Vector3(0, 1.0, 0), _m(Color("#4a2a16")))
-		var _u := door
-		if not keep:
-			_box(n, Vector3(h[2] + 0.02, 0.16, h[3] + 0.02), c + Vector3(0, 1.4, 0), beam)
-		else:
-			_label(n, (k.name + " Keep").to_upper(), c + Vector3(0, 5.2, h[3] / 2.0 + 0.3), Color("#f6cf4e"), 0.005)
+		var o := {"h": 4.2 if keep else 3.0, "door": "s" if keep else h[4], "roof": Color(k.roof), "stone": keep, "lamp": not keep}
+		if keep: o.wall = Dungeon.tint(Color(k.wall)); o.rise = 2.8; o.chimney = false
+		else: o.wall = Color(k.wall).lerp(Color("#d8cbb0"), 0.6)   # each kingdom's plaster leans toward its own stone
+		HouseKit.build(n, h[0], h[1], h[2], h[3], 0.0, o)
+		if keep: _label(n, (k.name + " Keep").to_upper(), c + Vector3(0, 5.2, h[3] / 2.0 + 0.3), Color("#f6cf4e"), 0.005)
 	# towers either side of the keep, with lit tops
 	for t in [Vector2(k.x - 7.5, z0 + 4.5), Vector2(k.x + 7.5, z0 + 4.5)]:
 		_box(n, Vector3(3, 7.5, 3), Vector3(t.x, 3.75, t.y), wall)

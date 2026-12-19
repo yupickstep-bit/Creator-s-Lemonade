@@ -75,6 +75,11 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   a break (`GateTear`), map markers. `scripts/gate/gate_tex.gd` is the project's copy on purpose (two fixes).
 - Lettering: `scripts/ui_font.gd` (`UIFont`): Cinzel for sizes 20+, Alegreya Sans Bold below (SIL OFL, licences in
   `assets/fonts/`); every UI `_txt` helper draws through `UIFont.text`.
+- Houses: every town house is `HouseKit.build` (`scripts/house_kit.gd`): footing, timber-plaster walls, a two-slope
+  tiled roof (`roof_for` picks clay / slate / violet from the kingdom's roof colour, or pass `roof_key`), door, shuttered
+  windows, chimney. Used by `aldmoor.gd` (Lower Aldmoor), `town.gd`, `roads.gd`, `realm_world.gd`. Dressing only: no
+  collision or door spots live in it. Your first-person arms are `Game._vm_arm` / `_vm_dress` (skin and sleeve follow
+  `player.gear_look()`). Pictures for judging fit: `--fitshots`.
 - Not built (owner to decide): a separate Hunter rank,
   a Gate Forge recipe, the spec's six more themes (need art), monsters from breaks attacking towns.
 

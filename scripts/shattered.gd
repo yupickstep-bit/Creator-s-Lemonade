@@ -129,7 +129,7 @@ func build(C: Dictionary) -> void:
 	var n := Node3D.new(); n.position = Vector3(C.x + 0.5, 0, C.z + 0.5); add_child(n); built[C.id] = n
 	if float(camp_state(C.id).get("fall", 0.0)) > 0.0 and g.world2: g.world2.camp_fallen_build(C, n); return   # fallen to the Voidbringers (Part 49)
 	var col := Color(C.c)
-	var tent := _m(col); var pale := _m(col.lerp(Color.WHITE, 0.45)); var wood := _m(Color("#6a4a2a"))
+	var tent: Material = Art.cloth("burlap", col.darkened(0.3)); var pale: Material = Art.cloth("linen", col.lerp(Color("#8a8070"), 0.5)); var wood: Material = HouseKit.mat("ladder", Color("#8a7a68"))
 	for k in 12:
 		var a := k / 12.0 * TAU + 0.26; var r := 14.0 if k % 2 else 10.0
 		var cn := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = 0.0; cm.bottom_radius = 1.5; cm.height = 2.4; cm.radial_segments = 4

@@ -319,20 +319,17 @@ static func low_at(g) -> Vector2:
 static func low_build(g, par: Node3D) -> Dictionary:
 	var L := low_at(g)
 	var n := Node3D.new(); par.add_child(n)
-	var pm := StandardMaterial3D.new(); pm.albedo_color = Color("#f0e8d8"); pm.roughness = 0.9
-	var rm := StandardMaterial3D.new(); rm.albedo_color = Color("#8a3a22"); rm.roughness = 0.9
-	var dm := StandardMaterial3D.new(); dm.albedo_color = Color("#5a3a22"); dm.roughness = 0.9
 	var boxes: Array = []
 	for i in LOW_HOUSES.size():
 		var h: Array = LOW_HOUSES[i]
-		var ht := 3.2 + (i % 3) * 0.5
+		var ht := 2.8 + (i % 3) * 0.3
 		var cx: float = L.x + h[0] + h[2] / 2.0; var cz: float = L.y + h[1] + h[3] / 2.0
 		var gy := Wild.gy(cx, cz)
-		var b := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(h[2], ht, h[3]); b.mesh = bm; b.material_override = pm; b.position = Vector3(cx, gy + ht / 2.0, cz); n.add_child(b)
-		var r := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = 0.0; cm.bottom_radius = maxf(h[2], h[3]) * 0.78; cm.height = 2.4; cm.radial_segments = 4
-		r.mesh = cm; r.material_override = rm; r.position = Vector3(cx, gy + ht + 1.2, cz); r.rotation.y = PI / 4.0; n.add_child(r)
-		var dz: float = (L.y + h[1] + h[3] + 0.05) if h[1] < 0 else (L.y + h[1] - 0.05)
-		var d := MeshInstance3D.new(); var dbm := BoxMesh.new(); dbm.size = Vector3(1.0, 1.9, 0.12); d.mesh = dbm; d.material_override = dm; d.position = Vector3(cx, gy + 0.95, dz); n.add_child(d)
+		# the poor end of town: weathered plaster, patched roofs (thatch on every other house), no two quite alike
+		var o := {"h": ht, "door": "s" if h[1] < 0 else "n", "wall": Color("#c8bca4") if i % 2 == 0 else Color("#b8ae9a"), "lamp": i % 3 == 0}
+		if i % 2 == 1: o.roof_key = "world/thatch"; o.roof_tint = Color("#b8a888")
+		else: o.roof = Color("#8a3a22")
+		HouseKit.build(n, L.x + h[0], L.y + h[1], h[2], h[3], gy, o)
 		boxes.append(Rect2(L.x + h[0], L.y + h[1], h[2], h[3]))
 	var lab := Label3D.new(); lab.text = "Lower Aldmoor"; lab.modulate = Color("#f6cf4e"); lab.outline_size = 12; lab.font_size = 64; lab.pixel_size = 0.005
 	lab.billboard = BaseMaterial3D.BILLBOARD_ENABLED; lab.position = Vector3(L.x + 2.0, Wild.gy(L.x, L.y) + 3.2, L.y - 3.0); n.add_child(lab)
