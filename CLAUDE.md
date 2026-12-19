@@ -50,6 +50,13 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   you are near (`_break_tick`), only kills lower the saved `brk_left`, the last kill pays the `break` table
   (`break_kill`). Map and minimap mark it; guards fight them. No town attacks (the game has no such system).
   `--gatebreaktest`.
+- Phase 7 (done): gate UI. HUD: `Gates.title()` counts rooms (`q.been`), the master's bar is notched at its phases
+  (`phase_marks`), the minimap marks the ways out and the master's hall, the clear screen (`draw_card`, tally in
+  `q.stats`, shown `ranks.json` `clear_card_s` seconds). Journal (J) has a Gates tab (`Gates.draw_list`: Hunter rank =
+  Guild rank, totals, last clear `prog.gate.last`, gates standing and broken). Achievements from `ranks.json`
+  `achievements` (life keys `gates`, `gateS`, `breaks`). `Gates.reset()` runs on title/new/continue. `--gateuitest`;
+  pictures `--gaterewardshots`. Not built (owner to decide): a separate Hunter rank, Guild points for gate clears,
+  a Gate Forge recipe, the spec's six more themes (need art), monsters from breaks attacking towns.
 
 ## Asset packs (`assets/`, pack scripts in `scripts/<subfolder>/`)
 

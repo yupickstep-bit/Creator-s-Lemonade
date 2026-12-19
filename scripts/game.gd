@@ -210,6 +210,7 @@ func _ready() -> void:
 ## the title screen, with a dungeon floor slowly turning behind it
 func to_title() -> void:
 	in_title = true; slot = 0; over = false; hard_fallen = false
+	if gates: gates.reset()
 	if prebuild.is_empty() and not Puff._meshes.has("slime"):
 		# one example monster per body shape (plain and crowned), so all shapes get built ahead of play
 		var seen := {}
@@ -223,6 +224,7 @@ func to_title() -> void:
 
 
 func new_game(n: int) -> void:
+	if gates: gates.reset()
 	Saves.delete_run(n)
 	slot = n
 	prog = Saves.load_prog(n)
@@ -242,6 +244,7 @@ func new_game(n: int) -> void:
 
 
 func continue_game(n: int) -> void:
+	if gates: gates.reset()
 	var sv = Saves.load_run(n)
 	if sv == null: new_game(n); return
 	slot = n
@@ -833,6 +836,7 @@ func _process(dt: float) -> void:
 	spec.tick(dt)
 	world2.tick(dt)
 	quests.tick(dt)
+	gates.banner_t -= dt; gates.card_t -= dt   # the gates' banner and clear screen fade wherever you are
 	if in_wild:
 		wild_tick(dt); realm_world.tick(dt); gates.tick(dt); shattered.tick(dt); places.tick(dt)
 		if not in_wild: return

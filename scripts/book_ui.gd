@@ -80,8 +80,9 @@ func _draw() -> void:
 	var R := Rect2(30, 30, V.x - 60, V.y - 60)
 	draw_rect(R, Color(0.03, 0.02, 0.05, 0.99)); draw_rect(R, Color("#f6cf4e"), false, 1.5)
 	var x := R.position.x + 20; var y := R.position.y + 20
-	var tabs := [["guild", "Adventurers' Guild"], ["journal", "Journal"], ["ach", "Achievements"], ["beasts", "Bestiary"]]
-	for i in tabs.size(): _btn(Rect2(x + i * 190, y, 182, 30), tabs[i][1], "tab", tabs[i][0], true, tab == tabs[i][0])
+	var tabs := [["guild", "Adventurers' Guild"], ["journal", "Journal"], ["ach", "Achievements"], ["beasts", "Bestiary"], ["gates", "Gates"]]
+	var tw: float = minf(190.0, (R.size.x - 240.0) / tabs.size())   # five tabs still leave room for your coins on a narrow screen
+	for i in tabs.size(): _btn(Rect2(x + i * tw, y, tw - 8.0, 30), tabs[i][1], "tab", tabs[i][0], true, tab == tabs[i][0])
 	_txt(Vector2(R.end.x - 200, y + 20), "%d coins" % g.player.coins, 15, Color("#f6cf4e"))
 	y += 50
 	var clip := Rect2(R.position.x, y - 10, R.size.x, R.end.y - y - 20)
@@ -90,6 +91,7 @@ func _draw() -> void:
 		"journal": _draw_journal(x, y - scroll, R, clip)
 		"ach": _draw_ach(x, y - scroll, R, clip)
 		"beasts": _draw_beasts(x, y, R)
+		"gates": _h = g.gates.draw_list(self, x, y - scroll, R, clip)
 	if msg != "": _txt(Vector2(R.get_center().x, R.end.y - 12), msg, 15, Color("#ffcf8a"), true)
 	_txt(Vector2(R.position.x + 20, R.end.y - 12), "J or Esc to close · wheel scrolls", 12, Color(1, 1, 1, 0.4))
 

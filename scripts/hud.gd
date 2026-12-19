@@ -181,6 +181,10 @@ func _draw() -> void:
 		draw_rect(bb, Color(0, 0, 0, 0.65))
 		draw_rect(Rect2(bb.position + Vector2(2, 2), Vector2((bb.size.x - 4) * clamp(e.hp / e.max_hp, 0.0, 1.0), 12)), Color("#c22a3a"))
 		_txt(Vector2(V.x / 2, 28), e.m.name, 20, Color("#ffdf6b"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+		if g.gates:   # a gate master's bar is notched where its next phases begin
+			for ph in g.gates.phase_marks():
+				draw_rect(Rect2(bb.position.x + 2 + (bb.size.x - 4) * float(ph) - 1, bb.position.y, 2, bb.size.y), Color("#ffdf6b"))
+	if g.gates: g.gates.draw_card(self, V)
 	# a gate's big moments: GATE CLEARED, the master's new phase
 	if g.gates and g.gates.banner_t > 0.0:
 		var bc: Color = g.gates.banner_c; bc.a = clampf(g.gates.banner_t, 0.0, 1.0)
@@ -245,6 +249,14 @@ func _minimap(V: Vector2) -> void:
 		var ei: int = int(e.z) * d.N + int(e.x)
 		if e.aggro and ei >= 0 and ei < d.seen.size() and e.x >= 0.0 and e.x < d.N and d.seen[ei]:
 			draw_rect(Rect2(o + Vector2(e.x, e.z) * s - Vector2(1.5, 1.5), Vector2(3, 3)), Color("#ff4d4d"))
+	if g.in_cave and g.cave.has("gate") and g.gates and not g.gates.D.is_empty():
+		# inside a gate: the ways out in blue, and a red diamond where its master waits (hunters feel it from the door)
+		for ex in g.gates.exits:
+			draw_rect(Rect2(o + Vector2(ex) * s - Vector2(1, 1), Vector2(s + 2, s + 2)), Color("#7fb0ff"))
+		if g.gates.inside.get("state", "") != "cleared":
+			var BR: Dictionary = g.gates.D.rooms[g.gates.D.boss]
+			var bp: Vector2 = o + Vector2(BR.cx + 0.5, BR.cz + 0.5) * s
+			draw_colored_polygon(PackedVector2Array([bp + Vector2(0, -5), bp + Vector2(5, 0), bp + Vector2(0, 5), bp + Vector2(-5, 0)]), Color("#ff3a3a"))
 	var pp: Vector2 = o + Vector2(g.player.x, g.player.z) * s
 	var fwd := Vector2(-sin(g.player.yaw), -cos(g.player.yaw))
 	draw_colored_polygon(PackedVector2Array([pp + fwd * 6, pp + fwd.rotated(2.5) * 4, pp + fwd.rotated(-2.5) * 4]), Color("#f6cf4e"))

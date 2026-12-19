@@ -34,6 +34,14 @@ func _ready() -> void:
 	R = load_json(DATA_R); TH = load_json(DATA_T)
 	RANKS = R.get("ranks", []).map(func(r): return r.id)
 	rng.randomize()
+	_ach.call_deferred()
+
+
+## the gates' achievements join the list once the Guild exists (data: ranks.json "achievements")
+func _ach() -> void:
+	if g == null or g.get("quests") == null: return
+	for a in R.get("achievements", []):
+		if not g.quests.ACH.any(func(x): return x[0] == a[0]): g.quests.ACH.append([str(a[0]), str(a[1]), str(a[2]), str(a[3]), int(a[4])])
 
 
 static func load_json(path: String) -> Dictionary:
@@ -158,8 +166,8 @@ func spot_ok(x: float, z: float, ground: Array, SP: Dictionary) -> bool:
 	if W.is_wall(x, z): return false
 	if Vector2(x - W.gate.x, z - W.gate.y).length() < float(SP.get("town_gate_clear", 90.0)): return false
 	if g.realm_world.safe(x, z): return false   # kingdoms, Titans' arenas, the great lairs
-	for q in open_gates():
-		if Vector2(x - q.x, z - q.z).length() < float(SP.get("min_gap", 120.0)): return false
+	for q in S().list:   # not on top of another gate, or of a break
+		if q.state in ["open", "inside", "broken"] and Vector2(x - q.x, z - q.z).length() < float(SP.get("min_gap", 120.0)): return false
 	return true
 
 
@@ -178,16 +186,17 @@ func tick(dt: float) -> void:
 		if (q.state == "open" or q.state == "inside") and float(G.t) >= float(q.t1):
 			if breaks: break_gate(q)
 			else: close_gate(q, "gone")
-		elif q.state == "broken" and (not breaks or float(G.t) >= float(q.get("brk_t0", 0.0)) + float(R.get("break", {}).get("fade_s", 3600.0))):
+		elif q.state == "broken" and (not breaks or (brk_near.get("id", "") != q.id and float(G.t) >= float(q.get("brk_t0", 0.0)) + float(R.get("break", {}).get("fade_s", 3600.0)))):
 			q.state = "gone"; q.t_end = float(G.t)   # breaks switched off, or nobody answered it: its monsters scatter
+			_break_clear(str(q.id))
 	var keep := float(R.get("closed_keep_s", 600.0))
 	G.list = G.list.filter(func(q): return q.state == "open" or q.state == "inside" or q.state == "broken" or float(G.t) < float(q.get("t_end", q.t1)) + keep)
-	if inside.is_empty(): banner_t -= dt
 	# underground (caves, the chasms) no gate opens and none is drawn; the clock still runs
 	if g.in_cave or Wild.deep:
 		near_gate = null
 		for id in built.keys(): unbuild(id)
 		brk_near = {}
+		_break_clear("")   # a break's monsters don't follow you under ground; the count left is kept
 		return
 	_break_tick(dt)
 	# a new gate now and then (a few at once in a world that has none yet)
@@ -569,8 +578,10 @@ func inside_tick(dt: float) -> void:
 	var r = g.dun.room_at(p.x, p.z)
 	if r != null and r.get("kind", "") == "preboss" and p.hp > 0.0:
 		p.hp = minf(p.max_hp, p.hp + p.max_hp * float(layout_data().get("rest_heal_per_s", 0.08)) * dt)
-	banner_t -= dt
 	if inside.state != "cleared": stats(inside).t += dt
+	if r != null and r.has("i"):   # rooms you've set foot in (the HUD's room count)
+		if not (inside.get("been") is Array): inside.been = []
+		if not int(r.i) in inside.been.map(func(v): return int(v)): inside.been.append(int(r.i))
 	# elites that heal, and the master's phases and minions
 	for e in g.enemies:
 		if e.has_meta("regen") and e.hp > 0.0 and e.aggro:
@@ -652,7 +663,9 @@ func leave() -> void:
 	g.in_cave = false; g.cave = {}
 	inside = {}; D = {}; exits = []
 	Sfx.play("stairs")
-	if q.get("state", "") == "cleared": close_gate(q, "cleared")
+	if q.get("state", "") == "cleared":
+		close_gate(q, "cleared")
+		_keep_last(q)
 	elif q.get("state", "") == "inside": q.state = "open"
 	g.enter_wild(Vector2(float(c.get("x", 0.0)) + 0.5, float(c.get("z", 0.0)) + 7.5))
 	if q.get("state", "") == "cleared": g.say("The gate folds shut behind you.", Color("#e8d8b0"))
@@ -660,6 +673,7 @@ func leave() -> void:
 
 ## you died in there, or a save from inside was loaded: the gate keeps what you did and stays open
 func _left_behind() -> void:
+	if inside.get("state", "") == "cleared": _keep_last(inside)
 	if inside.get("state", "") == "inside": inside.state = "open"
 	inside = {}; D = {}; exits = []
 
@@ -694,6 +708,12 @@ func on_kill(e) -> void:
 		if inside.first.rank: g.say("First Rank %s gate cleared: a bonus." % inside.rank, Color("#f6cf4e"))
 		if inside.first.theme: g.say("First time through %s: a bonus." % theme_info(inside.theme).get("name", "this place"), Color("#f6cf4e"))
 		_pay(roll_clear(inside), e.x, e.z, "clear")   # paid here and now, so walking out past the hoard can't lose it
+		g.quests.life_add("gates")
+		if inside.rank == RANKS.back(): g.quests.life_set("gateS", 1)
+		card = inside; card_t = float(R.get("clear_card_s", 14.0))
+		G.last = {"rank": inside.rank, "theme": inside.theme, "lv": int(inside.lv), "red": bool(inside.red), "first": inside.first.duplicate(),
+			"rooms": D.rooms.size(), "by": str(inside.first_clear)}   # the Journal keeps the last clear (its tally is brought up to date as you leave)
+		_keep_last(inside)
 		S().cleared = int(S().get("cleared", 0)) + 1
 		g.say("A way out opens where its master fell.", Color(rank_info(inside.shown).get("colour", "#f6cf4e")))
 		show_banner("GATE CLEARED", Color(rank_info(inside.rank).get("colour", "#f6cf4e")))
@@ -969,8 +989,8 @@ func title() -> String:
 	var K := {"start": "the threshold", "combat": "", "elite": "an elite's lair", "treasure": "a treasure room", "mining": "a seam of ore",
 		"secret": "a secret room", "preboss": "a quiet fire: rest here", "boss": "the master's hall"}
 	var where: String = K.get(r.get("kind", ""), "") if r != null else ""
-	return "Rank %s Gate · %s · level %d%s%s" % [inside.shown, theme_info(inside.theme).get("name", "?"), int(inside.lv),
-		("  ·  " + where) if where != "" else "", "  ·  CLEARED" if inside.state == "cleared" else ""]
+	return "Rank %s Gate · %s · level %d  ·  rooms %d/%d%s%s" % [inside.shown, theme_info(inside.theme).get("name", "?"), int(inside.lv),
+		inside.get("been", []).size(), D.get("rooms", []).size(), ("  ·  " + where) if where != "" else "", "  ·  CLEARED" if inside.state == "cleared" else ""]
 
 
 ## tests only: go straight to the master's hall
@@ -1023,10 +1043,10 @@ func _break_tick(dt: float) -> void:
 		var d := Vector2(q.x - p.x, q.z - p.z).length()
 		var alive: Array = g.enemies.filter(func(e): return str(e.get_meta("gbreak", "")) == q.id)
 		if d > float(BK.get("far", 120.0)):
-			for e in alive: g.enemies.erase(e); e.queue_free()
+			_break_clear(str(q.id))
 			continue
+		if (d <= float(BK.get("near", 70.0)) or not alive.is_empty()) and d < best: best = d; brk_near = q   # the HUD counts while any are out
 		if d > float(BK.get("near", 70.0)): continue
-		if d < best: best = d; brk_near = q
 		if _brk_t <= 0.0 and alive.size() < mini(int(BK.get("alive", 8)), int(q.get("brk_left", 0))): _break_spawn(q, BK)
 	if _brk_t <= 0.0: _brk_t = float(BK.get("spawn_every_s", 0.4))
 
@@ -1048,6 +1068,17 @@ func _break_spawn(q: Dictionary, BK: Dictionary) -> void:
 		return
 
 
+## put a break's monsters away (every break's, with ""). Only kills lower the count, so they come back later.
+func _break_clear(id: String) -> void:
+	for e in g.enemies.filter(func(x): return x.has_meta("gbreak") and (id == "" or str(x.get_meta("gbreak")) == id)):
+		g.enemies.erase(e); e.queue_free()
+
+
+## a save was left or another is being loaded: nothing of the last session's gate run carries over
+func reset() -> void:
+	inside = {}; D = {}; exits = []; card = {}; card_t = 0.0; banner_t = 0.0; brk_near = {}; near_gate = null; ui = {}
+
+
 ## one of a break's monsters died; the last one seals the tear and pays the reward where it fell
 func break_kill(e) -> void:
 	var q = _by_id(str(e.get_meta("gbreak", "")))
@@ -1056,6 +1087,7 @@ func break_kill(e) -> void:
 	if int(q.brk_left) > 0: return
 	q.state = "quelled"; q.t_end = float(S().t)
 	S().quelled = int(S().get("quelled", 0)) + 1
+	g.quests.life_add("breaks")
 	var LD := loot_data()
 	var B := roll_loot(q, "break", "break")
 	var gold: Array = LD.get("by_rank", {}).get(q.rank, {}).get("gold", [0, 0])
@@ -1066,3 +1098,102 @@ func break_kill(e) -> void:
 	Sfx.play("stairs")
 	if brk_near.get("id", "") == q.id: brk_near = {}
 	g.save_now()
+
+
+# --- the clear screen, the HUD's marks and the Journal's page (Phase 7) -----------------------------------------
+
+var card: Dictionary = {}   # the gate whose clear screen is up
+var card_t := 0.0
+
+
+## the last clear's tally, kept for the Journal once you are out of the gate
+func _keep_last(q: Dictionary) -> void:
+	var G := S()
+	if not (G.get("last") is Dictionary): return
+	G.last.stats = stats(q).duplicate(true)
+	G.last.been = q.get("been", []).size()
+
+
+static func clock(sec: float) -> String:
+	var t := int(sec)
+	return "%d:%02d" % [t / 60, t % 60]
+
+
+## the lines of a clear's summary: [text, colour] (the HUD's clear screen and the Journal share them)
+func card_lines(q: Dictionary, T: Dictionary, rooms: int, been: int) -> Array:
+	var col := Color(rank_info(str(q.rank)).get("colour", "#f6cf4e"))
+	var out := [["Rank %s Gate · %s%s" % [q.rank, theme_info(str(q.theme)).get("name", "?"), " · red gate" if q.get("red", false) else ""], col],
+		["Time %s   ·   Kills %d   ·   Rooms %d of %d" % [clock(float(T.get("t", 0.0))), int(T.get("kills", 0)), been, rooms], Color("#e8dcc0")],
+		["Coins +%d   ·   EXP +%d   ·   Gear found: %d" % [int(T.get("coins", 0)), roundi(float(T.get("xp", 0.0))), int(T.get("gear", 0))], Color("#f6cf4e")]]
+	var M: Dictionary = T.get("mats", {})
+	var ids: Array = M.keys().filter(func(id): return g.craft.MATI.has(id))
+	ids.sort_custom(func(a, b): return int(g.craft.MATI[a].rar) > int(g.craft.MATI[b].rar))
+	var row := []
+	for id in ids:
+		row.append("%s × %d" % [g.craft.MATI[id].n, int(M[id])])
+		if row.size() == 3: out.append(["   ".join(row), Color("#c8b8ff")]); row = []
+	if not row.is_empty(): out.append(["   ".join(row), Color("#c8b8ff")])
+	var F: Dictionary = q.get("first", {})
+	if F.get("rank", false): out.append(["First Rank %s clear in this world" % q.rank, Color("#7de07d")])
+	if F.get("theme", false): out.append(["First time through %s" % theme_info(str(q.theme)).get("name", "?"), Color("#7de07d")])
+	return out
+
+
+## the clear screen: a card under the GATE CLEARED banner for a while (it keeps counting as you open the hoard)
+func draw_card(h, V: Vector2) -> void:
+	if card_t <= 0.0 or card.is_empty(): return
+	var L := card_lines(card, stats(card), D.get("rooms", []).size() if not D.is_empty() else int(card.get("rooms", 0)), card.get("been", []).size())
+	var a := clampf(card_t, 0.0, 1.0)
+	var w := 560.0; var y0: float = V.y * 0.56   # below the message feed, above your bars
+	h.draw_rect(Rect2(V.x / 2 - w / 2, y0, w, 22.0 + L.size() * 24.0), Color(0.03, 0.02, 0.05, 0.78 * a))
+	h.draw_rect(Rect2(V.x / 2 - w / 2, y0, w, 22.0 + L.size() * 24.0), Color(Color(L[0][1]), 0.8 * a), false, 1.5)
+	for i in L.size():
+		var c: Color = L[i][1]; c.a = a
+		h._txt(Vector2(V.x / 2, y0 + 28.0 + i * 24.0), L[i][0], 19 if i == 0 else 16, c, HORIZONTAL_ALIGNMENT_CENTER, 0)
+
+
+## the master's health marks: where its next phases begin (0..1 along its bar), for the HUD's boss bar
+func phase_marks() -> Array:
+	if inside.is_empty() or g.guard == null or not is_instance_valid(g.guard) or not g.guard.has_meta("gboss"): return []
+	return foes().get("by_rank", {}).get(inside.rank, {}).get("phases", [])
+
+
+## the Journal's Gates page: your Hunter rank, the tally, the last clear, and every gate standing or broken
+func draw_list(b, x: float, y: float, R: Rect2, clip: Rect2) -> float:
+	var G := S(); var y0 := y; var p = g.player
+	var vis := func(yy: float) -> bool: return yy > clip.position.y and yy < clip.end.y - 20
+	if vis.call(y): b._txt(Vector2(x, y + 10), "Gates  ·  Hunter rank (Guild rank): %s" % Quests.GR[g.quests.rank()], 18, Color("#f6cf4e"))
+	y += 30
+	var F: Dictionary = G.get("firsts", {})
+	var fr: Array = RANKS.filter(func(r): return r in F.get("rank", []))
+	if vis.call(y): b._txt(Vector2(x, y + 8), "Gates cleared: %d   ·   Breaks quelled: %d   ·   Ranks cleared: %s   ·   Themes cleared: %d of %d" % [int(G.get("cleared", 0)),
+		int(G.get("quelled", 0)), " ".join(fr) if not fr.is_empty() else "none yet", F.get("theme", []).size(), TH.get("themes", []).size()], 14, Color("#e8dcc0"))
+	y += 30
+	var LS = G.get("last")
+	if LS is Dictionary and LS.has("rank"):
+		if vis.call(y): b._txt(Vector2(x, y + 8), "The last gate cleared (by %s)" % str(LS.get("by", "you")), 15, Color("#e8c070"))
+		y += 22
+		var live: bool = is_same(card, inside) and not inside.is_empty() and inside.get("state", "") == "cleared"
+		var T: Dictionary = stats(inside) if live else LS.get("stats", {})
+		for l in card_lines(LS, T, int(LS.get("rooms", 0)), inside.get("been", []).size() if live else int(LS.get("been", 0))):
+			if vis.call(y): b._txt(Vector2(x + 14, y + 8), l[0], 14, l[1])
+			y += 20
+		y += 10
+	var rows: Array = G.list.filter(func(q): return q.state in ["open", "inside", "broken"])
+	rows.sort_custom(func(a, c): return Vector2(a.x - p.x, a.z - p.z).length() < Vector2(c.x - p.x, c.z - p.z).length())
+	if vis.call(y): b._txt(Vector2(x, y + 8), "Gates standing now: %d" % rows.size() if not rows.is_empty() else "No gates stand open right now. They tear open in the wild as you travel.", 15, Color("#e8c070"))
+	y += 26
+	for q in rows:
+		if vis.call(y + 10):
+			var broken: bool = q.state == "broken"
+			var col := Color("#ff6a5a") if broken else Color(rank_info(q.shown).get("colour", "#ffffff"))
+			b.draw_rect(Rect2(x, y, R.size.x - 60, 36), Color(col, 0.10))
+			var d := Vector2(q.x - p.x, q.z - p.z).length()
+			var where := ("%d paces %s" % [roundi(d), compass(q.x - p.x, q.z - p.z)]) if g.in_wild and not g.in_cave else "out in the wild"
+			if q.state == "inside" and not inside.is_empty() and inside.id == q.id: where = "you are inside it"
+			b._txt(Vector2(x + 10, y + 16), ("Rank %s BREAK" % q.rank) if broken else ("Rank %s Gate%s" % [q.shown, "  (red)" if q.red else ""]), 15, col)
+			b._txt(Vector2(x + 170, y + 16), "%s  ·  monster level about %d" % [theme_info(q.theme).get("name", "?"), int(q.lv)], 14, Color("#e8dcc0"))
+			b._txt(Vector2(x + 10, y + 32), ("%d of its monsters still loose" % int(q.get("brk_left", 0))) if broken else ("closes in %d min%s" % [minutes_left(q), "  ·  WARNING: far above your rank" if warn(q) else ""]), 12, Color("#ff9a7a") if broken or warn(q) else Color("#a8a2b4"))
+			b._txt(Vector2(x + 520, y + 24), where, 13, Color("#c9c4d4"))
+		y += 40
+	return y - y0

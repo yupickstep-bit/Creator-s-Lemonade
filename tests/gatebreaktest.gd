@@ -41,8 +41,10 @@ func _ready() -> void:
 	check(Q.state == "broken" and int(Q.brk_left) == want and int(Q.brk_total) == want, "its time runs out unbeaten: it breaks, %d monsters to come" % want)
 	check(GT.banner == "GATE BREAK" and g.msgs.any(func(m): return str(m.t).contains("has broken")), "with a warning and a banner")
 	check(GT.open_gates().all(func(q): return q.id != Q.id) and GT.broken_gates().any(func(q): return q.id == Q.id), "it is no longer an open gate; the map marks it as a break")
-	await get_tree().create_timer(float(BK.spawn_every_s) * (int(BK.alive) + 4)).timeout
-	await frames(2)
+	for i in 900:   # by frames, not the clock: a slow machine still gets its spawns
+		if mine(Q).size() >= mini(int(BK.alive), want): break
+		await frames(1)
+	await frames(30)
 	var A := mine(Q)
 	var T := GT.theme_info("rootwarren")
 	check(A.size() == mini(int(BK.alive), want) and A.all(func(e): return e.m.body in T.enemies), "%d of the Rootwarren's monsters are out at once (never more than %d)" % [A.size(), BK.alive])
@@ -86,9 +88,13 @@ func _ready() -> void:
 	GT.S().t = float(Q3.t1) + 1.0
 	await frames(2)
 	check(Q3.state == "broken", "another break")
+	for i in 900:
+		if not mine(Q3).is_empty(): break
+		await frames(1)
+	var out3 := mine(Q3).size()
 	Settings.S.gateBreaks = false
 	await frames(3)
-	check(Q3.state == "gone", "the setting switched off: the break scatters")
+	check(Q3.state == "gone" and out3 > 0 and mine(Q3).is_empty(), "the setting switched off: the break scatters, its %d monsters with it" % out3)
 	var Q4 := GT.debug_spawn("E", "rootwarren", none)
 	GT.S().t = float(Q4.t1) + 1.0
 	await frames(3)
@@ -100,7 +106,10 @@ func _ready() -> void:
 	await frames(2)
 	GT.S().t = float(Q5.brk_t0) + float(BK.fade_s) + 1.0
 	await frames(3)
-	check(Q5.state == "gone", "a break nobody answers scatters after %d minutes" % int(float(BK.fade_s) / 60.0))
+	check(Q5.state == "broken", "a break doesn't fade while you are fighting it")
+	p.x += float(BK.far) + 20.0
+	await frames(3)
+	check(Q5.state == "gone", "left alone, a break scatters after %d minutes" % int(float(BK.fade_s) / 60.0))
 	check(g.floor_n == f0 or g.floor_n == Wild.level_at(p.x, p.z), "the wild's own monster level is left alone")
 	Saves.delete_slot(4)
 	print("GATEBREAKTEST OK (0 failed)" if fails == 0 else "GATEBREAKTEST FAILED (%d failed)" % fails)
