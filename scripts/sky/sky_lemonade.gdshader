@@ -44,8 +44,9 @@ void sky() {
 		vec3 r = vec3(d.x * cos(a) - d.z * sin(a), d.y, d.x * sin(a) + d.z * cos(a));
 		vec2 uv = vec2(atan(r.z, r.x) / 6.2831 + 0.5, acos(clamp(r.y, -1.0, 1.0)) / 3.1416);
 		vec3 st = texture(stars_tex, uv).rgb;
+		st = st * st * 1.8;                                       // sharper points, fainter haze
 		float twk = high_quality ? 0.75 + 0.25 * sin(TIME * 3.0 + uv.x * 900.0 + uv.y * 700.0) : 1.0;
-		col += st * star_brightness * twk * (1.0 - day) * smoothstep(-0.05, 0.15, up) * (1.0 - cloud * 0.8);
+		col += st * star_brightness * twk * (1.0 - day) * (1.0 - day) * smoothstep(-0.05, 0.15, up) * (1.0 - cloud * 0.8);
 	}
 	// sun disc and halo
 	float sd = dot(d, sun_dir);

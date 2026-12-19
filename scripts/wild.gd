@@ -727,7 +727,7 @@ func _build_job(ci: int, cj: int, ep: int) -> void:
 			var P0 := Vector3(wx, a, wz); var P1 := Vector3(wx + 1, b, wz); var P2 := Vector3(wx, c, wz + 1); var P3 := Vector3(wx + 1, d, wz + 1)
 			if pg and not t in [T_KING, T_PLAZA, T_HOUSE, T_WALL, T_DFLOOR, T_DWALL, T_BRIDGE, T_HFLOOR, T_HWALL]:
 				# natural ground: the land's own surfaces (scripts/world/land_terrain.gdshader), masks per corner
-				if not lg.has(li): lg[li] = [PackedVector3Array(), PackedColorArray(), PackedVector2Array(), PackedVector2Array()]
+				if not lg.has(li): lg[li] = [PackedVector3Array(), PackedColorArray(), PackedVector2Array(), PackedVector2Array(), PackedVector3Array()]
 				var G: Array = lg[li]
 				var rk := 1.0 if t == T_CLIFF else (0.7 if t == T_MOUND else -1.0)
 				for ci2: int in [0, 1, 2, 1, 3, 2]:
@@ -736,6 +736,11 @@ func _build_job(ci: int, cj: int, ep: int) -> void:
 					G[0].append([P0, P1, P2, P3][ci2]); G[1].append(col)
 					G[2].append(Vector2(SM[ck], 0.0))
 					G[3].append(Vector2(PM[ck] if t != T_WATER and t != T_LAVA else 0.0, maxf(RM[ck], rk)))
+					# smooth normals from the height lattice, so textured hills don't show their facets
+					if t == T_WATER or t == T_LAVA: G[4].append(Vector3.UP)
+					else:
+						var xa: int = maxi(cx - 1, 0); var xb: int = mini(cx + 1, CH); var za: int = maxi(cz - 1, 0); var zb: int = mini(cz + 1, CH)
+						G[4].append(Vector3((H[cz * (CH + 1) + xa] - H[cz * (CH + 1) + xb]) / float(xb - xa), 1.0, (H[za * (CH + 1) + cx] - H[zb * (CH + 1) + cx]) / float(zb - za)).normalized())
 			else:
 				for p in [P0, P1, P2, P1, P3, P2]: gv.append(p); gc.append(col)
 			var gyv := (a + b + c + d) / 4.0
@@ -816,13 +821,6 @@ func _build_job(ci: int, cj: int, ep: int) -> void:
 	for i in range(0, gv.size(), 3):
 		var nrm := (gv[i + 2] - gv[i]).cross(gv[i + 1] - gv[i]).normalized()
 		gn[i] = nrm; gn[i + 1] = nrm; gn[i + 2] = nrm
-	for li2 in lg:
-		var G2: Array = lg[li2]
-		var nn2 := PackedVector3Array(); nn2.resize(G2[0].size())
-		for i in range(0, G2[0].size(), 3):
-			var nrm2: Vector3 = (G2[0][i + 2] - G2[0][i]).cross(G2[0][i + 1] - G2[0][i]).normalized()
-			nn2[i] = nrm2; nn2[i + 1] = nrm2; nn2[i + 2] = nrm2
-		G2.append(nn2)
 	var decals: Array = inst.get("decal", []); inst.erase("decal")
 	# the MultiMesh buffers: 12 floats of transform and 4 of colour per instance
 	var bufs := {}

@@ -78,7 +78,7 @@ void fragment() {
 	col = mix(col, tri(path_albedo, path_metres, w, wpos).rgb, m_path);
 	col = mix(col, tri(cliff_albedo, cliff_metres, wc, wpos).rgb, m_cliff);
 	if (use_vertex_masks) {
-		col *= clamp(vmask.w, 0.45, 1.3);
+		col *= clamp(1.0 + (vmask.w - 1.0) * 0.5, 0.55, 1.12);   // half the old shade, so the texture reads
 		float lum = dot(col, vec3(0.3, 0.59, 0.11));
 		col = mix(col, vec3(0.86, 0.9, 0.95) * (0.75 + lum * 0.6), clamp(vmask.z, 0.0, 1.0));
 	}

@@ -1,8 +1,8 @@
 {
- "_about": "How the open world looks with the art pack (scripts/world_art.gd). Visual only: tile kinds, positions and seeds stay in scripts/wild.gd. lands: the game's land id (Wild.LANDK) -> its look in data/land_looks.json and the leaf atlas its trees, bushes and grass wear (assets/textures/nature/leaves_<leaves>). tree_sets: the game's tree kind (WBIO tree) -> pack models [model, weight, scale]; scale turns the pack's real-world metres into the game's (eye height 0.8). Per land, trees overrides the kind. props: bushes, rocks, pebbles, logs and grass tufts the same way. tufts: how far grass tufts show, by quality.",
+ "_about": "How the open world looks with the art pack (scripts/world_art.gd). Visual only: tile kinds, positions and seeds stay in scripts/wild.gd. lands: the game's land id (Wild.LANDK) -> its look in data/land_looks.json and the leaf atlas its trees, bushes and grass wear (assets/textures/nature/leaves_<leaves>). tree_sets: the game's tree kind (WBIO tree) -> pack models [model, weight, scale]; scale turns the pack's real-world metres into the game's (eye height 0.8). Per land, trees overrides the kind. props: bushes, rocks, pebbles, logs and grass tufts the same way. tufts: how far grass tufts show, by quality. tint: a land's ground colour nudge (the pack's meadow is dry, the plains read greener).",
  "lands": {
   "sea": {"look": "sea", "leaves": "summer"},
-  "plains": {"look": "plains", "leaves": "summer"},
+  "plains": {"look": "plains", "leaves": "summer", "tint": [0.93, 1.08, 0.86]},
   "forest": {"look": "forest", "leaves": "summer"},
   "frost": {"look": "frost", "leaves": "winter"},
   "hell": {"look": "hell", "leaves": "autumn"},

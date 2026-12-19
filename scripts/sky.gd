@@ -132,7 +132,7 @@ func _particles(c: Color, sz: Vector3, grav: Vector3, n: int, life: float, sprit
 	var pm: StandardMaterial3D = WorldArt.weather_mat(sprite, c, sz.y > sz.x * 2.0, sprite == "ember") if sprite != "" else null
 	var m: PrimitiveMesh
 	if pm != null:
-		var q := QuadMesh.new(); q.size = Vector2(maxf(sz.x, 0.03) * (1.6 if sz.y > sz.x * 2.0 else 1.3), sz.y * 1.3); q.material = pm; m = q
+		var q := QuadMesh.new(); q.size = Vector2(maxf(sz.x * 2.5, 0.05), sz.y * 1.4) if sz.y > sz.x * 2.0 else Vector2(sz.x, sz.y) * 1.3; q.material = pm; m = q
 		n = maxi(8, int(n * float(Quality.p("particle_amount"))))
 	else:
 		var bm := BoxMesh.new(); bm.size = sz

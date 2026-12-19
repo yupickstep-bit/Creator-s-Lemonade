@@ -239,6 +239,8 @@ static func terrain(land_id: String, base: Color) -> ShaderMaterial:
 	m.set_shader_parameter("top_only", low)
 	m.set_shader_parameter("base_col", Vector3(base.r, base.g, base.b))
 	m.set_shader_parameter("cliff_start", 0.6); m.set_shader_parameter("cliff_end", 0.78)
+	var tn: Array = land(land_id).get("tint", [1.0, 1.0, 1.0])
+	m.set_shader_parameter("tint", Color(float(tn[0]), float(tn[1]), float(tn[2])))
 	for layer in ["ground", "ground2", "path", "cliff"]:
 		var sp: String = str(L.get(layer, ""))
 		var alb := set_tex(sp, "albedo")
