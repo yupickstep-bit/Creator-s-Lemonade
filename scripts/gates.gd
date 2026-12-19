@@ -571,12 +571,25 @@ func _boss_tick(e, dt: float) -> void:
 		_adds(e, bodies, int(FR.get("adds", 0)))
 
 
+## the master's minions: the theme's kinds, in a ring around it. Its own spawn, not Game.summon, which stops at 60
+## monsters alive: a big gate holds more than that before the fight starts (the cap here is foes.json minions.max)
 func _adds(e, bodies: Array, n: int) -> void:
-	var before: int = g.enemies.size()
-	var tries := 0
-	while g.enemies.size() - before < n and tries < n * 5:   # a spot in a wall is skipped: try another
-		g.summon(e, bodies[randi() % bodies.size()], 1); tries += 1
-	for i in range(before, g.enemies.size()): g.enemies[i].set_meta("gadd", true); g.enemies[i].set_meta("lv", int(e.get_meta("lv", inside.lv)))
+	var lv := int(e.get_meta("lv", inside.lv))
+	var made := 0; var tries := 0
+	while made < n and tries < n * 6:
+		tries += 1
+		var a := randf() * TAU
+		var x: float = e.x + cos(a) * (e.cr + 1.0); var z: float = e.z + sin(a) * (e.cr + 1.0)
+		if g.dun.is_wall(x, z): continue
+		var body: String = bodies[randi() % bodies.size()]
+		var pool: Array = DB.MONS.filter(func(m): return m.body == body and not m.boss and not m.get("elder", false) and m.minF <= maxi(lv, 1))
+		if pool.is_empty(): pool = DB.MONS.filter(func(m): return m.body == body and not m.boss and not m.get("elder", false))
+		if pool.is_empty(): continue
+		g.floor_n = lv
+		var s = g.spawn(pool[randi() % pool.size()], x, z)
+		s.aggro = true; s.minion = true; s.set_meta("gadd", true); s.set_meta("lv", lv)
+		made += 1
+	g.floor_n = int(inside.lv)
 
 
 var banner := ""
