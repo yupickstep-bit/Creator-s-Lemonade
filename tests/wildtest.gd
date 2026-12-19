@@ -108,8 +108,21 @@ func _ready() -> void:
 	var tufts := 0
 	for k in W.built:
 		for c in W.built[k].get_children():
-			if c is MultiMeshInstance3D and c.multimesh.mesh == W.nature_meshes.tuft: tufts += c.multimesh.instance_count
+			if c is MultiMeshInstance3D and (c.multimesh.mesh == W.nature_meshes.tuft or str(c.get_meta("model", "")).begins_with("grass")): tufts += c.multimesh.instance_count
 	check(tufts > 0, "grass tufts grow (%d)" % tufts)
+	# the art pack's nature: trees, bushes, rocks and grass are its models (scripts/world_art.gd), the ground its land shader
+	var models := {}
+	var lands_ground := 0
+	for k in W.built:
+		for c in W.built[k].get_children():
+			if c is MultiMeshInstance3D and W.pack_meshes.has("p|%s|summer" % c.get_meta("model", "")): models[c.get_meta("model")] = true
+			if c is MeshInstance3D:
+				for si in c.mesh.get_surface_count():
+					var sm = c.mesh.surface_get_material(si)
+					if sm is ShaderMaterial and sm.shader == WorldArt.TERRAIN: lands_ground += 1
+	check(models.keys().any(func(m): return m.begins_with("oak") or m.begins_with("big_oak")) and models.keys().any(func(m): return m.begins_with("grass")), "the plains grow the pack's oaks and grass (%s)" % [models.keys()])
+	check(lands_ground > 0, "the ground is the pack's land shader (%d surfaces)" % lands_ground)
+	check(W.mats.water is ShaderMaterial and W.mats.water.shader in [WorldArt.WATER] or WorldArt.tier() == "low", "water uses the pack's water shader")
 	# save in the wild and continue there
 	var at := Vector2(p.x, p.z)
 	g.save_now()

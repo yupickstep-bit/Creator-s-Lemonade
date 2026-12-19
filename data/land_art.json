@@ -1,0 +1,47 @@
+{
+ "_about": "How the open world looks with the art pack (scripts/world_art.gd). Visual only: tile kinds, positions and seeds stay in scripts/wild.gd. lands: the game's land id (Wild.LANDK) -> its look in data/land_looks.json and the leaf atlas its trees, bushes and grass wear (assets/textures/nature/leaves_<leaves>). tree_sets: the game's tree kind (WBIO tree) -> pack models [model, weight, scale]; scale turns the pack's real-world metres into the game's (eye height 0.8). Per land, trees overrides the kind. props: bushes, rocks, pebbles, logs and grass tufts the same way. tufts: how far grass tufts show, by quality. tint: a land's ground colour nudge (the pack's meadow is dry, the plains read greener).",
+ "lands": {
+  "sea": {"look": "sea", "leaves": "summer"},
+  "plains": {"look": "plains", "leaves": "summer", "tint": [0.93, 1.08, 0.86]},
+  "forest": {"look": "forest", "leaves": "summer"},
+  "frost": {"look": "frost", "leaves": "winter"},
+  "hell": {"look": "hell", "leaves": "autumn"},
+  "divine": {"look": "divine", "leaves": "spring", "trees": "pale"},
+  "desert": {"look": "desert", "leaves": "summer"},
+  "shattered": {"look": "shattered", "leaves": "autumn"},
+  "wyrm": {"look": "wyrm", "leaves": "autumn"},
+  "thunder": {"look": "thunder", "leaves": "summer"},
+  "hour": {"look": "hour", "leaves": "autumn"},
+  "verdant": {"look": "verdant", "leaves": "spring"},
+  "ashen": {"look": "ashen", "leaves": "autumn"},
+  "battle": {"look": "battle", "leaves": "diseased"},
+  "unwritten": {"look": "unwritten", "leaves": "winter"},
+  "drowned": {"look": "drowned", "leaves": "diseased"},
+  "hollow": {"look": "hollow", "leaves": "diseased"},
+  "worldroot": {"look": "worldroot", "leaves": "summer"},
+  "archive": {"look": "archive", "leaves": "autumn"},
+  "dream": {"look": "dream", "leaves": "spring", "trees": "pale"},
+  "orr_plain": {"look": "orr_plain", "leaves": "autumn"},
+  "orr_court": {"look": "orr_court", "leaves": "autumn"},
+  "orr_ribs": {"look": "orr_ribs", "leaves": "autumn"},
+  "orr_sea": {"look": "orr_sea", "leaves": "summer"}
+ },
+ "tree_sets": {
+  "oak": [["oak_young", 0.34, 0.5], ["oak_mature", 0.4, 0.42], ["oak_ancient", 0.06, 0.36], ["oak_diseased", 0.04, 0.42], ["big_oak_young", 0.16, 0.5]],
+  "bigoak": [["big_oak_young", 0.26, 0.55], ["big_oak_mature", 0.34, 0.46], ["big_oak_ancient", 0.06, 0.4], ["oak_mature", 0.2, 0.48], ["pine_mature", 0.14, 0.4]],
+  "pine": [["pine_young", 0.34, 0.62], ["pine_mature", 0.42, 0.42], ["pine_ancient", 0.1, 0.34], ["pine_dead", 0.14, 0.4]],
+  "dead": [["dead_tree", 0.44, 0.48], ["oak_dead", 0.4, 0.46], ["pine_dead", 0.16, 0.36]],
+  "crystal": [["crystal_cluster_b", 0.5, 0.95], ["crystal_cluster_a", 0.35, 1.3], ["crystal_small", 0.15, 2.2]],
+  "cactus": [["cactus_a", 0.45, 0.72], ["cactus_b", 0.35, 0.6], ["cactus_small", 0.2, 1.1]],
+  "pale": [["pale_tree", 0.6, 0.5], ["crystal_cluster_b", 0.25, 0.95], ["crystal_cluster_a", 0.15, 1.3]]
+ },
+ "props": {
+  "bush": [["bush_small", 0.5, 0.62], ["bush_broad", 0.3, 0.46], ["bush_large", 0.2, 0.4]],
+  "rock": [["rock_a", 0.4, 1.15], ["boulder_a", 0.4, 0.36], ["boulder_b", 0.2, 0.27]],
+  "peb": [["pebbles", 1.0, 0.42]],
+  "log": [["log_dead", 0.6, 0.52], ["log_mossy", 0.4, 0.42]],
+  "tuft": [["grass_tuft_a", 0.5, 0.62], ["grass_tuft_b", 0.35, 0.42], ["grass_tall", 0.15, 0.3]]
+ },
+ "tufts": {"low": 40.0, "medium": 60.0, "high": 90.0},
+ "water": {"deep_k": 0.3, "depth_fade": 0.5, "foam_width": 0.12}
+}
