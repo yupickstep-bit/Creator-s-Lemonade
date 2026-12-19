@@ -66,6 +66,7 @@ func _ready() -> void:
 	p.x = px
 	await frames(3)
 	# kill them all
+	var gp0 := int(g.quests.gd().pts)
 	var guard := 0
 	while Q.state == "broken" and guard < 400:
 		guard += 1
@@ -74,6 +75,7 @@ func _ready() -> void:
 		await frames(2)
 	var core: String = Gates.loot_data().by_rank.D.core
 	check(Q.state == "quelled" and int(Q.brk_left) == 0, "the last one down: the break is quelled")
+	check(int(g.quests.gd().pts) - gp0 == roundi(int(GT.rank_info("D").guild_pts) * float(GT.R.guild.break_mul)), "for half a Rank D gate's Guild points (+%d)" % (int(g.quests.gd().pts) - gp0))
 	check(int(g.player.mats.get(core, 0)) >= 1 + GT.rank_index("D") and GT.banner == "BREAK QUELLED", "and pays its reward (%d Gatestone)" % int(g.player.mats.get(core, 0)))
 	await frames(3)
 	check(mine(Q).is_empty() and GT.broken_gates().all(func(q): return q.id != Q.id), "nothing more comes through")

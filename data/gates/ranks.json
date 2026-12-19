@@ -1,12 +1,12 @@
 {
 	"_note": "Ranked gates (docs/Dungeon_Rework_Plan.md section 4.1; the owner chose the plan's numbers over Update_Spec section 3). Every number here is a starting value to tune (TUNE). Spawning, spread and variant chances aren't in the plan, so they come from the spec. Ranks E..S line up with the Guild ranks F,E,D,C,B,A,S (index 1..6).",
 	"ranks": [
-		{"id": "E", "colour": "#c9c4d4", "name": "white/grey", "rec_level": [1, 10], "enemy_level": [1, 10], "rooms": [5, 7], "elites": [0, 1], "boss": "weak", "life_min": 60, "weight": 40, "size": 1.0},
-		{"id": "D", "colour": "#5fd35f", "name": "green", "rec_level": [10, 20], "enemy_level": [10, 20], "rooms": [7, 10], "elites": [1, 2], "boss": "boss", "life_min": 50, "weight": 28, "size": 1.15},
-		{"id": "C", "colour": "#4aa8ff", "name": "blue", "rec_level": [20, 35], "enemy_level": [20, 35], "rooms": [10, 14], "elites": [2, 3], "boss": "boss", "life_min": 40, "weight": 18, "size": 1.3},
-		{"id": "B", "colour": "#c46bff", "name": "purple", "rec_level": [35, 50], "enemy_level": [35, 50], "rooms": [13, 18], "elites": [3, 5], "boss": "boss_minions", "life_min": 30, "weight": 9, "size": 1.45},
-		{"id": "A", "colour": "#ff9a3c", "name": "orange", "rec_level": [50, 70], "enemy_level": [50, 70], "rooms": [16, 22], "elites": [5, 7], "boss": "two_phase", "life_min": 25, "weight": 4, "size": 1.6},
-		{"id": "S", "colour": "#ff2a3a", "name": "red/black", "rec_level": [70, 999], "enemy_level": [70, 95], "rooms": [20, 28], "elites": [7, 9], "boss": "raid", "life_min": 20, "weight": 1, "size": 1.8}
+		{"id": "E", "guild_pts": 20, "colour": "#c9c4d4", "name": "white/grey", "rec_level": [1, 10], "enemy_level": [1, 10], "rooms": [5, 7], "elites": [0, 1], "boss": "weak", "life_min": 60, "weight": 40, "size": 1.0},
+		{"id": "D", "guild_pts": 40, "colour": "#5fd35f", "name": "green", "rec_level": [10, 20], "enemy_level": [10, 20], "rooms": [7, 10], "elites": [1, 2], "boss": "boss", "life_min": 50, "weight": 28, "size": 1.15},
+		{"id": "C", "guild_pts": 80, "colour": "#4aa8ff", "name": "blue", "rec_level": [20, 35], "enemy_level": [20, 35], "rooms": [10, 14], "elites": [2, 3], "boss": "boss", "life_min": 40, "weight": 18, "size": 1.3},
+		{"id": "B", "guild_pts": 150, "colour": "#c46bff", "name": "purple", "rec_level": [35, 50], "enemy_level": [35, 50], "rooms": [13, 18], "elites": [3, 5], "boss": "boss_minions", "life_min": 30, "weight": 9, "size": 1.45},
+		{"id": "A", "guild_pts": 300, "colour": "#ff9a3c", "name": "orange", "rec_level": [50, 70], "enemy_level": [50, 70], "rooms": [16, 22], "elites": [5, 7], "boss": "two_phase", "life_min": 25, "weight": 4, "size": 1.6},
+		{"id": "S", "guild_pts": 600, "colour": "#ff2a3a", "name": "red/black", "rec_level": [70, 999], "enemy_level": [70, 95], "rooms": [20, 28], "elites": [7, 9], "boss": "raid", "life_min": 20, "weight": 1, "size": 1.8}
 	],
 	"spread": {"_note": "weight x own for the land's own rank (from the land's monster level), x near for one step away, x far_base^(steps-1) further (spec)", "own": 12.0, "near": 4.0, "far_base": 0.5},
 	"spawn": {
@@ -34,6 +34,7 @@
 		"count": {"E": 6, "D": 9, "C": 12, "B": 16, "A": 20, "S": 26},
 		"alive": 8, "ring": [4.0, 11.0], "near": 70.0, "far": 120.0, "spawn_every_s": 0.4, "gold": 0.5, "fade_s": 3600.0, "level_bonus": 0
 	},
+	"guild": {"first_pair_mul": 2.0, "break_mul": 0.5, "_note": "Guild points for gates (owner's yes; numbers from Update_Spec section 3): clearing a gate pays its rank's guild_pts, times first_pair_mul the first time that theme is cleared at that rank in the save; quelling a break pays break_mul of them. Your Hunter rank is your Guild rank."},
 	"achievements": [
 		["gates", "Gate Hunter", "Clear 10 ranked gates", "gates", 10],
 		["gates50", "Gatebreaker", "Clear 50 ranked gates", "gates", 50],

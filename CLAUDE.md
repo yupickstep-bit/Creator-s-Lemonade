@@ -55,7 +55,8 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   `q.stats`, shown `ranks.json` `clear_card_s` seconds). Journal (J) has a Gates tab (`Gates.draw_list`: Hunter rank =
   Guild rank, totals, last clear `prog.gate.last`, gates standing and broken). Achievements from `ranks.json`
   `achievements` (life keys `gates`, `gateS`, `breaks`). `Gates.reset()` runs on title/new/continue. `--gateuitest`;
-  pictures `--gaterewardshots`. Not built (owner to decide): a separate Hunter rank, Guild points for gate clears,
+  pictures `--gaterewardshots`. Gate clears pay Guild points (`ranks.json` `guild_pts`, doubled on a theme+rank first; breaks half; `Quests.add_pts`).
+  Not built (owner to decide): a separate Hunter rank,
   a Gate Forge recipe, the spec's six more themes (need art), monsters from breaks attacking towns.
 
 ## Asset packs (`assets/`, pack scripts in `scripts/<subfolder>/`)

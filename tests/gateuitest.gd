@@ -28,6 +28,7 @@ func _ready() -> void:
 	for a in GT.R.achievements:
 		check(g.quests.ACH.any(func(x): return x[0] == a[0] and x[4] == int(a[4])), "achievement: %s (%s)" % [a[1], a[2]])
 	var life0 := int(g.life.get("gates", 0))   # life totals are shared by every save on this computer
+	var pts0 := int(g.quests.gd().pts); var rank0: int = g.quests.rank()
 	var Q := GT.debug_spawn("S", "riftbreach", none)
 	GT.enter(Q)
 	await frames(4)
@@ -58,6 +59,9 @@ func _ready() -> void:
 	check(txt.contains("Coins +") and int(Q.stats.coins) > 0 and txt.contains("Sovereign Gate Heart ×") and txt.contains("Riftshard ×"), "the coins, EXP and materials it paid")
 	check(txt.contains("First Rank S clear") and txt.contains("First time through The Riftbreach"), "and the first clears")
 	check(GT.phase_marks().is_empty(), "no marks once the master is gone")
+	var want_pts := roundi(int(GT.rank_info("S").guild_pts) * float(GT.R.guild.first_pair_mul))
+	check(int(g.quests.gd().pts) - pts0 == want_pts and txt.contains("Guild points +%d" % want_pts), "a first Rank S Riftbreach pays %d Guild points" % want_pts)
+	check(g.quests.rank() > rank0, "and your Hunter rank rises: %s to %s" % [Quests.GR[rank0], Quests.GR[g.quests.rank()]])
 	check(int(g.life.get("gates", 0)) == life0 + 1 and int(g.life.get("gateS", 0)) == 1, "gate clears count toward the achievements")
 	var t_clear := float(Q.stats.t)
 	await frames(10)
@@ -83,6 +87,21 @@ func _ready() -> void:
 	Q2.erase("gen")
 	GT.enter(Q2); await frames(4)
 	check(GT.title().contains("rooms 1/"), "a gate from before this update still opens and counts")
+	# Guild points: a theme's first clear at a rank pays double, the next one once
+	var e_pts := int(GT.rank_info("E").guild_pts)
+	var gp := int(g.quests.gd().pts)
+	var b2 = g.enemies.filter(func(e): return e.has_meta("gboss"))[0]
+	b2.dormant = false; b2.aggro = true; g.hit(b2, 1.0e12, {"name": "ability"}, true)
+	await frames(4)
+	check(int(g.quests.gd().pts) - gp == e_pts * 2, "a first Rank E Rootwarren pays %d Guild points" % (e_pts * 2))
+	GT.leave(); await frames(2)
+	var Q3 := GT.debug_spawn("E", "rootwarren", none)
+	GT.enter(Q3); await frames(4)
+	gp = int(g.quests.gd().pts)
+	var b3 = g.enemies.filter(func(e): return e.has_meta("gboss"))[0]
+	b3.dormant = false; b3.aggro = true; g.hit(b3, 1.0e12, {"name": "ability"}, true)
+	await frames(4)
+	check(int(g.quests.gd().pts) - gp == e_pts, "the second one pays %d" % e_pts)
 	GT.leave(); await frames(2)
 	g.life.gates = 10
 	await get_tree().create_timer(1.3).timeout

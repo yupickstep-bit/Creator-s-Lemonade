@@ -150,6 +150,21 @@ func turn_in(i: int) -> String:
 	return "Quest turned in: +%d coins, +%d guild points." % [q.coins, q.pts]
 
 
+## Guild points from outside the quest board (ranked gates). Says so, and tells you when your rank goes up.
+func add_pts(n: int, why: String) -> void:
+	if n <= 0: return
+	var G := gd()
+	var r0 := rank()
+	G.pts = int(G.pts) + n
+	var r1 := rank()
+	if r1 >= 6: life_set("guildS", 1)
+	g.player.recompute()   # the rank's perks (damage, coin gain)
+	g.say("%s: +%d Guild points." % [why, n], Color("#f6cf4e"))
+	if r1 > r0:
+		g.say("The Guild marks your card: you are now a %s-rank adventurer!" % GR[r1], Color(GRC[r1]) if r1 < GRC.size() else Color("#f6cf4e"))
+		Sfx.play("stairs")
+
+
 func refresh_cost() -> int: return 200 * (1 + rank())
 
 

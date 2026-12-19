@@ -304,7 +304,7 @@ func draw(st, Rc: Rect2, x: float, y: float) -> void:
 	var lines := [
 		"Recommended level: %s  (you are level %d)" % [lvtxt, int(Skills.sk(g).L)],
 		"Monster level: about %d  ·  Rooms: %d  ·  Its master: %s" % [q.lv, q.rooms, T.get("boss", "?")],
-		"Your Hunter rank (Guild rank): %s" % Quests.GR[g.quests.rank()],
+		"Your Hunter rank (Guild rank): %s  ·  clearing it pays %d Guild points" % [Quests.GR[g.quests.rank()], int(rank_info(q.shown).get("guild_pts", 0))],
 		"It closes in %d minute%s." % [minutes_left(q), "" if minutes_left(q) == 1 else "s"],
 	]
 	for t in lines:
@@ -704,6 +704,13 @@ func on_kill(e) -> void:
 		var F: Dictionary = G.firsts
 		inside.first = {"rank": not inside.rank in F.rank, "theme": not inside.theme in F.theme}
 		if inside.first.rank: F.rank.append(inside.rank)
+		# Guild points: the rank's, doubled the first time this theme falls at this rank
+		if not (F.get("pair") is Array): F.pair = []
+		var pair := "%s:%s" % [inside.rank, inside.theme]
+		var gpts := guild_pts(inside, not pair in F.pair)
+		if not pair in F.pair: F.pair.append(pair)
+		stats(inside).pts = gpts
+		g.quests.add_pts(gpts, "Rank %s gate cleared" % inside.rank)
 		if inside.first.theme: F.theme.append(inside.theme)
 		if inside.first.rank: g.say("First Rank %s gate cleared: a bonus." % inside.rank, Color("#f6cf4e"))
 		if inside.first.theme: g.say("First time through %s: a bonus." % theme_info(inside.theme).get("name", "this place"), Color("#f6cf4e"))
@@ -756,6 +763,11 @@ static func setup_mats(craft) -> void:
 			"pats": like.get("pats", []).duplicate(), "mods": like.get("mods", []).duplicate(), "fx": like.get("fx", []).duplicate(),
 			"el": M.get("el", like.get("el")), "no": craft.MATS.size() + 1}
 		craft.MATS.append(m); craft.MATI[M.id] = m
+
+
+## Guild points a gate's clear pays (ranks.json guild_pts; `first`: this theme's first clear at this rank)
+func guild_pts(q: Dictionary, first: bool) -> int:
+	return roundi(int(rank_info(str(q.rank)).get("guild_pts", 0)) * (float(R.get("guild", {}).get("first_pair_mul", 2.0)) if first else 1.0))
 
 
 ## the run's tally on the gate: kills, seconds inside, and what it has paid (the clear screen reads it)
@@ -1088,6 +1100,7 @@ func break_kill(e) -> void:
 	q.state = "quelled"; q.t_end = float(S().t)
 	S().quelled = int(S().get("quelled", 0)) + 1
 	g.quests.life_add("breaks")
+	g.quests.add_pts(roundi(int(rank_info(str(q.rank)).get("guild_pts", 0)) * float(R.get("guild", {}).get("break_mul", 0.5))), "Rank %s break quelled" % q.rank)
 	var LD := loot_data()
 	var B := roll_loot(q, "break", "break")
 	var gold: Array = LD.get("by_rank", {}).get(q.rank, {}).get("gold", [0, 0])
@@ -1124,7 +1137,8 @@ func card_lines(q: Dictionary, T: Dictionary, rooms: int, been: int) -> Array:
 	var col := Color(rank_info(str(q.rank)).get("colour", "#f6cf4e"))
 	var out := [["Rank %s Gate · %s%s" % [q.rank, theme_info(str(q.theme)).get("name", "?"), " · red gate" if q.get("red", false) else ""], col],
 		["Time %s   ·   Kills %d   ·   Rooms %d of %d" % [clock(float(T.get("t", 0.0))), int(T.get("kills", 0)), been, rooms], Color("#e8dcc0")],
-		["Coins +%d   ·   EXP +%d   ·   Gear found: %d" % [int(T.get("coins", 0)), roundi(float(T.get("xp", 0.0))), int(T.get("gear", 0))], Color("#f6cf4e")]]
+		["Coins +%d   ·   EXP +%d   ·   Gear found: %d%s" % [int(T.get("coins", 0)), roundi(float(T.get("xp", 0.0))), int(T.get("gear", 0)),
+			("   ·   Guild points +%d" % int(T.pts)) if int(T.get("pts", 0)) > 0 else ""], Color("#f6cf4e")]]
 	var M: Dictionary = T.get("mats", {})
 	var ids: Array = M.keys().filter(func(id): return g.craft.MATI.has(id))
 	ids.sort_custom(func(a, b): return int(g.craft.MATI[a].rar) > int(g.craft.MATI[b].rar))
