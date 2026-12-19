@@ -23,7 +23,9 @@ Port history, part by part: `PORT_PLAN.md`. What's ported vs. missing: `FEATURE_
 
 The full list of requested updates is `docs/Update_Spec.md`. Treat it as the roadmap, and check what the
 game already does before building any part of it (some may already exist under older names or keys).
-Queued after it: `docs/Dungeon_Rework_Plan.md` (generative ranked gates). It starts with a no-code
+Queued after it: `docs/Dungeon_Rework_Plan.md` (generative ranked gates). Phase 1 is done: the five kingdom
+dungeons are off behind `Realms.USE_LEGACY_DUNGEONS` (old saves migrate in `Realms.migrate_legacy`); the
+owner's answers are at the end of `docs/dungeon-discovery.md`; `--layouttest` guards the world layout. It starts with a no-code
 Phase 0 discovery (`docs/dungeon-discovery.md`) and requires a check-in with the owner after every phase.
 It overlaps the spec's §3 "Dungeon gates" with different numbers — ask the owner which wins.
 
@@ -32,8 +34,14 @@ It overlaps the spec's §3 "Dungeon gates" with different numbers — ask the ow
 The dark-fantasy art overhaul: PBR texture sets (`assets/textures/<group>/<set>/{high,medium,low}`),
 rigged models with animations (`assets/models/`), icons, and drop-in scripts (`scripts/quality`, `world`,
 `nature`, `sky`, `water`, `weather`, `creatures`, `people`, `gate`, `items`, `yorn`). Guides:
-`docs/Asset_Pack_README.md` and `docs/Batch*.md` / `docs/*_Pack.md`. Pack scripts were written without
-being run in Godot and are **not wired into the game yet** (no autoloads registered).
+`docs/Asset_Pack_README.md` and `docs/Batch*.md` / `docs/*_Pack.md`. They are wired in.
+Autoloads `Quality` (follows the game's own quality setting), `LandLooks` (the pack's `Lands`), `Nature` and
+`PeopleKit` (the pack's `People`), renamed because the game already has `class_name Lands`/`People`.
+What draws what: people `folk.gd` + `data/folk_looks.json`; monsters/bosses/dragons `scripts/creatures/enemy_look.gd`
++ `data/enemy_models.json`; animals/pets/mounts `scripts/creatures/pack_beast.gd` + `data/animal_looks.json`;
+items/icons `scripts/items/item_art.gd` + `data/item_art.json`; world `scripts/world_art.gd` + `data/land_art.json`.
+Each falls back to the old procedural build if a file fails to load. `--packtest` checks the pack scripts compile.
+Tests share one `user://` save folder across checkouts: never run two Godot tests at once.
 
 **Textures already swapped in (via `scripts/art.gd`):** every wall, floor, roof, ground and rock surface
 (`Art.surface` / `Art.PBR` maps each old key to a pack set; `Art.tier()` picks low/medium/high from the
