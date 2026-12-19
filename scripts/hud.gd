@@ -181,6 +181,10 @@ func _draw() -> void:
 		draw_rect(bb, Color(0, 0, 0, 0.65))
 		draw_rect(Rect2(bb.position + Vector2(2, 2), Vector2((bb.size.x - 4) * clamp(e.hp / e.max_hp, 0.0, 1.0), 12)), Color("#c22a3a"))
 		_txt(Vector2(V.x / 2, 28), e.m.name, 20, Color("#ffdf6b"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+	# a gate's big moments: GATE CLEARED, the master's new phase
+	if g.gates and g.gates.banner_t > 0.0:
+		var bc: Color = g.gates.banner_c; bc.a = clampf(g.gates.banner_t, 0.0, 1.0)
+		_txt(Vector2(V.x / 2, V.y * 0.32), g.gates.banner, 44, bc, HORIZONTAL_ALIGNMENT_CENTER, 0)
 	# messages
 	var y := 160.0
 	for m in g.msgs:

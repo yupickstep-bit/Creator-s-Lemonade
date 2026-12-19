@@ -50,13 +50,13 @@ func _ready() -> void:
 	await _shot("gate_page")
 	# inside: two themes, the start room and the master's hall
 	var n := 0
-	for th in ["rootwarren", "ember_foundry"]:
+	for th in ["rootwarren", "ember_foundry", "drowned_crypt", "rimefrost_hollow", "bone_ossuary", "riftbreach"]:
 		g.stations.visible = false
 		var Q: Dictionary = g.gates.debug_spawn("C", th, none)
 		g.gates.enter(Q)
 		if g.hud: g.hud.visible = false
 		await _wait(30)
-		await _shot("inside_%s_start" % th)
+		if n < 2: await _shot("inside_%s_start" % th)
 		g.gates.debug_to_boss()
 		g.player.yaw = PI
 		for k in 30:   # let the master sleep through its portrait

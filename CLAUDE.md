@@ -33,7 +33,11 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
 - Phase 3 (done): the dungeon behind a gate. `scripts/gate_gen.gd` (`GateGen.layout`, seed-only room graph, shape in
   `data/gates/layout.json`) feeds `Dungeon.load_layout`; `Gates.enter/leave` run it as a cave (`g.cave.gate = id`);
   kills/chests are kept on the gate (`dead`, `opened`); the master's death clears it. `--gatedungeontest`.
-  Monsters and bosses are placeholders from the existing pools until Phase 4; mining rooms are empty until Phase 5.
+- Phase 4 (done): who is inside (`data/gates/foes.json`): the theme's monsters with level rising by room depth,
+  elites with 1-3 data-defined modifiers (`Gates.make_elite`; `game.hit` reads meta `taken`), each theme's named
+  master (`Gates.boss_def`: themes.json `boss` + `boss_base` fighting style, model by name in `enemy_models.json`),
+  minions (B+), phases (A: 2, S: 3), GATE CLEARED banner and reward chests. `--gatefoetest`.
+  Mining rooms are empty and chests give normal loot until Phase 5.
 
 ## Asset packs (`assets/`, pack scripts in `scripts/<subfolder>/`)
 

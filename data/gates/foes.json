@@ -1,0 +1,26 @@
+{
+	"_note": "Who you meet inside a gate (Dungeon Rework Plan section 7, Phase 4). Every number is a TUNE starting value. Monsters come from the theme's kinds (themes.json 'enemies'), the gate's level rising with how deep the room sits; elites carry 1-3 modifiers; each theme's master is its own named boss (themes.json 'boss', 'boss_base', 'boss_model').",
+	"level_per_depth": 0.6,
+	"boss_level_bonus": 2,
+	"elder_in_packs_from": "A",
+	"elder_chance": 0.15,
+	"modifiers": {
+		"_note": "elite modifiers: taken (damage it takes), hp, spd, dmg multipliers; regen (share of its health back per second); explode (on death: radius in tiles, damage as a multiple of its own hit)",
+		"armored": {"name": "Armored", "taken": 0.6},
+		"swift": {"name": "Swift", "spd": 1.45},
+		"brutal": {"name": "Brutal", "dmg": 1.4},
+		"regenerating": {"name": "Regenerating", "regen": 0.025},
+		"explosive": {"name": "Explosive", "explode": [2.6, 1.6]}
+	},
+	"elite": {"size": 1.2, "hp": 1.5, "colour": "#ffb030"},
+	"by_rank": {
+		"E": {"mods": [1, 1], "boss_hp": 0.5, "phases": [], "adds": 0, "minions": null, "reward_chests": 1},
+		"D": {"mods": [1, 1], "boss_hp": 0.8, "phases": [], "adds": 0, "minions": null, "reward_chests": 1},
+		"C": {"mods": [1, 2], "boss_hp": 1.0, "phases": [], "adds": 0, "minions": null, "reward_chests": 2},
+		"B": {"mods": [1, 2], "boss_hp": 1.3, "phases": [], "adds": 0, "minions": {"every_s": 14, "n": 2, "max": 6}, "reward_chests": 2},
+		"A": {"mods": [2, 3], "boss_hp": 1.7, "phases": [0.5], "adds": 3, "minions": {"every_s": 12, "n": 2, "max": 8}, "reward_chests": 3},
+		"S": {"mods": [2, 3], "boss_hp": 2.4, "phases": [0.66, 0.33], "adds": 4, "minions": {"every_s": 10, "n": 3, "max": 10}, "reward_chests": 3}
+	},
+	"enrage": {"_note": "each new phase: the master hits harder and moves faster", "dmg": 1.25, "spd": 1.15},
+	"banner_s": 4.0
+}

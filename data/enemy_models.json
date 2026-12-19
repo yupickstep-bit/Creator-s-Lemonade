@@ -1,6 +1,12 @@
 {
  "_doc": "Which art-pack model each hostile creature wears (scripts/creatures/enemy_look.gd). Visual only: ids, sizes, hitboxes and save keys are untouched. Lookup order: the player's own body art (YourArt) keeps the old look, then by_name (exact monster name), by_field (a field on the monster: aq = water monster kind, wyrm = Wyrmreach breed), by_body_elder (elder versions), by_body. A value is a creature id (assets/models/creatures/<id>/<id>.glb), 'people:<look>' (a PeopleKit look below), 'wisp' (Wisp.make with the element's kind) or 'old' (keep the old puffed sprite). Anything not listed keeps the old look too.",
  "by_name": {
+  "Mother Silt, the Tidewarden": "boss_drowned_abbot",
+  "Kaldrek the Slag-King": "boss_slag_colossus",
+  "Vessa of the White Hush": "boss_rime_wyrm",
+  "The Sporemother": "boss_rootmother",
+  "Ossric, the Many-Jawed": "boss_ossuary_colossus",
+  "The Unmade Herald": "boss_breach_herald",
   "Cinderwing the Dragon": "dragon",
   "Ignathrax the Elder Dragon": "dr_great",
   "Astraveth, the Space Dragon": "w_god_space",
@@ -132,6 +138,9 @@
   "boss_rootmother": {"rig": "gate_boss", "attack": ["attack_grasp"], "heavy": "attack_root_slam", "breath": "attack_spore_burst", "cast": "attack_spore_burst", "k": 1.0},
   "boss_slag_colossus": {"rig": "gate_boss", "attack": ["attack_sweep"], "heavy": "attack_slam", "breath": "attack_furnace_vent", "cast": "attack_furnace_vent", "k": 1.0},
   "boss_drowned_abbot": {"rig": "gate_boss", "attack": ["attack_lantern_swing", "attack_grasp"], "heavy": "attack_tide_slam", "cast": "attack_tide_slam", "k": 1.0},
+  "boss_rime_wyrm": {"rig": "gate_boss", "attack": ["attack_bite", "attack_tail_lash"], "heavy": "attack_tail_lash", "breath": "attack_frost_breath", "cast": "attack_frost_breath", "k": 0.45},
+  "boss_ossuary_colossus": {"rig": "gate_boss", "attack": ["attack_bite", "attack_leg_stab"], "heavy": "attack_leg_stab", "cast": "attack_bone_spit", "k": 1.0},
+  "boss_breach_herald": {"rig": "gate_boss", "attack": ["attack_rift_blade", "attack_breach_sweep"], "heavy": "attack_breach_sweep", "cast": "attack_shard_volley", "k": 1.0},
   "gb_riftcaller": {"idle": "idle_hover", "walk": "drift", "run": "drift", "attack": ["attack_grasp", "attack_rift_lash"], "cast": "attack_void_bolt", "heavy": "attack_rift_storm",
    "hit": "hit_light", "death": "death", "roar": "taunt", "fly_idle": "idle_hover", "fly_move": "drift", "k": 1.0},
   "gb_thornmaw": {"idle": "idle_breathe", "walk": "walk", "run": "walk", "attack": ["attack_bite", "attack_claw_swipe"], "heavy": "attack_tail_sweep", "hit": "hit_light",

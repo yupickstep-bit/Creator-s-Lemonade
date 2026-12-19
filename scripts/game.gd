@@ -1190,6 +1190,7 @@ func _tick_pending(dt: float) -> void:
 
 ## damage a monster (port of hit(): effects, crits, the six elements and enchantment procs)
 func hit(e: Enemy, d: float, w: Dictionary, no_chain := false) -> void:
+	if e.has_meta("taken"): d *= float(e.get_meta("taken"))   # an Armored gate elite shrugs off part of it
 	if e.ai == "spawner": extras.spawner_hit(e); return
 	if e.dormant or e.hp <= 0.0 or e.under or (e.M and e.M.get("hide", false)): return
 	if w.has("forged"): d = Forge.weapon_hit(self, w.get("_src", w), d)   # forged weapons wear; broken, half as hard

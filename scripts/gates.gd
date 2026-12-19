@@ -374,34 +374,40 @@ func enter(q: Dictionary) -> void:
 	g.save_now()
 
 
+static var _FO := {}
+static func foes() -> Dictionary:
+	if _FO.is_empty(): _FO = load_json("res://data/gates/foes.json")
+	return _FO
+
+
 ## what each room holds. Its own dice from the gate's seed, so the same gate always fills the same way; anything
-## already killed or opened on an earlier run stays gone (q.dead / q.opened). Phase 4 brings the themes' own
-## monsters, elites' modifiers and bosses; Phase 5 the mining nodes and gate materials.
+## already killed or opened on an earlier run stays gone (q.dead / q.opened). Who: data/gates/foes.json (Phase 4).
+## Phase 5 brings the mining nodes and gate materials.
 func _fill(q: Dictionary, L: Dictionary) -> void:
 	var dice := RandomNumberGenerator.new(); dice.seed = (int(q.seed) * 31 + 7) & 0x7FFFFFFF
 	var BRK: Dictionary = layout_data().get("by_rank", {}).get(q.rank, {})
-	var lv := int(q.lv)
+	var FO := foes()
+	var FR: Dictionary = FO.get("by_rank", {}).get(q.rank, {})
 	var T := theme_info(q.theme)
-	var bodies: Array = T.get("enemies", [])
-	var pool: Array = DB.MONS.filter(func(m): return not m.boss and not m.get("elder", false) and m.body in bodies and m.minF <= maxi(lv, 1))
-	if pool.is_empty(): pool = DB.MONS.filter(func(m): return not m.boss and not m.get("elder", false) and m.body in bodies)
-	if pool.is_empty(): pool = DB.MONS.filter(func(m): return not m.boss and not m.get("elder", false) and m.minF <= maxi(lv, 1))
-	var bosses: Array = DB.MONS.filter(func(m): return m.boss and m.minF <= maxi(lv, 5))
-	if bosses.is_empty(): bosses = DB.MONS.filter(func(m): return m.boss)
+	var el: Array = rank_info(q.rank).get("enemy_level", [1, 10])
+	var lv_at := func(depth: int) -> int:   # deeper rooms, a little stronger (never past the rank's range)
+		return clampi(int(q.lv) + floori(depth * float(FO.get("level_per_depth", 0.6))), int(el[0]), int(el[1]))
+	var elders: bool = rank_index(q.rank) >= rank_index(str(FO.get("elder_in_packs_from", "A")))
 	for r in L.rooms:
+		var lv: int = lv_at.call(int(r.get("depth", 0)))
 		match r.kind:
 			"combat":
 				var n := dice.randi_range(int(BRK.get("pack", [2, 4])[0]), int(BRK.get("pack", [2, 4])[1]))
 				for k in n:
-					var m: Dictionary = pool[dice.randi() % pool.size()]
+					var m := _pick_mon(T, lv, dice, elders and dice.randf() < float(FO.get("elder_chance", 0.15)))
 					var c := _cell_in(r, dice)
 					_mon(q, "e%d_%d" % [r.i, k], m, c, lv)
 			"elite":
-				var m: Dictionary = pool[dice.randi() % pool.size()]
+				var m := _pick_mon(T, lv, dice, false)
 				var c := _cell_in(r, dice)
+				var mods := _roll_mods(FR, dice)   # rolled even if it's dead, so the dice stay in step
 				var e = _mon(q, "e%d_0" % r.i, m, c, lv)
-				if e != null:
-					g.myth.alpha(e, true); e.set_meta("elite", true)
+				if e != null: make_elite(e, mods)
 			"treasure", "secret":
 				var c := Vector2(r.cx + 0.5, r.cz + 0.5)
 				if not ("c%d_0" % r.i) in q.opened:
@@ -410,10 +416,13 @@ func _fill(q: Dictionary, L: Dictionary) -> void:
 				var l := OmniLight3D.new(); l.light_color = Color("#ffb070"); l.light_energy = 1.4; l.omni_range = 6.0
 				l.position = Vector3(r.cx + 0.5, 1.2, r.cz + 0.5); g.dun.add_child(l)
 			"boss":
-				var m: Dictionary = bosses[dice.randi() % bosses.size()]
-				var e = _mon(q, "boss", m, Vector2(r.cx + 0.5, r.cz + 0.5), lv)
+				var blv := clampi(int(q.lv) + int(FO.get("boss_level_bonus", 2)) + floori(int(r.get("depth", 0)) * float(FO.get("level_per_depth", 0.6))), int(el[0]), int(el[1]))
+				var e = _mon(q, "boss", boss_def(q.theme), Vector2(r.cx + 0.5, r.cz + 0.5), blv)
 				if e != null:
-					e.dormant = true; e.set_meta("gboss", true); g.guard = e
+					var k := float(FR.get("boss_hp", 1.0))
+					e.hp *= k; e.max_hp *= k
+					e.dormant = true; e.set_meta("gboss", true); e.set_meta("gph", 0); e.set_meta("gmin_t", 3.0); g.guard = e
+	g.floor_n = int(q.lv)
 	# the secret room's cracked wall (no loot of its own: the room's chest is above)
 	var SC: Dictionary = L.get("secret", {})
 	if not SC.is_empty():
@@ -424,12 +433,79 @@ func _fill(q: Dictionary, L: Dictionary) -> void:
 			g.extras.secret_stuff(false)
 
 
+## one of the theme's kinds of monster for a room of this level (an elder now and then from rank A up)
+func _pick_mon(T: Dictionary, lv: int, dice: RandomNumberGenerator, elder: bool) -> Dictionary:
+	var bodies: Array = T.get("enemies", [])
+	var body: String = bodies[dice.randi() % bodies.size()] if not bodies.is_empty() else ""
+	var pool: Array = DB.MONS.filter(func(m): return not m.boss and m.body == body and m.get("elder", false) == elder and m.minF <= maxi(lv, 1))
+	if pool.is_empty(): pool = DB.MONS.filter(func(m): return not m.boss and m.body == body and not m.get("elder", false))
+	if pool.is_empty(): pool = DB.MONS.filter(func(m): return not m.boss and not m.get("elder", false) and m.minF <= maxi(lv, 1))
+	# the strongest few that fit the level, so a level-60 room isn't full of plain rats
+	pool.sort_custom(func(a, b): return int(a.minF) > int(b.minF))
+	var top: Array = pool.slice(0, mini(3, pool.size()))
+	return top[dice.randi() % top.size()]
+
+
+## the elite's modifiers: 1..3 different ones (count by rank)
+func _roll_mods(FR: Dictionary, dice: RandomNumberGenerator) -> Array:
+	var all: Array = foes().get("modifiers", {}).keys().filter(func(k): return not str(k).begins_with("_"))
+	all.sort()
+	var n := clampi(dice.randi_range(int(FR.get("mods", [1, 1])[0]), int(FR.get("mods", [1, 1])[1])), 1, all.size())
+	var out: Array = []
+	for i in n:
+		out.append(all.pop_at(dice.randi() % all.size()))
+	return out
+
+
+## a normal monster made elite: bigger, tougher, golden-eyed, with its modifiers (game.hit reads "taken")
+func make_elite(e, mods: Array) -> void:
+	var FO := foes(); var EL: Dictionary = FO.get("elite", {}); var MD: Dictionary = FO.get("modifiers", {})
+	e.set_meta("elite", true); e.set_meta("mods", mods)
+	e.m = e.m.duplicate()
+	var names: Array = []
+	var k := float(EL.get("hp", 1.5))
+	e.hp *= k; e.max_hp *= k
+	for id in mods:
+		var M: Dictionary = MD.get(id, {})
+		names.append(M.get("name", id))
+		if M.has("hp"): e.hp *= float(M.hp); e.max_hp *= float(M.hp)
+		if M.has("spd"): e.spd *= float(M.spd)
+		if M.has("dmg"): e.dmg *= float(M.dmg)
+		if M.has("taken"): e.set_meta("taken", float(e.get_meta("taken", 1.0)) * float(M.taken))
+		if M.has("regen"): e.set_meta("regen", float(M.regen))
+		if M.has("explode"): e.set_meta("explode", M.explode)
+	e.m.name = "%s %s" % [" ".join(names), e.m.name]
+	var sz := float(EL.get("size", 1.2))
+	e.cr *= sz
+	if e.body_mesh: e.body_mesh.scale *= sz
+	if e.look: e.look.alpha_eyes()
+
+
+## a theme's master: its own name (which picks its model in data/enemy_models.json) on the fighting style of an
+## existing boss (themes.json boss_base), in the theme's element
+func boss_def(theme: String) -> Dictionary:
+	var T := theme_info(theme)
+	var base: Dictionary = {}
+	for m in DB.MONS:
+		if m.boss and m.name == T.get("boss_base", ""): base = m; break
+	if base.is_empty():
+		for m in DB.MONS:
+			if m.boss: base = m; break
+	var m := base.duplicate()
+	m.name = T.get("boss", m.name)
+	var elt: String = T.get("element", "")
+	if DB.EL.has(elt): m.el = elt; m.c = DB.EL[elt].c
+	m.gate = theme
+	return m
+
+
 func _cell_in(r: Dictionary, dice: RandomNumberGenerator) -> Vector2:
 	return Vector2(r.x + 0.8 + dice.randf() * (r.w - 1.6), r.z + 0.8 + dice.randf() * (r.h - 1.6))
 
 
 func _mon(q: Dictionary, key: String, m: Dictionary, c: Vector2, lv: int):
 	if key in q.dead: return null
+	g.floor_n = lv   # Enemy.setup scales by the floor level
 	var e = g.spawn(m, c.x, c.y)
 	e.set_meta("lv", lv); e.set_meta("gkey", key)
 	return e
@@ -459,8 +535,55 @@ func inside_tick(dt: float) -> void:
 	var r = g.dun.room_at(p.x, p.z)
 	if r != null and r.get("kind", "") == "preboss" and p.hp > 0.0:
 		p.hp = minf(p.max_hp, p.hp + p.max_hp * float(layout_data().get("rest_heal_per_s", 0.08)) * dt)
+	banner_t -= dt
+	# elites that heal, and the master's phases and minions
+	for e in g.enemies:
+		if e.has_meta("regen") and e.hp > 0.0 and e.aggro:
+			e.hp = minf(e.max_hp, e.hp + e.max_hp * float(e.get_meta("regen")) * dt)
+		if e.has_meta("gboss") and e.hp > 0.0 and not e.dormant: _boss_tick(e, dt)
 	var at := Vector2i(int(p.x), int(p.z))
 	if exits.size() > 1 and at == exits[1]: leave()
+
+
+## the master's fight by rank: minions now and then (B up), new phases at health marks (A: one, S: two), each with
+## a roar, more anger and a wave of adds
+func _boss_tick(e, dt: float) -> void:
+	var FO := foes(); var FR: Dictionary = FO.get("by_rank", {}).get(inside.rank, {})
+	var MN = FR.get("minions")
+	var bodies: Array = theme_info(inside.theme).get("enemies", ["rat"])
+	if MN is Dictionary:
+		e.set_meta("gmin_t", float(e.get_meta("gmin_t", 0.0)) - dt)
+		if float(e.get_meta("gmin_t")) <= 0.0:
+			e.set_meta("gmin_t", float(MN.get("every_s", 12)))
+			var have: int = g.enemies.filter(func(x): return x.minion and x.has_meta("gadd")).size()
+			if have < int(MN.get("max", 6)): _adds(e, bodies, int(MN.get("n", 2)))
+	var PH: Array = FR.get("phases", [])
+	var ph := int(e.get_meta("gph", 0))
+	if ph < PH.size() and e.hp <= e.max_hp * float(PH[ph]):
+		e.set_meta("gph", ph + 1)
+		var EN: Dictionary = FO.get("enrage", {})
+		e.dmg *= float(EN.get("dmg", 1.25)); e.spd *= float(EN.get("spd", 1.15))
+		if e.look:
+			e.look.play_once("roar")
+		g.shake(0.5); Sfx.play("kill", -2.0, 0.5)
+		g.fx_ring(Vector3(e.x, 0.05, e.z), 3.0, Color(e.m.c))
+		show_banner("%s rises again! (phase %d)" % [e.m.name, ph + 2], Color("#ff6a5a"))
+		_adds(e, bodies, int(FR.get("adds", 0)))
+
+
+func _adds(e, bodies: Array, n: int) -> void:
+	var before: int = g.enemies.size()
+	var tries := 0
+	while g.enemies.size() - before < n and tries < n * 5:   # a spot in a wall is skipped: try another
+		g.summon(e, bodies[randi() % bodies.size()], 1); tries += 1
+	for i in range(before, g.enemies.size()): g.enemies[i].set_meta("gadd", true); g.enemies[i].set_meta("lv", int(e.get_meta("lv", inside.lv)))
+
+
+var banner := ""
+var banner_c := Color.WHITE
+var banner_t := 0.0
+func show_banner(t: String, c: Color) -> void:
+	banner = t; banner_c = c; banner_t = float(foes().get("banner_s", 4.0))
 
 
 ## standing on the way out by the start
@@ -495,14 +618,22 @@ func _left_behind() -> void:
 
 ## a monster inside died: remember it, and the master's death clears the gate
 func on_kill(e) -> void:
-	if inside.is_empty() or not e.has_meta("gkey"): return
+	if inside.is_empty(): return
+	if e.has_meta("explode"):   # an Explosive elite goes off as it dies
+		var X: Array = e.get_meta("explode")
+		g.fx_ring(Vector3(e.x, 0.05, e.z), float(X[0]), Color("#ff8a3a")); g.shake(0.35); Sfx.play("kill", -2.0, 0.7)
+		if Vector2(g.player.x - e.x, g.player.z - e.z).length() < float(X[0]):
+			g.player.hurt_by(e.dmg * float(X[1]), "fire", null)
+	if not e.has_meta("gkey"): return
 	var k: String = e.get_meta("gkey")
 	if not k in inside.dead: inside.dead.append(k)
 	if e.has_meta("gboss"):
 		inside.state = "cleared"
 		if not inside.has("first_clear"): inside.first_clear = str(Chars.me().get("name", "you"))   # first_clear_by in the plan
 		S().cleared = int(S().get("cleared", 0)) + 1
-		g.say("GATE CLEARED! A way out opens where its master fell.", Color(rank_info(inside.shown).get("colour", "#f6cf4e")))
+		g.say("A way out opens where its master fell.", Color(rank_info(inside.shown).get("colour", "#f6cf4e")))
+		show_banner("GATE CLEARED", Color(rank_info(inside.rank).get("colour", "#f6cf4e")))
+		for x in g.enemies.filter(func(x): return x.has_meta("gadd")): x.hp = 0.0   # its minions fall with it
 		_boss_exit()
 
 
@@ -511,6 +642,12 @@ func _boss_exit() -> void:
 	var c := Vector2i(BR.cx, BR.z + 1)
 	if exits.size() < 2: exits.append(c)
 	_portal_at(c, inside, 1.6)
+	# the master's hoard: chests by rank, in a row across the hall (each remembered once opened)
+	var n := int(foes().get("by_rank", {}).get(inside.rank, {}).get("reward_chests", 1))
+	for k in n:
+		var key := "rw_%d" % k
+		if key in inside.opened: continue
+		g.add_chest(BR.cx + 0.5 + (k - (n - 1) / 2.0) * 1.4, BR.cz + 1.5, 1); g.pickups.back().gchest = key
 
 
 func chest_opened(key: String) -> void:

@@ -1,18 +1,18 @@
 {
-	"_note": "Gate themes. The six with finished art in the gate pack (docs/Gate_Dungeon_Pack.md: textures in assets/textures/gate/<id>, one boss model each). Display names, home lands, monsters, bosses' names and materials from Update_Spec section 3; the pack's boss models win (owner's answer 8). home_chance: how often a gate in a theme's home land takes that theme (TUNE). The spec's other six themes need art first.",
+	"_note": "Gate themes. The six with finished art in the gate pack (docs/Gate_Dungeon_Pack.md: textures in assets/textures/gate/<id>, one boss model each). Display names, home lands, monsters, bosses' names and materials from Update_Spec section 3; the pack's boss models win (owner's answer 8). home_chance: how often a gate in a theme's home land takes that theme (TUNE). The spec's other six themes need art first. boss_base: the existing boss whose fighting style (body, attacks) the theme's master uses; it wears boss_model.",
 	"home_chance": 0.6,
 	"themes": [
 		{"id": "drowned_crypt", "name": "The Drowned Crypt", "home": ["plains"], "element": "frost", "ranks": ["E", "D", "C", "B", "A", "S"],
-			"enemies": ["skull", "ghost", "slime", "rat"], "boss": "Mother Silt, the Tidewarden", "boss_model": "boss_drowned_abbot", "material": "Silt-pearl"},
+			"enemies": ["skull", "ghost", "slime", "rat"], "boss": "Mother Silt, the Tidewarden", "boss_base": "Morvane the Lich King", "boss_model": "boss_drowned_abbot", "material": "Silt-pearl"},
 		{"id": "ember_foundry", "name": "The Ember Foundry", "home": ["hell"], "element": "fire", "ranks": ["E", "D", "C", "B", "A", "S"],
-			"enemies": ["imp", "golem", "kobold", "beetle"], "boss": "Kaldrek the Slag-King", "boss_model": "boss_slag_colossus", "material": "Cinder-iron"},
+			"enemies": ["imp", "golem", "kobold", "beetle"], "boss": "Kaldrek the Slag-King", "boss_base": "Azgoroth the Demon Lord", "boss_model": "boss_slag_colossus", "material": "Cinder-iron"},
 		{"id": "rimefrost_hollow", "name": "Rimefrost Hollow", "home": ["frost"], "element": "frost", "ranks": ["E", "D", "C", "B", "A", "S"],
-			"enemies": ["ghost", "wisp", "eye", "spider"], "boss": "Vessa of the White Hush", "boss_model": "boss_rime_wyrm", "material": "Hushglass"},
+			"enemies": ["ghost", "wisp", "eye", "spider"], "boss": "Vessa of the White Hush", "boss_base": "Cinderwing the Dragon", "boss_model": "boss_rime_wyrm", "material": "Hushglass"},
 		{"id": "rootwarren", "name": "The Rootwarren", "home": ["forest"], "element": "poison", "ranks": ["E", "D", "C", "B", "A", "S"],
-			"enemies": ["shroom", "spider", "worm", "beetle"], "boss": "The Sporemother", "boss_model": "boss_rootmother", "material": "Bloomcap Resin"},
+			"enemies": ["shroom", "spider", "worm", "beetle"], "boss": "The Sporemother", "boss_base": "Mossjaw the Cave Troll", "boss_model": "boss_rootmother", "material": "Bloomcap Resin"},
 		{"id": "bone_ossuary", "name": "The Bone Ossuary", "home": ["plains"], "element": "void", "ranks": ["E", "D", "C", "B", "A", "S"],
-			"enemies": ["skull", "rat", "cultist", "ghost"], "boss": "Ossric, the Many-Jawed", "boss_model": "boss_ossuary_colossus", "material": "Marrowstone"},
+			"enemies": ["skull", "rat", "cultist", "ghost"], "boss": "Ossric, the Many-Jawed", "boss_base": "Queen Vexthra", "boss_model": "boss_ossuary_colossus", "material": "Marrowstone"},
 		{"id": "riftbreach", "name": "The Riftbreach", "home": ["shattered"], "element": "void", "ranks": ["S"],
-			"enemies": ["eye", "wisp", "imp", "cultist"], "boss": "The Unmade Herald", "boss_model": "boss_breach_herald", "material": "Riftshard"}
+			"enemies": ["eye", "wisp", "imp", "cultist"], "boss": "The Unmade Herald", "boss_base": "Sir Malgrave the Death Knight", "boss_model": "boss_breach_herald", "material": "Riftshard"}
 	]
 }
