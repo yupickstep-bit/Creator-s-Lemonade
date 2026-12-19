@@ -175,6 +175,14 @@ func generate() -> void:
 	doors = []; door_at = {}
 
 
+## a gate's dungeon (scripts/gate_gen.gd): take its finished layout as this floor
+func load_layout(D: Dictionary) -> void:
+	N = int(D.N); map = (D.map as PackedByteArray).duplicate(); rooms = D.rooms
+	stairs = D.exit
+	seen.resize(N * N); seen.fill(0)
+	doors = []; door_at = {}
+
+
 ## a hand-made level: one open hall with the given walls (rush arenas, the Colossus hall)
 func custom(n: int, open_rect: Rect2i, pillars: Array, st: Vector2i) -> void:
 	N = n
@@ -202,26 +210,26 @@ func build(biome: Dictionary) -> void:
 					var a: int = x + d[0]; var b: int = z + d[1]
 					if a >= 0 and b >= 0 and a < N and b < N and map[b * N + a] == 0: touches = true; break
 				if touches: wall_cells.append(Vector2i(x, z))
-			elif map[z * N + x] == 0 and not (x == stairs.cx and z == stairs.cz):
+			elif map[z * N + x] == 0 and (biome.get("no_stairs", false) or not (x == stairs.cx and z == stairs.cz)):
 				floor_cells.append(Vector2i(x, z))
 
-	var wmat := Art.surface("dwall", tint(Color(biome.wall)), 0.5)
+	var wmat: Material = biome.wall_mat if biome.has("wall_mat") else Art.surface("dwall", tint(Color(biome.wall)), 0.5)   # a gate theme brings its own
 	var box := BoxMesh.new(); box.size = Vector3(1, WH, 1)
 	wall_mm = _multi(box, wmat, wall_cells, WH / 2.0)
 	wall_idx = {}
 	for k in wall_cells.size(): wall_idx[wall_cells[k].y * N + wall_cells[k].x] = k
 
-	var fmat := Art.surface("dfloor", tint(Color(biome.floor)), 0.5)
+	var fmat: Material = biome.floor_mat if biome.has("floor_mat") else Art.surface("dfloor", tint(Color(biome.floor)), 0.5)
 	var plane := PlaneMesh.new(); plane.size = Vector2(1, 1)
 	_multi(plane, fmat, floor_cells, 0.0)
 	floor_mat = fmat
 
-	var cmat := Art.surface("dceil", tint(Color(biome.ceil)) * 0.8, 0.35)
+	var cmat: Material = biome.ceil_mat if biome.has("ceil_mat") else Art.surface("dceil", tint(Color(biome.ceil)) * 0.8, 0.35)
 	var cp := PlaneMesh.new(); cp.size = Vector2(N, N); cp.flip_faces = true
 	var ce := MeshInstance3D.new(); ce.mesh = cp; ce.material_override = cmat
 	ce.position = Vector3(N / 2.0, WH, N / 2.0); add_child(ce)
 
-	_build_stairs()
+	if not biome.get("no_stairs", false): _build_stairs()   # a gate's way out is a portal, drawn by Gates
 	_build_torches(wall_cells)
 	# heavy wooden doors that slide up into the ceiling
 	var dmat := Art.surface("door", Color.WHITE, 1.0 / WH)

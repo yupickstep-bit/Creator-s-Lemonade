@@ -1,0 +1,31 @@
+{
+	"_note": "Gate dungeon layouts (Dungeon Rework Plan section 6). A room graph on a grid of cells: a main path from the start to the boss (main_frac of the rooms), side branches, loops from rank B up. Each cell is cell x cell tiles; rooms sit inside with a one-tile margin, so corridors never cross another room. Every number is a TUNE starting value. Room counts and elites come from ranks.json.",
+	"cell": 13,
+	"room_size": [6, 10],
+	"start_size": [6, 6],
+	"boss_size": [10, 10],
+	"main_frac": 0.6,
+	"loops_from": "B",
+	"loops": [1, 2],
+	"preboss_from": "B",
+	"secret_chance": 0.15,
+	"retries": 30,
+	"by_rank": {
+		"E": {"treasure": [1, 1], "mining": [0, 0], "pack": [2, 3]},
+		"D": {"treasure": [1, 2], "mining": [0, 1], "pack": [2, 4]},
+		"C": {"treasure": [1, 2], "mining": [0, 1], "pack": [3, 4]},
+		"B": {"treasure": [2, 3], "mining": [1, 1], "pack": [3, 5]},
+		"A": {"treasure": [2, 3], "mining": [1, 2], "pack": [4, 5]},
+		"S": {"treasure": [3, 3], "mining": [2, 2], "pack": [4, 6]}
+	},
+	"rest_heal_per_s": 0.08,
+	"looks": {
+		"_note": "fog and ambient light colours per theme (TUNE); walls, floors and ceilings use the gate pack's textures",
+		"drowned_crypt": {"fog": "#060b0c", "hemi": "#5a7a78"},
+		"ember_foundry": {"fog": "#120402", "hemi": "#a8502a"},
+		"rimefrost_hollow": {"fog": "#08101a", "hemi": "#8aa8c8"},
+		"rootwarren": {"fog": "#060904", "hemi": "#6a7a48"},
+		"bone_ossuary": {"fog": "#0b0907", "hemi": "#8a7a62"},
+		"riftbreach": {"fog": "#08040e", "hemi": "#7a4aa8"}
+	}
+}

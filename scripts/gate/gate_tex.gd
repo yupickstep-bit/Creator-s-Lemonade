@@ -47,11 +47,13 @@ static func _make(theme: String, surface: String) -> StandardMaterial3D:
 			m.detail_enabled = true
 			m.detail_blend_mode = BaseMaterial3D.BLEND_MODE_MIX
 			m.detail_normal = load(ROOT + "_detail/detail_normal.png")
+			m.detail_albedo = m.albedo_texture   # without this Godot mixes in plain white and the surface washes out
 			m.detail_uv_layer = BaseMaterial3D.DETAIL_UV_1
 	if FileAccess.file_exists(d + "emissive.png") and tier != "potato":
 		m.emission_enabled = true
 		m.emission_texture = load(d + "emissive.png")
 		m.emission = Color.WHITE
+		m.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY   # the default (add) puts white on top of the map: all-white walls
 		m.emission_energy_multiplier = GLOW.get(theme, 1.5)
 	_cache[key] = m
 	return m

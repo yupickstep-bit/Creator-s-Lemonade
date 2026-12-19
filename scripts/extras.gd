@@ -108,7 +108,7 @@ func add_secret() -> void:
 
 
 ## after building: the cracked-wall decal, and the treasure inside (secretStuff)
-func secret_stuff() -> void:
+func secret_stuff(loot := true) -> void:   # loot=false: just the crack (a gate puts its own chest in the room)
 	var Q = secret
 	var img := Image.create(16, 32, false, Image.FORMAT_RGBA8); img.fill(Color(0, 0, 0, 0))
 	var x := 8
@@ -124,6 +124,7 @@ func secret_stuff() -> void:
 	m.position = Vector3(Q.cx + 0.5 + Q.nx * 0.506, g.dun.WH / 2.0, Q.cz + 0.5 + Q.nz * 0.506)
 	m.rotation.y = atan2(Q.nx, Q.nz)
 	add_child(m); Q.decal = m
+	if not loot: return
 	g.add_chest(Q.sx + 1.5, Q.sz + 1.5, 1)
 	g.drop_coins(40.0 + g.floor_n * 12.0, Q.sx + 2.3, Q.sz + 2.3)
 
@@ -145,6 +146,7 @@ func break_crack() -> void:
 	g.shake(0.3); Sfx.play("kill", -4.0, 0.6)
 	g.fx_ring(Vector3(Q.cx + 0.5, 0.05, Q.cz + 0.5), 1.2, Color("#c0a080"))
 	g.say("The cracked wall crumbles: a secret room!", Color("#f6cf4e"))
+	if g.in_cave and g.cave.has("gate"): g.gates.secret_opened()
 	if g.in_cave and g.cave.has("st"): g.structs.mark(str(g.cave.st))["sec%d" % int(g.cave.get("fl", 0))] = true   # remembered in places (Part 51)
 
 

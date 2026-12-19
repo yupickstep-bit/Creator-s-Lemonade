@@ -123,6 +123,7 @@ func _draw() -> void:
 	if g.in_town:
 		var I := {"castle": "Castle Aldmoor · the Great Hall", "hall": "the Adventurers' Hall", "kings": "the Old Kings' Hall", "house": "your %s" % Aldmoor.TN[int(Aldmoor.rh(g).tier)]}
 		_txt(Vector2(24, 36), "Aldmoor  ·  " + (I[g.town.inside] if I.has(g.town.inside) else Aldmoor.district(p.x, p.z)), 22, Color("#f6cf4e"))
+	elif g.in_cave and g.cave.has("gate"): _txt(Vector2(24, 36), g.gates.title(), 22, Color(g.gates.rank_info(g.gates.inside.get("shown", "E")).get("colour", "#e8d8b0")))
 	elif g.in_cave and g.cave.has("realm"):
 		_txt(Vector2(24, 36), "%s  ·  depth %d  ·  level %d" % [(Divinity.name_of(g.cave.realm) if Divinity.is_dv(g.cave.realm) else (Orrin.OD[g.cave.realm].n if Orrin.is_od(g.cave.realm) else Wild.WNAME[g.cave.realm])), int(g.cave.depth) + 1, g.floor_n], 22, Color("#d0b0ff"))
 	elif g.in_cave and g.cave.has("st"):
@@ -222,7 +223,7 @@ func _draw() -> void:
 func _minimap(V: Vector2) -> void:
 	if g.in_wild: _wild_map(V); return
 	var d = g.dun
-	var s := 4.0
+	var s := minf(4.0, 184.0 / float(d.N))   # big gate dungeons shrink to fit
 	var ms: float = d.N * s
 	var o := Vector2(V.x - ms - 20, 20)
 	draw_rect(Rect2(o - Vector2(4, 4), Vector2(ms + 8, ms + 8)), Color(0, 0, 0, 0.55))

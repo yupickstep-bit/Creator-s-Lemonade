@@ -887,8 +887,11 @@ func _process(dt: float) -> void:
 	reveal_t -= dt
 	if reveal_t <= 0.0 and not in_wild: reveal_t = 0.2; _reveal()
 	# stairs
+	if in_cave and cave.has("gate"): gates.inside_tick(dt)
+	if not in_cave and not gates.inside.is_empty(): gates._left_behind()   # died or went home from inside a gate
 	if in_cave and int(player.x) == dun.stairs.cx and int(player.z) == dun.stairs.cz:
-		if cave.has("st") or cave.has("realm"): structs.back()
+		if cave.has("gate"): gates.at_exit()
+		elif cave.has("st") or cave.has("realm"): structs.back()
 		else: leave_cave()
 		return
 	if int(player.x) == dun.stairs.cx and int(player.z) == dun.stairs.cz:
@@ -1288,7 +1291,8 @@ func kill(e: Enemy) -> void:
 	spec.on_kill(e)
 	world2.on_kill(e)
 	quests.on_kill(e)
-	if in_cave and e == guard: quests.life_add("caves")
+	if in_cave and e == guard: quests.life_add("caves")   # a gate's master counts too (owner's answer 7)
+	if in_cave and cave.has("gate"): gates.on_kill(e)
 	if e.has_meta("titan") or e.has_meta("lairboss"): realm_world.giant_down(e)
 	if e.has_meta("cocoon") or e.has_meta("levi") or e.has_meta("void"): shattered.on_death(e)
 	if randf() < (1.0 if boss else (0.04 if e.minion else (0.25 if elder else 0.08))):
@@ -2020,6 +2024,7 @@ func _interact_rest() -> void:
 		pickups.erase(p); p.node.queue_free()
 		if p.has("ruin"): places.ruin_opened(p.ruin); quests.jr_page()
 		if p.has("rst"): structs.chest_opened(p.rst)
+		if p.has("gchest"): gates.chest_opened(p.gchest)
 		var luck: float = player.st.get("luck", 0.0)
 		add_pickup("item", p.x, p.z, {"it": DB.make_item(DB.roll_rar(luck, floor_n, p.tier * 2), floor_n)})
 		if p.tier and randf() < 0.5: add_pickup("item", p.x + 0.4, p.z, {"it": DB.make_item(DB.roll_rar(luck, floor_n, 1), floor_n)})

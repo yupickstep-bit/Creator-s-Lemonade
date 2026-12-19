@@ -4,6 +4,9 @@ extends Node3D
 ## each with a rank (E..S), a theme and a seed that will rebuild the same dungeon every time (Phase 3). This owns
 ## every open gate: spawning, the portal you see, map markers, the prompt when you walk up, expiry and saving.
 ## All numbers come from data/gates/ranks.json and data/gates/themes.json (TUNE).
+## Phase 3: stepping through builds the gate's dungeon from its seed (scripts/gate_gen.gd) as a cave-style instance
+## (g.in_cave with g.cave.gate = id). Kills and opened chests are kept on the gate, so leaving and coming back
+## rebuilds the same dungeon without them. Killing its master clears the gate.
 ## Saved in g.prog.gate (a world key: every character in the slot shares the same open gates). Not prog.gates:
 ## that key already holds Aldmoor's own gates (deep.gd).
 
@@ -17,6 +20,10 @@ var near_gate = null            # the gate you stand at (its prompt shows), or n
 var ui: Dictionary = {}         # the gate the panel is showing
 var rng := RandomNumberGenerator.new()   # its own dice: spawning never touches the global randf() other systems use
 var _spawn_t := 0.0
+var inside: Dictionary = {}     # the gate you're inside, or {}
+var D: Dictionary = {}          # its layout (GateGen.layout)
+var exits: Array = []           # cells (Vector2i) that take you back out
+var _exit_cd := 0.0
 
 const DATA_R := "res://data/gates/ranks.json"
 const DATA_T := "res://data/gates/themes.json"
@@ -124,8 +131,9 @@ func make_gate(x: float, z: float, rank := "", theme := "", flags := {}) -> Dict
 	return Q
 
 
+## gates still standing: open, or with a run going on inside ("inside")
 func open_gates() -> Array:
-	return S().list.filter(func(q): return q.state == "open")
+	return S().list.filter(func(q): return q.state == "open" or q.state == "inside")
 
 
 ## a place for a new gate near (px, pz), or Vector2.INF: open ground, away from towns, kingdoms, other gates
@@ -156,14 +164,18 @@ func spot_ok(x: float, z: float, ground: Array, SP: Dictionary) -> bool:
 
 ## out in the wild: the clock runs, gates open and close, portals near you are built
 func tick(dt: float) -> void:
+	if not inside.is_empty(): _left_behind()   # out in the wild without walking out: you died in there, or loaded a save
 	var G := S()
+	if inside.is_empty():
+		for q in G.list:
+			if q.state == "inside": q.state = "open"   # a save made inside a gate: you're back outside it
 	G.t = float(G.t) + dt
 	var SP: Dictionary = R.get("spawn", {})
 	# gates whose time is up close (they break instead once Phase 6 exists)
 	for q in G.list:
-		if q.state == "open" and float(G.t) >= float(q.t1): close_gate(q, "gone")
+		if (q.state == "open" or q.state == "inside") and float(G.t) >= float(q.t1): close_gate(q, "gone")
 	var keep := float(R.get("closed_keep_s", 600.0))
-	G.list = G.list.filter(func(q): return q.state == "open" or float(G.t) < float(q.get("t_end", q.t1)) + keep)
+	G.list = G.list.filter(func(q): return q.state == "open" or q.state == "inside" or float(G.t) < float(q.get("t_end", q.t1)) + keep)
 	# underground (caves, the chasms) no gate opens and none is drawn; the clock still runs
 	if g.in_cave or Wild.deep:
 		near_gate = null
@@ -188,9 +200,10 @@ func tick(dt: float) -> void:
 	var p = g.player
 	for q in G.list:
 		var d := Vector2(q.x - p.x, q.z - p.z).length()
-		if q.state == "open" and not built.has(q.id) and d < float(SP.get("build_within", 200.0)): build(q)
-		elif built.has(q.id) and (q.state != "open" or d > float(SP.get("unbuild_past", 300.0))): unbuild(q.id)
-		if q.state == "open" and d < float(SP.get("use_range", 3.2)): near_gate = q
+		var up: bool = q.state == "open" or q.state == "inside"
+		if up and not built.has(q.id) and d < float(SP.get("build_within", 200.0)): build(q)
+		elif built.has(q.id) and (not up or d > float(SP.get("unbuild_past", 300.0))): unbuild(q.id)
+		if up and d < float(SP.get("use_range", 3.2)): near_gate = q
 
 
 func close_gate(q: Dictionary, why: String) -> void:
@@ -292,8 +305,8 @@ func draw(st, Rc: Rect2, x: float, y: float) -> void:
 func act(a: String, arg) -> void:
 	match a:
 		"gatego":
-			# Phase 3 builds the dungeon behind the gate from its seed; until then the way in isn't open
-			g.stations.say("The gate's far side won't hold yet. (Gate dungeons come in the next update.)", Color("#c9c4d4"))
+			var q = _by_id(str(arg))
+			if q != null: enter(q)
 		"gateleave":
 			g.stations.close()
 
@@ -303,3 +316,224 @@ func debug_spawn(rank: String, theme := "", flags := {}) -> Dictionary:
 	var p = g.player
 	var Q := make_gate(p.x + 4.0, p.z, rank, theme, flags)
 	return Q
+
+
+func _by_id(id: String):
+	for q in S().list:
+		if q.id == id: return q
+	return null
+
+
+# --- inside a gate (Phase 3) -------------------------------------------------------------------------------------
+
+static var _LT := {}
+static func layout_data() -> Dictionary:
+	if _LT.is_empty(): _LT = GateGen.data()
+	return _LT
+
+
+## step through: build the dungeon from the gate's seed and put you in its start room, by the way out
+func enter(q: Dictionary) -> void:
+	var L := GateGen.layout(int(q.seed), str(q.rank), rank_info(q.rank), int(q.get("rooms", 0)))
+	if not L.get("ok", false):
+		g.stations.say("The gate's far side won't hold together. (It couldn't be built from seed %d.)" % int(q.seed), Color("#ff8a7a")); return
+	if g.stations.visible: g.stations.visible = false; g.stations.mouse_filter = Control.MOUSE_FILTER_IGNORE; Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	var px: float = g.player.x; var pz: float = g.player.z
+	g._clear()
+	g.leave_wild()
+	g.in_cave = true
+	# the cave record: x/z are set so the save and a death sack both use the spot you stood on (cave.x+0.5, cave.z+7.5)
+	g.cave = {"gate": q.id, "x": px - 0.5, "z": pz - 7.5, "bk": q.land if Wild.WBIO.has(q.land) else "plains", "lv": int(q.lv)}
+	g.floor_n = int(q.lv)
+	if not q.has("dead"): q.dead = []
+	if not q.has("opened"): q.opened = []
+	q.state = "inside"; q.runs = int(q.get("runs", 0)) + 1
+	inside = q; D = L
+	var LK: Dictionary = layout_data().get("looks", {}).get(q.theme, {})
+	var B := {"n": theme_info(q.theme).get("name", "a gate"), "wall": "#6a6258", "floor": "#8a8070", "ceil": "#4a4440",
+		"fog": LK.get("fog", "#080808"), "hemi": LK.get("hemi", "#706860"), "bodies": theme_info(q.theme).get("enemies", []),
+		"wall_mat": GateTex.wall(q.theme, 1 + int(q.seed) % 3), "floor_mat": GateTex.floor(q.theme), "ceil_mat": GateTex.ceil(q.theme), "no_stairs": true}
+	g.env.background_color = Color(B.fog); g.env.fog_light_color = Color(B.fog)
+	g.env.ambient_light_color = Color(B.hemi); g.env.ambient_light_energy = 0.55
+	g.env.fog_depth_end = 15.0
+	g.player.jy = 0.0; g.player.vy = 0.0; g.stairs_sealed = false
+	g.dun.WH = 2.6
+	g.dun.load_layout(L)
+	g.dun.compute_doors()
+	g.dun.build(B)
+	var S0: Dictionary = L.rooms[0]
+	g.player.x = S0.cx + 0.5; g.player.z = S0.cz + 0.5; g.player.pitch = 0.0
+	g.player.yaw = PI   # facing into the dungeon, the way out at your back
+	exits = [Vector2i(L.exit.cx, L.exit.cz)]
+	_portal_at(Vector2i(L.exit.cx, L.exit.cz), q, 0.0)
+	_fill(q, L)
+	if q.state == "cleared": _boss_exit()
+	g.say("You step through into %s. The way back is the gate behind you%s." % [B.n, ", but a red gate holds until its master falls" if q.red else ""], Color(rank_info(q.shown).get("colour", "#e8d8b0")))
+	g.play_music("scary_2_crypt")
+	Sfx.play("stairs")
+	g.save_now()
+
+
+## what each room holds. Its own dice from the gate's seed, so the same gate always fills the same way; anything
+## already killed or opened on an earlier run stays gone (q.dead / q.opened). Phase 4 brings the themes' own
+## monsters, elites' modifiers and bosses; Phase 5 the mining nodes and gate materials.
+func _fill(q: Dictionary, L: Dictionary) -> void:
+	var dice := RandomNumberGenerator.new(); dice.seed = (int(q.seed) * 31 + 7) & 0x7FFFFFFF
+	var BRK: Dictionary = layout_data().get("by_rank", {}).get(q.rank, {})
+	var lv := int(q.lv)
+	var T := theme_info(q.theme)
+	var bodies: Array = T.get("enemies", [])
+	var pool: Array = DB.MONS.filter(func(m): return not m.boss and not m.get("elder", false) and m.body in bodies and m.minF <= maxi(lv, 1))
+	if pool.is_empty(): pool = DB.MONS.filter(func(m): return not m.boss and not m.get("elder", false) and m.body in bodies)
+	if pool.is_empty(): pool = DB.MONS.filter(func(m): return not m.boss and not m.get("elder", false) and m.minF <= maxi(lv, 1))
+	var bosses: Array = DB.MONS.filter(func(m): return m.boss and m.minF <= maxi(lv, 5))
+	if bosses.is_empty(): bosses = DB.MONS.filter(func(m): return m.boss)
+	for r in L.rooms:
+		match r.kind:
+			"combat":
+				var n := dice.randi_range(int(BRK.get("pack", [2, 4])[0]), int(BRK.get("pack", [2, 4])[1]))
+				for k in n:
+					var m: Dictionary = pool[dice.randi() % pool.size()]
+					var c := _cell_in(r, dice)
+					_mon(q, "e%d_%d" % [r.i, k], m, c, lv)
+			"elite":
+				var m: Dictionary = pool[dice.randi() % pool.size()]
+				var c := _cell_in(r, dice)
+				var e = _mon(q, "e%d_0" % r.i, m, c, lv)
+				if e != null:
+					g.myth.alpha(e, true); e.set_meta("elite", true)
+			"treasure", "secret":
+				var c := Vector2(r.cx + 0.5, r.cz + 0.5)
+				if not ("c%d_0" % r.i) in q.opened:
+					g.add_chest(c.x, c.y, 1); g.pickups.back().gchest = "c%d_0" % r.i
+			"preboss":
+				var l := OmniLight3D.new(); l.light_color = Color("#ffb070"); l.light_energy = 1.4; l.omni_range = 6.0
+				l.position = Vector3(r.cx + 0.5, 1.2, r.cz + 0.5); g.dun.add_child(l)
+			"boss":
+				var m: Dictionary = bosses[dice.randi() % bosses.size()]
+				var e = _mon(q, "boss", m, Vector2(r.cx + 0.5, r.cz + 0.5), lv)
+				if e != null:
+					e.dormant = true; e.set_meta("gboss", true); g.guard = e
+	# the secret room's cracked wall (no loot of its own: the room's chest is above)
+	var SC: Dictionary = L.get("secret", {})
+	if not SC.is_empty():
+		if q.get("secret_open", false):
+			g.dun.break_wall(int(SC.x), int(SC.z))
+		else:
+			g.extras.secret = {"cx": int(SC.x), "cz": int(SC.z), "nx": int(SC.nx), "nz": int(SC.nz), "sx": 0, "sz": 0, "open": false}
+			g.extras.secret_stuff(false)
+
+
+func _cell_in(r: Dictionary, dice: RandomNumberGenerator) -> Vector2:
+	return Vector2(r.x + 0.8 + dice.randf() * (r.w - 1.6), r.z + 0.8 + dice.randf() * (r.h - 1.6))
+
+
+func _mon(q: Dictionary, key: String, m: Dictionary, c: Vector2, lv: int):
+	if key in q.dead: return null
+	var e = g.spawn(m, c.x, c.y)
+	e.set_meta("lv", lv); e.set_meta("gkey", key)
+	return e
+
+
+## a gate portal standing in the dungeon (the way out); seen from both sides
+func _portal_at(c: Vector2i, q: Dictionary, wait: float) -> void:
+	var m: ShaderMaterial = GatePortal.material("red" if q.red else q.shown)
+	var PO: Dictionary = R.get("portal", {})
+	if Quality.p("texture_tier") != "potato": m.set_shader_parameter("intensity", float(PO.get("intensity_by", {}).get("red" if q.red else q.shown, PO.get("intensity", 3.0))))
+	var n := Node3D.new(); n.position = Vector3(c.x + 0.5, 0.0, c.y + 0.5)
+	for k in 2:
+		var mi := MeshInstance3D.new(); var qm := QuadMesh.new(); qm.size = Vector2(1.6, 2.3); mi.mesh = qm
+		mi.material_override = m; mi.position.y = 1.2; mi.rotation.y = PI * k
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.add_child(mi)
+	var l := OmniLight3D.new(); l.light_color = Color(rank_info(q.shown).get("colour", "#ffffff")); l.light_energy = 1.2; l.omni_range = 5.0
+	l.position.y = 1.2; n.add_child(l)
+	g.dun.add_child(n)
+	GatePortal.open(m, n, 1.2 if wait <= 0.0 else wait)
+
+
+## inside, every frame: the rest by the pre-boss fire, and the way out that opens where the master fell
+func inside_tick(dt: float) -> void:
+	if inside.is_empty(): return
+	_exit_cd -= dt
+	var p = g.player
+	var r = g.dun.room_at(p.x, p.z)
+	if r != null and r.get("kind", "") == "preboss" and p.hp > 0.0:
+		p.hp = minf(p.max_hp, p.hp + p.max_hp * float(layout_data().get("rest_heal_per_s", 0.08)) * dt)
+	var at := Vector2i(int(p.x), int(p.z))
+	if exits.size() > 1 and at == exits[1]: leave()
+
+
+## standing on the way out by the start
+func at_exit() -> void:
+	if inside.is_empty(): return
+	if inside.red and inside.state != "cleared":
+		if _exit_cd <= 0.0:
+			_exit_cd = 3.0
+			g.say("The red gate won't let you through. Its master must fall first.", Color("#ff6a5a"))
+		return
+	leave()
+
+
+## back out into the wild, where you stood; a cleared gate closes behind you
+func leave() -> void:
+	var q := inside
+	var c: Dictionary = g.cave
+	g.in_cave = false; g.cave = {}
+	inside = {}; D = {}; exits = []
+	Sfx.play("stairs")
+	if q.get("state", "") == "cleared": close_gate(q, "cleared")
+	elif q.get("state", "") == "inside": q.state = "open"
+	g.enter_wild(Vector2(float(c.get("x", 0.0)) + 0.5, float(c.get("z", 0.0)) + 7.5))
+	if q.get("state", "") == "cleared": g.say("The gate folds shut behind you.", Color("#e8d8b0"))
+
+
+## you died in there, or a save from inside was loaded: the gate keeps what you did and stays open
+func _left_behind() -> void:
+	if inside.get("state", "") == "inside": inside.state = "open"
+	inside = {}; D = {}; exits = []
+
+
+## a monster inside died: remember it, and the master's death clears the gate
+func on_kill(e) -> void:
+	if inside.is_empty() or not e.has_meta("gkey"): return
+	var k: String = e.get_meta("gkey")
+	if not k in inside.dead: inside.dead.append(k)
+	if e.has_meta("gboss"):
+		inside.state = "cleared"
+		if not inside.has("first_clear"): inside.first_clear = str(Chars.me().get("name", "you"))   # first_clear_by in the plan
+		S().cleared = int(S().get("cleared", 0)) + 1
+		g.say("GATE CLEARED! A way out opens where its master fell.", Color(rank_info(inside.shown).get("colour", "#f6cf4e")))
+		_boss_exit()
+
+
+func _boss_exit() -> void:
+	var BR: Dictionary = D.rooms[D.boss]
+	var c := Vector2i(BR.cx, BR.z + 1)
+	if exits.size() < 2: exits.append(c)
+	_portal_at(c, inside, 1.6)
+
+
+func chest_opened(key: String) -> void:
+	if not inside.is_empty() and not key in inside.opened: inside.opened.append(key)
+
+
+func secret_opened() -> void:
+	if not inside.is_empty(): inside.secret_open = true
+
+
+## the HUD's top line inside a gate
+func title() -> String:
+	if inside.is_empty(): return ""
+	var r = g.dun.room_at(g.player.x, g.player.z)
+	var K := {"start": "the threshold", "combat": "", "elite": "an elite's lair", "treasure": "a treasure room", "mining": "a seam of ore",
+		"secret": "a secret room", "preboss": "a quiet fire: rest here", "boss": "the master's hall"}
+	var where: String = K.get(r.get("kind", ""), "") if r != null else ""
+	return "Rank %s Gate · %s · level %d%s%s" % [inside.shown, theme_info(inside.theme).get("name", "?"), int(inside.lv),
+		("  ·  " + where) if where != "" else "", "  ·  CLEARED" if inside.state == "cleared" else ""]
+
+
+## tests only: go straight to the master's hall
+func debug_to_boss() -> void:
+	if inside.is_empty(): return
+	var BR: Dictionary = D.rooms[D.boss]
+	g.player.x = BR.cx + 0.5; g.player.z = BR.z + 2.5

@@ -99,6 +99,7 @@ static func pack_material(set_path: String, tint := Color.WHITE, triplanar := tr
 	var em := _pack_tex(set_path, t, "emission")
 	if em != null:
 		m.emission_enabled = true; m.emission_texture = em; m.emission = Color.WHITE; m.emission_energy_multiplier = 1.2
+		m.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY   # add (the default) would light the whole surface white
 	if bool(I.get("alpha_scissor", false)):
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR; m.alpha_scissor_threshold = 0.5
 		m.cull_mode = BaseMaterial3D.CULL_DISABLED
@@ -144,6 +145,7 @@ static func surface(key: String, tint := Color.WHITE, scale := 0.5, triplanar :=
 	var gl := tex("%s_g" % base)
 	if gl != null:
 		m.emission_enabled = true; m.emission_texture = gl; m.emission = Color("#ffc070"); m.emission_energy_multiplier = 1.2
+		m.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
 	if triplanar:
 		m.uv1_triplanar = true; m.uv1_world_triplanar = true; m.uv1_scale = Vector3(scale, scale, scale)
 		m.uv1_triplanar_sharpness = 4.0

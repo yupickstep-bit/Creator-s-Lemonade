@@ -48,6 +48,24 @@ func _ready() -> void:
 	if g.gates.near_gate != null: g.gates.use(g.gates.near_gate)
 	await _wait(10)
 	await _shot("gate_page")
+	# inside: two themes, the start room and the master's hall
+	var n := 0
+	for th in ["rootwarren", "ember_foundry"]:
+		g.stations.visible = false
+		var Q: Dictionary = g.gates.debug_spawn("C", th, none)
+		g.gates.enter(Q)
+		if g.hud: g.hud.visible = false
+		await _wait(30)
+		await _shot("inside_%s_start" % th)
+		g.gates.debug_to_boss()
+		g.player.yaw = PI
+		for k in 30:   # let the master sleep through its portrait
+			for e in g.enemies: e.dormant = true; e.aggro = false
+			await get_tree().process_frame
+		await _shot("inside_%s_hall" % th)
+		g.gates.leave()
+		await _wait(10)
+		n += 1
 	Saves.delete_slot(4)
 	print("GATESHOTS DONE -> " + out)
 	get_tree().quit()

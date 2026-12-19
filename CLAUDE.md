@@ -29,8 +29,11 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
 - Phase 1 (done): the five kingdom dungeons are off behind `Realms.USE_LEGACY_DUNGEONS`; old saves migrate in
   `Realms.migrate_legacy`; `--layouttest` guards the world layout.
 - Phase 2 (done): ranked gates open in the wild (`scripts/gates.gd`, data `data/gates/ranks.json` + `themes.json`,
-  save key `prog.gate`, shared by a slot's characters; `--gatetest`, pictures `--gateshots`). Stepping through is
-  stubbed until Phase 3.
+  save key `prog.gate`, shared by a slot's characters; `--gatetest`, pictures `--gateshots`).
+- Phase 3 (done): the dungeon behind a gate. `scripts/gate_gen.gd` (`GateGen.layout`, seed-only room graph, shape in
+  `data/gates/layout.json`) feeds `Dungeon.load_layout`; `Gates.enter/leave` run it as a cave (`g.cave.gate = id`);
+  kills/chests are kept on the gate (`dead`, `opened`); the master's death clears it. `--gatedungeontest`.
+  Monsters and bosses are placeholders from the existing pools until Phase 4; mining rooms are empty until Phase 5.
 
 ## Asset packs (`assets/`, pack scripts in `scripts/<subfolder>/`)
 
