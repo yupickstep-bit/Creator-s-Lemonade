@@ -64,6 +64,7 @@ func _ready() -> void:
 		Lands.add_mats(self)   # the eleven new lands' materials
 		Wyrm.setup(self)   # the Wyrmreach's own materials (Part 40)
 		Wands.setup_mats(self)
+		Gates.setup_mats(self)   # Gatestones and the gate themes' materials (data/gates/materials.json)
 	C = craft_new()
 
 
@@ -478,10 +479,10 @@ func _draw_guide(R: Rect2, x: float, y: float) -> void:
 	var roleN := {"body": "Head or Grip", "core": "Guard or Grip", "infuse": "Charm", "wand": "Wand-making (the Wand Shop's anvil)"}
 	var yy: float = y + 110 - scroll
 	var clip := Rect2(R.position.x, y + 92, R.size.x, R.end.y - y - 120)
-	for b in WBASE:
+	for b in WBASE.keys() + ["gate"]:
 		var L: Array = MATS.filter(func(m): return m.b == b)
 		if L.is_empty(): continue
-		if yy > clip.position.y and yy < clip.end.y: _txt(Vector2(x, yy), "%s  (the Depths: floors %s)" % [WBASE[b].n, _floors_of(b)], 16, Color("#e8c070"))
+		if yy > clip.position.y and yy < clip.end.y: _txt(Vector2(x, yy), "Ranked gates  (their masters, chests and seams of ore)" if b == "gate" else "%s  (the Depths: floors %s)" % [WBASE[b].n, _floors_of(b)], 16, Color("#e8c070"))
 		yy += 22
 		for m in L:
 			if yy > clip.position.y and yy < clip.end.y:

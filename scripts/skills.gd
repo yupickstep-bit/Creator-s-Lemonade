@@ -119,10 +119,14 @@ static func mon_level(g, e) -> int:
 	return 1 if g.in_town else maxi(1, g.floor_n)
 
 
+## EXP for one plain monster of this level
+static func xp_at(lv: int) -> float:
+	return 6.0 * pow(1.0 + lv, 1.25)
+
+
 ## EXP for a kill (rXpKill): stronger monsters give much more, bosses ten times, elders three
 static func xp_for(g, e) -> float:
-	var ml := mon_level(g, e)
-	var n := 6.0 * pow(1.0 + ml, 1.25)
+	var n := xp_at(mon_level(g, e))
 	if e.m.get("boss", false): n *= 10.0
 	if e.m.get("elder", false): n *= 3.0
 	return n

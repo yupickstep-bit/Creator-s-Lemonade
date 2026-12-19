@@ -26,18 +26,19 @@ static func _rr(rng: RandomNumberGenerator, a) -> int:
 ## the whole layout for one gate: {ok, seed, attempt, N, map, rooms[], start, boss, exit, links[], secret}
 ## rooms: {x, z, w, h, cx, cz, big, kind, cell, depth, i}; kinds: start, combat, elite, treasure, mining, secret,
 ## preboss, boss. ri: the rank's entry in ranks.json.
-static func layout(seed: int, rank: String, ri: Dictionary, rooms := 0) -> Dictionary:
+static func layout(seed: int, rank: String, ri: Dictionary, rooms := 0, force_secret := false) -> Dictionary:
 	var L := data()
 	var tries := int(L.get("retries", 30))
 	for a in tries:
-		var D := _try(seed + a, rank, ri, L, rooms)
+		var D := _try(seed + a, rank, ri, L, rooms, force_secret)
+		if force_secret and not D.is_empty() and D.secret.is_empty() and a < tries - 1: continue   # a double dungeon needs its hidden room
 		if not D.is_empty() and check(D).is_empty():
 			D.seed = seed; D.attempt = a; D.ok = true
 			return D
 	return {"ok": false, "seed": seed}
 
 
-static func _try(s: int, rank: String, ri: Dictionary, L: Dictionary, want_rooms := 0) -> Dictionary:
+static func _try(s: int, rank: String, ri: Dictionary, L: Dictionary, want_rooms := 0, force_secret := false) -> Dictionary:
 	var rng := RandomNumberGenerator.new(); rng.seed = s
 	var RK: Array = ["E", "D", "C", "B", "A", "S"]
 	var rk := RK.find(rank)
@@ -90,7 +91,8 @@ static func _try(s: int, rank: String, ri: Dictionary, L: Dictionary, want_rooms
 			links.append([c[0], c[1], false])
 	# 4. a secret room now and then: one more room behind a cracked wall, off a branch or the main path
 	var secret_i := -1
-	if rng.randf() < float(L.get("secret_chance", 0.15)):
+	var sroll := rng.randf()
+	if force_secret or sroll < float(L.get("secret_chance", 0.15)):
 		var hosts: Array = []
 		for j in order.size():
 			if j == boss_i or j == 0: continue

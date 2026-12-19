@@ -88,7 +88,7 @@ func _draw() -> void:
 	elif g.extras.near_crack:
 		_txt(c + Vector2(0, 48), "[G] break the cracked wall", 18, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
 	elif near != null:
-		var what: String = {"chest": "open the chest", "vault": "open the Vault", "elevator": "ride the elevator", "dforge": "forge at the Ancient Dwarven Forge"}.get(near.kind, "")
+		var what: String = {"chest": "open the chest", "vault": "open the Vault", "elevator": "ride the elevator", "dforge": "forge at the Ancient Dwarven Forge", "ore": "mine the seam of " + str(near.get("n", "ore"))}.get(near.kind, "")
 		_txt(c + Vector2(0, 48), "[G] " + what, 18, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
 	# someone you're looking for
 	var tp = g.people.track_pos() if g.people else null
@@ -193,6 +193,9 @@ func _draw() -> void:
 		y += 26
 	if g.in_wild and g.realm_world.army_left > 0:
 		_txt(Vector2(V.x / 2, 118), ("The horde: %d left" if g.realm_world.fight.get("kind", "") == "titan" else "Goblins left: %d") % g.realm_world.army_left, 20, Color("#ffb070"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+	if g.in_wild and g.gates and not g.gates.brk_near.is_empty():
+		var bq: Dictionary = g.gates.brk_near
+		_txt(Vector2(V.x / 2, 118 if g.realm_world.army_left <= 0 else 142), "Rank %s gate break: %d left" % [bq.rank, int(bq.get("brk_left", 0))], 20, Color("#ff6a5a"), HORIZONTAL_ALIGNMENT_CENTER, 0)
 	_gear_row(V, p)
 	if g.show_char: _char_panel(V, p)
 	if p.sink > 0.05: draw_rect(Rect2(Vector2.ZERO, V), Color(0.2, 0.45, 0.8, 0.22 * p.sink / 0.35))
@@ -389,6 +392,11 @@ func _wild_map(V: Vector2) -> void:
 				var gc := Color(g.gates.rank_info(gq.shown).get("colour", "#ffffff"))
 				draw_circle(o + qp, 6.0, Color(0, 0, 0, 0.7)); draw_arc(o + qp, 5.5, 0, TAU, 16, gc, 2.0)
 				_txt(o + qp + Vector2(0, 4), gq.shown, 10, gc, HORIZONTAL_ALIGNMENT_CENTER, 0)
+		for gq in g.gates.broken_gates():   # a break: a red ring with a "!"
+			var qp: Vector2 = (Vector2(gq.x, gq.z) - c0) * s
+			if qp.x > 0 and qp.y > 0 and qp.x < ms and qp.y < ms:
+				draw_circle(o + qp, 7.0, Color(0.35, 0, 0, 0.8)); draw_arc(o + qp, 6.5, 0, TAU, 16, Color("#ff3a3a"), 2.0)
+				_txt(o + qp + Vector2(0, 4), "!", 11, Color("#ffd0c0"), HORIZONTAL_ALIGNMENT_CENTER, 0)
 	var gp: Vector2 = (g.wild.gate - c0) * s
 	if gp.x > 0 and gp.y > 0 and gp.x < ms and gp.y < ms: draw_rect(Rect2(o + gp - Vector2(3, 3), Vector2(6, 6)), Color("#f6cf4e"))
 	var pp: Vector2 = o + (Vector2(g.player.x, g.player.z) - c0) * s

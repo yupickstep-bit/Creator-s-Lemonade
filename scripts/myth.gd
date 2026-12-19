@@ -282,7 +282,7 @@ func special_tick(dt: float) -> void:
 	var p = g.player
 	if wearing("magnet"):
 		for q in g.pickups:
-			if q.kind in ["chest", "elevator", "dforge", "vault"] or not is_instance_valid(q.node): continue
+			if q.kind in ["chest", "elevator", "dforge", "vault", "ore"] or not is_instance_valid(q.node): continue
 			var dx2: float = p.x - q.x; var dz2: float = p.z - q.z; var d2 := Vector2(dx2, dz2).length()
 			if d2 < 14.0 and d2 > 0.3: var k2 := minf(d2, 9.0 * dt); q.x += dx2 / d2 * k2; q.z += dz2 / d2 * k2; q.node.position.x = q.x; q.node.position.z = q.z
 	if wearing("lantern") and not g.in_wild and not g.in_town and g.dun and g.dun.seen.size() > 0 and _lantern_f != g.floor_n: _lantern_f = g.floor_n; g.dun.seen.fill(1)

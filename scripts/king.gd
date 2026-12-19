@@ -522,7 +522,7 @@ func parse(raw: String) -> Dictionary:
 		if tm: R.t = "the " + tm.get_string(1).strip_edges().capitalize()
 	if R.get("cat", "") == "mats":
 		for mm in g.craft.MATS:
-			if n.contains(" " + str(mm.n).to_lower() + " "): R.mid = mm.id; break
+			if mm.b != "gate" and n.contains(" " + str(mm.n).to_lower() + " "): R.mid = mm.id; break   # gate materials are earned in gates, not wished for
 	return R
 
 

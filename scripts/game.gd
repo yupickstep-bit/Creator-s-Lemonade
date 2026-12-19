@@ -1276,7 +1276,8 @@ func kill(e: Enemy) -> void:
 	xp_fl.append({"t": 0.0, "n": roundi(xp)})
 	var v := (3.0 + floor_n * 2.0) * (8.0 if boss else (2.0 if elder else (0.3 if e.minion else 1.0))) * myth.coin_mul()
 	drop_coins(v, e.x, e.z)
-	if not e.minion: craft.on_kill(e)
+	var gate_mon: bool = in_cave and cave.has("gate")   # inside a gate the loot comes from the gate's own tables (Gates.on_kill)
+	if not e.minion and not gate_mon: craft.on_kill(e)
 	if in_wild: Realms.on_kill(self, e)
 	if e.has_meta("warK"): roads.war_kill(e)
 	if e.has_meta("rstG"): structs.on_kill(e)
@@ -1294,11 +1295,14 @@ func kill(e: Enemy) -> void:
 	quests.on_kill(e)
 	if in_cave and e == guard: quests.life_add("caves")   # a gate's master counts too (owner's answer 7)
 	if in_cave and cave.has("gate"): gates.on_kill(e)
+	if e.has_meta("gbreak"): gates.break_kill(e)
 	if e.has_meta("titan") or e.has_meta("lairboss"): realm_world.giant_down(e)
 	if e.has_meta("cocoon") or e.has_meta("levi") or e.has_meta("void"): shattered.on_death(e)
 	if randf() < (1.0 if boss else (0.04 if e.minion else (0.25 if elder else 0.08))):
 		add_pickup("heart", e.x + 0.3, e.z - 0.2, {})
-	if boss:
+	if gate_mon:
+		pass
+	elif boss:
 		# a boss drops a rare item, its own gear, and gems past floor 5 (port of the boss loot)
 		var r := randf()
 		var rar := 5 if r < 0.03 else (4 if r < 0.15 else (3 if r < 0.55 else 2))
@@ -1915,7 +1919,7 @@ func _tick_pickups(dt: float) -> void:
 						Sfx.play("coin", -8.0, 1.3)
 			"vault", "elevator", "dforge":
 				if d < best + (0.5 if p.kind == "elevator" else 0.0): best = d; near_pick = p
-			"chest":
+			"chest", "ore":
 				if d < best: best = d; near_pick = p
 
 
@@ -2019,13 +2023,14 @@ func _interact_rest() -> void:
 		near_pick = null; return
 	if near_pick.kind == "elevator": elev_ui.open(); return
 	if near_pick.kind == "dforge": forge_ui.open("deep"); return
+	if near_pick.kind == "ore": gates.mine(near_pick); return
 	var p = near_pick
 	if p.kind == "chest":
 		Sfx.play("chest")
 		pickups.erase(p); p.node.queue_free()
 		if p.has("ruin"): places.ruin_opened(p.ruin); quests.jr_page()
 		if p.has("rst"): structs.chest_opened(p.rst)
-		if p.has("gchest"): gates.chest_opened(p.gchest)
+		if p.has("gchest"): gates.open_chest(p); return   # a gate's chest: loot by rank, from the gate's seed
 		var luck: float = player.st.get("luck", 0.0)
 		add_pickup("item", p.x, p.z, {"it": DB.make_item(DB.roll_rar(luck, floor_n, p.tier * 2), floor_n)})
 		if p.tier and randf() < 0.5: add_pickup("item", p.x + 0.4, p.z, {"it": DB.make_item(DB.roll_rar(luck, floor_n, 1), floor_n)})

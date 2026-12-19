@@ -1,0 +1,107 @@
+extends Node
+## Gate breaks (Phase 6, ranks.json "break"): a gate left to run out of time breaks, its theme's monsters come out
+## around it a few at a time, the count is kept in the save, killing them all pays a reward, the setting turns
+## breaks off, and a cleared gate never breaks. Run: -- --gatebreaktest
+var g
+var fails := 0
+
+func check(ok: bool, what: String) -> void:
+	print(("PASS " if ok else "FAIL ") + what)
+	if not ok: fails += 1
+
+func frames(n: int) -> void:
+	for i in n:
+		g.player.hp = g.player.max_hp
+		await get_tree().process_frame
+
+func mine(q: Dictionary) -> Array:
+	return g.enemies.filter(func(e): return str(e.get_meta("gbreak", "")) == q.id)
+
+func _ready() -> void:
+	g = get_parent()
+	await get_tree().process_frame
+	var GT: Gates = g.gates
+	Saves.delete_slot(4)
+	g.new_game(4)
+	g.enter_wild()
+	await frames(5)
+	var p = g.player
+	p.x = g.wild.gate.x - 30.0; p.z = g.wild.gate.y
+	await frames(3)
+	Settings.S.gateBreaks = true
+	var BK: Dictionary = GT.R["break"]
+	var none := {"red": false, "double": false, "mismatch": false}
+	var Q := GT.debug_spawn("D", "rootwarren", none)
+	await frames(3)
+	check(GT.built.has(Q.id), "a rank D gate stands open")
+	var f0: int = g.floor_n
+	GT.S().t = float(Q.t1) + 1.0
+	await frames(2)
+	var want := int(BK.count.D)
+	check(Q.state == "broken" and int(Q.brk_left) == want and int(Q.brk_total) == want, "its time runs out unbeaten: it breaks, %d monsters to come" % want)
+	check(GT.banner == "GATE BREAK" and g.msgs.any(func(m): return str(m.t).contains("has broken")), "with a warning and a banner")
+	check(GT.open_gates().all(func(q): return q.id != Q.id) and GT.broken_gates().any(func(q): return q.id == Q.id), "it is no longer an open gate; the map marks it as a break")
+	await get_tree().create_timer(float(BK.spawn_every_s) * (int(BK.alive) + 4)).timeout
+	await frames(2)
+	var A := mine(Q)
+	var T := GT.theme_info("rootwarren")
+	check(A.size() == mini(int(BK.alive), want) and A.all(func(e): return e.m.body in T.enemies), "%d of the Rootwarren's monsters are out at once (never more than %d)" % [A.size(), BK.alive])
+	check(A.all(func(e): var d := Vector2(e.x - Q.x, e.z - Q.z).length(); return d <= float(BK.ring[1]) + 12.0) and A.all(func(e): return not e.has_meta("wild")), "around where the gate stood, and not the wild's own monsters")
+	check(A.all(func(e): return int(e.get_meta("lv")) == int(Q.lv)), "at the gate's level (%d)" % int(Q.lv))
+	check(GT.brk_near.get("id", "") == Q.id, "the HUD counts them down while you are near")
+	check(g.roads._foe_of({"war": ""}, A[0]), "guards and soldiers will fight them")
+	# kills count down; the count is saved; walking away puts them away without counting
+	g.hit(A[0], 1.0e12, {"name": "ability"}, true); await frames(3)
+	check(int(Q.brk_left) == want - 1, "a kill lowers the count (%d left)" % int(Q.brk_left))
+	g.save_now()
+	var pr := Saves.load_prog(4)
+	var sq: Dictionary = pr.gate.list.filter(func(x): return x.id == Q.id)[0]
+	check(sq.state == "broken" and int(sq.brk_left) == want - 1, "the break and its count are saved")
+	var px: float = p.x
+	p.x += float(BK.far) + 20.0
+	await frames(3)
+	check(mine(Q).is_empty() and int(Q.brk_left) == want - 1 and GT.brk_near.is_empty(), "far away its monsters are put away; the count stays")
+	p.x = px
+	await frames(3)
+	# kill them all
+	var guard := 0
+	while Q.state == "broken" and guard < 400:
+		guard += 1
+		for e in mine(Q): g.hit(e, 1.0e12, {"name": "ability"}, true)
+		await get_tree().create_timer(float(BK.spawn_every_s) + 0.05).timeout
+		await frames(2)
+	var core: String = Gates.loot_data().by_rank.D.core
+	check(Q.state == "quelled" and int(Q.brk_left) == 0, "the last one down: the break is quelled")
+	check(int(g.player.mats.get(core, 0)) >= 1 + GT.rank_index("D") and GT.banner == "BREAK QUELLED", "and pays its reward (%d Gatestone)" % int(g.player.mats.get(core, 0)))
+	await frames(3)
+	check(mine(Q).is_empty() and GT.broken_gates().all(func(q): return q.id != Q.id), "nothing more comes through")
+	# a cleared gate never breaks
+	var Q2 := GT.debug_spawn("E", "rootwarren", none)
+	Q2.state = "cleared"
+	GT.S().t = float(Q2.t1) + 1.0
+	await frames(3)
+	check(Q2.state == "cleared", "a cleared gate doesn't break")
+	# the setting: off, an expiring gate just closes, and a standing break scatters
+	var Q3 := GT.debug_spawn("E", "rootwarren", none)
+	GT.S().t = float(Q3.t1) + 1.0
+	await frames(2)
+	check(Q3.state == "broken", "another break")
+	Settings.S.gateBreaks = false
+	await frames(3)
+	check(Q3.state == "gone", "the setting switched off: the break scatters")
+	var Q4 := GT.debug_spawn("E", "rootwarren", none)
+	GT.S().t = float(Q4.t1) + 1.0
+	await frames(3)
+	check(Q4.state == "gone", "and with breaks off a gate just closes")
+	Settings.S.gateBreaks = true
+	# an unanswered break fades in the end
+	var Q5 := GT.debug_spawn("E", "rootwarren", none)
+	GT.S().t = float(Q5.t1) + 1.0
+	await frames(2)
+	GT.S().t = float(Q5.brk_t0) + float(BK.fade_s) + 1.0
+	await frames(3)
+	check(Q5.state == "gone", "a break nobody answers scatters after %d minutes" % int(float(BK.fade_s) / 60.0))
+	check(g.floor_n == f0 or g.floor_n == Wild.level_at(p.x, p.z), "the wild's own monster level is left alone")
+	Saves.delete_slot(4)
+	print("GATEBREAKTEST OK (0 failed)" if fails == 0 else "GATEBREAKTEST FAILED (%d failed)" % fails)
+	get_tree().quit()

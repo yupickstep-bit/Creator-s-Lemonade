@@ -27,6 +27,7 @@ var _exit_cd := 0.0
 
 const DATA_R := "res://data/gates/ranks.json"
 const DATA_T := "res://data/gates/themes.json"
+const GEN := 2   # stamped on new gates: how their dungeon is built. Gates from before a change keep their old build.
 
 
 func _ready() -> void:
@@ -126,7 +127,7 @@ func make_gate(x: float, z: float, rank := "", theme := "", flags := {}) -> Dict
 	var Q := {"id": id, "rank": rank, "shown": RANKS[rank_index(rank) - 1] if mis else rank, "theme": theme, "seed": seed,
 		"x": x, "z": z, "land": land, "lv": lv if lv >= int(el[0]) and lv <= int(el[1]) else dice.randi_range(int(el[0]), int(el[1])),
 		"rooms": dice.randi_range(int(ri.rooms[0]), int(ri.rooms[1])), "t0": float(G.t), "t1": float(G.t) + float(ri.get("life_min", 30)) * 60.0,
-		"state": "open", "red": red, "double": dbl, "mismatch": mis}
+		"state": "open", "red": red, "double": dbl, "mismatch": mis, "gen": GEN}
 	G.list.append(Q)
 	return Q
 
@@ -171,16 +172,24 @@ func tick(dt: float) -> void:
 			if q.state == "inside": q.state = "open"   # a save made inside a gate: you're back outside it
 	G.t = float(G.t) + dt
 	var SP: Dictionary = R.get("spawn", {})
-	# gates whose time is up close (they break instead once Phase 6 exists)
+	# gates whose time is up: one nobody beat breaks and spills its monsters (Phase 6; a setting turns that off)
+	var breaks := bool(Settings.val("gateBreaks"))
 	for q in G.list:
-		if (q.state == "open" or q.state == "inside") and float(G.t) >= float(q.t1): close_gate(q, "gone")
+		if (q.state == "open" or q.state == "inside") and float(G.t) >= float(q.t1):
+			if breaks: break_gate(q)
+			else: close_gate(q, "gone")
+		elif q.state == "broken" and (not breaks or float(G.t) >= float(q.get("brk_t0", 0.0)) + float(R.get("break", {}).get("fade_s", 3600.0))):
+			q.state = "gone"; q.t_end = float(G.t)   # breaks switched off, or nobody answered it: its monsters scatter
 	var keep := float(R.get("closed_keep_s", 600.0))
-	G.list = G.list.filter(func(q): return q.state == "open" or q.state == "inside" or float(G.t) < float(q.get("t_end", q.t1)) + keep)
+	G.list = G.list.filter(func(q): return q.state == "open" or q.state == "inside" or q.state == "broken" or float(G.t) < float(q.get("t_end", q.t1)) + keep)
+	if inside.is_empty(): banner_t -= dt
 	# underground (caves, the chasms) no gate opens and none is drawn; the clock still runs
 	if g.in_cave or Wild.deep:
 		near_gate = null
 		for id in built.keys(): unbuild(id)
+		brk_near = {}
 		return
+	_break_tick(dt)
 	# a new gate now and then (a few at once in a world that has none yet)
 	_spawn_t -= dt
 	var n := open_gates().size()
@@ -332,9 +341,14 @@ static func layout_data() -> Dictionary:
 	return _LT
 
 
+## does this gate's layout get a forced secret room? (double dungeons made since the hidden master exists)
+func _hidden_room(q: Dictionary) -> bool:
+	return bool(q.get("double", false)) and int(q.get("gen", 0)) >= 2
+
+
 ## step through: build the dungeon from the gate's seed and put you in its start room, by the way out
 func enter(q: Dictionary) -> void:
-	var L := GateGen.layout(int(q.seed), str(q.rank), rank_info(q.rank), int(q.get("rooms", 0)))
+	var L := GateGen.layout(int(q.seed), str(q.rank), rank_info(q.rank), int(q.get("rooms", 0)), _hidden_room(q))
 	if not L.get("ok", false):
 		g.stations.say("The gate's far side won't hold together. (It couldn't be built from seed %d.)" % int(q.seed), Color("#ff8a7a")); return
 	if g.stations.visible: g.stations.visible = false; g.stations.mouse_filter = Control.MOUSE_FILTER_IGNORE; Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -347,6 +361,8 @@ func enter(q: Dictionary) -> void:
 	g.floor_n = int(q.lv)
 	if not q.has("dead"): q.dead = []
 	if not q.has("opened"): q.opened = []
+	if not (q.get("mined") is Dictionary): q.mined = {}
+	stats(q)
 	q.state = "inside"; q.runs = int(q.get("runs", 0)) + 1
 	inside = q; D = L
 	var LK: Dictionary = layout_data().get("looks", {}).get(q.theme, {})
@@ -367,7 +383,6 @@ func enter(q: Dictionary) -> void:
 	exits = [Vector2i(L.exit.cx, L.exit.cz)]
 	_portal_at(Vector2i(L.exit.cx, L.exit.cz), q, 0.0)
 	_fill(q, L)
-	if q.state == "cleared": _boss_exit()
 	g.say("You step through into %s. The way back is the gate behind you%s." % [B.n, ", but a red gate holds until its master falls" if q.red else ""], Color(rank_info(q.shown).get("colour", "#e8d8b0")))
 	g.play_music("scary_2_crypt")
 	Sfx.play("stairs")
@@ -382,7 +397,7 @@ static func foes() -> Dictionary:
 
 ## what each room holds. Its own dice from the gate's seed, so the same gate always fills the same way; anything
 ## already killed or opened on an earlier run stays gone (q.dead / q.opened). Who: data/gates/foes.json (Phase 4).
-## Phase 5 brings the mining nodes and gate materials.
+## Mining rooms hold ore seams (Phase 5); a double dungeon's secret room holds its hidden second master.
 func _fill(q: Dictionary, L: Dictionary) -> void:
 	var dice := RandomNumberGenerator.new(); dice.seed = (int(q.seed) * 31 + 7) & 0x7FFFFFFF
 	var BRK: Dictionary = layout_data().get("by_rank", {}).get(q.rank, {})
@@ -412,6 +427,25 @@ func _fill(q: Dictionary, L: Dictionary) -> void:
 				var c := Vector2(r.cx + 0.5, r.cz + 0.5)
 				if not ("c%d_0" % r.i) in q.opened:
 					g.add_chest(c.x, c.y, 1); g.pickups.back().gchest = "c%d_0" % r.i
+				if r.kind == "secret" and q.get("double", false):   # a double dungeon: its hidden master waits here
+					var HB: Dictionary = loot_data().get("hidden_boss", {})
+					var hm := boss_def(q.theme)
+					hm.name = str(HB.get("name", "The Echo of %s")) % hm.name
+					var hlv := clampi(int(q.lv) + int(HB.get("level_bonus", 3)), int(el[0]), int(el[1]))
+					var he = _mon(q, "hid", hm, c + Vector2(0.0, 1.2), hlv)
+					if he != null:
+						var hk := float(FR.get("boss_hp", 1.0)) * float(HB.get("hp", 0.7))
+						he.hp *= hk; he.max_hp *= hk; he.set_meta("ghid", true)
+			"mining":
+				var ND: Dictionary = loot_data().get("node", {})
+				var per: Array = ND.get("per_room", [2, 3])
+				var od := _dice(q, "seams:%d" % r.i)   # their own dice: the monsters' rolls stay as they were before seams existed
+				var nn := od.randi_range(int(per[0]), int(per[1]))
+				for k in nn:
+					var c := _cell_in(r, od)
+					var ore := _weighted(loot_data().get("by_rank", {}).get(q.rank, {}).get("ore", []), od)
+					var key := "m%d_%d" % [r.i, k]
+					if int(q.mined.get(key, 0)) < int(ND.get("strikes", 3)) and g.craft.MATI.has(ore): _ore_node(c, ore, key)
 			"preboss":
 				var l := OmniLight3D.new(); l.light_color = Color("#ffb070"); l.light_energy = 1.4; l.omni_range = 6.0
 				l.position = Vector3(r.cx + 0.5, 1.2, r.cz + 0.5); g.dun.add_child(l)
@@ -536,6 +570,7 @@ func inside_tick(dt: float) -> void:
 	if r != null and r.get("kind", "") == "preboss" and p.hp > 0.0:
 		p.hp = minf(p.max_hp, p.hp + p.max_hp * float(layout_data().get("rest_heal_per_s", 0.08)) * dt)
 	banner_t -= dt
+	if inside.state != "cleared": stats(inside).t += dt
 	# elites that heal, and the master's phases and minions
 	for e in g.enemies:
 		if e.has_meta("regen") and e.hp > 0.0 and e.aggro:
@@ -639,10 +674,26 @@ func on_kill(e) -> void:
 			g.player.hurt_by(e.dmg * float(X[1]), "fire", null)
 	if not e.has_meta("gkey"): return
 	var k: String = e.get_meta("gkey")
-	if not k in inside.dead: inside.dead.append(k)
+	if k in inside.dead: return
+	inside.dead.append(k)
+	stats(inside).kills += 1
+	# its loot, from the gate's own tables and the gate's seed (data/gates/materials.json)
+	var table := "hidden" if e.has_meta("ghid") else ("boss" if e.has_meta("gboss") else ("elite" if e.has_meta("elite") else "normal"))
+	_pay(roll_loot(inside, table, k), e.x, e.z, k)
+	if e.has_meta("ghid"): show_banner("%s is unmade" % e.m.name, Color("#c8a0ff"))
 	if e.has_meta("gboss"):
 		inside.state = "cleared"
 		if not inside.has("first_clear"): inside.first_clear = str(Chars.me().get("name", "you"))   # first_clear_by in the plan
+		# the first clear of this rank, and of this theme, in the save: a bonus on top of the clear's coins and EXP
+		var G := S()
+		if not (G.get("firsts") is Dictionary): G.firsts = {"rank": [], "theme": []}
+		var F: Dictionary = G.firsts
+		inside.first = {"rank": not inside.rank in F.rank, "theme": not inside.theme in F.theme}
+		if inside.first.rank: F.rank.append(inside.rank)
+		if inside.first.theme: F.theme.append(inside.theme)
+		if inside.first.rank: g.say("First Rank %s gate cleared: a bonus." % inside.rank, Color("#f6cf4e"))
+		if inside.first.theme: g.say("First time through %s: a bonus." % theme_info(inside.theme).get("name", "this place"), Color("#f6cf4e"))
+		_pay(roll_clear(inside), e.x, e.z, "clear")   # paid here and now, so walking out past the hoard can't lose it
 		S().cleared = int(S().get("cleared", 0)) + 1
 		g.say("A way out opens where its master fell.", Color(rank_info(inside.shown).get("colour", "#f6cf4e")))
 		show_banner("GATE CLEARED", Color(rank_info(inside.rank).get("colour", "#f6cf4e")))
@@ -667,6 +718,246 @@ func chest_opened(key: String) -> void:
 	if not inside.is_empty() and not key in inside.opened: inside.opened.append(key)
 
 
+# --- rewards (Phase 5) -------------------------------------------------------------------------------------------
+
+static var _MT := {}
+static func loot_data() -> Dictionary:
+	if _MT.is_empty(): _MT = load_json("res://data/gates/materials.json")
+	return _MT
+
+
+## the gate materials join the Pouch's list (called from Craft._ready, before any save is read: saves drop
+## materials this build doesn't know). Each copies its crafting behaviour from an existing material ("like").
+static func setup_mats(craft) -> void:
+	for M in loot_data().get("mats", []):
+		if craft.MATI.has(M.id): continue
+		var like: Dictionary = craft.MATI.get(M.get("like", ""), {})
+		var m := {"id": M.id, "n": M.n, "b": "gate", "line": M.line, "role": M.role, "t": int(M.t), "rar": int(M.rar), "lv": int(M.lv), "c": M.c,
+			"pats": like.get("pats", []).duplicate(), "mods": like.get("mods", []).duplicate(), "fx": like.get("fx", []).duplicate(),
+			"el": M.get("el", like.get("el")), "no": craft.MATS.size() + 1}
+		craft.MATS.append(m); craft.MATI[M.id] = m
+
+
+## the run's tally on the gate: kills, seconds inside, and what it has paid (the clear screen reads it)
+func stats(q: Dictionary) -> Dictionary:
+	if not (q.get("stats") is Dictionary): q.stats = {}
+	var T: Dictionary = q.stats
+	for k in ["kills", "coins", "gear"]:
+		if not T.has(k): T[k] = 0
+	if not T.has("t"): T.t = 0.0
+	if not T.has("xp"): T.xp = 0.0
+	if not (T.get("mats") is Dictionary): T.mats = {}
+	return T
+
+
+## dice for one source of loot: the gate's seed plus the source's id, so the same chest in the same gate always
+## rolls the same
+func _dice(q: Dictionary, src: String) -> RandomNumberGenerator:
+	var d := RandomNumberGenerator.new(); d.seed = hash([int(q.seed), src]) & 0x7FFFFFFF
+	return d
+
+
+## one of [[what, weight], ...]
+func _weighted(L: Array, dice: RandomNumberGenerator) -> String:
+	var tot := 0.0
+	for w in L: tot += float(w[1])
+	var r := dice.randf() * tot
+	for w in L:
+		r -= float(w[1])
+		if r <= 0.0: return str(w[0])
+	return str(L.back()[0]) if not L.is_empty() else ""
+
+
+## a rarity for gear from this rank's weights (0 Common .. 4 Legendary); `up` lifts it one step, never past the
+## best this rank can drop
+func _gear_rar(BR: Dictionary, dice: RandomNumberGenerator, up: bool) -> int:
+	var W: Array = BR.get("gear", [1])
+	var tot := 0.0; var top := 0
+	for i in W.size():
+		tot += float(W[i])
+		if float(W[i]) > 0.0: top = i
+	var r := dice.randf() * tot; var out := top
+	for i in W.size():
+		r -= float(W[i])
+		if r <= 0.0 and float(W[i]) > 0.0: out = i; break
+	return mini(top, out + 1) if up else out
+
+
+## what one source pays, rolled and nothing else: {mats: {id: n}, gear: [rarity, ...], coins, xp}. `table` is a
+## list in materials.json "drops"; the gate's real rank decides (a gate that lied about its rank pays the truth);
+## red gates multiply the amounts. `ore` fixes which ore an "ore" entry gives (a seam's own).
+func roll_loot(q: Dictionary, table: String, src: String, ore := "") -> Dictionary:
+	var LD := loot_data()
+	var BR: Dictionary = LD.get("by_rank", {}).get(q.rank, {})
+	var dice := _dice(q, table + ":" + src)
+	var red: float = float(LD.get("red_mul", 1.5)) if q.get("red", false) else 1.0
+	var ri := rank_index(q.rank)
+	var out := {"mats": {}, "gear": [], "coins": 0, "xp": 0.0}
+	for E in LD.get("drops", {}).get(table, []):
+		var hit := dice.randf() < float(E.get("chance", 1.0))
+		var n := dice.randi_range(int(E.n[0]), int(E.n[1]))
+		var pick := _weighted(BR.get("ore", []), dice)   # every entry takes the same four rolls, so tables stay in step
+		var half := dice.randf()
+		if not hit: continue
+		if E.get("plus_rank", false): n += ri
+		match str(E.what):
+			"gear", "gear_up":
+				for i in n: out.gear.append(_gear_rar(BR, dice, E.what == "gear_up"))
+			_:
+				var id := ""
+				match str(E.what):
+					"core": id = str(BR.get("core", ""))
+					"rare": id = str(BR.get("rare", ""))
+					"theme": id = str(LD.get("theme", {}).get(q.theme, ""))
+					"ore": id = ore if ore != "" else pick
+				var f := n * red   # a red gate's half left over (1 x 1.5) is one more, half the time
+				if id != "": out.mats[id] = int(out.mats.get(id, 0)) + floori(f) + (1 if half < f - floorf(f) else 0)
+	return out
+
+
+## what clearing the gate pays as its master falls: coins and EXP by rank, and the first-clear bonuses it earned
+func roll_clear(q: Dictionary) -> Dictionary:
+	var LD := loot_data()
+	var BR: Dictionary = LD.get("by_rank", {}).get(q.rank, {})
+	var dice := _dice(q, "clear")
+	var red: float = float(LD.get("red_mul", 1.5)) if q.get("red", false) else 1.0
+	var gold: Array = BR.get("gold", [0, 0])
+	var coins := dice.randi_range(int(gold[0]), int(gold[1]))
+	var out := {"mats": {}, "gear": [], "coins": roundi(coins * red), "xp": Skills.xp_at(int(q.lv)) * float(BR.get("xp", 0.0)) * red}
+	var F: Dictionary = q.get("first", {})
+	if F.get("rank", false):
+		_merge(out, roll_loot(q, "first_rank", "first"))
+		out.coins += roundi(coins * float(LD.get("first", {}).get("gold_mul", 1.0)))
+	if F.get("theme", false): _merge(out, roll_loot(q, "first_theme", "first"))
+	return out
+
+
+func _merge(a: Dictionary, b: Dictionary) -> void:
+	for id in b.mats: a.mats[id] = int(a.mats.get(id, 0)) + int(b.mats[id])
+	a.gear.append_array(b.gear)
+	a.coins += int(b.coins); a.xp += float(b.xp)
+
+
+## hand a rolled bundle over at (x, z): materials into the Pouch, gear on the floor, coins scattered, EXP given.
+## Items are built by the game's own item makers, with the global dice set from the gate's seed for that moment.
+func _pay(B: Dictionary, x: float, z: float, src := "", q: Dictionary = {}) -> void:
+	if q.is_empty(): q = inside
+	var T := stats(q) if not q.is_empty() else {}
+	for id in B.mats:
+		if not g.craft.MATI.has(id): continue
+		var m: Dictionary = g.craft.MATI[id]
+		var got: int = g.craft.add_mat(id, int(B.mats[id]))
+		if got > 0:
+			g.say("Material: %s%s" % [m.n, (" × %d" % got) if got > 1 else ""], Color(DB.RC[mini(int(m.rar), 9)]))
+			if not T.is_empty(): T.mats[id] = int(T.mats.get(id, 0)) + got
+	var k := 0
+	for rar in B.gear:
+		seed(hash([int(q.get("seed", 0)), src, "gear", k]))
+		var cats: Array = loot_data().get("gear_cats", ["atk"])
+		var cat: String = cats[randi() % cats.size()]
+		var it: Dictionary = DB.make_item(int(rar), int(q.get("lv", g.floor_n)), cat)
+		randomize()
+		var a := k * 2.4
+		g.add_pickup("item", x + cos(a) * 0.45, z + sin(a) * 0.45, {"it": it})
+		k += 1
+		if not T.is_empty(): T.gear += 1
+	if int(B.coins) > 0:
+		g.drop_coins(float(B.coins), x, z)
+		if not T.is_empty(): T.coins += int(B.coins)
+	if float(B.xp) > 0.0:
+		Skills.give_xp(g, float(B.xp)); g.xp_fl.append({"t": 0.0, "n": roundi(float(B.xp))})
+		if not T.is_empty(): T.xp += float(B.xp)
+
+
+## G at a gate's chest (game.gd has already taken the chest away). Treasure and secret chests pay the "chest"
+## table; the master's hoard pays "reward". (The clear's coins, EXP and first-clear bonus are paid as the master falls.)
+func open_chest(p: Dictionary) -> void:
+	if inside.is_empty(): return
+	var key: String = p.gchest
+	if key in inside.opened: return
+	chest_opened(key)
+	var B := roll_loot(inside, "reward" if key.begins_with("rw_") else "chest", key)
+	_pay(B, p.x, p.z, key)
+	g.myth.on_chest(p.x, p.z); g.blades.on_chest(p.x, p.z)
+	g.save_now()
+
+
+## a seam of ore in a mining room: a rock with bright veins in the ore's colour (placeholder until its art comes)
+func _ore_node(c: Vector2, ore: String, key: String) -> void:
+	var m: Dictionary = g.craft.MATI[ore]
+	var col := Color(str(m.c))
+	var n := Node3D.new(); n.position = Vector3(c.x, 0.0, c.y)
+	var rock := MeshInstance3D.new(); var sm := SphereMesh.new(); sm.radius = 0.55; sm.height = 0.9; sm.radial_segments = 8; sm.rings = 4
+	rock.mesh = sm; rock.material_override = Art.surface("rock", Color("#6a645c")); rock.position.y = 0.32; n.add_child(rock)
+	var vm := StandardMaterial3D.new(); vm.albedo_color = col; vm.emission_enabled = true; vm.emission = col; vm.emission_energy_multiplier = 1.6
+	for i in 4:
+		var v := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(0.16, 0.16, 0.16)
+		v.mesh = bm; v.material_override = vm
+		var a := i * 1.7 + c.x
+		v.position = Vector3(cos(a) * 0.4, 0.35 + 0.18 * (i % 2), sin(a) * 0.4); v.rotation = Vector3(a, a * 0.7, 0.4); n.add_child(v)
+	var l := OmniLight3D.new(); l.light_color = col; l.light_energy = 0.7; l.omni_range = 3.0; l.position.y = 0.9; l.shadow_enabled = false; n.add_child(l)
+	g.add_child(n)
+	g.pickups.append({"kind": "ore", "node": n, "x": c.x, "z": c.y, "ph": 0.0, "gore": key, "mat": ore, "n": m.n})
+
+
+## G at a seam: one swing of your Pickaxe (it wears as it does in the wild). Each seam takes a few swings; what is
+## left of it is kept on the gate.
+func mine(p: Dictionary) -> void:
+	if inside.is_empty(): return
+	var LD := loot_data(); var ND: Dictionary = LD.get("node", {})
+	var b: Dictionary = g.base.B()
+	var tool = b.t.get("pick")
+	if tool == null:
+		g.say("You need a Pickaxe to work the seam. (Build page: B)", Color("#ff9a7a")); return
+	var need := int(LD.get("by_rank", {}).get(inside.rank, {}).get("pick", 0))
+	if int(tool.l) < need:
+		g.say("This seam needs a %s Pickaxe or better." % Base.BTIER[mini(need, Base.BTIER.size() - 1)], Color("#ff9a7a")); return
+	if g.craft.pouch_room(str(p.mat)) < 1:
+		g.say("Your Pouch has no room for %s. The seam will keep." % str(p.n), Color("#ff9a7a")); return
+	var used := int(inside.mined.get(p.gore, 0))
+	inside.mined[p.gore] = used + 1
+	var B := roll_loot(inside, "node", "%s#%d" % [p.gore, used], str(p.mat))
+	_pay(B, p.x, p.z, p.gore)
+	Sfx.play("coin", -10.0, 0.8)
+	b.x.g = float(b.x.get("g", 0.0)) + float(ND.get("gather_xp", 6.0))
+	tool.d = int(tool.d) - 1
+	if int(tool.d) <= 0:
+		b.t.erase("pick"); g.say("Your %s Pickaxe broke. Make a new one on the Build page (B)." % Base.BTIER[int(tool.l)], Color("#ff9a7a")); Sfx.play("hurt", -10.0, 1.4)
+	if used + 1 >= int(ND.get("strikes", 3)):
+		g.pickups.erase(p); p.node.queue_free()
+		if g.near_pick == p: g.near_pick = null
+	g.save_now()
+
+
+## a whole clear, rolled and not played: every room's sources through the same tables (tests and tuning; the
+## plan's loot test). Pack sizes are rolled here from the same range the dungeon uses.
+func sim_clear(q: Dictionary) -> Dictionary:
+	var out := {"mats": {}, "gear": [], "coins": 0, "xp": 0.0}
+	var L := GateGen.layout(int(q.seed), str(q.rank), rank_info(q.rank), int(q.get("rooms", 0)), _hidden_room(q))
+	if not L.get("ok", false): return out
+	var dice := _dice(q, "sim")
+	var LD := loot_data(); var ND: Dictionary = LD.get("node", {})
+	var pack: Array = layout_data().get("by_rank", {}).get(q.rank, {}).get("pack", [2, 4])
+	for r in L.rooms:
+		match r.kind:
+			"combat":
+				for k in dice.randi_range(int(pack[0]), int(pack[1])): _merge(out, roll_loot(q, "normal", "e%d_%d" % [r.i, k]))
+			"elite": _merge(out, roll_loot(q, "elite", "e%d_0" % r.i))
+			"treasure", "secret":
+				_merge(out, roll_loot(q, "chest", "c%d_0" % r.i))
+				if r.kind == "secret" and q.get("double", false): _merge(out, roll_loot(q, "hidden", "hid"))
+			"mining":
+				var per: Array = ND.get("per_room", [2, 3])
+				for k in dice.randi_range(int(per[0]), int(per[1])):
+					var ore := _weighted(LD.get("by_rank", {}).get(q.rank, {}).get("ore", []), dice)
+					for u in int(ND.get("strikes", 3)): _merge(out, roll_loot(q, "node", "m%d_%d#%d" % [r.i, k, u], ore))
+			"boss":
+				_merge(out, roll_loot(q, "boss", "boss"))
+				for k in int(foes().get("by_rank", {}).get(q.rank, {}).get("reward_chests", 1)): _merge(out, roll_loot(q, "reward", "rw_%d" % k))
+				_merge(out, roll_clear(q))
+	return out
+
+
 func secret_opened() -> void:
 	if not inside.is_empty(): inside.secret_open = true
 
@@ -687,3 +978,91 @@ func debug_to_boss() -> void:
 	if inside.is_empty(): return
 	var BR: Dictionary = D.rooms[D.boss]
 	g.player.x = BR.cx + 0.5; g.player.z = BR.z + 2.5
+
+
+# --- gate breaks (Phase 6) ---------------------------------------------------------------------------------------
+
+var brk_near: Dictionary = {}   # the broken gate whose monsters are around you (the HUD counts them down), or {}
+var _brk_t := 0.0
+
+
+func broken_gates() -> Array:
+	return S().list.filter(func(q): return q.state == "broken")
+
+
+static func compass(dx: float, dz: float) -> String:
+	return ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"][posmod(roundi(atan2(dx, -dz) / (PI / 4.0)), 8)]
+
+
+## a gate nobody beat in time tears open for good: its monsters come through into the wild around it
+## (numbers: ranks.json "break"). The count left to kill is kept on the gate; the monsters themselves aren't saved.
+func break_gate(q: Dictionary) -> void:
+	var BK: Dictionary = R.get("break", {})
+	close_gate(q, "broken")
+	q.brk_total = int(BK.get("count", {}).get(q.rank, 8)); q.brk_left = q.brk_total; q.brk_t0 = float(S().t)
+	var col := Color(rank_info(q.rank).get("colour", "#ff6a5a"))
+	var p = g.player
+	var d := Vector2(q.x - p.x, q.z - p.z).length()
+	g.say("A Rank %s gate has broken %s! Its monsters are loose in the wild. (It is marked on your map.)" % [q.rank,
+		("to the %s" % compass(q.x - p.x, q.z - p.z)) if d > 12.0 else "right beside you"], Color("#ff6a5a"))
+	show_banner("GATE BREAK", col)
+	Sfx.play("hurt", -2.0, 0.3); g.shake(0.4)
+	g.save_now()
+
+
+## near a break its monsters are brought out, a few at a time, until the count left is alive; far from it they are
+## put away again (only kills lower the count)
+func _break_tick(dt: float) -> void:
+	var BK: Dictionary = R.get("break", {})
+	_brk_t -= dt
+	var p = g.player
+	brk_near = {}
+	var best := INF
+	for q in S().list:
+		if q.state != "broken": continue
+		var d := Vector2(q.x - p.x, q.z - p.z).length()
+		var alive: Array = g.enemies.filter(func(e): return str(e.get_meta("gbreak", "")) == q.id)
+		if d > float(BK.get("far", 120.0)):
+			for e in alive: g.enemies.erase(e); e.queue_free()
+			continue
+		if d > float(BK.get("near", 70.0)): continue
+		if d < best: best = d; brk_near = q
+		if _brk_t <= 0.0 and alive.size() < mini(int(BK.get("alive", 8)), int(q.get("brk_left", 0))): _break_spawn(q, BK)
+	if _brk_t <= 0.0: _brk_t = float(BK.get("spawn_every_s", 0.4))
+
+
+func _break_spawn(q: Dictionary, BK: Dictionary) -> void:
+	var ring: Array = BK.get("ring", [4.0, 11.0])
+	var el: Array = rank_info(q.rank).get("enemy_level", [1, 10])
+	var lv := clampi(int(q.lv) + int(BK.get("level_bonus", 0)), int(el[0]), int(el[1]))
+	for i in 8:
+		var a := rng.randf() * TAU; var r := rng.randf_range(float(ring[0]), float(ring[1]))
+		var x: float = q.x + cos(a) * r; var z: float = q.z + sin(a) * r
+		if g.wild.is_wall(x, z) or g.wild.in_water(x, z) or g.realm_world.safe(x, z): continue
+		var f0: int = g.floor_n
+		g.floor_n = maxi(1, lv)   # Enemy.setup scales by the floor level; put it back for the wild's own spawns
+		var e = g.spawn(_pick_mon(theme_info(q.theme), lv, rng, false), x, z)
+		g.floor_n = f0
+		e.set_meta("gbreak", q.id); e.set_meta("lv", lv)
+		g.fx_ring(Vector3(x, 0.05, z), 1.1, Color(rank_info(q.rank).get("colour", "#ff6a5a")))
+		return
+
+
+## one of a break's monsters died; the last one seals the tear and pays the reward where it fell
+func break_kill(e) -> void:
+	var q = _by_id(str(e.get_meta("gbreak", "")))
+	if q == null or q.state != "broken": return
+	q.brk_left = int(q.get("brk_left", 1)) - 1
+	if int(q.brk_left) > 0: return
+	q.state = "quelled"; q.t_end = float(S().t)
+	S().quelled = int(S().get("quelled", 0)) + 1
+	var LD := loot_data()
+	var B := roll_loot(q, "break", "break")
+	var gold: Array = LD.get("by_rank", {}).get(q.rank, {}).get("gold", [0, 0])
+	B.coins += roundi(_dice(q, "breakgold").randi_range(int(gold[0]), int(gold[1])) * float(R.get("break", {}).get("gold", 0.5)))
+	_pay(B, e.x, e.z, "break", q)
+	g.say("The last of them falls. The Rank %s break is quelled." % q.rank, Color("#f6cf4e"))
+	show_banner("BREAK QUELLED", Color(rank_info(q.rank).get("colour", "#f6cf4e")))
+	Sfx.play("stairs")
+	if brk_near.get("id", "") == q.id: brk_near = {}
+	g.save_now()

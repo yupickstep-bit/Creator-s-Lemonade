@@ -89,6 +89,7 @@ func _ready() -> void:
 	if not Q2.is_empty():
 		p.x = Q2.x; p.z = Q2.z + 1.0
 		await frames(3)
+		Settings.S.gateBreaks = false   # with breaks off a gate just closes (breaks: --gatebreaktest)
 		GT.S().t = float(Q2.t1) + 1.0
 		await frames(3)
 		check(Q2.state == "gone" and GT.open_gates().all(func(q): return q.id != Q2.id), "when its time is up the gate closes")

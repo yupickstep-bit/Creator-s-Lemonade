@@ -29,5 +29,10 @@
 	"variants": {"red": 0.06, "double": 0.02, "mismatch": 0.04},
 	"closed_keep_s": 600.0,
 	"_closed_note": "a cleared or expired gate stays in the save this long (play time) before it is dropped",
+	"break": {
+		"_note": "Gate breaks (plan section 9, Phase 6; a setting turns them off). A gate that runs out of time unbeaten breaks: `count` of its theme's monsters come through in all, at most `alive` at once, on a ring `ring` tiles around where it stood, while you are within `near` (they are put away past `far`, and come back when you return: only kills count). They prowl around the tear and attack hunters who come close. Kill them all for the materials.json 'break' table and `gold` x the rank's clear coins. After `fade_s` of play time an unanswered break scatters by itself. warn_within: how near you must be for the 'has broken' message to name the direction.",
+		"count": {"E": 6, "D": 9, "C": 12, "B": 16, "A": 20, "S": 26},
+		"alive": 8, "ring": [4.0, 11.0], "near": 70.0, "far": 120.0, "spawn_every_s": 0.4, "gold": 0.5, "fade_s": 3600.0, "level_bonus": 0
+	},
 	"portal": {"intensity": 1.2, "intensity_by": {"A": 0.8, "S": 0.6, "red": 0.6}, "light": 0.9, "_note": "TUNE: portal glow; the pack default (3) washes out to white under the game's glow"}
 }

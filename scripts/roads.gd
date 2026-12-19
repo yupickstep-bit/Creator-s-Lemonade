@@ -371,7 +371,7 @@ func ally(col: String, kind: String, x: float, z: float, war := "", wagon = null
 
 func _foe_of(a: Dictionary, e) -> bool:
 	if a.war != "": return e.get_meta("warK", "") == a.war
-	return e.has_meta("wgt") or e.has_meta("wild")
+	return e.has_meta("wgt") or e.has_meta("wild") or e.has_meta("gbreak")   # guards fight a gate break's monsters too
 
 
 func _allies(dt: float) -> void:

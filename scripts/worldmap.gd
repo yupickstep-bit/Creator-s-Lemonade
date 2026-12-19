@@ -234,6 +234,11 @@ func _draw() -> void:
 			var gs := to_screen(Vector2(gq.x, gq.z)); var gc := Color(g.gates.rank_info(gq.shown).get("colour", "#ffffff"))
 			draw_circle(gs, 7.0, Color(0, 0, 0, 0.75)); draw_arc(gs, 6.5, 0, TAU, 20, gc, 2.0)
 			_txt(gs + Vector2(0, 4), gq.shown, 11, gc)
+		for gq in g.gates.broken_gates():   # a break: a red ring with a "!", and how many are left
+			var gs := to_screen(Vector2(gq.x, gq.z))
+			draw_circle(gs, 8.5, Color(0.35, 0, 0, 0.85)); draw_arc(gs, 8.0, 0, TAU, 20, Color("#ff3a3a"), 2.0)
+			_txt(gs + Vector2(0, 4), "!", 12, Color("#ffd0c0"))
+			if big and zoom > 0.2: _txt(gs + Vector2(0, -12), "Rank %s break: %d left" % [gq.rank, int(gq.get("brk_left", 0))], 11, Color("#ff8a7a"))
 	for L in Realms.lairs:
 		var dead := Realms.lair_dead(g, L.type)
 		_dot(Vector2(L.x, L.z), 6.0, Color("#5a5a5a") if dead else Color("#c03030"))

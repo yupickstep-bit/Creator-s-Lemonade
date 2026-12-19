@@ -37,7 +37,19 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   elites with 1-3 data-defined modifiers (`Gates.make_elite`; `game.hit` reads meta `taken`), each theme's named
   master (`Gates.boss_def`: themes.json `boss` + `boss_base` fighting style, model by name in `enemy_models.json`),
   minions (B+), phases (A: 2, S: 3), GATE CLEARED banner and reward chests. `--gatefoetest`.
-  Mining rooms are empty and chests give normal loot until Phase 5.
+- Phase 5 (done): rewards (`data/gates/materials.json`). 21 gate materials (`b: "gate"`, ids `gate.<line>.<t>`,
+  registered by `Gates.setup_mats` from `Craft._ready`; each copies crafting behaviour from an existing material via
+  `like`). Inside a gate all loot comes from the gate's tables, rolled from `gate.seed` + the source id
+  (`Gates.roll_loot` / `roll_clear` / `_pay`): kills (`on_kill`), chests (`open_chest`), ore seams in mining rooms
+  (`mine`, needs a Pickaxe; pickup kind `"ore"`), first-clear bonuses (`prog.gate.firsts`), red x1.5, and a double
+  dungeon's hidden master in a forced secret room. The clear's coins, EXP and first-clear bonus are paid as the
+  master falls. `Gates.sim_clear` + `--gateloottest` print averages for tuning. New gates carry `gen` (`Gates.GEN`):
+  bump it when a change would rebuild an already-open gate differently, and keep the old build for older gates.
+- Phase 6 (done): gate breaks (`ranks.json` `break`; setting `gateBreaks`). An unbeaten gate whose time runs out
+  goes to state `broken` (`Gates.break_gate`): its theme's monsters (meta `gbreak`) are brought out around it while
+  you are near (`_break_tick`), only kills lower the saved `brk_left`, the last kill pays the `break` table
+  (`break_kill`). Map and minimap mark it; guards fight them. No town attacks (the game has no such system).
+  `--gatebreaktest`.
 
 ## Asset packs (`assets/`, pack scripts in `scripts/<subfolder>/`)
 
