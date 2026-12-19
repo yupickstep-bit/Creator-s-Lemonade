@@ -864,7 +864,7 @@ func act(s0, a: String, arg) -> void:
 func hud(c: Control, V: Vector2) -> void:
 	var eq: Array = S().eq
 	if not eq.any(func(x): return x != null): return
-	var f := ThemeDB.fallback_font
+	var f := UIFont.body()
 	for i in 4:
 		var r := Rect2(V.x - 4 * 50 - 12 + i * 50, V.y - 128, 46, 46)
 		var id = eq[i]; var s = SK.get(id) if id != null else null

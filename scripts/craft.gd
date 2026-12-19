@@ -53,7 +53,7 @@ var scroll := 0
 
 
 func _ready() -> void:
-	font = ThemeDB.fallback_font
+	font = UIFont.body()
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var f := FileAccess.open("res://data/mats.json", FileAccess.READ)
@@ -360,9 +360,8 @@ func say(t: String, c := Color("#ffcf8a")) -> void:
 # ---------------------------------------------------------------- the screen
 
 func _txt(p: Vector2, s: String, size: int, c: Color, center := false) -> void:
-	if center: p.x -= font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x / 2.0
-	draw_string_outline(font, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 4, Color(0, 0, 0, 0.8))
-	draw_string(font, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, c)
+	if center: p.x -= UIFont.at(size).get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x / 2.0
+	UIFont.text(self, p, s, size, c, 4, 0.8)
 
 
 func _btn(r: Rect2, label: String, act: String, arg = null, on := true, hot := false, col := Color.WHITE) -> void:

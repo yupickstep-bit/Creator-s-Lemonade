@@ -25,7 +25,7 @@ var msg_t := 0.0
 
 
 func _ready() -> void:
-	font = ThemeDB.fallback_font
+	font = UIFont.body()
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
@@ -168,9 +168,8 @@ func go_home(h: Dictionary) -> bool:
 # ---------------------------------------------------------------- drawing
 
 func _txt(p: Vector2, s: String, sz: int, c: Color, center := true) -> void:
-	if center: p.x -= font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x / 2.0
-	draw_string_outline(font, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, sz, 4, Color(0, 0, 0, 0.85))
-	draw_string(font, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, sz, c)
+	if center: p.x -= UIFont.at(sz).get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x / 2.0
+	UIFont.text(self, p, s, sz, c, 4, 0.85)
 
 
 func _dot(p: Vector2, r: float, c: Color, ring := Color(0, 0, 0, 0.8)) -> void:

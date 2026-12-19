@@ -223,7 +223,7 @@ func _cam2() -> void:
 
 ## Player 2's corner of the screen (p2Hud), the crosshair, and the line between the halves
 func _draw_hud() -> void:
-	var V := hud.size; var f := ThemeDB.fallback_font
+	var V := hud.size; var f := UIFont.body()
 	hud.draw_rect(Rect2(V.x / 2.0 - 2.0, 0, 4, V.y), Color("#0c0a08"))
 	var x := V.x / 2.0 + 14.0; var y := 14.0; var bw := minf(230.0, V.x * 0.2)
 	hud.draw_rect(Rect2(x - 4, y - 4, bw + 8, 56), Color(0, 0, 0, 0.7))

@@ -20,7 +20,7 @@ var sparks: Array = []
 
 
 func _ready() -> void:
-	font = ThemeDB.fallback_font
+	font = UIFont.body()
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -117,16 +117,15 @@ func preview(r: Rect2, E: Dictionary, B: Dictionary) -> void:
 # ---------------------------------------------------------------- drawing helpers
 
 func _txt(p: Vector2, s: String, size: int, c: Color, center := false) -> void:
-	if center: p.x -= font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x / 2.0
-	draw_string_outline(font, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 4, Color(0, 0, 0, 0.8))
-	draw_string(font, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, c)
+	if center: p.x -= UIFont.at(size).get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x / 2.0
+	UIFont.text(self, p, s, size, c, 4, 0.8)
 
 
 func _wrap(p: Vector2, s: String, size: int, c: Color, w: float) -> float:
 	var line := ""; var y := p.y
 	for wd in s.split(" "):
 		var t := (line + " " + wd).strip_edges()
-		if font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > w: _txt(Vector2(p.x, y), line, size, c); y += size + 5; line = wd
+		if UIFont.at(size).get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > w: _txt(Vector2(p.x, y), line, size, c); y += size + 5; line = wd
 		else: line = t
 	if line != "": _txt(Vector2(p.x, y), line, size, c); y += size + 5
 	return y

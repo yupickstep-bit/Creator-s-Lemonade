@@ -13,7 +13,7 @@ var del_confirm := -1       # the character waiting for a second click on Delete
 
 
 func _ready() -> void:
-	font = ThemeDB.fallback_font
+	font = UIFont.body()
 
 
 func open() -> void:
@@ -33,9 +33,8 @@ func _process(_dt: float) -> void:
 
 
 func _txt(p: Vector2, s: String, size: int, c: Color, center := false) -> void:
-	if center: p.x -= font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x / 2.0
-	draw_string_outline(font, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 6, Color(0, 0, 0, 0.85))
-	draw_string(font, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, c)
+	if center: p.x -= UIFont.at(size).get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x / 2.0
+	UIFont.text(self, p, s, size, c, 6, 0.85)
 
 
 func _button(r: Rect2, label: String, act: String, n := 0, hot := false) -> void:

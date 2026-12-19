@@ -8,7 +8,7 @@ var fps_t := 0.0
 
 
 func _ready() -> void:
-	font = ThemeDB.fallback_font
+	font = UIFont.body()
 
 
 func _process(_dt: float) -> void:
@@ -16,11 +16,10 @@ func _process(_dt: float) -> void:
 
 
 func _txt(p: Vector2, s: String, size: int, c: Color, align := HORIZONTAL_ALIGNMENT_LEFT, _w := -1.0) -> void:
-	var tw := font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	var tw := UIFont.at(size).get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 	if align == HORIZONTAL_ALIGNMENT_CENTER: p.x -= tw / 2.0
 	elif align == HORIZONTAL_ALIGNMENT_RIGHT: p.x -= tw
-	draw_string_outline(font, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 5, Color(0, 0, 0, 0.85))
-	draw_string(font, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, c)
+	UIFont.text(self, p, s, size, c, 5, 0.85)
 
 
 func _draw() -> void:

@@ -13,7 +13,7 @@ var open_ := false
 
 
 func _ready() -> void:
-	font = ThemeDB.fallback_font
+	font = UIFont.body()
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color("#1a120c"); sb.border_color = Color("#6a4a2a"); sb.set_border_width_all(2)
