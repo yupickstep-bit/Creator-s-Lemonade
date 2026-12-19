@@ -13341,6 +13341,841 @@
     "roar_phase2",
     "death"
    ]
+  },
+  "gm_drowned_thrall": {
+   "group": "gate_monster",
+   "subgroup": "drowned",
+   "element": null,
+   "name": "Drowned Thrall",
+   "anatomy_family": "thrall",
+   "height_m": 1.9,
+   "elder": false,
+   "design_brief": "drowned gate thrall",
+   "animations": [
+    "idle",
+    "walk",
+    "attack",
+    "hit",
+    "die"
+   ]
+  },
+  "gm_foundry_hound": {
+   "group": "gate_monster",
+   "subgroup": "foundry",
+   "element": null,
+   "name": "Cinder Hound",
+   "anatomy_family": "hound",
+   "height_m": 0.95,
+   "elder": false,
+   "design_brief": "foundry gate hound",
+   "animations": [
+    "idle",
+    "walk",
+    "attack",
+    "hit",
+    "die"
+   ]
+  },
+  "gm_rime_crawler": {
+   "group": "gate_monster",
+   "subgroup": "rime",
+   "element": null,
+   "name": "Ice Weaver",
+   "anatomy_family": "crawler",
+   "height_m": 0.99,
+   "elder": false,
+   "design_brief": "rime gate crawler",
+   "animations": [
+    "idle",
+    "walk",
+    "attack",
+    "hit",
+    "die"
+   ]
+  },
+  "gm_ossuary_floater": {
+   "group": "gate_monster",
+   "subgroup": "ossuary",
+   "element": null,
+   "name": "Grave Choir",
+   "anatomy_family": "floater",
+   "height_m": 1.5,
+   "elder": false,
+   "design_brief": "ossuary gate floater",
+   "animations": [
+    "idle",
+    "walk",
+    "attack",
+    "hit",
+    "die"
+   ]
+  },
+  "gm_rift_floater_elder": {
+   "group": "gate_monster",
+   "subgroup": "rift",
+   "element": null,
+   "name": "Watching Eye Elder",
+   "anatomy_family": "floater",
+   "height_m": 1.69,
+   "elder": true,
+   "design_brief": "rift gate floater",
+   "animations": [
+    "idle",
+    "walk",
+    "attack",
+    "hit",
+    "die"
+   ]
+  },
+  "gm_roots_hound": {
+   "group": "gate_monster",
+   "subgroup": "roots",
+   "element": null,
+   "name": "Bramble Boar",
+   "anatomy_family": "hound",
+   "height_m": 1.0,
+   "elder": false,
+   "design_brief": "roots gate hound",
+   "animations": [
+    "idle",
+    "walk",
+    "attack",
+    "hit",
+    "die"
+   ]
+  },
+  "gm_rift_thrall_elder": {
+   "group": "gate_monster",
+   "subgroup": "rift",
+   "element": null,
+   "name": "Shardling Elder",
+   "anatomy_family": "thrall",
+   "height_m": 2.21,
+   "elder": true,
+   "design_brief": "rift gate thrall",
+   "animations": [
+    "idle",
+    "walk",
+    "attack",
+    "hit",
+    "die"
+   ]
+  },
+  "gm_foundry_crawler": {
+   "group": "gate_monster",
+   "subgroup": "foundry",
+   "element": null,
+   "name": "Forge Scuttler",
+   "anatomy_family": "crawler",
+   "height_m": 0.81,
+   "elder": false,
+   "design_brief": "foundry gate crawler",
+   "animations": [
+    "idle",
+    "walk",
+    "attack",
+    "hit",
+    "die"
+   ]
+  },
+  "gm_rime_floater": {
+   "group": "gate_monster",
+   "subgroup": "rime",
+   "element": null,
+   "name": "Frost Wraith",
+   "anatomy_family": "floater",
+   "height_m": 2.0,
+   "elder": false,
+   "design_brief": "rime gate floater",
+   "animations": [
+    "idle",
+    "walk",
+    "attack",
+    "hit",
+    "die"
+   ]
+  },
+  "gm_drowned_floater": {
+   "group": "gate_monster",
+   "subgroup": "drowned",
+   "element": null,
+   "name": "Lantern Wisp",
+   "anatomy_family": "floater",
+   "height_m": 1.5,
+   "elder": false,
+   "design_brief": "drowned gate floater",
+   "animations": [
+    "idle",
+    "walk",
+    "attack",
+    "hit",
+    "die"
+   ]
+  },
+  "gm_rime_thrall": {
+   "group": "gate_monster",
+   "subgroup": "rime",
+   "element": null,
+   "name": "Rime Ghoul",
+   "anatomy_family": "thrall",
+   "height_m": 2.0,
+   "elder": false,
+   "design_brief": "rime gate thrall",
+   "animations": [
+    "idle",
+    "walk",
+    "attack",
+    "hit",
+    "die"
+   ]
+  },
+  "gm_rime_hound": {
+   "group": "gate_monster",
+   "subgroup": "rime",
+   "element": null,
+   "name": "Hoarfrost Wolf",
+   "anatomy_family": "hound",
+   "height_m": 1.0,
+   "elder": false,
+   "design_brief": "rime gate hound",
+   "animations": [
+    "idle",
+    "walk",
+    "attack",
+    "hit",
+    "die"
+   ]
+  },
+  "gm_ossuary_thrall": {
+   "group": "gate_monster",
+   "subgroup": "ossuary",
+   "element": null,
+   "name": "Ossuary Ghoul",
+   "anatomy_family": "thrall",
+   "height_m": 1.9,
+   "elder": false,
+   "design_brief": "ossuary gate thrall",
+   "animations": [
+    "idle",
+    "walk",
+    "attack",
+    "hit",
+    "die"
+   ]
+  },
+  "gm_roots_thrall_elder": {
+   "group": "gate_monster",
+   "subgroup": "roots",
+   "element": null,
+   "name": "Root Husk Elder",
+   "anatomy_family": "thrall",
+   "height_m": 2.86,
+   "elder": true,
+   "design_brief": "roots gate thrall",
+   "animations": [
+    "idle",
+    "walk",
+    "attack",
+    "hit",
+    "die"
+   ]
+  },
+  "gm_ossuary_hound": {
+   "group": "gate_monster",
+   "subgroup": "ossuary",
+   "element": null,
+   "name": "Bone Hound",
+   "anatomy_family": "hound",
+   "height_m": 0.9,
+   "elder": false,
+   "design_brief": "ossuary gate hound",
+   "animations": [
+    "idle",
+    "walk",
+    "attack",
+    "hit",
+    "die"
+   ]
+  },
+  "gm_drowned_hound": {
+   "group": "gate_monster",
+   "subgroup": "drowned",
+   "element": null,
+   "name": "Bilge Hound",
+   "anatomy_family": "hound",
+   "height_m": 0.85,
+   "elder": false,
+   "design_brief": "drowned gate hound",
+   "animations": [
+    "idle",
+    "walk",
+    "attack",
+    "hit",
+    "die"
+   ]
+  },
+  "boss_rime_wyrm_coiled": {
+   "group": "gate_boss",
+   "subgroup": "rime",
+   "element": null,
+   "name": "Rime Wyrm (coiled)",
+   "anatomy_family": "gate_boss",
+   "height_m": null,
+   "design_brief": "Great pale serpent with ice spikes along its spine and an ice crown. Coiled pose, about 5.3 x 4.8 m on the floor: fits a 10 x 10 m room at full size (k = 1.0).",
+   "animations": [
+    "idle",
+    "walk",
+    "attack_bite",
+    "attack_tail_lash",
+    "attack_frost_breath",
+    "roar_phase2",
+    "death"
+   ],
+   "footprint_m": 5.3
+  },
+  "gm_drowned_thrall_elder": {
+   "group": "gate_monster",
+   "subgroup": "drowned",
+   "element": null,
+   "name": "Drowned Thrall Elder",
+   "anatomy_family": "thrall",
+   "height_m": 2.47,
+   "elder": true,
+   "design_brief": "drowned gate thrall",
+   "animations": [
+    "idle",
+    "walk",
+    "attack",
+    "hit",
+    "die"
+   ]
+  },
+  "gm_drowned_hound_elder": {
+   "group": "gate_monster",
+   "subgroup": "drowned",
+   "element": null,
+   "name": "Bilge Hound Elder",
+   "anatomy_family": "hound",
+   "height_m": 1.1,
+   "elder": true,
+   "design_brief": "drowned gate hound",
+   "animations": [
+    "idle",
+    "walk",
+    "attack",
+    "hit",
+    "die"
+   ]
+  },
+  "gm_drowned_crawler": {
+   "group": "gate_monster",
+   "subgroup": "drowned",
+   "element": null,
+   "name": "Crypt Crab",
+   "anatomy_family": "crawler",
+   "height_m": 0.81,
+   "elder": false,
+   "design_brief": "drowned gate crawler",
+   "animations": [
+    "idle",
+    "walk",
+    "attack",
+    "hit",
+    "die"
+   ]
+  },
+  "gm_drowned_crawler_elder": {
+   "group": "gate_monster",
+   "subgroup": "drowned",
+   "element": null,
+   "name": "Crypt Crab Elder",
+   "anatomy_family": "crawler",
+   "height_m": 1.05,
+   "elder": true,
+   "design_brief": "drowned gate crawler",
+   "animations": [
+    "idle",
+    "walk",
+    "attack",
+    "hit",
+    "die"
+   ]
+  },
+  "gm_drowned_floater_elder": {
+   "group": "gate_monster",
+   "subgroup": "drowned",
+   "element": null,
+   "name": "Lantern Wisp Elder",
+   "anatomy_family": "floater",
+   "height_m": 1.95,
+   "elder": true,
+   "design_brief": "drowned gate floater",
+   "animations": [
+    "idle",
+    "walk",
+    "attack",
+    "hit",
+    "die"
+   ]
+  },
+  "gm_foundry_thrall": {
+   "group": "gate_monster",
+   "subgroup": "foundry",
+   "element": null,
+   "name": "Slag Thrall",
+   "anatomy_family": "thrall",
+   "height_m": 2.1,
+   "elder": false,
+   "design_brief": "foundry gate thrall",
+   "animations": [
+    "idle",
+    "walk",
+    "attack",
+    "hit",
+    "die"
+   ]
+  },
+  "gm_foundry_thrall_elder": {
+   "group": "gate_monster",
+   "subgroup": "foundry",
+   "element": null,
+   "name": "Slag Thrall Elder",
+   "anatomy_family": "thrall",
+   "height_m": 2.73,
+   "elder": true,
+   "design_brief": "foundry gate thrall",
+   "animations": [
+    "idle",
+    "walk",
+    "attack",
+    "hit",
+    "die"
+   ]
+  },
+  "gm_foundry_hound_elder": {
+   "group": "gate_monster",
+   "subgroup": "foundry",
+   "element": null,
+   "name": "Cinder Hound Elder",
+   "anatomy_family": "hound",
+   "height_m": 1.23,
+   "elder": true,
+   "design_brief": "foundry gate hound",
+   "animations": [
+    "idle",
+    "walk",
+    "attack",
+    "hit",
+    "die"
+   ]
+  },
+  "gm_foundry_crawler_elder": {
+   "group": "gate_monster",
+   "subgroup": "foundry",
+   "element": null,
+   "name": "Forge Scuttler Elder",
+   "anatomy_family": "crawler",
+   "height_m": 1.05,
+   "elder": true,
+   "design_brief": "foundry gate crawler",
+   "animations": [
+    "idle",
+    "walk",
+    "attack",
+    "hit",
+    "die"
+   ]
+  },
+  "gm_foundry_floater": {
+   "group": "gate_monster",
+   "subgroup": "foundry",
+   "element": null,
+   "name": "Ember Skull",
+   "anatomy_family": "floater",
+   "height_m": 1.2,
+   "elder": false,
+   "design_brief": "foundry gate floater",
+   "animations": [
+    "idle",
+    "walk",
+    "attack",
+    "hit",
+    "die"
+   ]
+  },
+  "gm_foundry_floater_elder": {
+   "group": "gate_monster",
+   "subgroup": "foundry",
+   "element": null,
+   "name": "Ember Skull Elder",
+   "anatomy_family": "floater",
+   "height_m": 1.56,
+   "elder": true,
+   "design_brief": "foundry gate floater",
+   "animations": [
+    "idle",
+    "walk",
+    "attack",
+    "hit",
+    "die"
+   ]
+  },
+  "gm_rime_thrall_elder": {
+   "group": "gate_monster",
+   "subgroup": "rime",
+   "element": null,
+   "name": "Rime Ghoul Elder",
+   "anatomy_family": "thrall",
+   "height_m": 2.6,
+   "elder": true,
+   "design_brief": "rime gate thrall",
+   "animations": [
+    "idle",
+    "walk",
+    "attack",
+    "hit",
+    "die"
+   ]
+  },
+  "gm_rime_hound_elder": {
+   "group": "gate_monster",
+   "subgroup": "rime",
+   "element": null,
+   "name": "Hoarfrost Wolf Elder",
+   "anatomy_family": "hound",
+   "height_m": 1.3,
+   "elder": true,
+   "design_brief": "rime gate hound",
+   "animations": [
+    "idle",
+    "walk",
+    "attack",
+    "hit",
+    "die"
+   ]
+  },
+  "gm_rime_crawler_elder": {
+   "group": "gate_monster",
+   "subgroup": "rime",
+   "element": null,
+   "name": "Ice Weaver Elder",
+   "anatomy_family": "crawler",
+   "height_m": 1.29,
+   "elder": true,
+   "design_brief": "rime gate crawler",
+   "animations": [
+    "idle",
+    "walk",
+    "attack",
+    "hit",
+    "die"
+   ]
+  },
+  "gm_rime_floater_elder": {
+   "group": "gate_monster",
+   "subgroup": "rime",
+   "element": null,
+   "name": "Frost Wraith Elder",
+   "anatomy_family": "floater",
+   "height_m": 2.6,
+   "elder": true,
+   "design_brief": "rime gate floater",
+   "animations": [
+    "idle",
+    "walk",
+    "attack",
+    "hit",
+    "die"
+   ]
+  },
+  "gm_roots_thrall": {
+   "group": "gate_monster",
+   "subgroup": "roots",
+   "element": null,
+   "name": "Root Husk",
+   "anatomy_family": "thrall",
+   "height_m": 2.2,
+   "elder": false,
+   "design_brief": "roots gate thrall",
+   "animations": [
+    "idle",
+    "walk",
+    "attack",
+    "hit",
+    "die"
+   ]
+  },
+  "gm_roots_hound_elder": {
+   "group": "gate_monster",
+   "subgroup": "roots",
+   "element": null,
+   "name": "Bramble Boar Elder",
+   "anatomy_family": "hound",
+   "height_m": 1.3,
+   "elder": true,
+   "design_brief": "roots gate hound",
+   "animations": [
+    "idle",
+    "walk",
+    "attack",
+    "hit",
+    "die"
+   ]
+  },
+  "gm_roots_crawler": {
+   "group": "gate_monster",
+   "subgroup": "roots",
+   "element": null,
+   "name": "Warren Tick",
+   "anatomy_family": "crawler",
+   "height_m": 0.72,
+   "elder": false,
+   "design_brief": "roots gate crawler",
+   "animations": [
+    "idle",
+    "walk",
+    "attack",
+    "hit",
+    "die"
+   ]
+  },
+  "gm_roots_crawler_elder": {
+   "group": "gate_monster",
+   "subgroup": "roots",
+   "element": null,
+   "name": "Warren Tick Elder",
+   "anatomy_family": "crawler",
+   "height_m": 0.94,
+   "elder": true,
+   "design_brief": "roots gate crawler",
+   "animations": [
+    "idle",
+    "walk",
+    "attack",
+    "hit",
+    "die"
+   ]
+  },
+  "gm_roots_floater": {
+   "group": "gate_monster",
+   "subgroup": "roots",
+   "element": null,
+   "name": "Spore Pod",
+   "anatomy_family": "floater",
+   "height_m": 1.3,
+   "elder": false,
+   "design_brief": "roots gate floater",
+   "animations": [
+    "idle",
+    "walk",
+    "attack",
+    "hit",
+    "die"
+   ]
+  },
+  "gm_roots_floater_elder": {
+   "group": "gate_monster",
+   "subgroup": "roots",
+   "element": null,
+   "name": "Spore Pod Elder",
+   "anatomy_family": "floater",
+   "height_m": 1.69,
+   "elder": true,
+   "design_brief": "roots gate floater",
+   "animations": [
+    "idle",
+    "walk",
+    "attack",
+    "hit",
+    "die"
+   ]
+  },
+  "gm_ossuary_thrall_elder": {
+   "group": "gate_monster",
+   "subgroup": "ossuary",
+   "element": null,
+   "name": "Ossuary Ghoul Elder",
+   "anatomy_family": "thrall",
+   "height_m": 2.47,
+   "elder": true,
+   "design_brief": "ossuary gate thrall",
+   "animations": [
+    "idle",
+    "walk",
+    "attack",
+    "hit",
+    "die"
+   ]
+  },
+  "gm_ossuary_hound_elder": {
+   "group": "gate_monster",
+   "subgroup": "ossuary",
+   "element": null,
+   "name": "Bone Hound Elder",
+   "anatomy_family": "hound",
+   "height_m": 1.17,
+   "elder": true,
+   "design_brief": "ossuary gate hound",
+   "animations": [
+    "idle",
+    "walk",
+    "attack",
+    "hit",
+    "die"
+   ]
+  },
+  "gm_ossuary_crawler": {
+   "group": "gate_monster",
+   "subgroup": "ossuary",
+   "element": null,
+   "name": "Skull Crawler",
+   "anatomy_family": "crawler",
+   "height_m": 0.9,
+   "elder": false,
+   "design_brief": "ossuary gate crawler",
+   "animations": [
+    "idle",
+    "walk",
+    "attack",
+    "hit",
+    "die"
+   ]
+  },
+  "gm_ossuary_crawler_elder": {
+   "group": "gate_monster",
+   "subgroup": "ossuary",
+   "element": null,
+   "name": "Skull Crawler Elder",
+   "anatomy_family": "crawler",
+   "height_m": 1.17,
+   "elder": true,
+   "design_brief": "ossuary gate crawler",
+   "animations": [
+    "idle",
+    "walk",
+    "attack",
+    "hit",
+    "die"
+   ]
+  },
+  "gm_ossuary_floater_elder": {
+   "group": "gate_monster",
+   "subgroup": "ossuary",
+   "element": null,
+   "name": "Grave Choir Elder",
+   "anatomy_family": "floater",
+   "height_m": 1.95,
+   "elder": true,
+   "design_brief": "ossuary gate floater",
+   "animations": [
+    "idle",
+    "walk",
+    "attack",
+    "hit",
+    "die"
+   ]
+  },
+  "gm_rift_thrall": {
+   "group": "gate_monster",
+   "subgroup": "rift",
+   "element": null,
+   "name": "Shardling",
+   "anatomy_family": "thrall",
+   "height_m": 1.7,
+   "elder": false,
+   "design_brief": "rift gate thrall",
+   "animations": [
+    "idle",
+    "walk",
+    "attack",
+    "hit",
+    "die"
+   ]
+  },
+  "gm_rift_hound": {
+   "group": "gate_monster",
+   "subgroup": "rift",
+   "element": null,
+   "name": "Rift Stalker",
+   "anatomy_family": "hound",
+   "height_m": 0.9,
+   "elder": false,
+   "design_brief": "rift gate hound",
+   "animations": [
+    "idle",
+    "walk",
+    "attack",
+    "hit",
+    "die"
+   ]
+  },
+  "gm_rift_hound_elder": {
+   "group": "gate_monster",
+   "subgroup": "rift",
+   "element": null,
+   "name": "Rift Stalker Elder",
+   "anatomy_family": "hound",
+   "height_m": 1.17,
+   "elder": true,
+   "design_brief": "rift gate hound",
+   "animations": [
+    "idle",
+    "walk",
+    "attack",
+    "hit",
+    "die"
+   ]
+  },
+  "gm_rift_crawler": {
+   "group": "gate_monster",
+   "subgroup": "rift",
+   "element": null,
+   "name": "Breach Skitter",
+   "anatomy_family": "crawler",
+   "height_m": 0.81,
+   "elder": false,
+   "design_brief": "rift gate crawler",
+   "animations": [
+    "idle",
+    "walk",
+    "attack",
+    "hit",
+    "die"
+   ]
+  },
+  "gm_rift_crawler_elder": {
+   "group": "gate_monster",
+   "subgroup": "rift",
+   "element": null,
+   "name": "Breach Skitter Elder",
+   "anatomy_family": "crawler",
+   "height_m": 1.05,
+   "elder": true,
+   "design_brief": "rift gate crawler",
+   "animations": [
+    "idle",
+    "walk",
+    "attack",
+    "hit",
+    "die"
+   ]
+  },
+  "gm_rift_floater": {
+   "group": "gate_monster",
+   "subgroup": "rift",
+   "element": null,
+   "name": "Watching Eye",
+   "anatomy_family": "floater",
+   "height_m": 1.3,
+   "elder": false,
+   "design_brief": "rift gate floater",
+   "animations": [
+    "idle",
+    "walk",
+    "attack",
+    "hit",
+    "die"
+   ]
   }
  }
 }

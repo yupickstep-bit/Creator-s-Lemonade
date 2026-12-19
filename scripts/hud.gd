@@ -185,7 +185,7 @@ func _draw() -> void:
 				draw_rect(Rect2(bb.position.x + 2 + (bb.size.x - 4) * float(ph) - 1, bb.position.y, 2, bb.size.y), Color("#ffdf6b"))
 	if g.gates: g.gates.draw_card(self, V)
 	# a gate's big moments: GATE CLEARED, the master's new phase
-	if g.gates and g.gates.banner_t > 0.0:
+	if g.gates and g.gates.banner_t > 0.0 and not g.gates.banner_art:
 		var bc: Color = g.gates.banner_c; bc.a = clampf(g.gates.banner_t, 0.0, 1.0)
 		_txt(Vector2(V.x / 2, V.y * 0.32), g.gates.banner, 44, bc, HORIZONTAL_ALIGNMENT_CENTER, 0)
 	# messages
@@ -406,8 +406,11 @@ func _wild_map(V: Vector2) -> void:
 		for gq in g.gates.broken_gates():   # a break: a red ring with a "!"
 			var qp: Vector2 = (Vector2(gq.x, gq.z) - c0) * s
 			if qp.x > 0 and qp.y > 0 and qp.x < ms and qp.y < ms:
-				draw_circle(o + qp, 7.0, Color(0.35, 0, 0, 0.8)); draw_arc(o + qp, 6.5, 0, TAU, 16, Color("#ff3a3a"), 2.0)
-				_txt(o + qp + Vector2(0, 4), "!", 11, Color("#ffd0c0"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+				var mk: Texture2D = GateUI.marker(str(gq.rank), false) if ResourceLoader.exists(GateUI.MAP + "gate_break_16.png") else null
+				if mk: draw_texture(mk, o + qp - mk.get_size() / 2.0)
+				else:
+					draw_circle(o + qp, 7.0, Color(0.35, 0, 0, 0.8)); draw_arc(o + qp, 6.5, 0, TAU, 16, Color("#ff3a3a"), 2.0)
+					_txt(o + qp + Vector2(0, 4), "!", 11, Color("#ffd0c0"), HORIZONTAL_ALIGNMENT_CENTER, 0)
 	var gp: Vector2 = (g.wild.gate - c0) * s
 	if gp.x > 0 and gp.y > 0 and gp.x < ms and gp.y < ms: draw_rect(Rect2(o + gp - Vector2(3, 3), Vector2(6, 6)), Color("#f6cf4e"))
 	var pp: Vector2 = o + (Vector2(g.player.x, g.player.z) - c0) * s

@@ -235,8 +235,11 @@ func _draw() -> void:
 			_txt(gs + Vector2(0, 4), gq.shown, 11, gc)
 		for gq in g.gates.broken_gates():   # a break: a red ring with a "!", and how many are left
 			var gs := to_screen(Vector2(gq.x, gq.z))
-			draw_circle(gs, 8.5, Color(0.35, 0, 0, 0.85)); draw_arc(gs, 8.0, 0, TAU, 20, Color("#ff3a3a"), 2.0)
-			_txt(gs + Vector2(0, 4), "!", 12, Color("#ffd0c0"))
+			var mk: Texture2D = GateUI.marker(str(gq.rank), true) if ResourceLoader.exists(GateUI.MAP + "gate_break_24.png") else null
+			if mk: draw_texture(mk, gs - mk.get_size() / 2.0)
+			else:
+				draw_circle(gs, 8.5, Color(0.35, 0, 0, 0.85)); draw_arc(gs, 8.0, 0, TAU, 20, Color("#ff3a3a"), 2.0)
+				_txt(gs + Vector2(0, 4), "!", 12, Color("#ffd0c0"))
 			if big and zoom > 0.2: _txt(gs + Vector2(0, -12), "Rank %s break: %d left" % [gq.rank, int(gq.get("brk_left", 0))], 11, Color("#ff8a7a"))
 	for L in Realms.lairs:
 		var dead := Realms.lair_dead(g, L.type)

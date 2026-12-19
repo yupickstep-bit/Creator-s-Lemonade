@@ -1,0 +1,18 @@
+ART HANDOFF (received 2026-12-17 23:03 CT) - do after everything already queued
+kind: tileable textures (walls, floors, ceilings) + gate portal + boss/material/item art
+name: Gate dungeon pack
+where in game: inside every ranked gate; the gate portal in the overworld
+code hook: Tex.gate_wall(theme), Tex.gate_floor(theme), Tex.gate_ceil(theme), Tex.gate_portal(rank); item_draw.gd icons by id
+size/format: 1024x1024 PNG, seamless; colour + normal + roughness (+ emissive where it glows); icons 128x128 PNG with transparency
+look: grim torchlit realism (original, Dark and Darker mood only)
+  - Drowned Crypt: wet slimy blue-grey stone, barnacles, standing-water floor
+  - Ember Foundry: soot-black brick, glowing slag cracks, iron grates
+  - Rimefrost Hollow: frosted pale stone, ice sheets, rime on the edges
+  - Rootwarren: packed earth, roots through the walls, glowing fungus
+  - Bone Ossuary: skull-and-bone niche walls, dusty flagstones
+  - Riftbreach: cracked black glass, violet light bleeding through the cracks
+  - Gate portal: swirling ring tinted by rank (E grey, D green, C blue, B purple, A gold, S red), plus a red-gate variant
+states/variants: 2-3 wall variants per theme; a damaged version of each floor; portal opening/idle/breaking frames or a shader mask
+quality levels: Potato (colour only, 512), Light (colour, 1024), Full (+normal, roughness), High (+detail tile)
+placeholder now: code-drawn tinted stone per theme; portal is an emissive torus
+priority: high walls/floors/portal; medium material + item icons; low boss models (6 bosses: idle, walk, 3 attacks, phase-2 roar, death)

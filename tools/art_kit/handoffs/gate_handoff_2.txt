@@ -1,0 +1,9 @@
+ART HANDOFF (Dec 19, second)
+1. 3D model: ore seam (6 ores: Iron, Silver, Mithril, Runestone, Adamant, Starmetal). Mining rooms inside gates. Hook Gates._ore_node (scripts/gates.gd).
+   .glb, ~1.1 m wide, 0.9 m tall. Worn rock with bright veins in the ore's colour. States: full, half-mined, nearly spent. Potato/Light one mesh, Full/High with glow map. Medium.
+2. Icons: 21 gate materials (gate.gemheart.0-5, gate.soul.0-5, gate.ore.0-2, gate.shell.0, gate.frostiron.0, gate.crystal.0, gate.amber.0, gate.fbone.0, gate.obsidian.0).
+   Pouch, Crafting Table, Forge, Guide. Hook data/item_art.json key material:<id>. 128 px PNG like other material icons. Gatestones as cut stones in rank colour. Medium.
+3. Effect: gate break tear. In the wild where a gate broke. Hook Gates.break_gate. Jagged rip in the air leaking the rank's colour. States: open, sealing when quelled. Potato flat sprite, High shader. Medium.
+4. UI art: clear screen frame and Journal "Gates" tab rows. Hook Gates.draw_card, Gates.draw_list. 560 px wide card. Worn parchment or iron plate. Low.
+5. Map icons: gate break marker. World map and minimap. Hook worldmap.gd, hud.gd. 16 px and 24 px. Low.
+6. Model variant: hidden master ("The Echo of ..."). Double dungeon's secret room. Hook Gates._fill (meta ghid). Ghostly recolour of each theme's master. Low.

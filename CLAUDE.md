@@ -68,6 +68,13 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   `plain_cell`. `GateScape.dress` sets sky, fog, light, props and motes; `restore` gives the environment back
   (leave, death, title). Scene ids are save data: add scenes, never rename or remove them. `--gatelandtest`;
   pictures `--gatelandshots`.
+- Art pack 13 (done; guide `docs/Gate_Monsters_Pack.md`): each theme's monsters wear the pack's `gm_<theme>_<kind>` models
+  and names inside gates and at breaks (`themes.json` `models`, `Gates.gate_look`; stats unchanged), elite marks
+  (`EliteMarks`), master enrage glow, painted clear banner and card (`GateBanner`, `GateUI`), the hidden master as a
+  ghost (`EchoMaster`), ore seam models that wear down (`OreSeam`, `materials.json` `seam_models`), a tear in the air at
+  a break (`GateTear`), map markers. `scripts/gate/gate_tex.gd` is the project's copy on purpose (two fixes).
+- Lettering: `scripts/ui_font.gd` (`UIFont`): Cinzel for sizes 20+, Alegreya Sans Bold below (SIL OFL, licences in
+  `assets/fonts/`); every UI `_txt` helper draws through `UIFont.text`.
 - Not built (owner to decide): a separate Hunter rank,
   a Gate Forge recipe, the spec's six more themes (need art), monsters from breaks attacking towns.
 

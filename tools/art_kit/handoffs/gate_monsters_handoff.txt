@@ -1,0 +1,6 @@
+ART HANDOFF (Dec 19)
+1. 3D models: gate-theme monsters (6 themes x 4 kinds). Gate packs and boss minions. Hook: themes.json "enemies" -> data/enemy_models.json by_body. .glb rigged, idle/walk/attack/hit/die. Grim, worn, themed per gate. Variant: elder version. Quality Potato/Light/Full/High. Placeholder: existing monster models. Priority medium.
+2. Effect/marker: elite modifier marks (Armored, Swift, Brutal, Regenerating, Explosive). On elite monsters. Hook: Gates.make_elite. Small glow/aura or icon above head, 64x64 PNG or shader. One per modifier. Placeholder: bigger body, glowing eyes, name text. Priority medium.
+3. Animation/effect: boss phase change, A and S rank bosses. Hook: Gates._boss_tick (plays "roar_phase2"). Stronger glow when enraged. Placeholder: roar clip, ground ring, screen shake. Priority low.
+4. Model fix: boss_rime_wyrm, Rimefrost boss hall. Hook: enemy_models.json "k" (now 0.45). Coiled pose or shorter body that fits a 10x10 m room at full size. Priority low.
+5. UI art: "GATE CLEARED" banner, centre of screen. Hook: Gates.show_banner / hud.gd. ~900x160 PNG with rank-colour variants. Placeholder: large coloured text. Priority low.

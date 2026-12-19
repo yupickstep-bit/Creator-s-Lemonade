@@ -116,7 +116,9 @@ func _build(m: Dictionary) -> bool:
 		if look.has("ghost"):
 			for mi in model.find_children("*", "GeometryInstance3D", true, false): (mi as GeometryInstance3D).transparency = float(look.ghost)
 	else:
-		var ps := _scene(MODELS % [id, id])
+		var ps: PackedScene = null
+		if Quality.level == Quality.Level.LOW: ps = _scene((MODELS % [id, id]).replace(".glb", "_potato.glb"))   # the light version, where the pack has one
+		if ps == null: ps = _scene(MODELS % [id, id])
 		if ps == null: return false
 		model = ps.instantiate()
 		if model == null: return false
@@ -145,6 +147,7 @@ func _build(m: Dictionary) -> bool:
 	if fly:
 		position.y = -(box.position.y + sz.y * 0.5) * sc
 		position.y = maxf(position.y, -0.85 - box.position.y * sc)   # never through the floor
+		if C.get("ground", false): position.y = -0.95 - box.position.y * sc   # a walking model on a body that flies: feet on the floor
 	else:
 		position.y = -s * 0.5
 	# Low quality: small monsters cast no shadow; bosses and big ones still do

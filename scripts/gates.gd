@@ -455,6 +455,7 @@ func _fill(q: Dictionary, L: Dictionary) -> void:
 					if he != null:
 						var hk := float(FR.get("boss_hp", 1.0)) * float(HB.get("hp", 0.7))
 						he.hp *= hk; he.max_hp *= hk; he.set_meta("ghid", true)
+						if he.look and he.look.model: EchoMaster.ghost(he.look.model, EchoMaster.TINTS.get(str(he.look.id), Color("#a8dcff")))   # the master's own shape, pale and see-through
 			"mining":
 				var ND: Dictionary = loot_data().get("node", {})
 				var per: Array = ND.get("per_room", [2, 3])
@@ -496,7 +497,18 @@ func _pick_mon(T: Dictionary, lv: int, dice: RandomNumberGenerator, elder: bool)
 	# the strongest few that fit the level, so a level-60 room isn't full of plain rats
 	pool.sort_custom(func(a, b): return int(a.minF) > int(b.minF))
 	var top: Array = pool.slice(0, mini(3, pool.size()))
-	return top[dice.randi() % top.size()]
+	return gate_look(T, top[dice.randi() % top.size()])
+
+
+## the theme's own look and name on a monster (themes.json `models`); it keeps its fighting style and numbers
+func gate_look(T: Dictionary, m: Dictionary) -> Dictionary:
+	var GM = T.get("models", {}).get(str(m.get("body", "")))
+	if not (GM is Array) or GM.size() < 2: return m
+	var o := m.duplicate()
+	var eld: bool = m.get("elder", false)
+	o.gmodel = str(GM[0]) + ("_elder" if eld else "")
+	o.name = ("Elder " if eld else "") + str(GM[1])
+	return o
 
 
 ## the elite's modifiers: 1..3 different ones (count by rank)
@@ -532,6 +544,7 @@ func make_elite(e, mods: Array) -> void:
 	e.cr *= sz
 	if e.body_mesh: e.body_mesh.scale *= sz
 	if e.look: e.look.alpha_eyes()
+	EliteMarks.attach(e, mods, float(e.m.get("s", 1.0)) * 0.5 * sz, false)   # the marks above its head (no aura: the hit flash uses that layer)
 
 
 ## a theme's master: its own name (which picks its model in data/enemy_models.json) on the fighting style of an
@@ -638,6 +651,7 @@ func _boss_tick(e, dt: float) -> void:
 		e.dmg *= float(EN.get("dmg", 1.25)); e.spd *= float(EN.get("spd", 1.15))
 		if e.look:
 			e.look.play_once("roar")
+			BossEnrage.start(e.look, inside.rank, 1.6, BossEnrage.GLOW.get(str(e.look.id), Color("#ff4020")), false)
 		g.shake(0.5); Sfx.play("kill", -2.0, 0.5)
 		g.fx_ring(Vector3(e.x, 0.05, e.z), 3.0, Color(e.m.c))
 		show_banner("%s rises again! (phase %d)" % [e.m.name, ph + 2], Color("#ff6a5a"))
@@ -659,7 +673,7 @@ func _adds(e, bodies: Array, n: int) -> void:
 		if pool.is_empty(): pool = DB.MONS.filter(func(m): return m.body == body and not m.boss and not m.get("elder", false))
 		if pool.is_empty(): continue
 		g.floor_n = lv
-		var s = g.spawn(pool[randi() % pool.size()], x, z)
+		var s = g.spawn(gate_look(theme_info(inside.theme), pool[randi() % pool.size()]), x, z)
 		s.aggro = true; s.minion = true; s.set_meta("gadd", true); s.set_meta("lv", lv)
 		made += 1
 	g.floor_n = int(inside.lv)
@@ -668,7 +682,9 @@ func _adds(e, bodies: Array, n: int) -> void:
 var banner := ""
 var banner_c := Color.WHITE
 var banner_t := 0.0
+var banner_art := false   # the banner is on screen as art (GateBanner), so the HUD doesn't also write it
 func show_banner(t: String, c: Color) -> void:
+	banner_art = false
 	banner = t; banner_c = c; banner_t = float(foes().get("banner_s", 4.0))
 
 
@@ -724,6 +740,8 @@ func on_kill(e) -> void:
 	# its loot, from the gate's own tables and the gate's seed (data/gates/materials.json)
 	var table := "hidden" if e.has_meta("ghid") else ("boss" if e.has_meta("gboss") else ("elite" if e.has_meta("elite") else "normal"))
 	_pay(roll_loot(inside, table, k), e.x, e.z, k)
+	if e.has_meta("elite"): EliteMarks.clear(e)
+	if e.has_meta("gboss") and e.look and is_instance_valid(e.look): BossEnrage.stop(e.look)
 	if e.has_meta("ghid"): show_banner("%s is unmade" % e.m.name, Color("#c8a0ff"))
 	if e.has_meta("gboss"):
 		inside.state = "cleared"
@@ -754,6 +772,8 @@ func on_kill(e) -> void:
 		S().cleared = int(S().get("cleared", 0)) + 1
 		g.say("A way out opens where its master fell.", Color(rank_info(inside.shown).get("colour", "#f6cf4e")))
 		show_banner("GATE CLEARED", Color(rank_info(inside.rank).get("colour", "#f6cf4e")))
+		if g.hud and ResourceLoader.exists(GateBanner.DIR % str(inside.shown)):   # the painted banner stands in for the plain words
+			banner_art = true; GateBanner.show(g.hud, str(inside.shown), float(foes().get("banner_s", 4.0)) - 1.2)
 		for x in g.enemies.filter(func(x): return x.has_meta("gadd")): x.hp = 0.0   # its minions fall with it
 		_boss_exit()
 
@@ -949,14 +969,23 @@ func _ore_node(c: Vector2, ore: String, key: String) -> void:
 	var m: Dictionary = g.craft.MATI[ore]
 	var col := Color(str(m.c))
 	var n := Node3D.new(); n.position = Vector3(c.x, 0.0, c.y)
-	var rock := MeshInstance3D.new(); var sm := SphereMesh.new(); sm.radius = 0.55; sm.height = 0.9; sm.radial_segments = 8; sm.rings = 4
-	rock.mesh = sm; rock.material_override = Art.surface("rock", Color("#6a645c")); rock.position.y = 0.32; n.add_child(rock)
-	var vm := StandardMaterial3D.new(); vm.albedo_color = col; vm.emission_enabled = true; vm.emission = col; vm.emission_energy_multiplier = 1.6
-	for i in 4:
-		var v := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(0.16, 0.16, 0.16)
-		v.mesh = bm; v.material_override = vm
-		var a := i * 1.7 + c.x
-		v.position = Vector3(cos(a) * 0.4, 0.35 + 0.18 * (i % 2), sin(a) * 0.4); v.rotation = Vector3(a, a * 0.7, 0.4); n.add_child(v)
+	var SM: Dictionary = loot_data().get("seam_models", {})
+	var kind := str(SM.get(ore, SM.get("_other", "iron")))
+	var total := int(loot_data().get("node", {}).get("strikes", 3))
+	var left := total - int(inside.get("mined", {}).get(key, 0))
+	if ResourceLoader.exists(OreSeam.path(kind, "full")):   # the pack's seam: it wears down as you work it
+		var seam := OreSeam.make(kind, OreSeam.state_for(left, total))
+		seam.scale = Vector3.ONE * float(SM.get("scale", 0.8)); seam.rotation.y = c.x * 2.3 + c.y
+		n.add_child(seam); n.set_meta("seam", seam)
+	else:   # no model: the old stand-in rock with bright flecks
+		var rock := MeshInstance3D.new(); var sm := SphereMesh.new(); sm.radius = 0.55; sm.height = 0.9; sm.radial_segments = 8; sm.rings = 4
+		rock.mesh = sm; rock.material_override = Art.surface("rock", Color("#6a645c")); rock.position.y = 0.32; n.add_child(rock)
+		var vm := StandardMaterial3D.new(); vm.albedo_color = col; vm.emission_enabled = true; vm.emission = col; vm.emission_energy_multiplier = 1.6
+		for i in 4:
+			var v := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(0.16, 0.16, 0.16)
+			v.mesh = bm; v.material_override = vm
+			var a := i * 1.7 + c.x
+			v.position = Vector3(cos(a) * 0.4, 0.35 + 0.18 * (i % 2), sin(a) * 0.4); v.rotation = Vector3(a, a * 0.7, 0.4); n.add_child(v)
 	var l := OmniLight3D.new(); l.light_color = col; l.light_energy = 0.7; l.omni_range = 3.0; l.position.y = 0.9; l.shadow_enabled = false; n.add_child(l)
 	g.add_child(n)
 	g.pickups.append({"kind": "ore", "node": n, "x": c.x, "z": c.y, "ph": 0.0, "gore": key, "mat": ore, "n": m.n})
@@ -985,6 +1014,7 @@ func mine(p: Dictionary) -> void:
 	tool.d = int(tool.d) - 1
 	if int(tool.d) <= 0:
 		b.t.erase("pick"); g.say("Your %s Pickaxe broke. Make a new one on the Build page (B)." % Base.BTIER[int(tool.l)], Color("#ff9a7a")); Sfx.play("hurt", -10.0, 1.4)
+	if p.node.has_meta("seam"): OreSeam.set_state(p.node.get_meta("seam"), OreSeam.state_for(int(ND.get("strikes", 3)) - used - 1, int(ND.get("strikes", 3))))
 	if used + 1 >= int(ND.get("strikes", 3)):
 		g.pickups.erase(p); p.node.queue_free()
 		if g.near_pick == p: g.near_pick = null
@@ -1047,6 +1077,7 @@ func debug_to_boss() -> void:
 
 var brk_near: Dictionary = {}   # the broken gate whose monsters are around you (the HUD counts them down), or {}
 var _brk_t := 0.0
+var tears := {}                 # broken gate id -> the tear standing where it broke
 
 
 func broken_gates() -> Array:
@@ -1089,6 +1120,9 @@ func _break_tick(dt: float) -> void:
 			_break_clear(str(q.id))
 			continue
 		if (d <= float(BK.get("near", 70.0)) or not alive.is_empty()) and d < best: best = d; brk_near = q   # the HUD counts while any are out
+		if not tears.has(q.id) or not is_instance_valid(tears[q.id]):   # the rip it left in the air
+			var tear := GateTear.make(str(q.rank), float(BK.get("tear_h", 4.0)))
+			tear.position = Vector3(q.x, Wild.gy(q.x, q.z), q.z); add_child(tear); tears[q.id] = tear
 		if d > float(BK.get("near", 70.0)): continue
 		if _brk_t <= 0.0 and alive.size() < mini(int(BK.get("alive", 8)), int(q.get("brk_left", 0))): _break_spawn(q, BK)
 	if _brk_t <= 0.0: _brk_t = float(BK.get("spawn_every_s", 0.4))
@@ -1113,12 +1147,17 @@ func _break_spawn(q: Dictionary, BK: Dictionary) -> void:
 
 ## put a break's monsters away (every break's, with ""). Only kills lower the count, so they come back later.
 func _break_clear(id: String) -> void:
+	for k in tears.keys():
+		if id == "" or k == id:
+			if is_instance_valid(tears[k]): tears[k].queue_free()
+			tears.erase(k)
 	for e in g.enemies.filter(func(x): return x.has_meta("gbreak") and (id == "" or str(x.get_meta("gbreak")) == id)):
 		g.enemies.erase(e); e.queue_free()
 
 
 ## a save was left or another is being loaded: nothing of the last session's gate run carries over
 func reset() -> void:
+	_break_clear("")
 	GateScape.restore(g)
 	inside = {}; D = {}; exits = []; card = {}; card_t = 0.0; banner_t = 0.0; brk_near = {}; near_gate = null; ui = {}
 
@@ -1130,6 +1169,8 @@ func break_kill(e) -> void:
 	q.brk_left = int(q.get("brk_left", 1)) - 1
 	if int(q.brk_left) > 0: return
 	q.state = "quelled"; q.t_end = float(S().t)
+	if tears.has(q.id) and is_instance_valid(tears[q.id]): GateTear.seal(tears[q.id])   # it stitches shut, then is gone
+	tears.erase(q.id)
 	S().quelled = int(S().get("quelled", 0)) + 1
 	g.quests.life_add("breaks")
 	g.quests.add_pts(roundi(int(rank_info(str(q.rank)).get("guild_pts", 0)) * float(R.get("guild", {}).get("break_mul", 0.5))), "Rank %s break quelled" % q.rank)
@@ -1191,11 +1232,31 @@ func draw_card(h, V: Vector2) -> void:
 	var L := card_lines(card, stats(card), D.get("rooms", []).size() if not D.is_empty() else int(card.get("rooms", 0)), card.get("been", []).size())
 	var a := clampf(card_t, 0.0, 1.0)
 	var w := 560.0; var y0: float = V.y * 0.56   # below the message feed, above your bars
+	var rk := str(card.get("shown", card.get("rank", "E")))
+	if ResourceLoader.exists(GateUI.DIR + "gate_card_%s.png" % rk):   # the pack's plate: header strip in the rank's colour, parchment under it
+		var hh := 70.0 + (L.size() - 1) * 22.0 + 40.0
+		var top: float = minf(y0, V.y - hh - 110.0)
+		h.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		h.draw_style_box(_card_style(rk, a), Rect2(V.x / 2 - w / 2, top, w, hh))
+		var hc := Color(1, 1, 1, a)
+		h._txt(Vector2(V.x / 2, top + 45.0), L[0][0], 19, hc, HORIZONTAL_ALIGNMENT_CENTER, 0)
+		for i in range(1, L.size()):
+			var ink := Color(L[i][1]).darkened(0.72); ink.a = a   # dark ink on parchment
+			h._txt(Vector2(V.x / 2, top + 70.0 + i * 22.0), L[i][0], 15, ink, HORIZONTAL_ALIGNMENT_CENTER, 0)
+		return
 	h.draw_rect(Rect2(V.x / 2 - w / 2, y0, w, 22.0 + L.size() * 24.0), Color(0.03, 0.02, 0.05, 0.78 * a))
 	h.draw_rect(Rect2(V.x / 2 - w / 2, y0, w, 22.0 + L.size() * 24.0), Color(Color(L[0][1]), 0.8 * a), false, 1.5)
 	for i in L.size():
 		var c: Color = L[i][1]; c.a = a
 		h._txt(Vector2(V.x / 2, y0 + 28.0 + i * 24.0), L[i][0], 19 if i == 0 else 16, c, HORIZONTAL_ALIGNMENT_CENTER, 0)
+
+
+var _styles := {}
+func _card_style(rk: String, a: float) -> StyleBoxTexture:
+	if not _styles.has(rk): _styles[rk] = GateUI.card_style(rk)
+	var st: StyleBoxTexture = _styles[rk]
+	st.modulate_color = Color(1, 1, 1, a)
+	return st
 
 
 ## the master's health marks: where its next phases begin (0..1 along its bar), for the HUD's boss bar
@@ -1233,7 +1294,12 @@ func draw_list(b, x: float, y: float, R: Rect2, clip: Rect2) -> float:
 		if vis.call(y + 10):
 			var broken: bool = q.state == "broken"
 			var col := Color("#ff6a5a") if broken else Color(rank_info(q.shown).get("colour", "#ffffff"))
-			b.draw_rect(Rect2(x, y, R.size.x - 60, 36), Color(col, 0.10))
+			if ResourceLoader.exists(GateUI.DIR + "gate_row.png"):
+				if not _styles.has("row"): _styles["row"] = GateUI.row_style(false); _styles["row_on"] = GateUI.row_style(true)
+				b.draw_style_box(_styles["row_on" if (q.state == "inside") else "row"], Rect2(x - 46, y - 2, R.size.x - 14, 40))
+				b.draw_texture(GateUI.pip("red" if (q.red or broken) else str(q.shown)), Vector2(x - 30, y + 4))
+			else:
+				b.draw_rect(Rect2(x, y, R.size.x - 60, 36), Color(col, 0.10))
 			var d := Vector2(q.x - p.x, q.z - p.z).length()
 			var where := ("%d paces %s" % [roundi(d), compass(q.x - p.x, q.z - p.z)]) if g.in_wild and not g.in_cave else "out in the wild"
 			if q.state == "inside" and not inside.is_empty() and inside.id == q.id: where = "you are inside it"

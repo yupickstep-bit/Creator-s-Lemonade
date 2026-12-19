@@ -1,0 +1,18 @@
+ART HANDOFF (received 2026-12-18 00:25 CT) - add to queue after all current queue is done
+kind: 3D models + animations + textures
+name: Yornlands, Great Beasts and mounts pack
+where in game: the Yornlands (capitals, outposts, cocoons, Great Beasts); the wild (mounts)
+code hook: shattered.gd build() and _beast_live(); data/yorn.json beasts[].body; mounts.gd _build() (pivots: root, torso, neck, head, ear_l/r, mane0-4, tail0-3, lf/rf/lh/rh + _k knee + _h hoof)
+size/format: glTF .glb, Godot units (horse ~1.6 long, Great Beasts 6-10 tall); textures 1024 PNG, colour + normal + ORM
+look: grim, worn medieval (original, mood only like Dark and Darker)
+  - Varrowmark: black basalt, heavy forged iron, red anvil-on-black banners, broad blades
+  - Saelith: pale riverstone, blue river-eye-on-white banners, light riding armour, curved blades
+  - Cocoons: cracked stone shells, pink Riftlight showing through cracks that widen each stage
+  - Great Beasts (unique silhouettes): Thornmaw (thorn-backed hulk), Glasswing (crystal-winged flyer), Hollow Matriarch (spider queen with a hollow abdomen), Riftcaller (floating robed horror with void rifts), Ashen Strider (towering ash-stone walker, megalophobia), Duskmane (violet-maned horned stallion)
+  - Mounts: Riding Horse, barded Varrowmark Warhorse, white Saelith Courser, Duskmane (glowing mane, horns)
+  - Anelse Blades: Fallen (dull, cracked), Waking (faint glow), 12 Feather Blades (each its own design), The Last Light
+states/variants: cocoon 4 stages + hatch burst; outposts held by either kingdom, abandoned, damaged; capitals x2
+animations: mounts (rig must match pivot names, or replace with clips): idle, walk, trot, canter, gallop, rear, paw; Great Beasts: idle, walk, 4 attacks, roar, death; Duskmane: subdued/kneel
+quality levels: Potato (no normal maps, low-poly LOD), Light, Full, High
+placeholder now: code-built boxes, capsules and tinted existing monster bodies
+priority: high mount models + Great Beast silhouettes; medium capitals' buildings, cocoon stages; low blade designs, banners

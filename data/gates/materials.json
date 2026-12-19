@@ -99,6 +99,7 @@
 	"first": {"gold_mul": 1.0, "_note": "the first clear of a rank, and of a theme, by any character in the save: the first_rank / first_theme tables, plus this share of the clear's coins again"},
 	"gear_cats": ["atk", "atk", "atk", "arm", "trk"],
 	"_gear_note": "what kind of item each piece of gate gear is, picked evenly from this list (the game's usual 3 weapons : 1 armour : 1 trinket)",
+	"seam_models": {"gate.ore.0": "runestone", "gate.ore.1": "adamant", "gate.ore.2": "starmetal", "_other": "iron", "scale": 0.8},
 	"red_mul": 1.5,
 	"_red_note": "red gates: every material amount and the clear's coins and EXP times this (a half left over becomes one more half the time)",
 	"hidden_boss": {"name": "The Echo of %s", "hp": 0.7, "level_bonus": 3, "_note": "a double dungeon's second master, waiting in a secret room behind a cracked wall: the theme's master again at this share of its health, with its own table (drops.hidden)"}
