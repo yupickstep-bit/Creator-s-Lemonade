@@ -109,6 +109,8 @@ func tick(dt: float) -> void:
 	var p = g.player
 	var tx: float = p.x + cos(p.yaw) * 0.55 + sin(p.yaw) * 0.45
 	var tz: float = p.z - sin(p.yaw) * 0.55 + cos(p.yaw) * 0.45
+	if g.tactics:   # out of your swing and off the danger marks
+		var sp: Vector2 = g.tactics.ally_spot(Vector2(tx, tz)); tx = sp.x; tz = sp.y
 	if px == INF or Vector2(px - p.x, pz - p.z).length() > 6.0: px = tx; pz = tz
 	if lunge > 0.0: lunge -= dt
 	else:
@@ -128,16 +130,25 @@ func tick(dt: float) -> void:
 	cd -= dt
 	if cd > 0.0 or g.in_town: return
 	var best = null; var bd: float = D.rng
-	for e in g.enemies:
-		if e.ai == "spawner" or e.dormant or e.hp <= 0.0: continue
-		var d := Vector2(e.x - px, e.z - pz).length()
-		if d < bd and (g.in_wild or g.dun.los(px, pz, e.x, e.z)): bd = d; best = e
+	if g.tactics:   # the foe that matters most: one winding up at you, near you, hurt, a shooter (scripts/tactics.gd)
+		best = g.tactics.pick_target(px, pz, D.rng, not g.in_wild, func(e): return e.ai != "spawner")
+	else:
+		for e in g.enemies:
+			if e.ai == "spawner" or e.dormant or e.hp <= 0.0: continue
+			var d := Vector2(e.x - px, e.z - pz).length()
+			if d < bd and (g.in_wild or g.dun.los(px, pz, e.x, e.z)): bd = d; best = e
 	if best == null: cd = 0.2; return
 	cd = D.cd
 	var dmg: float = 9.0 * (1.0 + 0.12 * (max(1, g.floor_n) - 1)) * (1.0 + 0.15 * (int(P.lvl) - 1)) * D.mult
 	if R.has("pk"): R.pk.one_shot("attack")
 	if P.kind == "wolf":
-		px = best.x + (px - best.x) * 0.3; pz = best.z + (pz - best.z) * 0.3; lunge = 0.25
+		if g.tactics and g.tactics.active():   # it lands on the far side of the foe, out of your way
+			var fs: Vector2 = Vector2(best.x - p.x, best.z - p.z)
+			var wf := Tactics.num("allies.wolf_far", 0.6)
+			fs = fs.normalized() * wf if fs.length() > 0.01 else Vector2(px - best.x, pz - best.z).normalized() * wf
+			px = best.x + fs.x; pz = best.z + fs.y
+		else: px = best.x + (px - best.x) * 0.3; pz = best.z + (pz - best.z) * 0.3
+		lunge = 0.25
 	else:
 		g.fx_line(node.position, Vector3(best.x, gy + 0.5, best.z), Color(D.c))
 	g.hit(best, dmg, {"name": "ability", "elems": [], "pat": "nova"}, true)

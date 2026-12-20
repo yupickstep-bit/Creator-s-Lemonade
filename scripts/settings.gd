@@ -28,6 +28,7 @@ const CHECKS := [
 	["fps", "Show frames per second"],
 	["trk", "Soundtrack music"],
 	["gateBreaks", "Gate breaks: a gate left to run out of time spills its monsters into the wild"],
+	["smartFoes", "Smart foes: monsters dodge, surround you, keep their distance and fall back when hurt"],
 	["keepInv", "Keep inventory: dying sends you back to Aldmoor with everything you carried"],
 	["fullscreen", "Fullscreen (F11)"],
 	["vsync", "V-Sync (off can feel smoother on fast screens)"],
@@ -36,7 +37,7 @@ const QUALITY := [["potato", "Low (very old or weak computers)"], ["light", "Med
 
 const DEFAULTS := {"fov": 72.0, "sens": 1.0, "view": 1.0, "bright": 1.0, "handSize": 0.85, "music": 0.2, "musicV2": true, "sfx": 0.8,
 	"invertY": false, "bob": true, "shake": true, "dmgNums": true, "hitstop": true, "rumble": true, "minimap": true, "crosshair": true, "fps": false,
-	"trk": true, "keepInv": false, "fullscreen": false, "vsync": true, "quality": "full", "tp": false, "farview": true, "blueTheme": true, "gateBreaks": true}
+	"trk": true, "keepInv": false, "fullscreen": false, "vsync": true, "quality": "full", "tp": false, "farview": true, "blueTheme": true, "gateBreaks": true, "smartFoes": true}
 
 static var S := DEFAULTS.duplicate()
 

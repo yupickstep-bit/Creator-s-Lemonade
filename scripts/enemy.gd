@@ -131,6 +131,22 @@ var sp_t := 0.5
 var kids := 0
 var portal: MeshInstance3D
 var spawned_by = null      # weakref to the spawner that let this one out
+# smart fighting (scripts/tactics.gd, data/tactics.json; nothing saved)
+var aware_t := 0.0     # how long it has been fighting you: no dodging in its first moments
+var tac_cd := 0.0      # until it may try to read another swing
+var tac_scd := 0.0     # until it may try to sidestep another shot
+var dodge_v := Vector2.ZERO   # a dodge step in progress (tiles per second)
+var dodge_t := 0.0
+var slot_a := INF      # its place round you in a pack (angle), INF = none
+var no_token := false  # it waits its turn at the edge of the fight (no touching, no cuts)
+var retreat_t := 0.0   # falling back while hurt
+var retreated := false # it has had its one chance to fall back this life
+var cover := Vector2.INF
+var tac_stuck := 0.0
+var tac_far := 0.0     # the furthest it got from you while falling back
+var tac_al := false    # it has called the pack once
+var kite_t := 0.0      # a shooter's strafe flips
+var kside := 1.0
 
 
 func _exit_tree() -> void:
@@ -381,6 +397,16 @@ func tick(dt: float, g) -> void:
 		for i in kn: g.dun.move(self, kst.x / kn, kst.y / kn, wr)
 		kb = kb.lerp(Vector2.ZERO, minf(1.0, dt * CombatFeel.num("react.knock.decay", 9.0)))
 	else: kb = Vector2.ZERO
+	# smart fighting: its clocks, and a dodge step carrying it aside
+	tac_cd -= dt; tac_scd -= dt
+	if retreat_t > 0.0:
+		retreat_t -= dt
+		if not moved and cover != Vector2.INF and Vector2(cover.x - x, cover.y - z).length() > 0.3: tac_stuck += dt
+		else: tac_stuck = 0.0
+	if aggro: aware_t += dt
+	if dodge_t > 0.0:
+		var dst := minf(dt, dodge_t); dodge_t -= dt
+		g.dun.move(self, dodge_v.x * dst, dodge_v.y * dst, wr)
 	# anything that left it overlapping a wall (a door shutting, growing as an alpha) pushes it back out
 	unst_t -= dt
 	if unst_t <= 0.0:
@@ -458,8 +484,9 @@ func tick(dt: float, g) -> void:
 	else:
 		busy = false
 	if aq_on: _aqua(dt, g, d, ux, uz, sp, sees, busy or held or M.get("root", false))
-	elif not busy and not held and not M.get("root", false):
-		_move(dt, g, d, ux, uz, sp, t)
+	elif not busy and not held and not M.get("root", false) and dodge_t <= 0.0:
+		var vt: Vector3 = g.tactics.target_for(self, d, ux, uz, dt) if g.tactics else Vector3(d, ux, uz)   # where it wants to be (tactics.gd)
+		if vt.x >= 0.0: _move(dt, g, vt.x, vt.y, vt.z, sp, t)   # (below 0: it has reached its place and stands)
 	# flamethrower: a stream of fire that turns to follow you
 	if flameT > 0.0:
 		flameT -= dt
@@ -473,7 +500,7 @@ func tick(dt: float, g) -> void:
 			g.e_proj(self, Vector3(x + cos(a) * cr, y, z + sin(a) * cr), Vector3(cos(a) * 7.5, (Player.EYE - 0.3 - y) / 4.0 * 7.5, sin(a) * 7.5),
 				{"flame": true, "l": 0.6, "el": "fire", "tx": "flame", "sz": 1.1, "dm": 0.3})
 	# touching you hurts for the close-in fighters
-	if ai in ["hop", "swoop", "chase", "juke", "scurry", "skitter", "phase", "charger"] and not under and not aq_on and d < cr + 0.45 and p.inv <= 0.0 and not busy and not held and not M.get("noAct", false):
+	if ai in ["hop", "swoop", "chase", "juke", "scurry", "skitter", "phase", "charger"] and not under and not aq_on and d < cr + 0.45 and p.inv <= 0.0 and not busy and not held and not M.get("noAct", false) and not no_token and dodge_t <= 0.0:
 		p.hurt_by(dmg * 1.2 * M.out, el_now(), self); p.inv = 0.9
 		if ai == "swoop": back = 0.9
 		else: kb += Vector2(-ux, -uz) * 0.8 * CombatFeel.num("react.knock.decay", 9.0)   # a shove back, carried by the knockback
@@ -486,7 +513,7 @@ func tick(dt: float, g) -> void:
 	# attacking
 	var s_mul: float = 1.0 - 0.12 * stk.slow.n if stk.has("slow") else 1.0
 	if aq_on: pass   # in the water it attacks from its own states (_aqua: a breach's bite, a surfaced shot)
-	elif sees and d < 10.0 and not under and stunT <= 0.0 and not held and not M.get("noShoot", false) and not M.get("noAct", false):
+	elif sees and d < 10.0 and not under and stunT <= 0.0 and not held and not M.get("noShoot", false) and not M.get("noAct", false) and retreat_t <= 0.0:
 		cd -= dt * (0.5 if slow > 0.0 else 1.0) * M.rate * s_mul
 		if tell > 0.0:   # the warning runs out: the attack lands
 			tell -= dt
@@ -538,7 +565,7 @@ func _move(dt: float, g, d: float, ux: float, uz: float, sp: float, t: float) ->
 			var a2 := atan2(uz, ux) + side * (1.25 if d < 4.5 else 0.5)
 			mx = cos(a2) * sp; mz = sin(a2) * sp
 		"hover", "kite", "creep":
-			var want := 5.0 if ai != "creep" else 3.5
+			var want := 5.0 if ai != "creep" else 3.5   # (copied in data/tactics.json 'keepers', with flee's 4-7 band: keep in step)
 			var f: float = clamp((d - want) * 0.6, -1.0, 1.0)
 			if ai == "creep" and d < want: f = 0.0
 			mx = (ux * f - uz * side * 0.5) * sp; mz = (uz * f + ux * side * 0.5) * sp

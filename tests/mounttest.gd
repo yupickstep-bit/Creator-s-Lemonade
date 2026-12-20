@@ -143,6 +143,12 @@ func _ready() -> void:
 	p.swing = 0.5; M.ride.br = 0.0
 	await frames(2)
 	check(foe.hp < fh and foe.burn > 0.0, "every attack breathes fire on foes in front of you")
+	# a real swing leaves swing at exactly 0.25 (Player.try_fire) when the ride ticks: that must breathe too
+	foe.x = p.x - sin(p.yaw) * 3.0; foe.z = p.z - cos(p.yaw) * 3.0; foe.hp = 5000.0; foe.dormant = false
+	fh = foe.hp
+	p.swing = 0.25; M.ride.br = 0.0
+	M._ride_tick(1.0 / 60.0)
+	check(foe.hp < fh and M.ride.br > 0.0, "a real swing (swing just set to 0.25) breathes fire too")
 	M.dismount(true); await frames(2)
 	C.act = C.beast[3].id
 	M.call_mount(); await frames(1)

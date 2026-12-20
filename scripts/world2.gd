@@ -632,7 +632,8 @@ func comp_tick(dt: float) -> void:
 		comp.comp = m.id; comp.hp *= 3.0 + int(m.r); comp.max = comp.hp; comp.dm = 1.2 + int(m.r) * 0.45
 		return
 	if Vector2(comp.x - p.x, comp.z - p.z).length() > 30.0: comp.x = p.x + 1.0; comp.z = p.z + 1.0
-	comp.goal = Vector2(p.x + sin(p.yaw) * 1.5, p.z + cos(p.yaw) * 1.5)
+	comp.goal = Vector2(p.x + sin(p.yaw) * 1.5, p.z + cos(p.yaw) * 1.5)   # 1.5 tiles behind you
+	if g.tactics: comp.goal = g.tactics.ally_spot(comp.goal)   # and off the danger marks
 	if m.cls == "Cleric":
 		cler_t -= dt
 		if cler_t <= 0.0 and p.hp < p.max_hp * 0.75:

@@ -351,18 +351,42 @@ func _allies(dt: float) -> void:
 			allies.erase(a); continue
 		a.cd -= dt
 		var tgt = null; var bd := 16.0
-		for e in g.enemies:
-			if e.hp <= 0.0 or e.dormant or not _foe_of(a, e): continue
-			var d := Vector2(e.x - a.x, e.z - a.z).length()
-			if d < bd: bd = d; tgt = e
+		var T: Tactics = g.tactics if g.tactics and g.tactics.active() else null
+		if T:   # the foe that matters most; wagon guards mind the foes at their wagon (scripts/tactics.gd)
+			var wg = a.get("wagon")
+			var near = Vector2(wg.x, wg.z) if wg is Dictionary and wg.has("x") else null
+			tgt = T.pick_target(a.x, a.z, 16.0, false, func(e): return _foe_of(a, e), near)
+			if tgt != null: bd = Vector2(tgt.x - a.x, tgt.z - a.z).length()
+		else:
+			for e in g.enemies:
+				if e.hp <= 0.0 or e.dormant or not _foe_of(a, e): continue
+				var d := Vector2(e.x - a.x, e.z - a.z).length()
+				if d < bd: bd = d; tgt = e
 		var goal: Vector2 = a.goal
 		if tgt != null: goal = Vector2(tgt.x, tgt.z)
-		var v := goal - Vector2(a.x, a.z)
 		var reach := 12.0 if a.bow else 1.3
-		if v.length() > (reach * 0.8 if tgt != null else 0.6):
+		var back := Vector2.INF
+		if T: back = T.ally_back(a, dt, tgt)   # badly hurt: falls back behind you once (no healing)
+		var v := goal - Vector2(a.x, a.z)
+		if T:
+			var mv := Vector2.ZERO
+			if back != Vector2.INF: goal = back
+			elif tgt == null: goal = T.ally_spot(a.goal)
+			elif not a.bow: goal = T.far_spot(tgt, a.x, a.z)   # on the foe's far side, not in your way
+			v = goal - Vector2(a.x, a.z)
+			if back != Vector2.INF or tgt == null or not a.bow:
+				if v.length() > (Tactics.num("allies.idle_road", 0.6) if tgt == null and back == Vector2.INF else Tactics.num("allies.arrive", 0.25)): mv = v.normalized() * 2.8 * dt
+			else:   # a bow keeps its range: in when too far, back off when the foe comes close
+				var br: Array = Tactics.D().get("allies", {}).get("bow_range", [6.0, 9.6])
+				if bd > float(br[1]): mv = v.normalized() * 2.8 * dt
+				elif bd < float(br[0]): mv = -v.normalized() * 2.8 * dt
+			if mv != Vector2.ZERO and not g.wild.is_wall(a.x + mv.x, a.z + mv.y): a.x += mv.x; a.z += mv.y
+			if tgt != null: v = Vector2(tgt.x - a.x, tgt.z - a.z)   # face the foe
+		elif v.length() > (reach * 0.8 if tgt != null else 0.6):
 			var mv := v.normalized() * 2.8 * dt
 			if not g.wild.is_wall(a.x + mv.x, a.z + mv.y): a.x += mv.x; a.z += mv.y
-		if tgt != null and bd < reach and a.cd <= 0.0:
+		if T and tgt != null and back == Vector2.INF: bd = Vector2(tgt.x - a.x, tgt.z - a.z).length()
+		if tgt != null and back == Vector2.INF and bd < reach and a.cd <= 0.0:
 			a.cd = 1.1 if a.bow else 0.8
 			var dmg: float = (10.0 + g.floor_n * 1.6) * (0.8 if a.bow else 1.0) * float(a.get("dm", 1.0))
 			tgt.hp -= dmg; tgt.flash = 0.1

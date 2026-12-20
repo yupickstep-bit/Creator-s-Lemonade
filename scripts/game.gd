@@ -120,6 +120,7 @@ func _ready() -> void:
 	Realms.ensure()   # the kingdoms, dungeons and roads are laid out once (about 0.2 s)
 	extras = Extras.new(); extras.g = self; add_child(extras)
 	feel = CombatFeel.new(); feel.g = self; add_child(feel)
+	tactics = Tactics.new(); tactics.g = self; add_child(tactics)   # smart, fair monster fighting (scripts/tactics.gd)
 	town = Town.new(); town.g = self; add_child(town)
 	player = Player.new(); add_child(player); player.g_ref = self; player.mv = Move.new(self, player)
 	var lamp := OmniLight3D.new()   # the light you carry
@@ -389,6 +390,7 @@ var transport: Transport   # coaches, wagons, portals, boats, lifts, the Old Lin
 var tp: ThirdP          # third person, F3 (scripts/thirdp.gd)
 var realm_world: RealmWorld
 var gates: Gates             # ranked gates that open in the wild (Dungeon Rework, scripts/gates.gd)
+var tactics: Tactics         # monsters dodge, surround, keep range, fall back (scripts/tactics.gd)
 var feel: CombatFeel         # hit-stop, kicks, knockback, hit sounds, warnings, the perfect dodge (scripts/combat_feel.gd)
 var shattered: Shattered
 var places: Places
@@ -564,6 +566,7 @@ func _clear() -> void:
 	if vast: vast.clear_floor()
 	enemies = []; pshots = []; eshots = []; fx = []; pickups = []; pending = []
 	guard = null; boss_fight = false
+	if tactics: tactics.reset()
 	if graves: graves.reset_view()
 	death_t = 0.0
 
@@ -901,6 +904,7 @@ func _process(dt: float) -> void:
 	else:
 		player.cam.h_offset = 0.0; player.cam.v_offset = 0.0
 	_update_view_model(dt)
+	if tactics: tactics.tick(wdt)
 	for e in enemies: e.tick(wdt, self)
 	_tick_pshots(dt)
 	player.ab_tick(dt, self)
@@ -1083,6 +1087,8 @@ func _player_fire(w: Dictionary) -> void:
 	var A = player.aim_dir()
 	var a0 := atan2(A.z, A.x)
 	var melee := {"slash": [1.7, 1.1], "dagger": [1.3, 0.6], "hammer": [2.0, 1.2], "whip": [3.2, 0.35], "fist": [1.5, 0.8]}
+	# a clean strike, a riposte or a heavy blow can't be read and dodged (snapshot: the first hit uses the riposte up)
+	var sure: bool = (feel != null and (feel.counter_t > 0.0 or feel.clean_t > 0.0)) or w.get("heavy", false)
 	if w.get("orbit", false):
 		for e in enemies:
 			if not e.dormant and Vector2(e.x - player.x, e.z - player.z).length() < 1.6 * area + e.cr: hit(e, d * 0.4, w)
@@ -1096,6 +1102,7 @@ func _player_fire(w: Dictionary) -> void:
 				var dd := Vector2(e.x - player.x, e.z - player.z).length()
 				var da: float = abs(wrapf(atan2(e.z - player.z, e.x - player.x) - aa, -PI, PI))
 				if dd < R + e.cr and da < half and dun.los(player.x, player.z, e.x, e.z):
+					if tactics and tactics.evade_melee(e, aa, sure): continue   # it read the blow and stepped out of it
 					hit(e, d, w)
 					if pat == "hammer" and not feel: e.kb += Vector2(cos(aa), sin(aa)) * 0.6 * CombatFeel.num("react.knock.decay", 9.0)   # (the feel pushes it smoothly)
 			if pat == "fist": fx_punch(aa, R, c, -1.0 if w.get("left", false) else 1.0)   # a fist: a burst where the knuckles land, not a slash
@@ -1819,7 +1826,7 @@ func goblin_attack(e: Enemy) -> void:
 			e_dir(e, aim_e(e), MonsterGear.tune(T, "hex_spd", 3.6), {"dm": MonsterGear.tune(T, "hex_dm", 0.95), "home": MonsterGear.tune(T, "hex_home", 1.3),
 				"el": e.m.el if e.m.el != "" else "poison", "tx": "hex", "sz": 1.4})
 		"sword":
-			if d < e.cr + MonsterGear.tune(T, "reach", 1.7):
+			if d < e.cr + MonsterGear.tune(T, "reach", 1.7) and not e.no_token:   # waiting its turn in a pack: it throws instead
 				goblin_cut(e)
 			elif randf() < MonsterGear.tune(T, "throw_chance", 0.25):
 				e_dir(e, aim_e(e), 8.5, {"dm": 0.75, "sz": 0.9, "tx": "dagger"})

@@ -101,6 +101,17 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   marks for slams via `hz`, crouch before pounces/charges; any stun or freeze cancels a wind-up through `cancel_n`),
   perfect dodge slow-mo and riposte, clean strikes (click within `stamina.early` of ready). Settings `hitstop`, `rumble`.
   Sfx builds its newer sounds a frame at a time after start (`_lazy`). `--feeltest`.
+- Smart fighting (owner, task 44, "smart but fair"): `scripts/tactics.gd` (`Tactics`, `g.tactics`), every number in
+  `data/tactics.json` (rows per body or `body.gear`; no row = no part). Foes may read your swing (`evade_melee`, called in
+  `_player_fire`) or sidestep a shot (`_shots`); never on a clean strike, riposte or heavy blow (`sure`, snapshotted once per
+  swing), from behind, during a wind-up, in their first `aware_s`, and each try costs a cooldown (chances capped at `cap` 0.35).
+  Close fighters spread round you (`_slots`, slots turned off walls) and only `tokens` press in (gates contact damage and the
+  sword goblin's cut); shooters hold `range` while they see you (strafing only where there is room); a hurt foe may fall back once a life and come back (never heals; gate-break
+  monsters never). Pack alert `pack_alert_r` (no chains). It only hands `Enemy._move` a virtual target (`target_for`), so every
+  style keeps its own move. Skipped: bosses, `m.kit`, `skip_ai`, `skip_meta` (pond `aq`, scripted movers, gate masters), `g.guard`.
+  Allies (pets, roads allies, companion, shattered soldiers): `pick_target`, `ally_spot` (out of your aim and danger marks),
+  `far_spot`, `ally_back` (falls back once when low, no regen). Setting `smartFoes` (and data `on`) turns it all off, and
+  the old code paths run. Nothing is saved. `--tacticstest`.
 - Enemies and walls (owner, task 43): every enemy mover uses `Enemy.wall_r()` (movement radius: the model's footprint
   `EnemyLook.foot` x `enemy_models.json` `wall_fit.k`, never below `cr`, capped by `wall_cap`; hits keep `cr`), plus a gate's
   `landscapes.json` `wall_pad` (`Enemy.set_walls`, set in `enter_wild`/`leave_wild`/`Gates.enter`). Ghosts and wraiths no longer

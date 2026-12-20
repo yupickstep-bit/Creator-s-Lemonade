@@ -381,6 +381,7 @@ func _ready() -> void:
 	for b in ["goblin", "kobold", "rat", "skull", "spider"]:
 		put(33.0, 26.5)
 		var c = foe(b, 16.6, 26.5)
+		if b == "goblin": c.gear = "sword"   # (an archer goblin now stops at its range: task 44)
 		var okc := drive(c, 200, c.wall_r())
 		if not okc or c.x < 29.5: thru = false
 		lst += "%s %.2f->x %.1f " % [b, c.wall_r(), c.x]
@@ -400,6 +401,8 @@ func _ready() -> void:
 	for b in ["goblin", "spider", "rat", "imp", "knight", "ghost"]:
 		put(24.5, 17.3)   # down the far leg: it heads along row 10 and must turn at the corner (without a path to
 		var c = foe(b, 16.5, 10.5)   # follow, a body creeps along a wall slowly when you are nearly straight across it)
+		if b == "goblin": c.gear = "sword"
+		g.tactics.on = b != "imp"   # (an imp now holds its range when it sees you, task 44: its walking is what's checked)
 		var okc := drive(c, 600, c.wall_r())
 		if not okc or c.z < 12.0: turn = false   # round the corner and down the far leg
 		tl += "%s %.2f->(%.2f, %.2f) " % [b, c.wall_r(), c.x, c.z]
@@ -410,10 +413,13 @@ func _ready() -> void:
 		for st in [Vector2(10.3, 7.2), Vector2(11.6, 13.8), Vector2(13.4, 6.4)]:   # off the mouth's line, above and below
 			put(22.5, 10.5)
 			var c = foe(b, st.x, st.y)
+			if b == "goblin": c.gear = "sword"   # (an archer goblin now stops at its range: task 44, scripts/tactics.gd)
+			g.tactics.on = b != "imp"   # (an imp now holds its range: task 44)
 			var okc := drive(c, 600, c.wall_r())
 			if not okc or c.x < 16.5: into = false   # in through the mouth, well into the corridor
 			il += "%s (%.1f,%.1f)->(%.2f, %.2f) " % [b, st.x, st.y, c.x, c.z]
 			clear_foes()
+	g.tactics.on = true
 	check(into, "with the pad, common bodies find a corridor's mouth from a room at an angle (%s)" % il)
 	g.dun.custom(g.dun.N, Rect2i(4, 4, 30, 30), pil, Vector2i(6, 30))
 	Enemy.set_walls(false)

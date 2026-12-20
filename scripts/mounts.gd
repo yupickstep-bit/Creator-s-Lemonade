@@ -650,7 +650,7 @@ func _ride_tick(dt: float) -> void:
 			for e in g.enemies:
 				if e.aggro and Vector2(e.x - p.x, e.z - p.z).length() > 5.0 and not e.m.get("boss", false): e.aggro = false
 		ride.br -= dt
-		if S0.ab in ["fire", "frost"] and p.swing > 0.25 and ride.br <= 0.0: ride.br = 0.5; breath(S0.ab)
+		if S0.ab in ["fire", "frost"] and p.swing >= 0.2499 and ride.br <= 0.0: ride.br = 0.5; breath(S0.ab)   # (try_fire sets swing to 0.25 this same frame: ">" never fired)
 	# flight: hold Space to climb on wing endurance, let go to glide down
 	if flyer():
 		var up: bool = p.space_held or force_up
