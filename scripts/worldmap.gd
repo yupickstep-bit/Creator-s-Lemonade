@@ -4,6 +4,10 @@ extends Control
 ## around, scroll to zoom. Click a house you own to go home (not in the middle of a fight).
 ## The picture of the lands (one pixel per 32×32 tiles) is drawn once on a worker thread, then kept in
 ## user://worldmap.png so later starts have it at once.
+## The map wears a dark atlas look (task #50, scripts/atlas.gd, data/atlas.json): a second, inked picture of the same
+## lands is painted on another worker task the first time the map is opened, and kept in user://worldmap_atlas_<hash>.png,
+## named from the plain picture's version, data/atlas.json and Atlas.PAINT_V, so a change to any of them paints it anew.
+## The plain picture `img` stays as it was: the far view (World2.far_build) and the settings test read it.
 
 const TPP := 32                         # tiles per pixel
 const X0 := 0
@@ -15,6 +19,15 @@ var font: Font
 var img: Image = null
 var tex: ImageTexture = null
 var job := -1
+var atlas_img: Image = null
+var atlas_tex: ImageTexture = null
+var ajob := -1
+var _afail := false                     # the paint gave nothing back (quit mid-paint): don't start it again every frame
+var _apath := ""
+var drawn := {}                         # what the last frame drew, by kind (gate, break, waystone, quest, home, key:<id> ...): the test reads it
+var _abuilt: Image = null
+var _paper: Image = null
+var _vign: GradientTexture2D = null
 var ctr := Vector2.ZERO                 # the map point (in tiles) at the screen's centre
 var zoom := 0.18                        # screen pixels per tile
 var drag := false
@@ -26,6 +39,7 @@ var msg_t := 0.0
 
 func _ready() -> void:
 	font = UIFont.body()
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
@@ -65,6 +79,52 @@ func _draw_lands() -> void:
 	_built = im
 
 
+## where the atlas picture is kept: its name changes with the plain picture's version, data/atlas.json and the painter
+func acache() -> String:
+	if _apath == "":
+		var key := CACHE + "|" + FileAccess.get_file_as_string(Atlas.DATA) + "|" + str(Atlas.PAINT_V)
+		_apath = "user://worldmap_atlas_%s.png" % key.md5_text().left(10)
+	return _apath
+
+
+## start painting the atlas (once the map is first opened, after the plain picture; from its cache if it has one)
+func prepare_atlas() -> void:
+	if atlas_img != null or ajob >= 0 or img == null or _afail: return
+	var A := int(Atlas.C().get("scale", 2)) * SZ
+	var path := acache()
+	if FileAccess.file_exists(path):
+		var im := Image.load_from_file(path)
+		if im != null and im.get_width() == A: atlas_img = im; return
+	_paper = Atlas.paper_image()
+	ajob = WorkerThreadPool.add_task(_paint_atlas)
+
+
+## on the worker: paint, then keep it on disk (so saving the big picture doesn't hitch the game), and clear out older ones
+func _paint_atlas() -> void:
+	var im := Atlas.paint(SZ, TPP, _paper)
+	if im != null and not Atlas.abort:
+		im.save_png(_apath)
+		var dir := DirAccess.open("user://")
+		if dir != null:
+			for f in dir.get_files():
+				if f.begins_with("worldmap_atlas_") and f.ends_with(".png") and "user://" + f != _apath: dir.remove(f)
+	_abuilt = im
+
+
+## the atlas picture as a texture, once it is painted (null until then: the map shows the plain picture meanwhile)
+func ready_atlas() -> ImageTexture:
+	if atlas_img == null and ajob < 0: prepare_atlas()
+	if atlas_img == null and ajob >= 0 and WorkerThreadPool.is_task_completed(ajob):
+		WorkerThreadPool.wait_for_task_completion(ajob); ajob = -1
+		atlas_img = _abuilt; _abuilt = null; _paper = null
+		if atlas_img == null: _afail = true
+	if atlas_img != null and atlas_tex == null:
+		var ti := atlas_img.duplicate() as Image
+		ti.generate_mipmaps()   # smooth when zoomed out (the map draws with linear filtering and mipmaps)
+		atlas_tex = ImageTexture.create_from_image(ti)
+	return atlas_tex
+
+
 func ready_map() -> bool:
 	if img == null and job >= 0 and WorkerThreadPool.is_task_completed(job):
 		WorkerThreadPool.wait_for_task_completion(job); job = -1
@@ -76,6 +136,7 @@ func ready_map() -> bool:
 
 func _exit_tree() -> void:
 	if job >= 0: WorkerThreadPool.wait_for_task_completion(job); job = -1
+	if ajob >= 0: Atlas.abort = true; WorkerThreadPool.wait_for_task_completion(ajob); ajob = -1; Atlas.abort = false
 
 
 func open() -> void:
@@ -102,7 +163,7 @@ func to_map(s: Vector2) -> Vector2:
 func _process(dt: float) -> void:
 	msg_t -= dt
 	if visible:
-		ready_map()
+		ready_map(); ready_atlas()
 		queue_redraw()
 
 
@@ -165,103 +226,154 @@ func go_home(h: Dictionary) -> bool:
 	return true
 
 
-# ---------------------------------------------------------------- drawing
+# ---------------------------------------------------------------- drawing (the dark atlas, task #50)
 
-func _txt(p: Vector2, s: String, sz: int, c: Color, center := true) -> void:
+## an inked label on the map. Others call this too (vast, king, wyrm, world2): their colours become tinted ink.
+## `title` letters it in Cinzel (land and kingdom names).
+func _txt(p: Vector2, s: String, sz: int, c: Color, center := true, title := false) -> void:
+	Atlas.label(self, p, s, sz, c, center, title)
+
+
+## lettering on the frame and panels (light on dark leather, the game's usual way)
+func _ui_txt(p: Vector2, s: String, sz: int, c: Color, center := true) -> void:
 	if center: p.x -= UIFont.at(sz).get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x / 2.0
 	UIFont.text(self, p, s, sz, c, 4, 0.85)
 
 
+## an inked point: a dark ink ring round a dot of colour
 func _dot(p: Vector2, r: float, c: Color, ring := Color(0, 0, 0, 0.8)) -> void:
 	var s := to_screen(p)
-	draw_circle(s, r + 1.5, ring); draw_circle(s, r, c)
+	var ink := Atlas.col("ink"); ink.a = maxf(0.85, ring.a)
+	draw_circle(s, r + 1.6, ink); draw_circle(s, r, c.lerp(Atlas.col("label_halo"), 0.15))
+
+
+## a symbol at a map point; false if the art is missing (callers then draw the old shape)
+func _sym(p: Vector2, id: String, px: int, tint := Color.WHITE) -> bool:
+	return _symat(id, to_screen(p), px, tint)
+
+
+## a symbol at a screen point, counted in `drawn`
+func _symat(id: String, s: Vector2, px: int, tint := Color.WHITE) -> bool:
+	_mark(id)
+	return Atlas.draw_sym(self, id, s, px, tint)
+
+
+func _mark(k: String) -> void:
+	drawn[k] = int(drawn.get(k, 0)) + 1
+
+
+func _vignette() -> GradientTexture2D:
+	if _vign == null:
+		var gr := Gradient.new()
+		var e := Atlas.col("bg")
+		gr.set_color(0, Atlas.col("torch", "#ffb86112"))   # torchlight in the middle
+		gr.set_color(1, Color(e.r, e.g, e.b, Atlas.num("vign_edge_a", 0.72)))
+		gr.add_point(0.55, Color(0.0, 0.0, 0.0, 0.0))
+		_vign = GradientTexture2D.new(); _vign.gradient = gr; _vign.width = 256; _vign.height = 256
+		_vign.fill = GradientTexture2D.FILL_RADIAL; _vign.fill_from = Vector2(0.5, 0.5); _vign.fill_to = Vector2(1.08, 1.08)
+	return _vign
 
 
 func _draw() -> void:
 	if not visible: return
 	hot = []
+	drawn = {}
 	var V := size
-	draw_rect(Rect2(Vector2.ZERO, V), Color("#14100c"))
+	draw_rect(Rect2(Vector2.ZERO, V), Atlas.col("bg", "#14100c"))
+	var paper := Atlas.tex("parchment_tile.png")
+	if paper: draw_texture_rect(paper, Rect2(Vector2.ZERO, V), true, Atlas.col("paper_mod", "#524538"))
 	if not ready_map():
-		_txt(V / 2.0, "Drawing the map of the lands...", 22, Color("#f6cf4e")); return
+		_ui_txt(V / 2.0, "Drawing the map of the lands...", 22, Color("#f6cf4e")); _frame(V); return
 	var tl := to_screen(Vector2(X0, X0))
-	draw_texture_rect(tex, Rect2(tl, Vector2(SZ, SZ) * TPP * zoom), false)
+	var at := ready_atlas()
+	if at: draw_texture_rect(at, Rect2(tl, Vector2(SZ, SZ) * TPP * zoom), false)
+	else: draw_texture_rect(tex, Rect2(tl, Vector2(SZ, SZ) * TPP * zoom), false, Color(0.75, 0.66, 0.52))   # still painting: the plain map, toned down
 	var big := zoom > 0.09
-	# land names
-	var seen := {}
-	for j in 4:
-		for i in 4:
-			var bk: String = Wild.LANDK[Wild.LGRID[j][i]]
-			if bk == "sea" or seen.has(bk): continue
-			seen[bk] = true
-			var c := Vector2(Wild.LOFS + (i + 0.5) * Wild.WB, Wild.LOFS + (j + 0.5) * Wild.WB)
-			if bk == "shattered": c = Vector2(Wild.LOFS + 3.0 * Wild.WB, Wild.LOFS + 3.0 * Wild.WB)
-			if bk == "wyrm": c = Vector2(Wild.LOFS + 3.5 * Wild.WB, Wild.LOFS + 1.0 * Wild.WB)
-			_txt(to_screen(c) + Vector2(0, -40), Wild.WNAME[bk], 15, Color(1, 1, 1, 0.55))
-	for bk in Wild.NEWC:
-		var q: Array = Wild.NEWC[bk]
-		var c2 := Vector2(Wild.LOFS + (q[0] + 0.25 + q[2] * 0.5) * Wild.WB, Wild.LOFS + (q[1] + 0.5) * Wild.WB)
-		_txt(to_screen(c2) + Vector2(0, -40), Wild.WNAME[bk], 15, Color(1, 1, 1, 0.55))
-	_txt(to_screen(Vector2(Wild.ORR_X0 + Wild.ORR_S * 0.5, Wild.ORR_Z0 + Wild.ORR_S * 0.5)) + Vector2(0, -40), "Orrin's Silence", 15, Color("#e8e4d8", 0.7))   # Part 43
-	# your base (Part 44): a house where your pieces stand, or your bed
+	# land names (when the fog of war is on, world2.map_extra letters them, with their danger, above the fog)
+	if not (g and g.world2 and g.world2.fog_n > 0):
+		var seen := {}
+		for j in 4:
+			for i in 4:
+				var bk: String = Wild.LANDK[Wild.LGRID[j][i]]
+				if bk == "sea" or seen.has(bk): continue
+				seen[bk] = true
+				var c := Vector2(Wild.LOFS + (i + 0.5) * Wild.WB, Wild.LOFS + (j + 0.5) * Wild.WB)
+				if bk == "shattered": c = Vector2(Wild.LOFS + 3.0 * Wild.WB, Wild.LOFS + 3.0 * Wild.WB)
+				if bk == "wyrm": c = Vector2(Wild.LOFS + 3.5 * Wild.WB, Wild.LOFS + 1.0 * Wild.WB)
+				_txt(to_screen(c) + Vector2(0, -64), Wild.WNAME[bk], 17, Color(1, 1, 1, 0.8), true, true)
+		for bk in Wild.NEWC:
+			var q: Array = Wild.NEWC[bk]
+			var c2 := Vector2(Wild.LOFS + (q[0] + 0.25 + q[2] * 0.5) * Wild.WB, Wild.LOFS + (q[1] + 0.5) * Wild.WB)
+			_txt(to_screen(c2) + Vector2(0, -64), Wild.WNAME[bk], 17, Color(1, 1, 1, 0.8), true, true)
+	_txt(to_screen(Vector2(Wild.ORR_X0 + Wild.ORR_S * 0.5, Wild.ORR_Z0 + Wild.ORR_S * 0.5)) + Vector2(0, -40), "Orrin's Silence", 17, Color("#e8e4d8", 0.85), true, true)   # Part 43
+	# your base (Part 44): a palisade where your pieces stand, or your bed
 	if g and g.base and not g.base.B().p.is_empty():
 		var bb: Dictionary = g.base.B(); var bc := Vector2.ZERO
 		for P in bb.p: bc += Vector2(float(P[2]), float(P[3]))
 		bc /= bb.p.size()
 		if bb.get("bed") is Dictionary: bc = Vector2(float(bb.bed.x), float(bb.bed.z))
 		var bs := to_screen(bc)
-		draw_colored_polygon(PackedVector2Array([bs + Vector2(0, -9), bs + Vector2(9, 0), bs + Vector2(-9, 0)]), Color("#5aff7a")); draw_rect(Rect2(bs + Vector2(-6, 0), Vector2(12, 8)), Color("#5aff7a"))
-		_txt(bs + Vector2(-30, -14), "Your base", 13, Color("#5aff7a"))
+		if not _sym(bc, "base", 24, Color("#8ad88a")):
+			draw_colored_polygon(PackedVector2Array([bs + Vector2(0, -9), bs + Vector2(9, 0), bs + Vector2(-9, 0)]), Color("#5aff7a")); draw_rect(Rect2(bs + Vector2(-6, 0), Vector2(12, 8)), Color("#5aff7a"))
+		_txt(bs + Vector2(0, -15), "Your base", 13, Color("#3a8a3a"))
 	# places
 	if big:
-		for c in Realms.caves: _dot(Vector2(c.x, c.z), 2.5, Color("#6a645c"))
-		for r in Realms.ruins: _dot(Vector2(r.x, r.z), 2.5, Color("#b8b0a0"))
+		for c in Realms.caves:
+			if not _sym(Vector2(c.x, c.z), "cave", 16, Color("#a89a86")): _dot(Vector2(c.x, c.z), 2.5, Color("#6a645c"))
+		for r in Realms.ruins:
+			if not _sym(Vector2(r.x, r.z), "ruin", 16): _dot(Vector2(r.x, r.z), 2.5, Color("#b8b0a0"))
 	for C in Realms.camps:
-		_dot(Vector2(C.x, C.z), 4.0, Color("#d0a050"))
+		if not _sym(Vector2(C.x, C.z), "warcamp", 16 if not big else 24, Color("#e0b060")): _dot(Vector2(C.x, C.z), 4.0, Color("#d0a050"))
 	var RD: Dictionary = g.prog.get("rstD", {}) if g.prog is Dictionary else {}
 	for id in RD:
 		var sp = Structs.by.get(id)
 		if sp == null: continue
 		var ex: bool = RD[id].get("ex", false)
-		_dot(Vector2(sp.x, sp.z), 3.5, Color(Structs.CAT[Structs.T[sp.t].cat][1]) if ex else Color("#9a9aa0"))
-		if big and zoom > 0.3: _txt(to_screen(Vector2(sp.x, sp.z)) + Vector2(0, -8), sp.name if ex else "?", 10, Color(Structs.CAT[Structs.T[sp.t].cat][1]) if ex else Color("#c0c0c8"))
+		var cc := Color(Structs.CAT[Structs.T[sp.t].cat][1]) if ex else Color("#9a9aa0")
+		if not _sym(Vector2(sp.x, sp.z), "struct", 16, cc): _dot(Vector2(sp.x, sp.z), 3.5, cc)
+		if big and zoom > 0.3: _txt(to_screen(Vector2(sp.x, sp.z)) + Vector2(0, -10), sp.name if ex else "?", 11, cc if ex else Color("#c0c0c8"))
 	for T in Realms.towns:
-		_dot(Vector2(T.x, T.z), 4.5, Color("#e8c070"))
-		if big and zoom > 0.2: _txt(to_screen(Vector2(T.x, T.z)) + Vector2(0, -9), T.name, 11, Color("#f0dca0"))
-	if g.gates:   # open gates: a ring in the rank's colour with its letter
+		if not _sym(Vector2(T.x, T.z), "town", 16 if not big else 24, Color("#f0d690")): _dot(Vector2(T.x, T.z), 4.5, Color("#e8c070"))
+		if big and zoom > 0.2: _txt(to_screen(Vector2(T.x, T.z)) + Vector2(0, -13), T.name, 12, Color("#f0dca0"))
+	_waystones(big)
+	if g.gates:   # open gates: an inked ring in the rank's colour with its letter
 		for gq in g.gates.open_gates():
 			var gs := to_screen(Vector2(gq.x, gq.z)); var gc := Color(g.gates.rank_info(gq.shown).get("colour", "#ffffff"))
-			draw_circle(gs, 7.0, Color(0, 0, 0, 0.75)); draw_arc(gs, 6.5, 0, TAU, 20, gc, 2.0)
-			_txt(gs + Vector2(0, 4), gq.shown, 11, gc)
-		for gq in g.gates.broken_gates():   # a break: a red ring with a "!", and how many are left
+			var ink := Atlas.col("ink"); _mark("gate")
+			draw_circle(gs, 8.5, Color(ink, 0.9)); draw_circle(gs, 6.6, Atlas.col("label_halo")); draw_arc(gs, 6.6, 0, TAU, 24, gc.darkened(0.15), 2.6)
+			_ui_txt(gs + Vector2(0, 4), gq.shown, 11, gc)
+		for gq in g.gates.broken_gates():   # a break: the painted red marker, and how many are left
 			var gs := to_screen(Vector2(gq.x, gq.z))
-			var mk: Texture2D = GateUI.marker(str(gq.rank), true) if ResourceLoader.exists(GateUI.MAP + "gate_break_24.png") else null
+			var mk: Texture2D = Atlas.keep(GateUI.marker(str(gq.rank), true)) if ResourceLoader.exists(GateUI.MAP + "gate_break_24.png") else null
+			_mark("break")
 			if mk: draw_texture(mk, gs - mk.get_size() / 2.0)
 			else:
 				draw_circle(gs, 8.5, Color(0.35, 0, 0, 0.85)); draw_arc(gs, 8.0, 0, TAU, 20, Color("#ff3a3a"), 2.0)
-				_txt(gs + Vector2(0, 4), "!", 12, Color("#ffd0c0"))
-			if big and zoom > 0.2: _txt(gs + Vector2(0, -12), "Rank %s break: %d left" % [gq.rank, int(gq.get("brk_left", 0))], 11, Color("#ff8a7a"))
+				_ui_txt(gs + Vector2(0, 4), "!", 12, Color("#ffd0c0"))
+			if big and zoom > 0.2: _txt(gs + Vector2(0, -14), "Rank %s break: %d left" % [gq.rank, int(gq.get("brk_left", 0))], 12, Color("#ff5a4a"))
 	for L in Realms.lairs:
 		var dead := Realms.lair_dead(g, L.type)
-		_dot(Vector2(L.x, L.z), 6.0, Color("#5a5a5a") if dead else Color("#c03030"))
-		if big: _txt(to_screen(Vector2(L.x, L.z)) + Vector2(0, -10), L.type.capitalize() + " lair", 12, Color("#ffb0a0"))
+		if not _sym(Vector2(L.x, L.z), "lair", 24, Color("#7a7470") if dead else Color("#e07060")): _dot(Vector2(L.x, L.z), 6.0, Color("#5a5a5a") if dead else Color("#c03030"))
+		if big: _txt(to_screen(Vector2(L.x, L.z)) + Vector2(0, -15), L.type.capitalize() + " lair", 12, Color("#ff9080"))
 	for T in Realms.TITANS:
 		var dead := Realms.titan_dead(g, T.id)
 		var s := to_screen(Vector2(T.x, T.z))
-		draw_colored_polygon(PackedVector2Array([s + Vector2(0, -7), s + Vector2(6, 5), s + Vector2(-6, 5)]), Color("#5a5a5a") if dead else Color("#ff7a3a"))
-		if big and zoom > 0.25: _txt(s + Vector2(0, -10), str(T.get("name", T.id)), 11, Color("#ffd0b0"))
+		if not _sym(Vector2(T.x, T.z), "titan", 24, Color("#7a7470") if dead else Color("#ffa060")):
+			draw_colored_polygon(PackedVector2Array([s + Vector2(0, -7), s + Vector2(6, 5), s + Vector2(-6, 5)]), Color("#5a5a5a") if dead else Color("#ff7a3a"))
+		if big and zoom > 0.25: _txt(s + Vector2(0, -15), str(T.get("name", T.id)), 12, Color("#ffb080"))
 	if g.vast: g.vast.map_marks(self)   # the giants you have found (Part 39)
 	if g.king: g.king.map_marks(self)
 	if g.wyrm: g.wyrm.map_marks(self)   # Anelse and the God Dragons' nests (Part 40)
 	for id in Realms.K:
 		var k: Dictionary = Realms.K[id]
 		var s := to_screen(Vector2(k.x, k.z))
-		draw_rect(Rect2(s - Vector2(7, 7), Vector2(14, 14)), Color("#f6cf4e")); draw_rect(Rect2(s - Vector2(7, 7), Vector2(14, 14)), Color.BLACK, false, 1.5)
-		_txt(s + Vector2(0, -12), k.name, 16, Color("#f6cf4e"))
+		if not _symat("kingdom", s, 24, Color("#f6cf4e")):
+			draw_rect(Rect2(s - Vector2(7, 7), Vector2(14, 14)), Color("#f6cf4e")); draw_rect(Rect2(s - Vector2(7, 7), Vector2(14, 14)), Color.BLACK, false, 1.5)
+		_txt(s + Vector2(0, -16), k.name, 17, Color("#f6cf4e"), true, true)
 		if k.has("dun") and big and Realms.USE_LEGACY_DUNGEONS:
 			_dot(Vector2(k.dun.x, k.dun.z), 4.0, Color("#8a5ad0"))
 			if zoom > 0.25: _txt(to_screen(Vector2(k.dun.x, k.dun.z)) + Vector2(0, -8), k.dun.n, 11, Color("#d0b0ff"))
-	# what you haven't seen yet stays dark (Part 49: rmeMask); land names, their danger and the roads stay on top
+	# what you haven't seen yet stays under a dark stain (Part 49: rmeMask); land names, their danger and the roads stay on top
 	if g.world2 and g.world2.fog_n > 0:
 		draw_texture_rect(g.world2.fog_texture(), Rect2(tl, Vector2(g.world2.fog_n, g.world2.fog_n) * World2.FOG_C * zoom), false)
 		g.world2.map_extra(self)
@@ -270,17 +382,19 @@ func _draw() -> void:
 		if not own and g.world2 and not g.world2.known(h.x, h.z): continue
 		var s := to_screen(Vector2(h.x, h.z))
 		var r := Rect2(s - Vector2(7, 7), Vector2(14, 14))
-		var pts := PackedVector2Array([s + Vector2(0, -8), s + Vector2(7, -1), s + Vector2(5, -1), s + Vector2(5, 6), s + Vector2(-5, 6), s + Vector2(-5, -1), s + Vector2(-7, -1)])
-		draw_colored_polygon(pts, Color("#ffd75a") if own else Color("#e8e4dc"))
-		draw_polyline(pts + PackedVector2Array([pts[0]]), Color.BLACK, 1.2)
+		if not _symat("home_own" if own else "home", s, 24 if own else 16, Color("#ffd75a") if own else Color.WHITE):
+			var pts := PackedVector2Array([s + Vector2(0, -8), s + Vector2(7, -1), s + Vector2(5, -1), s + Vector2(5, 6), s + Vector2(-5, 6), s + Vector2(-5, -1), s + Vector2(-7, -1)])
+			draw_colored_polygon(pts, Color("#ffd75a") if own else Color("#e8e4dc"))
+			draw_polyline(pts + PackedVector2Array([pts[0]]), Color.BLACK, 1.2)
 		hot.append({"rect": r.grow(4), "home": h})
-		if hover == h or (own and big): _txt(s + Vector2(0, -12), h.name + (" (yours: click to go home)" if own else ""), 12, Color("#ffe8a0") if own else Color("#e8e4dc"))
-	# your waypoints (RWPC)
+		if hover == h or (own and big): _txt(s + Vector2(0, -15), h.name + (" (yours: click to go home)" if own else ""), 12, Color("#ffe8a0") if own else Color("#e8e4dc"))
+	_quests()
+	# your waypoints (RWPC): inked diamonds in their beam colours
 	if g.world2:
 		for i in g.world2.wp.size():
 			var w: Dictionary = g.world2.wp[i]; var ws := to_screen(Vector2(float(w.x), float(w.z)))
 			var pts := PackedVector2Array([ws + Vector2(0, -7), ws + Vector2(5, 0), ws + Vector2(0, 7), ws + Vector2(-5, 0)])
-			draw_colored_polygon(pts, Color(World2.WPC[i % World2.WPC.size()])); draw_polyline(pts + PackedVector2Array([pts[0]]), Color("#120c08"), 2.0)
+			draw_colored_polygon(pts, Color(World2.WPC[i % World2.WPC.size()])); draw_polyline(pts + PackedVector2Array([pts[0]]), Atlas.col("ink"), 2.0)
 			_txt(ws + Vector2(0, -10), str(i + 1), 12, Color.WHITE)
 	# friends, then you
 	if g.net.on():
@@ -293,14 +407,85 @@ func _draw() -> void:
 	var ms := to_screen(me)
 	var fwd := Vector2(-sin(g.player.yaw), -cos(g.player.yaw))
 	var rt := Vector2(-fwd.y, fwd.x)
-	draw_colored_polygon(PackedVector2Array([ms + fwd * 11, ms - fwd * 6 + rt * 7, ms - fwd * 3, ms - fwd * 6 - rt * 7]), Color("#ff4a3a"))
-	draw_polyline(PackedVector2Array([ms + fwd * 11, ms - fwd * 6 + rt * 7, ms - fwd * 3, ms - fwd * 6 - rt * 7, ms + fwd * 11]), Color.WHITE, 1.5)
-	# frame and help
-	draw_rect(Rect2(0, 0, V.x, 44), Color(0, 0, 0, 0.6))
-	_txt(Vector2(V.x / 2, 30), "Map of the Lands", 22, Color("#f6cf4e"))
-	draw_rect(Rect2(0, V.y - 34, V.x, 34), Color(0, 0, 0, 0.6))
-	_txt(Vector2(V.x / 2, V.y - 12), "Drag to look around · scroll to zoom · click your house to go home · right-click to place or remove a waypoint (up to 8) · M or Esc closes", 14, Color("#c9c4d4"))
-	var lx := 16.0; var ly := 70.0
-	for it in [["#f6cf4e", "Kingdoms"], ["#ff7a3a", "Titans"], ["#c03030", "Great lairs"], ["#d0a050", "Warcamps"], ["#4aa8ff", "Gates (rank letter)"], ["#ffd75a", "Your houses"], ["#9ae8ff", "Friends"]]:
-		draw_circle(Vector2(lx + 6, ly - 5), 5, Color(it[0])); _txt(Vector2(lx + 16, ly), it[1], 13, Color("#e8e2cf"), false); ly += 20
-	if msg_t > 0.0 and msg != "": _txt(Vector2(V.x / 2, V.y - 60), msg, 18, Color("#ffb0a0"))
+	var arrow := PackedVector2Array([ms + fwd * 12, ms - fwd * 6 + rt * 8, ms - fwd * 3, ms - fwd * 6 - rt * 8])
+	draw_colored_polygon(arrow, Atlas.col("label_halo"))
+	draw_polyline(arrow + PackedVector2Array([arrow[0]]), Atlas.col("ink"), 2.2)
+	draw_circle(ms + fwd * 1.5, 3.6, Color("#8a1a12")); draw_circle(ms + fwd * 1.5 - Vector2(1, 1), 1.2, Color("#d05040"))   # a red wax seal
+	draw_texture_rect(_vignette(), Rect2(Vector2.ZERO, V), false)
+	_frame(V)
+	_legend()
+	if msg_t > 0.0 and msg != "": _ui_txt(Vector2(V.x / 2, V.y - 60), msg, 18, Color("#ffb0a0"))
+
+
+## the woken and the seen waystones beside each coach post (transport.gd posts; ids s_<post>)
+func _waystones(big: bool) -> void:
+	if not g.transport or g.transport.posts.is_empty(): return
+	var T: Dictionary = g.transport.S()
+	for P in g.transport.posts:
+		var W: Dictionary = g.transport.post_portal(P)
+		var wx: float = float(W.x); var wz: float = float(W.z)
+		var lit: bool = T.port.has("s_" + str(P.id))
+		if not lit and g.world2 and not g.world2.known(wx, wz): continue
+		var nd: Array = Atlas.C().get("waystone_nudge", [16, 8])
+		var ws := to_screen(Vector2(wx, wz)) + Vector2(float(nd[0]), float(nd[1]))   # set beside its kingdom's keep so the two don't overlap
+		if not _symat("waystone", ws, 16, Color("#8ad8f0") if lit else Color("#9a9488")):
+			draw_circle(ws, 4.0, Atlas.col("ink")); draw_circle(ws, 3.0, Color("#7ad0f0") if lit else Color("#5a6470"))
+		if big and zoom > 0.3: _txt(ws + Vector2(0, -10), str(W.n), 11, Color("#5ab0d0") if lit else Color("#c0b8a8"))
+
+
+## your taken bounties and bandit camps: an inked X where they were last seen
+func _quests() -> void:
+	if not g.quests: return
+	for q in g.quests.gd().q:
+		if not (q is Dictionary) or not q.has("x") or not q.has("z"): continue
+		if int(q.get("have", 0)) >= int(q.get("n", 1)): continue
+		var p := Vector2(float(q.x), float(q.z))
+		if not _sym(p, "quest", 24): _dot(p, 5.0, Color("#c03020"))
+		var nm := ("Wanted: " + str(q.nm)) if q.get("t", "") == "bounty" and q.has("nm") else "Bandit camp"
+		_txt(to_screen(p) + Vector2(0, -15), nm, 12, Color("#c84030"))
+
+
+## the painted frame, the title on its scroll and the help line
+func _frame(V: Vector2) -> void:
+	var fm := int(Atlas.num("frame_margin", 40)); var fw := Atlas.num("frame_w", 26)
+	var sb := Atlas.box("map_frame.png", fm)
+	if sb:
+		sb.draw_center = false
+		sb.set_content_margin_all(fw)
+		draw_style_box(sb, Rect2(Vector2.ZERO, V))
+	else:
+		draw_rect(Rect2(0, 0, V.x, 44), Color(0, 0, 0, 0.6)); draw_rect(Rect2(0, V.y - 34, V.x, 34), Color(0, 0, 0, 0.6))
+	var ct := Atlas.tex("cartouche.png")
+	if ct:
+		var CT: Dictionary = Atlas.C().get("cartouche", {})
+		var cw := minf(float(CT.get("w", 440)), V.x * 0.5); var ch := cw * float(ct.get_height()) / float(ct.get_width())
+		draw_texture_rect(ct, Rect2(Vector2(V.x / 2 - cw / 2, 2), Vector2(cw, ch)), false)
+		Atlas.label(self, Vector2(V.x / 2, 2 + ch * 0.62), "Map of the Lands", 24, Color("#7a4a1a"), true, true)
+	else:
+		_ui_txt(Vector2(V.x / 2, 30), "Map of the Lands", 22, Color("#f6cf4e"))
+	draw_rect(Rect2(fw + 140, V.y - 36, V.x - 2 * fw - 280, 28), Color(0.05, 0.035, 0.02, 0.75))
+	_ui_txt(Vector2(V.x / 2, V.y - 16), "Drag to look around · scroll to zoom · click your house to go home · right-click to place or remove a waypoint (up to 8) · M or Esc closes", 14, Color("#d8cbb0"))
+
+
+## the key: an inked parchment panel that uses the map's own symbols
+func _legend() -> void:
+	var items := [["kingdom", "#f6cf4e", "Kingdoms"], ["town", "#f0d690", "Towns"], ["titan", "#ffa060", "Titans"], ["lair", "#e07060", "Great lairs"],
+		["warcamp", "#e0b060", "Warcamps"], ["gate", "#4aa8ff", "Gates (rank letter)"], ["break", "", "Gate breaks"], ["waystone", "#8ad8f0", "Waystones"],
+		["quest", "#ffffff", "Bounties"], ["home_own", "#ffd75a", "Your houses"], ["dot", "#9ae8ff", "Friends"]]
+	var KP: Dictionary = Atlas.C().get("key", {})
+	var x0 := float(KP.get("x", 52)); var y0 := float(KP.get("y", 120)); var w := float(KP.get("w", 190)); var row := float(KP.get("row", 22))
+	var h := 36.0 + items.size() * row
+	var sb := Atlas.box("key_panel.png", int(KP.get("margin", 20)))
+	if sb: draw_style_box(sb, Rect2(x0, y0, w, h))
+	else: draw_rect(Rect2(x0, y0, w, h), Color(0, 0, 0, 0.5))
+	Atlas.label(self, Vector2(x0 + w / 2, y0 + 20), "Key", 16, Color("#2a1a0a"), true, true)
+	var ly := y0 + 40.0
+	for it in items:
+		var at := Vector2(x0 + 24, ly - 5)
+		if it[0] == "break":
+			var mk: Texture2D = Atlas.keep(GateUI.marker("", false)) if ResourceLoader.exists(GateUI.MAP + "gate_break_16.png") else null
+			if mk: draw_texture_rect(mk, Rect2(at - Vector2(9, 9), Vector2(18, 18)), false); _mark("key:break")
+		elif Atlas.draw_sym(self, it[0], at, 18, Color(it[1])): _mark("key:" + it[0])
+		else: draw_circle(at, 5, Color(it[1]))
+		Atlas.label(self, Vector2(x0 + 42, ly), it[2], 13, Color("#2a1a0a"), false)
+		ly += row

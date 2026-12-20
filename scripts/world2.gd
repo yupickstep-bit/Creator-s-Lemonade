@@ -109,8 +109,10 @@ func fog_store() -> void:
 func fog_texture() -> ImageTexture:
 	if fog_dirty or fog_tex == null:
 		var D := PackedByteArray(); D.resize(fog_n * fog_n * 4)
+		var fc := Atlas.col("fog", "#1a140e"); var fa := int(Atlas.num("fog_a", 255))   # the atlas's dark stain (task #50)
+		var r8 := fc.r8; var g8 := fc.g8; var b8 := fc.b8
 		for k in fog_n * fog_n:
-			D[k * 4] = 26; D[k * 4 + 1] = 20; D[k * 4 + 2] = 14; D[k * 4 + 3] = 0 if fog[k] else 255
+			D[k * 4] = r8; D[k * 4 + 1] = g8; D[k * 4 + 2] = b8; D[k * 4 + 3] = 0 if fog[k] else fa
 		fog_img.set_data(fog_n, fog_n, false, Image.FORMAT_RGBA8, D)
 		if fog_tex == null: fog_tex = ImageTexture.create_from_image(fog_img)
 		else: fog_tex.update(fog_img)
@@ -145,7 +147,7 @@ func map_extra(M) -> void:
 	var a0: Vector2 = M.to_screen(Vector2(Wild.WC, Wild.WC))
 	for id in Realms.K:
 		var k: Dictionary = Realms.K[id]
-		_dash(M, a0, M.to_screen(Vector2(k.x, k.z)), Color("#c8a46a", 0.65))
+		_dash(M, a0, M.to_screen(Vector2(k.x, k.z)), Color(Atlas.col("ink"), 0.55))
 	var done := {}
 	for j in 4:
 		for i in 4:
@@ -163,8 +165,9 @@ func map_extra(M) -> void:
 
 func _lv(M, bk: String, s: Vector2) -> void:
 	var lv := land_lv(bk)
-	M._txt(s + Vector2(0, -40), Wild.WNAME.get(bk, g.story.land_name(bk)), 15, Color(1, 1, 1, 0.8))
-	M._txt(s + Vector2(0, -24), "up to 20" if bk == "plains" else "danger %d+" % lv, 13, Color("#b8f0a0") if bk == "plains" else (Color("#ff9a7a") if lv >= 60 else (Color("#f0d080") if lv >= 40 else Color("#e8e0c8"))))
+	M._txt(s + Vector2(0, -64), Wild.WNAME.get(bk, g.story.land_name(bk)), 17, Color(1, 1, 1, 0.8), true, true)   # above the kingdom's own name
+	# the danger keeps its colours (light lettering: it often sits on the dark stain, where dark ink would lose them)
+	M._ui_txt(s + Vector2(0, -48), "up to 20" if bk == "plains" else "danger %d+" % lv, 13, Color("#b8f0a0") if bk == "plains" else (Color("#ff9a7a") if lv >= 60 else (Color("#f0d080") if lv >= 40 else Color("#e8e0c8"))))
 
 
 func _dash(M, a: Vector2, b: Vector2, c: Color) -> void:

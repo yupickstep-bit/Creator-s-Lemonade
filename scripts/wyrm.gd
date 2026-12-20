@@ -871,5 +871,5 @@ func map_marks(wm) -> void:
 		if q.k == "vking": continue
 		var c := Color("#fff4d0") if q.k == "anelse" else Color(RGOD[q.god].col)
 		if q.k == "gnest" and int(G()[q.god].dead): c = Color("#6a6470")
-		wm._dot(Vector2(q.x, q.z), 5.0, c)
+		if not wm._sym(Vector2(q.x, q.z), "lair" if q.k == "gnest" else "titan", 16, c): wm._dot(Vector2(q.x, q.z), 5.0, c)
 		wm._txt(wm.to_screen(Vector2(q.x, q.z)) + Vector2(0, -9), q.name, 11, c)

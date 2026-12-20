@@ -5,14 +5,30 @@ extends Control
 var g
 var font: Font
 var fps_t := 0.0
+var mini_ci: Control   # the minimap's own layer: a parchment picture, so the deep-blue theme leaves it alone (task #50)
+var _M: CanvasItem = self   # where the minimap's marks are drawn
 
 
 func _ready() -> void:
 	font = UIFont.body()
+	mini_ci = Control.new(); mini_ci.name = "Minimap"
+	mini_ci.set_anchors_preset(Control.PRESET_FULL_RECT); mini_ci.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mini_ci.material = CanvasItemMaterial.new()   # not null, so UiTheme._put skips it
+	mini_ci.show_behind_parent = true             # under the rest of the HUD, as when it was drawn first
+	mini_ci.draw.connect(_draw_mini)
+	add_child(mini_ci)
 
 
 func _process(_dt: float) -> void:
 	queue_redraw()
+	if mini_ci: mini_ci.queue_redraw()
+
+
+func _draw_mini() -> void:
+	if g == null or g.player == null or g.in_title or not Settings.val("minimap"): return
+	_M = mini_ci
+	_minimap(mini_ci.size)
+	_M = self
 
 
 func _txt(p: Vector2, s: String, size: int, c: Color, align := HORIZONTAL_ALIGNMENT_LEFT, _w := -1.0) -> void:
@@ -20,6 +36,14 @@ func _txt(p: Vector2, s: String, size: int, c: Color, align := HORIZONTAL_ALIGNM
 	if align == HORIZONTAL_ALIGNMENT_CENTER: p.x -= tw / 2.0
 	elif align == HORIZONTAL_ALIGNMENT_RIGHT: p.x -= tw
 	UIFont.text(self, p, s, size, c, 5, 0.85)
+
+
+## lettering on the minimap's layer
+func _mtxt(p: Vector2, s: String, size: int, c: Color, align := HORIZONTAL_ALIGNMENT_LEFT, _w := -1.0) -> void:
+	var tw := UIFont.at(size).get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	if align == HORIZONTAL_ALIGNMENT_CENTER: p.x -= tw / 2.0
+	elif align == HORIZONTAL_ALIGNMENT_RIGHT: p.x -= tw
+	UIFont.text(_M, p, s, size, c, 5, 0.85)
 
 
 func _draw() -> void:
@@ -206,7 +230,7 @@ func _draw() -> void:
 	if p.mv and p.mv.dv > 0.6: draw_rect(Rect2(Vector2.ZERO, V), Color(0.04, 0.2, 0.3, minf(0.75, 0.35 + p.mv.dv * 0.08)))   # under water
 	_effects(V, p)
 	_target(V)
-	if Settings.val("minimap"): _minimap(V)
+	# the minimap is drawn on its own layer (mini_ci, _draw_mini)
 	# fps
 	if Settings.val("fps"): _txt(Vector2(V.x - 90, V.y - 80), "%d fps" % Engine.get_frames_per_second(), 14, Color(1, 1, 1, 0.5))
 	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and not g.over and not g.inv.visible and not g.stations.visible and not g.elev_ui.visible and not g.craft.visible and not g.forge_ui.visible and not g.realm_ui.visible and not g.book.visible and not g.net_ui.busy() and not g.settings_ui.busy() and not g.worldmap.visible and not g.talk_ui.visible:
@@ -237,29 +261,32 @@ func _minimap(V: Vector2) -> void:
 	var s := minf(4.0, 184.0 / float(d.N))   # big gate dungeons shrink to fit
 	var ms: float = d.N * s
 	var o := Vector2(V.x - ms - 20, 20)
-	draw_rect(Rect2(o - Vector2(4, 4), Vector2(ms + 8, ms + 8)), Color(0, 0, 0, 0.55))
-	for j in d.N:
-		for i in d.N:
-			var idx: int = j * d.N + i
-			if not d.seen[idx]: continue
-			var col := Color("#8a7a66") if d.map[idx] == 1 else Color("#2e2822")
-			if i == d.stairs.cx and j == d.stairs.cz: col = Color("#7fb0ff") if not g.stairs_sealed else Color("#ff6a5a")
-			draw_rect(Rect2(o + Vector2(i, j) * s, Vector2(s, s)), col)
+	# what you have explored, in the dark atlas inks (task #50)
+	_M.draw_texture_rect(Atlas.dun_mini(d, g.stairs_sealed, get_process_delta_time()), Rect2(o, Vector2(ms, ms)), false)
 	for e in g.enemies:
 		var ei: int = int(e.z) * d.N + int(e.x)
 		if e.aggro and ei >= 0 and ei < d.seen.size() and e.x >= 0.0 and e.x < d.N and d.seen[ei]:
-			draw_rect(Rect2(o + Vector2(e.x, e.z) * s - Vector2(1.5, 1.5), Vector2(3, 3)), Color("#ff4d4d"))
+			_M.draw_rect(Rect2(o + Vector2(e.x, e.z) * s - Vector2(1.5, 1.5), Vector2(3, 3)), Color("#ff4d4d"))
 	if g.in_cave and g.cave.has("gate") and g.gates and not g.gates.D.is_empty():
 		# inside a gate: the ways out in blue, and a red diamond where its master waits (hunters feel it from the door)
 		for ex in g.gates.exits:
-			draw_rect(Rect2(o + Vector2(ex) * s - Vector2(1, 1), Vector2(s + 2, s + 2)), Color("#7fb0ff"))
+			_M.draw_rect(Rect2(o + Vector2(ex) * s - Vector2(1, 1), Vector2(s + 2, s + 2)), Color("#7fb0ff"))
 		if g.gates.inside.get("state", "") != "cleared":
 			var BR: Dictionary = g.gates.D.rooms[g.gates.D.boss]
 			var bp: Vector2 = o + Vector2(BR.cx + 0.5, BR.cz + 0.5) * s
-			draw_colored_polygon(PackedVector2Array([bp + Vector2(0, -5), bp + Vector2(5, 0), bp + Vector2(0, 5), bp + Vector2(-5, 0)]), Color("#ff3a3a"))
+			_M.draw_colored_polygon(PackedVector2Array([bp + Vector2(0, -5), bp + Vector2(5, 0), bp + Vector2(0, 5), bp + Vector2(-5, 0)]), Color("#ff3a3a"))
 	var pp: Vector2 = o + Vector2(g.player.x, g.player.z) * s
 	var fwd := Vector2(-sin(g.player.yaw), -cos(g.player.yaw))
-	draw_colored_polygon(PackedVector2Array([pp + fwd * 6, pp + fwd.rotated(2.5) * 4, pp + fwd.rotated(-2.5) * 4]), Color("#f6cf4e"))
+	_mini_you(pp, fwd)
+	Atlas.mini_frame(_M, Rect2(o, Vector2(ms, ms)))
+
+
+## you on the minimap: a light arrow with an ink edge and a red seal (the world map's mark)
+func _mini_you(pp: Vector2, fwd: Vector2) -> void:
+	var tri := PackedVector2Array([pp + fwd * 7, pp + fwd.rotated(2.5) * 5, pp + fwd.rotated(-2.5) * 5])
+	_M.draw_colored_polygon(tri, Color("#f6e2a8"))
+	_M.draw_polyline(tri + PackedVector2Array([tri[0]]), Atlas.col("ink"), 1.5)
+	_M.draw_circle(pp, 1.6, Color("#a02018"))
 
 
 ## one effect badge: a coloured square with its short name and stack count; a dark shade drains down as it runs out
@@ -387,36 +414,37 @@ func _char_panel(V: Vector2, p) -> void:
 
 ## out in the wild the minimap is the ground around you, 64 tiles across, north up
 func _wild_map(V: Vector2) -> void:
-	var tex: ImageTexture = g.wild.minimap(g.player.x, g.player.z, get_process_delta_time())
+	var tex: ImageTexture = Atlas.mini(g.wild, g.player.x, g.player.z, get_process_delta_time())   # the atlas inks (task #50)
 	var s := 2.6
 	var ms := 64.0 * s
 	var o := Vector2(V.x - ms - 20, 20)
-	draw_rect(Rect2(o - Vector2(4, 4), Vector2(ms + 8, ms + 8)), Color(0, 0, 0, 0.55))
-	draw_texture_rect(tex, Rect2(o, Vector2(ms, ms)), false)
-	var c0: Vector2 = g.wild.mini_at - Vector2(32, 32)
+	_M.draw_texture_rect(tex, Rect2(o, Vector2(ms, ms)), false)
+	var c0: Vector2 = Atlas.mini_at - Vector2(32, 32)
 	for e in g.enemies:
 		var ep: Vector2 = (Vector2(e.x, e.z) - c0) * s
-		if ep.x > 0 and ep.y > 0 and ep.x < ms and ep.y < ms: draw_rect(Rect2(o + ep - Vector2(1.5, 1.5), Vector2(3, 3)), Color("#ff4d4d"))
+		if ep.x > 0 and ep.y > 0 and ep.x < ms and ep.y < ms: _M.draw_rect(Rect2(o + ep - Vector2(1.5, 1.5), Vector2(3, 3)), Color("#ff4d4d"))
 	if g.gates:   # open gates: a ring in the rank's colour with its letter
 		for gq in g.gates.open_gates():
 			var qp: Vector2 = (Vector2(gq.x, gq.z) - c0) * s
 			if qp.x > 0 and qp.y > 0 and qp.x < ms and qp.y < ms:
 				var gc := Color(g.gates.rank_info(gq.shown).get("colour", "#ffffff"))
-				draw_circle(o + qp, 6.0, Color(0, 0, 0, 0.7)); draw_arc(o + qp, 5.5, 0, TAU, 16, gc, 2.0)
-				_txt(o + qp + Vector2(0, 4), gq.shown, 10, gc, HORIZONTAL_ALIGNMENT_CENTER, 0)
+				_M.draw_circle(o + qp, 6.5, Color(Atlas.col("ink"), 0.9)); _M.draw_circle(o + qp, 5.0, Color(0.1, 0.08, 0.06)); _M.draw_arc(o + qp, 5.0, 0, TAU, 16, gc, 2.0)
+				_mtxt(o + qp + Vector2(0, 4), gq.shown, 10, gc, HORIZONTAL_ALIGNMENT_CENTER, 0)
 		for gq in g.gates.broken_gates():   # a break: a red ring with a "!"
 			var qp: Vector2 = (Vector2(gq.x, gq.z) - c0) * s
 			if qp.x > 0 and qp.y > 0 and qp.x < ms and qp.y < ms:
-				var mk: Texture2D = GateUI.marker(str(gq.rank), false) if ResourceLoader.exists(GateUI.MAP + "gate_break_16.png") else null
-				if mk: draw_texture(mk, o + qp - mk.get_size() / 2.0)
+				var mk: Texture2D = Atlas.keep(GateUI.marker(str(gq.rank), false)) if ResourceLoader.exists(GateUI.MAP + "gate_break_16.png") else null
+				if mk: _M.draw_texture(mk, o + qp - mk.get_size() / 2.0)
 				else:
-					draw_circle(o + qp, 7.0, Color(0.35, 0, 0, 0.8)); draw_arc(o + qp, 6.5, 0, TAU, 16, Color("#ff3a3a"), 2.0)
-					_txt(o + qp + Vector2(0, 4), "!", 11, Color("#ffd0c0"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+					_M.draw_circle(o + qp, 7.0, Color(0.35, 0, 0, 0.8)); _M.draw_arc(o + qp, 6.5, 0, TAU, 16, Color("#ff3a3a"), 2.0)
+					_mtxt(o + qp + Vector2(0, 4), "!", 11, Color("#ffd0c0"), HORIZONTAL_ALIGNMENT_CENTER, 0)
 	var gp: Vector2 = (g.wild.gate - c0) * s
-	if gp.x > 0 and gp.y > 0 and gp.x < ms and gp.y < ms: draw_rect(Rect2(o + gp - Vector2(3, 3), Vector2(6, 6)), Color("#f6cf4e"))
+	if gp.x > 0 and gp.y > 0 and gp.x < ms and gp.y < ms:   # Aldmoor's gate
+		if not Atlas.draw_sym(_M, "kingdom", o + gp, 16, Color("#f6cf4e")): _M.draw_rect(Rect2(o + gp - Vector2(3, 3), Vector2(6, 6)), Color("#f6cf4e"))
 	var pp: Vector2 = o + (Vector2(g.player.x, g.player.z) - c0) * s
 	var fwd := Vector2(-sin(g.player.yaw), -cos(g.player.yaw))
-	draw_colored_polygon(PackedVector2Array([pp + fwd * 6, pp + fwd.rotated(2.5) * 4, pp + fwd.rotated(-2.5) * 4]), Color("#f6cf4e"))
+	_mini_you(pp, fwd)
+	Atlas.mini_frame(_M, Rect2(o, Vector2(ms, ms)))
 
 
 func _cross(c: Vector2) -> void:

@@ -83,6 +83,7 @@ func _ready() -> void:
 	for i in 80: await get_tree().process_frame
 	check(Q.ach().has("first") and Q.ach().has("slay100"), "First Blood and Slayer unlocked")
 	# the bestiary
+	if g.codex.is_empty(): g.codex[1] = true   # a fresh save folder has met nothing yet
 	B.open("beasts")
 	B.bsel = 0
 	await get_tree().process_frame

@@ -781,5 +781,5 @@ func ui_act(a: String, arg) -> void:
 
 func map_marks(wm) -> void:
 	if K.is_empty(): return
-	wm._dot(Vector2(K.x, K.z), 6.0, Color("#e8c070"))
+	if not wm._sym(Vector2(K.x, K.z), "titan", 24, Color("#e8c070")): wm._dot(Vector2(K.x, K.z), 6.0, Color("#e8c070"))
 	wm._txt(wm.to_screen(Vector2(K.x, K.z)) + Vector2(0, -10), "The Chained King", 11, Color("#e8c070"))

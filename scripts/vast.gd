@@ -963,12 +963,12 @@ func map_marks(wm) -> void:
 	if found("walkers"):
 		for i in 3:
 			var q := walk_pos(i, t)
-			wm._dot(Vector2(q.x, q.z), 5.0, Color("#b89a6a"))
+			if not wm._sym(Vector2(q.x, q.z), "titan", 16, Color("#b89a6a")): wm._dot(Vector2(q.x, q.z), 5.0, Color("#b89a6a"))
 			wm._txt(wm.to_screen(Vector2(q.x, q.z)) + Vector2(0, -9), GWALK[i].n, 11, Color("#e0c89a"))
 	for id in GSITE:
 		if not found(id): continue
 		var pos := site(id)
-		wm._dot(pos, 5.0, Color(giant(id).col))
+		if not wm._sym(pos, "titan", 16, Color(giant(id).col)): wm._dot(pos, 5.0, Color(giant(id).col))
 		wm._txt(wm.to_screen(pos) + Vector2(0, -9), giant(id).name, 11, Color(giant(id).col))
 
 

@@ -65,11 +65,12 @@ static func material() -> ShaderMaterial:
 
 
 ## put the theme on the game's menus and HUD (or take it off)
+## (the world map is left out: it is a picture, a dark atlas in warm inks, task #50)
 static func apply(g) -> void:
 	var on: bool = Settings.val("blueTheme") != false
 	var m := material()
 	m.set_shader_parameter("on", on)
-	for n in [g.hud, g.inv, g.stations, g.book, g.settings_ui, g.talk_ui, g.forge_ui, g.craft, g.elev_ui, g.realm_ui, g.net_ui, g.worldmap, g.lounge, g.title]:
+	for n in [g.hud, g.inv, g.stations, g.book, g.settings_ui, g.talk_ui, g.forge_ui, g.craft, g.elev_ui, g.realm_ui, g.net_ui, g.lounge, g.title]:
 		if n != null and is_instance_valid(n): _put(n, m)
 
 

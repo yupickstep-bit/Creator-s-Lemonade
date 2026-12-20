@@ -172,6 +172,13 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   replaced the old 133 (owner, 20 Dec 2026); `build_index.py` writes `data/soundtrack.json`, read by `Music` (`TRK`
   moods, `TRKT` Titans, `land_songs`). `Game.play_music` takes a mood (old song names map via `Music.old_mood`).
   Guide and licences: `docs/Music_Kit.md`.
+- World map as a dark atlas (task #50): `scripts/atlas.gd` (`Atlas`), numbers in `data/atlas.json`, art from
+  `tools/art_kit/scripts/map_atlas_art.py` in `assets/ui/map/`. `worldmap.gd` keeps the plain picture `img` (far view)
+  and paints the inked one on first open, kept as `user://worldmap_atlas_<hash>.png` (hash of `CACHE`, atlas.json and
+  `Atlas.PAINT_V`: bump `PAINT_V` when `paint` changes). The HUD minimap is `Atlas.mini` (built from `wild.tile()`), drawn
+  on `hud.mini_ci`, a layer the deep-blue theme leaves alone; `wild.minimap()` is no longer used, so a new wild tile
+  type must be added to `Atlas.mini`'s match (unknown tiles show as grass). The world map is off the blue theme.
+  `--mapatlastest`; pictures `--mapshots`.
 - Not built (owner to decide): a separate Hunter rank,
   a Gate Forge recipe, the spec's six more themes (need art), monsters from breaks attacking towns.
 
