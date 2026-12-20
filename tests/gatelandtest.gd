@@ -41,6 +41,19 @@ func _ready() -> void:
 			if not scenes.any(func(s): return s.style == st and (not s.has("themes") or T.id in s.themes)):
 				if not (st == "outdoor" and T.id == "riftbreach"): cover = false; print("  no %s scene for %s" % [st, T.id])
 	check(cover, "every theme has a cave, an open-air and a dimension scene (the Riftbreach has no open air)")
+	# the project's own landscape models: all there, and every scene's props name one of them
+	var lm_ok := true
+	for nm in ["cliff_a", "cliff_a_low", "stalagmite_a", "stalagmite_b", "mushroom_a", "mushroom_cluster", "islet_a", "islet_b", "ruin_pillar", "ruin_block"]:
+		if GateScape.land_mesh(nm) == null: lm_ok = false; print("  model missing: ", nm)
+	var props_ok := true
+	for s in scenes:
+		for k in s.get("land", {}):
+			for sp in s.land[k]:
+				if GateScape.land_mesh(str(sp.model)) == null: props_ok = false; print("  %s: unknown model %s" % [s.id, sp.model])
+				for rf in s.land.get("roof", []):
+					if float(rf.get("size", [1, 1])[1]) * (1.4 if rf.model == "stalagmite_b" else 0.9) > 0.9: props_ok = false; print("  %s: a roof spike hangs too low" % s.id)
+	check(lm_ok, "the ten landscape models load")
+	check(props_ok, "every scene's own props are real models, and roof spikes clear a head")
 	# --- picking ---------------------------------------------------------------------------------------------
 	var same := true
 	for i in 200:
@@ -164,8 +177,20 @@ func _ready() -> void:
 		check(mons >= 3 and stuck == 0 and chests >= 1, "%s: %d monsters and %d chests, all on open ground" % [id, mons, chests])
 		check(not g.dun.is_wall(p.x, p.z) and not g.dun.is_wall(GT.exits[0].x + 0.5, GT.exits[0].y + 0.5), "%s: you and the way out stand on open ground" % id)
 		check(GT.title().contains(str(SC.name).capitalize()), "%s: the HUD names the place (%s)" % [id, GT.title()])
+		var wm: MultiMesh = g.dun.wall_mm
+		if st != "dimension":
+			check(wm != null and wm.mesh == GateScape.land_mesh("cliff_a" + ("_low" if g.quality == "light" else "")), "%s: its walls are the modelled cliff rock" % id)
+		var own := 0
+		for ch in g.dun.get_children():
+			if ch is MultiMeshInstance3D and ch.multimesh.mesh != null and ch.multimesh.mesh.get_surface_count() > 0:
+				var src: Mesh = ch.multimesh.mesh
+				for nm in GateScape._land: if GateScape._land[nm] != null and not str(nm).begins_with("cliff") and src.get_faces().size() == GateScape._land[nm].get_faces().size(): own += ch.multimesh.instance_count; break
+		check(own > 0, "%s: %d of the project's own rocks, spikes, mushrooms or ruins about the place" % [id, own])
 		if id == "glimmer_cave":
 			check(not L.secret.is_empty() and g.enemies.any(func(e): return e.has_meta("ghid")), "a double gate still hides its second master in a natural cave")
+			var si: int = int(L.secret.z) * g.dun.N + int(L.secret.x)
+			var sblk = g.dun.wall_own.get(si)
+			check(sblk != null and sblk.mesh is BoxMesh and absf(sblk.position.y - sblk.mesh.size.y / 2.0) < 0.01, "its cracked wall is a true square block standing on the ground, among the modelled rock")
 		# walk about for a while: nothing breaks
 		await frames(30)
 		GT.leave()

@@ -3,7 +3,8 @@ class_name GateScape
 ## natural: caves under a rock roof, sunken valleys under an open sky, and islands adrift in another dimension.
 ## The gate rolls its scene from its own seed when it opens (`pick`) and keeps the id on itself (`scape`), so the
 ## same gate is always the same place. Scenes, weights and every number: data/gates/landscapes.json.
-## Everything drawn here is a placeholder put together from the world pack (ART HANDOFF: gate landscapes).
+## Rock walls, stalagmites, mushrooms, floating rocks and ruins are this project's own models (assets/models/gate/land,
+## built by tools/art_kit/scripts/gate_land_props.py); trees, bushes and crystals come from the world pack.
 
 const DATA := "res://data/gates/landscapes.json"
 const VOID_SKY := preload("res://scripts/gate/gate_void_sky.gdshader")
@@ -12,6 +13,9 @@ static var _D := {}
 static var _mats := {}
 static var _on := false        # a landscape has its hands on the environment
 static var _sky: Sky
+const LAND := "res://assets/models/gate/land/"
+static var _land := {}         # model name -> Mesh as imported (null if it didn't load)
+static var _dressed := {}      # model + its materials -> Mesh wearing them
 
 
 static func data() -> Dictionary:
@@ -65,8 +69,54 @@ static func _mat(set_path: String, tint := Color.WHITE) -> Material:
 	return _mats[key]
 
 
+## one of the landscape models as it was imported; null if it isn't there
+static func land_mesh(name: String) -> Mesh:
+	if not _land.has(name):
+		var path := LAND + name + ".glb"
+		var out: Mesh = null
+		var ps: PackedScene = load(path) if ResourceLoader.exists(path) else null
+		if ps != null:
+			var root := ps.instantiate()
+			var mis: Array = [root] if root is MeshInstance3D else []
+			mis.append_array(root.find_children("*", "MeshInstance3D", true, false))
+			if not mis.is_empty(): out = (mis[0] as MeshInstance3D).mesh
+			root.free()
+		_land[name] = out
+	return _land[name]
+
+
+## a landscape model wearing the scene's own surfaces: `rock` is the scene's wall rock, `stone` its dressed stone,
+## a mushroom's `stem` is pale and its `cap` glows in the given colour
+static func land_dressed(name: String, SC: Dictionary, glow := "") -> Mesh:
+	var src := land_mesh(name)
+	if src == null: return null
+	var key := "%s|%s|%s|%s|%s|%s" % [name, SC.get("wall", ""), SC.get("wall_tint", ""), SC.get("stone", ""), glow, Art.tier()]
+	if not _dressed.has(key):
+		var m: Mesh = src.duplicate()
+		for i in m.get_surface_count():
+			var mt := m.surface_get_material(i)
+			var nm: String = mt.resource_name if mt != null else "rock"
+			var use: Material
+			match nm:
+				"stone": use = _mat(str(SC.get("stone", data().get("ruin_stone", "world/castle_stone"))), Color(SC.get("stone_tint", "#ffffff")))
+				"cap": use = _glow(Color(glow if glow != "" else "#c8b8a0"))
+				"stem": use = _plain(Color("#d8d0bc"))
+				_: use = _mat(str(SC.get("wall", "world/cave_rock")), Color(SC.get("wall_tint", "#ffffff")))
+			m.surface_set_material(i, use)
+		_dressed[key] = m
+	return _dressed[key]
+
+
+static func _plain(c: Color) -> Material:
+	var key := "plain|" + c.to_html()
+	if not _mats.has(key):
+		var m := StandardMaterial3D.new(); m.albedo_color = c; m.roughness = 0.85
+		_mats[key] = m
+	return _mats[key]
+
+
 ## what Dungeon.build needs to know to raise this landscape instead of brick
-static func biome(B: Dictionary, SC: Dictionary, q: Dictionary, dun) -> void:
+static func biome(B: Dictionary, SC: Dictionary, q: Dictionary, dun, quality := "full") -> void:
 	var style := str(SC.get("style", ""))
 	B.seed = int(q.seed)
 	B.sky_h = float(data().get("open_sky_h", 60.0))
@@ -75,6 +125,9 @@ static func biome(B: Dictionary, SC: Dictionary, q: Dictionary, dun) -> void:
 	B.floor_mat = _mat(str(SC.get("floor", "world/gravel")), Color(SC.get("floor_tint", "#ffffff")))
 	B.fog = SC.get("fog", B.fog); B.hemi = SC.get("ambient", B.hemi)
 	var wh: Array = SC.get("wall_h", [2.6, 3.2])
+	if quality != "potato":   # the weakest machines keep plain blocks; Medium ("light") gets the coarser rock
+		var cm := land_mesh(str(data().get("wall_model", "cliff_a")) + ("_low" if quality == "light" else ""))
+		if cm != null: B.wall_mesh = cm
 	match style:
 		"cave":
 			B.wall_h = wh
@@ -176,14 +229,16 @@ static func dress(g, q: Dictionary, L: Dictionary, SC: Dictionary) -> void:
 	for e in edge:   # tucked against the rock, out of the way of feet
 		var c: Vector2i = e[0]; var d: Vector2i = e[1]
 		roll.call(SC.get("edge", []), Vector3(c.x + 0.5 + d.x * 0.38, 0.0, c.y + 0.5 + d.y * 0.38), 0.7, true)
+	_land_props(dun, q, L, SC, ground, edge, style)
 	var wh: Array = SC.get("wall_h", [2.6, 3.2])
 	if style == "outdoor":
+		var rocky: bool = dun.wall_mm != null and not (dun.wall_mm.mesh is BoxMesh)
 		for e in rim:   # trees along the clifftop, leaning over the valley
 			var c: Vector2i = e[0]
 			var h := Dungeon.cell_h(c.x, c.y, int(q.seed), float(wh[0]), float(wh[1]))
-			roll.call(SC.get("rim", []), Vector3(c.x + 0.5, h - 0.1, c.y + 0.5), 1.0, true)
+			roll.call(SC.get("rim", []), Vector3(c.x + 0.5, h + (0.1 if rocky else -0.1), c.y + 0.5), 1.0, true)   # the modelled rock's top is h + 0.15 at its lowest
 	elif style == "dimension":
-		_islets(dun, q, L, SC, rim, dice, roll)
+		_islets(dun, q, L, SC, rim, dice, roll, g.quality == "potato")
 	for key in bag:
 		var P: PackedStringArray = str(key).split("|")
 		var mesh: Mesh = WorldArt.model(P[0], P[1])
@@ -209,16 +264,63 @@ static func dress(g, q: Dictionary, L: Dictionary, SC: Dictionary) -> void:
 	if SC.has("motes") and g.quality != "potato": _motes(dun, N, SC.motes, style)
 
 
+## this project's own models about the place: stalagmites and mushrooms against the rock, stalactites from a cave's
+## roof, fallen ruins. Lists in the scene's `land` ({edge, ground, roof}: [{model, chance, size?, glow?}]). Own dice,
+## so adding to these never moves the pack's trees and rocks.
+static func _land_props(dun, q: Dictionary, L: Dictionary, SC: Dictionary, ground: Array, edge: Array, style: String) -> void:
+	var LP: Dictionary = SC.get("land", {})
+	if LP.is_empty(): return
+	var dice := RandomNumberGenerator.new(); dice.seed = hash([int(q.seed), "land"]) & 0x7FFFFFFF
+	var bag := {}   # "model|glow" -> [Transform3D]
+	var throw := func(specs: Array, pos: Vector3, flip: bool) -> void:
+		for spec in specs:
+			if dice.randf() >= float(spec.get("chance", 0.1)): continue
+			var sz: Array = spec.get("size", [0.8, 1.3])
+			var s := dice.randf_range(float(sz[0]), float(sz[1]))
+			var b := Basis(Vector3.UP, dice.randf() * TAU).scaled(Vector3(s, s, s))
+			if flip: b = Basis(Vector3.RIGHT, PI) * b   # turned over to hang, not mirrored (a mirror would show its inside)
+			var key := "%s|%s" % [spec.get("model", ""), spec.get("glow", "")]
+			if not bag.has(key): bag[key] = []
+			bag[key].append(Transform3D(b, pos))
+			return
+	var N: int = L.N; var map: PackedByteArray = L.map
+	var pull := -0.12 if style == "dimension" else 0.3   # against the rock; on an island, back from the drop
+	for e in edge:
+		var c: Vector2i = e[0]; var d: Vector2i = e[1]
+		var side := dice.randf_range(-0.3, 0.3)
+		var o: Vector2i = c - d   # rock on the other side too: a narrow way, kept clear
+		var narrow := o.x >= 0 and o.y >= 0 and o.x < N and o.y < N and map[o.y * N + o.x] != 0
+		var pos := Vector3(c.x + 0.5 + d.x * pull + absf(d.y) * side, 0.0, c.y + 0.5 + d.y * pull + absf(d.x) * side)
+		if narrow: continue
+		throw.call(LP.get("edge", []), pos, false)
+	for c in ground:
+		throw.call(LP.get("ground", []), Vector3(c.x + dice.randf_range(0.2, 0.8), 0.0, c.y + dice.randf_range(0.2, 0.8)), false)
+	if style == "cave" and LP.has("roof"):
+		var top: float = dun.WH + 0.05
+		for c in ground: throw.call(LP.roof, Vector3(c.x + dice.randf_range(0.15, 0.85), top, c.y + dice.randf_range(0.15, 0.85)), true)
+		for e in edge: throw.call(LP.roof, Vector3(e[0].x + dice.randf_range(0.15, 0.85), top, e[0].y + dice.randf_range(0.15, 0.85)), true)
+	for key in bag:
+		var P: PackedStringArray = str(key).split("|")
+		var mesh := land_dressed(P[0], SC, P[1])
+		if mesh == null: continue
+		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = mesh; mm.instance_count = bag[key].size()
+		for i in bag[key].size(): mm.set_instance_transform(i, bag[key][i])
+		var mi := MultiMeshInstance3D.new(); mi.multimesh = mm
+		dun.add_child(mi)
+
+
 ## a dimension's loose pieces: small islets hanging off the island's edge, and rubble adrift farther out
-static func _islets(dun, q: Dictionary, L: Dictionary, SC: Dictionary, rim: Array, dice: RandomNumberGenerator, roll: Callable) -> void:
+static func _islets(dun, q: Dictionary, L: Dictionary, SC: Dictionary, rim: Array, dice: RandomNumberGenerator, roll: Callable, potato := false) -> void:
 	var DM: Dictionary = data().get("dimension", {})
 	var N: int = L.N; var map: PackedByteArray = L.map
 	var xf: Array = []
+	var rocks: Array = [[], []]   # the same pieces as modelled rocks (flat top at y 0, a point below), two shapes turn about
 	for e in rim:
 		if dice.randf() >= float(DM.get("islet_chance", 0.3)): continue
 		var c: Vector2i = e[0]
 		var top := dice.randf_range(-1.4, 0.45); var w := dice.randf_range(0.55, 0.95); var h := dice.randf_range(0.8, 2.6)
 		xf.append(Transform3D(Basis(Vector3.UP, dice.randf() * TAU).scaled(Vector3(w, h, w)), Vector3(c.x + 0.5, top - h / 2.0, c.y + 0.5)))
+		rocks[xf.size() % 2].append(Transform3D(Basis(Vector3.UP, dice.randf() * TAU).scaled(Vector3(w * 1.15, h / 1.2, w * 1.15)), Vector3(c.x + 0.5, top, c.y + 0.5)))
 		roll.call(SC.get("islet", []), Vector3(c.x + 0.5, top - 0.05, c.y + 0.5), 0.8, true)
 	var reach := int(DM.get("far_reach", 9))
 	for z in range(-reach, N + reach):
@@ -233,7 +335,19 @@ static func _islets(dun, q: Dictionary, L: Dictionary, SC: Dictionary, rim: Arra
 			var s := dice.randf_range(0.6, 2.4)
 			xf.append(Transform3D(Basis.from_euler(Vector3(dice.randf() * 0.6, dice.randf() * TAU, dice.randf() * 0.6)).scaled(Vector3(s, s * dice.randf_range(0.6, 1.6), s)),
 				Vector3(x + 0.5, dice.randf_range(-9.0, 7.0), z + 0.5)))
+			var far: Transform3D = xf[-1]
+			rocks[xf.size() % 2].append(Transform3D(far.basis.scaled_local(Vector3(1.3, 0.8, 1.3)), far.origin + far.basis.y * 0.4))
 	if xf.is_empty(): return
+	var ia := land_dressed("islet_a", SC); var ib := land_dressed("islet_b", SC)
+	if ia != null and ib != null and not potato:
+		for k in 2:
+			if rocks[k].is_empty(): continue
+			var rm := MultiMesh.new(); rm.transform_format = MultiMesh.TRANSFORM_3D; rm.mesh = [ia, ib][k]; rm.instance_count = rocks[k].size()
+			for i in rocks[k].size(): rm.set_instance_transform(i, rocks[k][i])
+			var ri := MultiMeshInstance3D.new(); ri.multimesh = rm
+			ri.material_override = _mat(str(SC.get("wall", "lands/celestial_stone")), Color(SC.get("islet_tint", "#ffffff")))
+			dun.add_child(ri)
+		return
 	var box := BoxMesh.new(); box.size = Vector3.ONE
 	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = box; mm.instance_count = xf.size()
 	for i in xf.size(): mm.set_instance_transform(i, xf[i])

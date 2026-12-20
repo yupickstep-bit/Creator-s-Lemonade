@@ -391,7 +391,7 @@ func enter(q: Dictionary) -> void:
 	g.dun.load_layout(L)
 	if SC.is_empty(): g.dun.compute_doors()   # natural ground has no doorways
 	else:
-		GateScape.biome(B, SC, q, g.dun)
+		GateScape.biome(B, SC, q, g.dun, g.quality)
 		if not L.secret.is_empty(): B.plain_cell = Vector2i(int(L.secret.x), int(L.secret.z))
 	g.dun.build(B)
 	if not SC.is_empty(): GateScape.dress(g, q, L, SC)

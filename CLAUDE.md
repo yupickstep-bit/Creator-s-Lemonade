@@ -67,7 +67,10 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   `Dungeon.build` takes `wall_h`, `no_ceil` (`open_top`, `sky_h`), `no_walls`, `floor_depth`, `no_torches`,
   `plain_cell`. `GateScape.dress` sets sky, fog, light, props and motes; `restore` gives the environment back
   (leave, death, title). Scene ids are save data: add scenes, never rename or remove them. `--gatelandtest`;
-  pictures `--gatelandshots`.
+  pictures `--gatelandshots`. The project's own models (`assets/models/gate/land`, made by
+  `tools/art_kit/scripts/gate_land_props.py`): `cliff_a` is every natural rock wall (`wall_model`; `cliff_a_low` at Medium, potato keeps
+  blocks; the secret's cracked wall stays a square block, `Dungeon.wall_own`), `islet_a/b` the floating rocks, and each scene's `land` list places stalagmites, hanging stalactites (caves),
+  glowing mushrooms and ruins (`GateScape._land_props`, own dice). Models wear the scene's surfaces (`land_dressed`).
 - Art pack 13 (done; guide `docs/Gate_Monsters_Pack.md`): each theme's monsters wear the pack's `gm_<theme>_<kind>` models
   and names inside gates and at breaks (`themes.json` `models`, `Gates.gate_look`; stats unchanged), elite marks
   (`EliteMarks`), master enrage glow, painted clear banner and card (`GateBanner`, `GateUI`), the hidden master as a
