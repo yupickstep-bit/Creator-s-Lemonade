@@ -4,6 +4,7 @@ extends Node
 
 const RATE := 22050
 var _snd := {}
+var _lazy := {}   # sounds made the first time they're played: name -> [seconds, Callable]
 var _pool: Array[AudioStreamPlayer] = []
 var _next := 0
 
@@ -38,6 +39,23 @@ func _ready() -> void:
 	_snd["hum"] = _make(0.3, func(t, u): return sin(TAU * 260.0 * t) * sin(u * PI) * 0.3 + sin(TAU * 390.0 * t) * sin(u * PI) * 0.15)
 	_snd["roar"] = _make(0.8, func(t, u): return (sin(TAU * (140.0 + 40.0 * sin(u * 18.0)) * t) * 0.5 + _noise() * 0.35) * sin(u * PI) * 0.8)
 	_snd["level"] = _make(0.7, func(t, u): return sin(TAU * (440.0 * pow(1.5, floor(u * 4))) * t) * (1.0 - u) * 0.3)
+	# combat feel (scripts/combat_feel.gd): what a blow strikes, warnings, the perfect dodge. Made on first use.
+	_lazy["hit_flesh"] = [0.14, func(t, u): return (sin(TAU * (110.0 - 50.0 * u) * t) * 0.9 + _noise() * 0.35 * (1.0 - u)) * pow(1.0 - u, 2.2)]
+	_lazy["hit_bone"] = [0.12, func(t, u): return (sin(TAU * 1450.0 * t) * 0.3 + sin(TAU * 2380.0 * t) * 0.2 + _noise() * 0.5) * pow(1.0 - u, 6) + sin(TAU * 320.0 * t) * 0.4 * pow(1.0 - u, 4)]
+	_lazy["hit_metal"] = [0.32, func(t, u): return (sin(TAU * 620.0 * t) * 0.32 + sin(TAU * 1563.0 * t) * 0.27 + sin(TAU * 2417.0 * t) * 0.2 + sin(TAU * 3301.0 * t) * 0.1) * pow(1.0 - u, 2.5) + _noise() * 0.4 * pow(1.0 - u, 12)]
+	_lazy["hit_stone"] = [0.2, func(t, u): return (sin(TAU * (70.0 - 20.0 * u) * t) * 0.7 + _noise() * 0.55 * pow(1.0 - u, 1.5)) * pow(1.0 - u, 2)]
+	_lazy["hit_chitin"] = [0.13, func(t, u): return _noise() * (1.0 if fmod(t * 180.0, 1.0) < 0.35 else 0.15) * pow(1.0 - u, 2.5) * 0.8 + sin(TAU * 240.0 * t) * 0.3 * pow(1.0 - u, 4)]
+	_lazy["hit_ooze"] = [0.22, func(t, u): return sin(TAU * (180.0 + 260.0 * u + 40.0 * sin(u * 40.0)) * t) * 0.5 * sin(u * PI) + _noise() * 0.15 * (1.0 - u)]
+	_lazy["hit_spirit"] = [0.25, func(t, u): return _noise() * 0.3 * sin(u * PI) + sin(TAU * (900.0 - 500.0 * u) * t) * 0.12 * (1.0 - u) + sin(TAU * 1350.0 * t) * 0.08 * (1.0 - u)]
+	_lazy["hit_ice"] = [0.18, func(t, u): return _noise() * 0.6 * pow(1.0 - u, 10) + (sin(TAU * 2900.0 * t) * 0.2 + sin(TAU * 4100.0 * t) * 0.12) * pow(1.0 - u, 3)]
+	_lazy["hit_wood"] = [0.12, func(t, u): return (sin(TAU * 380.0 * t) * 0.6 + sin(TAU * 760.0 * t) * 0.25 + _noise() * 0.25 * pow(1.0 - u, 6)) * pow(1.0 - u, 4)]
+	_lazy["stagger"] = [0.25, func(t, u): return sin(TAU * (220.0 - 150.0 * u) * t) * 0.5 * pow(1.0 - u, 1.5) + _noise() * 0.3 * pow(1.0 - u, 3)]
+	_lazy["tell"] = [0.3, func(t, u): return sin(TAU * (180.0 + 220.0 * u) * t) * 0.25 * sin(u * PI) + _noise() * 0.1 * sin(u * PI)]
+	_lazy["glint"] = [0.2, func(t, u): return sin(TAU * 3200.0 * t) * 0.22 * pow(1.0 - u, 2) + sin(TAU * 4800.0 * t) * 0.1 * pow(1.0 - u, 3)]
+	_lazy["perfect"] = [0.5, func(t, u): return sin(TAU * (500.0 - 380.0 * u) * t) * 0.3 * (1.0 - u) + _noise() * 0.2 * sin(u * PI) * (1.0 - u)]
+	# two names the game already called that never had a sound
+	_lazy["potion"] = [0.35, func(t, u): return sin(TAU * (300.0 + 200.0 * fmod(u * 5.0, 1.0)) * t) * 0.35 * (1.0 - u)]
+	_lazy["deny"] = [0.22, func(t, u): return (sin(TAU * 150.0 * t) * 0.4 + sin(TAU * 155.0 * t) * 0.2) * (1.0 if fmod(u * 2.0, 1.0) < 0.75 else 0.0) * (1.0 - u * 0.5)]
 
 
 func _noise() -> float:
@@ -59,9 +77,19 @@ func _make(len_s: float, f: Callable) -> AudioStreamWAV:
 	return w
 
 
+## build one not-yet-made sound per frame after start (title screen), so a fight never waits on one
+func _process(_dt: float) -> void:
+	for nm in _lazy:
+		if not _snd.has(nm):
+			_snd[nm] = _make(float(_lazy[nm][0]), _lazy[nm][1])
+			return
+	set_process(false)
+
+
 func play(name: String, vol_db: float = -6.0, pitch: float = 1.0) -> void:
 	if not _snd.has(name):
-		return
+		if not _lazy.has(name): return
+		_snd[name] = _make(float(_lazy[name][0]), _lazy[name][1])
 	var p := _pool[_next]
 	_next = (_next + 1) % _pool.size()
 	p.stream = _snd[name]

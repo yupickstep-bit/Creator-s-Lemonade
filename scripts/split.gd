@@ -112,6 +112,7 @@ func _set_layer(n: Node, L: int) -> void:
 func _follow_cam1() -> void:
 	var c0: Camera3D = g.player.cam
 	cam1.global_transform = c0.global_transform; cam1.fov = c0.fov; cam1.near = c0.near; cam1.far = c0.far
+	cam1.h_offset = c0.h_offset; cam1.v_offset = c0.v_offset   # the screen shake (it isn't part of the transform)
 	if cam2: cam2.fov = c0.fov; cam2.near = c0.near; cam2.far = c0.far
 
 

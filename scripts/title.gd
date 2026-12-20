@@ -144,8 +144,8 @@ func _act(act: String, n: int) -> void:
 			var c := Chars.me()
 			if Chars.list.size() == 1 and c.get("legacy", false) and not c.get("chosen", false):
 				msg = "First, make your character."
-				g.lounge.open(func(made): if made: g.new_game(n); g.town.go_inside("castle"); g.cine.play())
-			else: g.new_game(n); g.town.go_inside("castle"); g.cine.play()   # a new game starts inside the castle (Part 43)   # a new world: the opening cutscene (Part 42)
+				g.lounge.open(func(made): if made: g.new_game(n); g.first_steps())
+			else: g.new_game(n); g.first_steps()   # a new game starts inside the castle (Part 43; no opening film or intro pages since 20 Dec 2026)
 		"chars": picking = true; del_confirm = -1
 		"back": picking = false
 		"lounge": picking = false; g.lounge.open(func(made): if made: msg = "Now choose a world for %s: they have their own saves in every one." % Chars.me().name)

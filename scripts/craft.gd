@@ -248,7 +248,7 @@ func forge_part() -> void:
 	if ms.is_empty(): return
 	for m in ms:
 		if g.player.mats.get(m.id, 0) < 1: say("You have no %s left." % m.n); return
-		if m.rar > sm_max(): say("You need Smithing level %d to work %s materials. Raise Smithing at the Site of Grace." % [SMREQ[m.rar], DB.RN[m.rar]]); return
+		if m.rar > sm_max(): say("You need Smithing level %d to work %s materials. Raise Smithing on the Level Up page (inventory, E)." % [SMREQ[m.rar], DB.RN[m.rar]]); return
 	var M := mix_mat(ms)
 	var cost := 0
 	for m in ms: cost += part_cost(m)
@@ -473,7 +473,7 @@ func _draw_guide(R: Rect2, x: float, y: float) -> void:
 	var intro := ["A Head decides what the weapon shoots, a Guard adds movement and an element, a Grip is required, and Charms add effects.",
 		"Mix up to 3 materials into one part: it gets everything each gives, the best rarity of them, and +1 power per extra material.",
 		"The weapon's rarity is the weakest of head, guard and grip. Rarer weapons hold more charms, movements and effects.",
-		"Smithing (raise it at the Site of Grace) limits the rarities you can work: " + ", ".join(range(SMREQ.size()).map(func(i): return "%s %d" % [DB.RN[i], SMREQ[i]]))]
+		"Smithing (raise it on the Level Up page) limits the rarities you can work: " + ", ".join(range(SMREQ.size()).map(func(i): return "%s %d" % [DB.RN[i], SMREQ[i]]))]
 	for i in intro.size(): _txt(Vector2(x, y + 24 + i * 18), intro[i], 13, Color("#c9c4d4"))
 	var roleN := {"body": "Head or Grip", "core": "Guard or Grip", "infuse": "Charm", "wand": "Wand-making (the Wand Shop's anvil)"}
 	var yy: float = y + 110 - scroll

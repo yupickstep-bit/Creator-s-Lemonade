@@ -36,6 +36,19 @@ var bob := 0.0
 var mines := 0
 # special moves
 var stunT := 0.0
+# combat feel (data/combat_feel.json, scripts/combat_feel.gd)
+var tell := 0.0          # an attack on its way: it lands when this runs out (its swing is the warning)
+var tell_k := ""
+var lungeW := 0.0        # crouched before a pounce
+var lmiss := false       # this pounce already went past you (you rolled through it)
+var hold_t := 0.0        # standing still while a slam's ground mark fills
+var ch_len := 0.85       # how long a charge runs once it starts
+var cancel_n := 0        # goes up when it is staggered: a slam it was winding up comes to nothing
+var kb := Vector2.ZERO   # knockback (tiles per second), fading
+var poise := 0.0         # damage soaked toward a stagger
+var poise_imm := 0.0     # no new stagger until this runs out
+var big_hit := false     # the model flinches even inside its flinch cooldown
+var tilt := 0.0          # leaning back from a blow
 var rollW := 0.0
 var rollT := 0.0
 var rdx := 0.0
@@ -231,7 +244,8 @@ func animate(dt: float, px: float, pz: float) -> void:
 	var breath := sin(Time.get_ticks_msec() * 0.003 + ph) * 0.03
 	var lean_x := 0.0
 	if chargeT > 0.0 or leapT > 0.0 or rollT > 0.0: lean_x = 0.22
-	elif wind > 0.0 or chW > 0.0 or rollW > 0.0 or (cd < 0.3 and aggro): lean_x = -0.16
+	elif wind > 0.0 or chW > 0.0 or rollW > 0.0 or lungeW > 0.0 or hold_t > 0.0 or tell > 0.0 or (cd < 0.3 and aggro): lean_x = -0.16
+	lean_x -= tilt; tilt = move_toward(tilt, 0.0, dt * 1.6)
 	var lz2 := sin(anim_ph) * 0.09 if moved else 0.0
 	body_mesh.rotation = Vector3(lerp(body_mesh.rotation.x, lean_x, min(1.0, dt * 10.0)), yaw, lerp(body_mesh.rotation.z, lz2, min(1.0, dt * 10.0)))
 	var img_h: float = body_mesh.scale.y / max(0.001, body_mesh.scale.x)
@@ -262,6 +276,13 @@ func tick(dt: float, g) -> void:
 	# exiled: gone from the fight for a moment
 	if M.get("hide", false): visible = false; return
 	if ai == "colo": return   # the Colossus moves and fights through its own controller (extras.gd)
+	# a blow's knockback carries it back, fading
+	if kb.length_squared() > 0.0004:
+		g.dun.move(self, kb.x * dt, kb.y * dt, cr)
+		kb = kb.lerp(Vector2.ZERO, minf(1.0, dt * CombatFeel.num("react.knock.decay", 9.0)))
+	else: kb = Vector2.ZERO
+	poise_imm -= dt
+	if poise > 0.0: poise = maxf(0.0, poise - max_hp * CombatFeel.num("react.poise.decay", 0.06) * dt)
 	# the Cave Troll slowly heals
 	if m["body"] == "troll" and not M.get("noHeal", false): hp = min(max_hp, hp + max_hp * 0.004 * dt)
 	var x_was := x; var z_was := z
@@ -281,10 +302,17 @@ func tick(dt: float, g) -> void:
 	t_move -= dt
 	var busy := true
 	# special moves take over movement while they run
+	if (held or stunT > 0.0) and (hold_t > 0.0 or lungeW > 0.0 or chW > 0.0 or rollW > 0.0):
+		hold_t = 0.0; lungeW = 0.0; chW = 0.0; rollW = 0.0; ch_len = 0.85; cancel_n += 1
 	if held:
 		pass
 	elif stunT > 0.0:
 		stunT -= dt
+	elif lungeW > 0.0:   # crouched: then it springs at where you are now
+		lungeW -= dt
+		if lungeW <= 0.0: leapT = 0.4; ldx = ux; ldz = uz; lmiss = false
+	elif hold_t > 0.0:   # its slam's ground mark is filling
+		hold_t -= dt
 	elif rollW > 0.0:
 		rollW -= dt
 		if rollW <= 0.0: rollT = 1.6; rdx = ux; rdz = uz; rb = false
@@ -300,22 +328,25 @@ func tick(dt: float, g) -> void:
 				g.shake(0.12)
 			else:
 				rollT = 0.0; stunT = 0.9
-		if d < cr + 0.5 and p.inv <= 0.0:
+		if d < cr + 0.5 and g.feel and g.feel.dodged(self): pass   # rolled through it
+		elif d < cr + 0.5 and p.inv <= 0.0:
 			p.hurt_by(dmg * 1.6, m.el); p.inv = 0.7; rollT = 0.0; stunT = 0.5
 	elif leapT > 0.0:
 		leapT -= dt
 		g.dun.move(self, ldx * 9.0 * dt, ldz * 9.0 * dt, cr)
 		bob = sin(clamp(leapT / 0.4, 0.0, 1.0) * PI) * 0.4
-		if d < cr + 0.5 and p.inv <= 0.0:
+		if d < cr + 0.5 and not lmiss and g.feel and g.feel.dodged(self): lmiss = true   # it sails past you
+		elif d < cr + 0.5 and not lmiss and p.inv <= 0.0:
 			p.hurt_by(dmg * 1.4, m.el if m.el != "" else "poison"); p.inv = 0.6; leapT = 0.0
 	elif chW > 0.0:
 		chW -= dt
-		if chW <= 0.0: chargeT = 0.85; chit = false; cdx = ux; cdz = uz
+		if chW <= 0.0: chargeT = ch_len; ch_len = 0.85; chit = false; cdx = ux; cdz = uz
 	elif chargeT > 0.0:
 		chargeT -= dt
 		g.dun.move(self, cdx * 8.5 * dt, cdz * 8.5 * dt, cr)
 		if d < cr + 0.55 and not chit:
-			chit = true; p.hurt_by(dmg * 2.2, m.el); g.shake(0.45)
+			chit = true
+			if not (g.feel and g.feel.dodged(self)): p.hurt_by(dmg * 2.2, m.el); g.shake(0.45)
 	else:
 		busy = false
 	if not busy and not held and not M.get("root", false):
@@ -347,10 +378,16 @@ func tick(dt: float, g) -> void:
 	var s_mul: float = 1.0 - 0.12 * stk.slow.n if stk.has("slow") else 1.0
 	if sees and d < 10.0 and not under and stunT <= 0.0 and not held and not M.get("noShoot", false) and not M.get("noAct", false):
 		cd -= dt * (0.5 if slow > 0.0 else 1.0) * M.rate * s_mul
-		if cd <= 0.0:
+		if tell > 0.0:   # the warning runs out: the attack lands
+			tell -= dt
+			if tell <= 0.0:
+				var k2 := tell_k; tell_k = ""
+				if k2 != "": g.attack(self, k2)
+		elif cd <= 0.0:
 			cd = float(m["rate"]) * randf_range(0.8, 1.2)
 			if M.fumble > 0.0 and randf() < M.fumble: g.pop_text(self, "fumble", Color("#c0a080"))
 			else: fire(g)
+	elif tell > 0.0: tell = 0.0; tell_k = ""   # it lost sight of you or was knocked off balance: the attack is lost
 	if bq > 0:
 		bT -= dt
 		if bT <= 0.0: bT = 0.12; bq -= 1; g.enemy_shot(self, 0.0, 5.0, false)
@@ -464,15 +501,22 @@ func fire(g) -> void:
 		if m.get("guardian", false): L = [L[0], L[L.size() - 1], "spread5", L[0], "ring"]
 		k = L[phase % L.size()]
 		phase += 1
+	# a warning first: the attack's swing starts now and it lands when tell runs out (combat feel)
+	var w0: float = g.feel.tell_for(self, k) if g.feel else 0.0
 	# bosses follow every other attack with a fan of shots
 	if m.get("boss", false) and not L.is_empty() and phase % 2 == 0 and not k in ["flame", "charge"]:
 		var n := 7 if hp < max_hp * 0.4 else 5
 		var wr = weakref(self)
-		g.later(0.45, func():
+		var cn0 := cancel_n
+		g.later(0.45 + w0, func():
 			var me = wr.get_ref()
-			if me and me.hp > 0.0 and not me.dormant:
+			if me and me.hp > 0.0 and not me.dormant and me.cancel_n == cn0 and me.stunT <= 0.0 and me.frzT <= 0.0:
 				for i in n: g.e_dir(me, g.aim_e(me, (i - (n - 1) / 2.0) * 0.16), 6.0, {}))
 	if look: look.attack(k)
+	if w0 > 0.0:
+		tell = w0; tell_k = k
+		g.feel.warn(self, "tell", w0)
+		return
 	g.attack(self, k)
 
 

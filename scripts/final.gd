@@ -15,7 +15,7 @@ const TIPS := ["Most of the lakes on the Grassy Plains are the footprints of the
 	"A Strider has never once been seen to notice a person.", "Sleep in your own bed and you wake up Well Rested.", "Every fifth floor of the Depths, a named boss waits.",
 	"The Wand Shop sells gems that gather stone and wood at range."]
 ## the actions you can rebind: [id, label, default key]
-const ACTIONS := [["fwd", "Move forward", KEY_W], ["back", "Move back", KEY_S], ["left", "Move left", KEY_A], ["right", "Move right", KEY_D], ["jump", "Jump", KEY_SPACE],
+const ACTIONS := [["fwd", "Move forward", KEY_W], ["back", "Move back", KEY_S], ["left", "Move left", KEY_A], ["right", "Move right", KEY_D], ["jump", "Jump", KEY_SPACE], ["sprint", "Sprint (hold)", KEY_CTRL],
 	["inv", "Inventory", KEY_E], ["use", "Take, open, use", KEY_G], ["talk", "Talk", KEY_T], ["char", "Character", KEY_C], ["journal", "Journal", KEY_J], ["map", "Map of the lands", KEY_M],
 	["potion", "Potion", KEY_H], ["hook", "Grappling hook", KEY_F], ["slide", "Slide / slow time", KEY_X], ["step", "Space step", KEY_Z], ["mount", "Call your mount", KEY_V],
 	["build", "Build", KEY_B], ["quests", "Quest tracker", KEY_U], ["stories", "Storylines", KEY_O], ["people", "People", KEY_P], ["discover", "Discovery Journal", KEY_K],

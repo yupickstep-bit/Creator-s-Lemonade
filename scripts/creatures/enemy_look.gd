@@ -23,6 +23,7 @@ static var _mats := {}       # tinted copies of the pack materials, shared by ev
 static var _lifts := {}      # "id/clip" -> how high a flying clip lifts the root bone (model metres)
 static var _overlay: ShaderMaterial
 static var corpses := 0      # dying bodies still on screen
+static var time_k := 1.0     # how fast fights run (CombatFeel: hit-stop and the perfect dodge's slow motion)
 
 var en: Enemy
 var id := ""                 # creature id, "people:<look>" or "wisp"
@@ -301,18 +302,28 @@ static func _where(par: Node) -> String:
 
 
 func _process(dt: float) -> void:
+	if anim and anim.speed_scale != time_k: anim.speed_scale = time_k   # a body that fell in the kill's freeze plays on with the world
 	if dead:
 		if _where(get_parent()) != _home: queue_free()
 		return
 	if en == null: return
+	dt *= time_k
 	rotation.y = en.yaw + yaw_off
+	# leaning back from a blow (combat feel)
+	if en.tilt > 0.0 or rotation.x != 0.0:
+		en.tilt = move_toward(en.tilt, 0.0, dt * CombatFeel.num("react.tilt.back", 1.6))
+		rotation.x = -en.tilt
 	hit_cd -= dt
 	# a teleport (blink): flash back in
 	var gp := global_position
 	if _last_pos != Vector3.INF and gp.distance_to(_last_pos) > 1.5 and C.has("blink"): play_once("blink")
 	_last_pos = gp
-	# struck: flinch (not every hit, so a stream of blows doesn't freeze it)
-	if en.flash > 0.0 and _fl0 <= 0.0 and hit_cd <= 0.0:
+	# struck: flinch (not every hit, so a stream of blows doesn't freeze it); a heavy blow, a crit or a stagger
+	# always makes it reel, even mid-attack
+	if en.big_hit:
+		en.big_hit = false; hit_cd = 0.9
+		play_once("hit")
+	elif en.flash > 0.0 and _fl0 <= 0.0 and hit_cd <= 0.0:
 		hit_cd = 0.9
 		if once_t <= 0.0 or cur != "attack": play_once("hit")
 	_fl0 = en.flash
@@ -323,7 +334,7 @@ func _process(dt: float) -> void:
 	var slot := "idle"
 	if en.dormant: slot = "sleep" if C.has("sleep") else "idle"
 	elif en.chargeT > 0.0 or en.rollT > 0.0 or en.leapT > 0.0: slot = "run"
-	elif en.wind > 0.0 or en.chW > 0.0 or en.rollW > 0.0: slot = "windup" if C.has("windup") else "idle"
+	elif en.wind > 0.0 or en.chW > 0.0 or en.rollW > 0.0 or en.lungeW > 0.0 or en.hold_t > 0.0: slot = "windup" if C.has("windup") else "idle"
 	elif en.moved: slot = "run" if en.spd >= float(data().get("run_speed", 2.8)) else "walk"
 	_play_loop(slot)
 

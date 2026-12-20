@@ -1,7 +1,7 @@
 class_name Town
 extends Node3D
 ## Aldmoor, the kingdom you start in (a compact version of the JS game's Aldmoor and Castle Aldmoor):
-## a walled plaza under the sky with the merchant, enchanter, gambler, the Site of Grace, the Royal
+## a walled plaza under the sky with the merchant, enchanter, gambler, the Royal
 ## Treasury, the Vault, the Hall of Trophies, and the stair-keep that leads down into the Forgeborn Depths.
 ## The town uses the dungeon's tile grid for walking and the minimap; its look is built here.
 
@@ -49,7 +49,7 @@ func build_town() -> void:
 	_castle_wall()
 	coin_pile()
 	if g.world2: g.world2.animals_spawn()   # hens, cats, dogs and the rest (Part 49)
-	_grace()
+	# the Site of Grace was taken out (owner, 20 Dec 2026): the Level Up page opens from the inventory (E)
 	_vault()
 	_well(20.5, 33.5)
 	_craft_table(8.5, 20.5)
@@ -274,20 +274,6 @@ func _castle_wall() -> void:
 	# banners of Aldmoor
 	for z in [8.0, 32.0]:
 		banner(self, Vector3(36.94, 3.4, z), -PI / 2.0, Vector2(1.2, 2.4))
-
-
-## the Site of Grace: a golden glow where you level up
-func _grace() -> void:
-	var stone := _surf("castle", Color("#c8c4b8"), 0.6)
-	_box(Vector3(1.6, 0.3, 1.6), Vector3(grace.x, 0.15, grace.y), stone)
-	_box(Vector3(0.5, 1.4, 0.5), Vector3(grace.x, 1.0, grace.y), stone)
-	var orb := MeshInstance3D.new(); var sm := SphereMesh.new(); sm.radius = 0.28; sm.height = 0.56; orb.mesh = sm
-	orb.material_override = g._mat(Color("#ffd870")); orb.position = Vector3(grace.x, 2.0, grace.y); orb.name = "GraceOrb"; add_child(orb)
-	var l := OmniLight3D.new(); l.light_color = Color("#ffd870"); l.light_energy = 1.6; l.omni_range = 6.0; l.position = orb.position; add_child(l)
-	g.dun.map[int(grace.y) * N + int(grace.x)] = 1
-	var lab := Label3D.new(); lab.text = "Site of Grace"; lab.modulate = Color("#ffd870"); lab.outline_size = 8; lab.font_size = 30; lab.pixel_size = 0.006
-	lab.billboard = BaseMaterial3D.BILLBOARD_ENABLED; lab.position = Vector3(grace.x, 2.7, grace.y); add_child(lab)
-	stations.append({"key": "grace", "n": "Site of Grace", "x": grace.x, "z": grace.y, "node": orb})
 
 
 func _vault() -> void:

@@ -58,6 +58,12 @@ var defl := 0.0           # chance a shield (or the Mirror Charm) turns a shot b
 var dfb := 0.0            # how much of a turned shot goes back at its shooter
 var wcd := [0.0, 0.0]
 var swing := 0.0
+var lswing := 0.0   # the empty left hand's punch (its own timer, so the right hand's animation is untouched)
+var _lfist = null
+var rdy := [0.0, 0.0]     # how long each hand's weapon has been ready (a clean strike times its click to this)
+var clean_buf := 0.0      # a fresh click a moment before the weapon is ready still counts as on time
+var _lmb0 := false
+var _pad0 := false
 var bobt := 0.0
 var hurt := 0.0
 var inv := 0.0       # can't be touched again for a moment after a body hit
@@ -172,17 +178,31 @@ func tick(dt: float, g) -> void:
 		roll_t += dt
 		if roll_t >= 0.44: roll_t = -1.0
 	inv = max(0.0, inv - dt)
-	swing = max(0.0, swing - dt)
+	# while a blow lands (hit-stop) the swing runs fast to its contact pose and holds there, so the blade bites
+	var vk: float = g.feel.vm_k() if g.feel else 1.0
+	swing = max(0.0, swing - dt * (vk if swing <= 0.125 else maxf(1.0, 4.0 * float(vk < 1.0))))
+	lswing = max(0.0, lswing - dt * (vk if lswing <= 0.125 else maxf(1.0, 4.0 * float(vk < 1.0))))
 	# attacks
-	for i in 2: wcd[i] -= dt
+	for i in 2:
+		wcd[i] -= dt
+		if wcd[i] <= 0.0: rdy[i] += dt
+	# a fresh click (not a held button) starts a clean-strike window (combat feel: timing over holding)
+	var lmb := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+	if (lmb and not _lmb0) or (pad_fire and not _pad0):
+		var early := CombatFeel.num("stamina.early", 0.12)
+		clean_buf = early + CombatFeel.num("stamina.clean_window", 0.2) if wcd[cur] <= early else 0.0
+	_lmb0 = lmb; _pad0 = pad_fire
+	clean_buf -= dt
 	if pad_fire: try_fire(g, cur)
 	if pad_alt and weapons.size() > 1: try_fire(g, 1 - cur)
 	elif pad_alt and two_handed(): try_fire(g, 0, true)
+	elif pad_alt and left_free(): try_fire(g, 1)   # the empty left hand punches
 	if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 		try_fire(g, cur)
 	if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
 		if weapons.size() > 1: try_fire(g, 1 - cur)
 		elif two_handed(): try_fire(g, 0, true)   # a two-handed weapon's right button: the heavy attack
+		elif left_free(): try_fire(g, 1)   # an empty left hand: the right button throws a left punch
 	# camera
 	sink = lerp(sink, 0.35 if swim else 0.0, min(1.0, dt * 6.0))
 	position = Vector3(x, EYE + jy + (sin(bobt) * 0.03 if jy <= 0.0 and bob_on else 0.0) + Wild.gy(x, z) - sink, z)
@@ -204,12 +224,13 @@ func tick(dt: float, g) -> void:
 
 
 func try_fire(g, i: int, heavy := false) -> void:
-	if i >= weapons.size() or wcd[i] > 0.0: return
+	var w0 = hand(i)
+	if w0 == null or wcd[i] > 0.0: return
 	if g.base and g.base.on and g.in_wild: return   # building: the click places a piece
-	if g.myth and g.myth.fire(weapons[i]): return   # the Riftcaller Wand
-	if g.blades and weapons[i].has("sb") and g.blades.summoning(): return   # still summoning: ten heartbeats
-	if g.spec and g.spec.oath_blocks(weapons[i]): return   # the Empty Hand Oath
-	var w: Dictionary = weapons[i]
+	if g.myth and g.myth.fire(w0): return   # the Riftcaller Wand
+	if g.blades and w0.has("sb") and g.blades.summoning(): return   # still summoning: ten heartbeats
+	if g.spec and g.spec.oath_blocks(w0): return   # the Empty Hand Oath
+	var w: Dictionary = w0
 	var pat: String = w.get("pat", "slash")
 	# spells cost mana and make your magic grow; everything else costs stamina (rStamCost, rManaCost)
 	var paid := 0.0
@@ -225,15 +246,28 @@ func try_fire(g, i: int, heavy := false) -> void:
 				if tired_t <= 0.0: tired_t = 2.0; g.say("You are out of breath!", Color("#c8e04a"))
 				return
 			paid = 4.0 if w.get("fist", false) else Skills.stam_cost(pat, heavy)
+			# combat feel: a clean strike (clicked as the weapon came ready, not held) costs less and bites
+			# harder; with little stamina left your blows are weaker
+			var mul := 1.0
+			if g.feel:
+				if clean_buf > 0.0 and rdy[i] <= CombatFeel.num("stamina.clean_window", 0.2):
+					paid *= CombatFeel.num("stamina.clean_cost", 0.6); mul *= CombatFeel.num("stamina.clean_dmg", 1.1)
+					clean_buf = 0.0; g.feel.clean_t = 0.15
+				elif stam < stam_max() * CombatFeel.num("stamina.winded_share", 0.2):
+					mul *= CombatFeel.num("stamina.winded_dmg", 0.85)
+				g.feel.swing_mul = mul
 			st_use(paid)
 	wcd[i] = w_cd(w) * (1.75 if heavy else 1.0)
-	swing = 0.25
+	rdy[i] = 0.0
+	if w.get("left", false): lswing = 0.25
+	else: swing = 0.25
 	if heavy:
 		hvy_t = 0.5
 		var w2 := w.duplicate(); w2.heavy = true; w2._src = w
 		g.player_fire(w2)
 		g.heavy_fx(w)
 	else: g.player_fire(w)
+	if g.feel: g.feel.swing_mul = 1.0
 
 
 func stam_max() -> float: return float(st.get("stam", 100.0))
@@ -256,14 +290,17 @@ func bars_tick(dt: float) -> void:
 	mana = min(mana_max(), mana + float(st.get("manaR", 4.0)) * dt)
 
 
-## Shift: a tap (under 0.26 s) rolls, holding it while you move sprints
+## Ctrl (owner's choice, rebindable as "sprint"): hold it while you move to sprint.
+## Shift: a tap (under 0.26 s) rolls; holding Shift still sprints too, as before.
 func _shift_tick(dt: float, g, moving: bool) -> void:
-	var down := key(KEY_SHIFT) and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
+	var cap := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
+	var down := key(KEY_SHIFT) and cap
+	var ctrl := key(KEY_CTRL) and cap
 	if down and not sh_down: sh_t = 0.0
 	if down: sh_t += dt
 	if not down and sh_down and not sprint and sh_t < 0.26: try_dash()
 	sh_down = down
-	sprint = down and sh_t >= 0.26 and moving and not exh and stam > 0.0 and dash_t <= 0.0
+	sprint = (ctrl or (down and sh_t >= 0.26)) and moving and not exh and stam > 0.0 and dash_t <= 0.0
 
 
 func try_jump() -> void:
@@ -343,6 +380,7 @@ func hurt_by(dmg: float, el: String, src = null) -> void:
 	if has_src and float(st.get("thorns", 0.0)) > 0.0: src.hp -= st.thorns
 	hurt = 0.35
 	Sfx.play("hurt", -8.0)
+	if g_ref and g_ref.feel and lost > 0.0: g_ref.feel.on_hurt(lost, src)   # the camera is knocked, the HUD shows from where
 	match el:
 		"fire": burn = 2.5; bd = dmg * 0.25; burn0 = 2.5
 		"frost": slow_t = 1.5; slow0 = 1.5
@@ -401,6 +439,22 @@ func sync_hands() -> void:
 	if weapons.is_empty(): weapons = [DB.make_fist(fist_level())]
 	cur = maxi(0, weapons.find(old)) if old != null and weapons.has(old) else 0
 	cur = clampi(cur, 0, weapons.size() - 1)
+
+
+## what hand i strikes with: the weapon it holds, or (hand 1) your bare left fist when that hand is empty
+func hand(i: int):
+	if i < weapons.size(): return weapons[i]
+	if i != 1 or not left_free(): return null
+	var lv := fist_level()
+	if _lfist == null or int(_lfist.get("lv", -1)) != lv:
+		_lfist = DB.make_fist(lv); _lfist.lv = lv; _lfist.left = true; _lfist.name = "Left fist"
+	return _lfist
+
+
+## the left hand holds nothing: no weapon, no shield, and the right hand's weapon is not two-handed
+## (the owner asked for left punches, 20 Dec 2026)
+func left_free() -> bool:
+	return lhand == null and not two_handed() and shield() == null
 
 
 func fist_level() -> int:

@@ -6,7 +6,7 @@
 3. Press **F5** (Run Project).
 
 ## Controls
-WASD to move, mouse to look, **Left click** to attack, **Right click** to use your other hand's weapon (or a heavy attack with a two-handed weapon), **Space** to jump, **Shift**: tap to roll, hold to sprint.
+WASD to move, mouse to look, **Left click** to attack, **Right click** to use your other hand's weapon (or a heavy attack with a two-handed weapon), **Space** to jump, **Ctrl**: hold to sprint, **Shift**: tap to roll (holding Shift sprints too).
 - **E** opens your inventory, **G** takes, opens and talks (chests, keepers, the gate, ladders), **H** drinks a potion.
 - **Mouse wheel** or **1–9** picks a hotbar slot: what's in it goes into your right hand. **Tab** swaps which hand the left button swings.
 - **T** talks to whoever is near you. **P** opens the People page. **K** opens the Discovery Journal. **L** opens the Chronicle of Forgeborn. **Z** and **X** are the God Dragons' gifts (without Chronavar's, X slides). **O** opens Storylines, **U** toggles the quest tracker.
@@ -102,7 +102,7 @@ Every life starts in a loincloth with bare fists, as in the original. You punch 
 - Ten stories find you when the way you play points at them: a rumour, then a person. The Crown of Aldmoor, the adventurer's road, conquest, exploration, dragons, forbidden knowledge, legacy, immortality, beasts and the fallen. Each has six chapters, decisions that are remembered for good, and endings that follow from what you decided: a title and a lasting gift. Finish two and a crossover may appear; finish seven and there is a thirteenth.
 - **O** opens the Storylines page. **U** shows or hides the quest tracker at the right (the Divinity, Anelse, the Depths, God Dragon tasks, expeditions and storylines).
 - The Ruler's story gives you the Granary Ward to govern: the **Kingdom page** (from Storylines), with taxes, orders, advisers and matters to decide, and a share of the takings every day.
-- A new world opens with a narrated flight over the whole world (Esc, Enter or Skip ends it), then four story pages, and you start in the great hall of Castle Aldmoor. When the Forgeborn falls on floor 100, the ending's pages play and Endless mode opens.
+- A new world starts in the great hall of Castle Aldmoor (the opening flight and the four intro pages were taken out on 20 Dec 2026; their story is in the Chronicle, L). When the Forgeborn falls on floor 100, the ending's pages play and Endless mode opens.
 - Every storyline has five achievements on the achievements page.
 - The guild board has **escort** quests: save trade wagons from ambushes on the roads.
 - On the Shattered Plains each prince remembers what you do near his camp: Stranger, Known, Friend (500 coins), Ally (two of his soldiers ride with you) and Sworn Shield (his Shardplate). Talk to him for an errand.
@@ -183,7 +183,7 @@ Every life starts in a loincloth with bare fists, as in the original. You punch 
 
 ## Skills, stamina and mana
 - **EXP and levels:** monsters give EXP (stronger ones give much more, bosses ten times). Each level gives 2 skill points.
-- **Twelve skills, up to 150 each:** Vigor, Mind, Endurance, Dexterity, Intelligence, Faith, Luck, Strength, Agility, Arcane, Charisma and Taming, plus Smithing for the Crafting Table. Spend points on the **Level Up** page (the button at the top of the inventory, or the Site of Grace). You can unlearn them all for coins.
+- **Twelve skills, up to 150 each:** Vigor, Mind, Endurance, Dexterity, Intelligence, Faith, Luck, Strength, Agility, Arcane, Charisma and Taming, plus Smithing for the Crafting Table. Spend points on the **Level Up** page (the button at the top of the inventory). You can unlearn them all for coins.
 - **Stamina:** swings, rolls and sprinting use it. Run dry and you're out of breath until a quarter comes back.
 - **Mana:** spell weapons (staves, tomes, rods, beams, auras) use mana and grow with Intelligence. Every spell you cast makes your magic a little stronger.
 - **Death:** everything in your pack, hotbar, pouch and purse stays where you fell. You wake in Aldmoor, and you have 10 minutes to get back and pick it up. Worn gear, skills, the Vault and the Treasury are never lost.
@@ -242,10 +242,10 @@ Press **N** in game. One player chooses **Host a game**. The others type the hos
 - Each player fights their own monsters. You see each other in Aldmoor and the wild lands, and "Go to" in the menu takes you to a friend.
 
 ## Crafting
-Materials drop from monsters, bosses and chests in the Depths and go into your Pouch (see it in the inventory). At the Crafting Table in Aldmoor, forge a Head, Guard, Grip and Charms from them (mix up to 3 per part and draw each part), then assemble a weapon and share out its stat points. Press **Guide** at the table for every material. Raise Smithing at the Site of Grace to work rarer materials.
+Materials drop from monsters, bosses and chests in the Depths and go into your Pouch (see it in the inventory). At the Crafting Table in Aldmoor, forge a Head, Guard, Grip and Charms from them (mix up to 3 per part and draw each part), then assemble a weapon and share out its stat points. Press **Guide** at the table for every material. Raise Smithing on the Level Up page to work rarer materials.
 
 ## Aldmoor
-New games start in Aldmoor. Walk up to a keeper and press **E**: the Merchant, Enchanter, Gambler, Royal Treasury, Hall of Trophies, the Site of Grace (level up), the Vault, the Crafting Table, the Material Trader, and the Stair-Keep down into the Depths. The elevator in the Depths can take you back up.
+New games start in Aldmoor. Walk up to a keeper and press **E**: the Merchant, Enchanter, Gambler, Royal Treasury, Hall of Trophies, the Vault, the Crafting Table, the Material Trader, and the Stair-Keep down into the Depths. The elevator in the Depths can take you back up.
 
 ## Saves
 The game saves to 5 slots on its own: when you change floors, every minute, when you close your inventory, and when you quit. Press **Esc**, then **Save & quit to title**, to save and go back to the title screen. Dying ends the run, but your Vault and best floor stay.

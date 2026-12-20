@@ -216,7 +216,7 @@ func _process(dt: float) -> void:
 		var w := where()
 		var p = g.player
 		w.t = "st"; w.y = p.jy; w.yaw = p.yaw; w.hp = roundi(100.0 * p.hp / max(1.0, p.max_hp)); w.name = name_
-		w.sw = p.swing > 0.0
+		w.sw = p.swing > 0.0 or p.lswing > 0.0
 		send(w)
 	if host and g != null:
 		tod_t -= dt

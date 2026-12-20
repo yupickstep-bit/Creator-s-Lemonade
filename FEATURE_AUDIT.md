@@ -296,10 +296,10 @@ kingdoms, Titans, the Shattered Plains, caves and ruins, guild quests, multiplay
 | Bestiary | Done | |
 | Achievements | Done | |
 | Writings: everything you read is kept | Done | Part 38: inscriptions, realm writings and journals, in the Discovery Journal's Writings tab |
-| **The opening cutscene**: a narrated flight over the world | Done | Part 42: a 1/20 model of the world with the giants, the king and the dragons, eleven captioned shots (no voice files) |
+| **The opening cutscene**: a narrated flight over the world | Removed | Part 42 built it; the owner took it out on 20 Dec 2026 (`scripts/cine.gd` deleted) |
 | The tutorial in Aldmoor | Done | Not ported on purpose: the original removed it (#67) |
-| A new game that starts inside | Done | Part 43: a new world opens in the great hall of Castle Aldmoor, after the cutscene and the story pages |
-| Story pages with art, and Endless mode | Done | Part 43: the original's pixel pictures (castle, Depths, King, knight, the fall, the feast) and text, page by page; the intro after the cutscene, the ending when the Forgeborn falls on floor 100, which opens Endless mode |
+| A new game that starts inside | Done | Part 43: a new world opens in the great hall of Castle Aldmoor (`Game.first_steps`) |
+| Story pages with art, and Endless mode | Done | Part 43: the original's pixel pictures (the fall, the feast, the Depths; the four intro pages were taken out on 20 Dec 2026) and text, page by page; the ending when the Forgeborn falls on floor 100, which opens Endless mode |
 | **Ten storylines** that begin on their own, with decisions and endings | Done | Part 42: 134 steps, rumours, story people in town and out in the lands, decisions, duels, endings with boons and titles; eight crossovers and What the Stones Remember |
 | The Storylines page | Done | Part 42 (O) |
 | The Ninth Name (Orrin's Silence storyline) | Done | Part 43: eight steps with Halewyn and Ysolde, the Hollow Heart, the Burrower Queen, the Warden of the Wall, the Ninth Plinth, three endings (keep the silence, say it, write it down) with titles, rewards and the Ninth of the Vast; Orrel's errands; on the quest tracker |

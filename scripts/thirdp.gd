@@ -11,6 +11,8 @@ var body: Folk = null
 var key := ""
 var key_t := 0.0
 var at := false
+var _sw0 := 0.0   # last frame's swing: a rise means a new attack began
+var _lsw0 := 0.0  # the same for the left hand's punch
 
 
 func toggle() -> void:
@@ -52,8 +54,9 @@ func tick(dt: float) -> void:
 	if body.sit: y += M.seat_h() - 0.3
 	body.position = Vector3(p.x, y, p.z)
 	body.rotation.y = p.yaw + PI
-	if p.swing > 0.25 and not at: at = true; body.attack()
-	if p.swing <= 0.0: at = false
+	if p.swing > _sw0 + 0.001 or p.lswing > _lsw0 + 0.001: at = true; body.attack()   # (swing starts at exactly 0.25, so 'above 0.25' never fired)
+	if p.swing <= 0.0 and p.lswing <= 0.0: at = false
+	_sw0 = p.swing; _lsw0 = p.lswing
 
 
 ## the camera: behind and above, short of walls (rTpCam). Called by the player after it places its eye.

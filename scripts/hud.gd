@@ -34,6 +34,7 @@ func _draw() -> void:
 	# crosshair
 	var c := V / 2.0
 	if g.split and g.split.on: c.x = V.x / 4.0   # split screen: Player 1 has the left half
+	if g.feel: g.feel.draw_hud(self, V, c)   # slow motion, low health, where blows came from
 	var near = g.near_pick
 	if Settings.val("crosshair"): _cross(c)
 	var st = g.town.near_station() if g.in_town else null
@@ -212,7 +213,7 @@ func _draw() -> void:
 		draw_rect(Rect2(Vector2.ZERO, V), Color(0, 0, 0, 0.45))
 		_txt(Vector2(V.x / 2, V.y / 2 - 40), "Creator's Lemonade", 44, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
 		_txt(Vector2(V.x / 2, V.y / 2 + 4), "Click to play · Q to save and go to the title", 24, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 0)
-		_txt(Vector2(V.x / 2, V.y / 2 + 44), "WASD move · mouse look · Left click attack · Right click other hand · Space jump · Shift: tap to roll, hold to sprint · Right click heavy attack (two-handed) · E inventory · G talk/use · wheel or 1–9 hotbar · Tab swap hands · C character · J journal · N multiplayer · Y chat · Esc pause", 15, Color("#c9c4d4"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+		_txt(Vector2(V.x / 2, V.y / 2 + 44), "WASD move · mouse look · Left click attack · Right click other hand · Space jump · Ctrl sprint · Shift roll · Right click heavy attack (two-handed) · E inventory · G talk/use · wheel or 1–9 hotbar · Tab swap hands · C character · J journal · N multiplayer · Y chat · Esc pause", 15, Color("#c9c4d4"), HORIZONTAL_ALIGNMENT_CENTER, 0)
 	if g.death_t > 0.0 and g.death_msg.size() == 2:
 		var a: float = clamp(g.death_t, 0.0, 1.0)
 		draw_rect(Rect2(Vector2.ZERO, V), Color(0.12, 0, 0, 0.55 * a))
@@ -423,6 +424,7 @@ func _cross(c: Vector2) -> void:
 	draw_line(c + Vector2(2, 0), c + Vector2(7, 0), Color(1, 1, 1, 0.8), 2)
 	draw_line(c + Vector2(0, -7), c + Vector2(0, -2), Color(1, 1, 1, 0.8), 2)
 	draw_line(c + Vector2(0, 2), c + Vector2(0, 7), Color(1, 1, 1, 0.8), 2)
+	if g.feel: g.feel.draw_mark(self, c)   # the hit marker
 
 
 ## the hotbar (rHudTick): your left hand, then 9 slots; the chosen one is raised and is in your right hand

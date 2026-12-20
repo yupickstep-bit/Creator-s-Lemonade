@@ -101,7 +101,6 @@ func _ready() -> void:
 	king = King.new(); king.g = self; add_child(king)   # the Chained King and Yusoshi's lamp (Part 41)
 	div = Divinity.new(); div.g = self; add_child(div)   # the Eleventh Divinity (Part 41)
 	story = Story.new(); story.g = self; add_child(story)   # the storylines, the Kingdom page, the quest tracker (Part 42)
-	cine = Cine.new(); cine.g = self; add_child(cine)   # the opening cutscene
 	pages = StoryPages.new(); pages.g = self; add_child(pages)   # story pages with art (Part 43)
 	Divinity.setup()
 	quests = Quests.new(); quests.g = self; add_child(quests)
@@ -119,6 +118,7 @@ func _ready() -> void:
 	div.add_lore()   # the Divinity's chapters and journal pages
 	Realms.ensure()   # the kingdoms, dungeons and roads are laid out once (about 0.2 s)
 	extras = Extras.new(); extras.g = self; add_child(extras)
+	feel = CombatFeel.new(); feel.g = self; add_child(feel)
 	town = Town.new(); town.g = self; add_child(town)
 	player = Player.new(); add_child(player); player.g_ref = self; player.mv = Move.new(self, player)
 	var lamp := OmniLight3D.new()   # the light you carry
@@ -236,11 +236,20 @@ func new_game(n: int) -> void:
 	in_title = false; title.close()
 	new_run(true)
 	player.potions = 2
+	player.coins = start_coins()
 	stock = []
 	_retired_dungeons()
 	enter_town(false)
 	say("Welcome to Aldmoor. The Stair-Keep leads down into the Depths.", Color("#f6cf4e"))
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+## gold a new character starts with (data/start.json, owner's number)
+static func start_coins() -> int:
+	var f := FileAccess.open("res://data/start.json", FileAccess.READ)
+	if f == null: return 0
+	var d = JSON.parse_string(f.get_as_text())
+	return int(d.get("coins", 0)) if d is Dictionary else 0
 
 
 func continue_game(n: int) -> void:
@@ -376,6 +385,7 @@ var transport: Transport   # coaches, wagons, portals, boats, lifts, the Old Lin
 var tp: ThirdP          # third person, F3 (scripts/thirdp.gd)
 var realm_world: RealmWorld
 var gates: Gates             # ranked gates that open in the wild (Dungeon Rework, scripts/gates.gd)
+var feel: CombatFeel         # hit-stop, kicks, knockback, hit sounds, warnings, the perfect dodge (scripts/combat_feel.gd)
 var shattered: Shattered
 var places: Places
 var vast: Vast
@@ -383,7 +393,6 @@ var wyrm: Wyrm
 var king: King
 var div: Divinity
 var story: Story
-var cine: Cine
 var orrin: Orrin
 var base: Base
 var myth: Myth
@@ -520,6 +529,14 @@ func new_run(_begin := true) -> void:
 	player.recompute(); player.hp = player.max_hp
 	player.cur = 0
 	start_floor()
+
+
+## a new game begins in the great hall of Castle Aldmoor. The owner took out the opening flight and the four
+## intro pages (20 Dec 2026); the story they told is still in the Chronicle of Forgeborn (L).
+func first_steps() -> void:
+	town.go_inside("castle")
+	say("Your quest begins. Press L at any time to read the Chronicle of Forgeborn.", Color("#f6cf4e"))
+	say("You stand in the great hall of Castle Aldmoor. Go out through its doors: the King holds court in the plaza.", Color("#f6cf4e"))
 
 
 func say(t: String, col: Color = Color("#f3e6c8")) -> void:
@@ -805,8 +822,8 @@ func swap_hand() -> void:
 
 func _process(dt: float) -> void:
 	dt = min(dt, 0.05)
-	if cine and cine.on: return   # the opening cutscene has the screen
 	if pages and pages.on: return   # so do the story pages
+	var wdt := dt * (feel.tick(dt) if feel else 1.0)   # the fight's clock: a hit-stop or a perfect dodge slows it, not you
 	time += dt
 	soundtrack.tick(dt)
 	figure.tick(dt, inv.visible)
@@ -865,17 +882,17 @@ func _process(dt: float) -> void:
 	else:
 		player.cam.h_offset = 0.0; player.cam.v_offset = 0.0
 	_update_view_model(dt)
-	for e in enemies: e.tick(dt, self)
+	for e in enemies: e.tick(wdt, self)
 	_tick_pshots(dt)
 	player.ab_tick(dt, self)
-	extras.trap_tick(dt)
+	extras.trap_tick(wdt)
 	extras.doors_tick(dt)
 	extras.secret_tick()
-	extras.rush_tick(dt)
-	extras.colo_tick(dt)
-	_tick_eshots(dt)
-	_tick_hazards(dt)
-	_tick_timers(dt)
+	extras.rush_tick(wdt)
+	extras.colo_tick(wdt)
+	_tick_eshots(wdt)
+	_tick_hazards(wdt)
+	_tick_timers(wdt)
 	_tick_pending(dt)
 	for e in enemies.duplicate():
 		if e.hp <= 0.0: kill(e)
@@ -1030,11 +1047,17 @@ func _shot(w: Dictionary, off: float, spd: float, pc: int, life: float, r: float
 
 
 func player_fire(w: Dictionary) -> void:
+	if feel: feel.src_player = true
+	_player_fire(w)
+	if feel: feel.src_player = false
+
+
+func _player_fire(w: Dictionary) -> void:
 	var pat: String = w["pat"]
 	var n := 2 if "multi" in w["traits"] else 1
 	var pierce = "pierce" in w["traits"]
 	var area = player.w_area(w)
-	var d: float = player.w_dmg(w)
+	var d: float = player.w_dmg(w) * (feel.swing_mul if feel else 1.0)   # a clean strike bites harder, a winded one less
 	var c := w_color(w)
 	var A = player.aim_dir()
 	var a0 := atan2(A.z, A.x)
@@ -1053,8 +1076,9 @@ func player_fire(w: Dictionary) -> void:
 				var da: float = abs(wrapf(atan2(e.z - player.z, e.x - player.x) - aa, -PI, PI))
 				if dd < R + e.cr and da < half and dun.los(player.x, player.z, e.x, e.z):
 					hit(e, d, w)
-					if pat == "hammer": dun.move(e, cos(aa) * 0.6, sin(aa) * 0.6, e.cr)
-			fx_arc(aa, R, half, c)
+					if pat == "hammer" and not feel: dun.move(e, cos(aa) * 0.6, sin(aa) * 0.6, e.cr)   # (the feel pushes it smoothly)
+			if pat == "fist": fx_punch(aa, R, c, -1.0 if w.get("left", false) else 1.0)   # a fist: a burst where the knuckles land, not a slash
+			else: fx_arc(aa, R, half, c)
 		myth.prism(w, d)   # Prismpaw's star-cats
 		if w.has("sb"): blades.on_swing(w, d)   # Bladewind, a living blade's forms
 		if pat == "hammer": fx_ring(Vector3(player.x + cos(a0) * 1.2, 0.05, player.z + sin(a0) * 1.2), 1.2, c)
@@ -1165,7 +1189,10 @@ func _tick_pshots(dt: float) -> void:
 		for e in enemies:
 			if e.dormant or e in q.hs: continue
 			if Vector2(e.x - np.x, e.z - np.z).length() < e.cr + q.r and abs(e.eye_y(time) - np.y) < e.m.s * 0.6 + 0.2:
-				q.hs.append(e); hit(e, q.d, q.w); q.pc -= 1
+				q.hs.append(e)
+				if feel: feel.src_player = true
+				hit(e, q.d, q.w); q.pc -= 1
+				if feel: feel.src_player = false
 				if q.get("split", false):
 					q.split = false
 					for k in 3:
@@ -1187,7 +1214,9 @@ func _tick_pending(dt: float) -> void:
 		fx_ring(Vector3(b.x, 0.08, b.z), b.R, c)
 		for e in enemies:
 			if not e.dormant and Vector2(e.x - b.x, e.z - b.z).length() < b.R + e.cr:
+				if feel: feel.src_player = true
 				hit(e, b.d, b.w)
+				if feel: feel.src_player = false
 				if b.pool: e.burn = 2.0; e.bd = max(e.bd, b.d * 0.3)
 		Sfx.play("hit", -4.0, 0.6)
 
@@ -1230,13 +1259,19 @@ func hit(e: Enemy, d: float, w: Dictionary, no_chain := false) -> void:
 					if n2:
 						fx_line(Vector3(e.x, e.eye_y(time), e.z), Vector3(n2.x, n2.eye_y(time), n2.z), Color(DB.EL.shock.c))
 						hit(n2, d * 0.5, w, true)
+	var mine: bool = feel != null and feel.src_player and not no_chain
+	if mine: d = feel.bonus(d)   # a riposte after a perfect dodge
 	e.hp -= d; e.flash = 0.1; e.aggro = true
+	if mine: feel.on_hit(e, d, w, col == Color("#ffd34d"))
 	if w.has("sb") and not no_chain: blades.on_hit(e, d, w)   # Soulsever, paralysis, the Surges
 	var no: int = int(e.m.get("no", 0))
 	if no > 0 and no <= DB.MONS.size() and not codex.has(no):
 		codex[no] = true; say("New creature: %s (#%d)" % [e.m.name, no], Color("#c9e4a0"))
-	pop_num(Vector3(e.x, e.eye_y(time) + e.m.s * 0.5, e.z), str(roundi(d)), col)
-	Sfx.play("hit", -12.0)
+	var nsz := 1.0
+	if mine: nsz = 1.0 + clampf(d / maxf(1.0, e.max_hp), 0.0, 1.0) * 0.7 + (0.3 if col == Color("#ffd34d") else 0.0)
+	pop_num(Vector3(e.x, e.eye_y(time) + e.m.s * 0.5, e.z), str(roundi(d)), col, nsz)
+	if feel: feel.hit_fx(e, mine)   # a sound and sparks for what it is made of
+	else: Sfx.play("hit", -12.0)
 	if no_chain: return
 	# Ember ability, gems, trinket boosts, lifesteal
 	if player.A.has("ember") and randf() < min(0.5, 0.12 * player.A.ember): e.burn = 3.0; e.bd = max(e.bd, d * 0.3)
@@ -1266,6 +1301,7 @@ func kill(e: Enemy) -> void:
 	pets.on_kill()
 	life.kills = int(life.get("kills", 0)) + 1
 	Sfx.play("kill", -8.0)
+	if feel: feel.on_kill(e)
 	fx_ring(Vector3(e.x, 0.05, e.z), e.m.s * 0.8, Color(e.m.c))
 	var boss: bool = e.m.get("boss", false)
 	var elder: bool = e.m.get("elder", false)
@@ -1474,8 +1510,8 @@ func enemy_ring_shot(e: Enemy, a: float, spd: float) -> void:
 
 
 ## a danger zone on the ground: a telegraphed blast, a lingering pool, a mine or a laser line (hz)
-func hz(o: Dictionary) -> void:
-	if hazards.size() > 70: return
+func hz(o: Dictionary) -> bool:
+	if hazards.size() > 70: return false
 	var c := Color(o.get("c", "#ff3a2a"))
 	var mi := MeshInstance3D.new()
 	var mat := _fade_mat(c); mat.albedo_color.a = 0.15
@@ -1488,13 +1524,19 @@ func hz(o: Dictionary) -> void:
 		mi.rotation.y = -o.a + PI / 2.0
 	else:
 		var cm := CylinderMesh.new(); cm.top_radius = 1.0; cm.bottom_radius = 1.0; cm.height = 0.02; cm.radial_segments = 24
-		mi.mesh = cm; mi.position = Vector3(o.x, 0.05 + randf() * 0.01, o.z); mi.scale = Vector3(o.R, 1, o.R)
+		mi.mesh = cm; mi.position = Vector3(o.x, 0.05 + randf() * 0.01 + Wild.gy(o.x, o.z), o.z); mi.scale = Vector3(o.R, 1, o.R)
 	mi.material_override = mat
 	add_child(mi)
 	var h := {"t0": o.get("t", 1.0), "t": o.get("t", 1.0), "kind": "", "mesh": mi, "tk": 0.0}
+	if o.get("grow", false):   # a brighter disc that grows to the edge as the moment comes
+		var gm := MeshInstance3D.new(); gm.mesh = mi.mesh
+		var gmat := _fade_mat(c); gmat.albedo_color.a = 0.4; gm.material_override = gmat
+		gm.position.y = 0.006; gm.scale = Vector3(0.02, 1, 0.02)
+		mi.add_child(gm); h.gm = gm
 	h.merge(o, true)
 	h.t0 = h.t
 	hazards.append(h)
+	return true
 
 
 func fissure(e: Enemy, a: float, n: int) -> void:
@@ -1601,16 +1643,21 @@ func attack(e: Enemy, k: String) -> void:
 				e_lob(e, p.x + randf_range(-1.2, 1.2), p.z + randf_range(-1.2, 1.2), {"spd": 6.0, "land": "boom", "R": 0.9, "dm": 0.9, "tx": "rock", "sz": 0.8})
 		"pounce":
 			var d := Vector2(p.x - e.x, p.z - e.z).length()
-			if d >= 1.1 and d <= 5.0:
-				e.leapT = 0.4; e.ldx = (p.x - e.x) / d; e.ldz = (p.z - e.z) / d; pop_text(e, "!", Color("#ff5a5a"))
+			if d >= 1.1 and d <= 5.0:   # it crouches (a glint), then springs at where you are then
+				e.lungeW = feel.num("windup.pounce", 0.42) if feel else 0.0; e.lmiss = false; pop_text(e, "!", Color("#ff5a5a"))
+				if feel and e.lungeW > 0.0: feel.warn(e, "lunge", e.lungeW)
+				else: e.lungeW = 0.0; e.leapT = 0.4; e.ldx = (p.x - e.x) / d; e.ldz = (p.z - e.z) / d
 		"roll":
-			if Vector2(p.x - e.x, p.z - e.z).length() <= 8.0: e.rollW = 0.5; pop_text(e, "!", Color("#ffd84a"))
+			if Vector2(p.x - e.x, p.z - e.z).length() <= 8.0:
+				e.rollW = 0.5; pop_text(e, "!", Color("#ffd84a"))
+				if feel: feel.warn(e, "lunge", 0.5)
 		"charge":
 			var d := Vector2(p.x - e.x, p.z - e.z).length()
 			if d < 2.0 or d > 9.0:
 				if e.m.boss: attack(e, "slash")
 			else:
 				e.chW = 0.55; pop_text(e, "CHARGE!", Color("#ff5a3a"))
+				if feel: feel.warn(e, "lunge", 0.55)
 		"flame":
 			e.flameT = 2.0 if e.m.boss else 1.4; e.fa = aim_e(e); pop_text(e, "FLAMES", Color("#ff8a3a"))
 		"fireballs":
@@ -1622,11 +1669,8 @@ func attack(e: Enemy, k: String) -> void:
 			for o in [0.0, -0.5, 0.5].slice(0, 3 if e.m.boss else 1):
 				e_dir(e, aim_e(e, o), 6.5, {"ret": 0.9, "sz": 2.2, "rad": 0.55, "dm": 1.4, "tx": "axe"})
 			pop_text(e, "AXE", Color("#d0d0d0"))
-		"slam":
-			var d := Vector2(p.x - e.x, p.z - e.z).length(); var R := e.cr + 2.4
-			fx_ring(Vector3(e.x, 0.05, e.z), R, Color("#d9b38c")); shake(0.5)
-			if d < R and p.jy < 0.35: p.hurt_by(e.dmg * 2.0, e.m.el)
-			_ring_out(e, 24 if e.m.boss else 14, 2.8, Player.EYE - 0.35)
+		"slam":   # a ground mark fills first; jump or roll out of it (combat feel)
+			ground_slam(e, e.cr + 2.4, feel.num("windup.slam", 0.62) if feel else 0.0, 24 if e.m.boss else 14, 2.8)
 			pop_text(e, "GROUND SLAM", Color("#d9b38c"))
 		"warcry": summon(e, "goblin", 3); pop_text(e, "WAR CRY", Color("#ffdf6b"))
 		"raise": summon(e, "skull", 3); pop_text(e, "RISE, MY SERVANTS", Color("#c46bff"))
@@ -1663,12 +1707,13 @@ func boss_special(e: Enemy) -> void:
 			for i in range(-5, 6): enemy_shot(e, i * 0.08, 6.5, false)
 			pop_text(e, "FIRE BREATH", Color("#ff8a3a"))
 		"minotaur", "dknight":
-			e.chargeT = 0.95; e.chit = false; e.cdx = (player.x - e.x) / d; e.cdz = (player.z - e.z) / d
+			if feel and feel.num("windup.boss_charge", 0.5) > 0.0:   # a glint and a crouch, then the long charge
+				e.chW = feel.num("windup.boss_charge", 0.5); e.ch_len = 0.95; feel.warn(e, "lunge", e.chW)
+			else:
+				e.chargeT = 0.95; e.chit = false; e.cdx = (player.x - e.x) / d; e.cdz = (player.z - e.z) / d
 			pop_text(e, "CHARGE!", Color("#ff5a3a"))
 		"orc", "tyrant", "golem":
-			fx_ring(Vector3(e.x, 0.05, e.z), 3.2, Color("#d9b38c")); shake(0.5)
-			if d < 3.2: player.hurt_by(e.dmg * 2.0, e.m.el)
-			_ring_out(e, 24, 2.6, Player.EYE - 0.35)
+			ground_slam(e, 3.2, feel.num("windup.boss_slam", 0.78) if feel else 0.0, 24, 2.6, true)
 			pop_text(e, "GROUND SLAM", Color("#d9b38c"))
 		"lich", "spiderq":
 			summon(e, "skull" if b == "lich" else "spider", 3 if b == "lich" else 4)
@@ -1680,6 +1725,23 @@ func boss_special(e: Enemy) -> void:
 				var sp := 3.0 + i % 2
 				e_proj(e, Vector3(e.x, Player.EYE - 0.25, e.z), Vector3(cos(a) * sp, 0, sin(a) * sp))
 			pop_text(e, "FURY", Color("#ffdf6b"))
+
+
+## a ground slam: a mark on the ground fills for w seconds (the monster holds still), then it lands: the ring
+## hurts you if you're inside and on the ground, and throws n shards outward. Staggering or killing the monster
+## first stops it. w = 0 lands at once (the old way).
+func ground_slam(e: Enemy, R: float, w: float, n: int, sv: float, cr_only := false) -> void:
+	if e.chargeT > 0.0 or e.chW > 0.0 or hazards.size() > 70: w = 0.0
+	if w <= 0.0:
+		var d := Vector2(player.x - e.x, player.z - e.z).length()
+		fx_ring(Vector3(e.x, 0.05, e.z), R, Color("#d9b38c")); shake(0.5)
+		if d < R and (cr_only or player.jy < 0.35): player.hurt_by(e.dmg * 2.0, e.m.el)
+		_ring_out(e, n, sv, Player.EYE - 0.35)
+		return
+	e.hold_t = w
+	hz({"x": e.x, "z": e.z, "R": R - 0.2, "t": w, "dmg": e.dmg * 2.0, "el": e.m.el, "src": e, "c": "#d9b38c",
+		"ground": not cr_only, "grow": true, "need": true, "cn": e.cancel_n, "slam": n, "sv": sv})
+	if feel: feel.play_at("tell", Vector3(e.x, 1.0, e.z), -8.0)
 
 
 ## a projectile's ending: pools, explosions, shards and embers (epEnd)
@@ -1733,7 +1795,10 @@ func _tick_eshots(dt: float) -> void:
 		q.pos += q.vel * dt
 		q.mesh.position = q.pos + Vector3(0, Wild.gy(q.pos.x, q.pos.z), 0)
 		if (dun.is_wall(q.pos.x, q.pos.z) and not q.get("thru", false)) or q.pos.y < 0.0: q.l = 0.0
-		elif q.l > 0.0 and q.pos.distance_to(pp) < float(q.get("rad", 0.62 if q.get("big", false) else 0.36)) * q.gs:
+		elif q.l > 0.0 and not q.get("miss", false) and q.pos.distance_to(pp) < float(q.get("rad", 0.62 if q.get("big", false) else 0.36)) * q.gs:
+			if not q.get("flame", false) and feel and feel.dodged(q.src):
+				q.miss = true   # you rolled through it: it flies on past (no web, no slow)
+				continue
 			q.l = 0.0; q.hitP = true
 			if q.get("flame", false):
 				if flame_cd <= 0.0: flame_cd = 0.12; player.hurt_by(q.d, q.el, q.src)
@@ -1771,18 +1836,25 @@ func _tick_hazards(dt: float) -> void:
 			h.t -= dt
 			var k = 1.0 - maxf(0.0, h.t) / h.t0
 			mat.albedo_color.a = (0.3 if h.kind == "beam" else 0.12) + 0.5 * k * (0.75 + 0.25 * sin(time * 22.0))
+			if h.has("gm"): h.gm.scale = Vector3(maxf(0.02, k), 1.0, maxf(0.02, k))   # the mark fills from the middle
 			if h.t > 0.0:
 				keep = true
 			elif h.kind == "beam":
 				var cx := cos(h.a); var cz := sin(h.a)
 				var dx: float = p.x - h.x; var dz: float = p.z - h.z
 				var al := dx * cx + dz * cz; var pp: float = abs(-dx * cz + dz * cx)
-				if al > 0.0 and al < h.L and pp < 0.45: p.hurt_by(h.dmg, h.el, h.get("src"))
+				if al > 0.0 and al < h.L and pp < 0.45 and not (feel and feel.dodged(h.get("src"))): p.hurt_by(h.dmg, h.el, h.get("src"))
 				fx_line(Vector3(h.x, Player.EYE - 0.3, h.z), Vector3(h.x + cx * h.L, Player.EYE - 0.3, h.z + cz * h.L), Color(h.c))
+			elif h.get("need", false) and (not is_instance_valid(h.src) or h.src.hp <= 0.0 or h.src.cancel_n != h.cn):
+				pass   # the slam never came: its monster fell or was staggered first
 			else:
 				if Vector2(p.x - h.x, p.z - h.z).length() < h.R + 0.2 and not (h.get("ground", false) and p.jy > 0.35):
-					p.hurt_by(h.dmg, h.el, h.get("src"))
+					if not (feel and feel.dodged(h.get("src"))): p.hurt_by(h.dmg, h.el, h.get("src"))
 				fx_ring(Vector3(h.x, 0.06, h.z), h.R, Color(h.c))
+				if h.has("slam"):
+					shake(0.5)
+					if feel: feel.play_at("hit_stone", Vector3(h.x, 0.5, h.z), -4.0, 0.6)
+					_ring_out(h.src, int(h.slam), float(h.sv), Player.EYE - 0.35)
 				if h.get("big", false): shake(0.25)
 				var rocks: int = h.get("rocks", 0)
 				if rocks > 0 and is_instance_valid(h.src):
@@ -2089,6 +2161,26 @@ func fx_arc(a: float, R: float, half: float, c: Color) -> void:
 	fx.append({"node": mi, "t": 0.0, "T": 0.18, "kind": "fade"})
 
 
+## a punch: a small ring of pushed air where the knuckles land, in front of the fist that threw it (side 1 right,
+## -1 left). The owner found the long slash streak wrong for a fist (20 Dec 2026).
+func fx_punch(a: float, R: float, c: Color, side: float) -> void:
+	var im := ImmediateMesh.new()
+	im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+	for i in 17:
+		var t := TAU * i / 16.0
+		im.surface_add_vertex(Vector3(0, cos(t) * 0.72, sin(t) * 0.72))
+		im.surface_add_vertex(Vector3(0, cos(t), sin(t)))
+	im.surface_end()
+	var mi := MeshInstance3D.new(); mi.mesh = im
+	var col := Color("#fff4e0").lerp(c, 0.3); col.a = 0.6
+	mi.material_override = _fade_mat(col)
+	var dir := Vector3(cos(a), 0, sin(a)); var rt := Vector3(-sin(a), 0, cos(a))
+	mi.position = Vector3(player.x, Player.EYE + player.jy - 0.28 + Wild.gy(player.x, player.z), player.z) + dir * minf(1.1, R * 0.7) + rt * side * 0.14
+	mi.rotation.y = -a; mi.scale = Vector3.ONE * 0.12
+	add_child(mi)
+	fx.append({"node": mi, "t": 0.0, "T": 0.14, "kind": "punch"})
+
+
 func fx_line(a: Vector3, b: Vector3, c: Color) -> void:
 	a.y += Wild.gy(a.x, a.z); b.y += Wild.gy(b.x, b.z)
 	var im := ImmediateMesh.new()
@@ -2102,10 +2194,10 @@ func fx_line(a: Vector3, b: Vector3, c: Color) -> void:
 	fx.append({"node": mi, "t": 0.0, "T": 0.15, "kind": "fade"})
 
 
-func pop_num(at: Vector3, txt: String, c: Color) -> void:
+func pop_num(at: Vector3, txt: String, c: Color, sz := 1.0) -> void:
 	if not Settings.val("dmgNums"): return
 	var l := Label3D.new(); l.text = txt; l.modulate = c; l.outline_size = 10
-	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED; l.pixel_size = 0.0035; l.font_size = 28; l.fixed_size = false; l.no_depth_test = true
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED; l.pixel_size = 0.0035; l.font_size = int(28.0 * sz); l.fixed_size = false; l.no_depth_test = true
 	l.position = at + Vector3(randf_range(-0.15, 0.15), Wild.gy(at.x, at.z), randf_range(-0.15, 0.15)); add_child(l)
 	fx.append({"node": l, "t": 0.0, "T": 0.6, "kind": "num"})
 
@@ -2123,6 +2215,9 @@ func _tick_fx(dt: float) -> void:
 				f.node.material_override.albedo_color.a = 1.0 - k
 			"fade":
 				f.node.material_override.albedo_color.a = 0.45 * (1.0 - k)
+			"punch":
+				f.node.scale = Vector3.ONE * (0.12 + 0.26 * k)
+				f.node.material_override.albedo_color.a = 0.6 * (1.0 - k) * (1.0 - k)
 			"num":
 				f.node.position.y += dt * 0.8
 				f.node.modulate.a = 1.0 - k * k
@@ -2139,6 +2234,8 @@ var vm_parts := {}
 var vm_mat: StandardMaterial3D
 var vm_glow: StandardMaterial3D
 var vm_key := ""
+var vm_test := {}   # tests only: fixed grip poses for pictures
+var fp_arms: FPArms = null   # your own arms in first person: the third-person body's, posed to the grips (scripts/fp_arms.gd)
 var vm_fam := ""
 
 
@@ -2175,6 +2272,10 @@ var _vm_look := ""
 func _vm_dress() -> void:
 	if not vm_parts.has("arm"): return
 	var L: Dictionary = player.gear_look() if player else {}
+	# your real arms (the third-person body's) when they can be built; the drawn ones below are the fallback
+	var real: bool = fp_arms != null and fp_arms.build(L)
+	for mi in vm_parts.arm: mi.visible = not real
+	if real: return
 	var T: Array = L.get("torso", [])
 	var key := "%s|%s|%s" % [L.get("skin", ""), T, Art.tier()]
 	if key == _vm_look: return
@@ -2230,6 +2331,7 @@ func _make_view_model() -> void:
 		_vm_box(bow, Vector3(0.03, 0.16, 0.03), Vector3(0, t * 0.15, -0.02 - (1.0 - t * t) * 0.06), vm_mat).rotation.x = t * 0.5
 	_vm_box(bow, Vector3(0.006, 0.6, 0.006), Vector3(0, 0, 0.04), _mat(Color("#b8ae98")))
 	var light := OmniLight3D.new(); light.light_energy = 0.0; light.omni_range = 2.5; light.position = Vector3(0.3, 0.2, -0.6); view_model.add_child(light); vm_parts.light = light
+	fp_arms = FPArms.new(); fp_arms.name = "FPArms"; view_model.add_child(fp_arms)
 	_vm_look = ""; _vm_dress()
 
 
@@ -2297,7 +2399,7 @@ func _update_view_model(dt: float) -> void:
 		vm_parts.bow.visible = fam == "bow"
 		vm_parts.light.light_color = w_color(w)
 		_vm_real(w, fam)
-	var sw: float = player.swing / 0.25          # 1 at the start of an attack, 0 when it's done
+	var sw: float = minf(1.0, player.swing / 0.25)          # 1 at the start of an attack, 0 when it's done
 	var e := sin(sw * PI)
 	var bob := Vector3(sin(player.bobt * 0.5) * 0.01, abs(cos(player.bobt * 0.5)) * 0.012, 0)
 	var rh: Node3D = vm_parts.rh; var lh: Node3D = vm_parts.lh
@@ -2331,6 +2433,19 @@ func _update_view_model(dt: float) -> void:
 			lh.rotation = Vector3(-0.4 - e * 0.6, 0, 0.3)
 			vm_parts.orb.scale = Vector3.ONE * (1.0 + e * 0.6 + sin(time * 6.0) * 0.06)
 			vm_parts.light.light_energy = 0.2 + e * 0.8
+	var lsw: float = minf(1.0, player.lswing / 0.25)
+	if lsw > 0.0:   # the empty left hand throws its own punch
+		var le := sin(lsw * PI)
+		lh.visible = true
+		lh.position = Vector3(-0.22, -0.3 + le * 0.06, -0.48 - le * 0.3) + bob
+		lh.rotation = Vector3(0.1, 0, 0)
+	if not vm_test.is_empty():   # picture tests (tests/fpshots.gd) hold the grips still
+		rh.position = vm_test.get("rp", rh.position); rh.rotation = vm_test.get("rr", rh.rotation)
+		lh.position = vm_test.get("lp", lh.position); lh.rotation = vm_test.get("lr", lh.rotation)
+	if fp_arms != null and fp_arms.ok:   # your real arms reach for the grips
+		fp_arms.curl.R = 0.65 if fam == "bow" else 1.0
+		fp_arms.curl.L = 0.2 if fam == "staff" else 1.0
+		fp_arms.pose(rh, lh, true, lh.visible)
 	var _d := dt
 
 

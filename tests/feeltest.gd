@@ -1,0 +1,224 @@
+extends Node
+## combat feel (scripts/combat_feel.gd, data/combat_feel.json): hit-stop, knockback, staggers, what a foe is made
+## of, warnings before attacks (the tell, the pounce's crouch, the slam's ground mark), rolling through shots, the
+## perfect dodge and its riposte, clean strikes, the new sounds and settings. Run: -- --feeltest
+var g
+var fails := 0
+
+func check(ok: bool, what: String) -> void:
+	print(("PASS " if ok else "FAIL ") + what)
+	if not ok: fails += 1
+
+
+func frames(n: int) -> void:
+	for i in n: await get_tree().process_frame
+
+
+func wait(s: float) -> void:
+	await get_tree().create_timer(s).timeout
+
+
+## a monster of this body near you, on open ground
+func foe(body: String, dist: float):
+	var p = g.player
+	var L: Array = DB.MONS.filter(func(x): return x.get("body", "") == body and not x.get("boss", false) and not x.get("elder", false))
+	if L.is_empty(): L = DB.MONS.filter(func(x): return x.get("body", "") == body)
+	var at := Vector2(p.x + dist, p.z)
+	for k in 16:
+		var a := k * TAU / 16.0
+		var c := Vector2(p.x + cos(a) * dist, p.z + sin(a) * dist)
+		if not g.dun.collide(c.x, c.y, 0.6) and g.dun.los(p.x, p.z, c.x, c.y): at = c; break
+	var e = g.spawn(L[0], at.x, at.y)
+	e.dormant = false; e.aggro = true
+	return e
+
+
+func clear_foes() -> void:
+	for e in g.enemies.duplicate():
+		g.enemies.erase(e); e.queue_free()
+	for q in g.eshots.duplicate():
+		q.mesh.queue_free(); g.eshots.erase(q)
+	for h in g.hazards.duplicate():
+		h.mesh.queue_free(); g.hazards.erase(h)
+
+
+func my_hit(e, d: float, w: Dictionary) -> void:
+	g.feel.src_player = true
+	g.hit(e, d, w)
+	g.feel.src_player = false
+
+
+func _ready() -> void:
+	g = get_parent()
+	await get_tree().process_frame
+	var F: Dictionary = CombatFeel.D()
+	check(F.has("hitstop") and F.has("windup") and F.has("dodge") and F.get("materials", {}).size() >= 9, "the numbers load from data/combat_feel.json")
+	check(Settings.val("hitstop") == true and Settings.val("rumble") == true, "hit-stop and controller rumble are settings, on by default")
+	var no_snd: Array = []
+	for k in F.materials:
+		if not Sfx._lazy.has(F.materials[k].snd): no_snd.append(k)
+	check(no_snd.is_empty() and Sfx._lazy.has("potion") and Sfx._lazy.has("deny") and Sfx._lazy.has("perfect"), "every material has its own hit sound, and 'potion' and 'deny' finally exist %s" % [no_snd])
+	Sfx.play("hit_metal"); Sfx.play("potion")
+	check(Sfx._snd.has("hit_metal") and Sfx._snd.has("potion"), "the sounds are made the first time they play")
+	Saves.delete_slot(5)
+	g.new_game(5)
+	await frames(2)
+	var p = g.player
+	g.leave_town(3)
+	await frames(3)
+	clear_foes()
+	await frames(1)
+	var w: Dictionary = p.weapons[0].duplicate()
+	w.pat = "slash"; w.erase("elems"); w.erase("ench"); w.erase("sb")
+	var wh: Dictionary = w.duplicate(); wh.heavy = true
+	# what a foe is made of
+	var mats := {}
+	for b in ["skull", "golem", "knight", "slime", "ghost", "spider"]:
+		var e = foe(b, 8.0)
+		mats[b] = g.feel.mat_of(e)
+		g.enemies.erase(e); e.queue_free()
+	check(mats.skull == "bone" and mats.golem == "stone" and mats.knight == "metal" and mats.slime == "ooze" and mats.ghost == "spirit" and mats.spider == "chitin", "bone, stone, armour, ooze, spirit and shell each sound like themselves %s" % [mats])
+	var gm = foe("skull", 8.0)
+	gm.m = gm.m.duplicate(); gm.m.gmodel = "gm_rime_hound"; gm.remove_meta("mat")
+	check(g.feel.mat_of(gm) == "ice", "a gate monster's model decides it (a rime hound rings like ice)")
+	g.enemies.erase(gm); gm.queue_free()
+	# a heavy blow: freeze, knockback, stagger, lean
+	var e = foe("knight", 2.0)
+	e.cd = 99.0
+	g.feel.stop_t = 0.0
+	my_hit(e, 5.0, wh)
+	check(g.feel.stop_t > 0.05, "a heavy blow freezes the fight for a moment (%.3f s)" % g.feel.stop_t)
+	check(e.kb.length() > 1.0, "and knocks the foe back")
+	check(e.stunT > 0.3 and e.tell <= 0.0, "and staggers it")
+	check(e.tilt > 0.1, "it leans back from the blow")
+	check(g.feel.mark_t > 0.0, "a hit marker shows on the crosshair")
+	var k: float = g.feel.tick(0.001)
+	check(k < 0.1 and EnemyLook.time_k < 0.1, "while it lasts the world crawls (x%.2f), you don't" % k)
+	await wait(0.3)
+	check(g.feel.stop_t <= 0.0 and EnemyLook.time_k == 1.0, "then it runs on")
+	g.feel.stop_t = 0.0
+	g.hit(e, 3.0, wh)
+	check(g.feel.stop_t <= 0.0, "a blow that isn't yours (a pet's, a companion's) doesn't freeze anything")
+	Settings.S.hitstop = false
+	my_hit(e, 3.0, wh)
+	check(g.feel.stop_t <= 0.0, "with hit-stop off in Settings nothing freezes")
+	Settings.S.hitstop = true
+	e.poise_imm = 0.0; e.stunT = 0.0
+	my_hit(e, 1.0, w)
+	check(e.stunT <= 0.0, "a light blow doesn't stagger it")
+	g.enemies.erase(e); e.queue_free()
+	# warnings before attacks: a shot waits for its tell
+	clear_foes()
+	var s = foe("skull", 4.0)
+	s.cd = 0.001; s.tell = 0.0
+	var n0: int = g.eshots.size()
+	for i in 30:
+		await frames(1)
+		if s.tell > 0.0: break
+	check(s.tell > 0.0 and s.tell_k != "" and g.eshots.size() == n0, "a monster's attack starts with a warning (its swing and a glint): nothing flies yet")
+	await wait(0.5)
+	check(g.eshots.size() > n0 or s.tell_k == "", "then it lands")
+	s.cd = 0.001; s.tell = 0.0
+	for i in 30:
+		await frames(1)
+		if s.tell > 0.0: break
+	g.feel.stagger(s, 0.6)
+	var n1: int = g.eshots.size()
+	await wait(0.5)
+	check(g.eshots.size() <= n1, "staggering a monster mid-warning loses it its attack")
+	clear_foes()
+	# a pounce crouches first
+	var r = foe("rat", 3.0)
+	r.cd = 99.0
+	g.attack(r, "pounce")
+	check(r.lungeW > 0.3 and r.leapT <= 0.0, "a pounce crouches first (a glint), it doesn't spring at once")
+	for i in 12:   # up to 1.2 s: a slow headless frame or a stray hit-stop can stretch the 0.42 s crouch
+		await wait(0.1)
+		if r.lungeW <= 0.0: break
+	check(r.lungeW <= 0.0, "then it springs")
+	clear_foes()
+	# a slam: a ground mark fills, then it lands
+	var gl = foe("skull", 2.2)   # (not a golem: its own brute swing would muddle the count)
+	gl.cd = 99.0
+	p.hp = p.max_hp * 0.9; p.dash_t = -1.0; p.inv = 0.0; p.jy = 0.0
+	var hp0: float = p.hp
+	g.attack(gl, "slam")
+	var hzs: Array = g.hazards.filter(func(h): return h.has("slam"))
+	check(hzs.size() == 1 and hzs[0].has("gm") and gl.hold_t > 0.0, "a slam puts a ground mark down first that fills from the middle, and the monster holds still")
+	check(is_equal_approx(p.hp, hp0), "and nothing hurts yet")
+	await wait(0.9)
+	check(p.hp < hp0 - 1.0, "when the mark is full the slam lands (%.0f -> %.0f)" % [hp0, p.hp])
+	for q0 in g.eshots.duplicate():   # (the first slam's flying shards)
+		q0.mesh.queue_free(); g.eshots.erase(q0)
+	p.hp = p.max_hp * 0.9; hp0 = p.hp; p.inv = 0.0
+	gl.hold_t = 0.0
+	g.attack(gl, "slam")
+	g.feel.stagger(gl, 0.5)
+	await wait(0.9)
+	check(p.hp >= hp0 - 0.5, "a monster staggered before its mark fills never slams")
+	clear_foes()
+	# rolling through a shot: it flies past, no web; in the roll's first moment it's a perfect dodge
+	var sh = foe("slime", 6.0)
+	sh.cd = 99.0
+	p.hp = p.max_hp * 0.8; hp0 = p.hp
+	p.dash_cd = 0.0; p.stam = p.stam_max(); p.exh = false; p.slow_t = 0.0
+	g.feel.dodge_cd = 0.0; g.feel.slow_t = 0.0; g.feel.counter_t = 0.0
+	p.try_dash()
+	check(p.dash_t > 0.0, "(rolling)")
+	p.dash_dir = Vector2.ZERO   # roll on the spot, so the frame's length can't carry you clear first
+	var q = g.e_proj(sh, Vector3(p.x, Player.EYE - 0.25, p.z), Vector3(0.5, 0, 0), {"web": true})
+	await frames(2)
+	check(p.hp >= hp0 - 0.01 and p.slow_t <= 0.0, "a shot you roll through doesn't hurt or web you")
+	check(q != null and q.get("miss", false) and q in g.eshots, "it flies on past you")
+	check(g.feel.slow_t > 0.0 and g.feel.counter_t > 0.0, "a last-moment roll is a perfect dodge: the world slows and your next blow is a riposte")
+	my_hit(sh, 1.0, w)
+	check(g.feel.riposte and g.feel.counter_t <= 0.0, "the next blow is the riposte (harder, a big freeze)")
+	await wait(0.6)
+	# clean strikes: a fresh click as the weapon comes ready costs less
+	if not Skills.magic(str(p.weapons[0].get("pat", "slash"))):
+		p.stam = p.stam_max(); var s0: float = p.stam
+		p.wcd[0] = 0.0; p.rdy[0] = 0.05; p.clean_buf = 0.2
+		p.try_fire(g, 0)
+		var paid_clean: float = s0 - p.stam
+		await wait(0.7)
+		p.stam = p.stam_max(); s0 = p.stam
+		p.wcd[0] = 0.0; p.rdy[0] = 1.0; p.clean_buf = 0.0
+		p.try_fire(g, 0)
+		var paid: float = s0 - p.stam
+		check(paid_clean > 0.0 and paid_clean < paid * 0.7, "a clean strike (clicked on time, not held) costs less stamina (%.1f vs %.1f)" % [paid_clean, paid])
+		check(is_equal_approx(g.feel.swing_mul, 1.0), "and the swing's bonus is used up")
+	# the left hand punches when it is empty (the owner, 20 Dec 2026), with a burst, not a slash streak
+	clear_foes()
+	p.lhand = null; p.hot[p.hsel] = null; p.sync_hands()
+	check(p.fists() and p.weapons.size() == 1 and p.left_free(), "bare hands: one 'weapon' (your fists) and a free left hand")
+	var lf = foe("slime", 1.2)
+	lf.cd = 99.0; lf.hp = 999999.0; lf.max_hp = lf.hp
+	p.yaw = atan2(-(lf.x - p.x), -(lf.z - p.z)); p.pitch = 0.0
+	p.rotation = Vector3(0.0, p.yaw, 0.0)
+	await frames(1)
+	p.rotation = Vector3(0.0, p.yaw, 0.0)
+	var lhp0: float = lf.hp
+	p.stam = p.stam_max(); p.exh = false; p.wcd[1] = 0.0; p.swing = 0.0
+	p.try_fire(g, 1)
+	check(p.lswing > 0.0 and p.swing == 0.0 and p.wcd[1] > 0.0, "the right button: a punch with the left hand (its own timer; the right hand doesn't move)")
+	await frames(2)
+	check(lf.hp < lhp0, "and it lands (%.0f -> %.0f)" % [lhp0, lf.hp])
+	check(g.fx.any(func(f): return f.kind == "punch") and not g.fx.any(func(f): return f.kind == "fade" and f.node.mesh is ImmediateMesh and f.T == 0.18), "a punch shows a burst of air, not a long slash")
+	var one: Dictionary = {}
+	for kk in 40:
+		var it: Dictionary = DB.make_item(2, 3, "atk")
+		if it.get("cat", "") == "atk" and not DB.is_two(it): one = it; break
+	if not one.is_empty():
+		p.hot[p.hsel] = one; p.sync_hands()
+		check(p.weapons.size() == 1 and p.hand(1) != null and p.hand(1).get("left", false), "a one-handed weapon and an empty left hand: the left still punches")
+	p.hot[p.hsel] = null; p.sync_hands()
+	await wait(0.5)
+	# your blow kills: a longer freeze and a red marker
+	clear_foes()
+	var kf = foe("slime", 2.0)
+	kf.cd = 99.0
+	my_hit(kf, 99999.0, w)
+	await frames(2)
+	check(not (kf in g.enemies) and g.feel.mark_c == Color("#ff5a4a"), "a kill shows a red hit marker")
+	print("FEELTEST ", "OK" if fails == 0 else "FAILED", " (%d failed)" % fails)
+	get_tree().quit()

@@ -1,13 +1,10 @@
 extends CanvasLayer
 class_name StoryPages
 ## Story pages with art (port of STORY, storyArt and showStory): a picture painted from blocks at 160 × 90 and
-## a line of text, page by page. "intro" plays after the opening cutscene of a new world; "end" plays when the
-## Forgeborn falls on floor 100 and opens Endless mode. Space, Enter or a click turns the page; Esc skips.
+## a line of text, page by page. "end" plays when the Forgeborn falls on floor 100 and opens Endless mode (the
+## owner took out the opening "intro" pages, 20 Dec 2026). Space, Enter or a click turns the page; Esc skips.
 
-const STORY := {"intro": [["castle", "For three hundred years, the Kingdom of Aldmoor lived in peace beneath its banners of blue and gold."],
-		["depths", "Then the earth split open. From the Forgeborn Depths, a dungeon a hundred floors deep, horrors began to crawl into the streets."],
-		["king", "King Aldric: \"Sir Knight, you are the last of my order. Descend through the Dungeon Gate, clear the Depths, and end the Forgeborn who sleeps at the bottom. Every tenth floor its stone body blocks the way, and every time it wakes a little more.\""],
-		["knight", "You kneel and swear your oath. After every fifth floor you will return to report to the King. The Depths are waiting."]],
+const STORY := {
 	"end": [["fall", "On the hundredth floor, the Forgeborn, fully awake at last, shatters into stone and ash. For the first time in a year, the Depths are silent."],
 		["party", "Above, the bells of Aldmoor ring. The people pour into the streets, singing the name of the knight who cleared the Depths."],
 		["depths", "Yet far below, something still stirs... Endless mode is now open at the Stair-Keep."]]}

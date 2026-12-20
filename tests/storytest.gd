@@ -1,6 +1,6 @@
 extends Node
 ## Storylines: the rumours, the people, decisions, objectives, duels, endings and boons; the crossovers and the
-## thirteenth story; the Kingdom page; the quest tracker (U); the Storylines page (O); the opening cutscene. Run: -- --storytest
+## thirteenth story; the Kingdom page; the quest tracker (U); the Storylines page (O). Run: -- --storytest
 var g
 var fails = 0
 
@@ -177,17 +177,8 @@ func _ready() -> void:
 	g._unhandled_input(ev2)
 	check(not St.qt, "U hides the quest tracker")
 	St.toggle_qt()
-	# the opening cutscene
-	g.cine.play(); await frames(5)
-	check(g.cine.on and g.cine.cam.current and g.cine.cap.text.begins_with("Before the kingdoms"), "a new world: the flight over the world, narrated")
-	var tm0: float = g.time
-	await frames(3)
-	check(g.time == tm0, "the game waits while it plays")
-	for i in 200: g.cine._process(0.05)
-	check(g.cine.shot >= 1, "shot by shot (%d)" % g.cine.shot)
-	g.cine.stop()
-	for i in 40: g.cine._process(0.05)
-	check(not g.cine.on and g.player.cam.current, "Skip: back to the game")
+	# no opening film any more (the owner took it out, 20 Dec 2026)
+	check(not ("cine" in g) and not ResourceLoader.exists("res://scripts/cine.gd"), "no opening cutscene")
 	g.save_now()
 	var prg := Saves.load_prog(5)
 	check(prg.get("story", {}).get("s", {}).has("ruler") and prg.get("story", {}).get("fl", {}).has("kd"), "it all saves")

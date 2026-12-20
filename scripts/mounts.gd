@@ -383,7 +383,7 @@ func tick(dt: float) -> void:
 		if not ride.is_empty() and w == ride.w: continue
 		var dx: float = w.x - p.x; var dz: float = w.z - p.z; var d := Vector2(dx, dz).length()
 		var rare: bool = float(SP[w.c.sp].w) < 5.0
-		var scary = d < (9.0 if rare else 5.0) and (not ride.is_empty() or p.dash_t > 0.0 or p.swing > 0.0)
+		var scary = d < (9.0 if rare else 5.0) and (not ride.is_empty() or p.dash_t > 0.0 or p.swing > 0.0 or p.lswing > 0.0)
 		if scary: w.flee = 4.0
 		var sp := 0.0
 		var tx = w.tx; var tz = w.tz
@@ -453,7 +453,7 @@ func mount(w: Dictionary, tame: bool) -> void:
 	near_w = null
 	wing = wing_max()
 	Sfx.play("dash", -10.0, 0.8)
-	g.shake_t = 0.3
+	g.shake(0.3)
 	if tame: g.say("You leap onto the %s! It bucks: keep your balance with A and D until it trusts you." % SP[w.c.sp].n, Color("#ffd27a"))
 	else:
 		g.say("You ride %s. Press V to get down." % w.c.name, Color("#ffd27a"))
@@ -480,7 +480,7 @@ func tame_done() -> void:
 	c.tamed = Time.get_unix_time_from_system()
 	var where := store(c)
 	g.say("Tamed! " + c.name + (" joins your %s." % where if where != "" else " trusts you, but you have no stable with room. It will leave when you get down."), Color("#ffe8a0"))
-	Sfx.play("stairs"); g.shake_t = 0.5
+	Sfx.play("stairs"); g.shake(0.5)
 	g.fx_ring(Vector3(g.player.x, Wild.gy(g.player.x, g.player.z) + 0.1, g.player.z), 2.0, Color("#ffe8a0"))
 	if where != "": ride.w.mine = true; rhc().act = c.id
 	if ride.w.R.has("pk") and PackBeast.looks().kinds.get("mount:" + str(c.sp), {}).get("tack_owned", false):
@@ -493,7 +493,7 @@ func tame_done() -> void:
 func throw_off() -> void:
 	var p = g.player; var w: Dictionary = ride.w
 	ride = {}
-	p.hp -= p.max_hp * 0.06; g.shake_t = 0.8; p.hurt = 0.4
+	p.hp -= p.max_hp * 0.06; g.shake(0.8); p.hurt = 0.4
 	Sfx.play("roar", -8.0)
 	p.x += cos(p.yaw) * 1.4; p.z -= sin(p.yaw) * 1.4
 	if g.dun.is_wall(p.x, p.z): p.x = w.x; p.z = w.z

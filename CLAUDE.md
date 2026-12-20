@@ -89,6 +89,20 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   (applied in `PeopleKit.build_look`). Chest and rear (`L.chest`, `L.butt`, -1..1) have no shape keys, so `PeopleKit._reshape` rebuilds
   the body mesh and every skinned piece worn on it with the same push (skipped headless: no mesh data there). Looks only: nothing in play reads them. The middle of every slider is exactly
   the body as made, so older characters are unchanged. Pictures: `--bodyshots`.
+- Combat feel (owner asked, 20 Dec 2026): `scripts/combat_feel.gd` (`CombatFeel`, `g.feel`), numbers in `data/combat_feel.json`:
+  hit-stop (small stops can't chain, `hitstop.min_gap`), camera kick, foe reactions (knockback, tilt, poise and stagger;
+  heavy blows always stagger ordinary foes, not elites/bosses), material hit sounds, wind-ups with tells (`tell`, ground
+  marks for slams via `hz`, crouch before pounces/charges; any stun or freeze cancels a wind-up through `cancel_n`),
+  perfect dodge slow-mo and riposte, clean strikes (click within `stamina.early` of ready). Settings `hitstop`, `rumble`.
+  Sfx builds its newer sounds a frame at a time after start (`_lazy`). `--feeltest`.
+- Your hands: an empty left hand punches (RMB; `Player.hand(1)`/`left_free`, timer `lswing`); fists draw `fx_punch`, not
+  the slash arc. First-person arms are being moved onto your real body mesh (`scripts/fp_arms.gd`, `data/fp_arms.json`,
+  pictures `--fpshots`, `FP_CAL=1`).
+- Controls: Ctrl holds sprint (action `sprint` in `Final.ACTIONS`, rebindable); Shift taps roll. New characters start with
+  the gold in `data/start.json` (5,000). Music defaults to 20% (`musicV2` moves an untouched old 35% once).
+- The Site of Grace was removed from town (owner): the Level Up page (`stations` mode `grace`) opens from the inventory.
+- Music kit: `tools/music_kit/` (`compose.py` + `songs.py`) writes songs as notes and renders them with FluidSynth and free
+  soundfonts (GeneralUser GS in `/opt/soundfonts`, FluidR3 GM), mastered with SoX/FFmpeg. No AI.
 - Not built (owner to decide): a separate Hunter rank,
   a Gate Forge recipe, the spec's six more themes (need art), monsters from breaks attacking towns.
 
@@ -145,7 +159,7 @@ to `Folk.make`). The old box body is the fallback. Close-up pictures: `tests/fol
 | Open world, roads, kingdoms, places | `wild.gd`, `world2.gd`, `roads.gd`, `realms.gd`, `realm_world.gd`, `realm_ui.gd`, `lands.gd`, `places.gd`, `structs.gd`, `expeditions.gd`, `worldmap.gd`, `transport.gd` |
 | Special regions | `shattered.gd`, `vast.gd`, `wyrm.gd`, `king.gd`, `orrin.gd`, `deep.gd`, `divinity.gd`, `myth.gd`, `final.gd` |
 | Mounts, pets, breeding, fauna | `mounts.gd`, `breed.gd`, `pets.gd`, `fauna.gd` |
-| Story, quests, journal | `story.gd`, `pages.gd`, `quests.gd`, `book_ui.gd`, `cine.gd` |
+| Story, quests, journal | `story.gd`, `pages.gd`, `quests.gd`, `book_ui.gd` (the opening cutscene `cine.gd` and the intro pages were removed, owner 20 Dec 2026; a new game starts in the castle hall via `Game.first_steps`) |
 | Characters, saves, settings | `chars.gd`, `saves.gd`, `settings.gd`, `settings_ui.gd`, `title.gd`, `lounge.gd`, `lef_lounge.gd` |
 | Look & sound | `art.gd`, `tex.gd`, `sky.gd`, `ui_theme.gd`, `hud.gd`, `music.gd`, `sfx.gd`, `*.gdshader`, `your_art.gd` |
 | Multiplayer | `net.gd`, `net_ui.gd`, `split.gd` |

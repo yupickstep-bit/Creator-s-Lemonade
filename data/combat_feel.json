@@ -1,0 +1,53 @@
+{
+	"_note": "How a fight feels (owner asked, 20 Dec 2026). Read by scripts/combat_feel.gd. Times are seconds. hitstop: a short freeze of the world when your blow lands (k = how fast the world runs meanwhile; big_share = a hit worth this share of the foe's health counts as big). kick: camera kicks in radians. react: knockback in tiles (heavy hits, crits, the hammer), poise = share of a foe's health it can take before it staggers (heavy blows always stagger ordinary foes), imm = seconds before it can stagger again, mass: bodies bigger than mass_size shrug off more. windup: warnings before monster attacks (tell = the short pause with the attack starting, a glint for size; pounce and slam get their own; no_tell = moves that already warn you). dodge: a roll that is hit in its first 'perfect' seconds slows the world (slow_k for slow_s), gives stamina back and makes your next blow within counter_s a riposte. stamina: a fresh click within clean_window of your weapon being ready (or up to 'early' before) is a clean strike (cheaper, harder); below winded_share of your stamina your blows are weaker. materials: what a foe is made of picks its hit sound and sparks (by_model prefix, then by_body, then name words, then default).",
+	"hitstop": {"light": 0.022, "crit": 0.045, "big": 0.055, "heavy": 0.075, "riposte": 0.09, "ranged": 0.0, "kill": 0.05, "boss_kill": 0.16, "max": 0.16, "big_share": 0.25, "k": 0.04, "vm_k": 0.1, "small": 0.05, "min_gap": 0.25},
+	"kick": {"hit": 0.004, "heavy": 0.014, "kill": 0.008, "hurt": 0.028, "hurt_big": 0.05, "big_share": 0.15, "decay": 12.0, "max": 0.07},
+	"marker": {"time": 0.16, "kill_time": 0.3},
+	"react": {
+		"knock": {"light": 0.0, "crit": 0.35, "heavy": 1.1, "hammer": 0.6, "riposte": 1.4, "decay": 9.0},
+		"tilt": {"light": 0.07, "crit": 0.16, "heavy": 0.28, "back": 1.6},
+		"poise": {"normal": 0.35, "elite": 0.5, "boss": 0.22, "decay": 0.06, "heavy_mul": 2.0, "time": 0.55, "time_boss": 0.7, "imm": 1.2, "imm_boss": 8.0},
+		"boss_mul": 0.2, "mass_size": 1.3
+	},
+	"windup": {
+		"tell": 0.22, "tell_boss": 0.38, "glint": 0.26, "glint_boss": 0.55, "glint_lunge": 0.9,
+		"pounce": 0.42, "slam": 0.62, "boss_slam": 0.78, "boss_charge": 0.5,
+		"no_tell": ["charge", "roll", "pounce", "slam", "flame", "laser", "fissure", "runes", "meteors", "stomp", "quake", "warcry", "raise", "brood", "mine", "burst"],
+		"special_own": ["orc", "tyrant", "golem", "minotaur", "dknight", "lich", "spiderq"]
+	},
+	"dodge": {"perfect": 0.2, "slow_k": 0.35, "slow_s": 0.8, "cooldown": 2.5, "stamina_back": 10.0, "counter_s": 1.4, "counter_mul": 1.5},
+	"stamina": {"clean_window": 0.2, "early": 0.12, "clean_cost": 0.6, "clean_dmg": 1.1, "winded_share": 0.2, "winded_dmg": 0.85},
+	"rumble": {"heavy": [0.2, 0.5, 0.12], "hurt": [0.4, 0.6, 0.18], "perfect": [0.3, 0.0, 0.3], "kill": [0.15, 0.3, 0.1]},
+	"sound_gap_ms": 35,
+	"materials": {
+		"flesh": {"snd": "hit_flesh", "spark": "#7a1616", "n": 5, "v": 2.2},
+		"bone": {"snd": "hit_bone", "spark": "#e9dfc6", "n": 6, "v": 3.0},
+		"metal": {"snd": "hit_metal", "spark": "#ffcf6a", "n": 9, "v": 4.2},
+		"stone": {"snd": "hit_stone", "spark": "#9a9284", "n": 7, "v": 2.6},
+		"chitin": {"snd": "hit_chitin", "spark": "#7c8a3a", "n": 6, "v": 2.6},
+		"ooze": {"snd": "hit_ooze", "spark": "body", "n": 6, "v": 2.0},
+		"spirit": {"snd": "hit_spirit", "spark": "#bfe6ff", "n": 7, "v": 1.6},
+		"ice": {"snd": "hit_ice", "spark": "#d8f4ff", "n": 8, "v": 3.4},
+		"wood": {"snd": "hit_wood", "spark": "#8a6a40", "n": 6, "v": 2.6}
+	},
+	"default": "flesh",
+	"by_model": {
+		"gm_ossuary": "bone", "gm_rime": "ice", "gm_roots": "wood", "gm_foundry": "metal", "gm_drowned": "flesh", "gm_rift": "spirit",
+		"boss_drowned_abbot": "flesh", "boss_slag_colossus": "stone", "boss_rime_wyrm": "ice", "boss_rootmother": "wood",
+		"boss_ossuary_colossus": "bone", "boss_breach_herald": "spirit"
+	},
+	"by_body": {
+		"slime": "ooze", "bat": "flesh", "shroom": "ooze", "skull": "bone", "eye": "flesh", "wisp": "spirit", "ghost": "spirit",
+		"spider": "chitin", "imp": "flesh", "worm": "flesh", "cultist": "flesh", "golem": "stone", "knight": "metal",
+		"goblin": "flesh", "gnome": "flesh", "kobold": "flesh", "rat": "flesh", "beetle": "chitin",
+		"dragon": "flesh", "orc": "flesh", "minotaur": "flesh", "lich": "bone", "troll": "flesh", "spiderq": "chitin",
+		"dknight": "metal", "demon": "flesh", "tyrant": "metal"
+	},
+	"by_name": {
+		"skelet": "bone", "bone": "bone", "lich": "bone", "golem": "stone", "stone": "stone", "statue": "stone", "colossus": "stone",
+		"iron": "metal", "bronze": "metal", "clockwork": "metal", "knight": "metal", "armou": "metal", "samurai": "metal",
+		"ghost": "spirit", "wraith": "spirit", "shade": "spirit", "wisp": "spirit", "spirit": "spirit", "echo": "spirit",
+		"slime": "ooze", "ooze": "ooze", "spider": "chitin", "beetle": "chitin", "crab": "chitin", "scorpion": "chitin",
+		"treant": "wood", "root": "wood", "wood": "wood", "ice": "ice", "frost": "ice", "rime": "ice"
+	}
+}

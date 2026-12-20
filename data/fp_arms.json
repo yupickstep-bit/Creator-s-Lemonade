@@ -1,0 +1,35 @@
+{
+	"_note": "Your own arms in first person (scripts/fp_arms.gd): the third-person body cut down to its arms and posed each frame so each hand holds its grip. Distances are in the view model's units (the camera's space). TUNE.",
+	"enabled": false,
+	"_enabled_note": "off until the hands are calibrated (fingers closing, hand roll, size); FP_ARMS=1 turns it on for pictures",
+	"scale": 1.15,
+	"shoulder": [
+		0.0,
+		-0.34,
+		0.02
+	],
+	"palm": 0.05,
+	"pole": [
+		0.75,
+		-1.0,
+		0.35
+	],
+	"hand_fix": {
+		"R": [
+			0.0,
+			0.0,
+			0.0
+		],
+		"L": [
+			0.0,
+			0.0,
+			0.0
+		]
+	},
+	"curl": {
+		"fingers": 1.35,
+		"thumb": 0.7,
+		"open": 0.15
+	},
+	"forearm_twist": 0.5
+}
