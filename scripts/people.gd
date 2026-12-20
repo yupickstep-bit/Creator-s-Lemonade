@@ -361,7 +361,9 @@ func _build_shrine() -> void:
 	var M: StandardMaterial3D = Art.pack_material("lands/blank_stone", Color("#a8a6a2"), true, false)
 	if M == null: M = StandardMaterial3D.new(); M.albedo_color = Color("#8a8884"); M.roughness = 0.9
 	var ped := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = 0.55; cm.bottom_radius = 0.65; cm.height = 0.5; ped.mesh = cm; ped.material_override = M; ped.position.y = 0.25; n.add_child(ped)
-	var lef := Folk.make("robe", "#fbf4ff", "#f0d8f8", 0.9, 77, "lefisha"); lef.look = false; lef.still = true; lef.position.y = 0.5
+	var lef := Folk.make("robe", "#fbf4ff", "#f0d8f8", 0.9, 77, "lefisha"); lef.look = false
+	lef.scale = Vector3.ONE * 0.9   # a statue keeps its carved size
+	lef.still = true; lef.position.y = 0.5
 	lef.to_stone(Color("#b4b2ae"))   # grey stone (owner: a real statue, grey and still)
 	n.add_child(lef)
 	var l := OmniLight3D.new(); l.light_color = Color("#fff0c0"); l.light_energy = 1.4; l.omni_range = 5.0; l.position.y = 2.4; n.add_child(l)

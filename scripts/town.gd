@@ -195,7 +195,7 @@ func _king(x: float, z: float) -> void:
 	_box(Vector3(1.4, 2.4, 0.2), Vector3(x, 1.5, z + 0.9), _mat(Color("#6e1616")))
 	var node := _keeper({"key": "king", "x": x, "z": z, "folk": ["#6e1616", "#f6cf4e"]})
 	node.position.y = 0.3
-	Signs.tag(self, "King Aldric", Vector3(x, 2.65, z))
+	Signs.tag(self, "King Aldric", Vector3(x, 0.3 + 2.35 * Folk.folk_k(), z))   # over his head on the dais
 	stations.append({"key": "king", "n": "King Aldric", "x": x, "z": z - 1.6, "node": node})
 
 
@@ -274,7 +274,7 @@ func _brandt(x: float, z: float) -> void:
 	var b := Folk.make("merchant", "#3a2a1a", "#d8b080", 1.08, 77, "master_brandt")
 	b.position = Vector3(x, 0.0, z); b.player_ref = g.player
 	add_child(b)
-	Signs.tag(self, "Master Brandt", Vector3(x, 2.2, z), Color("#ffb060"))
+	Signs.tag(self, "Master Brandt", Vector3(x, 2.2 * Folk.folk_k(), z), Color("#ffb060"))
 	stations.append({"key": "brandt", "n": "Master Brandt (apprenticeship)", "x": x, "z": z + 0.6, "node": b})
 
 

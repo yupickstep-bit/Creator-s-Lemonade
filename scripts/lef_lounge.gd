@@ -45,7 +45,9 @@ func _ready() -> void:
 	var bed := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(2.6, 0.45, 1.1); bed.mesh = bm
 	var bmat := StandardMaterial3D.new(); bmat.albedo_color = Color("#f8e8f4"); bmat.emission_enabled = true; bmat.emission = Color("#3a2030"); bed.material_override = bmat
 	bed.position = Vector3(0, 0.22, -3.4); vp.add_child(bed)
-	var lef := Folk.make("robe", "#fbf4ff", "#f0d8f8", 1.0, 77, "lefisha"); lef.look = false; lef.position = Vector3(0, 0, -2.6); vp.add_child(lef)
+	var lef := Folk.make("robe", "#fbf4ff", "#f0d8f8", 1.0, 77, "lefisha"); lef.look = false
+	lef.scale = Vector3.ONE   # her own room and camera: kept at the size it was framed for
+	lef.position = Vector3(0, 0, -2.6); vp.add_child(lef)
 	var halo := OmniLight3D.new(); halo.light_color = Color("#fff4c0"); halo.light_energy = 2.0; halo.omni_range = 4.0; halo.position = Vector3(0, 2.6, -2.7); vp.add_child(halo)
 	# the panel
 	var sb := StyleBoxFlat.new(); sb.bg_color = Color("#2a1c22ee"); sb.border_color = Color("#c8a060"); sb.set_border_width_all(2); sb.set_corner_radius_all(8); sb.set_content_margin_all(12)

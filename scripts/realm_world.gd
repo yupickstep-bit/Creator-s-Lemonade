@@ -87,7 +87,7 @@ func build(id: String) -> void:
 	_box(n, Vector3(3, 0.3, 2), Vector3(k.x + 0.5, 0.15, z0 + 11.5), wall)
 	var ruler := _folk(n, "noble", k.tint, "#f6cf4e", Vector3(k.x + 0.5, 0.3, z0 + 11.2), 1.1, k.ruler)
 	guards.append({"node": ruler, "x": k.x + 0.5, "z": z0 + 11.2, "realm": id})
-	Signs.tag(n, k.ruler, Vector3(k.x + 0.5, 2.9, z0 + 11.5), Color("#f6cf4e"))
+	Signs.tag(n, k.ruler, Vector3(k.x + 0.5, 0.3 + 2.6 * Folk.folk_k(), z0 + 11.5), Color("#f6cf4e"))
 	stations.append({"key": "ruler", "n": k.ruler, "x": k.x + 0.5, "z": z0 + 12.6, "realm": id})
 	# a crafting table and a material trader, like Aldmoor's
 	var cx: float = k.x - 6.5; var cz: float = k.z + 3.0

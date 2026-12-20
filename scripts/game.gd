@@ -1038,6 +1038,8 @@ func _shot(w: Dictionary, off: float, spd: float, pc: int, life: float, r: float
 	var a := atan2(A.z, A.x) + off
 	var hd := Vector2(A.x, A.z).length()
 	var vy = A.y / max(hd, 0.001)
+	var hv = aim_help_vy(A)   # aiming near a foe: the shot crosses it where it did from the old, lower eye
+	if hv != null: vy = hv
 	var L := sqrt(1.0 + vy * vy)
 	var vel := Vector3(cos(a) / L, vy / L, sin(a) / L) * spd
 	var mesh := MeshInstance3D.new(); mesh.mesh = _ball; mesh.material_override = _mat(w_color(w))
@@ -1108,6 +1110,10 @@ func _player_fire(w: Dictionary) -> void:
 			for k in n: _shot(w, (k - (n - 1) / 2.0) * 0.2, 10.0, 99, 1.6, 0.14 * sqrt(area), d, {"ret": 0.5})
 		"beam":
 			var origin := Vector3(player.x, Player.EYE + player.jy - 0.15, player.z)
+			var bv = aim_help_vy(A)   # the beam gets the same help as shots
+			if bv != null:
+				var bh := maxf(0.001, Vector2(A.x, A.z).length())
+				A = Vector3(A.x / bh, float(bv), A.z / bh).normalized()
 			var end := origin
 			for s in 60:
 				var p = origin + A * (s * 0.2)
@@ -1153,6 +1159,28 @@ func nearest(x: float, z: float, md: float, ex: Array, need_los: bool):
 		var d := Vector2(e.x - x, e.z - z).length()
 		if d < bd and (not need_los or dun.los(x, z, e.x, e.z)): bd = d; best = e
 	return best
+
+
+## vertical aim help (task 42). Your eye is higher than it was (data/stature.json eye; old_eye 0.8), so when a foe is
+## near where you aim (aim_cone, seen from the old eye, up to aim_range) a shot or beam is bent to cross that foe at
+## the same height it did from the old eye: the same shots hit and miss as before. Returns the slope (rise per metre
+## along the ground), or null with no foe there.
+func aim_help_vy(A: Vector3):
+	var e0: float = Player._stat("old_eye", 0.8)
+	var lift: float = Player.EYE - e0
+	if absf(lift) < 0.001: return null
+	var o := Vector3(player.x, e0 + player.jy - 0.15, player.z)
+	var best = null; var ba: float = Player._stat("aim_cone", 0.35); var rng: float = Player._stat("aim_range", 32.0)
+	for e in enemies:
+		if e.dormant: continue
+		var to := Vector3(e.x, e.eye_y(time), e.z) - o
+		if to.length() > rng: continue
+		var ang := A.angle_to(to)
+		if ang < ba and dun.los(player.x, player.z, e.x, e.z): ba = ang; best = e
+	if best == null: return null
+	var hd := maxf(0.001, Vector2(A.x, A.z).length())
+	var ht := maxf(0.5, Vector2(best.x - player.x, best.z - player.z).length())
+	return A.y / hd - lift / ht
 
 
 ## the foe closest to where you're looking

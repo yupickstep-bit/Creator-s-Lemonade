@@ -18,6 +18,7 @@ var wall_own := {}              # cell index -> a wall drawn on its own (the sec
 var floor_mat: Material
 var sky_h := 60.0               # how high a shot may fly under an open sky
 var open_top := false           # no roof (a gate's open-air or other-dimension landscape): shots fly as high as they like
+var roofed := false             # build() drew a ceiling at WH (the third-person camera stays under it); towns built by hand have none
 
 
 func is_wall(x: float, z: float) -> bool:
@@ -172,6 +173,7 @@ func gen_map() -> Dictionary:
 
 
 func generate() -> void:
+	roofed = false
 	N = 44
 	while true:
 		stairs = gen_map()
@@ -182,6 +184,7 @@ func generate() -> void:
 
 ## a gate's dungeon (scripts/gate_gen.gd): take its finished layout as this floor
 func load_layout(D: Dictionary) -> void:
+	roofed = false
 	N = int(D.N); map = (D.map as PackedByteArray).duplicate(); rooms = D.rooms
 	stairs = D.exit
 	seen.resize(N * N); seen.fill(0)
@@ -190,6 +193,7 @@ func load_layout(D: Dictionary) -> void:
 
 ## a hand-made level: one open hall with the given walls (rush arenas, the Colossus hall)
 func custom(n: int, open_rect: Rect2i, pillars: Array, st: Vector2i) -> void:
+	roofed = false
 	N = n
 	map.resize(N * N); map.fill(1)
 	for j in range(open_rect.position.y, open_rect.end.y):
@@ -268,6 +272,7 @@ func build(biome: Dictionary) -> void:
 		_multi(plane, fmat, floor_cells, 0.0)
 	floor_mat = fmat
 
+	roofed = not open_top
 	if not open_top:
 		var cmat: Material = biome.ceil_mat if biome.has("ceil_mat") else Art.surface("dceil", tint(Color(biome.ceil)) * 0.8, 0.35)
 		var cp := PlaneMesh.new(); cp.size = Vector2(N, N); cp.flip_faces = true

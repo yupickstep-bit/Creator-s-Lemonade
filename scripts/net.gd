@@ -371,6 +371,7 @@ func _draw_peers(dt: float) -> void:
 		if P.node == null and P.name != "":
 			var n := Folk.make("soldier", COLS[int(pid) % COLS.size()], "#d8c070", 1.0, int(pid))
 			n.look = false
+			n.scale = Vector3.ONE * Player._stat("body_k", 0.78)   # another player stands as tall as you do
 			var tag := Label3D.new()
 			tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED; tag.no_depth_test = true; tag.fixed_size = false
 			tag.pixel_size = 0.004; tag.font_size = 40; tag.outline_size = 10

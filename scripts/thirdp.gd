@@ -43,15 +43,17 @@ func tick(dt: float) -> void:
 			if body != null: body.queue_free()
 			body = Folk.make_dressed(look, 11)
 			body.look = false
-			body.scale = Vector3(0.55, 0.55, 0.55)   # about as tall as your eye height says you are (rTpBuild scales to 0.98)
+			body.scale = Vector3.ONE * Player._stat("body_k", 0.78)   # as tall as your eye height says you are (data/stature.json)
 			add_child(body)
 	body.visible = true
 	var y := 0.0
-	if g.in_wild: y = Wild.gy(p.x, p.z) + p.jy - p.sink - (p.mv.dv * 0.55 if p.mv else 0.0)
+	if g.in_wild:
+		y = Wild.gy(p.x, p.z) + p.jy - p.sink - (p.mv.dv * 0.55 if p.mv else 0.0)
+		if p.swim and p.jy <= 0.0: y = maxf(y, Wild.BED + 0.02)   # swimming: your feet stay above the lake bed
 	else: y = p.jy
 	var M = g.mounts
 	body.sit = M != null and M.riding()
-	if body.sit: y += M.seat_h() - 0.3
+	if body.sit: y += M.seat_h() - 0.556 * body.scale.y   # hips 0.916 less the sitting drop 0.36, at the body's scale
 	body.position = Vector3(p.x, y, p.z)
 	body.rotation.y = p.yaw + PI
 	if p.swing > _sw0 + 0.001 or p.lswing > _lsw0 + 0.001: at = true; body.attack()   # (swing starts at exactly 0.25, so 'above 0.25' never fired)
@@ -72,5 +74,19 @@ func place_cam(p) -> void:
 	while t <= D:
 		if g.dun.is_wall(p.x - fx * t, p.z - fz * t): d = maxf(0.3, t - 0.35); break
 		t += 0.2
-	# the eye node is pitched with your view, so "behind" is +z in its own space
-	p.cam.position = Vector3(0.35, 0.42, d)
+	# the eye node is pitched with your view, so "behind" is +z in its own space. Under a roof the lift shrinks, and
+	# looking down (which raises the camera behind you) pulls it in, so it never pokes through the ceiling.
+	var room: float = ceil_room(p)
+	var lift := minf(0.42, maxf(0.0, room))
+	var sp := sin(p.pitch)
+	var cpz := cos(p.pitch)
+	if sp < 0.0 and lift * cpz - d * sp > room: d = maxf(0.3, (room - lift * cpz) / -sp)
+	if lift * cpz - d * sp > room: lift = maxf(0.0, (room + d * sp) / maxf(0.2, cpz))
+	p.cam.position = Vector3(0.35, lift, d)
+
+
+## how far above your eye the third-person camera may rise before it meets the roof (a gap under it is kept)
+func ceil_room(p) -> float:
+	if not g.dun.roofed: return 99.0
+	var top: float = g.dun.WH
+	return top - Player._stat("cam_ceil_gap", 0.15) - (p.position.y - Wild.gy(p.x, p.z))

@@ -75,6 +75,12 @@ static func _mat(c: Color) -> StandardMaterial3D:
 ## a new person. kind: one of OUTFITS; main/trim recolour the outfit (a prince's colours, a station's colours).
 ## who (optional): a look id from data/looks.json, a name or id listed in data/folk_looks.json, a name like
 ## "Ada, the Weaver", a job ("innkeeper"), or just "m"/"f"; "<look>:m" / "<look>:f" keeps a person's sex when their look has the other.
+## every townsperson's size on top of their own (data/stature.json folk_k): with it a typical adult's eye is about
+## level with yours. Your own bodies (make_dressed) don't use it.
+static func folk_k() -> float:
+	return Player._stat("folk_k", 1.0)
+
+
 static func make(kind: String, main := "", trim := "", scale_k := 1.0, seed := 0, who := "") -> Folk:
 	var f := Folk.new()
 	if not f._build_pack(kind, main, trim, scale_k, seed, who): f._build(kind, main, trim, scale_k, seed)
@@ -102,7 +108,7 @@ func _build(kind: String, main: String, trim: String, k: float, seed: int) -> vo
 	var pants := Color(O.pants)
 	var tr := Color(trim) if trim != "" else shirt.lightened(0.35)
 	var hair = [Color("#2a1a10"), Color("#5a3a1a"), Color("#c8a060"), Color("#888888"), Color("#1a1a1a")][rng.randi() % 5]
-	scale = Vector3(k, k, k)
+	scale = Vector3.ONE * k * folk_k()
 	ph = rng.randf() * TAU
 	var hips := _pivot(self, "hips", Vector3(0, 0.92, 0))
 	_piece(hips, Vector3(0.36, 0.14, 0.2), Vector3(0, 0, 0), pants, "twill")
@@ -355,7 +361,7 @@ func _build_pack(kind: String, main: String, trim: String, k: float, seed: int, 
 		var helm: String = T.get("helmet", {}).get(kind, "")
 		var A: Dictionary = L.get("armour", {})
 		if helm != "" and not A.has("head"): A.head = helm; L.armour = A
-	scale = Vector3(k, k, k)
+	scale = Vector3.ONE * k * folk_k()   # every townsperson a little smaller than the pack's life size, so you stand level
 	ph = rng.randf() * TAU
 	_atk_clip = T.get("attack", {}).get(kind, "attack_slash")
 	var held: String = T.get("held", {}).get(kind, "")
@@ -514,8 +520,10 @@ func _animate(dt: float, sp: float, gp: Vector3) -> void:
 	var want := "idle"; var spd := 1.0
 	if sit: want = "rider_gallop" if walk > 0.3 else "rider_idle"
 	elif walk > 0.25:
-		if sp > 3.0: want = "run"; spd = clampf(sp / 3.7, 0.7, 1.6)
-		else: want = "walk"; spd = clampf(sp / 1.3, 0.6, 1.8)
+		# a smaller body takes shorter steps, so its clip runs faster at the same ground speed
+		var ks := maxf(0.3, scale.y)
+		if sp > 3.0: want = "run"; spd = clampf(sp / 3.7 / ks, 0.7, 1.6 / ks)
+		else: want = "walk"; spd = clampf(sp / 1.3 / ks, 0.6, 1.8 / ks)
 	elif look and near < 2.2: want = "talk"
 	if wave_t > 0.0: want = "wave"
 	if atk_t > 0.0: want = _clip_for_attack()

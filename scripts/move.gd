@@ -561,7 +561,7 @@ func hook_fire() -> bool:
 	if not hook.is_empty() or not grap.is_empty(): return false
 	if hook_cd > 0.0: Sfx.play("hurt", -20.0, 1.6); return false
 	var A: Vector3 = p.aim_dir()
-	var y0: float = p.EYE - 0.15 + p.jy
+	var y0: float = Player.EYE - 0.15 + p.jy
 	hook = {"x": p.x, "y": y0, "z": p.z, "vx": A.x * 42.0, "vy": A.y * 42.0, "vz": A.z * 42.0, "d": 0.0, "st": "fly", "t": 0.0}
 	Sfx.play("swing", -6.0, 1.4)
 	return true
@@ -602,7 +602,7 @@ func _latch(x: float, y: float, z: float, anchor: bool) -> void:
 	var spd := minf(26.0, dist / 0.42 + 3.0) * f("hookPull")
 	grap = {"vx": dx / dist * spd, "vz": dz / dist * spd, "t": minf(0.6, dist / spd + 0.05) / f("hookPull"), "out": f("hookOut")}
 	if anchor: p.vy = minf(17.0, sqrt(2.0 * 12.5 * maxf(0.0, y + 1.2 - p.jy)) + 1.5)
-	else: p.vy = minf(9.0, 3.4 + y * 1.6 + dist * 0.12)
+	else: p.vy = minf(9.0, 3.4 + maxf(0.0, y - (Player.EYE - 0.8)) * 1.6 + dist * 0.12)   # measured from the old 0.8 eye, so a taller you pulls the same
 	p.jy = max(0.001, p.jy)
 	var Lg := L("grap")
 	hook_cd = 2.0 + f("hookCd", false) - 0.08 * Lg - (0.4 if S().sec.has("chain") else 0.0)
@@ -634,7 +634,7 @@ func _hook_draw() -> void:
 	hook_line.visible = true
 	var im: ImmediateMesh = hook_line.mesh
 	im.clear_surfaces(); im.surface_begin(Mesh.PRIMITIVE_LINES)
-	im.surface_add_vertex(Vector3(p.x, p.EYE - 0.25 + p.jy + Wild.gy(p.x, p.z), p.z))
+	im.surface_add_vertex(Vector3(p.x, Player.EYE - 0.25 + p.jy + Wild.gy(p.x, p.z), p.z))
 	im.surface_add_vertex(Vector3(hook.x, hook.y + Wild.gy(hook.x, hook.z), hook.z))
 	im.surface_end()
 

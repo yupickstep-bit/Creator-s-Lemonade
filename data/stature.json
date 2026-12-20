@@ -1,0 +1,17 @@
+{
+	"_note": "How tall you and the townsfolk are (TUNE; owner chose 'meet in the middle', task 42). eye: your eye above the ground (was 0.8). body_k: your third-person body's scale (and other players'). folk_k: every townsperson's scale on top of their own (a typical adult's eye ends near 1.30). swim_eye: your eye above the water surface when swimming. ride_lift: rider eye above a code-built mount's back. boat_eye / gondola_eye / coach_eye: your seated eye above the ground (kept at the old heights). old_eye: your eye height before task 42; aim help: when a foe is within aim_cone (radians, seen from old_eye) of where you aim and within aim_range metres, a shot or beam is bent to cross it at the height it did from old_eye, so the same shots hit and miss as before. beast_k: visual scale of mounts and animals (stats unchanged; not the coach horses and the wagon ox, which stay matched to their carriages). cam_ceil_gap: the third-person camera keeps this far under a ceiling. seat_drop: your hips sit this far under an art-pack mount's saddle point (was 0.27, which sank you into the back).",
+	"eye": 1.3,
+	"old_eye": 0.8,
+	"body_k": 0.78,
+	"folk_k": 0.8,
+	"swim_eye": 0.45,
+	"ride_lift": 0.72,
+	"boat_eye": 1.15,
+	"gondola_eye": 0.9,
+	"coach_eye": 1.55,
+	"aim_cone": 0.35,
+	"aim_range": 32.0,
+	"beast_k": 1.4,
+	"cam_ceil_gap": 0.15,
+	"seat_drop": 0.1
+}

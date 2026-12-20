@@ -50,8 +50,10 @@ func _ready() -> void:
 		for k in s.get("land", {}):
 			for sp in s.land[k]:
 				if GateScape.land_mesh(str(sp.model)) == null: props_ok = false; print("  %s: unknown model %s" % [s.id, sp.model])
-				for rf in s.land.get("roof", []):
-					if float(rf.get("size", [1, 1])[1]) * (1.4 if rf.model == "stalagmite_b" else 0.9) > 0.9: props_ok = false; print("  %s: a roof spike hangs too low" % s.id)
+				for rf in s.land.get("roof", []):   # hung upside down from wall_h + 0.05, its tip must clear your eye at the top of a jump (0.74)
+					var rm: Mesh = GateScape.land_mesh(str(rf.model))
+					var tip: float = float(s.wall_h[0]) + 0.05 - float(rf.get("size", [1, 1])[1]) * (rm.get_aabb().end.y if rm != null else 9.0)
+					if tip < Player.EYE + 0.74 + 0.05: props_ok = false; print("  %s: a roof spike hangs too low (tip %.2f)" % [s.id, tip])
 	check(lm_ok, "the ten landscape models load")
 	check(props_ok, "every scene's own props are real models, and roof spikes clear a head")
 	# --- picking ---------------------------------------------------------------------------------------------

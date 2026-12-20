@@ -459,6 +459,7 @@ func animals_spawn() -> void:
 			if pk != null: pk.auto = false; pk.rotation.y = PI; node.add_child(pk)   # these face -Z, pack models +Z
 			else:
 				var mi := MeshInstance3D.new(); mi.mesh = _amesh(k); mi.material_override = amat; node.add_child(mi)
+				mi.scale = Vector3.ONE * Player._stat("beast_k", 1.0)   # as big as the art-pack animals (data/stature.json)
 			var young := R.randf() < 0.25 and not k in ["rooster", "horse"]
 			if young: node.scale = Vector3.ONE * 0.6
 			if young and pk != null: pk.parent_k = 0.6

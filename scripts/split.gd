@@ -82,6 +82,7 @@ func join(d: int) -> void:
 	if g.view_model: _set_layer(g.view_model, HANDS_LAYER)
 	if g.fp_arms: g.fp_arms.relayer(HANDS_LAYER)
 	body = Folk.make("guard", "#2a6ad0", "#7fc8ff", 1.0, 2); body.player_ref = null
+	body.scale = Vector3.ONE * Player._stat("body_k", 0.78)   # as tall as you are (its label is its child and scales along)
 	add_child(body)
 	var lab := Label3D.new(); lab.text = "PLAYER 2"; lab.modulate = Color("#7fc8ff"); lab.outline_size = 8; lab.font_size = 40; lab.pixel_size = 0.005
 	lab.billboard = BaseMaterial3D.BILLBOARD_ENABLED; lab.position = Vector3(0, 2.1, 0); body.add_child(lab)

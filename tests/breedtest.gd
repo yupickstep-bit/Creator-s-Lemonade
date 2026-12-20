@@ -70,7 +70,7 @@ func _ready() -> void:
 	# growing up
 	check(not Breed.grown(g, ch), "a newborn is still growing")
 	var Rc = Mounts.model(ch, g)
-	check(Rc.root.scale.x < 0.5 * 0.9, "and it's smaller")
+	check(Rc.root.scale.x < 0.5 * 0.9 * Mounts.bk(), "and it's smaller")   # (animals are drawn beast_k bigger, data/stature.json)
 	Rc.root.free()
 	C.act = h1.id
 	g.stations.open("stable"); g.stations.act("ract", "horse:2")

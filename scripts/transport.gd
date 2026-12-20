@@ -533,9 +533,10 @@ func g_key() -> void:
 	elif not boat.is_empty(): boat_land(true)
 
 
+## your seated eye in a boat, gondola or coach stays where it always was (data/stature.json), whatever your standing eye
 func cam_h() -> float:
-	if not boat.is_empty(): return 0.35
-	if not ride.is_empty(): return 0.1 if ride.kind == "gondola" else 0.75
+	if not boat.is_empty(): return Player._stat("boat_eye", 1.15) - Player.EYE
+	if not ride.is_empty(): return (Player._stat("gondola_eye", 0.9) if ride.kind == "gondola" else Player._stat("coach_eye", 1.55)) - Player.EYE
 	return 0.0
 
 

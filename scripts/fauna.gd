@@ -83,12 +83,13 @@ func _add(k: String, x: float, z: float) -> void:
 		pk.auto = false; pk.rotation.y = PI; n.add_child(pk); body = pk   # this file's animals face -Z; pack models face +Z
 	else:
 		var mi := MeshInstance3D.new(); mi.mesh = meshes[k]; mi.material_override = mat; n.add_child(mi); body = mi
+		mi.scale = Vector3.ONE * Player._stat("beast_k", 1.0)   # as big as the art-pack animals (data/stature.json)
 	var a := {"k": k, "node": n, "body": body, "pk": pk, "x": x, "z": z, "y": 0.0, "yaw": randf() * TAU, "st": "idle", "t": 0.5 + randf() * 3.0, "tx": x, "tz": z, "ph": randf() * TAU, "wing": []}
 	if k in ["bird", "vulture", "dove"] and pk != null:
 		a.y = 5.0 + randf() * 5.0; a.st = "fly"; a.cx = x; a.cz = z; a.r = 6.0 + randf() * 8.0
 	elif k in ["bird", "vulture", "dove"]:
 		for sd in [-1, 1]:
-			var w := MeshInstance3D.new(); w.mesh = meshes[k + "_w"]; w.material_override = mat; w.scale.x = sd; n.add_child(w); a.wing.append(w)
+			var w := MeshInstance3D.new(); w.mesh = meshes[k + "_w"]; w.material_override = mat; w.scale = Vector3(sd, 1, 1) * Player._stat("beast_k", 1.0); n.add_child(w); a.wing.append(w)
 		a.y = 5.0 + randf() * 5.0; a.st = "fly"; a.cx = x; a.cz = z; a.r = 6.0 + randf() * 8.0
 		if k == "vulture": n.scale = Vector3(1.8, 1.8, 1.8)
 	if k == "fish": a.st = "swim"

@@ -230,7 +230,7 @@ static func model(c: Dictionary, g = null) -> Dictionary:
 			var w := Node3D.new(); w.position = Vector3(s * br * 0.75, by + br * 0.6, bl * 0.2); gg.add_child(w)
 			var wi := MeshInstance3D.new(); wi.mesh = _wing_mesh(bat, s); wi.material_override = wm; w.add_child(wi)
 			w.set_meta("s", s); R.wings.append(w)
-	var sc: float = P.scale * float(c.get("size", 1.0))
+	var sc: float = P.scale * float(c.get("size", 1.0)) * bk()
 	root.scale = Vector3(sc, sc, sc)
 	R.sc = sc
 	Breed.dress(g, R, c)   # coat pattern, eyes, wings, crest, glow, growing up: from its genes
@@ -271,12 +271,17 @@ static func _pack_model(c: Dictionary, g = null) -> Dictionary:
 			var hold := pk.attach(str(K.wings), w, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * 0.9), sp2 + Vector3(s * 0.22, 0.18, 0.1)))
 			if hold == null: w.free(); continue
 			w.set_meta("s", s); R.wings.append(w)
-	var sc: float = float(K.get("scale", 0.55)) * float(c.get("size", 1.0))
+	var sc: float = float(K.get("scale", 0.55)) * float(c.get("size", 1.0)) * bk()
 	root.scale = Vector3(sc, sc, sc)
 	R.sc = sc
 	Breed.dress(g, R, c)   # wings, horn, body width, glow, growing up: from its genes
 	pk.parent_k = root.scale.x
 	return R
+
+
+## mounts and animals are drawn this much bigger than their old 0.55-of-life size (data/stature.json beast_k; looks only)
+static func bk() -> float:
+	return Player._stat("beast_k", 1.0)
 
 
 ## the rider's seat on a pack model, in the creature's root space scaled to the world; Vector3.INF for code-built ones
@@ -582,10 +587,13 @@ func grav() -> float:
 func cam_h() -> float:
 	if ride.is_empty(): return 0.0
 	var P: Dictionary = SH[SP[ride.c.sp].shape]
-	var top: float = (P.by + P.br) * P.scale * float(ride.c.get("size", 1.0))
+	var top: float = (P.by + P.br) * P.scale * float(ride.c.get("size", 1.0)) * bk()
 	var ps := pack_seat(ride.w.R)
 	if ps != Vector3.INF: top = ps.y - 0.075   # the pack model's own saddle height (socket_rider)
-	var h: float = max(0.3, top + 0.55 - Player.EYE + (0.25 if P.get("horns", false) or P.get("beak", false) else 0.0))
+	# the rider's eye above the creature's back (higher over horns or a beak), never below your seated body's own eye
+	var eye: float = top + Player._stat("ride_lift", 0.55) + (0.25 if P.get("horns", false) or P.get("beak", false) else 0.0)
+	eye = maxf(eye, seat_h() + (1.667 - 0.916) * Player._stat("body_k", 0.78) + 0.1)
+	var h: float = maxf(0.3, eye - Player.EYE)
 	if ride.tame: h += abs(sin(ride.t * 9.0)) * 0.18
 	else: h += abs(sin(float(ride.w.R.ph))) * 0.05 * min(1.0, ride.sp / 4.0)
 	return h
@@ -594,9 +602,9 @@ func cam_h() -> float:
 func seat_h() -> float:
 	if ride.is_empty(): return 0.0
 	var ps := pack_seat(ride.w.R)
-	if ps != Vector3.INF: return ps.y - 0.27   # the rider's hips on the pack model's socket_rider
+	if ps != Vector3.INF: return ps.y - Player._stat("seat_drop", 0.27)   # the rider's hips just under the pack model's socket_rider
 	var P: Dictionary = SH[SP[ride.c.sp].shape]
-	return (P.by + P.br * 0.7) * P.scale * float(ride.c.get("size", 1.0)) - 0.12
+	return (P.by + P.br * 0.7) * P.scale * float(ride.c.get("size", 1.0)) * bk() - 0.12
 
 
 func cam_roll() -> float:
@@ -678,9 +686,9 @@ func _ride_tick(dt: float) -> void:
 	var R: Dictionary = w.R
 	w.x = p.x; w.z = p.z
 	var P: Dictionary = SH[S0.shape]
-	var fw: float = P.bl * P.scale * 0.35
+	var fw: float = P.bl * P.scale * bk() * 0.35
 	var ps := pack_seat(R)
-	if ps != Vector3.INF: fw = -ps.z   # the saddle right under you
+	if ps != Vector3.INF: fw = ps.z   # the saddle right under you (the body is turned round, so its +z is your forward; -ps.z put the saddle twice its offset behind you)
 	R.root.position = Vector3(p.x + sin(p.yaw) * fw, Wild.gy(p.x, p.z) + p.jy, p.z + cos(p.yaw) * fw)
 	R.root.rotation.y = p.yaw + PI
 	var fl = flyer() and p.jy > 0.5

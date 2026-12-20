@@ -1,9 +1,11 @@
 class_name Player
 extends Node3D
 ## You: first-person movement with the JS game's numbers (speed 3.2 tiles/s, jump 4.3, gravity 12.5,
-## eye height 0.8, dash 0.18s with 1.1s cooldown), mouse look and two weapon hands.
+## dash 0.18s with 1.1s cooldown), mouse look and two weapon hands. Your eye height (was the JS game's 0.8) and
+## the other body sizes come from data/stature.json (owner, task 42: you stand about as tall as the townsfolk).
 
-const EYE := 0.8
+static var STAT: Dictionary = {}   # data/stature.json (declared before EYE: static vars start in order)
+static var EYE: float = _stat("eye", 0.8)
 const SPEED := 3.2
 const JUMP_V := 4.3
 const GRAV := 12.5
@@ -11,6 +13,15 @@ const RADIUS := 0.22
 const STAT_KEYS := ["hp", "def", "regen", "thorns", "spd", "crit", "cdr", "ls", "area", "luck", "dmg", "gold"]
 const STAT_NAMES := {"hp": "Max HP", "def": "Armor", "regen": "Regen/s", "thorns": "Thorns", "spd": "Speed", "crit": "Crit", "cdr": "Cooldown cut", "ls": "Lifesteal", "area": "Area", "luck": "Luck", "dmg": "Damage", "gold": "Coin gain"}
 const PCT := ["spd", "crit", "cdr", "ls", "area", "luck", "dmg", "gold"]
+
+## a number from data/stature.json (read once)
+static func _stat(k: String, d: float) -> float:
+	if STAT.is_empty():
+		var f := FileAccess.open("res://data/stature.json", FileAccess.READ)
+		var j = JSON.parse_string(f.get_as_text()) if f != null else null
+		STAT = j if j is Dictionary else {"_": 0}
+	return float(STAT.get(k, d))
+
 
 var x := 0.0
 var z := 0.0
@@ -204,7 +215,7 @@ func tick(dt: float, g) -> void:
 		elif two_handed(): try_fire(g, 0, true)   # a two-handed weapon's right button: the heavy attack
 		elif left_free(): try_fire(g, 1)   # an empty left hand: the right button throws a left punch
 	# camera
-	sink = lerp(sink, 0.35 if swim else 0.0, min(1.0, dt * 6.0))
+	sink = lerp(sink, maxf(0.0, EYE - _stat("swim_eye", 0.45)) if swim else 0.0, min(1.0, dt * 6.0))   # your eye stays swim_eye above the water
 	position = Vector3(x, EYE + jy + (sin(bobt) * 0.03 if jy <= 0.0 and bob_on else 0.0) + Wild.gy(x, z) - sink, z)
 	rotation = Vector3(pitch, yaw, 0.0)
 	# diving takes the view under; a slide crouches it; a wall run tilts it

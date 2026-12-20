@@ -18,7 +18,7 @@ static var _mats := {}       # model + tint -> material, shared between animals 
 
 var kind := ""
 var model_id := ""
-var size := 1.0              # this kind's scale in the game (people are 0.55 of life size)
+var size := 1.0              # this kind's scale in the game (its 'scale', times stature.json beast_k for a model)
 var speed := 0.0             # ground speed in game metres a second
 var auto := true             # measure the speed from the node's own movement
 var parent_k := 1.0          # extra scale from parents (a young one, a mount's size): converts game metres to model metres
@@ -77,6 +77,7 @@ static func make(k: String, coat := "", glow := "", own_scale := true) -> PackBe
 	if K.has("wisp"):
 		var w := Wisp.make(str(K.wisp)); w.scale = Vector3.ONE * b.size; b.add_child(w); b.wisp = w
 		return b
+	if own_scale and not k.begins_with("draft:"): b.size *= Player._stat("beast_k", 1.0)   # animals drawn bigger next to the taller people (data/stature.json; looks only); draft beasts stay matched to their carriage
 	if coat == "": coat = str(K.get("coat", ""))
 	b.model_id = _pick(K, coat)
 	var M: Dictionary = looks().models.get(b.model_id, {})

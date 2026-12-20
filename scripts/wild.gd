@@ -14,6 +14,7 @@ const WSIZE := 12800
 const WC := 3200
 const LOFS := 50
 const GB := 4
+const BED := -0.6   # the lake bed under every water tile (the surface is at -0.08)
 const KX := WC - 24        # Aldmoor's 80×80 walled block
 const KZ := WC - 22
 const CH := 32             # chunk size in tiles
@@ -660,7 +661,7 @@ func _build_job(ci: int, cj: int, ep: int) -> void:
 						wcol.a = clampf(float(nw) / maxf(1.0, float(nall)) * 2.0, 0.0, 1.0)
 						wcl.append(wcol)
 				# the bed under the water
-				a = -0.6; b = -0.6; c = -0.6; d = -0.6
+				a = BED; b = BED; c = BED; d = BED
 			# a chasm: a dark floor far below and sheer walls; a bridge has both the deck and the depth under it
 			if t == T_CHASM or (t == T_BRIDGE and li == 7):
 				var fy := -CD

@@ -89,6 +89,12 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   (applied in `PeopleKit.build_look`). Chest and rear (`L.chest`, `L.butt`, -1..1) have no shape keys, so `PeopleKit._reshape` rebuilds
   the body mesh and every skinned piece worn on it with the same push (skipped headless: no mesh data there). Looks only: nothing in play reads them. The middle of every slider is exactly
   the body as made, so older characters are unchanged. Pictures: `--bodyshots`.
+- How tall you stand (owner, task 42, "meet in the middle"): `data/stature.json` read by `Player._stat` (`Player.EYE` is a
+  static var from it, 1.30, was 0.8). Your third-person body `body_k`, every townsperson `Folk.folk_k()`, mounts and
+  animals `beast_k` (looks only; `Mounts.bk()`, `PackBeast.make`; not the `draft:` coach horses and ox), swim/boat/gondola/coach
+  eyes kept at their old heights. Aim help (`Game.aim_help_vy`, shots and the beam): near a foe a shot is bent to cross it where it
+  did from the old 0.8 eye, so the same shots hit and miss (difficulty unchanged). Third-person camera kept under a roof
+  (`Dungeon.roofed` rooms only; hand-built interiors are not covered, `ThirdP.ceil_room`). `--staturetest`; pictures `--statureshots`.
 - Combat feel (owner asked, 20 Dec 2026): `scripts/combat_feel.gd` (`CombatFeel`, `g.feel`), numbers in `data/combat_feel.json`:
   hit-stop (small stops can't chain, `hitstop.min_gap`), camera kick, foe reactions (knockback, tilt, poise and stagger;
   heavy blows always stagger ordinary foes, not elites/bosses), material hit sounds, wind-ups with tells (`tell`, ground
