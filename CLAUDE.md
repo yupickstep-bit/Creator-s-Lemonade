@@ -196,5 +196,7 @@ Use swarms only when the user asks for one or for a large multi-system job.
   "build/Creators Lemonade.exe"` writes the exe and a separate `.pck` (embedding is off: the pack is over 2 GB).
 - 3D textures import as VRAM compressed (S3TC) with mipmaps; model and item textures are capped at 1024, the Ultra
   ("high") surface tier at 1536, so the zip stays under GitHub's 2 GB release-file limit. UI and icons stay lossless
-  (code reads their pixels). Deliver the zip as a GitHub release asset (files sent in chat are capped at 500 MB).
+  (code reads their pixels). Files sent in chat are capped at 400 MB and this session can't create releases, so
+  `.github/workflows/windows-build.yml` builds on GitHub and publishes one zip on the Releases page: push a tag
+  `build-YYYYMMDD` (or Run workflow from the Actions tab). This session can't see Actions runs.
 

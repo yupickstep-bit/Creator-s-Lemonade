@@ -1,0 +1,72 @@
+# Builds the Windows game and puts one zip on the repository's Releases page.
+# Runs when a tag named build-... is pushed, or by hand: Actions tab > "Windows build" > Run workflow.
+name: Windows build
+
+on:
+  push:
+    tags: ["build-*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  GODOT: "4.5.1"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Make room on the runner
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          df -h /
+
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Get Godot and its Windows export template
+        run: |
+          cd /tmp
+          curl -sSL -o godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT}-stable/Godot_v${GODOT}-stable_linux.x86_64.zip"
+          unzip -q godot.zip && sudo mv "Godot_v${GODOT}-stable_linux.x86_64" /usr/local/bin/godot
+          curl -sSL -o tpl.tpz "https://github.com/godotengine/godot/releases/download/${GODOT}-stable/Godot_v${GODOT}-stable_export_templates.tpz"
+          D="$HOME/.local/share/godot/export_templates/${GODOT}.stable"
+          mkdir -p "$D"
+          unzip -q -j tpl.tpz templates/version.txt templates/windows_release_x86_64.exe templates/windows_release_x86_64_console.exe -d "$D"
+          rm tpl.tpz
+          godot --version
+
+      - name: Import the art
+        run: |
+          godot --headless --path . --import || true
+          godot --headless --path . --import || true
+
+      - name: Export for Windows
+        run: |
+          mkdir -p build
+          godot --headless --path . --export-release "Windows Desktop" "build/Creators Lemonade.exe"
+          ls -la build
+          test -s "build/Creators Lemonade.pck"
+
+      - name: Zip it
+        run: |
+          mkdir -p "dist/Creators Lemonade"
+          mv build/* "dist/Creators Lemonade/"
+          cp "tools/release/How to play.txt" "dist/Creators Lemonade/"
+          rm -rf .godot
+          cd dist && zip -q -6 -r Creators_Lemonade_Windows.zip "Creators Lemonade"
+          ls -la
+
+      - name: Put it on the Releases page
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          case "$TAG" in build-*) ;; *) TAG="build-$(date -u +%Y%m%d-%H%M)";; esac
+          gh release create "$TAG" dist/Creators_Lemonade_Windows.zip \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Creator's Lemonade for Windows ($TAG)" \
+            --notes "Download **Creators_Lemonade_Windows.zip** below, right-click it and choose Extract All, then double-click **Creators Lemonade.exe**. If Windows says it protected your PC, click More info, then Run anyway."

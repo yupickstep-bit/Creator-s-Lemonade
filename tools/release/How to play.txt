@@ -1,0 +1,13 @@
+Creator's Lemonade - Windows 64-bit
+
+1. Unzip this whole folder anywhere (for example your Desktop): right-click the zip, Extract All.
+2. Keep "Creators Lemonade.exe" and "Creators Lemonade.pck" together in the same folder.
+3. Double-click "Creators Lemonade.exe" to play.
+
+If Windows shows "Windows protected your PC", click "More info" then "Run anyway"
+(the game isn't signed with a paid certificate, so Windows doesn't recognise it yet).
+
+Your saves are kept in %APPDATA%\Godot\app_userdata\Creator's Lemonade\,
+so unzipping a newer version later keeps them.
+
+If the game runs slowly, open Settings and pick a lower Quality.
