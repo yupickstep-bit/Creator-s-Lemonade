@@ -7,6 +7,8 @@ var _snd := {}
 var _lazy := {}   # sounds made the first time they're played: name -> [seconds, Callable]
 var _pool: Array[AudioStreamPlayer] = []
 var _next := 0
+var _pool3: Array[AudioStreamPlayer3D] = []   # sounds that come from somewhere: monsters, townsfolk (SoundBank)
+var _next3 := 0
 
 
 func _ready() -> void:
@@ -16,6 +18,12 @@ func _ready() -> void:
 		p.bus = "SFX"
 		add_child(p)
 		_pool.append(p)
+	for i in 14:
+		var p3 := AudioStreamPlayer3D.new()
+		p3.bus = "SFX"; p3.unit_size = 4.0; p3.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
+		p3.max_distance = 34.0; p3.panning_strength = 0.8
+		add_child(p3)
+		_pool3.append(p3)
 	_snd["swing"] = _make(0.14, func(t, u): return _noise() * (1.0 - u) * 0.5 * sin(u * PI))
 	_snd["magic"] = _make(0.22, func(t, u): return sin(TAU * (500.0 + 900.0 * u) * t) * (1.0 - u) * 0.35)
 	_snd["hit"] = _make(0.09, func(t, u): return (_noise() * 0.6 + sin(TAU * 140.0 * t) * 0.6) * (1.0 - u))
@@ -84,6 +92,29 @@ func _process(_dt: float) -> void:
 			_snd[nm] = _make(float(_lazy[nm][0]), _lazy[nm][1])
 			return
 	set_process(false)
+
+
+## one of the sound kit's sounds (SoundBank: group "mon", "folk", "step", "fx"; name like "goblin_chatter"), heard
+## where you are
+func play_bank(grp: String, pre: String, vol_db: float = -8.0, pitch: float = 1.0) -> void:
+	var s := SoundBank.pick(grp, pre)
+	if s == null: return
+	var p := _pool[_next]
+	_next = (_next + 1) % _pool.size()
+	p.stream = s; p.volume_db = vol_db; p.pitch_scale = pitch
+	p.play()
+
+
+## the same, coming from a spot in the world: it fades with distance and sits left or right of you
+func play_at(grp: String, pre: String, at: Vector3, vol_db: float = -8.0, pitch: float = 1.0, max_d := 34.0) -> void:
+	var s := SoundBank.pick(grp, pre)
+	if s == null: return
+	var p := _pool3[_next3]
+	_next3 = (_next3 + 1) % _pool3.size()
+	if not p.is_inside_tree(): return
+	p.stream = s; p.volume_db = vol_db; p.pitch_scale = pitch; p.max_distance = max_d
+	p.global_position = at
+	p.play()
 
 
 func play(name: String, vol_db: float = -6.0, pitch: float = 1.0) -> void:

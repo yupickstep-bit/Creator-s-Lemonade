@@ -1,0 +1,8 @@
+{
+ "_doc": "How often and how loud the sound kit's sounds play (scripts/sound_bank.gd, scripts/ambience.gd, Sfx.play_at). Volumes in dB before the Sound effects slider; distances in metres.",
+ "mon": {"chatter_every": [6.0, 16.0], "chatter_chance": 0.55, "chatter_range": 22.0, "attack_chance": 0.55, "hurt_gap": 0.35,
+  "vol": {"chatter": -11.0, "alert": -6.0, "attack": -7.0, "hurt": -7.0, "death": -5.0}, "max_d": 34.0},
+ "folk": {"talk_every": [9.0, 20.0], "talk_chance": 0.5, "laugh_share": 0.2, "range": 7.0, "vol": -12.0, "greet_vol": -9.0, "max_d": 16.0},
+ "step": {"walk_stride": 1.65, "run_stride": 2.3, "vol": -17.0, "run_vol": -13.0},
+ "amb": {"place_vol": -16.0, "weather_vol": -10.0, "fade_s": 2.5, "thunder_every": [9.0, 26.0], "thunder_vol": -5.0}
+}

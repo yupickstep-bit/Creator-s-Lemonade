@@ -87,6 +87,7 @@ func _ready() -> void:
 	depths = dun
 	wild = Wild.new(); wild.g = self; wild.visible = false; add_child(wild)
 	sky = SkyDay.new(); sky.g = self; add_child(sky)
+	ambience = Ambience.new(); ambience.g = self; add_child(ambience)
 	fauna = Fauna.new(); fauna.g = self; add_child(fauna)
 	mounts = Mounts.new(); mounts.g = self; add_child(mounts)
 	pets = Pets.new(); pets.g = self; add_child(pets)
@@ -374,6 +375,7 @@ func enter_wild(at := Vector2.INF) -> void:
 
 
 var sky: SkyDay
+var ambience: Ambience     # the place and weather around you, and your footsteps (scripts/ambience.gd)
 var fauna: Fauna
 var mounts: Mounts      # horses and rare creatures: taming, riding, stables (scripts/mounts.gd)
 var pets: Pets          # a Wisp, Wolf or Bat at your side (scripts/pets.gd)
@@ -1238,6 +1240,7 @@ func hit(e: Enemy, d: float, w: Dictionary, no_chain := false) -> void:
 	if w.get("name", "") != "ability": d *= mounts.dmg_mul() * people.dmg_mul() * vast.dmg_mul()   # a Frost Wolf's pack hunting
 	d *= Mx.get("in", 1.0)
 	if e.rollT > 0.0: d *= 0.5
+	if e.hurt_snd <= 0.0: e.hurt_snd = float(SoundBank.tune("mon.hurt_gap", 0.35)); e.voice("hurt")
 	if e.stk.has("weaken"): d *= 1.0 + 0.07 * e.stk.weaken.n
 	if e.frzT > 0.0: d *= 1.2
 	if Mx.get("brit", 1.0) > 1.0 and w.get("pat", "") in ["slash", "spear", "orbit"]: d *= Mx.brit
@@ -1306,6 +1309,7 @@ func kill(e: Enemy) -> void:
 	pets.on_kill()
 	life.kills = int(life.get("kills", 0)) + 1
 	Sfx.play("kill", -8.0)
+	e.voice("death")
 	if feel: feel.on_kill(e)
 	fx_ring(Vector3(e.x, 0.05, e.z), e.m.s * 0.8, Color(e.m.c))
 	var boss: bool = e.m.get("boss", false)

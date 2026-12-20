@@ -49,6 +49,8 @@ var wave_t := 0.0
 var wave_cd := 0.0
 var atk_t := 0.0
 var _last := Vector3.INF
+var voice := ""             # whose voice: man, woman, oldman, oldwoman, guard (SoundBank)
+var talk_cd := 0.0
 var player_ref = null     # something with x and z, to wave at and look toward
 var look := true
 var sit := false            # in the saddle (third person while riding)
@@ -343,6 +345,8 @@ func _build_pack(kind: String, main: String, trim: String, k: float, seed: int, 
 	var T := _table()
 	var rng := RandomNumberGenerator.new(); rng.seed = seed if seed != 0 else randi()
 	var L := _look_for(kind, who, rng, k)
+	voice = SoundBank.folk_voice(kind, L)
+	talk_cd = rng.randf_range(2.0, 12.0)
 	if L.is_empty(): return false
 	var own: bool = L.get("_own", false)
 	if not own:
@@ -484,15 +488,29 @@ func _hold(what: String) -> void:
 	if what == "spear": w.rotation_degrees = Vector3(180, 0, 0)
 
 
+## a wordless word or two, from where this person stands (SoundBank: greet, talk, laugh, think, bye, work)
+func say(cat: String) -> void:
+	if voice == "" or still or not is_inside_tree(): return
+	var vol := float(SoundBank.tune("folk.greet_vol" if cat == "greet" else "folk.vol", -12.0))
+	Sfx.play_at("folk", voice + "_" + cat, global_position + Vector3(0, 1.6 * scale.y, 0), vol, randf_range(0.96, 1.04), float(SoundBank.tune("folk.max_d", 16.0)))
+
+
 ## the pack body's clips, from how it moves, whether you're near, and what it's doing
 func _animate(dt: float, sp: float, gp: Vector3) -> void:
 	if anim == null or still: return
 	atk_t = maxf(0.0, atk_t - dt); wave_t = maxf(0.0, wave_t - dt)
 	var near := 99.0
 	if player_ref != null: near = Vector2(player_ref.x - gp.x, player_ref.z - gp.z).length()
-	if near > 3.5: wave_cd -= dt   # one wave when you come up, another only after you've been away a while
+	if near > 3.5: wave_cd -= dt
+	talk_cd -= dt
+	if talk_cd <= 0.0:
+		var R: Array = SoundBank.tune("folk.talk_every", [9.0, 20.0])
+		talk_cd = randf_range(float(R[0]), float(R[1]))
+		if near < float(SoundBank.tune("folk.range", 7.0)) and walk < 0.3 and randf() < float(SoundBank.tune("folk.talk_chance", 0.5)):
+			say("laugh" if randf() < float(SoundBank.tune("folk.laugh_share", 0.2)) else "talk")   # one wave when you come up, another only after you've been away a while
 	if player_ref != null and walk < 0.2 and wave_cd <= 0.0 and near < 2.6 and not sit:
 		wave_t = anim.get_animation("wave").length if anim.has_animation("wave") else 1.6; wave_cd = 8.0
+		say("greet")
 	var want := "idle"; var spd := 1.0
 	if sit: want = "rider_gallop" if walk > 0.3 else "rider_idle"
 	elif walk > 0.25:

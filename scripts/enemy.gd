@@ -19,6 +19,9 @@ var cd := 1.0
 var ph := 0.0
 var phase := 0
 var aggro := false
+var _was_aggro := false
+var snd_t := 0.0             # time to its next bit of chatter
+var hurt_snd := 0.0
 var dormant := false
 var inert := false
 var minion := false
@@ -296,6 +299,7 @@ func tick(dt: float, g) -> void:
 		if d < 6.0 and sees: dormant = false; aggro = true; g.on_boss_wake(self)
 		_place(t); return
 	if (sees and d < 9.0) or flash > 0.0: aggro = true
+	_voice_tick(dt, d)
 	if not aggro: _place(t); return
 	var ux := dx / d; var uz := dz / d
 	var chl: float = 1.0 - 0.12 * stk.slow.n if stk.has("slow") else 1.0
@@ -491,6 +495,27 @@ func _blink(g, r0: float, r1: float) -> bool:
 	return false
 
 
+## its voice (SoundBank, data/sound_tune.json): a cry when it sees you, chatter now and then, a shout as it attacks
+func voice(cat: String) -> void:
+	var b := str(m.get("body", ""))
+	if not SoundBank.has("mon", b + "_" + cat): return
+	var vol := float(SoundBank.tune("mon.vol." + cat, -8.0)) + (3.0 if m.get("boss", false) else 0.0)
+	var s := float(m.get("s", 1.0))
+	var pitch := clampf(1.12 - 0.1 * (s - 1.0), 0.6, 1.25) * randf_range(0.93, 1.07)
+	Sfx.play_at("mon", b + "_" + cat, Vector3(x, eye_y(0.0), z), vol, pitch, float(SoundBank.tune("mon.max_d", 34.0)))
+
+
+func _voice_tick(dt: float, d: float) -> void:
+	hurt_snd -= dt
+	if aggro and not _was_aggro: voice("alert")
+	_was_aggro = aggro
+	snd_t -= dt
+	if snd_t > 0.0: return
+	var R: Array = SoundBank.tune("mon.chatter_every", [6.0, 16.0])
+	snd_t = randf_range(float(R[0]), float(R[1]))
+	if d < float(SoundBank.tune("mon.chatter_range", 22.0)) and randf() < float(SoundBank.tune("mon.chatter_chance", 0.55)): voice("chatter")
+
+
 ## pick the next attack from the monster's kit (port of eFire)
 func fire(g) -> void:
 	var L: Array = m["kit"] if m.has("kit") else DB.KIT.get(m["body"], [])   # Titans bring their own kit
@@ -516,6 +541,7 @@ func fire(g) -> void:
 			if me and me.hp > 0.0 and not me.dormant and me.cancel_n == cn0 and me.stunT <= 0.0 and me.frzT <= 0.0:
 				for i in n: g.e_dir(me, g.aim_e(me, (i - (n - 1) / 2.0) * 0.16), 6.0, {}))
 	if look: look.attack(k)
+	if randf() < float(SoundBank.tune("mon.attack_chance", 0.55)): voice("attack")
 	if w0 > 0.0:
 		tell = w0; tell_k = k
 		g.feel.warn(self, "tell", w0)

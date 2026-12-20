@@ -119,6 +119,13 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   body once in the world, `_fit`); shots with a `tx` fly as real things (dagger, arrow, axe, bone, rock/boulder, web, bomb),
   mushrooms puff drifting spore clouds that seek you. Goblins roll a kind (`Enemy.gear`: sword 60, archer 20, bomb 10,
   shaman 10) and attack as it (`Game.goblin_attack`, `goblin_cut`). `--monstergeartest`; pictures `GEAR_ONLY=1 --monstershots`.
+- Sounds (owner): `tools/sound_kit/sounds.py` synthesizes everything (no samples, no AI) into `assets/sounds/<group>/`
+  with `sounds.json`: 20 per monster body (`mon/<body>_<chatter|alert|attack|hurt|death>_<n>`), 20 per townsperson voice
+  (`folk/<man|woman|oldman|oldwoman|child|guard>_<greet|talk|laugh|think|bye|work>_<n>`), footsteps on 7 surfaces, 14 loops
+  (`amb/`: rain, wind, blizzard, forest day/night, town, dungeon, cave, sea, swamp...), one-shots (`fx/`: thunder, doors,
+  gate, chest, waystone, splash). `SoundBank` picks and loads them; `Sfx.play_bank` / `Sfx.play_at` (3D, fades with
+  distance); `Enemy.voice`, `Folk.say`; `Ambience` (`g.ambience`) plays place + weather loops, thunder, your footsteps.
+  Numbers in `data/sound_tune.json`. `--soundtest`.
 - Admin menu (owner): Pause -> "Enter a code" -> `admin` opens `scripts/admin.gd` (items of any rarity, materials, heal,
   coins, levels, gear, time, held weather `SkyDay.force_wx`, open/break/close gates, travel to Aldmoor, the kingdoms, the
   Depths). A fixed list of actions in `run()`; typed text is only compared with "admin" or used to filter the item list.
