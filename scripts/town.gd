@@ -21,6 +21,12 @@ var stations: Array = []       # {key, n, x, z, node}
 var grace := Vector2(20.5, 20.5)
 var vault_at := Vector2(34.5, 20.5)
 var gate_at := Vector2(4.0, 20.5)
+var gate_doors: Array = []   # the gatehouse's two door leaves (none when the model is missing)
+var gate_open := 0.0
+var gate_warned := false
+var castle_doors: Array = []   # the castle entrance's two door leaves
+var castle_open := 0.0
+var castle_armed := true      # walking in needs you to have stepped away first (so coming out doesn't send you back in)
 var inside := ""                 # "" in the streets; "castle", "hall" or "house" inside a building (scripts/aldmoor.gd)
 
 
@@ -52,7 +58,7 @@ func build_town() -> void:
 	# the Site of Grace was taken out (owner, 20 Dec 2026): the Level Up page opens from the inventory (E)
 	_vault()
 	_well(20.5, 33.5)
-	_craft_table(8.5, 20.5)
+	_craft_table(11.0, 17.2)   # north of the gate road, so the way to the West Gate is clear
 	_west_gate()
 	_king(27.5, 20.5)
 	_stall({"key": "guild", "n": "Adventurers' Guild", "x": 25.5, "z": 16.5, "c": "#7ac0ff", "roof": "#2a3a5a", "folk": ["#2a4a6a", "#e0c070"]})
@@ -61,10 +67,11 @@ func build_town() -> void:
 	# the Weaponsmith and the Armorer: forged goods, repairs, and their forges; Master Brandt by the forge
 	_stall({"key": "wsmith", "n": "Weaponsmith (Hagen)", "x": 8.5, "z": 25.2, "c": "#ffb060", "roof": "#5a2a1a", "folk": ["#4a3a2a", "#c8a070"]})
 	_stall({"key": "armorer", "n": "Armorer (Osric)", "x": 31.5, "z": 23.6, "c": "#9fd0ff", "roof": "#2a3a4a", "folk": ["#3a4048", "#b8c0c8"]})
-	_brandt(6.2, 20.6)
+	_brandt(8.6, 16.9)
 	# the Stablemaster by the West Gate: stables for your creatures, and pets
 	_stall({"key": "stable", "n": "Stablemaster (Wenna)", "x": 6.5, "z": 15.2, "c": "#d8b070", "roof": "#5a3a1a", "folk": ["#5a4a2a", "#e0c890"]})
-	_stall({"key": "mtrade", "n": "Material Trader", "x": 14.0, "z": 20.5, "c": "#c8a040", "roof": "#6a5a2a", "folk": ["#5a4a2a", "#d8c89a"]})
+	# the Material Trader keeps a stall up in Market Row by the north wall, off the plaza (owner, 20 Dec 2026)
+	_stall({"key": "mtrade", "n": "Material Trader", "x": 27.5, "z": 4.9, "c": "#c8a040", "roof": "#6a5a2a", "folk": ["#5a4a2a", "#d8c89a"]})
 	Aldmoor.dress(self)   # the districts: market stalls, lamp posts, the graveyard, training dummies
 	for k in Aldmoor.DOORS:
 		if k != "house" or int(Aldmoor.rh(g).tier) > 0: Aldmoor.door(self, k)
@@ -86,7 +93,7 @@ func build_town() -> void:
 
 func clear_town() -> void:
 	for c in get_children(): c.queue_free()
-	inside = ""
+	inside = ""; gate_doors = []; castle_doors = []
 	if g and g.people: g.people.list = []; g.people.shrine_node = null
 	stations = []
 
@@ -137,10 +144,10 @@ func _ground() -> void:
 	# the town wall all around
 	var wm := _mat(Color("#b0a898"), Tex.wall(), true)
 	for side in [[N / 2.0, 1.5, N, 3.0], [N / 2.0, N - 1.5, N, 3.0], [1.5, N / 2.0, 3.0, N], [N - 1.5, N / 2.0, 3.0, N]]:
-		_box(Vector3(side[2], 4.0, side[3]), Vector3(side[0], 2.0, side[1]), wm)
+		_box(Vector3(side[2], 7.0, side[3]), Vector3(side[0], 3.5, side[1]), wm)
 	# crenellations
 	for k in range(0, N, 2):
-		for pos in [Vector3(k + 0.5, 4.25, 0.5), Vector3(k + 0.5, 4.25, N - 0.5), Vector3(0.5, 4.25, k + 0.5), Vector3(N - 0.5, 4.25, k + 0.5)]:
+		for pos in [Vector3(k + 0.5, 7.25, 0.5), Vector3(k + 0.5, 7.25, N - 0.5), Vector3(0.5, 7.25, k + 0.5), Vector3(N - 0.5, 7.25, k + 0.5)]:
 			_box(Vector3(0.9, 0.5, 0.9), pos, wm)
 
 
@@ -197,8 +204,22 @@ func _king(x: float, z: float) -> void:
 ## the west wall and its gate out into the wild lands
 func _west_gate() -> void:
 	var wm := _mat(Color("#a8a090"), Tex.wall(), true)
-	_box(Vector3(1.0, 6.0, 15.5), Vector3(2.5, 3.0, 3.0 + 15.5 / 2.0), wm)
-	_box(Vector3(1.0, 6.0, 15.5), Vector3(2.5, 3.0, 37.0 - 15.5 / 2.0), wm)
+	_box(Vector3(1.0, 7.0, 15.5), Vector3(2.5, 3.5, 3.0 + 15.5 / 2.0), wm)
+	_box(Vector3(1.0, 7.0, 15.5), Vector3(2.5, 3.5, 37.0 - 15.5 / 2.0), wm)
+	stations.append({"key": "gate", "n": "West Gate: the Wild Lands", "x": gate_at.x, "z": gate_at.y, "node": null})
+	# our own gatehouse (props_v2.py): two towers, an arch and double doors that open as you walk up (owner, 20 Dec 2026)
+	var gh: Node3D = PropKit.make("gatehouse", Color("#ffb060"))
+	if gh != null:
+		gh.position = Vector3(2.5, 0, 20.0); add_child(gh)
+		gate_doors = [gh.find_child("door_l", true, false), gh.find_child("door_r", true, false)]
+		gate_open = 0.0; gate_warned = false
+		for zz in [18.25, 21.75]:
+			var l2 := OmniLight3D.new(); l2.light_color = Color("#ffb060"); l2.light_energy = 0.9; l2.omni_range = 5.0; l2.position = Vector3(3.9, 3.4, zz); add_child(l2)
+		# the plaque over the arch says where the road goes, carved in, not floating
+		var pl := Label3D.new(); pl.text = "THE WILD LANDS"; pl.font = UIFont.title(); pl.modulate = Color("#e8c878"); pl.outline_size = 4
+		pl.outline_modulate = Color("#1a1008"); pl.font_size = 64; pl.pixel_size = 0.0042; pl.double_sided = false
+		pl.position = Vector3(2.5 + 0.81, 5.55, 20.0); pl.rotation.y = PI / 2.0; add_child(pl)
+		return
 	_box(Vector3(1.0, 2.2, 3.0), Vector3(2.5, 4.9, 20.0), wm)
 	var door := _surf("door", Color.WHITE, 0.26)
 	_box(Vector3(0.25, 3.8, 1.5), Vector3(2.4, 1.9, 19.25), door)
@@ -208,7 +229,6 @@ func _west_gate() -> void:
 		var l := OmniLight3D.new(); l.light_color = Color("#ffc070"); l.light_energy = 0.7; l.omni_range = 4.0; l.position = Vector3(3.2, 3.0, z); add_child(l)
 	var lab := Label3D.new(); lab.text = "West Gate: the Wild Lands"; lab.modulate = Color("#c9e4a0"); lab.outline_size = 12; lab.font_size = 56; lab.pixel_size = 0.0035
 	lab.billboard = BaseMaterial3D.BILLBOARD_ENABLED; lab.position = Vector3(3.4, 4.3, 20.0); add_child(lab)
-	stations.append({"key": "gate", "n": "West Gate: the Wild Lands", "x": gate_at.x, "z": gate_at.y, "node": null})
 
 
 ## the Crafting Table: a workbench with an anvil and tools, out in the plaza
@@ -231,6 +251,16 @@ func _craft_table(x: float, z: float) -> void:
 
 ## the Wand Shop's magic anvil, humming softly with a violet glow
 func _anvil(x: float, z: float) -> void:
+	var am := PropKit.make("anvil_magic", Color("#b05cff"))   # our own model (scripts/prop_kit.gd)
+	if am != null:
+		am.position = Vector3(x, 0.0, z); add_child(am)
+		var orb := MeshInstance3D.new(); var osm := SphereMesh.new(); osm.radius = 0.09; osm.height = 0.18; orb.mesh = osm
+		var om := StandardMaterial3D.new(); om.albedo_color = Color("#c890ff"); om.emission_enabled = true; om.emission = Color("#b05cff"); om.emission_energy_multiplier = 2.5
+		orb.material_override = om; orb.position = Vector3(x, 1.05, z); add_child(orb)   # a mote of magic hanging over the face
+		var l2 := OmniLight3D.new(); l2.light_color = Color("#b05cff"); l2.light_energy = 0.9; l2.omni_range = 3.5; l2.position = Vector3(x, 1.2, z); add_child(l2)
+		g.dun.map[int(z) * N + int(x)] = 1
+		stations.append({"key": "manvil", "n": "Magic Anvil", "x": x, "z": z - 0.2, "node": orb})
+		return
 	var m := StandardMaterial3D.new(); m.albedo_color = Color("#3a3448"); m.emission_enabled = true; m.emission = Color("#2a1a4a")
 	_box(Vector3(0.4, 0.5, 0.3), Vector3(x, 0.25, z), m)
 	_box(Vector3(0.9, 0.25, 0.45), Vector3(x, 0.62, z), m)
@@ -277,7 +307,7 @@ func _castle_wall() -> void:
 
 
 func _vault() -> void:
-	g.add_vault(vault_at.x, vault_at.y)
+	g.add_vault(vault_at.x, vault_at.y, -PI / 2.0)   # its door to the plaza
 
 
 func _well(x: float, z: float) -> void:
@@ -290,6 +320,8 @@ func _well(x: float, z: float) -> void:
 
 
 func tick(dt: float) -> void:
+	_gate_tick(dt)
+	_castle_tick(dt)
 	for s in stations:
 		if s.key == "grace" and is_instance_valid(s.node):
 			s.node.position.y = 2.0 + sin(g.time * 2.0) * 0.08
@@ -298,6 +330,38 @@ func tick(dt: float) -> void:
 			var want := atan2(g.player.x - s.x, g.player.z - s.z)
 			s.node.rotation.y = lerp_angle(s.node.rotation.y, want, min(1.0, dt * 3.0))
 	var _u := dt
+
+
+## the West Gate's doors swing open as you come up to them, and walking on through takes you out: no key to press
+func _gate_tick(dt: float) -> void:
+	if gate_doors.is_empty() or not is_instance_valid(gate_doors[0]): return
+	var d := Vector2(g.player.x - gate_at.x, g.player.z - gate_at.y).length()
+	var may: bool = g.deep.gates_open()
+	if d < 3.0 and not may and not gate_warned:
+		gate_warned = true; g.say("The gates of Aldmoor stay shut. The King will open them once you have cleared Floor %d." % Deep.GATE, Color("#ffcf6a"))
+	if d > 4.5: gate_warned = false
+	var want := 1.0 if (d < 4.5 and may) else 0.0
+	gate_open = move_toward(gate_open, want, dt * (1.8 if want > gate_open else 1.2))
+	var e := gate_open * gate_open * (3.0 - 2.0 * gate_open)
+	for i in gate_doors.size():
+		if is_instance_valid(gate_doors[i]): gate_doors[i].rotation.y = (1.0 if i == 0 else -1.0) * e * 1.5
+	if may and gate_open > 0.7 and g.player.x < gate_at.x - 0.55 and absf(g.player.z - gate_at.y) < 1.4:
+		gate_open = 0.0; g.enter_wild()
+
+
+## the castle's double doors open outward as you come up the steps; walk on in
+func _castle_tick(dt: float) -> void:
+	if castle_doors.is_empty() or not is_instance_valid(castle_doors[0]) or inside != "": return
+	var D: Dictionary = Aldmoor.DOORS.castle
+	var d := Vector2(g.player.x - D.x, g.player.z - D.z).length()
+	if d > 2.2: castle_armed = true
+	castle_open = move_toward(castle_open, 1.0 if d < 4.0 else 0.0, dt * (1.6 if d < 4.0 else 1.1))
+	var e := castle_open * castle_open * (3.0 - 2.0 * castle_open)
+	for i in castle_doors.size():
+		if is_instance_valid(castle_doors[i]): castle_doors[i].rotation.y = (1.0 if i == 0 else -1.0) * e * 1.35
+	if castle_armed and castle_open > 0.7 and g.player.x > D.x - 0.25 and absf(g.player.z - D.z) < 1.1:
+		castle_armed = false; castle_open = 0.0
+		go_inside("castle"); g.say("You go into " + str(D.n) + ".", Color("#e8dcc0"))
 
 
 ## the station you're standing at, if any
@@ -324,6 +388,7 @@ func go_inside(kind: String) -> void:
 func go_out() -> void:
 	var k := inside
 	build_town()
+	castle_armed = false
 	if Aldmoor.DOORS.has(k):
 		var D: Dictionary = Aldmoor.DOORS[k]
 		var back := Vector2(-1.2, 0) if k == "castle" else (Vector2(0, 1.2) if k == "kings" else Vector2(0, -1.2))

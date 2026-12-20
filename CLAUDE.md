@@ -100,6 +100,18 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   pictures `--fpshots`, `FP_CAL=1`).
 - Controls: Ctrl holds sprint (action `sprint` in `Final.ACTIONS`, rebindable); Shift taps roll. New characters start with
   the gold in `data/start.json` (5,000). Music defaults to 20% (`musicV2` moves an untouched old 35% once).
+- Attack moves (owner, 20 Dec 2026): first-person swings are keyframed poses in `data/fp_moves.json` (built by
+  `tools/anim_kit/fp_moves.py`), played by `scripts/fp_moves.gd` (`FPMoves`: Hermite curves, combos, heavy moves, live
+  layers). Closed hands show a modelled fist (`assets/models/fp/fist_*.glb`, `fp_fist.py`). `--fpmovetest`; pictures
+  `FP_MOVES=<pat> --fpshots`.
+- Our own props (`scripts/prop_kit.gd` `PropKit.make(id)`, models from `tools/art_kit/scripts/props_v2.py` in
+  `assets/models/props/`): chests (lid opens), the Vault, the magic anvil, coach/wagon/caravan (`wheel_*` nodes spin),
+  waystones (the settlement portals became waystones: same ids `s_<post>`, old saves renamed for display only), the West
+  Gate's gatehouse and the castle entrance (both with `door_l`/`door_r` that open as you walk up; walking through
+  leaves town / goes in, `Town._gate_tick`, `_castle_tick`, and `World2.gate_tick` from the wild side). Material slots
+  are named for what they're made of and dressed with the game's texture sets. Pictures: `--propshots`.
+- Lefisha's statue is grey stone and holds still (`Folk.to_stone`, `still`); the eleven marks are a carved rune stone
+  (`tools/art_kit/scripts/rune_ring.py`). The Material Trader's stall is in Market Row; town walls are 7 m.
 - The Site of Grace was removed from town (owner): the Level Up page (`stations` mode `grace`) opens from the inventory.
 - Music kit: `tools/music_kit/` (`compose.py` + `songs.py`) writes songs as notes and renders them with FluidSynth and free
   soundfonts (GeneralUser GS in `/opt/soundfonts`, FluidR3 GM), mastered with SoX/FFmpeg. No AI. The 82 songs in `music/`

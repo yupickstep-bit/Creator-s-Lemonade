@@ -34,7 +34,7 @@ func _ready() -> void:
 	p.x = home.x + 1.0; p.z = home.z + 2.0
 	TR.t = 0.0; await frames(3)
 	check(T.seen.has("post:aldmoor") and home.node != null, "walking up to it, you find it")
-	check(TR.spots.any(func(s): return s.kind == "post") and TR.spots.any(func(s): return s.kind == "portal"), "a coachmaster and a settlement portal")
+	check(TR.spots.any(func(s): return s.kind == "post") and TR.spots.any(func(s): return s.kind == "portal"), "a coachmaster and a waystone")
 	# the coach
 	T.seen["post:thornwood"] = "Thornwood"
 	var thorn = TR.post_by_id("thornwood")
@@ -74,7 +74,11 @@ func _ready() -> void:
 	var SP = TR.post_portal(home)
 	TR.ui = {"kind": "portal", "o": SP}
 	TR.act("trnpwake", null)
-	check(T.port.has("s_aldmoor"), "waking the settlement portal (300 coins): it joins your Portal Directory")
+	check(T.port.has("s_aldmoor"), "waking the waystone (300 coins): it joins your Portal Directory")
+	T.port["s_old"] = {"id": "s_old", "n": "Fenwick Gate", "t": "Settlement portal", "d": "", "x": 0.0, "z": 0.0}   # as an older save has it
+	TR.S()
+	check(T.port.s_old.n == "Fenwick Waystone" and T.port.s_old.t == "Waystone" and T.port.has("s_old"), "an older save's settlement portal shows as a waystone, same id")
+	T.port.erase("s_old")
 	check(TR._dports().is_empty(), "no dungeon portals: the kingdom dungeons are retired")
 	TR.act("trnpgo", "s_aldmoor")
 	await frames(2)

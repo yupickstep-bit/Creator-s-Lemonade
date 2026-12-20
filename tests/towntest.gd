@@ -86,6 +86,28 @@ func _ready() -> void:
 	# a potion
 	p.hp = p.max_hp * 0.3; var pots: int = p.potions; p.pot_cd = 0.0; p.drink_potion(g)
 	check(p.potions == pots - 1 and p.hp > p.max_hp * 0.69, "potion heals 40%")
+	# the castle's double doors open as you walk up, and walking on takes you in; the way back out doesn't send you in again
+	var T = g.town
+	check(T.castle_doors.size() == 2 and T.gate_doors.size() == 2, "the castle entrance and the West Gate have their double doors")
+	var CD: Dictionary = Aldmoor.DOORS.castle
+	p.x = CD.x - 2.0; p.z = CD.z
+	for i in 60: T.tick(1.0 / 30.0)
+	check(T.castle_open > 0.9 and absf(T.castle_doors[0].rotation.y) > 1.0, "the castle doors swing open as you come up (%.2f)" % T.castle_open)
+	p.x = CD.x; T.tick(1.0 / 30.0)
+	check(T.inside == "castle", "walking on through the open doors takes you into the castle")
+	T.go_out()
+	for i in 60: T.tick(1.0 / 30.0)
+	check(T.inside == "" and g.in_town, "coming out you stand on the steps, not straight back inside")
+	# the West Gate: open as you walk up, out into the wild as you walk through; back in through the wild side's open gate
+	p.x = T.gate_at.x + 2.0; p.z = T.gate_at.y
+	for i in 60: T.tick(1.0 / 30.0)
+	check(T.gate_open > 0.9, "the West Gate opens by itself as you walk up (%.2f)" % T.gate_open)
+	p.x = T.gate_at.x - 0.7; T.tick(1.0 / 30.0)
+	check(g.in_wild and not g.in_town, "walking through the open gate takes you out into the wild lands")
+	p.x = g.wild.gate.x + 2.5; p.z = g.wild.gate.y
+	for i in 60: g.world2.gate_tick(1.0 / 30.0)
+	p.x = g.wild.gate.x; g.world2.gate_tick(1.0 / 30.0)
+	check(g.in_town, "and walking back through Aldmoor's open gate from outside takes you home, no key")
 	print("TOWNTEST %s (%d failed)" % ["OK" if fails == 0 else "FAILED", fails])
 	Saves.delete_slot(3)
 	get_tree().quit()

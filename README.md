@@ -176,7 +176,7 @@ Every life starts in a loincloth with bare fists, as in the original. You punch 
 
 ## Getting about
 - **Coach posts** stand outside every realm (Aldmoor's is by the West Gate). The coachmaster takes you by road to any post you've found; press **G** to get down early. Buy **your own wagon** (2,500 coins) for no fares, better axles and a bigger bed, and carry **cargo** between posts for pay.
-- **Portals:** a settlement portal at every post, dungeon portals by the great dungeons, ancient arches in the wilds and hidden one-way arches. Wake one once for a fee and it joins your **Portal Directory**. Set your own **portal stone** anywhere from the Movement page (1,500 coins).
+- **Portals:** a carved waystone at every post, dungeon portals by the great dungeons, ancient arches in the wilds and hidden one-way arches. Wake one once for a fee and it joins your **Portal Directory**. Set your own **portal stone** anywhere from the Movement page (1,500 coins).
 - **Boats:** landings on lake shores sell a rowboat, sailing boat or cog. **W** rows and the mouse steers; run onto a shore or press **G** to step out, and the boat waits there. **Ferries** run between landings you've visited across the same water (free if you own a cog).
 - **Cable lifts** carry you high over the broken and frozen lands, and the **Old Line**'s minecarts roll between halts all over the world.
 - **Trading caravans** wander the roads and sell traversal gear wherever you meet them.

@@ -157,6 +157,21 @@ func town_marks(t) -> void:
 				at = q; found = true; break
 		if found: break
 	var n := Node3D.new(); n.position = Vector3(at.x, 0, at.y); t.add_child(n)
+	# a round worn stone with the eleven runes cut into it (our own textures: tools/art_kit/scripts/rune_ring.py)
+	const RR := "res://assets/textures/world/rune_ring/rune_ring_"
+	if ResourceLoader.exists(RR + "albedo.png"):
+		var st2 := MeshInstance3D.new(); var cm2 := CylinderMesh.new(); cm2.top_radius = 1.12; cm2.bottom_radius = 1.16; cm2.height = 0.1; cm2.radial_segments = 32
+		st2.mesh = cm2; st2.position.y = 0.03; n.add_child(st2)
+		var em: StandardMaterial3D = Art.pack_material("lands/blank_stone", Color("#9a9894"), true, false)
+		st2.material_override = em if em != null else StandardMaterial3D.new()
+		var top := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(2.24, 2.24); top.mesh = pm; top.position.y = 0.083
+		var tm := StandardMaterial3D.new(); tm.albedo_texture = load(RR + "albedo.png"); tm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+		tm.alpha_scissor_threshold = 0.5; tm.normal_enabled = true; tm.normal_texture = load(RR + "normal.png"); tm.normal_scale = 1.6; tm.roughness = 0.92
+		if S().rem:   # the eleventh mark keeps its hairline of gold once the Remnant is taken
+			tm.emission_enabled = true; tm.emission_texture = load(RR + "glow.png"); tm.emission = Color("#ffd860"); tm.emission_energy_multiplier = 2.5
+		top.material_override = tm; n.add_child(top)
+		t.stations.append({"key": "dv:marks", "n": "the eleven marks", "x": at.x, "z": at.y, "node": n})
+		return
 	var st := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = 1.1; cm.bottom_radius = 1.1; cm.height = 0.12; cm.radial_segments = 22; st.mesh = cm
 	var sm := StandardMaterial3D.new(); sm.albedo_color = Color("#8a8272"); st.material_override = sm; st.position.y = 0.06; n.add_child(st)
 	for i in 11:

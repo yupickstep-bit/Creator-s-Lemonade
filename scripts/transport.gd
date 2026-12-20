@@ -5,7 +5,7 @@ extends Node3D
 ## portals jump.
 ## - A coach post outside every realm (Aldmoor's by its gate): coaches to any post you've found, or your own
 ##   wagon (no fares, better axles and bed) that carries cargo between posts for pay.
-## - Portals: a settlement portal at every post, dungeon portals by the great dungeons, ancient arches in the
+## - Portals: a waystone at every post (these were settlement portals), dungeon portals by the great dungeons, ancient arches in the
 ##   wilds (woken once for a fee, then in your Portal Directory), hidden one-way arches, and your own portal stone.
 ## - Boats: landings on lake shores sell a rowboat, sailing boat or cog; you steer it across the water and it
 ##   waits where you step ashore. Ferries run between landings you've visited across the same water.
@@ -45,6 +45,9 @@ func S() -> Dictionary:
 		if not (T.get(k) is Dictionary): T[k] = {}
 	for k in ["wagon", "boat", "cargo", "own"]:
 		if not T.has(k): T[k] = null
+	for q in T.port.values():   # older saves woke "settlement portals": only the names they show change
+		if q is Dictionary and str(q.get("t", "")) == "Settlement portal":
+			q.t = "Waystone"; q.n = str(q.get("n", "")).trim_suffix(" Gate") + " Waystone"
 	return T
 
 
@@ -98,6 +101,15 @@ func vmesh(kind: String) -> Node3D:
 	var wheel := func(x: float, z: float, r: float):
 		var w := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = r; cm.bottom_radius = r; cm.height = 0.08; cm.radial_segments = 10
 		w.mesh = cm; w.material_override = _m(Color("#3a2a1a")); w.rotation.z = PI / 2.0; w.position = Vector3(x, r, z); n.add_child(w); wheels.append(w)
+	var own: Node3D = PropKit.make(kind + "_v2", Color("#ffc46a")) if kind in ["coach", "wagon", "caravan"] else null
+	if own != null:   # our own carriage model; its wheel parts are what spin
+		n.add_child(own)
+		for w in own.find_children("wheel_*", "Node3D", true, false): wheels.append(w)
+		for s in [-0.35, 0.35]:
+			var hb2 := PackBeast.make("draft:horse")
+			if hb2 != null: hb2.position = Vector3(s, 0, 2.6); n.add_child(hb2)
+		n.set_meta("wheels", wheels)
+		return n
 	match kind:
 		"coach", "wagon", "caravan":
 			_box(n, Vector3(1.3, 0.12, 2.4), Vector3(0, 0.55, 0), Color("#8a6448"))
@@ -187,7 +199,16 @@ func _dports() -> Array:
 
 
 func post_portal(P: Dictionary) -> Dictionary:
-	return {"id": "s_" + P.id, "n": P.n + " Gate", "t": "Settlement portal", "x": P.x - 3.5, "z": P.z + 1.6, "fee": 300, "lv": 0, "d": "Stands beside the coach post outside %s." % P.n}
+	# the settlement portals became waystones (owner, 20 Dec 2026): same id ("s_" + post), same travel, new look and name
+	return {"id": "s_" + P.id, "n": P.n + " Waystone", "t": "Waystone", "x": P.x - 3.5, "z": P.z + 1.6, "fee": 300, "lv": 0, "d": "A carved standing stone beside the coach post outside %s." % P.n}
+
+
+## a waystone: our own carved stone (props_v2.py), its runes lit when you have woken it; the old arch if the model is missing
+func waystone_mesh(lit: bool) -> Node3D:
+	var n: Node3D = PropKit.make("waystone", Color("#7ad0f0") if lit else Color("#3a4a58"))
+	if n == null: return portal_mesh(Color("#7ad0f0"))
+	var l := OmniLight3D.new(); l.light_color = Color("#7ad0f0"); l.light_energy = 0.6 if lit else 0.0; l.omni_range = 4.0; l.position.y = 1.8; n.add_child(l)
+	return n
 
 
 # ---------------------------------------------------------------- the tick: what's around you
@@ -242,14 +263,14 @@ func _posts_tick() -> void:
 		if d < 150.0 and P.node == null:
 			var n := Node3D.new()
 			var c := vmesh("coach"); c.position = Vector3(2.5, 0, 0); n.add_child(c)
-			var pm := portal_mesh(Color("#7ad0f0")); pm.position = Vector3(-3.5, 0, 0); n.add_child(pm)
+			var pm := waystone_mesh(T.port.has("s_" + P.id)); pm.position = Vector3(-3.5, 0, 0); n.add_child(pm)
 			_box(n, Vector3(0.14, 2.2, 0.14), Vector3(0, 1.1, 1.5), Color("#4a3a26")); _box(n, Vector3(1.2, 0.4, 0.06), Vector3(0, 2.0, 1.55), Color("#c8a060"))
 			_label(n, P.n + " coach post", 2.7)
 			P.node = _place(n, P.x, P.z)
 			_spot_add("post", P.x + 1.0, P.z + 0.6, "speak with the %s coachmaster" % P.n, P)
 			var SP := post_portal(P)
-			SP._site = P
-			_spot_add("portal", P.x - 3.5, P.z + 0.9, "use the settlement portal", SP)
+			SP._site = P; SP._ws = pm
+			_spot_add("portal", P.x - 3.5, P.z + 0.9, "touch the waystone", SP)
 		elif P.node != null and d > 190.0:
 			P.node.queue_free(); P.node = null; _spots_drop(P)
 		if d < 12.0 and not T.seen.has("post:" + P.id):
@@ -686,6 +707,9 @@ func act(a: String, arg) -> void:
 			if not T.port.has(Q.id) and pay(int(Q.fee)):
 				T.port[Q.id] = {"id": Q.id, "n": Q.n, "t": Q.t, "d": Q.d, "x": Q.x, "z": Q.z}
 				st.say("%s joins your Portal Directory." % Q.n, Color("#9fe4ff"))
+				var old = Q.get("_ws")
+				if old is Node3D and is_instance_valid(old):   # the waystone's runes light up
+					var lit := waystone_mesh(true); lit.transform = old.transform; old.get_parent().add_child(lit); old.queue_free(); Q._ws = lit
 				g.life.portalsWoken = int(g.life.get("portalsWoken", 0)) + 1
 		"trnpgo":
 			var Q2 = T.own if arg == "own" else T.port.get(arg)
@@ -815,7 +839,7 @@ func draw(st, R: Rect2, x: float, y: float) -> void:
 					y = st._wrap(Vector2(x, y + 10), "The arch is dark. It hums, and something on the far side pulls.", 14, Color("#efe6d6"), W)
 					st._btn(Rect2(x, y + 8, 240, 28), "Step through (one way)", "trnpone", null, true, true)
 				else:
-					y = st._wrap(Vector2(x, y + 10), "The arch is dark. Wake it once and it joins your Portal Directory for good.", 14, Color("#efe6d6"), W)
+					y = st._wrap(Vector2(x, y + 10), ("Its runes are dark. Wake them once and the stone joins your Portal Directory for good." if str(Q.t) == "Waystone" else "The arch is dark. Wake it once and it joins your Portal Directory for good."), 14, Color("#efe6d6"), W)
 					if player_level() >= int(Q.get("lv", 0)): st._btn(Rect2(x, y + 8, 240, 28), "Wake it (%d coins)" % int(Q.fee), "trnpwake", null, p.coins >= int(Q.fee), true)
 					else: st._txt(Vector2(x, y + 26), "The runes do not answer you yet. Come back at level %d." % int(Q.lv), 14, Color("#ff9a8a"))
 				return
@@ -830,7 +854,7 @@ func draw(st, R: Rect2, x: float, y: float) -> void:
 				st._txt(Vector2(x + 10, y + 34), "%s %d paces %s." % [q.d, roundi(Vector2(q.x - Q.x, q.z - Q.z).length()), dir_name(q.x - Q.x, q.z - Q.z)], 12, Color("#a89a86"))
 				st._btn(Rect2(x + W - 160, y + 8, 150, 26), "Step through", "trnpgo", q.id)
 				y += 44
-			if L.is_empty(): y = st._wrap(Vector2(x, y + 10), "No other portal is awake yet. Settlement portals stand by coach posts, dungeon portals by the great dungeons, and ancient ones out in the wilds.", 14, Color("#a8a2b4"), W)
+			if L.is_empty(): y = st._wrap(Vector2(x, y + 10), "No other portal is awake yet. Waystones stand by coach posts, dungeon portals by the great dungeons, and ancient ones out in the wilds.", 14, Color("#a8a2b4"), W)
 			y += 12
 			st._txt(Vector2(x, y + 14), ("Your portal stone stands %d paces %s. Move it from the Movement page." % [roundi(Vector2(T.own.x - Q.x, T.own.z - Q.z).length()), dir_name(T.own.x - Q.x, T.own.z - Q.z)]) if T.own != null else "You can set one portal stone of your own anywhere in the open world, from the Movement page (1500 coins).", 13, Color("#c8bca8"))
 		"dock":

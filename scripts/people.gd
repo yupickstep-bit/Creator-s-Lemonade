@@ -30,7 +30,7 @@ const FOLK := [
 ]
 ## Aldmoor's outdoor spots in the port's town (tile coordinates)
 const SPOT := {"fountain": Vector2(18.5, 34.5), "market": Vector2(12.5, 16.5), "castle": Vector2(27.5, 17.5), "smithy": Vector2(9.5, 22.5), "chapel": Vector2(17.5, 21.0),
-	"tavern": Vector2(31.5, 34.5), "tower": Vector2(20.5, 16.0), "hall": Vector2(24.5, 18.5), "gate": Vector2(5.5, 20.5), "store": Vector2(6.0, 17.0), "wand": Vector2(13.5, 22.5), "trader": Vector2(16.5, 18.0)}
+	"tavern": Vector2(31.5, 34.5), "tower": Vector2(20.5, 16.0), "hall": Vector2(24.5, 18.5), "gate": Vector2(5.5, 20.5), "store": Vector2(6.0, 17.0), "wand": Vector2(13.5, 22.5), "trader": Vector2(26.5, 7.0)}
 const HOMES := [Vector2(8.5, 12.4), Vector2(12.5, 12.4), Vector2(18.5, 12.4), Vector2(22.5, 12.4), Vector2(28.5, 12.4), Vector2(32.5, 12.4), Vector2(8.5, 27.4),
 	Vector2(12.5, 27.4), Vector2(18.5, 27.4), Vector2(22.5, 27.4), Vector2(28.5, 27.4), Vector2(32.5, 27.4), Vector2(4.5, 34.5), Vector2(35.5, 35.0)]
 const SPOTN := {"fountain": "by the well", "market": "at the market", "castle": "by the castle", "smithy": "at the smithy", "chapel": "at Lefisha's shrine",
@@ -358,10 +358,11 @@ func sched(key: String) -> String:
 
 func _build_shrine() -> void:
 	var n := Node3D.new(); n.position = Vector3(shrine.x, 0, shrine.y)
-	var M := StandardMaterial3D.new(); M.albedo_color = Color("#f2ece4"); M.roughness = 0.5
+	var M: StandardMaterial3D = Art.pack_material("lands/blank_stone", Color("#a8a6a2"), true, false)
+	if M == null: M = StandardMaterial3D.new(); M.albedo_color = Color("#8a8884"); M.roughness = 0.9
 	var ped := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = 0.55; cm.bottom_radius = 0.65; cm.height = 0.5; ped.mesh = cm; ped.material_override = M; ped.position.y = 0.25; n.add_child(ped)
 	var lef := Folk.make("robe", "#fbf4ff", "#f0d8f8", 0.9, 77, "lefisha"); lef.look = false; lef.still = true; lef.position.y = 0.5
-	lef.to_stone(Color("#f4f0ea"))   # white marble
+	lef.to_stone(Color("#b4b2ae"))   # grey stone (owner: a real statue, grey and still)
 	n.add_child(lef)
 	var l := OmniLight3D.new(); l.light_color = Color("#fff0c0"); l.light_energy = 1.4; l.omni_range = 5.0; l.position.y = 2.4; n.add_child(l)
 	var lab := Label3D.new(); lab.text = "Shrine of Lefisha"; lab.modulate = Color("#f6cfe8"); lab.outline_size = 12; lab.font_size = 56; lab.pixel_size = 0.0035

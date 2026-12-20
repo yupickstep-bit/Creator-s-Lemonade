@@ -1,0 +1,622 @@
+# New props (owner, 20 Dec 2026): the Vault, treasure chests (plain and rich) and the Wand Shop's magic anvil.
+# Our own models. Each material slot is named for what it is made of (wood, darkwood, iron, steel, gold, stone, glow);
+# the game dresses the slots with its own texture sets (scripts/prop_kit.gd). Metres, origin on the ground at the
+# middle; a chest's lid is its own object "lid" hinged at the back edge, so the game can open it.
+#   blender -b --python tools/art_kit/scripts/props_v2.py -- <out dir>
+import bpy, bmesh, math, sys, os
+from mathutils import Vector
+
+OUT = sys.argv[sys.argv.index("--") + 1] if "--" in sys.argv else "assets/models/props"
+os.makedirs(OUT, exist_ok=True)
+
+MATS = {"wood": (0.42, 0.27, 0.15), "darkwood": (0.2, 0.12, 0.08), "iron": (0.22, 0.22, 0.24), "steel": (0.45, 0.47, 0.52),
+        "gold": (0.85, 0.65, 0.22), "stone": (0.5, 0.48, 0.45), "glow": (0.75, 0.45, 1.0),
+        "canvas": (0.85, 0.8, 0.68), "glass": (0.08, 0.1, 0.12)}
+
+
+def reset():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+
+
+def mat(name):
+    m = bpy.data.materials.get(name)
+    if m is None:
+        m = bpy.data.materials.new(name); c = MATS[name]; m.diffuse_color = (c[0], c[1], c[2], 1.0)
+    return m
+
+
+def box(size, loc, m, bevel=0.01, rot=(0, 0, 0), name="b"):
+    bpy.ops.mesh.primitive_cube_add(size=1.0, location=loc, rotation=rot)
+    o = bpy.context.active_object; o.name = name; o.scale = size
+    bpy.ops.object.transform_apply(scale=True)
+    if bevel > 0:
+        b = o.modifiers.new("bv", "BEVEL"); b.width = bevel; b.segments = 2; b.limit_method = "ANGLE"
+    o.data.materials.append(mat(m))
+    return o
+
+
+def cyl(r, depth, loc, m, rot=(0, 0, 0), verts=24, name="c", r2=None):
+    if r2 is None:
+        bpy.ops.mesh.primitive_cylinder_add(radius=r, depth=depth, location=loc, rotation=rot, vertices=verts)
+    else:
+        bpy.ops.mesh.primitive_cone_add(radius1=r, radius2=r2, depth=depth, location=loc, rotation=rot, vertices=verts)
+    o = bpy.context.active_object; o.name = name; o.data.materials.append(mat(m))
+    return o
+
+
+def join(objs, name):
+    for o in objs:
+        for md in list(o.modifiers):
+            bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier=md.name)
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in objs: o.select_set(True)
+    bpy.context.view_layer.objects.active = objs[0]
+    bpy.ops.object.join()
+    o = bpy.context.active_object; o.name = name
+    bpy.ops.object.shade_auto_smooth(angle=math.radians(35)) if hasattr(bpy.ops.object, "shade_auto_smooth") else bpy.ops.object.shade_smooth()
+    return o
+
+
+def export(name):
+    bpy.ops.object.select_all(action="SELECT")
+    bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, name + ".glb"), export_format="GLB", export_yup=True,
+                              export_apply=True, export_materials="EXPORT")
+
+
+def preview(name, target, dist):
+    scn = bpy.context.scene; scn.render.engine = "BLENDER_WORKBENCH"
+    scn.display.shading.color_type = "MATERIAL"; scn.display.shading.light = "STUDIO"
+    scn.render.resolution_x = 520; scn.render.resolution_y = 420; scn.render.film_transparent = False
+    cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam")); scn.collection.objects.link(cam); scn.camera = cam
+    for i, a in enumerate([-35, 35]):
+        r = math.radians(a)
+        cam.location = Vector((math.sin(r) * dist, -math.cos(r) * dist, target[2] + dist * 0.45))
+        cam.rotation_euler = (Vector(target) - cam.location).to_track_quat("-Z", "Y").to_euler()
+        scn.render.filepath = os.path.join(OUT, "_%s_%d.png" % (name, i)); bpy.ops.render.render(write_still=True)
+    bpy.data.objects.remove(cam)
+
+
+# ------------------------------------------------------------------ chests
+def chest(name, wood, band, rich):
+    reset()
+    W, H, D = 0.72, 0.4, 0.46
+    parts = []
+    # planked body: three rows of boards on each face, a little uneven
+    for row in range(3):
+        y0 = 0.05 + row * (H - 0.05) / 3 + (H - 0.05) / 6
+        jit = (0.004, -0.003, 0.002)[row]
+        parts.append(box((W, D - 0.02 + jit, (H - 0.05) / 3 - 0.006), (0, 0, y0), wood, 0.006))
+    parts.append(box((W - 0.04, D - 0.04, 0.03), (0, 0, 0.035), wood, 0.004))          # floor
+    for sx in (-1, 1):                                                                   # end boards
+        parts.append(box((0.03, D, H - 0.04), (sx * (W / 2 - 0.004), 0, 0.03 + (H - 0.04) / 2), wood, 0.006))
+    for sx in (-1, 1):                                                                   # feet
+        for sy in (-1, 1):
+            parts.append(box((0.07, 0.07, 0.05), (sx * (W / 2 - 0.05), sy * (D / 2 - 0.05), 0.025), band, 0.008))
+    for bx in (-W / 2 + 0.07, 0, W / 2 - 0.07):                                          # iron bands round the body
+        parts.append(box((0.045, D + 0.012, 0.012), (bx, 0, H - 0.006), band, 0.003))
+        for sy in (-1, 1):
+            parts.append(box((0.045, 0.012, H - 0.04), (bx, sy * (D / 2 + 0.006), 0.02 + (H - 0.04) / 2), band, 0.003))
+    for sx in (-1, 1):                                                                   # corner brackets
+        for sy in (-1, 1):
+            parts.append(box((0.08, 0.012, 0.08), (sx * (W / 2 - 0.035), sy * (D / 2 + 0.007), H - 0.05), band, 0.003))
+            parts.append(box((0.08, 0.012, 0.08), (sx * (W / 2 - 0.035), sy * (D / 2 + 0.007), 0.08), band, 0.003))
+    # the lock: a plate and a hanging padlock at the front
+    parts.append(box((0.1, 0.014, 0.12), (0, -D / 2 - 0.012, H - 0.07), band, 0.004))
+    parts.append(box((0.06, 0.03, 0.06), (0, -D / 2 - 0.03, H - 0.13), "gold" if rich else "iron", 0.008))
+    lk = cyl(0.022, 0.012, (0, -D / 2 - 0.03, H - 0.085), "gold" if rich else "iron", rot=(math.pi / 2, 0, 0), verts=16)
+    parts.append(lk)
+    if rich:                                                                             # studs along the bands
+        for bx in (-W / 2 + 0.07, 0, W / 2 - 0.07):
+            for zz in (0.12, 0.22, 0.32):
+                for sy in (-1, 1):
+                    s = cyl(0.009, 0.01, (bx, sy * (D / 2 + 0.014), zz), "gold", rot=(math.pi / 2, 0, 0), verts=10)
+                    parts.append(s)
+    body = join(parts, "body")
+    # the lid: a half barrel, banded, hinged at the back top edge
+    lp = []
+    R = D / 2
+    for i in range(5):                                                                   # five staves
+        a0 = math.pi * i / 5; a1 = math.pi * (i + 1) / 5; am = (a0 + a1) / 2
+        w = 2 * R * math.sin((a1 - a0) / 2) + 0.004
+        lp.append(box((W - 0.01, w, 0.026), (0, -math.cos(am) * (R - 0.013), H + math.sin(am) * (R - 0.013)), wood, 0.005,
+                      rot=(math.pi / 2 - am, 0, 0)))
+    for sx in (-1, 1):                                                                   # lid ends
+        cyl(R, 0.03, (sx * (W / 2 - 0.004), 0, H), wood, rot=(0, math.pi / 2, 0), verts=24)
+        e = bpy.context.active_object
+        bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+        bm = bmesh.new(); bm.from_mesh(e.data)   # keep only the half above the hinge line
+        r = bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(0, 0, H), plane_no=(0, 0, 1), clear_inner=True)
+        cut = [g for g in r["geom_cut"] if isinstance(g, bmesh.types.BMEdge)]
+        if cut: bmesh.ops.edgeloop_fill(bm, edges=cut)
+        bm.to_mesh(e.data); bm.free()
+        lp.append(e)
+    for bx in (-W / 2 + 0.07, 0, W / 2 - 0.07):                                          # lid bands
+        for i in range(8):
+            a0 = math.pi * i / 8; a1 = math.pi * (i + 1) / 8; am = (a0 + a1) / 2
+            lp.append(box((0.045, 2 * (R + 0.006) * math.sin((a1 - a0) / 2) + 0.003, 0.012),
+                          (bx, -math.cos(am) * (R + 0.006), H + math.sin(am) * (R + 0.006)), band, 0.002, rot=(math.pi / 2 - am, 0, 0)))
+    lp.append(box((0.07, 0.014, 0.06), (0, -R - 0.012, H + 0.02), band, 0.004))           # hasp
+    lid = join(lp, "lid")
+    # cut away the lower half of the lid's end discs (they sit inside the body anyway): leave it, hidden
+    # hinge pivot: put the lid's origin on the back top edge
+    bpy.context.scene.cursor.location = (0, R, H)
+    bpy.ops.object.select_all(action="DESELECT"); lid.select_set(True); bpy.context.view_layer.objects.active = lid
+    bpy.ops.object.origin_set(type="ORIGIN_CURSOR")
+    export(name)
+    preview(name, (0, 0, 0.3), 1.7)
+
+
+# ------------------------------------------------------------------ the Vault: a great strongbox on a stone plinth
+def vault():
+    reset()
+    P = []
+    P.append(box((1.6, 1.1, 0.16), (0, 0, 0.08), "stone", 0.02))
+    P.append(box((1.5, 1.0, 0.06), (0, 0, 0.19), "stone", 0.015))
+    W, D, H0, H1 = 1.3, 0.85, 0.22, 1.32
+    P.append(box((W, D, H1 - H0), (0, 0, (H0 + H1) / 2), "steel", 0.03))
+    for sx in (-1, 1):                                                                    # corner posts
+        for sy in (-1, 1):
+            P.append(box((0.09, 0.09, H1 - H0 + 0.04), (sx * (W / 2), sy * (D / 2), (H0 + H1) / 2), "iron", 0.012))
+    for zz in (H0 + 0.12, H1 - 0.12):                                                     # belts of riveted iron
+        P.append(box((W + 0.02, D + 0.02, 0.07), (0, 0, zz), "iron", 0.008))
+        for i in range(9):
+            xx = -W / 2 + 0.1 + i * (W - 0.2) / 8
+            P.append(cyl(0.012, 0.012, (xx, -D / 2 - 0.016, zz), "iron", rot=(math.pi / 2, 0, 0), verts=10))
+    # the door: a thick inset panel, a ring of rivets, hinges on the left, a wheel with six spokes
+    dz = (H0 + H1) / 2
+    P.append(box((0.9, 0.06, 0.78), (0.03, -D / 2 - 0.02, dz), "steel", 0.02))
+    P.append(box((0.82, 0.02, 0.7), (0.03, -D / 2 - 0.055, dz), "iron", 0.01))
+    for i in range(20):
+        a = 2 * math.pi * i / 20
+        P.append(cyl(0.011, 0.012, (0.03 + math.cos(a) * 0.33, -D / 2 - 0.07, dz + math.sin(a) * 0.3), "steel", rot=(math.pi / 2, 0, 0), verts=8))
+    for zz in (dz - 0.25, dz + 0.25):
+        P.append(cyl(0.035, 0.16, (-0.43, -D / 2 - 0.04, zz), "iron", verts=16))
+    bpy.ops.mesh.primitive_torus_add(major_radius=0.17, minor_radius=0.018, location=(0.03, -D / 2 - 0.12, dz), rotation=(math.pi / 2, 0, 0))
+    t = bpy.context.active_object; t.data.materials.append(mat("gold")); P.append(t)
+    P.append(cyl(0.05, 0.06, (0.03, -D / 2 - 0.1, dz), "gold", rot=(math.pi / 2, 0, 0), verts=20))
+    for i in range(6):
+        a = 2 * math.pi * i / 6
+        P.append(box((0.018, 0.018, 0.17), (0.03 + math.cos(a) * 0.085, -D / 2 - 0.12, dz + math.sin(a) * 0.085), "gold", 0.004, rot=(0, -a + math.pi / 2, 0)))
+        P.append(cyl(0.022, 0.05, (0.03 + math.cos(a) * 0.19, -D / 2 - 0.135, dz + math.sin(a) * 0.19), "gold", rot=(math.pi / 2, 0, 0), verts=10))
+    P.append(box((0.1, 0.03, 0.16), (0.36, -D / 2 - 0.07, dz), "gold", 0.01))           # keyhole plate
+    P.append(box((W + 0.08, D + 0.08, 0.06), (0, 0, H1 + 0.03), "iron", 0.012))           # crown
+    P.append(box((0.5, 0.06, 0.18), (0, -D / 2 - 0.0, H1 + 0.15), "gold", 0.02))          # crest plate (the sign goes on it)
+    join(P, "vault")
+    export("vault")
+    preview("vault", (0, 0, 0.7), 3.2)
+
+
+# ------------------------------------------------------------------ the magic anvil
+def anvil():
+    reset()
+    P = []
+    # a stump of dark stone with carved rings
+    P.append(cyl(0.3, 0.36, (0, 0, 0.18), "stone", verts=10))
+    P.append(cyl(0.32, 0.05, (0, 0, 0.03), "stone", verts=10))
+    P.append(cyl(0.305, 0.03, (0, 0, 0.3), "glow", verts=10))                             # a glowing ring
+    # the anvil: foot, waist, face, horn and heel
+    P.append(box((0.5, 0.3, 0.08), (0, 0, 0.4), "iron", 0.02))
+    P.append(cyl(0.12, 0.18, (0, 0, 0.53), "iron", verts=4, r2=0.085, rot=(0, 0, math.pi / 4)))
+    P[-1].scale = (1.6, 0.9, 1)
+    P.append(box((0.62, 0.2, 0.12), (0.02, 0, 0.68), "iron", 0.015))
+    P.append(box((0.6, 0.2, 0.012), (0.02, 0, 0.746), "steel", 0.004))                    # the polished face
+    P.append(cyl(0.085, 0.36, (-0.45, 0, 0.69), "iron", rot=(0, -math.pi / 2, 0), verts=20, r2=0.008))
+    P[-1].scale = (1.0, 1.0, 1.0)
+    P.append(box((0.14, 0.16, 0.08), (0.38, 0, 0.66), "iron", 0.012))                     # heel
+    # rune channels down both sides of the anvil, glowing
+    for sy in (-1, 1):
+        for i in range(5):
+            P.append(box((0.07 if i % 2 else 0.03, 0.006, 0.02 if i % 2 else 0.05), (-0.18 + i * 0.09, sy * 0.101, 0.68), "glow", 0.0))
+        P.append(box((0.4, 0.006, 0.008), (0.0, sy * 0.101, 0.64), "glow", 0.0))
+    join(P, "anvil")
+    export("anvil_magic")
+    preview("anvil_magic", (0, 0, 0.5), 2.0)
+
+
+if os.environ.get("PROPS_ONLY", "") in ("", "small"):
+    chest("chest_wood", "wood", "iron", False)
+    chest("chest_rich", "darkwood", "gold", True)
+    vault()
+    anvil()
+print("PROPS DONE")
+
+
+# ------------------------------------------------------------------ carriages (front is -Y here, +Z in the game)
+def wheel(name, x, y, r):
+    P = []
+    bpy.ops.mesh.primitive_torus_add(major_radius=r - 0.03, minor_radius=0.035, location=(x, y, r), rotation=(0, math.pi / 2, 0),
+                                     major_segments=28, minor_segments=8)
+    t = bpy.context.active_object; t.data.materials.append(mat("iron")); P.append(t)
+    P.append(cyl(r - 0.05, 0.07, (x, y, r), "wood", rot=(0, math.pi / 2, 0), verts=28))   # felloe
+    P[-1].scale = (1, 1, 1)
+    inner = cyl(r - 0.1, 0.09, (x, y, r), "wood", rot=(0, math.pi / 2, 0), verts=28)
+    # cut the inside of the felloe out so the spokes show
+    bo = P[-1].modifiers.new("cut", "BOOLEAN"); bo.object = inner; bo.operation = "DIFFERENCE"
+    bpy.context.view_layer.objects.active = P[-1]; bpy.ops.object.modifier_apply(modifier="cut")
+    bpy.data.objects.remove(inner)
+    P.append(cyl(0.075, 0.16, (x, y, r), "iron", rot=(0, math.pi / 2, 0), verts=16))       # hub
+    for i in range(10):
+        a = 2 * math.pi * i / 10
+        P.append(box((0.03, 0.03, r - 0.12), (x, y + math.cos(a) * (r - 0.06) / 2, r + math.sin(a) * (r - 0.06) / 2), "wood", 0.006,
+                     rot=(a - math.pi / 2, 0, 0)))
+    w = join(P, name)
+    bpy.context.scene.cursor.location = (x, y, r)
+    bpy.ops.object.select_all(action="DESELECT"); w.select_set(True); bpy.context.view_layer.objects.active = w
+    bpy.ops.object.origin_set(type="ORIGIN_CURSOR")
+    return w
+
+
+def undercarriage(P):
+    for sx in (-1, 1):
+        P.append(box((0.08, 2.5, 0.1), (sx * 0.38, -0.05, 0.52), "wood", 0.01))          # beams
+    P.append(box((1.5, 0.08, 0.08), (0, 0.75, 0.48), "iron", 0.01))                     # rear axle
+    P.append(box((1.5, 0.08, 0.08), (0, -0.85, 0.38), "iron", 0.01))                    # front axle
+    P.append(box((0.08, 1.2, 0.06), (0, -1.75, 0.55), "wood", 0.01))                    # the pole to the horses
+    for sx in (-1, 1):                                                                   # leaf springs
+        P.append(box((0.07, 0.5, 0.04), (sx * 0.38, 0.75, 0.6), "iron", 0.01, rot=(0.0, 0, 0)))
+        P.append(box((0.07, 0.4, 0.04), (sx * 0.38, -0.85, 0.5), "iron", 0.01))
+
+
+def wheels4():
+    for nm, x, y, r in [("wheel_rl", -0.72, 0.75, 0.48), ("wheel_rr", 0.72, 0.75, 0.48), ("wheel_fl", -0.72, -0.85, 0.38), ("wheel_fr", 0.72, -0.85, 0.38)]:
+        wheel(nm, x, y, r)
+
+
+def coach():
+    reset()
+    P = []
+    undercarriage(P)
+    P.append(box((1.24, 1.5, 0.1), (0, 0.2, 0.66), "wood", 0.02))                       # floor
+    P.append(box((1.2, 1.46, 0.95), (0, 0.2, 1.18), "darkwood", 0.04))                  # the cabin
+    for sx in (-1, 1):
+        P.append(box((0.04, 0.6, 0.85), (sx * 0.61, 0.2, 1.16), "darkwood", 0.01))      # door
+        P.append(box((0.05, 0.62, 0.04), (sx * 0.62, 0.2, 1.6), "gold", 0.005))         # door trim
+        P.append(box((0.05, 0.62, 0.04), (sx * 0.62, 0.2, 0.74), "gold", 0.005))
+        for yy in (-0.11, 0.51):
+            P.append(box((0.05, 0.04, 0.9), (sx * 0.62, yy, 1.17), "gold", 0.005))
+        P.append(box((0.03, 0.42, 0.3), (sx * 0.625, 0.2, 1.36), "glass", 0.0))          # window
+        P.append(box((0.04, 0.03, 0.3), (sx * 0.63, 0.2, 1.36), "gold", 0.0))           # window bar
+        P.append(cyl(0.018, 0.04, (sx * 0.64, 0.42, 1.1), "gold", rot=(0, math.pi / 2, 0), verts=10))   # handle
+        P.append(box((0.22, 0.3, 0.03), (sx * 0.73, 0.2, 0.55), "iron", 0.005))        # step
+        for yy in (-0.42, 0.82):                                                         # small rear/front windows
+            P.append(box((0.03, 0.22, 0.24), (sx * 0.605, yy + (0.08 if yy > 0 else -0.04), 1.36), "glass", 0.0))
+    # a curved roof with a rail for luggage
+    bpy.ops.mesh.primitive_cylinder_add(radius=0.68, depth=1.6, location=(0, 0.2, 1.42), rotation=(math.pi / 2, 0, 0), vertices=32)
+    roof = bpy.context.active_object; roof.scale = (1.0, 0.32, 1.0); roof.data.materials.append(mat("darkwood"))
+    bm = bmesh.new(); bm.from_mesh(roof.data)
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    P.append(roof)
+    P.append(box((1.3, 1.6, 0.04), (0, 0.2, 1.66), "gold", 0.01))                       # roof edge
+    for sx in (-1, 1):
+        P.append(box((0.03, 1.2, 0.03), (sx * 0.5, 0.2, 1.9), "iron", 0.0))             # luggage rail
+        for yy in (-0.35, 0.2, 0.75):
+            P.append(box((0.03, 0.03, 0.14), (sx * 0.5, yy, 1.83), "iron", 0.0))
+    P.append(box((0.7, 0.45, 0.25), (0.05, 0.35, 1.95), "canvas", 0.04))                # a bundle on the roof
+    # the driver's box at the front, and lanterns
+    P.append(box((1.1, 0.35, 0.1), (0, -0.75, 1.45), "wood", 0.02))
+    P.append(box((1.1, 0.08, 0.35), (0, -0.6, 1.6), "wood", 0.02))
+    P.append(box((1.0, 0.3, 0.05), (0, -1.05, 1.0), "wood", 0.01, rot=(0.5, 0, 0)))     # footboard
+    for sx in (-1, 1):
+        P.append(box((0.04, 0.04, 0.5), (sx * 0.55, -0.6, 1.25), "iron", 0.0))
+        P.append(box((0.12, 0.12, 0.16), (sx * 0.66, -0.55, 1.6), "iron", 0.01))
+        P.append(box((0.08, 0.08, 0.1), (sx * 0.66, -0.55, 1.6), "glow", 0.0))
+    # a boot at the back for trunks
+    P.append(box((1.1, 0.35, 0.4), (0, 1.08, 0.9), "darkwood", 0.03))
+    P.append(box((1.12, 0.37, 0.04), (0, 1.08, 1.1), "iron", 0.005))
+    join(P, "coach_body")
+    wheels4()
+    export("coach_v2")
+    preview("coach_v2", (0, 0, 1.0), 5.0)
+
+
+def wagon(name, canvas):
+    reset()
+    P = []
+    undercarriage(P)
+    P.append(box((1.3, 2.3, 0.08), (0, 0.0, 0.66), "wood", 0.01))                       # bed
+    for sx in (-1, 1):                                                                   # sideboards, two planks, stakes
+        for zz in (0.8, 0.98):
+            P.append(box((0.05, 2.3, 0.16), (sx * 0.64, 0.0, zz), "wood", 0.008))
+        for yy in (-1.05, -0.35, 0.35, 1.05):
+            P.append(box((0.07, 0.07, 0.5), (sx * 0.67, yy, 0.88), "darkwood", 0.008))
+    P.append(box((1.3, 0.05, 0.34), (0, 1.15, 0.88), "wood", 0.008))                    # tailboard
+    P.append(box((1.3, 0.05, 0.34), (0, -1.15, 0.88), "wood", 0.008))
+    P.append(box((1.1, 0.3, 0.08), (0, -0.95, 1.2), "wood", 0.015))                     # bench
+    P.append(box((1.1, 0.06, 0.3), (0, -0.8, 1.35), "wood", 0.015))
+    if canvas:
+        for yy in (-0.9, -0.3, 0.3, 0.9):                                               # hoops
+            bpy.ops.mesh.primitive_torus_add(major_radius=0.66, minor_radius=0.025, location=(0, yy, 1.05), rotation=(math.pi / 2, 0, 0),
+                                             major_segments=32, minor_segments=6)
+            t = bpy.context.active_object; t.data.materials.append(mat("darkwood")); t.scale = (1, 1, 1.25)
+            P.append(t)
+        bpy.ops.mesh.primitive_cylinder_add(radius=0.7, depth=2.2, location=(0, 0, 1.05), rotation=(math.pi / 2, 0, 0), vertices=32)
+        c = bpy.context.active_object; c.scale = (1, 1.25, 1); c.data.materials.append(mat("canvas"))
+        bpy.ops.object.transform_apply(scale=True)
+        bm = bmesh.new(); bm.from_mesh(c.data)
+        bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(0, 0, 1.0), plane_no=(0, 0, 1), clear_inner=True)
+        # sag the canvas a little between the hoops
+        for v in bm.verts:
+            ph = math.cos((v.co.y + 0.9) / 0.6 * math.pi)
+            k = 1.0 - 0.025 * (1 - ph) / 2
+            v.co.x *= k; v.co.z = 1.0 + (v.co.z - 1.0) * k
+        bm.to_mesh(c.data); bm.free()
+        sol = c.modifiers.new("s", "SOLIDIFY"); sol.thickness = 0.02
+        P.append(c)
+    else:
+        P.append(box((0.5, 0.5, 0.35), (-0.3, 0.4, 0.88), "canvas", 0.08))               # sacks and a crate
+        P.append(box((0.45, 0.45, 0.3), (0.25, 0.6, 0.86), "canvas", 0.08))
+        P.append(box((0.5, 0.5, 0.45), (0.2, -0.2, 0.93), "wood", 0.02))
+        P.append(cyl(0.2, 0.5, (-0.3, -0.35, 0.95), "darkwood", verts=16))
+    join(P, name + "_body")
+    wheels4()
+    export(name)
+    preview(name, (0, 0, 1.0), 5.0)
+
+
+if os.environ.get("PROPS_ONLY", "") in ("", "carriages"):
+    coach(); wagon("wagon_v2", False); wagon("caravan_v2", True)
+print("CARRIAGES DONE")
+
+
+# ------------------------------------------------------------------ waystone: a carved standing stone (replaces the settlement portals)
+def waystone():
+    reset()
+    P = []
+    # a stepped plinth of two worn slabs
+    P.append(box((1.5, 1.5, 0.22), (0, 0, 0.11), "stone", 0.05))
+    P.append(box((1.1, 1.1, 0.2), (0, 0, 0.32), "stone", 0.05))
+    # the stone: a tapered, slightly bent slab, roughened
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, 1.55))
+    s = bpy.context.active_object; s.scale = (0.62, 0.36, 2.3); bpy.ops.object.transform_apply(scale=True)
+    bm = bmesh.new(); bm.from_mesh(s.data)
+    bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=5, use_grid_fill=True)
+    for v in bm.verts:
+        t = (v.co.z - 0.4) / 2.3                         # 0 at the foot, 1 at the top
+        k = 1.0 - 0.28 * t
+        v.co.x *= k; v.co.y *= k * (1.0 - 0.1 * t)
+        v.co.x += 0.06 * math.sin(t * 2.4)              # a little lean
+        if t > 0.92:                                      # a rounded crown
+            v.co.z -= (abs(v.co.x) / 0.3) ** 2 * 0.18
+    bm.to_mesh(s.data); bm.free()
+    d = s.modifiers.new("d", "DISPLACE")
+    tx = bpy.data.textures.new("ws_n", "CLOUDS"); tx.noise_scale = 0.35; d.texture = tx; d.strength = 0.025
+    bv = s.modifiers.new("b", "BEVEL"); bv.width = 0.03; bv.segments = 2
+    s.data.materials.append(mat("stone"))
+    P.append(s)
+    # rune channels on both faces: little strips standing just proud of the stone, glowing
+    import random
+    rr = random.Random(7)
+    for face in (-1, 1):
+        y0 = face * 0.165
+        z = 0.95
+        for row in range(6):
+            w = 0.34 - row * 0.03
+            tt = (z - 0.4) / 2.3
+            surf = 0.18 * (1.0 - 0.28 * tt) * (1.0 - 0.1 * tt) + 0.03     # the face of the tapered stone, plus a little
+            xs = 0.06 * math.sin(tt * 2.4)
+            n = rr.randint(2, 3)
+            for i in range(n):
+                cx = (i - (n - 1) / 2) * (w / n) * 1.3 * (1.0 - 0.28 * tt) + xs
+                h = rr.uniform(0.14, 0.2)
+                P.append(box((0.022, 0.02, h), (cx, face * surf, z), "glow", 0.0, rot=(0, rr.choice((0, 0.5, -0.5)), 0)))
+                if rr.random() < 0.7:
+                    P.append(box((0.022, 0.02, h * 0.55), (cx + 0.035, face * surf, z + rr.uniform(-0.04, 0.04)), "glow", 0.0,
+                                 rot=(0, rr.choice((0.8, -0.8, 1.57)), 0)))
+            z += 0.27
+        # a ring cut near the top, the waystone's mark
+        bpy.ops.mesh.primitive_torus_add(major_radius=0.11, minor_radius=0.012, location=(0.06 * math.sin(2.4 * 0.93), face * (0.18 * 0.74 * 0.9 + 0.03), 2.55), rotation=(math.pi / 2, 0, 0),
+                                         major_segments=24, minor_segments=6)
+        t2 = bpy.context.active_object; t2.data.materials.append(mat("glow")); P.append(t2)
+    # stones heaped at the foot
+    for i in range(7):
+        a = i / 7 * math.tau + 0.3
+        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=rr.uniform(0.09, 0.16), location=(math.cos(a) * 0.68, math.sin(a) * 0.68, 0.44))
+        c = bpy.context.active_object; c.scale = (1, 1, 0.65); c.data.materials.append(mat("stone")); P.append(c)
+    join(P, "waystone")
+    export("waystone")
+    preview("waystone", (0, 0, 1.4), 5.0)
+
+
+if os.environ.get("PROPS_ONLY", "") in ("", "waystone"):
+    waystone()
+print("WAYSTONE DONE")
+
+
+# ------------------------------------------------------------------ Aldmoor's West Gate: a gatehouse with two towers and double doors
+# (+X is the town side; the doors are their own objects, "door_l"/"door_r", hinged at the passage's sides)
+def hinge_origin(o, at):
+    bpy.context.scene.cursor.location = at
+    bpy.ops.object.select_all(action="DESELECT"); o.select_set(True); bpy.context.view_layer.objects.active = o
+    bpy.ops.object.origin_set(type="ORIGIN_CURSOR")
+
+
+def gatehouse():
+    reset()
+    P = []
+    W2, H0 = 1.5, 3.0                                   # half the passage width; where the arch starts
+    # the arch block over the passage
+    blk = box((1.4, 3.4, 6.4), (0, 0, 3.2), "stone", 0.02)
+    hole = box((3.0, 2 * W2, H0 + 0.01), (0, 0, H0 / 2 - 0.01), "stone", 0.0)
+    arc = cyl(W2, 3.0, (0, 0, H0), "stone", rot=(0, math.pi / 2, 0), verts=32)
+    for cutter in (hole, arc):
+        bo = blk.modifiers.new("cut", "BOOLEAN"); bo.object = cutter; bo.operation = "DIFFERENCE"
+        bpy.context.view_layer.objects.active = blk; bpy.ops.object.modifier_apply(modifier="cut")
+        bpy.data.objects.remove(cutter)
+    P.append(blk)
+    # voussoirs round the arch on both faces, and a keystone
+    for fx in (-0.72, 0.72):
+        for i in range(13):
+            a = math.pi * i / 12
+            r = W2 + 0.2
+            P.append(box((0.1, 0.24, 0.42), (fx, math.cos(a) * r, H0 + math.sin(a) * r), "stone", 0.015, rot=(a - math.pi / 2, 0, 0)))
+        P.append(box((0.14, 0.34, 0.5), (fx, 0, H0 + W2 + 0.24), "stone", 0.02))
+        P.append(box((0.12, 3.6, 0.18), (fx, 0, 5.2), "stone", 0.02))           # a string course
+    # a fixed lunette of timber and iron fills the arch above the doors
+    lun = cyl(W2 - 0.02, 0.1, (0.3, 0, H0), "darkwood", rot=(0, math.pi / 2, 0), verts=32)
+    bm = bmesh.new(); bm.from_mesh(lun.data)
+    bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(0, 0, H0), plane_no=(0, 0, 1), clear_inner=True)
+    bm.to_mesh(lun.data); bm.free(); P.append(lun)
+    for i in range(5):
+        a = math.pi * (i + 1) / 6
+        P.append(box((0.04, 0.03, W2 - 0.05), (0.36, math.cos(a) * (W2 / 2), H0 + math.sin(a) * (W2 / 2)), "iron", 0.0, rot=(a - math.pi / 2, 0, 0)))
+    P.append(box((0.05, 2 * W2, 0.12), (0.36, 0, H0 + 0.03), "iron", 0.0))
+    # two towers
+    for sy in (-1, 1):
+        ty = sy * 2.6
+        P.append(box((1.9, 2.0, 7.4), (0, ty, 3.7), "stone", 0.03))
+        P.append(box((2.1, 2.2, 0.5), (0, ty, 0.25), "stone", 0.03))             # a battered foot
+        P.append(box((2.15, 2.25, 0.25), (0, ty, 7.0), "stone", 0.02))           # corbel course
+        for cx in (-0.85, 0.85):                                                 # merlons
+            for cy in (-0.85, 0.0, 0.85):
+                if cx != 0 or cy != 0:
+                    P.append(box((0.45, 0.5, 0.6), (cx, ty + cy, 7.45), "stone", 0.02))
+        for cy in (-0.85, 0.85):
+            P.append(box((0.45, 0.5, 0.6), (0, ty + cy, 7.45), "stone", 0.02))
+        for z in (2.6, 4.8):                                                     # arrow slits
+            for fx in (-0.96, 0.96):
+                P.append(box((0.05, 0.12, 0.7), (fx, ty, z), "darkwood", 0.0))
+        # a torch bracket on the town side
+        P.append(box((0.3, 0.06, 0.06), (1.1, sy * 1.75, 3.1), "iron", 0.0))
+        P.append(cyl(0.06, 0.3, (1.22, sy * 1.75, 3.25), "darkwood", verts=8))
+        P.append(box((0.12, 0.12, 0.16), (1.22, sy * 1.75, 3.45), "glow", 0.0))
+    # merlons over the arch
+    for cy in (-1.2, -0.4, 0.4, 1.2):
+        for fx in (-0.5, 0.5):
+            P.append(box((0.4, 0.45, 0.6), (fx, cy, 6.7), "stone", 0.02))
+    # the plaque's board over the arch on the town side (the game writes on it)
+    P.append(box((0.08, 2.2, 0.5), (0.76, 0, 5.55), "darkwood", 0.02))
+    P.append(box((0.06, 2.3, 0.06), (0.8, 0, 5.83), "iron", 0.0))
+    P.append(box((0.06, 2.3, 0.06), (0.8, 0, 5.27), "iron", 0.0))
+    join(P, "gatehouse")
+    # the double doors, each its own object, hinged at the passage's sides, set back toward the town face
+    for nm, sy in (("door_l", 1), ("door_r", -1)):
+        D = []
+        D.append(box((0.12, W2 - 0.02, H0 - 0.04), (0.3, sy * W2 / 2, H0 / 2), "darkwood", 0.01))
+        for k in range(5):                                                       # plank seams
+            D.append(box((0.03, 0.02, H0 - 0.1), (0.37, sy * (0.1 + k * 0.29), H0 / 2), "wood", 0.0))
+        for z in (0.5, 1.5, 2.5):                                                # iron straps with studs
+            D.append(box((0.04, W2 - 0.1, 0.1), (0.38, sy * W2 / 2, z), "iron", 0.005))
+            for k in range(5):
+                D.append(box((0.04, 0.04, 0.04), (0.41, sy * (0.15 + k * 0.28), z), "iron", 0.0))
+        bpy.ops.mesh.primitive_torus_add(major_radius=0.1, minor_radius=0.015, location=(0.42, sy * 0.25, 1.3), rotation=(0, math.pi / 2, 0),
+                                         major_segments=16, minor_segments=6)
+        rg = bpy.context.active_object; rg.data.materials.append(mat("iron")); D.append(rg)
+        d = join(D, nm)
+        hinge_origin(d, (0.3, sy * W2, 0))
+    export("gatehouse")
+    preview("gatehouse", (0, 0, 3.2), 13.0)
+
+
+if os.environ.get("PROPS_ONLY", "") in ("", "gatehouse"):
+    gatehouse()
+print("GATEHOUSE DONE")
+
+
+# ------------------------------------------------------------------ Castle Aldmoor's entrance: columns, a pointed arch, a pediment, double doors
+# (front is +Y here, the castle wall's face is y=0; doors "door_l"/"door_r" hinged at x=-1.2/+1.2, opening outward)
+def pointed_arch_shape(w, h_spring, h_top, steps=16):
+    """points round a pointed (two-centred) arch, from the left spring up to the apex and down to the right"""
+    pts = []
+    r = w                                              # equilateral arch: each arc's radius is the opening's width
+    for side in (-1, 1):
+        cxo = -side * (r - w / 2)                      # the centre for this side's arc
+        seg = []
+        for i in range(steps + 1):
+            # from the spring (angle 0 / pi) up to where the two arcs meet
+            a0 = 0.0
+            a1 = math.acos((0 - cxo) / r) if side == 1 else math.acos((0 - cxo) / r)
+            t = i / steps
+            if side == -1:
+                a = math.pi - t * (math.pi - math.acos((0 - cxo) / r))
+            else:
+                a = t * math.acos((0 - cxo) / r)
+            seg.append((cxo + math.cos(a) * r, h_spring + math.sin(a) * r * (h_top - h_spring) / (r * math.sin(math.acos((0 - cxo) / r)))))
+        pts.append(seg)
+    return pts[0] + list(reversed(pts[1]))
+
+
+def castle_doors():
+    reset()
+    P = []
+    W, HS, HT = 2.4, 2.9, 4.1                         # opening width, where the arch springs, its apex
+    arch = pointed_arch_shape(W, HS, HT)
+    # an arched frame of stones following the arch, standing proud of the wall
+    for i in range(len(arch) - 1):
+        (x0, z0), (x1, z1) = arch[i], arch[i + 1]
+        mx, mz = (x0 + x1) / 2, (z0 + z1) / 2
+        L = math.hypot(x1 - x0, z1 - z0)
+        nx, nz = mx, mz - HS                             # outward-ish from the opening
+        n = math.hypot(nx, nz) or 1.0
+        a = math.atan2(z1 - z0, x1 - x0)
+        P.append(box((L + 0.02, 0.32, 0.36), (mx + nx / n * 0.16, 0.16, mz + nz / n * 0.16), "stone", 0.015, rot=(0, -a, 0)))
+    for sx in (-1, 1):                                   # jambs
+        P.append(box((0.36, 0.32, HS), (sx * (W / 2 + 0.16), 0.16, HS / 2), "stone", 0.015))
+    # a fixed tympanum of dark wood in the arch's point, with a gold sun of Aldmoor
+    bm = bmesh.new()
+    vs = [bm.verts.new((x, 0.06, z)) for (x, z) in arch]
+    bm.faces.new(vs)
+    me = bpy.data.meshes.new("tym"); bm.to_mesh(me); bm.free()
+    ty = bpy.data.objects.new("tym", me); bpy.context.scene.collection.objects.link(ty); ty.data.materials.append(mat("darkwood"))
+    sol = ty.modifiers.new("s", "SOLIDIFY"); sol.thickness = 0.08
+    P.append(ty)
+    P.append(cyl(0.22, 0.05, (0, 0.11, (HS + HT) / 2 + 0.05), "gold", rot=(math.pi / 2, 0, 0), verts=24))
+    for i in range(12):
+        a = i / 12 * math.tau
+        P.append(box((0.05, 0.04, 0.16), (math.cos(a) * 0.3, 0.11, (HS + HT) / 2 + 0.05 + math.sin(a) * 0.3), "gold", 0.0, rot=(0, -a + math.pi / 2, 0)))
+    P.append(box((W, 0.1, 0.1), (0, 0.1, HS), "iron", 0.0))     # the transom
+    # columns either side: base, shaft, capital
+    for sx in (-1, 1):
+        for cx in (sx * 1.75, sx * 2.35):
+            P.append(box((0.6, 0.6, 0.3), (cx, 0.45, 0.15), "stone", 0.02))
+            P.append(cyl(0.2, 3.9, (cx, 0.45, 2.25), "stone", verts=20))
+            P.append(cyl(0.24, 0.12, (cx, 0.45, 0.36), "stone", verts=20))
+            P.append(cyl(0.2, 0.25, (cx, 0.45, 4.3), "stone", verts=20, r2=0.3))
+            P.append(box((0.62, 0.62, 0.16), (cx, 0.45, 4.5), "stone", 0.02))
+    # entablature and a pediment over it all
+    P.append(box((5.6, 0.8, 0.45), (0, 0.4, 4.8), "stone", 0.03))
+    P.append(box((5.8, 0.85, 0.12), (0, 0.42, 5.08), "stone", 0.02))
+    bm = bmesh.new()
+    vs = [bm.verts.new(p) for p in ((-2.8, 0.75, 5.14), (2.8, 0.75, 5.14), (0, 0.75, 6.3))]
+    bm.faces.new(vs); me = bpy.data.meshes.new("ped"); bm.to_mesh(me); bm.free()
+    pd = bpy.data.objects.new("ped", me); bpy.context.scene.collection.objects.link(pd); pd.data.materials.append(mat("stone"))
+    sol = pd.modifiers.new("s", "SOLIDIFY"); sol.thickness = 0.7
+    P.append(pd)
+    for sx in (-1, 1):                                   # the pediment's raking cornice
+        a = math.atan2(1.16, 2.8)
+        P.append(box((3.1, 0.9, 0.12), (sx * 1.4, 0.43, 5.72), "stone", 0.02, rot=(0, sx * a, 0)))
+    P.append(cyl(0.34, 0.08, (0, 0.8, 5.6), "gold", rot=(math.pi / 2, 0, 0), verts=24))      # a crest in the pediment
+    P.append(box((0.14, 0.05, 0.42), (0, 0.85, 5.6), "darkwood", 0.0))
+    P.append(box((0.42, 0.05, 0.14), (0, 0.85, 5.66), "darkwood", 0.0))
+    # two low steps up to it
+    P.append(box((5.4, 1.3, 0.08), (0, 0.65, 0.04), "stone", 0.01))
+    P.append(box((4.6, 0.8, 0.16), (0, 0.4, 0.08), "stone", 0.01))
+    # lanterns on iron arms
+    for sx in (-1, 1):
+        P.append(box((0.05, 0.45, 0.05), (sx * 2.05, 0.4, 3.2), "iron", 0.0))
+        P.append(box((0.2, 0.2, 0.28), (sx * 2.05, 0.65, 3.05), "iron", 0.01))
+        P.append(box((0.14, 0.14, 0.2), (sx * 2.05, 0.65, 3.05), "glow", 0.0))
+    join(P, "castle_entry")
+    # the double doors: tall, studded, with iron strap hinges and ring pulls
+    for nm, sx in (("door_l", -1), ("door_r", 1)):
+        D = []
+        D.append(box((W / 2 - 0.02, 0.12, HS - 0.02), (sx * W / 4, 0.12, HS / 2), "darkwood", 0.01))
+        for k in range(4):
+            D.append(box((0.02, 0.03, HS - 0.1), (sx * (0.15 + k * 0.28), 0.19, HS / 2), "wood", 0.0))
+        for z in (0.45, 1.45, 2.45):
+            D.append(box((W / 2 - 0.2, 0.03, 0.12), (sx * (W / 4 + 0.08), 0.2, z), "iron", 0.005))
+            D.append(cyl(0.07, 0.03, (sx * (W / 2 - 0.12), 0.2, z), "iron", rot=(math.pi / 2, 0, 0), verts=12))   # the strap's curl
+        for z in (0.9, 1.95):
+            for k in range(4):
+                D.append(box((0.04, 0.04, 0.04), (sx * (0.12 + k * 0.27), 0.21, z), "gold", 0.0))
+        bpy.ops.mesh.primitive_torus_add(major_radius=0.11, minor_radius=0.018, location=(sx * 0.22, 0.24, 1.25), rotation=(math.pi / 2, 0, 0),
+                                         major_segments=16, minor_segments=6)
+        rg = bpy.context.active_object; rg.data.materials.append(mat("gold")); D.append(rg)
+        d = join(D, nm)
+        hinge_origin(d, (sx * W / 2, 0.12, 0))
+    export("castle_doors")
+    preview("castle_doors", (0, 0, 3.0), 11.0)
+
+
+if os.environ.get("PROPS_ONLY", "") in ("", "castle"):
+    castle_doors()
+print("CASTLE DOORS DONE")

@@ -401,6 +401,9 @@ func gate_tick(dt: float) -> void:
 	var e := gate_open * gate_open * (3.0 - 2.0 * gate_open)
 	for i in L.size():
 		if is_instance_valid(L[i]): L[i].rotation.y = (1.0 if i == 0 else -1.0) * e * 1.45
+	# walk on through the open gate and you're back in town: no key to press (owner, 20 Dec 2026)
+	if gate_open > 0.6 and not g.transport.busy() and Vector2(g.player.x - g.wild.gate.x, g.player.z - g.wild.gate.y).length() < 1.3:
+		gate_open = 0.0; g.enter_town(false, true)
 
 
 # ================================================================ animals in Aldmoor (fdFauna for the town)

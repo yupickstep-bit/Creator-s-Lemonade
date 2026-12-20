@@ -1881,6 +1881,14 @@ func _tick_timers(dt: float) -> void:
 # ---------------------------------------------------------------- loot
 
 func add_chest(x: float, z: float, tier: int) -> void:
+	# our own chest models (scripts/prop_kit.gd): a plain iron-banded one, or a rich gilded one for better loot
+	var pm := PropKit.make("chest_rich" if tier else "chest_wood")
+	if pm != null:
+		pm.position = Vector3(x, 0.0, z); pm.rotation.y = randf_range(-0.5, 0.5) + (PI if randf() < 0.5 else 0.0)
+		pm.scale = Vector3.ONE * 0.9
+		add_child(pm)
+		pickups.append({"kind": "chest", "node": pm, "x": x, "z": z, "tier": tier, "ph": randf() * TAU})
+		return
 	var b := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(0.6, 0.4, 0.4)
 	var m := StandardMaterial3D.new(); m.albedo_color = Color("#d8a83a") if tier else Color("#7a5230")
 	m.metallic = 0.5 if tier else 0.0; m.roughness = 0.5
@@ -1912,7 +1920,18 @@ func add_dforge() -> void:
 		return
 
 
-func add_vault(x: float, z: float) -> void:
+func add_vault(x: float, z: float, face := 0.0) -> void:
+	# a great strongbox on a stone plinth (scripts/prop_kit.gd), its name on a plate on its crown
+	var vm := PropKit.make("vault")
+	if vm != null:
+		var root := Node3D.new(); root.position = Vector3(x, 0.0, z); root.rotation.y = face
+		vm.scale = Vector3.ONE * 0.72; root.add_child(vm)
+		var sign := Label3D.new(); sign.text = "THE VAULT"; sign.modulate = Color("#3a2a10"); sign.outline_size = 0
+		sign.font = UIFont.title()
+		sign.pixel_size = 0.0016; sign.font_size = 40; sign.position = Vector3(0, 1.47 * 0.72, 0.448 * 0.72); root.add_child(sign)
+		add_child(root)
+		pickups.append({"kind": "vault", "node": root, "x": x, "z": z, "ph": 0.0})
+		return
 	var b := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(0.8, 0.55, 0.5)
 	var m := StandardMaterial3D.new(); m.albedo_color = Color("#4a5a7a"); m.metallic = 0.7; m.roughness = 0.35
 	b.mesh = bm; b.material_override = m; b.position = Vector3(x, 0.275, z)
@@ -2108,7 +2127,7 @@ func _interact_rest() -> void:
 	var p = near_pick
 	if p.kind == "chest":
 		Sfx.play("chest")
-		pickups.erase(p); p.node.queue_free()
+		pickups.erase(p); PropKit.open_chest(p.node)   # the lid swings open, then the chest goes
 		if p.has("ruin"): places.ruin_opened(p.ruin); quests.jr_page()
 		if p.has("rst"): structs.chest_opened(p.rst)
 		if p.has("gchest"): gates.open_chest(p); return   # a gate's chest: loot by rank, from the gate's seed
@@ -2240,6 +2259,7 @@ var vm_mat: StandardMaterial3D
 var vm_glow: StandardMaterial3D
 var vm_key := ""
 var vm_test := {}   # tests only: fixed grip poses for pictures
+var fp_moves: FPMoves = null   # your attack moves in first person (scripts/fp_moves.gd)
 var fp_arms: FPArms = null   # your own arms in first person: the third-person body's, posed to the grips (scripts/fp_arms.gd)
 var vm_fam := ""
 
@@ -2404,54 +2424,28 @@ func _update_view_model(dt: float) -> void:
 		vm_parts.bow.visible = fam == "bow"
 		vm_parts.light.light_color = w_color(w)
 		_vm_real(w, fam)
-	var sw: float = minf(1.0, player.swing / 0.25)          # 1 at the start of an attack, 0 when it's done
-	var e := sin(sw * PI)
+	# your attacks: the family's stance plus the move playing (scripts/fp_moves.gd, data/fp_moves.json)
+	if fp_moves == null: fp_moves = FPMoves.new(); fp_moves.g = self
 	var bob := Vector3(sin(player.bobt * 0.5) * 0.01, abs(cos(player.bobt * 0.5)) * 0.012, 0)
 	var rh: Node3D = vm_parts.rh; var lh: Node3D = vm_parts.lh
-	rh.position = Vector3(0.34, -0.33, -0.6) + bob; lh.position = Vector3(-0.34, -0.37, -0.6) + bob
-	rh.rotation = Vector3(-0.3, 0.2, -0.2); lh.rotation = Vector3(-0.2, -0.1, 0.15)
-	lh.visible = fam == "bow" or fam == "staff" or fam == "fist" or player.weapons.size() > 1 or vm_parts.has("shield")
+	var st := FPMoves.stance(fam)
+	var mv: Dictionary = fp_moves.tick(dt, str(w.pat), fam)
+	rh.position = st.rp + mv.rp + bob; rh.rotation = st.rr + mv.rr
+	lh.position = st.lp + mv.lp + bob; lh.rotation = st.lr + mv.lr
+	lh.visible = fam == "bow" or fam == "staff" or fam == "fist" or fam == "hammer" or fam == "spear" or player.weapons.size() > 1 or vm_parts.has("shield") or player.lswing > 0.0 or fp_moves.rec_l > 0.0
 	vm_parts.light.light_energy = 0.0
-	match fam:
-		"sword", "dagger", "axe":    # a sweeping cut
-			rh.rotation = Vector3(-0.3 - sw * 1.2, 0.2 + sw * 0.9, -0.2 - sw * 0.8)
-			rh.position += Vector3(-e * 0.18, e * 0.05, -e * 0.08)
-		"hammer":                    # raised high, then brought down hard
-			rh.rotation = Vector3(-0.3 + (0.9 * (sw * 2.0 - 1.0) if sw > 0.5 else -1.4 * (1.0 - sw * 2.0) * (1.0 if sw > 0.0 else 0.0)), 0.15, -0.15)
-			rh.position += Vector3(-e * 0.08, e * 0.1, 0)
-		"spear":                     # a thrust
-			rh.rotation = Vector3(0.0, 0.05, -0.1)
-			rh.position += Vector3(-0.08, 0.06, -e * 0.32)
-		"bow":                       # draw and loose
-			lh.position = Vector3(-0.12, -0.18, -0.55) + bob
-			lh.rotation = Vector3(0, 0, -0.15)
-			rh.position = Vector3(0.0, -0.2, -0.45 + e * 0.18) + bob
-			rh.rotation = Vector3(0, 0, 0)
-		"fist":                      # a punch: the right fist shoots forward, the left guards
-			rh.rotation = Vector3(0.1, 0.0, 0.0)
-			rh.position = Vector3(0.22, -0.3 + e * 0.06, -0.48 - e * 0.3) + bob
-			lh.position = Vector3(-0.22, -0.3, -0.5) + bob
-			lh.rotation = Vector3(0.1, 0, 0)
-		"staff":                     # push the staff forward and flare the orb
-			rh.position += Vector3(-0.05, 0.02 + e * 0.04, -e * 0.2)
-			lh.position = Vector3(-0.22, -0.28 + e * 0.12, -0.55 - e * 0.15) + bob
-			lh.rotation = Vector3(-0.4 - e * 0.6, 0, 0.3)
-			vm_parts.orb.scale = Vector3.ONE * (1.0 + e * 0.6 + sin(time * 6.0) * 0.06)
-			vm_parts.light.light_energy = 0.2 + e * 0.8
-	var lsw: float = minf(1.0, player.lswing / 0.25)
-	if lsw > 0.0:   # the empty left hand throws its own punch
-		var le := sin(lsw * PI)
-		lh.visible = true
-		lh.position = Vector3(-0.22, -0.3 + le * 0.06, -0.48 - le * 0.3) + bob
-		lh.rotation = Vector3(0.1, 0, 0)
+	if fam == "staff":
+		var gl: float = clampf(float(mv.g), 0.0, 1.2)
+		vm_parts.orb.scale = Vector3.ONE * (1.0 + gl * 0.6 + sin(time * 6.0) * 0.06)
+		vm_parts.light.light_energy = 0.2 + gl * 0.8
 	if not vm_test.is_empty():   # picture tests (tests/fpshots.gd) hold the grips still
 		rh.position = vm_test.get("rp", rh.position); rh.rotation = vm_test.get("rr", rh.rotation)
 		lh.position = vm_test.get("lp", lh.position); lh.rotation = vm_test.get("lr", lh.rotation)
+		if vm_test.has("lv"): lh.visible = vm_test.lv
 	if fp_arms != null and fp_arms.ok:   # your real arms reach for the grips
 		fp_arms.curl.R = 0.65 if fam == "bow" else 1.0
 		fp_arms.curl.L = 0.2 if fam == "staff" else 1.0
 		fp_arms.pose(rh, lh, true, lh.visible)
-	var _d := dt
 
 
 ## who you could talk to right now (the nearest person within reach): {key, name, extra, x, z}

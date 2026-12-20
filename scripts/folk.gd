@@ -165,7 +165,7 @@ func _clip_for_attack() -> String:
 
 
 func _process(dt: float) -> void:
-	if not visible: return
+	if not visible or still: return
 	ph += dt
 	# how fast am I moving? (whoever moves me just sets my position)
 	var gp := global_position
@@ -299,8 +299,10 @@ func _ready() -> void:
 	if anim == null: return
 	anim.play("idle"); anim.seek(fmod(ph, anim.current_animation_length), true); _clip = "idle"
 	if still:   # a statue: one pose, held
-		anim.seek(0.0, true)
+		anim.seek(0.0, true); anim.pause()
 		anim.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+		for t in find_children("*", "AnimationTree", true, false): t.queue_free()
+		set_process(false)   # nothing about a statue moves, not even breathing
 		var lod := get_node_or_null("AnimLOD")
 		if lod != null: lod.queue_free()
 
@@ -506,22 +508,15 @@ func _animate(dt: float, sp: float, gp: Vector3) -> void:
 	anim.speed_scale = spd
 
 
-## turn to stone or marble (the Shrine of Lefisha's statue): every surface one colour, cloth folds kept
+## turn to stone (the Shrine of Lefisha's statue): every surface one stone, cloth folds kept
 func to_stone(c: Color) -> void:
-	var plain := StandardMaterial3D.new(); plain.albedo_color = c; plain.roughness = 0.4; plain.emission_enabled = true; plain.emission = Color("#3a3028")
+	var plain: StandardMaterial3D = Art.pack_material("lands/blank_stone", c, true, false)   # carved grey stone, grain and all
+	if plain == null:
+		plain = StandardMaterial3D.new(); plain.albedo_color = c; plain.roughness = 0.85
 	for n in find_children("*", "MeshInstance3D", true, false):
 		var mi := n as MeshInstance3D
-		var m := mi.material_override
-		if m is ShaderMaterial and (m as ShaderMaterial).shader != null and (m as ShaderMaterial).shader.resource_path.ends_with("character.gdshader"):
-			var s := (m as ShaderMaterial).duplicate() as ShaderMaterial
-			var stone := c.darkened(0.18)   # a touch under the colour, so the folds still read in bright light
-			for l in ["a", "b", "c"]:
-				s.set_shader_parameter("tint_" + l, stone); s.set_shader_parameter("metal_" + l, 0.0)
-			for key in ["skin_tone", "lip_tone", "brow_colour"]: s.set_shader_parameter(key, stone)
-			s.set_shader_parameter("stubble", 0.0); s.set_shader_parameter("scalp_shadow", 0.0); s.set_shader_parameter("wear", 0.05)
-			s.set_shader_parameter("subsurface", 0.0); s.set_shader_parameter("aura", Color.BLACK)
-			mi.material_override = s
-		else: mi.material_override = plain
+		for s in mi.get_surface_override_material_count(): mi.set_surface_override_material(s, null)
+		mi.material_override = plain   # every surface, the people shader too: one carved stone, folds kept by the shape
 	for l in find_children("*", "OmniLight3D", true, false): l.queue_free()   # no god's glow on a statue
 
 

@@ -21,6 +21,10 @@ func _ready() -> void:
 	p.yaw = 0.0; p.pitch = -0.05
 	await _wait(30)
 	print("fp arms ok: ", g.fp_arms != null and g.fp_arms.ok)
+	if OS.get_environment("FP_MOVES") != "":
+		await _moves()
+		get_tree().quit()
+		return
 	if OS.get_environment("FP_CAL") != "":
 		# both hands held still in the middle of the view, no HUD: which way the fingers bend, how the hand turns
 		if g.hud: g.hud.visible = false
@@ -33,7 +37,7 @@ func _ready() -> void:
 				await _shot("fpcal_curl_%d_%d_%d" % ax)
 		else:
 			for rz in [0, 90, 180, 270]:
-				for rx in [0, 90]:
+				for rx in [0, 90, 270]:
 					FPArms.D().hand_fix = {"R": [rx, 0, rz], "L": [rx, 0, -rz]}
 					await _hold("swing", 0.0, 3)
 					await _shot("fpcal_x%d_z%d" % [rx, rz])
@@ -57,6 +61,33 @@ func _ready() -> void:
 	await _shot("fp_9_third_person")
 	g.tp.toggle()
 	get_tree().quit()
+
+
+## FP_MOVES=1: every attack move (data/fp_moves.json) held at five moments, one picture each, named
+## mv_<pattern>_<move>_<n>.png; FP_MOVES=<pattern> for one pattern only
+func _moves() -> void:
+	if g.hud: g.hud.visible = false
+	var only := OS.get_environment("FP_MOVES")
+	var S: Dictionary = FPMoves.D().sets
+	for pat in S:
+		if pat in ["sword", "axe", "staff"] or (only != "1" and only != pat): continue
+		var w := {} if pat == "fist" else _weapon(pat)
+		if pat != "fist" and w.is_empty(): print("no weapon for ", pat); continue
+		g.player.hot[g.player.hsel] = null if pat == "fist" else w; g.player.sync_hands()
+		await _wait(4)
+		var fam: String = g.VM_FAM.get(pat, "sword")
+		var st := FPMoves.stance(fam)
+		var ids: Array = []
+		for m in S[pat].get("light", []) + [S[pat].get("heavy", "")] + S[pat].get("left", []):
+			if m != "" and not m in ids: ids.append(m)
+		for m in ids:
+			var n := 0
+			for t in [0.25, 0.4, 0.5, 0.64, 0.85]:
+				var o := FPMoves.sample(m, t)
+				g.vm_test = {"rp": st.rp + o.rp, "rr": st.rr + o.rr, "lp": st.lp + o.lp, "lr": st.lr + o.lr, "lv": true}
+				await _wait(2)
+				await _shot("mv_%s_%s_%d" % [pat, m, n]); n += 1
+	g.vm_test = {}
 
 
 ## a weapon of this attack pattern

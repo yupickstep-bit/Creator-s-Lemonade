@@ -173,6 +173,19 @@ static func dress(t) -> void:
 ## a door in the town wall (or the castle's), with its name over it
 static func door(t, k: String) -> void:
 	var D: Dictionary = DOORS[k]
+	if k == "castle":   # a grand entrance of our own (props_v2.py): columns, a pointed arch, a pediment, double doors
+		var cd: Node3D = PropKit.make("castle_doors", Color("#ffc46a"))
+		if cd != null:
+			cd.position = Vector3(D.face.x, 0.0, D.face.z); cd.rotation.y = D.yaw; t.add_child(cd)
+			t.castle_doors = [cd.find_child("door_l", true, false), cd.find_child("door_r", true, false)]
+			for s in [-1.0, 1.0]:
+				var l := OmniLight3D.new(); l.light_color = Color("#ffc070"); l.light_energy = 0.9; l.omni_range = 5.0
+				l.position = Vector3(D.face.x - 0.9, 3.0, D.face.z + s * 2.05); t.add_child(l)
+			var pl := Label3D.new(); pl.text = "CASTLE ALDMOOR"; pl.font = UIFont.title(); pl.modulate = Color("#e8c878"); pl.outline_size = 4
+			pl.outline_modulate = Color("#1a1008"); pl.font_size = 64; pl.pixel_size = 0.0045; pl.double_sided = false
+			pl.position = Vector3(D.face.x - 0.85, 4.8, D.face.z); pl.rotation.y = D.yaw - PI; t.add_child(pl)
+			t.stations.append({"key": "door:" + k, "n": D.n, "x": D.x, "z": D.z, "node": null})
+			return
 	var n := Node3D.new(); n.position = D.face; n.rotation.y = D.yaw; t.add_child(n)
 	var fr: Material = t._surf("wood", Color("#8a6a44"), 0.6)
 	t._box(Vector3(1.3, 2.4, 0.12), Vector3.ZERO, t._surf("door", Color.WHITE, 0.8), n)

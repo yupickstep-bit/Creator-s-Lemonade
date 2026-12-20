@@ -13,6 +13,9 @@ const GRIP_TO_HAND := Basis(Vector3(-1, 0, 0), Vector3(0, 0, -1), Vector3(0, -1,
 
 static var _D := {}
 static var _mesh_cache := {}
+static var _hand_mats := {}   # mesh cache key -> [[mesh name, material]] of surfaces the hand wears (skin, gloves)
+const FIST := {"R": "res://assets/models/fp/fist_R.glb", "L": "res://assets/models/fp/fist_L.glb"}
+const FIST_KNUCKLE := 0.088   # the fist model's wrist-to-knuckle length (tools/art_kit/scripts/fp_fist.py)
 
 var body: Node3D = null
 var skel: Skeleton3D = null
@@ -23,6 +26,10 @@ var rest_q := {}        # bone index -> its rest rotation
 var len_a := {}         # "R"/"L" -> upper arm length, skeleton space
 var len_b := {}         # forearm length
 var curl := {"R": 1.0, "L": 1.0}   # 1 a closed fist, 0 an open hand (casting, a bow's string hand at rest)
+## the rig has one bone for all four fingers, which only bends them into a claw: a closed hand shows a modelled fist
+## on the hand bone instead (the rig's fingers fold away under it); an open hand shows the rig's own fingers
+var fists := {}
+var hand_mat: Material = null
 
 
 const LAYER := 1 << 16   # your own first-person arms (the carried lamp skips it)
@@ -54,7 +61,7 @@ static func vec(k: String, def: Vector3) -> Vector3:
 
 func clear() -> void:
 	if body != null: body.queue_free()
-	body = null; skel = null; ok = false; bi = {}; rest_q = {}
+	body = null; skel = null; ok = false; bi = {}; rest_q = {}; fists = {}; hand_mat = null
 
 
 ## (re)build for this look (what Player.gear_look() returns); cheap when nothing changed
@@ -105,6 +112,7 @@ func build(look: Dictionary) -> bool:
 		m.visible = am.get_surface_count() > 0
 		if m.visible: kept += 1
 	if kept == 0: body.free(); body = null; return false
+	_add_fists()
 	add_child(body)
 	# the lamp you carry sits a hand's width from these arms and would blast them white: they're on their own layer,
 	# which it leaves out (the sun and the world's lamps still light them)
@@ -123,6 +131,69 @@ func build(look: Dictionary) -> bool:
 	return true
 
 
+## the modelled fists, one on each hand bone, sized to the hand and in what the hand wears
+func _add_fists() -> void:
+	var best: Array = []
+	for mi in body.find_children("*", "MeshInstance3D", true, false):
+		var m := mi as MeshInstance3D
+		if m.mesh == null: continue
+		for c in _hand_mats.get(m.get_meta("fp_ck", ""), []):
+			if best.is_empty() or not "body" in str(c[0]).to_lower(): best = c   # gloves over bare skin
+	hand_mat = best[1] if not best.is_empty() else null
+	if hand_mat is BaseMaterial3D: hand_mat = _flat_of(hand_mat as BaseMaterial3D, best[4])
+	for s in ["R", "L"]:
+		var ps = load(FIST[s])
+		if not (ps is PackedScene): continue
+		var at := BoneAttachment3D.new(); at.bone_name = "hand." + s
+		skel.add_child(at)
+		var f: Node3D = ps.instantiate()
+		var pl: float = skel.get_bone_rest(bi["fingers." + s]).origin.length()
+		f.scale = Vector3.ONE * (pl / FIST_KNUCKLE) * num("fist_scale", 1.0)
+		for fm in f.find_children("*", "MeshInstance3D", true, false):
+			if not best.is_empty(): _fit_mesh(fm as MeshInstance3D, f.scale.x, float(best[2]), best[3])
+			(fm as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			(fm as MeshInstance3D).custom_aabb = AABB(Vector3(-4, -4, -4), Vector3(8, 8, 8))
+			if hand_mat != null: (fm as MeshInstance3D).material_override = hand_mat
+		at.add_child(f)
+		fists[s] = f
+
+
+## a plain material in the colour the hand wears: its texture averaged where the hand's vertices sit on it
+static func _flat_of(m: BaseMaterial3D, uvs: PackedVector2Array) -> Material:
+	var c := m.albedo_color
+	var tx := m.albedo_texture
+	if tx != null and not uvs.is_empty():
+		var im := tx.get_image()
+		if im != null:
+			if im.is_compressed(): im = im.duplicate(); im.decompress()
+			var sum := Color(0, 0, 0, 0); var n := 0
+			for u in uvs:
+				var px := Vector2i(clampi(int(fposmod(u.x, 1.0) * im.get_width()), 0, im.get_width() - 1), clampi(int(fposmod(u.y, 1.0) * im.get_height()), 0, im.get_height() - 1))
+				sum += im.get_pixelv(px); n += 1
+			if n > 0: c = Color(sum.r / n, sum.g / n, sum.b / n) * m.albedo_color
+	var f := StandardMaterial3D.new()
+	f.albedo_color = c * num("fist_tone", 0.9)   # a fist faces the light more squarely than a forearm
+	f.roughness = m.roughness; f.metallic = m.metallic
+	f.shading_mode = m.shading_mode
+	return f
+
+
+## give the fist what the people shader reads: rest position in UV (x, y) and UV2.x (z), the hand's region in UV2.y,
+## its tint in COLOR (scripts/people/character.gdshader)
+static func _fit_mesh(mi: MeshInstance3D, sc: float, reg: float, col: Color) -> void:
+	var src := mi.mesh as ArrayMesh
+	if src == null: return
+	var out := ArrayMesh.new()
+	for s in src.get_surface_count():
+		var A := src.surface_get_arrays(s)
+		var V: PackedVector3Array = A[Mesh.ARRAY_VERTEX]
+		var U := PackedVector2Array(); var U2 := PackedVector2Array(); var C := PackedColorArray()
+		for v in V: var r := v * sc; U.append(Vector2(r.x, r.y)); U2.append(Vector2(r.z, reg)); C.append(col)
+		A[Mesh.ARRAY_TEX_UV] = U; A[Mesh.ARRAY_TEX_UV2] = U2; A[Mesh.ARRAY_COLOR] = C
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, A)
+	mi.mesh = out
+
+
 ## a rigid piece (an eye, a helmet, a shield) stays only if it rides an arm bone
 func _rides_arm(n: Node) -> bool:
 	var p := n.get_parent()
@@ -136,14 +207,17 @@ func _rides_arm(n: Node) -> bool:
 func _arms_only(m: MeshInstance3D):
 	var src := m.mesh as ArrayMesh
 	var ck := "%d|%d" % [src.get_rid().get_id(), m.skin.get_rid().get_id()]
+	m.set_meta("fp_ck", ck)
 	if _mesh_cache.has(ck): return _mesh_cache[ck]
 	var arm := {}
+	var handb := {}
 	for b in m.skin.get_bind_count():
 		var nm := str(m.skin.get_bind_name(b))
 		if nm == "":
 			var bb := m.skin.get_bind_bone(b)
 			nm = skel.get_bone_name(bb) if bb >= 0 and bb < skel.get_bone_count() else ""
 		if nm.get_slice(".", 0) in ARMB: arm[b] = true
+		if nm.get_slice(".", 0) in ["hand", "fingers", "thumb"]: handb[b] = true
 	var am := ArrayMesh.new()
 	am.blend_shape_mode = src.blend_shape_mode
 	for i in src.get_blend_shape_count(): am.add_blend_shape(src.get_blend_shape_name(i))
@@ -156,12 +230,26 @@ func _arms_only(m: MeshInstance3D):
 		var per: int = BN.size() / maxi(1, nv)
 		if per <= 0: continue
 		var on := PackedByteArray(); on.resize(nv)
+		var nh := 0; var hv := 0
+		var huv := PackedVector2Array()
+		var UVA = A[Mesh.ARRAY_TEX_UV]
 		for v in nv:
 			var best := -1.0; var bb := -1
 			for q in per:
 				var w: float = WT[v * per + q]
 				if w > best: best = w; bb = BN[v * per + q]
 			on[v] = 1 if arm.has(bb) else 0
+			if handb.has(bb):
+				nh += 1; hv = v
+				if UVA is PackedVector2Array and v < (UVA as PackedVector2Array).size() and nh % 3 == 0 and huv.size() < 96: huv.append(UVA[v])
+		if nh > 20 and src.surface_get_material(s) != null:
+			# the people shader reads rest positions from UV/UV2, its region from UV2.y and a tint from COLOR:
+			# keep a hand vertex's region and colour for the fist
+			var u2 = A[Mesh.ARRAY_TEX_UV2]; var cc = A[Mesh.ARRAY_COLOR]
+			var reg: float = (u2 as PackedVector2Array)[hv].y if u2 is PackedVector2Array and hv < (u2 as PackedVector2Array).size() else 0.0
+			var col: Color = (cc as PackedColorArray)[hv] if cc is PackedColorArray and hv < (cc as PackedColorArray).size() else Color.WHITE
+			if not _hand_mats.has(ck): _hand_mats[ck] = []
+			_hand_mats[ck].append([m.name, src.surface_get_material(s), reg, col, huv])
 		var I = A[Mesh.ARRAY_INDEX]
 		if not (I is PackedInt32Array) or (I as PackedInt32Array).is_empty():
 			I = PackedInt32Array(); for v in nv: I.append(v)
@@ -232,6 +320,11 @@ func _arm(s: String, grip_g: Transform3D, cl: float) -> void:
 	var ax := vec("curl_axis", Vector3.RIGHT).normalized(); var tax := vec("thumb_axis", Vector3.RIGHT).normalized()
 	skel.set_bone_pose_rotation(fi, rest_q[fi] * Quaternion(ax, fk))
 	skel.set_bone_pose_rotation(ti, rest_q[ti] * Quaternion(tax, float(C.get("thumb", 0.7)) * clampf(cl, 0.0, 1.0)))
+	# closed: the modelled fist shows and the rig's fingers fold away under it
+	var closed: bool = fists.has(s) and cl >= num("fist_at", 0.7)
+	if fists.has(s): (fists[s] as Node3D).visible = closed
+	var fs := Vector3.ONE * (0.05 if closed else 1.0)
+	skel.set_bone_pose_scale(fi, fs); skel.set_bone_pose_scale(ti, fs)
 
 
 ## turn a bone's frame so its +Y (along the bone) points along dir, by the shortest turn (keeps its roll and size)
