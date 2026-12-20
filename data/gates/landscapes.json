@@ -114,10 +114,10 @@
 			"motes": {"kind": "ember", "colour": "#ffa050", "per_tile": 0.15, "fall": -0.3, "glow": true}},
 		{"id": "pale_expanse", "name": "the Pale Expanse", "style": "dimension", "blurb": "Beyond it: bright meadows hung in a white-gold emptiness.",
 			"land": {"edge": [{"model": "ruin_pillar", "chance": 0.07, "size": [0.7, 1.0]}, {"model": "ruin_block", "chance": 0.091, "size": [0.7, 1.0]}]},
-			"floor": "lands/celestial_grass", "wall": "lands/celestial_stone", "islet_tint": "#e8e0d0",
+			"floor": "lands/celestial_grass", "floor_tint": "#a29e92", "wall": "lands/celestial_stone", "islet_tint": "#e8e0d0",
 			"void": {"a": "#7a6a48", "b": "#e8d8a8", "c": "#fff4d0", "stars": 0.0, "swirl": 0.5},
-			"sun": {"colour": "#fff0c8", "energy": 1.4, "pitch": -55, "yaw": 70},
-			"fog": "#e8dcb8", "fog_range": [14, 65], "ambient": "#d8d0b0", "ambient_energy": 1.0,
+			"sun": {"colour": "#fff0c8", "energy": 1.1, "pitch": -55, "yaw": 70},
+			"fog": "#e8dcb8", "fog_range": [14, 65], "ambient": "#c8c0a4", "ambient_energy": 0.7,
 			"islet": [{"tree": "pale", "leaves": "spring", "chance": 0.45}],
 			"ground": [{"prop": "tuft", "chance": 0.4, "leaves": "spring"}],
 			"motes": {"kind": "dust", "colour": "#fff8d8", "per_tile": 0.1, "fall": -0.05, "glow": true}}

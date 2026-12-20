@@ -99,12 +99,23 @@ static func land_dressed(name: String, SC: Dictionary, glow := "") -> Mesh:
 			var use: Material
 			match nm:
 				"stone": use = _mat(str(SC.get("stone", data().get("ruin_stone", "world/castle_stone"))), Color(SC.get("stone_tint", "#ffffff")))
-				"cap": use = _glow(Color(glow if glow != "" else "#c8b8a0"))
+				"cap": use = _cap(Color(glow if glow != "" else "#c8b8a0"))
 				"stem": use = _plain(Color("#d8d0bc"))
 				_: use = _mat(str(SC.get("wall", "world/cave_rock")), Color(SC.get("wall_tint", "#ffffff")))
 			m.surface_set_material(i, use)
 		_dressed[key] = m
 	return _dressed[key]
+
+
+## a mushroom cap: its own colour with a soft glow, no white rim (a cap right in front of you mustn't white the view out)
+static func _cap(c: Color) -> Material:
+	var key := "cap|" + c.to_html()
+	if not _mats.has(key):
+		var m := StandardMaterial3D.new()
+		m.albedo_color = c.darkened(0.15); m.roughness = 0.6
+		m.emission_enabled = true; m.emission = c.darkened(0.45); m.emission_energy_multiplier = 0.5
+		_mats[key] = m
+	return _mats[key]
 
 
 static func _plain(c: Color) -> Material:
