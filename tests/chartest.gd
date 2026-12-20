@@ -61,6 +61,24 @@ func _ready() -> void:
 	check(is_equal_approx(S1.ht, 1.0) and is_equal_approx(S1.arm, 0.0) and is_equal_approx(S1.mus, 0.25), "the sliders set height, arms and muscle (in steps)")
 	var DL: Dictionary = Folk.new()._dressed_look(L.look, 1)
 	check(is_equal_approx(float(DL.height), 1.1) and float(DL.bone_scale["upper_arm.L"][0]) < 0.9 and is_equal_approx(float(DL.keys.build_muscular), 0.25), "and the body is built to them")
+	# chest and rear reshape the body itself, with whatever is worn over it
+	check(not OL.has("chest") and not OL.has("butt"), "an older character's chest and rear are untouched")
+	var CL: Dictionary = Folk.new()._dressed_look({"sex": "f", "shape": {"chest": 1.0, "butt": 0.0}}, 1)
+	check(is_equal_approx(float(CL.chest), 1.0) and is_equal_approx(float(CL.butt), -1.0), "the chest and rear sliders reach the body (%s, %s)" % [CL.get("chest"), CL.get("butt")])
+	var plain: Node3D = PeopleKit.build_look({"sex": "f", "parts": [{"part": "tunic_sleeveless"}]})
+	var full: Node3D = PeopleKit.build_look({"sex": "f", "parts": [{"part": "tunic_sleeveless"}], "chest": 1.0, "butt": 1.0})
+	var m0: MeshInstance3D = plain.get_meta("body"); var m1: MeshInstance3D = full.get_meta("body")
+	if DisplayServer.get_name() == "headless":   # no mesh data without a renderer: the body must simply be left whole
+		check(m1.mesh == m0.mesh and m1.find_blend_shape_by_name("build_heavy") >= 0, "with no renderer the body is left as made")
+	else:
+		var box0: AABB = m0.mesh.get_aabb(); var box1: AABB = m1.mesh.get_aabb()
+		check(m1.mesh != m0.mesh and box1.end.z > box0.end.z + 0.01 and box1.position.z < box0.position.z - 0.02, "a fuller chest and rear stand further out (front %.3f -> %.3f)" % [box0.end.z, box1.end.z])
+		check(m1.mesh.get_blend_shape_count() == m0.mesh.get_blend_shape_count() and m1.mesh.get_surface_count() == m0.mesh.get_surface_count() and m1.find_blend_shape_by_name("build_heavy") >= 0, "and the body keeps its shape keys")
+		var worn := 0
+		for q in full.find_children("*", "MeshInstance3D", true, false):
+			if q != m1 and (q as MeshInstance3D).skin != null and (q as MeshInstance3D).mesh.get_aabb().end.z > box0.end.z + 0.02: worn += 1
+		check(worn >= 1, "what she wears is reshaped with her")
+	plain.free(); full.free()
 	L.act("hstyle", 1); L.act("hstyle", 1)
 	check(L.look.hstyle == Chars.HAIRSTYLES[2], "hair styles step round")
 	L.act("sex", "f")

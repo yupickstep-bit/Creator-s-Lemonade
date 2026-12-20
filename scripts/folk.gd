@@ -558,6 +558,9 @@ func _dressed_look(look: Dictionary, seed: int) -> Dictionary:
 		if not is_equal_approx(lk, 1.0): L.bone_scale["thigh." + s] = [lk, 1.0, lk]; L.bone_scale["foot." + s] = [1.0 / lk, 1.0, 1.0 / lk]
 		if not is_equal_approx(sk, 1.0): L.bone_reach["upper_arm." + s] = sk   # shoulders set further out or in
 	if not is_equal_approx(hk, 1.0): L.bone_scale["head"] = [hk, hk, hk]
+	# chest and rear: the body and everything worn over it are reshaped together (PeopleKit._reshape), -1..1 about the body as made
+	if not is_equal_approx(SH.chest, 0.5): L.chest = (float(SH.chest) - 0.5) * 2.0
+	if not is_equal_approx(SH.butt, 0.5): L.butt = (float(SH.butt) - 0.5) * 2.0
 	var hs := str(look.get("hstyle", "hair_short"))
 	if look.get("hairOn", true): L.parts.append({"part": hs if hs in Chars.HAIRSTYLES else "hair_short", "tint": hair})
 	else: L.scalp_shadow = 0.5

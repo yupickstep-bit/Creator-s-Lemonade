@@ -17,6 +17,9 @@ func _ready() -> void:
 		"2_default_f": {"sex": "f", "hstyle": "hair_long"},
 		"3_big_m": {"beard": true, "bstyle": "beard_full", "shape": {"ht": 1.0, "wt": 0.7, "mus": 1.0, "sho": 1.0, "arm": 1.0, "leg": 1.0, "head": 0.4}},
 		"4_small_f": {"sex": "f", "hstyle": "hair_ponytail", "shape": {"ht": 0.0, "wt": 0.1, "sho": 0.0, "arm": 0.0, "leg": 0.0, "head": 0.7, "fs": 1.0, "lips": 1.0}},
+		"7_full_f": {"sex": "f", "hstyle": "hair_flowing", "shape": {"chest": 1.0, "butt": 1.0}},
+		"8_flat_f": {"sex": "f", "hstyle": "hair_bun", "shape": {"chest": 0.0, "butt": 0.0}},
+		"9_chest_m": {"shape": {"chest": 1.0, "butt": 1.0, "mus": 0.8}},
 		"5_heavy_m": {"hstyle": "hair_wild", "shape": {"wt": 1.0, "fw": 1.0, "nose": 1.0, "sho": 0.7}},
 		"6_strong_f": {"sex": "f", "hstyle": "hair_braid", "shape": {"ht": 0.8, "mus": 0.9, "sho": 0.8, "arm": 0.8, "leg": 0.7}},
 	}

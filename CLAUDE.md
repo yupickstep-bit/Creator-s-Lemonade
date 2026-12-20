@@ -83,7 +83,8 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
 - Your body (owner asked, 19 Dec 2026): Lefisha's Lounge has a second panel: male/female (`look.sex`), hair and beard
   styles (`look.hstyle`, `look.bstyle`), and shape sliders (`Chars.SHAPE`, values 0..1 in `look.shape`; `Chars.shape_of`
   falls back to the old `build`). `Folk._dressed_look` turns them into shape keys, height, `bone_scale`, `bone_reach`
-  (applied in `PeopleKit.build_look`). Looks only: nothing in play reads them. The middle of every slider is exactly
+  (applied in `PeopleKit.build_look`). Chest and rear (`L.chest`, `L.butt`, -1..1) have no shape keys, so `PeopleKit._reshape` rebuilds
+  the body mesh and every skinned piece worn on it with the same push (skipped headless: no mesh data there). Looks only: nothing in play reads them. The middle of every slider is exactly
   the body as made, so older characters are unchanged. Pictures: `--bodyshots`.
 - Not built (owner to decide): a separate Hunter rank,
   a Gate Forge recipe, the spec's six more themes (need art), monsters from breaks attacking towns.

@@ -54,6 +54,8 @@ func build_look(L: Dictionary) -> Node3D:
 	for slot in L.get("armour", {}):
 		equip(root, slot, L.armour[slot])
 	_refresh_skin(root)
+	# a fuller or flatter chest and rear (the player's own shape): done before the shape keys are set
+	if L.has("chest") or L.has("butt"): _reshape(root, sexname, float(L.get("chest", 0.0)), float(L.get("butt", 0.0)))
 	# shape keys (builds, ages, faces) on the body and everything it wears
 	for k in L.get("keys", {}):
 		set_key(root, k, float(L.keys[k]))
@@ -165,6 +167,67 @@ func _body_mesh(root: Node) -> MeshInstance3D:
 		if (mi as MeshInstance3D).find_blend_shape_by_name("build_heavy") >= 0 and not mi.name.begins_with("eye"):
 			return mi
 	return null
+
+# ---- chest and rear ---------------------------------------------------------------------------------------------
+# The body has no shape keys for these, so the meshes themselves are reshaped: the body and every skinned piece worn on
+# it (clothes, armour) get the same push, worked out from where each point sits on the standing body, so cloth and
+# plate keep covering what is under them. chest and butt run -1 (flatter) .. 0 (as made) .. 1 (fuller).
+var _shape_cache := {}
+
+func _reshape(root: Node3D, sexname: String, chest: float, butt: float) -> void:
+	chest = snappedf(clampf(chest, -1.0, 1.0), 0.05); butt = snappedf(clampf(butt, -1.0, 1.0), 0.05)
+	if chest == 0.0 and butt == 0.0: return
+	if DisplayServer.get_name() == "headless": return   # no renderer keeps no shape-key data to rebuild from
+	for mi in root.find_children("*", "MeshInstance3D", true, false):
+		var m := mi as MeshInstance3D
+		if m.skin == null or not (m.mesh is ArrayMesh): continue   # rigid pieces riding a bone (helm, shield) keep their shape
+		var key := "%d|%s|%.2f|%.2f" % [m.mesh.get_rid().get_id(), sexname, chest, butt]
+		if not _shape_cache.has(key):
+			if _shape_cache.size() > 96: _shape_cache.clear()
+			_shape_cache[key] = _reshaped(m.mesh as ArrayMesh, sexname == "female", chest, butt)
+		m.mesh = _shape_cache[key]
+
+# how far one point of the standing body moves (metres; the body faces +Z, feet at y 0, about 1.77 tall)
+func _bulge(p: Vector3, female: bool, chest: float, butt: float) -> Vector3:
+	var d := Vector3.ZERO
+	var sx := signf(p.x) if absf(p.x) > 0.004 else 0.0
+	if chest != 0.0 and p.y > 1.1 and p.y < 1.52 and p.z > 0.02:
+		var cx := 0.098 if female else 0.085; var cy := 1.315 if female else 1.33
+		var rx := 0.075 if female else 0.1; var ry := 0.07 if female else 0.075
+		var amt := (0.055 if chest > 0.0 else 0.03) * chest if female else 0.03 * chest
+		var w := exp(-pow((absf(p.x) - cx) / rx, 2.0) - pow((p.y - cy) / ry, 2.0)) * smoothstep(0.02, 0.1, p.z)
+		d += Vector3(sx * 0.25, -0.12 * maxf(chest, 0.0) if female else 0.0, 1.0) * (w * amt)
+	if butt != 0.0 and p.y > 0.68 and p.y < 1.14 and p.z < 0.04:
+		var amt2 := (0.055 if butt > 0.0 else 0.025) * butt
+		var w2 := exp(-pow((absf(p.x) - 0.065) / 0.085, 2.0) - pow((p.y - 0.93) / 0.09, 2.0)) * smoothstep(0.03, -0.05, p.z)
+		d += Vector3(sx * 0.3, 0.05, -1.0) * (w2 * amt2)
+	return d
+
+func _reshaped(src: ArrayMesh, female: bool, chest: float, butt: float) -> ArrayMesh:
+	var am := ArrayMesh.new()
+	am.blend_shape_mode = src.blend_shape_mode
+	for i in src.get_blend_shape_count(): am.add_blend_shape(src.get_blend_shape_name(i))
+	for s in src.get_surface_count():
+		var A := src.surface_get_arrays(s)
+		if A.size() <= Mesh.ARRAY_VERTEX or not (A[Mesh.ARRAY_VERTEX] is PackedVector3Array) or (A[Mesh.ARRAY_VERTEX] as PackedVector3Array).is_empty():
+			return src   # no mesh data to work on (a headless run keeps none): leave the body as made
+		var BS: Array = src.surface_get_blend_shape_arrays(s) if src.get_blend_shape_count() > 0 else []   # shape keys hold whole positions: they take the same push
+		if BS.size() != src.get_blend_shape_count(): return src
+		var V: PackedVector3Array = A[Mesh.ARRAY_VERTEX]
+		var D := PackedVector3Array(); D.resize(V.size())
+		for i in V.size():
+			D[i] = _bulge(V[i], female, chest, butt)
+			V[i] += D[i]
+		A[Mesh.ARRAY_VERTEX] = V
+		for b in BS.size():
+			var BA: Array = BS[b]
+			var bv: PackedVector3Array = BA[Mesh.ARRAY_VERTEX]
+			for i in mini(bv.size(), D.size()): bv[i] += D[i]
+			BA[Mesh.ARRAY_VERTEX] = bv; BS[b] = BA
+		am.add_surface_from_arrays(src.surface_get_primitive_type(s), A, BS, {}, src.surface_get_format(s))
+		am.surface_set_material(s, src.surface_get_material(s))
+		am.surface_set_name(s, src.surface_get_name(s))
+	return am
 
 # moves the part's meshes onto the body's skeleton (all pieces share bone names and order)
 func _attach(root: Node3D, skel: Skeleton3D, file: String, mat: Material) -> Node3D:

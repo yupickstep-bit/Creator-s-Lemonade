@@ -17,7 +17,8 @@ const BUILDS := {"slim": 0.88, "average": 1.0, "broad": 1.1, "heavy": 1.2}
 ## move). Each is 0..1 and lives in look.shape; [key, name, what the two ends are, default]. A look with no
 ## shape (every character made before the sliders) takes its old build instead: see shape_of.
 const SHAPE := [["ht", "Height", "short · tall", 0.5], ["wt", "Weight", "lean · heavy", 0.5], ["mus", "Muscle", "soft · strong", 0.0],
-	["sho", "Shoulders", "narrow · wide", 0.5], ["arm", "Arms", "thin · thick", 0.5], ["leg", "Legs", "thin · thick", 0.5], ["head", "Head", "small · large", 0.5],
+	["sho", "Shoulders", "narrow · wide", 0.5], ["arm", "Arms", "thin · thick", 0.5], ["leg", "Legs", "thin · thick", 0.5],
+	["chest", "Chest", "small · large", 0.5], ["butt", "Rear", "small · large", 0.5], ["head", "Head", "small · large", 0.5],
 	["fw", "Face", "narrow · broad", 0.5], ["fs", "Features", "sharp · soft", 0.0], ["nose", "Nose", "small · large", 0.0], ["lips", "Lips", "thin · full", 0.0]]
 const BUILD_SHAPE := {"slim": {"wt": 0.2}, "average": {}, "broad": {"mus": 0.6}, "heavy": {"wt": 0.85}}
 const HAIRSTYLES := ["hair_short", "hair_cropped", "hair_long", "hair_ponytail", "hair_braid", "hair_bun", "hair_flowing", "hair_wild", "hair_mohawk"]
