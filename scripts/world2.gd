@@ -750,8 +750,7 @@ func enter_house(d: Dictionary) -> void:
 func _resident(name: String, kind: String, at: Vector2, lines: Array) -> void:
 	var f := Folk.make(kind, "", "", 1.0, hash(name), name)
 	f.position = Vector3(at.x, 0, at.y); f.player_ref = g.player; room_node.add_child(f)
-	var lab := Label3D.new(); lab.text = name; lab.modulate = Color("#f6cf4e"); lab.outline_size = 8; lab.font_size = 40; lab.pixel_size = 0.004
-	lab.billboard = BaseMaterial3D.BILLBOARD_ENABLED; lab.position = Vector3(0, 2.2, 0); f.add_child(lab)
+	Signs.tag(f, name, Vector3(0, 2.15, 0))
 	room_res.append({"name": name, "x": at.x, "z": at.y, "lines": lines, "i": 0})
 
 

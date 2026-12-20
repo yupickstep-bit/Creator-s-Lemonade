@@ -164,8 +164,7 @@ func portal_mesh(col: Color) -> Node3D:
 
 func _label(n: Node3D, txt: String, y: float, c := Color("#f6cf4e")) -> void:
 	if txt == "": return
-	var lab := Label3D.new(); lab.text = txt; lab.modulate = c; lab.outline_size = 12; lab.font_size = 48; lab.pixel_size = 0.004
-	lab.billboard = BaseMaterial3D.BILLBOARD_ENABLED; lab.position.y = y; n.add_child(lab)
+	Signs.tag(n, txt, Vector3(0, y, 0), c)
 
 
 func _place(n: Node3D, x: float, z: float) -> Node3D:
@@ -264,8 +263,8 @@ func _posts_tick() -> void:
 			var n := Node3D.new()
 			var c := vmesh("coach"); c.position = Vector3(2.5, 0, 0); n.add_child(c)
 			var pm := waystone_mesh(T.port.has("s_" + P.id)); pm.position = Vector3(-3.5, 0, 0); n.add_child(pm)
-			_box(n, Vector3(0.14, 2.2, 0.14), Vector3(0, 1.1, 1.5), Color("#4a3a26")); _box(n, Vector3(1.2, 0.4, 0.06), Vector3(0, 2.0, 1.55), Color("#c8a060"))
-			_label(n, P.n + " coach post", 2.7)
+			_box(n, Vector3(0.14, 2.2, 0.14), Vector3(0, 1.1, 1.5), Color("#4a3a26"))
+			Signs.board(n, P.n + " coach post", Vector3(0, 2.0, 1.6), 0.0, Color("#f0d08a"), 1.7, 0.42)   # on the post's own board
 			P.node = _place(n, P.x, P.z)
 			_spot_add("post", P.x + 1.0, P.z + 0.6, "speak with the %s coachmaster" % P.n, P)
 			var SP := post_portal(P)

@@ -16,6 +16,7 @@ var sky: Sky
 var sun: DirectionalLight3D
 var moon: DirectionalLight3D
 var weather := "clear"     # clear | rain | snow | ash | dust
+var force_wx := ""         # the admin menu holds the weather here ("" = it changes on its own)
 var wx_k := 0.0            # how strong the weather is right now (eases in and out)
 var wx_t := 60.0           # time until the weather may change
 var rain: CPUParticles3D
@@ -202,6 +203,7 @@ func tick(dt: float) -> void:
 	if g.world2 and not g.world2.no_wx:   # seeded rain that comes and goes, the same for everyone (Part 49)
 		var fw: String = g.world2.weather_for(bk)
 		if fw != "": weather = fw
+	if force_wx != "": weather = force_wx
 	var want := 0.0 if weather == "clear" else 1.0
 	wx_k = move_toward(wx_k, want, dt * 0.15)
 	var dark := wx_k * (0.6 if weather == "rain" else (0.35 if weather == "snow" else (0.3 if weather == "ash" else 0.15)))

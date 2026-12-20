@@ -25,6 +25,8 @@ func _ready() -> void:
 	if not mk.is_empty(): spots.append(["marks", mk[0].x, mk[0].z + 2.2, 0.0, -0.75])
 	var only := OS.get_environment("PROP_ONLY")
 	spots.append(["statue_near", sh.x + 0.4, sh.y + 1.6, 0.2, 0.25])
+	spots.append(["sign_shops", 14.0, 17.5, 0.15, 0.08]); spots.append(["sign_stall", 13.0, 21.2, PI, 0.1])
+	spots.append(["sign_hall", 26.0, 33.6, PI, 0.15]); spots.append(["sign_brandt", 10.0, 19.8, 0.3, 0.05])
 	for s in spots:
 		if only != "" and not str(s[0]).begins_with(only): continue
 		g.player.x = s[1]; g.player.z = s[2]; g.player.yaw = s[3]; g.player.pitch = s[4]

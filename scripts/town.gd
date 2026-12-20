@@ -162,9 +162,8 @@ func _house(s: Dictionary) -> void:
 	# the shop itself: its roof says what it is (clay for trade, slate for the keep's and the guild's, violet for the arcane)
 	HouseKit.build(self, h[0], h[1], h[2], h[3], 0.0, {"h": H, "door": "s" if north else "n", "roof": Color(s.roof), "lamp": false})
 	# a hanging sign in the station's colour
-	var sign := _box(Vector3(1.6, 0.5, 0.08), Vector3(cx, 2.5, fz + (0.6 if north else -0.6)), _surf("wood", Color.WHITE, 0.8))   # over the door, clear of the windows
-	var lab := Label3D.new(); lab.text = s.n; lab.modulate = Color(s.c); lab.outline_size = 12; lab.font_size = 56; lab.pixel_size = 0.006
-	lab.billboard = BaseMaterial3D.BILLBOARD_ENABLED; lab.position = Vector3(s.x, 2.9, s.z); add_child(lab)
+	# the shop's name painted on a board hung out over the door, clear of the windows (no floating text)
+	Signs.board(self, s.n, Vector3(cx, 2.5, fz + (0.6 if north else -0.6)), 0.0, Color(s.c).lerp(Color("#f0d08a"), 0.35), 2.0, 0.5)
 	# lanterns either side of the door
 	for sx in [-0.9, 0.9]:
 		var l := OmniLight3D.new(); l.light_color = Color("#ffc070"); l.light_energy = 0.6; l.omni_range = 4.0
@@ -196,8 +195,7 @@ func _king(x: float, z: float) -> void:
 	_box(Vector3(1.4, 2.4, 0.2), Vector3(x, 1.5, z + 0.9), _mat(Color("#6e1616")))
 	var node := _keeper({"key": "king", "x": x, "z": z, "folk": ["#6e1616", "#f6cf4e"]})
 	node.position.y = 0.3
-	var lab := Label3D.new(); lab.text = "King Aldric"; lab.modulate = Color("#f6cf4e"); lab.outline_size = 12; lab.font_size = 56; lab.pixel_size = 0.0035
-	lab.billboard = BaseMaterial3D.BILLBOARD_ENABLED; lab.position = Vector3(x, 3.0, z); add_child(lab)
+	Signs.tag(self, "King Aldric", Vector3(x, 2.65, z))
 	stations.append({"key": "king", "n": "King Aldric", "x": x, "z": z - 1.6, "node": node})
 
 
@@ -227,8 +225,7 @@ func _west_gate() -> void:
 	_box(Vector3(0.3, 0.12, 2.9), Vector3(2.3, 2.6, 20.0), _mat(Color("#2a2a30")))
 	for z in [18.0, 22.0]:
 		var l := OmniLight3D.new(); l.light_color = Color("#ffc070"); l.light_energy = 0.7; l.omni_range = 4.0; l.position = Vector3(3.2, 3.0, z); add_child(l)
-	var lab := Label3D.new(); lab.text = "West Gate: the Wild Lands"; lab.modulate = Color("#c9e4a0"); lab.outline_size = 12; lab.font_size = 56; lab.pixel_size = 0.0035
-	lab.billboard = BaseMaterial3D.BILLBOARD_ENABLED; lab.position = Vector3(3.4, 4.3, 20.0); add_child(lab)
+	Signs.board(self, "West Gate: the Wild Lands", Vector3(3.15, 4.3, 20.0), PI / 2.0, Color("#c9e4a0"), 2.6, 0.4)
 
 
 ## the Crafting Table: a workbench with an anvil and tools, out in the plaza
@@ -243,8 +240,7 @@ func _craft_table(x: float, z: float) -> void:
 	_box(Vector3(0.1, 0.1, 0.12), Vector3(x + 0.4, 1.0, z + 0.12), wood)
 	_box(Vector3(0.35, 0.2, 0.25), Vector3(x + 0.8, 1.06, z + 0.1), _mat(Color("#c88a4a")))  # ore pile
 	var l := OmniLight3D.new(); l.light_color = Color("#ffb060"); l.light_energy = 0.7; l.omni_range = 4.0; l.position = Vector3(x, 2.0, z); add_child(l)
-	var lab := Label3D.new(); lab.text = "Crafting Table"; lab.modulate = Color("#e8c070"); lab.outline_size = 12; lab.font_size = 56; lab.pixel_size = 0.0035
-	lab.billboard = BaseMaterial3D.BILLBOARD_ENABLED; lab.position = Vector3(x, 2.2, z); add_child(lab)
+	Signs.tag(self, "Crafting Table", Vector3(x, 1.7, z), Color("#e8c070"))
 	for dx in [-1, 0, 1]: g.dun.map[int(z) * N + int(x) + dx] = 1
 	stations.append({"key": "craft", "n": "Crafting Table", "x": x, "z": z - 1.0, "node": null})
 
@@ -268,8 +264,7 @@ func _anvil(x: float, z: float) -> void:
 	var gm := StandardMaterial3D.new(); gm.albedo_color = Color("#c890ff"); gm.emission_enabled = true; gm.emission = Color("#b05cff"); gm.emission_energy_multiplier = 2.5
 	gl.material_override = gm; gl.position = Vector3(x, 0.95, z); add_child(gl)
 	var l := OmniLight3D.new(); l.light_color = Color("#b05cff"); l.light_energy = 0.9; l.omni_range = 3.5; l.position = Vector3(x, 1.2, z); add_child(l)
-	var lab := Label3D.new(); lab.text = "Magic Anvil"; lab.modulate = Color("#c890ff"); lab.outline_size = 8; lab.font_size = 30; lab.pixel_size = 0.005
-	lab.billboard = BaseMaterial3D.BILLBOARD_ENABLED; lab.position = Vector3(x, 1.5, z); add_child(lab)
+	Signs.tag(self, "Magic Anvil", Vector3(x, 1.5, z), Color("#c890ff"))
 	g.dun.map[int(z) * N + int(x)] = 1
 	stations.append({"key": "manvil", "n": "Magic Anvil", "x": x, "z": z - 0.2, "node": gl})
 
@@ -279,8 +274,7 @@ func _brandt(x: float, z: float) -> void:
 	var b := Folk.make("merchant", "#3a2a1a", "#d8b080", 1.08, 77, "master_brandt")
 	b.position = Vector3(x, 0.0, z); b.player_ref = g.player
 	add_child(b)
-	var lab := Label3D.new(); lab.text = "Master Brandt"; lab.modulate = Color("#ffb060"); lab.outline_size = 8; lab.font_size = 30; lab.pixel_size = 0.005
-	lab.billboard = BaseMaterial3D.BILLBOARD_ENABLED; lab.position = Vector3(x, 2.3, z); add_child(lab)
+	Signs.tag(self, "Master Brandt", Vector3(x, 2.2, z), Color("#ffb060"))
 	stations.append({"key": "brandt", "n": "Master Brandt (apprenticeship)", "x": x, "z": z + 0.6, "node": b})
 
 
@@ -291,8 +285,9 @@ func _stall(s: Dictionary) -> void:
 		for dz in [-0.9, 0.6]: _box(Vector3(0.12, 2.4, 0.12), Vector3(s.x + dx, 1.2, s.z + dz), post)
 	_box(Vector3(2.3, 0.08, 1.8), Vector3(s.x, 2.45, s.z - 0.15), _surf("roof", Color(s.roof), 0.45))
 	for i in 4: _box(Vector3(0.5, 0.25, 0.04), Vector3(s.x - 0.85 + i * 0.57, 2.3, s.z - 1.06), _mat(Color(s.c) if i % 2 == 0 else Color("#f0e8d8")))
-	var lab := Label3D.new(); lab.text = s.n; lab.modulate = Color(s.c); lab.outline_size = 12; lab.font_size = 56; lab.pixel_size = 0.0035
-	lab.billboard = BaseMaterial3D.BILLBOARD_ENABLED; lab.position = Vector3(s.x, 2.75, s.z); add_child(lab)
+	# the stall's name on a board under the awning's front edge, on the counter side
+	var front: float = (s.z + 0.78) if s.z < 20 else (s.z - 1.08)
+	Signs.board(self, s.n, Vector3(s.x, 2.18, front), 0.0, Color(s.c).lerp(Color("#f0d08a"), 0.35), 2.1, 0.34)
 	var node := _keeper(s)
 	stations.append({"key": s.key, "n": s.n, "x": s.x, "z": s.z, "node": node})
 

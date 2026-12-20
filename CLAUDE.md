@@ -112,6 +112,12 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   are named for what they're made of and dressed with the game's texture sets. Pictures: `--propshots`.
 - Lefisha's statue is grey stone and holds still (`Folk.to_stone`, `still`); the eleven marks are a carved rune stone
   (`tools/art_kit/scripts/rune_ring.py`). The Material Trader's stall is in Market Row; town walls are 7 m.
+- Signs, not floating text (owner): `scripts/signs.gd` — `Signs.board` (a wooden board, carved lettering on both faces:
+  shop signs, stall boards, door plaques, coach posts) and `Signs.tag` (a small name over a person or a thing).
+- Admin menu (owner): Pause -> "Enter a code" -> `admin` opens `scripts/admin.gd` (items of any rarity, materials, heal,
+  coins, levels, gear, time, held weather `SkyDay.force_wx`, open/break/close gates, travel to Aldmoor, the kingdoms, the
+  Depths). A fixed list of actions in `run()`; typed text is only compared with "admin" or used to filter the item list.
+  `--admintest`.
 - The Site of Grace was removed from town (owner): the Level Up page (`stations` mode `grace`) opens from the inventory.
 - Music kit: `tools/music_kit/` (`compose.py` + `songs.py`) writes songs as notes and renders them with FluidSynth and free
   soundfonts (GeneralUser GS in `/opt/soundfonts`, FluidR3 GM), mastered with SoX/FFmpeg. No AI. The 82 songs in `music/`

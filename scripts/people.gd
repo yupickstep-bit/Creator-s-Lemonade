@@ -365,8 +365,7 @@ func _build_shrine() -> void:
 	lef.to_stone(Color("#b4b2ae"))   # grey stone (owner: a real statue, grey and still)
 	n.add_child(lef)
 	var l := OmniLight3D.new(); l.light_color = Color("#fff0c0"); l.light_energy = 1.4; l.omni_range = 5.0; l.position.y = 2.4; n.add_child(l)
-	var lab := Label3D.new(); lab.text = "Shrine of Lefisha"; lab.modulate = Color("#f6cfe8"); lab.outline_size = 12; lab.font_size = 56; lab.pixel_size = 0.0035
-	lab.billboard = BaseMaterial3D.BILLBOARD_ENABLED; lab.position.y = 2.9; n.add_child(lab)
+	Signs.tag(n, "Shrine of Lefisha", Vector3(0, 2.6, 0), Color("#f6cfe8"))
 	g.town.add_child(n)
 	shrine_node = n
 	g.town.stations.append({"key": "shrine", "n": "Shrine of Lefisha", "x": shrine.x, "z": shrine.y + 0.9, "node": n})

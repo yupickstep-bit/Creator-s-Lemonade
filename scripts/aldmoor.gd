@@ -190,8 +190,7 @@ static func door(t, k: String) -> void:
 	var fr: Material = t._surf("wood", Color("#8a6a44"), 0.6)
 	t._box(Vector3(1.3, 2.4, 0.12), Vector3.ZERO, t._surf("door", Color.WHITE, 0.8), n)
 	t._box(Vector3(1.6, 0.18, 0.2), Vector3(0, 1.25, 0), fr, n)
-	var lab := Label3D.new(); lab.text = D.n; lab.modulate = Color("#f6cf4e"); lab.outline_size = 10; lab.font_size = 48; lab.pixel_size = 0.0035
-	lab.billboard = BaseMaterial3D.BILLBOARD_ENABLED; lab.position = Vector3(0, 1.8, -0.4); n.add_child(lab)
+	Signs.board(n, D.n, Vector3(0, 1.62, -0.14), 0.0, Color("#f6cf4e"), 1.6, 0.3)   # a plaque over the door
 	t.stations.append({"key": "door:" + k, "n": D.n, "x": D.x, "z": D.z, "node": null})
 
 

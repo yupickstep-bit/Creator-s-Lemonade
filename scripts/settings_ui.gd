@@ -10,6 +10,18 @@ var rows := {}          # key -> {slider, label}
 var checks := {}        # key -> CheckBox
 var qual: OptionButton
 var confirm_reset := false
+var code_row: HBoxContainer
+var code_box: LineEdit
+var admin: PanelContainer   # the admin menu (scripts/admin.gd), opened by the code "admin"
+
+
+func _code_enter() -> void:
+	var c := code_box.text.strip_edges().to_lower()
+	code_row.visible = false; code_box.text = ""
+	if c == "admin":
+		admin.g = g; pause.visible = false; admin.open()
+	else:
+		g.say("Nothing happens.", Color("#a89a86"))
 
 
 func _box(min_w: float) -> PanelContainer:
@@ -32,9 +44,15 @@ func _ready() -> void:
 	pause = _box(340)
 	var pv := VBoxContainer.new(); pv.add_theme_constant_override("separation", 10); pause.add_child(pv)
 	_title(pv, "Paused")
-	for b in [["Resume", "resume"], ["Settings", "settings"], ["Map of the lands (M)", "map"], ["Multiplayer (N)", "net"], ["Journal (J)", "journal"], ["Controls & save backups", "options"], ["Save & quit to title", "title"]]:
+	for b in [["Resume", "resume"], ["Settings", "settings"], ["Map of the lands (M)", "map"], ["Multiplayer (N)", "net"], ["Journal (J)", "journal"], ["Controls & save backups", "options"], ["Enter a code", "code"], ["Save & quit to title", "title"]]:
 		var bt := Button.new(); bt.text = b[0]; bt.custom_minimum_size.y = 40; bt.name = b[1]
 		bt.pressed.connect(_pause_act.bind(b[1])); pv.add_child(bt)
+	# the code box: only ever compared with known words, never run
+	code_row = HBoxContainer.new(); code_row.visible = false; pv.add_child(code_row)
+	code_box = LineEdit.new(); code_box.placeholder_text = "type a code"; code_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	code_box.max_length = 24; code_box.text_submitted.connect(func(_t): _code_enter()); code_row.add_child(code_box)
+	var ok := Button.new(); ok.text = "Enter"; ok.pressed.connect(_code_enter); code_row.add_child(ok)
+	admin = preload("res://scripts/admin.gd").new(); add_child(admin)
 	# settings
 	setp = _box(620)
 	var outer := VBoxContainer.new(); outer.add_theme_constant_override("separation", 8); setp.add_child(outer)
@@ -75,7 +93,7 @@ func _ready() -> void:
 
 
 func busy() -> bool:
-	return pause.visible or setp.visible
+	return pause.visible or setp.visible or (admin != null and admin.visible)
 
 
 func _process(_dt: float) -> void:
@@ -108,7 +126,10 @@ func open_pause() -> void:
 
 
 func resume() -> void:
-	pause.visible = false; setp.visible = false; mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pause.visible = false; setp.visible = false
+	if admin != null: admin.visible = false
+	if code_row != null: code_row.visible = false
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
@@ -120,6 +141,7 @@ func _pause_act(a: String) -> void:
 		"net": resume(); g.net_ui.open()
 		"journal": resume(); g.book.open("journal")
 		"options": g.final.open()
+		"code": code_row.visible = true; code_box.text = ""; code_box.grab_focus()
 		"title": pause.visible = false; mouse_filter = Control.MOUSE_FILTER_IGNORE; g.save_now(); g.to_title()
 
 
@@ -149,5 +171,6 @@ func _input(e: InputEvent) -> void:
 	var start: bool = e is InputEventJoypadButton and e.pressed and e.button_index == JOY_BUTTON_START
 	if back or start:
 		if setp.visible: close_settings()
+		elif admin != null and admin.visible: admin.visible = false; open_pause()
 		else: resume()
 		get_viewport().set_input_as_handled()

@@ -87,7 +87,7 @@ func build(id: String) -> void:
 	_box(n, Vector3(3, 0.3, 2), Vector3(k.x + 0.5, 0.15, z0 + 11.5), wall)
 	var ruler := _folk(n, "noble", k.tint, "#f6cf4e", Vector3(k.x + 0.5, 0.3, z0 + 11.2), 1.1, k.ruler)
 	guards.append({"node": ruler, "x": k.x + 0.5, "z": z0 + 11.2, "realm": id})
-	_label(n, k.ruler, Vector3(k.x + 0.5, 2.9, z0 + 11.5), Color("#f6cf4e"), 0.0045)
+	Signs.tag(n, k.ruler, Vector3(k.x + 0.5, 2.9, z0 + 11.5), Color("#f6cf4e"))
 	stations.append({"key": "ruler", "n": k.ruler, "x": k.x + 0.5, "z": z0 + 12.6, "realm": id})
 	# a crafting table and a material trader, like Aldmoor's
 	var cx: float = k.x - 6.5; var cz: float = k.z + 3.0
@@ -96,17 +96,17 @@ func build(id: String) -> void:
 	for dx in [-0.7, 0.7]:
 		for dz in [-0.4, 0.4]: _box(n, Vector3(0.1, 0.85, 0.1), Vector3(cx + dx, 0.42, cz + dz), wood)
 	_box(n, Vector3(0.45, 0.3, 0.3), Vector3(cx - 0.4, 1.05, cz), iron)
-	_label(n, "Crafting Table", Vector3(cx, 2.0, cz), Color("#e8c070"), 0.0035)
+	Signs.tag(n, "Crafting Table", Vector3(cx, 2.0, cz), Color("#e8c070"))
 	stations.append({"key": "craft", "n": "Crafting Table", "x": cx, "z": cz + 1.0, "realm": id})
 	var tr := _folk(n, "merchant", "#5a4a2a", "#d8c89a", Vector3(k.x + 7.5, 0.0, k.z + 3.0), 1.0)
 	guards.append({"node": tr, "x": k.x + 7.5, "z": k.z + 3.0, "realm": id})
-	_label(n, "Material Trader", Vector3(k.x + 7.5, 2.6, k.z + 3.0), Color("#c8a040"), 0.0035)
+	Signs.tag(n, "Material Trader", Vector3(k.x + 7.5, 2.6, k.z + 3.0), Color("#c8a040"))
 	stations.append({"key": "mtrade", "n": "Material Trader", "x": k.x + 7.5, "z": k.z + 4.0, "realm": id})
 	# a guild master and the notice board (guildPlace)
 	var gm := _folk(n, "knight", "#2a4a6a", "#e0c070", Vector3(k.x - 1.5, 0.0, k.z + 10.0), 1.0)
 	guards.append({"node": gm, "x": k.x - 1.5, "z": k.z + 10.0, "realm": id})
 	_box(n, Vector3(1.8, 1.2, 0.12), Vector3(k.x + 0.6, 1.4, k.z + 10.0), _m(Color("#6a4a2a")))
-	_label(n, "Adventurers' Guild", Vector3(k.x - 0.5, 2.7, k.z + 10.0), Color("#7ac0ff"), 0.0035)
+	Signs.tag(n, "Adventurers' Guild", Vector3(k.x - 0.5, 2.7, k.z + 10.0), Color("#7ac0ff"))
 	stations.append({"key": "guild", "n": "Guild Master", "x": k.x - 1.5, "z": k.z + 11.2, "realm": id})
 	# a few lamps in the plaza
 	for lp in [Vector2(k.x - 10, k.z), Vector2(k.x + 10, k.z), Vector2(k.x, k.z + 12)]:
