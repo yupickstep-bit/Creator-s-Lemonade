@@ -1,55 +1,39 @@
 class_name Music
 extends Node
-## The soundtrack (port of TRK, TRKT, TRKNOW, trkMood, trkNat, trkPick and trkTick): 133 tracks in
+## The soundtrack (port of TRK, TRKT, TRKNOW, trkMood, trkNat, trkPick and trkTick): the tracks in
 ## res://music, chosen by mood. Each mood has a few songs and picks a different one from last time; songs
 ## cross-fade in about a second and a half. Fights, bosses, titans, dying and victories cut in at once,
 ## other moods wait a couple of seconds so walking past a door doesn't flip the song. A song you leave
 ## carries on where it was if you come back within two minutes. When a song ends, the mood picks again.
 
-static func _n(p: String, a: int, b: int) -> Array:
-	var r: Array = []
-	for i in range(a, b + 1): r.append(p + "%02d" % i)
-	return r
+## which songs each mood, land and titan plays: data/soundtrack.json, written by tools/music_kit/build_index.py from
+## the song specs (the owner's new, happier soundtrack, 20 Dec 2026; the old 133 tracks were retired)
+static var IDX := _load_index()
+static var TRK: Dictionary = IDX.get("moods", {})
+static var TRKT: Dictionary = IDX.get("titans", {})
 
-static var TRK := {
-	"title": _n("title_", 1, 12), "shop": _n("shop_", 1, 12), "sad": _n("sad_", 1, 12) + ["piano_08_old_photograph"],
-	"over": _n("game_over_", 1, 12), "camp": _n("campfire_", 1, 12),
-	"home": ["piano_07_sunday_at_home", "piano_09_candlewick_cafe", "campfire_02", "campfire_05", "campfire_09"],
-	"calm": _n("calm_before_boss_", 1, 12),
-	"town": ["town_1_market_morning", "town_3_harbor_village", "town_4_old_capital", "fast_town_1_festival_day", "fast_town_2_busy_bazaar", "return_of_the_hero"],
-	"townN": ["town_2_lantern_inn", "piano_09_candlewick_cafe", "piano_02_lanterns_in_the_rain", "campfire_07"],
-	"castle": ["coronation_march", "town_4_old_capital"],
-	"shrine": ["piano_03_the_quiet_shrine", "piano_04_hollow_cathedral"],
-	"plains": ["explore_1_green_plains", "fast_explore_1_wind_rider", "piano_12_a_thousand_horizons", "piano_11_the_forgotten_path"],
-	"forest": ["explore_2_misty_forest", "weird_swamp_witch", "piano_11_the_forgotten_path"],
-	"frost": ["explore_3_mountain_pass", "forever_ascending_orchestral"],
-	"hell": ["scary_3_something_follows", "fast_scary_2_nightmare_clock"],
-	"divine": ["weird_clockwork_sky_temple", "forever_ascending", "forever_ascending_orchestral"],
-	"wyrm": ["fight_3_dragons_wrath", "explore_3_mountain_pass", "weird_deep_space_ruins"],
-	"desert": ["explore_4_starlit_desert", "weird_desert_of_mirrors"],
-	"shattered": ["weird_deep_space_ruins", "neon_horizon"],
-	"night": ["piano_01_moonlit_meadow", "explore_4_starlit_desert", "piano_12_a_thousand_horizons"],
-	"sea": ["piano_05_beneath_the_black_lake"],
-	"sky": ["skyward_hearts", "piano_10_beyond_the_cloudline", "fast_explore_2_sky_voyage"],
-	"storm": ["fast_scary_1_the_chase"],
-	"cave": ["weird_crystal_cavern", "scary_2_crypt"],
-	"chasm": ["weird_deep_space_ruins", "piano_05_beneath_the_black_lake"],
-	"dun1": ["scary_2_crypt", "weird_crystal_cavern", "piano_04_hollow_cathedral", "piano_06_clockwork_shadows", "scary_1_haunted_manor"],
-	"dun2": ["scary_1_haunted_manor", "scary_3_something_follows", "weird_goblin_workshop", "piano_06_clockwork_shadows", "fast_scary_2_nightmare_clock"],
-	"dun3": ["scary_3_something_follows", "fast_scary_1_the_chase", "fast_scary_2_nightmare_clock", "scary_4_cursed_music_box", "weird_deep_space_ruins"],
-	"fight": ["fight_1_clash_of_steel", "fight_2_ambush", "fast_fight_1_blade_storm", "fast_fight_2_last_stand"],
-	"dragon": ["fight_3_dragons_wrath"],
-	"boss": ["musical_boss_05_sky_devourer", "musical_boss_07_the_watching_moon", "musical_boss_08_abyss_choir", "musical_boss_09_iron_god", "musical_boss_12_the_thing_beyond", "fast_fight_2_last_stand"],
-	"final": ["fight_4_final_boss"], "rush": ["fast_fight_1_blade_storm", "fight_2_ambush"], "goblins": ["weird_goblin_workshop"],
-	"devil": ["scary_4_cursed_music_box", "fast_scary_2_nightmare_clock"],
-	"war": ["siege_of_the_sky_citadel"], "victory": ["return_of_the_hero"], "colossus": ["musical_boss_02_the_colossus"],
-	"levi": ["musical_boss_01_the_leviathan"],
-}
-## each titan has its own theme
-const TRKT := {"treant": "06_mountain_that_walks", "hornet": "10_hive_mother", "medusa": "03_world_serpent", "beetle": "02_the_colossus",
-	"frostdragon": "11_frozen_behemoth", "kraken": "04_drowned_titan", "vampire": "08_abyss_choir", "fireel": "01_the_leviathan",
-	"lavagolem": "06_mountain_that_walks", "gargoyle": "05_sky_devourer", "cthulhu": "12_the_thing_beyond", "genie": "07_the_watching_moon",
-	"clock": "09_iron_god", "wraith": "08_abyss_choir", "mech": "09_iron_god", "samurai": "02_the_colossus", "skelarmy": "08_abyss_choir", "bronze": "02_the_colossus"}
+
+static func _load_index() -> Dictionary:
+	var f := FileAccess.open("res://data/soundtrack.json", FileAccess.READ)
+	if f == null: return {}
+	var d = JSON.parse_string(f.get_as_text())
+	return d if d is Dictionary else {}
+
+
+## a land's songs (lands.gd): its own, else the ones it borrows
+## an old song name (realm "mus" lists in data still use the first soundtrack's names) → the nearest mood
+static func old_mood(n: String) -> String:
+	for p in [["boss", "boss"], ["crypt", "dun2"], ["scary", "dun2"], ["sky", "sky"], ["siege", "war"], ["crystal", "cave"],
+			["cavern", "cave"], ["piano", "shrine"], ["chase", "rush"], ["fast", "rush"], ["mountain", "plains"], ["desert", "desert"]]:
+		if p[0] in n: return p[1]
+	return "dun1"
+
+
+static func land_songs(k: String, old: Array) -> Array:
+	var L: Array = IDX.get("lands", {}).get(k, [])
+	return L if not L.is_empty() else old
+
+
 const NOW := {"title": 1, "over": 1, "boss": 1, "final": 1, "titan": 1, "colossus": 1, "levi": 1, "dragon": 1, "rush": 1, "war": 1, "goblins": 1, "devil": 1, "fight": 1, "victory": 1, "sad": 1}
 const CALM := {"town": 1, "townN": 1, "castle": 1, "home": 1, "camp": 1, "plains": 1, "forest": 1, "frost": 1, "desert": 1, "divine": 1,
 	"shattered": 1, "wyrm": 1, "night": 1, "sea": 1, "sky": 1, "shop": 1, "shrine": 1}
@@ -173,7 +157,7 @@ func pick(m: String):
 	var P: Array = TRK.get(m, [])
 	if m == "titan":
 		var id := str(g.realm_world.fight.get("id", ""))
-		P = ["musical_boss_" + TRKT.get(id, "12_the_thing_beyond")]
+		P = [TRKT[id]] if TRKT.has(id) else TRK.get("boss", [])
 	P = P.filter(func(k): return not missing.has(k))
 	if P.is_empty(): return null
 	var c := P.filter(func(k): return k != last.get(m, ""))

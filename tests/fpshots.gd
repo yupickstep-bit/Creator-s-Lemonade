@@ -22,12 +22,24 @@ func _ready() -> void:
 	await _wait(30)
 	print("fp arms ok: ", g.fp_arms != null and g.fp_arms.ok)
 	if OS.get_environment("FP_CAL") != "":
-		for rz in [0, 90, 180, 270]:
-			for rx in [0, 90]:
-				FPArms.D().hand_fix = {"R": [rx, 0, rz], "L": [rx, 0, -rz]}
+		# both hands held still in the middle of the view, no HUD: which way the fingers bend, how the hand turns
+		if g.hud: g.hud.visible = false
+		g.vm_test = {"rp": Vector3(0.14, -0.16, -0.42), "rr": Vector3.ZERO, "lp": Vector3(-0.14, -0.16, -0.42), "lr": Vector3.ZERO}
+		var cal := OS.get_environment("FP_CAL")
+		if cal == "curl":
+			for ax in [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]]:
+				FPArms.D().curl_axis = ax; FPArms.D().thumb_axis = ax
 				await _hold("swing", 0.0, 3)
-				await _shot("fpcal_x%d_z%d" % [rx, rz])
+				await _shot("fpcal_curl_%d_%d_%d" % ax)
+		else:
+			for rz in [0, 90, 180, 270]:
+				for rx in [0, 90]:
+					FPArms.D().hand_fix = {"R": [rx, 0, rz], "L": [rx, 0, -rz]}
+					await _hold("swing", 0.0, 3)
+					await _shot("fpcal_x%d_z%d" % [rx, rz])
 		FPArms._D = {}
+		g.vm_test = {}
+		if g.hud: g.hud.visible = true
 	await _hold("swing", 0.0, 3); await _shot("fp_1_fists")
 	await _hold("swing", 0.14, 1); await _shot("fp_2_fists_punch_r")
 	await _hold("lswing", 0.14, 1); await _shot("fp_3_fists_punch_l")

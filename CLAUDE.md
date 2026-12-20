@@ -102,7 +102,10 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   the gold in `data/start.json` (5,000). Music defaults to 20% (`musicV2` moves an untouched old 35% once).
 - The Site of Grace was removed from town (owner): the Level Up page (`stations` mode `grace`) opens from the inventory.
 - Music kit: `tools/music_kit/` (`compose.py` + `songs.py`) writes songs as notes and renders them with FluidSynth and free
-  soundfonts (GeneralUser GS in `/opt/soundfonts`, FluidR3 GM), mastered with SoX/FFmpeg. No AI.
+  soundfonts (GeneralUser GS in `/opt/soundfonts`, FluidR3 GM), mastered with SoX/FFmpeg. No AI. The 82 songs in `music/`
+  replaced the old 133 (owner, 20 Dec 2026); `build_index.py` writes `data/soundtrack.json`, read by `Music` (`TRK`
+  moods, `TRKT` Titans, `land_songs`). `Game.play_music` takes a mood (old song names map via `Music.old_mood`).
+  Guide and licences: `docs/Music_Kit.md`.
 - Not built (owner to decide): a separate Hunter rank,
   a Gate Forge recipe, the spec's six more themes (need art), monsters from breaks attacking towns.
 

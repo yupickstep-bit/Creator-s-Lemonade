@@ -80,6 +80,7 @@ func join(d: int) -> void:
 	get_viewport().disable_3d = true
 	# Player 1's hands are only for Player 1's eyes
 	if g.view_model: _set_layer(g.view_model, HANDS_LAYER)
+	if g.fp_arms: g.fp_arms.relayer(HANDS_LAYER)
 	body = Folk.make("guard", "#2a6ad0", "#7fc8ff", 1.0, 2); body.player_ref = null
 	add_child(body)
 	var lab := Label3D.new(); lab.text = "PLAYER 2"; lab.modulate = Color("#7fc8ff"); lab.outline_size = 8; lab.font_size = 40; lab.pixel_size = 0.005
@@ -98,6 +99,7 @@ func leave(msg := "Player 2 left.") -> void:
 	on = false
 	get_viewport().disable_3d = false
 	if g.view_model: _set_layer(g.view_model, 1)
+	if g.fp_arms: g.fp_arms.relayer(0)
 	for n in [layer, body, hud.get_parent() if hud else null]:
 		if n != null and is_instance_valid(n): n.queue_free()
 	layer = null; body = null; hud = null; cam1 = null; cam2 = null

@@ -268,13 +268,13 @@ Your runs (floor, coins, weapons with their gems and enchantments, Armor Sack, p
 The game uses the original's own art: Blender-baked stone, timber, plaster, roofs and ground with bump and shine maps, the 34 weapon models in your hands, cloth, leather and metal on people, a picture for every weapon and piece of gear, flames on the torches and the painted moon. It's all in the `art` folder. `tools/extract_art.py` rebuilds it from the Electron build. Low and Medium quality leave out the bump maps for speed.
 
 ## Music
-All 133 tracks of the soundtrack are in the `music` folder. The game picks songs by mood: town by day or night, each land, caves, the Depths, fights, bosses, each Titan's own theme, victory and defeat. Songs cross-fade between moods. Turn the soundtrack off or change its volume in Settings.
+The soundtrack is 82 songs written for this game (December 2026), brighter in towns and the wild and tense in fights. They are in the `music` folder; `data/soundtrack.json` says which songs play for which mood. The game picks songs by mood: town by day or night, each land, caves, the Depths, fights, bosses, each Titan's own theme, victory and defeat. Songs cross-fade between moods. Turn the soundtrack off or change its volume in Settings.
 
 ## Export to Windows
 1. Open the project in Godot 4.5.1 and go to **Project > Export**. The **Windows Desktop** preset is already set up.
 2. If Godot says export templates are missing, click **Manage Export Templates**, then **Download and Install**.
 3. Click **Export Project**. Untick **Export With Debug** for the release build, and save it as `Creators Lemonade.exe`.
 
-You get one .exe with everything inside (about 250 MB, most of it music), compared with about 460 MB for the Electron build. Your saves are kept in `%APPDATA%\Godot\app_userdata\Creator's Lemonade`.
+You get one .exe with everything inside (most of the size is art and music), compared with about 460 MB for the Electron build. Your saves are kept in `%APPDATA%\Godot\app_userdata\Creator's Lemonade`.
 
 See `PORT_PLAN.md` for what's ported and what's next.

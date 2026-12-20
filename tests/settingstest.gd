@@ -93,7 +93,7 @@ func _ready() -> void:
 	await frames(3)
 	check(p.potions == pots - 1, "controller buttons press the game's keys (X drinks a potion)")
 	# the soundtrack
-	check(Music.TRK.size() >= 35 and Music.has_track("title_01") and Music.has_track("musical_boss_12_the_thing_beyond"), "the soundtrack's files are all there")
+	check(Music.TRK.size() >= 35 and Music.has_track(str(Music.TRK.title[0])) and Music.TRKT.values().all(func(k): return Music.has_track(str(k))), "the soundtrack's files are all there (new soundtrack, titans included)")
 	var missing := 0
 	for m in Music.TRK:
 		for k in Music.TRK[m]:

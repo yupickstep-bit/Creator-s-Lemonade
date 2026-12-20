@@ -734,7 +734,7 @@ func colo_tick(dt: float) -> void:
 		if p.z < 31.0 or d2 < 12.0:
 			C.st = "wake"; C.T = 0.0; g.boss_fight = true; e.dormant = false; e.aggro = true; g.shake(0.9)
 			g.say(e.m.name + " wakes!" + (" It has %d powers now." % t if t > 1 else ""), Color("#ff6a5a"))
-			g.play_music("calm_before_boss_01")
+			g.play_music("calm")
 			g.later(3.2, func(): if colo != null and not colo.dead: g.say("New power: %s. %s" % COLO_POW[t - 1], Color("#ffb070")))
 	elif C.st == "wake":
 		C.T += dt

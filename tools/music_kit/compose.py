@@ -116,6 +116,7 @@ class Song:
                 while n < lo: n += 12
                 while n > hi: n -= 12
                 last = (b + 2 >= bars or (b + 2) % 4 == 0) and k == len(motif) - 1
+                if not last and not strong and self.r.random() < sec.get("rests", 0.0): continue
                 if last: n = self.near([x for x in tones if (x - self.root) % 12 in (0, self.full[2], self.full[4])], n)
                 art = sec.get("legato", 0.92)
                 self.add(role, t0 + b * bpb + on, L * art, n, vel + self.r.randint(-6, 6) + (8 if strong else 0))
@@ -151,6 +152,20 @@ class Song:
             elif style == "pulse":
                 for i in range(bpb * 2):
                     for n in ch[:2]: self.add(role, t + i * 0.5, 0.35, n, vel - (0 if i % 2 == 0 else 14))
+            elif style == "waltz":   # chord on beats 2 and 3 (bass plays 1)
+                for on in range(1, bpb):
+                    for n in ch: self.add(role, t + on, 0.7, n, vel - 6)
+            elif style == "drone":   # root and fifth held through the bar, an octave down
+                self.add(role, t, bpb * 0.99, ch[0] - 12, vel); self.add(role, t, bpb * 0.99, ch[2] - 12, vel - 10)
+            elif style == "ostinato":   # driving eighths: root, fifth, octave, fifth
+                pat = [ch[0], ch[2], ch[0] + 12, ch[2]]
+                for i in range(bpb * 2): self.add(role, t + i * 0.5, 0.42, pat[i % 4], vel - (0 if i % 2 == 0 else 12))
+            elif style == "stabs":   # short accents on 1 and the and of 2
+                for on in ([0, 1.5, 3] if bpb == 4 else [0, 1.5]):
+                    for n in ch: self.add(role, t + on, 0.3, n, vel - (0 if on == 0 else 8))
+            elif style == "bells":   # sparse high chord tones
+                for i, on in enumerate([0, bpb / 2]):
+                    self.add(role, t + on, bpb, ch[(b + i) % 3] + 12, vel - 6 * i)
             elif style == "harp":
                 pat = [ch[0] - 12, ch[0], ch[1], ch[2], ch[0] + 12, ch[2], ch[1], ch[0]]
                 step = bpb / len(pat)
@@ -171,6 +186,13 @@ class Song:
                 nxt = self.deg(prog[(b + 1) % len(prog)], -1)
                 notes = [r, self.deg(cd + 2, -1), self.deg(cd + 4, -1), nxt + (1 if nxt < r else -1)]
                 for i in range(bpb): self.add(role, t + i, 0.9, notes[i % 4] - (12 if notes[i % 4] > r + 14 else 0), vel - 6 * (i % 2))
+            elif style == "gallop":
+                for i in range(bpb):
+                    self.add(role, t + i, 0.45, r, vel); self.add(role, t + i + 0.5, 0.2, r, vel - 14); self.add(role, t + i + 0.75, 0.2, r, vel - 14)
+            elif style == "waltz":
+                self.add(role, t, 0.9, r, vel)
+            elif style == "pedal":   # the tonic held under everything
+                self.add(role, t, bpb * 0.98, self.root - 12, vel)
             elif style == "drive":
                 for i in range(bpb * 2): self.add(role, t + i * 0.5, 0.4, r, vel - (0 if i % 2 == 0 else 12))
 
@@ -204,6 +226,28 @@ class Song:
             elif style == "heart":   # slow pulse for dungeons
                 self.drum(t, "tom_lo", vel - 10)
                 if bpb == 4: self.drum(t + 2.5, "tom_lo", vel - 25)
+            elif style == "waltz":
+                self.drum(t, "kick", vel - 10)
+                for i in range(1, bpb): self.drum(t + i, "tamb", vel - 28)
+            elif style == "jig":   # 3-beat bars played fast: a 6/8 jig feel
+                self.drum(t, "tom_lo", vel); self.drum(t + 1, "bongo_hi", vel - 22); self.drum(t + 2, "bongo_lo", vel - 18)
+                if b % 2 == 1: self.drum(t + 2, "tamb", vel - 20)
+            elif style == "shanty":   # stomp and clap
+                for i in range(bpb):
+                    self.drum(t + i, "kick" if i % 2 == 0 else "clap", vel - (0 if i % 2 == 0 else 8))
+            elif style == "gallop":
+                for i in range(bpb):
+                    self.drum(t + i, "tom_lo", vel - 4); self.drum(t + i + 0.5, "tom_hi", vel - 22); self.drum(t + i + 0.75, "tom_hi", vel - 22)
+                if b % 4 == 0: self.drum(t, "crash", vel - 24)
+            elif style == "boss":   # heavy: kick, snare backbeat, a low tom pickup, crashes
+                for i in range(bpb):
+                    self.drum(t + i, "kick", vel - (0 if i % 2 == 0 else 14))
+                    if i % 2 == 1: self.drum(t + i, "snare", vel - 4)
+                self.drum(t + bpb - 0.5, "tom_lo", vel - 10)
+                if b % 2 == 0: self.drum(t, "crash", vel - 16)
+            elif style == "sparse":   # dungeon: a soft low hit every other bar, a far woodblock
+                if b % 2 == 0: self.drum(t, "tom_lo", vel - 18)
+                if self.r.random() < 0.4: self.drum(t + self.r.choice([1.5, 2.5, 3.0]) % bpb, "wood", vel - 34)
             elif style == "dance":
                 for i in range(bpb):
                     self.drum(t + i, "kick" if i % 2 == 0 else "clap", vel - (0 if i % 2 == 0 else 10))
@@ -214,10 +258,12 @@ class Song:
         t = 0.0
         S = self.s
         themes = {}
+        base_root = self.root
         for sec in S["form"]:
             d = S["sections"][sec]
             bars = d.get("bars", 8)
             prog = d["prog"]
+            self.root = base_root + d.get("shift", 0)   # a key change (a lift for the last chorus)
             for role, spec in d.get("parts", {}).items():
                 kind = spec[0]
                 if kind == "mel":
@@ -228,6 +274,7 @@ class Song:
                 elif kind == "bass": self.bass(spec[1], t, bars, prog, role, spec[2])
                 elif kind == "drums": self.drums_for(spec[1], t, bars, spec[2], d.get("fill", True))
             t += bars * self.bpb
+        self.root = base_root
         # a last tonic chord to end on
         for role, prog_n in S.get("end", {}).items():
             for n in self.chord(0): self.add(role, t, self.bpb * 2, n + 12 * prog_n, 70)
@@ -271,6 +318,47 @@ class Song:
             now = t
 
 
+COMP = {"pad", "arp", "strum", "oompah", "pulse", "harp", "waltz", "drone", "ostinato", "stabs", "bells"}
+BASS = {"long", "root5", "walk", "drive", "gallop", "waltz", "pedal"}
+DRUMS = {"folk", "march", "battle", "light", "heart", "dance", "waltz", "jig", "shanty", "gallop", "boss", "sparse"}
+
+
+def check(spec: dict) -> list:
+    """everything wrong with one song spec (empty list = fine)"""
+    err = []
+    sid = spec.get("id", "?")
+    for k in ["id", "mood", "inst", "sections", "form"]:
+        if k not in spec: err.append(f"{sid}: missing {k}")
+    if err: return err
+    if spec.get("key", "C") not in NOTE: err.append(f"{sid}: bad key {spec.get('key')}")
+    if spec.get("mode", "major") not in MODES: err.append(f"{sid}: bad mode {spec.get('mode')}")
+    if spec.get("meter", 4) not in (3, 4): err.append(f"{sid}: meter must be 3 or 4")
+    for role, v in spec["inst"].items():
+        name = v[0] if isinstance(v, list) else v
+        if isinstance(name, str) and name not in GM: err.append(f"{sid}: instrument {name} not in GM")
+    for f in spec["form"]:
+        if f not in spec["sections"]: err.append(f"{sid}: form names missing section {f}")
+    for sn, d in spec["sections"].items():
+        if not d.get("prog") or not all(isinstance(x, int) for x in d["prog"]): err.append(f"{sid}/{sn}: prog must be ints")
+        for role, p in d.get("parts", {}).items():
+            kind = p[0]
+            if kind != "drums" and role not in spec["inst"]: err.append(f"{sid}/{sn}: role {role} has no instrument")
+            if kind == "comp" and p[1] not in COMP: err.append(f"{sid}/{sn}: comp style {p[1]}")
+            if kind == "bass" and p[1] not in BASS: err.append(f"{sid}/{sn}: bass style {p[1]}")
+            if kind == "drums" and p[1] not in DRUMS: err.append(f"{sid}/{sn}: drum style {p[1]}")
+            if kind not in ("mel", "comp", "bass", "drums"): err.append(f"{sid}/{sn}: part kind {kind}")
+    for role in spec.get("end", {}):
+        if role not in spec["inst"]: err.append(f"{sid}: end role {role} has no instrument")
+    try:
+        s = Song(spec); s.build()
+        secs = s.length_beats * 60.0 / spec.get("tempo", 100)
+        if secs < 40 and "sting" not in spec.get("tags", []): err.append(f"{sid}: only {secs:.0f} s long")
+        if secs > 330: err.append(f"{sid}: {secs:.0f} s is too long")
+    except Exception as e:  # noqa: BLE001
+        err.append(f"{sid}: build failed: {e!r}")
+    return err
+
+
 def render(spec: dict, out_dir: str, keep_mid: bool = False) -> str:
     song = Song(spec); song.build()
     os.makedirs(out_dir, exist_ok=True)
@@ -300,7 +388,14 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--song"); ap.add_argument("--all", action="store_true")
     ap.add_argument("--out", default="music_new"); ap.add_argument("--mid", action="store_true")
+    ap.add_argument("--check", action="store_true", help="check every song spec, render nothing")
     a = ap.parse_args()
+    if a.check:
+        ids = [s["id"] for s in SONGS]
+        errs = [f"duplicate id {i}" for i in set(ids) if ids.count(i) > 1]
+        for s in SONGS: errs += check(s)
+        print("\n".join(errs) if errs else f"all {len(SONGS)} songs OK")
+        sys.exit(1 if errs else 0)
     ids = [s["id"] for s in SONGS] if a.all else [a.song]
     for i in ids:
         spec = next(s for s in SONGS if s["id"] == i)

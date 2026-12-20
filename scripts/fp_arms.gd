@@ -25,6 +25,17 @@ var len_b := {}         # forearm length
 var curl := {"R": 1.0, "L": 1.0}   # 1 a closed fist, 0 an open hand (casting, a bow's string hand at rest)
 
 
+const LAYER := 1 << 16   # your own first-person arms (the carried lamp skips it)
+var _extra := 0          # split screen adds its hands-only layer (scripts/split.gd)
+
+
+## put the arms on their own layer (plus split screen's, when Player 2 is in)
+func relayer(extra: int) -> void:
+	_extra = extra
+	if body == null: return
+	for vi in body.find_children("*", "VisualInstance3D", true, false): (vi as VisualInstance3D).layers = LAYER | extra
+
+
 static func D() -> Dictionary:
 	if _D.is_empty():
 		var f := FileAccess.open("res://data/fp_arms.json", FileAccess.READ)
@@ -95,6 +106,9 @@ func build(look: Dictionary) -> bool:
 		if m.visible: kept += 1
 	if kept == 0: body.free(); body = null; return false
 	add_child(body)
+	# the lamp you carry sits a hand's width from these arms and would blast them white: they're on their own layer,
+	# which it leaves out (the sun and the world's lamps still light them)
+	relayer(_extra)
 	for kv in keys:
 		var m2: MeshInstance3D = kv[0]
 		for i in mini(kv[1].size(), m2.mesh.get_blend_shape_count()): m2.set_blend_shape_value(i, kv[1][i])

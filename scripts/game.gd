@@ -123,6 +123,7 @@ func _ready() -> void:
 	player = Player.new(); add_child(player); player.g_ref = self; player.mv = Move.new(self, player)
 	var lamp := OmniLight3D.new()   # the light you carry
 	lamp.light_color = Color("#ffd7a0"); lamp.light_energy = 0.9; lamp.omni_range = 5.5; lamp.position = Vector3(0.15, 0.1, 0)
+	lamp.light_cull_mask = 0xFFFFF & ~FPArms.LAYER   # not on your own arms, inches away (scripts/fp_arms.gd)
 	player.add_child(lamp)
 	_make_view_model()
 	music = AudioStreamPlayer.new(); music.volume_db = -10.0; music.bus = "Music"; add_child(music)
@@ -220,7 +221,7 @@ func to_title() -> void:
 	new_run(false)
 	for e in enemies: e.dormant = true
 	title.open()
-	play_music("scary_3_something_follows")
+	play_music("dun1")
 
 
 func new_game(n: int) -> void:
@@ -337,7 +338,7 @@ func enter_town(from_depths: bool, from_wild := false, wake := false) -> void:
 	if wake and int(Aldmoor.rh(self).tier) > 0:
 		town.go_inside("house")   # you wake up in your own house
 		player.x = 20.0 - Aldmoor.TIERS[int(prog.rh.tier)][0] / 2 + 1.6; player.z = 20.0 - Aldmoor.TIERS[int(prog.rh.tier)][1] / 2 + 2.6
-	play_music("scary_3_something_follows")
+	play_music("dun1")
 	save_now()
 
 
@@ -367,7 +368,7 @@ func enter_wild(at := Vector2.INF) -> void:
 	_wild_env()
 	floor_n = Wild.level_at(player.x, player.z)
 	Sfx.play("stairs")
-	play_music("scary_3_something_follows")
+	play_music("dun1")
 	say("The wild lands. Aldmoor's gate is behind you: walk up to it and press G to go back in.", Color("#c9e4a0"))
 	save_now()
 
@@ -599,7 +600,7 @@ func enter_cave(c: Dictionary) -> void:
 		var c2: Vector2 = dun.random_cell(by_d.pick_random() if not by_d.is_empty() else deepest)
 		add_chest(c2.x, c2.y, 1 if k == 1 else 0)
 	say("You enter a cave in the %s. The way out is where the stairs would be." % Wild.WNAME[c.bk], Color("#e8d8b0"))
-	play_music("scary_2_crypt")
+	play_music("dun2")
 	save_now()
 
 
@@ -715,7 +716,7 @@ func _floor_done(_B: Dictionary) -> void:
 		extras.add_elevator()
 		# sometimes, past the eighth floor, an Ancient Dwarven Forge still burns (rfsDunTick)
 		if not in_cave and floor_n >= 8 and floor_n % 5 != 0 and randf() < float(dforge_chance): add_dforge()
-		play_music("scary_2_crypt" if floor_n % 2 else "scary_3_something_follows")
+		play_music("dun2" if floor_n % 2 else "dun1")
 	best_floor = max(best_floor, floor_n)
 	life.maxFloor = max(int(life.get("maxFloor", 0)), floor_n)
 	save_now()
@@ -734,12 +735,16 @@ func on_boss_wake(e: Enemy) -> void:
 		boss_fight = true
 		extras.lock_boss_doors(true)
 		say(e.m.name + " awakens!", Color("#ff6a5a"))
-		play_music("calm_before_boss_01")
+		play_music("calm")
 
 
-func play_music(name: String) -> void:
+## a mood's first song, for when the soundtrack setting is off (one fixed song per place)
+func play_music(mood: String) -> void:
 	if soundtrack.on() and not Music.TRK.is_empty(): return   # the soundtrack picks by mood
-	var s = load("res://music/%s.ogg" % name)
+	if not Music.TRK.has(mood) and Music.has_track(mood): mood = "@" + mood
+	var L: Array = [mood.substr(1)] if mood.begins_with("@") else Music.TRK.get(mood, Music.TRK.get(Music.old_mood(mood), []))
+	if L.is_empty() or not Music.has_track(str(L[0])): return
+	var s = load("res://music/%s.ogg" % str(L[0]))
 	if s == null: return
 	if music.stream == s and music.playing: return
 	s.loop = true
@@ -948,7 +953,7 @@ func die() -> void:
 		over = true; hard_fallen = true
 		player.hp = 0.0
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-		play_music("game_over_01")
+		play_music("over")
 		var m0 := Saves.load_meta(); m0.codex = codex.keys(); m0.life = life; Saves.save_meta(m0)
 		return
 	prog.vault = vault; prog.best = max(int(prog.get("best", 0)), floor_n)
@@ -1375,7 +1380,7 @@ func kill(e: Enemy) -> void:
 			# the Forgeborn falls: the ending's pages, and Endless mode opens (showStory('end'))
 			prog.endless = 1; quests.life_add("endless")
 			later(3.0, func(): pages.show_story("end", func(): say("Endless mode is open: the Stair-Keep goes on past floor 100, and the floors keep getting harder.", Color("#ffcf6a"))))
-		play_music("scary_2_crypt")
+		play_music("dun2")
 	e.leave_body()
 	e.queue_free()
 

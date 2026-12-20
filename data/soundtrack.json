@@ -1,0 +1,237 @@
+{
+	"_note": "Written by tools/music_kit/build_index.py from tools/music_kit/songs*.py. Do not edit by hand.",
+	"moods": {
+		"town": [
+			"town_sunny_square",
+			"tw_town_market",
+			"tw_town_festival",
+			"tw_town_harbour",
+			"tw_town_old_capital"
+		],
+		"fight": [
+			"bt_fight_fiddle_reel",
+			"bt_fight_orchestral",
+			"bt_fight_brass_march",
+			"bt_fight_choir_strings"
+		],
+		"rush": [
+			"bt_rush_waves"
+		],
+		"war": [
+			"bt_war_banners",
+			"bt_war_siege"
+		],
+		"dragon": [
+			"bt_dragon_wings"
+		],
+		"goblins": [
+			"bt_goblin_scramble"
+		],
+		"devil": [
+			"bt_devil_inferno"
+		],
+		"boss": [
+			"bt_boss_titan_hall",
+			"bt_boss_storm_choir",
+			"bt_boss_iron_crown"
+		],
+		"final": [
+			"bt_final_last_light"
+		],
+		"colossus": [
+			"bt_colossus_stride"
+		],
+		"levi": [
+			"bt_leviathan_tide"
+		],
+		"cave": [
+			"dn_cave_crystal_glimmer",
+			"dn_cave_echoing_grotto"
+		],
+		"dun1": [
+			"dn_dun1_lantern_steps",
+			"dn_dun1_into_the_depths"
+		],
+		"dun2": [
+			"dn_dun2_whispering_halls",
+			"dn_dun2_sunken_library"
+		],
+		"dun3": [
+			"dn_dun3_iron_descent",
+			"dn_dun3_heart_of_the_deep"
+		],
+		"calm": [
+			"dn_calm_held_breath",
+			"dn_calm_before_the_gate"
+		],
+		"plains": [
+			"ld_plains_open_road",
+			"ld_plains_golden_fields",
+			"ld_night_moonlit_meadow"
+		],
+		"forest": [
+			"ld_forest_sunlit_woods",
+			"ld_forest_misty_glade",
+			"ld_night_lantern_stars"
+		],
+		"frost": [
+			"ld_frost_high_peaks",
+			"ld_frost_hearthward_reel"
+		],
+		"desert": [
+			"ld_desert_starlit_dunes",
+			"ld_desert_bazaar_road"
+		],
+		"night": [
+			"ld_desert_starlit_dunes",
+			"ld_night_moonlit_meadow",
+			"ld_night_lantern_stars"
+		],
+		"sea": [
+			"ld_sea_rolling_waltz",
+			"ld_sea_stomping_shanty"
+		],
+		"sky": [
+			"ld_sky_floating_isles",
+			"ld_sky_soaring_winds"
+		],
+		"shrine": [
+			"mg_shrine_lantern_hall",
+			"mg_shrine_still_water"
+		],
+		"divine": [
+			"mg_divine_golden_spire"
+		],
+		"wyrm": [
+			"mg_wyrm_crown_of_peaks"
+		],
+		"hell": [
+			"mg_hell_ember_forge"
+		],
+		"shattered": [
+			"mg_shattered_drift"
+		],
+		"storm": [
+			"mg_storm_high_gale"
+		],
+		"chasm": [
+			"mg_chasm_far_below"
+		],
+		"titan": [
+			"ti_mountain",
+			"ti_hive",
+			"ti_serpent",
+			"ti_colossus",
+			"ti_frozen",
+			"ti_abyss"
+		],
+		"victory": [
+			"ti_victory"
+		],
+		"sad": [
+			"ti_sad_farewell",
+			"ti_sad_lullaby"
+		],
+		"over": [
+			"ti_over"
+		],
+		"title": [
+			"tw_title_grand",
+			"tw_title_folk"
+		],
+		"townN": [
+			"tw_townN_evening",
+			"tw_townN_lantern_inn"
+		],
+		"castle": [
+			"tw_castle_royal",
+			"tw_castle_court_dance"
+		],
+		"shop": [
+			"tw_shop_lemonade",
+			"tw_shop_general"
+		],
+		"lemonade": [
+			"tw_shop_lemonade"
+		],
+		"home": [
+			"tw_home_hearth",
+			"tw_home_music_box"
+		],
+		"camp": [
+			"tw_camp_fireside",
+			"tw_camp_starlight"
+		]
+	},
+	"lands": {
+		"thunder": [
+			"mg_thunder_peaks_march",
+			"mg_storm_high_gale"
+		],
+		"hour": [
+			"mg_hour_clockwork",
+			"mg_divine_golden_spire"
+		],
+		"verdant": [
+			"ld_forest_sunlit_woods",
+			"ld_forest_misty_glade",
+			"ld_night_lantern_stars"
+		],
+		"ashen": [
+			"mg_ashen_embers_bloom",
+			"ti_sad_farewell",
+			"ti_sad_lullaby"
+		],
+		"battle": [
+			"bt_war_banners",
+			"bt_war_siege"
+		],
+		"unwritten": [
+			"mg_unwritten_void",
+			"mg_shattered_drift"
+		],
+		"drowned": [
+			"ld_sea_rolling_waltz",
+			"ld_sea_stomping_shanty"
+		],
+		"hollow": [
+			"dn_cave_crystal_glimmer",
+			"dn_cave_echoing_grotto"
+		],
+		"worldroot": [
+			"mg_worldroot_mire",
+			"ld_forest_sunlit_woods",
+			"ld_forest_misty_glade"
+		],
+		"archive": [
+			"mg_archive_quiet_stacks",
+			"mg_shrine_lantern_hall",
+			"mg_shrine_still_water"
+		],
+		"dream": [
+			"mg_dream_waltz",
+			"ld_desert_starlit_dunes",
+			"ld_night_moonlit_meadow"
+		]
+	},
+	"titans": {
+		"treant": "ti_mountain",
+		"lavagolem": "ti_mountain",
+		"hornet": "ti_hive",
+		"medusa": "ti_serpent",
+		"fireel": "ti_serpent",
+		"beetle": "ti_colossus",
+		"samurai": "ti_colossus",
+		"bronze": "ti_colossus",
+		"frostdragon": "ti_frozen",
+		"kraken": "ti_frozen",
+		"vampire": "ti_abyss",
+		"wraith": "ti_abyss",
+		"skelarmy": "ti_abyss",
+		"cthulhu": "ti_abyss",
+		"genie": "ti_abyss",
+		"gargoyle": "ti_abyss",
+		"clock": "ti_abyss",
+		"mech": "ti_abyss"
+	}
+}

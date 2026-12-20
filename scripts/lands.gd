@@ -68,7 +68,7 @@ static func setup(g) -> void:
 		if not Forge.BP.any(func(x): return x.id == b.id): Forge.BP.append(b)
 	for k in data().RLAND:
 		var RL: Dictionary = L(k)
-		Music.TRK[k] = RL.mus
+		Music.TRK[k] = Music.land_songs(k, RL.mus)
 		g.quests.JR["land_" + k] = ["Lands", RL.n, RL.j]
 		if k in REALMS: g.quests.JR["realm_" + k] = ["Lands", RL.n, RL.j]
 

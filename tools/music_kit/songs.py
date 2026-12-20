@@ -23,3 +23,10 @@ SONGS = [
 		"end": {"harp": 0}, "room": 35,
 	},
 ]
+
+# batches written later live in songs_<batch>.py next to this file, each with its own SONGS list
+import glob as _glob, importlib.util as _ilu, os as _os
+for _p in sorted(_glob.glob(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "songs_*.py"))):
+	_spec = _ilu.spec_from_file_location(_os.path.basename(_p)[:-3], _p)
+	_m = _ilu.module_from_spec(_spec); _spec.loader.exec_module(_m)
+	SONGS += _m.SONGS
