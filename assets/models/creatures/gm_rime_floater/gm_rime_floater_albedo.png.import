@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bjfo1sc1f1j40"
-path="res://.godot/imported/gm_rime_floater_albedo.png-ff42cc7eceecfa2e64c1bd9a0e4ceab0.ctex"
+path.s3tc="res://.godot/imported/gm_rime_floater_albedo.png-ff42cc7eceecfa2e64c1bd9a0e4ceab0.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "800c0fafd66b8048af6aa16e0cdc9b97"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/creatures/gm_rime_floater/gm_rime_floater_albedo.png"
-dest_files=["res://.godot/imported/gm_rime_floater_albedo.png-ff42cc7eceecfa2e64c1bd9a0e4ceab0.ctex"]
+dest_files=["res://.godot/imported/gm_rime_floater_albedo.png-ff42cc7eceecfa2e64c1bd9a0e4ceab0.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -39,5 +40,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=1024
 detect_3d/compress_to=1

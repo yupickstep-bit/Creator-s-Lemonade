@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bxv7r6ods5032"
-path="res://.godot/imported/eagle_orm.png-d53b47e173344f4cc9cef263f3fdf2ad.ctex"
+path.s3tc="res://.godot/imported/eagle_orm.png-d53b47e173344f4cc9cef263f3fdf2ad.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "1ecbbed21c60413afa3b1e0814f778bb"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/creatures/eagle/eagle_orm.png"
-dest_files=["res://.godot/imported/eagle_orm.png-d53b47e173344f4cc9cef263f3fdf2ad.ctex"]
+dest_files=["res://.godot/imported/eagle_orm.png-d53b47e173344f4cc9cef263f3fdf2ad.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -39,5 +40,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=1024
 detect_3d/compress_to=1

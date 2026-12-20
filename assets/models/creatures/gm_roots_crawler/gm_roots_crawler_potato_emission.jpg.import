@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dc3pghd0ge1or"
-path="res://.godot/imported/gm_roots_crawler_potato_emission.jpg-4c728d6752af30fa22701b5fb7c9149f.ctex"
+path.s3tc="res://.godot/imported/gm_roots_crawler_potato_emission.jpg-4c728d6752af30fa22701b5fb7c9149f.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "5bae0a0ccacc34009cada5f4eca4be02"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/creatures/gm_roots_crawler/gm_roots_crawler_potato_emission.jpg"
-dest_files=["res://.godot/imported/gm_roots_crawler_potato_emission.jpg-4c728d6752af30fa22701b5fb7c9149f.ctex"]
+dest_files=["res://.godot/imported/gm_roots_crawler_potato_emission.jpg-4c728d6752af30fa22701b5fb7c9149f.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -39,5 +40,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=1024
 detect_3d/compress_to=1

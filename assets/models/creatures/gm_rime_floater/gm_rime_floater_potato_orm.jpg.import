@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dv5yxm1qur3pp"
-path="res://.godot/imported/gm_rime_floater_potato_orm.jpg-e4eb39638a0cb440f19ab3b6b98755bb.ctex"
+path.s3tc="res://.godot/imported/gm_rime_floater_potato_orm.jpg-e4eb39638a0cb440f19ab3b6b98755bb.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "9591b5a6436832f2046a14d2fbab03c5"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/creatures/gm_rime_floater/gm_rime_floater_potato_orm.jpg"
-dest_files=["res://.godot/imported/gm_rime_floater_potato_orm.jpg-e4eb39638a0cb440f19ab3b6b98755bb.ctex"]
+dest_files=["res://.godot/imported/gm_rime_floater_potato_orm.jpg-e4eb39638a0cb440f19ab3b6b98755bb.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -39,5 +40,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=1024
 detect_3d/compress_to=1

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ca10yh1vw7jh8"
-path="res://.godot/imported/mount_dragon_albedo.png-1c08bdda12801df31a782be9574a0d3d.ctex"
+path.s3tc="res://.godot/imported/mount_dragon_albedo.png-1c08bdda12801df31a782be9574a0d3d.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "5ce64c1571e2f39d633f47528fc9664f"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/creatures/mount_dragon/mount_dragon_albedo.png"
-dest_files=["res://.godot/imported/mount_dragon_albedo.png-1c08bdda12801df31a782be9574a0d3d.ctex"]
+dest_files=["res://.godot/imported/mount_dragon_albedo.png-1c08bdda12801df31a782be9574a0d3d.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -39,5 +40,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=1024
 detect_3d/compress_to=1

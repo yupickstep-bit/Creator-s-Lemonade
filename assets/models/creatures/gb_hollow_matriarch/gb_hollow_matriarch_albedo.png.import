@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b71frk118qf6e"
-path="res://.godot/imported/gb_hollow_matriarch_albedo.png-a14475345b4114e3e18a039c29f70c70.ctex"
+path.s3tc="res://.godot/imported/gb_hollow_matriarch_albedo.png-a14475345b4114e3e18a039c29f70c70.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "2585602bcb1f159ff3b0d9e69fd77b23"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/creatures/gb_hollow_matriarch/gb_hollow_matriarch_albedo.png"
-dest_files=["res://.godot/imported/gb_hollow_matriarch_albedo.png-a14475345b4114e3e18a039c29f70c70.ctex"]
+dest_files=["res://.godot/imported/gb_hollow_matriarch_albedo.png-a14475345b4114e3e18a039c29f70c70.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -39,5 +40,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=1024
 detect_3d/compress_to=1

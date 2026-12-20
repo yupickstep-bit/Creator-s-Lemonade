@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://xkanu5luoogg"
-path="res://.godot/imported/gm_ossuary_thrall_elder_potato_albedo.jpg-10b869c2e789592b3ac9177e45542dd4.ctex"
+path.s3tc="res://.godot/imported/gm_ossuary_thrall_elder_potato_albedo.jpg-10b869c2e789592b3ac9177e45542dd4.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "bf54217c633460ea9990d0390c3ec27c"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/creatures/gm_ossuary_thrall_elder/gm_ossuary_thrall_elder_potato_albedo.jpg"
-dest_files=["res://.godot/imported/gm_ossuary_thrall_elder_potato_albedo.jpg-10b869c2e789592b3ac9177e45542dd4.ctex"]
+dest_files=["res://.godot/imported/gm_ossuary_thrall_elder_potato_albedo.jpg-10b869c2e789592b3ac9177e45542dd4.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -39,5 +40,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=1024
 detect_3d/compress_to=1

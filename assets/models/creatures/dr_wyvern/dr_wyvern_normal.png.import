@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dk1xkfhq3fkgr"
-path="res://.godot/imported/dr_wyvern_normal.png-20c533942ea26ea0454e4e6d4d0a6dae.ctex"
+path.s3tc="res://.godot/imported/dr_wyvern_normal.png-20c533942ea26ea0454e4e6d4d0a6dae.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "2e00f235355a1fc38cdd86fa197561c0"
@@ -14,17 +15,17 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/creatures/dr_wyvern/dr_wyvern_normal.png"
-dest_files=["res://.godot/imported/dr_wyvern_normal.png-20c533942ea26ea0454e4e6d4d0a6dae.ctex"]
+dest_files=["res://.godot/imported/dr_wyvern_normal.png-20c533942ea26ea0454e4e6d4d0a6dae.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=1
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1
@@ -39,5 +40,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=1024
 detect_3d/compress_to=1

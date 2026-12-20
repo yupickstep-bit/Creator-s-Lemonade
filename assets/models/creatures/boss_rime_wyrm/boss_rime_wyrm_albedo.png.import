@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cubkokkupqiqf"
-path="res://.godot/imported/boss_rime_wyrm_albedo.png-02eaf3284a248c29e563f5233d983c00.ctex"
+path.s3tc="res://.godot/imported/boss_rime_wyrm_albedo.png-02eaf3284a248c29e563f5233d983c00.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "83a25ab6edaf6f6d13528b8488ea655e"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/creatures/boss_rime_wyrm/boss_rime_wyrm_albedo.png"
-dest_files=["res://.godot/imported/boss_rime_wyrm_albedo.png-02eaf3284a248c29e563f5233d983c00.ctex"]
+dest_files=["res://.godot/imported/boss_rime_wyrm_albedo.png-02eaf3284a248c29e563f5233d983c00.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -39,5 +40,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=1024
 detect_3d/compress_to=1

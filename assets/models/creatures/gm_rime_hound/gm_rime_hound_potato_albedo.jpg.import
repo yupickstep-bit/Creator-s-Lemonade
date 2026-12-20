@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://blb17ls80t85d"
-path="res://.godot/imported/gm_rime_hound_potato_albedo.jpg-f11344c2dea1b396ad5eddcac4f72d61.ctex"
+path.s3tc="res://.godot/imported/gm_rime_hound_potato_albedo.jpg-f11344c2dea1b396ad5eddcac4f72d61.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "743abb014347ade65feac04a35459d31"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/creatures/gm_rime_hound/gm_rime_hound_potato_albedo.jpg"
-dest_files=["res://.godot/imported/gm_rime_hound_potato_albedo.jpg-f11344c2dea1b396ad5eddcac4f72d61.ctex"]
+dest_files=["res://.godot/imported/gm_rime_hound_potato_albedo.jpg-f11344c2dea1b396ad5eddcac4f72d61.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -39,5 +40,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=1024
 detect_3d/compress_to=1

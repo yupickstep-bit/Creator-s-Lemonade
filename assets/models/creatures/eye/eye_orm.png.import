@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c5uo8o7plwaul"
-path="res://.godot/imported/eye_orm.png-dbdd1f487aa9b4c8938efdfc410d1836.ctex"
+path.s3tc="res://.godot/imported/eye_orm.png-dbdd1f487aa9b4c8938efdfc410d1836.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "d21f0fe2350321096abc985f645c6840"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/creatures/eye/eye_orm.png"
-dest_files=["res://.godot/imported/eye_orm.png-dbdd1f487aa9b4c8938efdfc410d1836.ctex"]
+dest_files=["res://.godot/imported/eye_orm.png-dbdd1f487aa9b4c8938efdfc410d1836.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -39,5 +40,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=1024
 detect_3d/compress_to=1

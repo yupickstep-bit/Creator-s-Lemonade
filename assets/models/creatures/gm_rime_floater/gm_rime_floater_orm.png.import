@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ckp5myrebmqnm"
-path="res://.godot/imported/gm_rime_floater_orm.png-28e188debb9e7fc1c5011cec78f3860b.ctex"
+path.s3tc="res://.godot/imported/gm_rime_floater_orm.png-28e188debb9e7fc1c5011cec78f3860b.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "bcb4ca56445b1ec90271df7683bb8384"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/creatures/gm_rime_floater/gm_rime_floater_orm.png"
-dest_files=["res://.godot/imported/gm_rime_floater_orm.png-28e188debb9e7fc1c5011cec78f3860b.ctex"]
+dest_files=["res://.godot/imported/gm_rime_floater_orm.png-28e188debb9e7fc1c5011cec78f3860b.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -39,5 +40,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=1024
 detect_3d/compress_to=1

@@ -189,3 +189,12 @@ ruflo hooks pretrain                                # refresh after big changes
 ```
 
 Use swarms only when the user asks for one or for a large multi-system job.
+
+## Building a download (Windows)
+- Export templates for 4.5.1 live in `~/.local/share/godot/export_templates/4.5.1.stable/` (fetched from the Godot
+  GitHub release; only the Windows ones are installed). `godot --headless --path . --export-release "Windows Desktop"
+  "build/Creators Lemonade.exe"` writes the exe and a separate `.pck` (embedding is off: the pack is over 2 GB).
+- 3D textures import as VRAM compressed (S3TC) with mipmaps; model and item textures are capped at 1024, the Ultra
+  ("high") surface tier at 1536, so the zip stays under GitHub's 2 GB release-file limit. UI and icons stay lossless
+  (code reads their pixels). Deliver the zip as a GitHub release asset (files sent in chat are capped at 500 MB).
+

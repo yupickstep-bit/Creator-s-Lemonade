@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://xtvgt2dtdyqa"
-path="res://.godot/imported/runestone_half_potato_runestone_half_p.jpg-315df0f8be6a66b639ac43f977d964a9.ctex"
+path.s3tc="res://.godot/imported/runestone_half_potato_runestone_half_p.jpg-315df0f8be6a66b639ac43f977d964a9.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "25bd44c1d3e967aa36211ff5ca92b23f"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/gate/ore/runestone_half_potato_runestone_half_p.jpg"
-dest_files=["res://.godot/imported/runestone_half_potato_runestone_half_p.jpg-315df0f8be6a66b639ac43f977d964a9.ctex"]
+dest_files=["res://.godot/imported/runestone_half_potato_runestone_half_p.jpg-315df0f8be6a66b639ac43f977d964a9.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -39,5 +40,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=1024
 detect_3d/compress_to=1

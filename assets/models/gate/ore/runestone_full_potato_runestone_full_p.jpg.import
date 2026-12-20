@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b7uljn1gwupeh"
-path="res://.godot/imported/runestone_full_potato_runestone_full_p.jpg-77320e06c8acb3cc71b9c1cc63d9220b.ctex"
+path.s3tc="res://.godot/imported/runestone_full_potato_runestone_full_p.jpg-77320e06c8acb3cc71b9c1cc63d9220b.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "b78904eb8c7accb35735c5337ead426c"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/gate/ore/runestone_full_potato_runestone_full_p.jpg"
-dest_files=["res://.godot/imported/runestone_full_potato_runestone_full_p.jpg-77320e06c8acb3cc71b9c1cc63d9220b.ctex"]
+dest_files=["res://.godot/imported/runestone_full_potato_runestone_full_p.jpg-77320e06c8acb3cc71b9c1cc63d9220b.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -39,5 +40,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=1024
 detect_3d/compress_to=1

@@ -3,19 +3,20 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dgnghxplednvi"
-path="res://.godot/imported/albedo.png-427afb1e7d744e5d389a9c4e0ec74a40.ctex"
+path.s3tc="res://.godot/imported/albedo.png-427afb1e7d744e5d389a9c4e0ec74a40.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/world/old_timber/low/albedo.png"
-dest_files=["res://.godot/imported/albedo.png-427afb1e7d744e5d389a9c4e0ec74a40.ctex"]
+dest_files=["res://.godot/imported/albedo.png-427afb1e7d744e5d389a9c4e0ec74a40.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -23,7 +24,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bnfedmuyht3i2"
-path="res://.godot/imported/adamant_spent_spent_n.jpg-98212d70358eae21c8d7e6671dc25957.ctex"
+path.s3tc="res://.godot/imported/adamant_spent_spent_n.jpg-98212d70358eae21c8d7e6671dc25957.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "7119d791f6e9a033f3d1b119c9095067"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/gate/ore/adamant_spent_spent_n.jpg"
-dest_files=["res://.godot/imported/adamant_spent_spent_n.jpg-98212d70358eae21c8d7e6671dc25957.ctex"]
+dest_files=["res://.godot/imported/adamant_spent_spent_n.jpg-98212d70358eae21c8d7e6671dc25957.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -39,5 +40,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=1024
 detect_3d/compress_to=1

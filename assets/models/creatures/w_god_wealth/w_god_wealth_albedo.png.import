@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ds78r3uw2xnsi"
-path="res://.godot/imported/w_god_wealth_albedo.png-f6e7fba64e95597763409a76b24bc558.ctex"
+path.s3tc="res://.godot/imported/w_god_wealth_albedo.png-f6e7fba64e95597763409a76b24bc558.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "2311ab88f828d4e6946d5a2399d21743"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/creatures/w_god_wealth/w_god_wealth_albedo.png"
-dest_files=["res://.godot/imported/w_god_wealth_albedo.png-f6e7fba64e95597763409a76b24bc558.ctex"]
+dest_files=["res://.godot/imported/w_god_wealth_albedo.png-f6e7fba64e95597763409a76b24bc558.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -39,5 +40,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=1024
 detect_3d/compress_to=1

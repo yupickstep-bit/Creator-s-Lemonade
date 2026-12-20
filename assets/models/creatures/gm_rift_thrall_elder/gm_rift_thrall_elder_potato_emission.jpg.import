@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cqij6y2b42wea"
-path="res://.godot/imported/gm_rift_thrall_elder_potato_emission.jpg-20e6f4b7ff442a6a5f40f26f295e6883.ctex"
+path.s3tc="res://.godot/imported/gm_rift_thrall_elder_potato_emission.jpg-20e6f4b7ff442a6a5f40f26f295e6883.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "597fba804e3b6ebbdadeb7ec39a3df03"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/creatures/gm_rift_thrall_elder/gm_rift_thrall_elder_potato_emission.jpg"
-dest_files=["res://.godot/imported/gm_rift_thrall_elder_potato_emission.jpg-20e6f4b7ff442a6a5f40f26f295e6883.ctex"]
+dest_files=["res://.godot/imported/gm_rift_thrall_elder_potato_emission.jpg-20e6f4b7ff442a6a5f40f26f295e6883.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -39,5 +40,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=1024
 detect_3d/compress_to=1
