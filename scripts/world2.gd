@@ -402,7 +402,9 @@ func gate_tick(dt: float) -> void:
 	for i in L.size():
 		if is_instance_valid(L[i]): L[i].rotation.y = (1.0 if i == 0 else -1.0) * e * 1.45
 	# walk on through the open gate and you're back in town: no key to press (owner, 20 Dec 2026)
-	if gate_open > 0.6 and not g.transport.busy() and Vector2(g.player.x - g.wild.gate.x, g.player.z - g.wild.gate.y).length() < 1.3:
+	# (on the ground, in the gateway itself: not flying over it or standing beside it on arrival)
+	var p = g.player
+	if gate_open > 0.6 and not g.transport.busy() and p.jy < 0.5 and p.x > g.wild.gate.x - 0.6 and absf(p.z - g.wild.gate.y) < 1.2:
 		gate_open = 0.0; g.enter_town(false, true)
 
 

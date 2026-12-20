@@ -114,6 +114,11 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   (`tools/art_kit/scripts/rune_ring.py`). The Material Trader's stall is in Market Row; town walls are 7 m.
 - Signs, not floating text (owner): `scripts/signs.gd` — `Signs.board` (a wooden board, carved lettering on both faces:
   shop signs, stall boards, door plaques, coach posts) and `Signs.tag` (a small name over a person or a thing).
+- Monster weapons and shots (owner): `scripts/monster_gear.gd` (`MonsterGear`), `data/monster_gear.json`, models from
+  `tools/art_kit/scripts/monster_gear.py` in `assets/models/monster_gear`. Bodies hold their weapon on `hand.R` (sized to the
+  body once in the world, `_fit`); shots with a `tx` fly as real things (dagger, arrow, axe, bone, rock/boulder, web, bomb),
+  mushrooms puff drifting spore clouds that seek you. Goblins roll a kind (`Enemy.gear`: sword 60, archer 20, bomb 10,
+  shaman 10) and attack as it (`Game.goblin_attack`, `goblin_cut`). `--monstergeartest`; pictures `GEAR_ONLY=1 --monstershots`.
 - Admin menu (owner): Pause -> "Enter a code" -> `admin` opens `scripts/admin.gd` (items of any rarity, materials, heal,
   coins, levels, gear, time, held weather `SkyDay.force_wx`, open/break/close gates, travel to Aldmoor, the kingdoms, the
   Depths). A fixed list of actions in `run()`; typed text is only compared with "admin" or used to filter the item list.

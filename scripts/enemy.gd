@@ -74,6 +74,7 @@ var ex := 0.0
 var ez := 0.0
 var lz := 0.0        # laser glare
 var body_mesh: Node3D         # the old puffed sprite (MeshInstance3D), or the pack model (EnemyLook)
+var gear := ""              # which kind of its body it is (goblins: sword, archer, bomb, shaman; MonsterGear)
 var look: EnemyLook          # the art-pack model this monster wears, if it has one (data/enemy_models.json)
 var shadow_mi: MeshInstance3D
 var yaw := 0.0       # which way the body faces (turns toward you a little slowly)
@@ -127,9 +128,11 @@ func setup(mon: Dictionary, px: float, pz: float, floor_n: int) -> void:
 		_make_portal(); _place(0.0); return
 	# the art-pack model (Batch 4); without one, the old puffed body
 	look = EnemyLook.make(m, self)
+	gear = MonsterGear.kind_for(m)
 	if look != null:
 		body_mesh = look
 		add_child(look)
+		if look.model != null: MonsterGear.hold(look.model, str(m["body"]), gear, look.box_h)
 	else:
 		# the puffed 3D body, shared by every monster of this kind (port of mon3D)
 		var key := Tex.monster_key(m)

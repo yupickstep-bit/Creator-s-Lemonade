@@ -36,6 +36,10 @@ func _ready() -> void:
 		["god", 22.0, [W._god_def("ruler")]],
 	]
 	var p = g.player
+	if OS.get_environment("GEAR_ONLY") != "":   # what monsters hold and throw (MonsterGear)
+		g.sky.tod = 0.25; g.sky.force_wx = "clear"
+		groups = [["gear1", 2.2, [_mon("goblin"), _mon("goblin"), _mon("goblin"), _mon("goblin"), _mon("kobold"), _mon("gnome")]],
+			["gear2", 3.6, [_any("orc"), _any("troll"), _any("minotaur"), _any("lich"), _mon("cultist")]]]
 	for G in groups:
 		var A: Vector3 = Vector3(-sin(p.yaw), 0, -cos(p.yaw))
 		var Rt := Vector3(-A.z, 0, A.x)
@@ -45,6 +49,7 @@ func _ready() -> void:
 			var off: float = (i - (L.size() - 1) / 2.0) * d * 0.42
 			var e = g.spawn(L[i], p.x + A.x * d + Rt.x * off, p.z + A.z * d + Rt.z * off)
 			e.ai = "colo"; e.yaw = atan2(p.x - e.x, p.z - e.z)
+			if G[0] == "gear1" and i < 4: _regear(e, ["sword", "archer", "bomb", "shaman"][i])
 			live.append(e)
 		await _wait(30)
 		_shot("mon_" + G[0])
@@ -63,6 +68,25 @@ func _ready() -> void:
 			g.enemies.erase(e); e.queue_free()
 		live.clear()
 		await _wait(3)
+	if OS.get_environment("GEAR_ONLY") != "":   # shots in the air
+		var A2: Vector3 = Vector3(-sin(p.yaw), 0, -cos(p.yaw))
+		var Rt2 := Vector3(-A2.z, 0, A2.x)
+		var kinds := [["skull", "bone"], ["spider", "web"], ["kobold", "sling"], ["shroom", "spores"], ["orc", "axe"], ["golem", "boulder"]]
+		for i in kinds.size():
+			var off := (i - 2.5) * 1.6
+			var e = g.spawn(_mon(kinds[i][0]), p.x + A2.x * 7.0 + Rt2.x * off, p.z + A2.z * 7.0 + Rt2.z * off)
+			e.ai = "colo"; e.cd = 99.0; live.append(e)
+		await _wait(20)
+		for i in kinds.size(): g.attack(live[i], kinds[i][1])
+		var gb = g.spawn(_mon("goblin"), p.x + A2.x * 6.0 - Rt2.x * 3.0, p.z + A2.z * 6.0 - Rt2.z * 3.0)
+		gb.ai = "colo"; gb.cd = 99.0; live.append(gb)
+		gb.gear = "archer"; g.goblin_attack(gb); gb.gear = "shaman"; g.goblin_attack(gb)
+		await _wait(14)
+		_shot("mon_shots")
+		for e in live:
+			g.enemies.erase(e); e.queue_free()
+		live.clear()
+		get_tree().quit(); return
 	# a death: the body stays and plays its clip
 	var dm = g.spawn(_mon("goblin"), p.x - sin(p.yaw) * 2.5, p.z - cos(p.yaw) * 2.5)
 	dm.ai = "colo"; dm.yaw = atan2(p.x - dm.x, p.z - dm.z)
@@ -73,6 +97,20 @@ func _ready() -> void:
 	Saves.delete_slot(4)
 	print("SHOTS DONE ", out)
 	get_tree().quit()
+
+
+func _regear(e, kind: String) -> void:
+	e.gear = kind
+	if e.look == null or e.look.model == null: return
+	var old = e.look.model.find_child("gear", true, false)
+	if old: old.free()
+	MonsterGear.hold(e.look.model, "goblin", kind, e.look.box_h)
+
+
+func _any(body: String) -> Dictionary:
+	for m in DB.MONS + DB.BOSSES:
+		if m.get("body", "") == body: return m
+	return DB.MONS[0]
 
 
 func _mon(body: String, el := "", elder := false) -> Dictionary:

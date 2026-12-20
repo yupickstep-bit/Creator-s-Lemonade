@@ -84,7 +84,11 @@ static func icon(it: Dictionary, big := false) -> Texture2D:
 static func mat_icon(id: String, big := false) -> Texture2D:
 	var k := _look("mat", id)
 	if k == "": k = str(data().get("mat_prefix", "material:")) + id
-	return key_icon(k, big)
+	var t := key_icon(k, big)
+	if t == null and id.contains("."):   # a whole family drawn by one picture ("wyrm.*")
+		t = key_icon(_look("mat", id.get_slice(".", 0) + ".*"), big)
+		if t == null: t = key_icon(_look("mat", id.get_slice(".", 0) + "." + id.get_slice(".", 1) + ".*"), big)
+	return t
 
 
 static func gem_icon(sk: String) -> Texture2D: return key_icon(_look("gem", sk))

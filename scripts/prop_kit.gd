@@ -11,7 +11,9 @@ const DIR := "res://assets/models/props/"
 const SLOTS := {"wood": ["world/planks", Color(1, 1, 1)], "darkwood": ["world/dark_planks", Color(1, 1, 1)],
 	"iron": ["world/iron", Color(0.85, 0.85, 0.9)], "steel": ["world/iron", Color(0.5, 0.52, 0.58)],
 	"gold": ["world/gold", Color(1, 1, 1)], "stone": ["world/town_stone", Color(0.92, 0.92, 0.94)], "granite": ["lands/blank_stone", Color(1.0, 1.0, 1.02)],
-	"canvas": ["people/linen", Color(0.95, 0.9, 0.8)]}
+	"canvas": ["people/linen", Color(0.95, 0.9, 0.8)],
+	"rust": ["world/rusted_iron", Color(1, 1, 1)], "bone": ["people/bone", Color(1, 0.97, 0.9)],
+	"leather": ["people/leather", Color(0.9, 0.8, 0.7)], "cloth": ["people/burlap", Color(1, 1, 1)]}
 
 static var _mats := {}
 
@@ -20,8 +22,8 @@ static var _mats := {}
 const GRANITE := ["waystone", "anvil_magic", "vault"]
 
 
-static func make(id: String, glow := Color("#b05cff")) -> Node3D:
-	var p := DIR + id + ".glb"
+static func make(id: String, glow := Color("#b05cff"), dir := DIR) -> Node3D:
+	var p := dir + id + ".glb"
 	if not ResourceLoader.exists(p): return null
 	var ps = load(p)
 	if not (ps is PackedScene): return null
@@ -31,7 +33,7 @@ static func make(id: String, glow := Color("#b05cff")) -> Node3D:
 		for s in m.mesh.get_surface_count():
 			var sm := m.mesh.surface_get_material(s)
 			var nm := str(sm.resource_name).to_lower() if sm != null else ""
-			if id in GRANITE and nm.begins_with("stone"): nm = "granite"
+			if (id in GRANITE or dir != DIR) and nm.begins_with("stone"): nm = "granite"
 			m.set_surface_override_material(s, _mat(nm, glow))
 	return n
 

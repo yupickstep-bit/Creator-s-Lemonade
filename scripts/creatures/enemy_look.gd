@@ -41,6 +41,7 @@ var _fl0 := 0.0
 var _last_pos := Vector3.INF
 var _over := false
 var _home := ""              # where a corpse fell (floor, wild, town): it goes at once if you leave
+var box_h := 1.0            # the model's own height, in its own units (sizes what it holds)
 var _y0 := 0.0               # the model's own height offset, before a flying clip's lift is taken off
 
 
@@ -137,6 +138,7 @@ func _build(m: Dictionary) -> bool:
 				if cn != "" and anim.has_animation(cn): anim.get_animation(cn).loop_mode = Animation.LOOP_LINEAR
 	# size: max(height, width) (or the length for long, low bodies) = s * k, like the old sprite
 	var sz := box.size
+	box_h = sz.y
 	var ref := maxf(sz.y, sz.x)
 	if C.get("fit", "") == "len": ref = maxf(ref, sz.z * float(C.get("kl", 1.0)))
 	var sc := s * float(C.get("k", 1.0)) / maxf(0.05, ref)

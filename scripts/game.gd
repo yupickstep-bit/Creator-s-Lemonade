@@ -369,7 +369,7 @@ func enter_wild(at := Vector2.INF) -> void:
 	floor_n = Wild.level_at(player.x, player.z)
 	Sfx.play("stairs")
 	play_music("dun1")
-	say("The wild lands. Aldmoor's gate is behind you: walk up to it and press G to go back in.", Color("#c9e4a0"))
+	say("The wild lands. Aldmoor's gate is behind you: walk back through it to go home.", Color("#c9e4a0"))
 	save_now()
 
 
@@ -1398,7 +1398,8 @@ func drop_coins(v: float, x: float, z: float) -> void:
 # ---------------------------------------------------------------- monster attacks (port of KA, eP, eDir, eLob, hz, epEnd, bossSpecial)
 
 const TX_COL := {"glob": "#7ad04a", "spore": "#b0d050", "bone": "#efe6d0", "web": "#f0f0f0", "rock": "#8a857c", "dagger": "#d8dce4",
-	"axe": "#b8bcc4", "ember": "#ff8a3a", "flame": "#ffb040", "wave": "#c9a3ff", "ghost": "#cfe6ff"}
+	"axe": "#b8bcc4", "ember": "#ff8a3a", "flame": "#ffb040", "wave": "#c9a3ff", "ghost": "#cfe6ff",
+	"hex": "#8fdc3a", "arrow": "#b08a5a", "bomb": "#8a6a4a"}
 
 
 func later(t: float, f: Callable) -> void:
@@ -1466,9 +1467,16 @@ func e_proj(e: Enemy, pos: Vector3, vel: Vector3, o: Dictionary = {}):
 	elif el != "": c = Color(DB.EL[el].c)
 	else: c = Color("#ffdf6b") if e.m.get("boss", false) else Color("#ff4d4d")
 	if o.get("tx", "") == "glob" and el != "" and el != "poison": c = Color(DB.EL[el].c)
-	var mesh := MeshInstance3D.new(); mesh.mesh = _ball; mesh.material_override = _mat(c)
 	var sz: float = o.get("sz", 1.0) * (1.6 if e.m.get("boss", false) else 1.1)
+	# a real thing where there is one (MonsterGear): a dagger, an arrow, a bone, a rock, a web, a spore cloud
+	var tx: String = o.get("tx", "")
+	var mesh: Node3D = null
+	if o.get("cloud", false): mesh = MonsterGear.spore_cloud(1.0, c)
+	elif tx != "": mesh = MonsterGear.shot("boulder" if tx == "rock" and float(o.get("sz", 1.0)) >= 2.0 else tx, 1.0)
+	if mesh == null:
+		var bm := MeshInstance3D.new(); bm.mesh = _ball; bm.material_override = _mat(c); mesh = bm
 	mesh.scale = Vector3.ONE * sz
+	mesh.set_meta("s0", sz)
 	mesh.position = pos + Vector3(0, Wild.gy(pos.x, pos.z), 0); add_child(mesh)
 	var q := {"mesh": mesh, "pos": pos, "vel": vel, "home": 0.0, "el": el, "l": 5.0, "src": e, "gs": 1.0, "age": 0.0}
 	q.merge(o, true)
@@ -1591,10 +1599,13 @@ func attack(e: Enemy, k: String) -> void:
 		"screech":
 			var n := e.eN(3)
 			for j in n: e_dir(e, aim_e(e, (j - (n - 1) / 2.0) * 0.28), 4.0, {"grow": 1.8, "slowP": 1.4, "dm": 0.7, "tx": "wave", "sz": 1.3})
-		"spores":
-			for j in e.eN(3):
-				e_lob(e, p.x + (randf_range(-1.75, 1.75) if j else 0.0), p.z + (randf_range(-1.75, 1.75) if j else 0.0),
-					{"spd": 4.5, "el": e.m.el if e.m.el != "" else "poison", "land": "pool", "pr": {"R": 0.75, "life": 4.0, "dmg": e.dmg * 0.35, "c": "#b0d050"}, "tx": "spore", "sz": 1.1})
+		"spores":   # drifting clouds that come for you, and leave a sickly pool where they burst (owner)
+			var n := e.eN(2)
+			var sp := MonsterGear.tune("spore_tune", "spd", 1.7)
+			for j in n:
+				e_dir(e, aim_e(e, (j - (n - 1) / 2.0) * 0.7), sp, {"cloud": true, "home": MonsterGear.tune("spore_tune", "home", 0.9),
+					"l": MonsterGear.tune("spore_tune", "life", 5.5), "dm": MonsterGear.tune("spore_tune", "dm", 0.7), "sz": 1.5, "rad": 0.5,
+					"el": e.m.el if e.m.el != "" else "poison", "land": "pool", "pr": {"R": 0.7, "life": 3.0, "dmg": e.dmg * 0.3, "c": "#b0d050"}, "tx": "spore"})
 		"bone":
 			var n := e.eN(1)
 			for j in n: e_dir(e, aim_e(e, (j - (n - 1) / 2.0) * 0.45), 6.0, {"ret": 0.8, "sz": 1.2, "dm": 1.1, "tx": "bone"})
@@ -1635,9 +1646,7 @@ func attack(e: Enemy, k: String) -> void:
 		"slash":
 			var n := e.eN(7)
 			for j in n: e_dir(e, aim_e(e, (j - (n - 1) / 2.0) * 0.07), 6.2, {"dm": 0.8, "sz": 0.7})
-		"dagger":
-			var n := e.eN(2)
-			for j in n: e_dir(e, aim_e(e, (j - (n - 1) / 2.0) * 0.08), 8.5, {"dm": 0.75, "sz": 0.9, "tx": "dagger"})
+		"dagger": goblin_attack(e)
 		"mine":
 			if e.mines < e.eN(3):
 				e.mines += 1
@@ -1749,6 +1758,43 @@ func ground_slam(e: Enemy, R: float, w: float, n: int, sv: float, cr_only := fal
 	if feel: feel.play_at("tell", Vector3(e.x, 1.0, e.z), -8.0)
 
 
+## a goblin fights as its kind (MonsterGear, owner): a sword goblin cuts you up close and only now and then throws
+## a knife, an archer shoots arrows, a bomber lobs a pot bomb, a shaman (about 1 in 10) sends a sickly green hex
+func goblin_attack(e: Enemy) -> void:
+	var p = player
+	var T := "goblin_tune"
+	var d := Vector2(p.x - e.x, p.z - e.z).length()
+	match e.gear:
+		"archer":
+			e_dir(e, aim_e(e), MonsterGear.tune(T, "arrow_spd", 10.0), {"dm": MonsterGear.tune(T, "arrow_dm", 0.9), "sz": 1.0, "tx": "arrow"})
+		"bomb":
+			e_lob(e, p.x + randf_range(-0.6, 0.6), p.z + randf_range(-0.6, 0.6), {"spd": 6.0, "land": "boom", "R": MonsterGear.tune(T, "bomb_R", 1.1),
+				"dm": MonsterGear.tune(T, "bomb_dm", 1.0), "tx": "bomb", "sz": 1.0})
+		"shaman":
+			e_dir(e, aim_e(e), MonsterGear.tune(T, "hex_spd", 3.6), {"dm": MonsterGear.tune(T, "hex_dm", 0.95), "home": MonsterGear.tune(T, "hex_home", 1.3),
+				"el": e.m.el if e.m.el != "" else "poison", "tx": "hex", "sz": 1.4})
+		"sword":
+			if d < e.cr + MonsterGear.tune(T, "reach", 1.7):
+				goblin_cut(e)
+			elif randf() < MonsterGear.tune(T, "throw_chance", 0.25):
+				e_dir(e, aim_e(e), 8.5, {"dm": 0.75, "sz": 0.9, "tx": "dagger"})
+		_:   # an old goblin with no kind (a boss, a Titan's): its two thrown daggers, as before
+			var n := e.eN(2)
+			for j in n: e_dir(e, aim_e(e, (j - (n - 1) / 2.0) * 0.08), 8.5, {"dm": 0.75, "sz": 0.9, "tx": "dagger"})
+
+
+## a sword goblin's cut: it lands if you are still in reach and didn't roll through it
+func goblin_cut(e: Enemy) -> void:
+	var p = player
+	var d := Vector2(p.x - e.x, p.z - e.z).length()
+	var a := aim_e(e)
+	fx_ring(Vector3(e.x + cos(a) * (e.cr + 0.5), 0.05, e.z + sin(a) * (e.cr + 0.5)), 0.6, Color("#d8dce4"))
+	Sfx.play("swing", -6.0, 1.25)
+	if d > e.cr + MonsterGear.tune("goblin_tune", "reach", 1.7) + 0.3: return
+	if feel and feel.dodged(e): return
+	p.hurt_by(e.dmg * MonsterGear.tune("goblin_tune", "cut_dm", 1.1) * float(e.M.get("out", 1.0) if e.M else 1.0), e.el_now(), e)
+
+
 ## a projectile's ending: pools, explosions, shards and embers (epEnd)
 func _ep_end(q: Dictionary) -> void:
 	var e = q.src
@@ -1799,6 +1845,8 @@ func _tick_eshots(dt: float) -> void:
 			q.vel = q.vel.lerp(want, min(1.0, dt * q.home))
 		q.pos += q.vel * dt
 		q.mesh.position = q.pos + Vector3(0, Wild.gy(q.pos.x, q.pos.z), 0)
+		if q.mesh.has_meta("cloud"): MonsterGear.churn(q.mesh, q.age)
+		else: MonsterGear.fly(q.mesh, q.vel, dt)
 		if (dun.is_wall(q.pos.x, q.pos.z) and not q.get("thru", false)) or q.pos.y < 0.0: q.l = 0.0
 		elif q.l > 0.0 and not q.get("miss", false) and q.pos.distance_to(pp) < float(q.get("rad", 0.62 if q.get("big", false) else 0.36)) * q.gs:
 			if not q.get("flame", false) and feel and feel.dodged(q.src):

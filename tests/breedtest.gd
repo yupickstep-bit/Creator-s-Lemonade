@@ -113,6 +113,8 @@ func _ready() -> void:
 	Breed.genes(peg).st.fen += 30
 	check(M.wing_max() > w1, "flight endurance follows its genes")
 	p.jy = 10.0; p.vy = 0.0
+	await frames(3)   # let the mount's model settle in: a long first frame lets a turn through
+	p.jy = 10.0; p.vy = 0.0
 	M.last_yaw = p.yaw
 	var y0: float = p.yaw
 	p.yaw += 1.5
