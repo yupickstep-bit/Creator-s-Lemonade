@@ -57,6 +57,18 @@ func build_look(L: Dictionary) -> Node3D:
 	# shape keys (builds, ages, faces) on the body and everything it wears
 	for k in L.get("keys", {}):
 		set_key(root, k, float(L.keys[k]))
+	# limbs and head made thicker, thinner or larger, and joints set further out (the player's own shape):
+	# bone_scale {bone: [x, y, z]} scales a bone's pose, bone_reach {bone: k} moves a bone k times as far from its parent
+	for b in L.get("bone_scale", {}):
+		var bi := skel.find_bone(b)
+		var sc: Array = L.bone_scale[b]
+		if bi >= 0: skel.set_bone_pose_scale(bi, Vector3(sc[0], sc[1], sc[2]))
+	for b in L.get("bone_reach", {}):
+		var bi := skel.find_bone(b)
+		if bi >= 0:
+			var rest := skel.get_bone_rest(bi)
+			rest.origin *= float(L.bone_reach[b])
+			skel.set_bone_rest(bi, rest); skel.set_bone_pose_position(bi, rest.origin)
 	# gods and holy beings: a soft warm aura (a light on the head and a faint glow on everything they wear)
 	if L.has("aura"):
 		var at := BoneAttachment3D.new(); at.bone_name = "head"; skel.add_child(at)

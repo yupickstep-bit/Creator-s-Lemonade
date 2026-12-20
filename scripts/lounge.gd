@@ -15,7 +15,8 @@ var font: Font
 var buttons: Array = []
 var hover := -1
 var on_done := Callable()      # called with true when a character was made, false on cancel
-var look := {"skin": "#c8906a", "hair": "#2a1a10", "build": "average", "beard": false, "hairOn": true}
+var look := {"skin": "#c8906a", "hair": "#2a1a10", "build": "average", "beard": false, "hairOn": true, "sex": "m", "hstyle": "hair_short", "bstyle": "beard_short", "shape": {}}
+var drag := ""                 # the slider being dragged
 var age := 18
 var pts := {}
 var hard := false
@@ -91,7 +92,8 @@ func _build_hall() -> void:
 
 func open(done := Callable()) -> void:
 	on_done = done
-	look = {"skin": Chars.SKINS[3], "hair": Chars.HAIRS[1], "build": "average", "beard": false, "hairOn": true}
+	look = {"skin": Chars.SKINS[3], "hair": Chars.HAIRS[1], "build": "average", "beard": false, "hairOn": true, "sex": "m", "hstyle": "hair_short", "bstyle": "beard_short", "shape": {}}
+	drag = ""
 	age = 18; pts = {}; hard = false; msg = ""; t = 0.0
 	name_box.text = ""
 	visible = true; mouse_filter = Control.MOUSE_FILTER_STOP
@@ -118,8 +120,8 @@ func _process(dt: float) -> void:
 	if not visible: return
 	t += dt
 	# the camera sways gently in front of you; you stand right of the panel, Lefisha behind
-	cam.position = Vector3(-1.3 + sin(t * 0.15) * 0.4, 1.55, 4.6)
-	cam.look_at(Vector3(-1.1, 1.15, 0))
+	cam.position = Vector3(-0.35 + sin(t * 0.15) * 0.3, 1.55, 4.9)   # you stand between the two panels
+	cam.look_at(Vector3(-0.3, 1.1, 0))
 	for i in petals.size():
 		var p: MeshInstance3D = petals[i]
 		p.position.y -= dt * (0.4 + (i % 5) * 0.1); p.position.x += sin(t + i) * dt * 0.2; p.rotation.z += dt
@@ -197,7 +199,7 @@ func _draw() -> void:
 		_btn(Rect2(x + 56 + i * 30, y - 16, 26, 24), "", "hair", Chars.HAIRS[i], true, look.hair == Chars.HAIRS[i], Color(Chars.HAIRS[i]))
 	y += 30
 	_btn(Rect2(x, y - 16, 110, 24), ("✓ " if look.hairOn else "") + "hair", "hairOn", null, true, look.hairOn)
-	_btn(Rect2(x + 118, y - 16, 110, 24), ("✓ " if look.beard else "") + "beard", "beard", null, true, look.beard)
+	_btn(Rect2(x + 118, y - 16, 110, 24), ("✓ " if look.beard else "") + "beard", "beard", null, look.sex == "m", look.beard)
 	y += 30
 	_txt(Vector2(x, y), "Starting skills · %d of %d left" % [P0 - used(), P0], 14, Color("#efe6d6"))
 	y += 8
@@ -217,13 +219,65 @@ func _draw() -> void:
 	_btn(Rect2(x, y, 260, 36), "Step into the light", "go", null, true, true)
 	_btn(Rect2(x + 270, y, 110, 36), "Cancel", "cancel")
 	if msg != "": _txt(Vector2(x, y + 58), msg, 13, Color("#ff9a8a"))
+	_draw_shape(V)
 	# Lefisha speaks
 	var li := mini(LINES.size() - 1, int(t / 6.0))
 	_txt(Vector2(P.end.x + (V.x - P.end.x) / 2.0, V.y - 34), "Lefisha: " + LINES[li], 18, Color("#ffd8ee"), true)
 
 
+## the panel on the right: who you are in the flesh. Body, hair and beard styles, and a slider for each part of
+## your shape (Chars.SHAPE). It changes how you look, nothing else.
+func _draw_shape(V: Vector2) -> void:
+	var W := 320.0
+	var P := Rect2(maxf(V.x - W - 40, 488.0), 40, W, 106.0 + 3 * 32.0 + Chars.SHAPE.size() * 34.0 + 48.0)
+	draw_rect(P, Color(0.16, 0.11, 0.13, 0.93)); draw_rect(P, Color("#c8a060"), false, 2.0)
+	var x := P.position.x + 20; var y := P.position.y + 34
+	_txt(Vector2(x, y), "Your body", 22, Color("#ffcf6a"))
+	_txt(Vector2(x, y + 20), "Looks only. It changes nothing about how you fight.", 12, Color("#a8a2b4"))
+	y += 54
+	_txt(Vector2(x, y), "Body", 14, Color("#efe6d6"))
+	_btn(Rect2(x + 70, y - 17, 100, 24), "male", "sex", "m", true, look.sex == "m")
+	_btn(Rect2(x + 176, y - 17, 100, 24), "female", "sex", "f", true, look.sex == "f")
+	y += 32
+	_txt(Vector2(x, y), "Hair", 14, Color("#efe6d6"))
+	_btn(Rect2(x + 70, y - 17, 28, 24), "<", "hstyle", -1, look.hairOn)
+	_txt(Vector2(x + 173, y), str(look.hstyle).trim_prefix("hair_") if look.hairOn else "none", 13, Color("#efe6d6"), true)
+	_btn(Rect2(x + 248, y - 17, 28, 24), ">", "hstyle", 1, look.hairOn)
+	y += 32
+	var can_beard: bool = look.sex == "m" and look.beard and Chars.stage(age) != "teen"
+	_txt(Vector2(x, y), "Beard", 14, Color("#efe6d6"))
+	_btn(Rect2(x + 70, y - 17, 28, 24), "<", "bstyle", -1, can_beard)
+	_txt(Vector2(x + 173, y), str(look.bstyle).trim_prefix("beard_") if can_beard else "none", 13, Color("#efe6d6") if can_beard else Color("#6a6474"), true)
+	_btn(Rect2(x + 248, y - 17, 28, 24), ">", "bstyle", 1, can_beard)
+	y += 30
+	var SH := Chars.shape_of(look)
+	for d in Chars.SHAPE:
+		_txt(Vector2(x, y + 4), d[1], 14, Color("#efe6d6"))
+		_txt(Vector2(x + 96, y - 10), d[2], 10, Color("#8a8494"))
+		var bar := Rect2(x + 96, y - 4, 180, 8)
+		buttons.append({"rect": bar.grow_individual(8, 9, 8, 9), "act": "shape", "arg": [d[0], bar], "on": true})
+		draw_rect(bar, Color("#120d09")); draw_rect(Rect2(bar.position, Vector2(bar.size.x * float(SH[d[0]]), 8)), Color("#c8a060"))
+		var kx := bar.position.x + bar.size.x * float(SH[d[0]])
+		draw_rect(Rect2(kx - 4, y - 9, 8, 18), Color("#ffe0a0") if drag == d[0] else Color("#e8c880")); draw_rect(Rect2(kx - 4, y - 9, 8, 18), Color("#3a2a14"), false, 1.0)
+		y += 34
+	_btn(Rect2(x, y - 6, 136, 28), "Reset shape", "shape0")
+	_btn(Rect2(x + 144, y - 6, 132, 28), "Surprise me", "shapeR")
+
+
+## set one slider from where the pointer is on its bar (in steps, so your body isn't rebuilt on every pixel)
+func _slide(key: String, bar: Rect2, px: float) -> void:
+	var v := snappedf(clampf((px - bar.position.x) / bar.size.x, 0.0, 1.0), 0.05)
+	if not (look.get("shape") is Dictionary): look.shape = {}
+	look.shape[key] = v
+
+
 func _gui_input(e: InputEvent) -> void:
 	if not visible: return
+	if e is InputEventMouseButton and not e.pressed and e.button_index == MOUSE_BUTTON_LEFT: drag = ""
+	if e is InputEventMouseMotion and drag != "" and (e.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
+		for b in buttons:
+			if b.act == "shape" and b.arg[0] == drag: _slide(drag, b.arg[1], e.position.x)
+		accept_event(); return
 	if e is InputEventMouseMotion:
 		hover = -1
 		for i in buttons.size():
@@ -231,6 +285,7 @@ func _gui_input(e: InputEvent) -> void:
 	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
 		for b in buttons:
 			if b.rect.has_point(e.position) and b.on:
+				if b.act == "shape": drag = b.arg[0]; _slide(drag, b.arg[1], e.position.x); accept_event(); return
 				act(b.act, b.arg if b.act != "agebar" else e.position); accept_event(); return
 
 
@@ -240,11 +295,23 @@ func act(a: String, arg = null) -> void:
 		"agebar":
 			var bar: Rect2 = buttons.filter(func(b): return b.act == "agebar")[0].arg
 			set_age(16 + roundi(clampf((arg.x - bar.position.x) / bar.size.x, 0.0, 1.0) * 84.0))
-		"build": look.build = arg
+		"build":
+			look.build = arg
+			if look.get("shape") is Dictionary: look.shape.erase("wt"); look.shape.erase("mus")   # a build is a preset for weight and muscle
+		"sex":
+			look.sex = arg
+			if arg == "f": look.beard = false
+		"hstyle": look.hstyle = Chars.HAIRSTYLES[posmod(Chars.HAIRSTYLES.find(str(look.hstyle)) + int(arg), Chars.HAIRSTYLES.size())]
+		"bstyle": look.bstyle = Chars.BEARDS[posmod(Chars.BEARDS.find(str(look.bstyle)) + int(arg), Chars.BEARDS.size())]
+		"shape": _slide(str(arg[0]), arg[1], float(arg[2]))   # (tests) [key, bar, pointer x]
+		"shape0": look.shape = {}
+		"shapeR":
+			look.shape = {}
+			for d in Chars.SHAPE: look.shape[d[0]] = snappedf(clampf(randfn(float(d[3]) if float(d[3]) > 0.0 else 0.25, 0.2), 0.0, 1.0), 0.05)
 		"skin": look.skin = arg
 		"hair": look.hair = arg
 		"hairOn": look.hairOn = not look.hairOn
-		"beard": look.beard = not look.beard
+		"beard": look.beard = not look.beard and look.sex == "m"
 		"hard": hard = not hard
 		"pt":
 			var sk: String = arg[0]; var n: int = arg[1]

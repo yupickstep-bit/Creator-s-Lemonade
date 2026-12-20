@@ -13,6 +13,26 @@ const STAGE := {"teen": "Teen", "young": "Young adult", "adult": "Adult", "elder
 const SKINS := ["#f0c8a8", "#e0b090", "#d0a07a", "#c8906a", "#b07a54", "#8a5a3a", "#6b4632", "#4a3020"]
 const HAIRS := ["#1a120c", "#2a1a10", "#4a3020", "#6a4020", "#8a5a2a", "#b08040", "#e8d090", "#8a8a8a", "#d0d0d4", "#7a2a14"]
 const BUILDS := {"slim": 0.88, "average": 1.0, "broad": 1.1, "heavy": 1.2}
+## Your body's shape, set with sliders in Lefisha's Lounge (look only: it changes nothing about how you fight or
+## move). Each is 0..1 and lives in look.shape; [key, name, what the two ends are, default]. A look with no
+## shape (every character made before the sliders) takes its old build instead: see shape_of.
+const SHAPE := [["ht", "Height", "short · tall", 0.5], ["wt", "Weight", "lean · heavy", 0.5], ["mus", "Muscle", "soft · strong", 0.0],
+	["sho", "Shoulders", "narrow · wide", 0.5], ["arm", "Arms", "thin · thick", 0.5], ["leg", "Legs", "thin · thick", 0.5], ["head", "Head", "small · large", 0.5],
+	["fw", "Face", "narrow · broad", 0.5], ["fs", "Features", "sharp · soft", 0.0], ["nose", "Nose", "small · large", 0.0], ["lips", "Lips", "thin · full", 0.0]]
+const BUILD_SHAPE := {"slim": {"wt": 0.2}, "average": {}, "broad": {"mus": 0.6}, "heavy": {"wt": 0.85}}
+const HAIRSTYLES := ["hair_short", "hair_cropped", "hair_long", "hair_ponytail", "hair_braid", "hair_bun", "hair_flowing", "hair_wild", "hair_mohawk"]
+const BEARDS := ["beard_short", "beard_full", "beard_goatee", "beard_braided", "moustache"]
+
+
+## every slider's value for a look: what was set, else what its build means, else the middle
+static func shape_of(look: Dictionary) -> Dictionary:
+	var S = look.get("shape")
+	var B: Dictionary = BUILD_SHAPE.get(str(look.get("build", "average")), {})
+	var o := {}
+	for d in SHAPE:
+		var v = S.get(d[0]) if S is Dictionary else null
+		o[d[0]] = clampf(float(v), 0.0, 1.0) if (v is float or v is int) else float(B.get(d[0], d[3]))
+	return o
 ## the keys of a slot's progress that belong to the world, not to whoever plays in it
 const WORLD_KEYS := ["giants", "ruins", "dip", "brdb", "trn", "vast", "rgod", "rgnest", "ran", "rwish", "orr", "prep", "prtask", "base", "gate"]   # gate: the open ranked gates (scripts/gates.gd); brdb: the breeds on record
 
@@ -147,7 +167,7 @@ static func create(name: String, age: int, look: Dictionary, pts0: Dictionary, h
 	var used := 0
 	for k in pts0: used += int(pts0[k])
 	var c := {"id": id, "name": name.strip_edges().substr(0, 22), "age": float(clampi(age, 16, 100)), "imm": false, "hard": hard, "dead": false,
-		"look": look.duplicate(), "pts0": pts0.duplicate(), "ptsFree": maxi(0, age_pts(age) - used), "mp": 0.0, "created": Time.get_unix_time_from_system(), "chosen": true}
+		"look": look.duplicate(true), "pts0": pts0.duplicate(), "ptsFree": maxi(0, age_pts(age) - used), "mp": 0.0, "created": Time.get_unix_time_from_system(), "chosen": true}
 	list.append(c); cur = id; save()
 	return c
 

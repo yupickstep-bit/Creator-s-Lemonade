@@ -39,5 +39,7 @@ func tick(dt: float, on: bool) -> void:
 		body = Folk.make_dressed(look, 11)
 		body.look = false
 		pivot.add_child(body)
+		var SH := Chars.shape_of(look)   # a tall body with a large head still fits the picture
+		pivot.scale = Vector3.ONE / maxf(1.0, (0.9 + 0.2 * float(SH.ht)) * (1.0 + 0.08 * float(SH.head)))
 	pivot.rotation.y = sin(Time.get_ticks_msec() / 1000.0 * 0.6) * 0.5 - 0.35
 	render_target_update_mode = SubViewport.UPDATE_ALWAYS

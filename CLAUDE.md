@@ -80,6 +80,11 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   windows, chimney. Used by `aldmoor.gd` (Lower Aldmoor), `town.gd`, `roads.gd`, `realm_world.gd`. Dressing only: no
   collision or door spots live in it. Your first-person arms are `Game._vm_arm` / `_vm_dress` (skin and sleeve follow
   `player.gear_look()`). Pictures for judging fit: `--fitshots`.
+- Your body (owner asked, 19 Dec 2026): Lefisha's Lounge has a second panel: male/female (`look.sex`), hair and beard
+  styles (`look.hstyle`, `look.bstyle`), and shape sliders (`Chars.SHAPE`, values 0..1 in `look.shape`; `Chars.shape_of`
+  falls back to the old `build`). `Folk._dressed_look` turns them into shape keys, height, `bone_scale`, `bone_reach`
+  (applied in `PeopleKit.build_look`). Looks only: nothing in play reads them. The middle of every slider is exactly
+  the body as made, so older characters are unchanged. Pictures: `--bodyshots`.
 - Not built (owner to decide): a separate Hunter rank,
   a Gate Forge recipe, the spec's six more themes (need art), monsters from breaks attacking towns.
 

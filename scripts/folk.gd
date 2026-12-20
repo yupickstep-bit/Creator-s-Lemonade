@@ -500,7 +500,7 @@ func _animate(dt: float, sp: float, gp: Vector3) -> void:
 	if wave_t > 0.0: want = "wave"
 	if atk_t > 0.0: want = _clip_for_attack()
 	if not anim.has_animation(want): want = "idle"
-	model.position.y = -0.36 if sit else 0.0   # the rider's clips keep the hips at standing height; the saddle is lower
+	model.position.y = -0.36 * model.scale.y if sit else 0.0   # the rider's clips keep the hips at standing height; the saddle is lower
 	if want != _clip:
 		anim.play(want, 0.25); _clip = want
 	anim.speed_scale = spd
@@ -534,11 +534,35 @@ func _dressed_look(look: Dictionary, seed: int) -> Dictionary:
 		if not W.is_empty(): return W
 	var hair := str(look.get("hair", "#3a2414"))
 	var L := {"sex": str(look.get("sex", "m")), "skin": str(look.get("skin", SKINS[0])), "hair_colour": hair, "eye_colour": "#4a3020",
-		"keys": {"slim": {"build_thin": 0.6}, "broad": {"build_muscular": 0.6}, "heavy": {"build_heavy": 0.7}}.get(str(look.get("build", "average")), {}),
-		"parts": [], "armour": {}, "wear": 0.25, "stubble": 0.15}
-	if look.get("hairOn", true): L.parts.append({"part": "hair_short", "tint": hair})
+		"keys": {}, "parts": [], "armour": {}, "wear": 0.25, "stubble": 0.15 if str(look.get("sex", "m")) == "m" else 0.0}
+	# your shape from the Lounge's sliders (Chars.SHAPE): the body's own shape keys, your height, and a few bones
+	var SH := Chars.shape_of(look)
+	var wt: float = SH.wt; var fw: float = SH.fw
+	if wt < 0.5: L.keys.build_thin = (0.5 - wt) * 2.0
+	elif wt > 0.5: L.keys.build_heavy = (wt - 0.5) * 2.0
+	if SH.mus > 0.0: L.keys.build_muscular = SH.mus
+	if fw < 0.5: L.keys.face_narrow = (0.5 - fw) * 2.0
+	elif fw > 0.5: L.keys.face_broad = (fw - 0.5) * 2.0
+	if SH.fs > 0.0: L.keys.face_soft = SH.fs
+	if SH.nose > 0.0: L.keys.nose_big = SH.nose
+	if SH.lips > 0.0: L.keys.lips_full = SH.lips
+	# the middle of a slider is exactly "as the body was made", so a character from before the sliders is unchanged
+	var mid := func(v: float, lo: float, hi: float) -> float: return lerpf(lo, 1.0, v * 2.0) if v < 0.5 else lerpf(1.0, hi, (v - 0.5) * 2.0)
+	L.height = mid.call(SH.ht, 0.9, 1.1)
+	# limbs: a modest range on purpose. A thicker bone passes its width on down the limb, and a bent elbow or knee
+	# turns that a little into length, so the ends are kept close to 1.
+	var ak: float = mid.call(SH.arm, 0.88, 1.15); var lk: float = mid.call(SH.leg, 0.9, 1.14); var hk: float = mid.call(SH.head, 0.92, 1.1); var sk: float = mid.call(SH.sho, 0.82, 1.22)
+	L.bone_scale = {}; L.bone_reach = {}
+	for s in ["L", "R"]:   # thicker or thinner limbs, with hands and feet kept their own size
+		if not is_equal_approx(ak, 1.0): L.bone_scale["upper_arm." + s] = [ak, 1.0, ak]; L.bone_scale["hand." + s] = [1.0 / ak, 1.0, 1.0 / ak]
+		if not is_equal_approx(lk, 1.0): L.bone_scale["thigh." + s] = [lk, 1.0, lk]; L.bone_scale["foot." + s] = [1.0 / lk, 1.0, 1.0 / lk]
+		if not is_equal_approx(sk, 1.0): L.bone_reach["upper_arm." + s] = sk   # shoulders set further out or in
+	if not is_equal_approx(hk, 1.0): L.bone_scale["head"] = [hk, hk, hk]
+	var hs := str(look.get("hstyle", "hair_short"))
+	if look.get("hairOn", true): L.parts.append({"part": hs if hs in Chars.HAIRSTYLES else "hair_short", "tint": hair})
 	else: L.scalp_shadow = 0.5
-	if look.get("beard", false) and L.sex == "m": L.parts.append({"part": "beard_short", "tint": hair}); L.stubble = 0.4
+	var bs := str(look.get("bstyle", "beard_short"))
+	if look.get("beard", false) and L.sex == "m": L.parts.append({"part": bs if bs in Chars.BEARDS else "beard_short", "tint": hair}); L.stubble = 0.4
 	# what you wear: the worn models of your own items (gear_look's "arm"), else the old look's kinds
 	var A: Dictionary = look.get("arm", {})
 	var kit: Node = _kit()
@@ -554,6 +578,7 @@ func _dressed_look(look: Dictionary, seed: int) -> Dictionary:
 			if not L.armour.has("chest"): L.armour.chest = {"robe": "robe", "mail": "chain", "jerkin": "leather", "cuirass": "plate"}.get(str(T[0]), "plate")
 	if not G.is_empty() and not L.armour.has("legs"): L.armour.legs = {"cloth": "paddedhose", "leather": "leathbreech", "mail": "chausses", "plate": "cuisses"}.get(str(G[0]), "paddedhose")
 	if not L.armour.has("legs"): L.parts.append({"part": "loincloth", "tint": "#6a5a44"})   # with nothing on: a loincloth
+	if L.sex == "f" and T.is_empty() and not L.armour.has("chest"): L.parts.append({"part": "tunic_sleeveless", "tint": "#6a5a44"})   # and, on a woman, a rough sleeveless shift
 	if not F.is_empty() and not L.armour.has("feet"): L.armour.feet = {"sandal": "sandals", "plate": "ironboots"}.get(str(F[0]), "boots")
 	if not S.is_empty() and not L.armour.has("shield"): L.armour.shield = "kshield" if S[0] == "shield" else "ironbuckler"
 	if look.get("cloak", false): L.parts.append({"part": "cloak", "tint": "#2e2a24"})
