@@ -100,10 +100,11 @@ func build_town(T: Dictionary) -> void:
 		if sk == "gem" and abs(hash(T.id)) % 2 == 1: sk = "arms"
 		_stall(n, T, K, sk, x + S[1], z + S[2], y0, T.id + ":" + sk)
 	# the well, lamp posts, the town's name
-	var well := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = 0.75; cm.bottom_radius = 0.8; cm.height = 0.9; well.mesh = cm
+	# (sized to its one solid tile, so nothing walks through its stones)
+	var well := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = 0.56; cm.bottom_radius = 0.6; cm.height = 0.9; well.mesh = cm
 	well.material_override = Art.surface("castle", Color("#9a948c"), 0.5); well.position = Vector3(x + 0.5, y0 + 0.45, z + 0.5); n.add_child(well)
-	_box(n, Vector3(1.8, 0.12, 0.12), Vector3(x + 0.5, y0 + 1.9, z + 0.5), HouseKit.mat("ladder", Color("#8a7a68")))
-	for s2 in [-1, 1]: _box(n, Vector3(0.12, 1.5, 0.12), Vector3(x + 0.5 + s2 * 0.85, y0 + 1.15, z + 0.5), HouseKit.mat("ladder", Color("#8a7a68")))
+	_box(n, Vector3(1.4, 0.12, 0.12), Vector3(x + 0.5, y0 + 1.9, z + 0.5), HouseKit.mat("ladder", Color("#8a7a68")))
+	for s2 in [-1, 1]: _box(n, Vector3(0.12, 1.5, 0.12), Vector3(x + 0.5 + s2 * 0.6, y0 + 1.15, z + 0.5), HouseKit.mat("ladder", Color("#8a7a68")))
 	_label(n, T.name.to_upper(), Vector3(x + 0.5, y0 + 4.0, z + 12.0), Color("#f6cf4e"), 0.009)
 	for q in [Vector2(-6, 6), Vector2(6, 6), Vector2(-6, -7), Vector2(6, -7)]:
 		_box(n, Vector3(0.12, 2.4, 0.12), Vector3(x + q.x, y0 + 1.2, z + q.y), HouseKit.mat("trim"))
@@ -537,7 +538,7 @@ func _wagons(dt: float) -> void:
 			if v.length() < 1.6: w.hp -= e.dmg * 0.6 * dt; w.flash = 0.1
 			elif Vector2(e.x - p.x, e.z - p.z).length() > 10.0:
 				var mv := v.normalized() * maxf(1.2, e.spd) * dt
-				g.dun.move(e, mv.x, mv.y, e.cr)
+				g.dun.move(e, mv.x, mv.y, e.wall_r())
 		if w.hp <= 0.0:
 			wagon_lost(w); w.node.queue_free(); wagons.erase(w); continue
 		if Vector2(w.x - p.x, w.z - p.z).length() > 120.0:

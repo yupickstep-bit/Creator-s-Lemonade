@@ -336,7 +336,10 @@ func shit(e, m: float, Pp: Dictionary) -> void:
 	if not is_instance_valid(e): return
 	if Pp.has("kb"):
 		var v := Vector2(e.x - g.player.x, e.z - g.player.z).normalized() * float(Pp.kb)
-		if not _wall(e.x + v.x, e.z + v.y): e.x += v.x; e.z += v.y
+		# pushed through the knockback (or small slides along walls without the feel): never into or past a wall
+		if g.feel: g.feel.push(e, v, float(Pp.kb))
+		else:
+			for i in 8: g.dun.move(e, v.x / 8.0, v.y / 8.0, e.wall_r())
 	if Pp.has("stun"): e.stunT = maxf(e.stunT, float(Pp.stun))
 	if Pp.get("el", "") == "fire": e.burn = 3.0; e.bd = maxf(e.bd, d * 0.3)
 	if Pp.get("el", "") == "poison": e.pT = 4.0; e.pd = maxf(e.pd, d * 0.2)

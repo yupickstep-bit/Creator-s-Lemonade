@@ -462,7 +462,7 @@ func _fight_tick(dt: float) -> void:
 				var a := randf() * TAU; var r := 12.0 + randf() * 20.0
 				var x: float = N.x + 0.5 + cos(a) * r; var z: float = N.z + 0.5 + sin(a) * r
 				g.fx_ring(Vector3(e.x, 0.2, e.z), 4.0, Color("#9ab0ff"))
-				if not g.wild.is_wall(x, z): e.x = x; e.z = z
+				if not g.dun.collide(x, z, e.wall_r()) and not g.wild.in_water(x, z): e.x = x; e.z = z   # never into rock or the sea
 				g.fx_ring(Vector3(x, 0.2, z), 4.0, Color("#9ab0ff"))
 				g.say("Astraveth folds the distance and is somewhere else.", Color("#9ab0ff"))
 			"time":

@@ -148,10 +148,10 @@ static func dress(t) -> void:
 		t._box(Vector3(0.24, 0.3, 0.24), Vector3(q.x, 2.5, q.y), lamp)
 	# Market Row: three stalls of produce
 	for st in [[33.5, 4.6, "#a8483c"], [21.5, 4.6, "#3c6a8a"], [9.5, 4.6, "#b89a3c"]]:
-		t._box(Vector3(1.5, 0.12, 0.9), Vector3(st[0], 0.8, st[1]), wood)
-		for dx in [-0.7, 0.7]:
+		t._box(Vector3(1.4, 0.12, 0.9), Vector3(st[0], 0.8, st[1]), wood)   # all on its one solid tile (task 43)
+		for dx in [-0.62, 0.62]:
 			for dz in [-0.4, 0.4]: t._box(Vector3(0.1, 1.9, 0.1), Vector3(st[0] + dx, 0.95, st[1] + dz), dark)
-		var cv: MeshInstance3D = t._box(Vector3(1.7, 0.08, 1.2), Vector3(st[0], 1.95, st[1]), t._mat(Color(st[2]))); cv.rotation.x = 0.12
+		var cv: MeshInstance3D = t._box(Vector3(1.45, 0.08, 1.1), Vector3(st[0], 1.95, st[1]), t._mat(Color(st[2]))); cv.rotation.x = 0.12
 		for i in 3: t._box(Vector3(0.28, 0.2, 0.28), Vector3(st[0] - 0.45 + i * 0.45, 0.96, st[1]), t._mat([Color("#c86a3a"), Color("#7a9a4a"), Color("#d8c070")][i]))
 		g.dun.map[int(st[1]) * t.N + int(st[0])] = 1
 	# a little graveyard behind Lefisha's shrine

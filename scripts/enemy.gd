@@ -12,7 +12,12 @@ var max_hp := 1.0
 var dmg := 1.0
 var ai := "chase"
 var spd := 2.0
-var cr := 0.3        # collision radius
+var cr := 0.3        # collision radius (hits)
+var cr0 := 0.0       # cr as set up (growth after that, alphas or a master's size, scales the wall radius too)
+var foot := 0.0      # the model's half footprint in metres (EnemyLook), 0 = none
+var unst_t := 0.5    # time to its next check that it isn't caught in a wall
+static var wall_pad := 0.0   # gate rock is drawn fatter than its tiles (data/gates/landscapes.json wall_pad)
+static var wall_cap := 0.42  # largest wall radius a body takes from its model (enemy_models.json wall_fit)
 var fly := false
 var pow_k := 1.0     # how many extra shots its attacks get (eN in the original)
 var cd := 1.0
@@ -73,6 +78,26 @@ var back := 0.0
 var wst := "up"      # burrowing: up, under, rise
 var wT := 2.0
 var under := false
+var sink := 0.0      # how far a burrower has sunk (0 up, 1 under), eased over motion.sink_t
+# pond and sea monsters in the water (data/aqua.json, _aqua): cruise, rise, breach, dive, surf
+var aq_on := false   # it is a water monster and is in the water now (else it moves like its base body)
+var aq_st := "cruise"
+var aq_t := 0.0      # time left in this state (cruise: until it may attack again)
+var aq_y := 0.0      # its body's centre, metres from the water surface
+var aq_dir := Vector2.ZERO    # its attack line in a breach
+var aq_face := Vector2.ZERO   # where it swims (it faces this way)
+var aq_bit := false
+var aq_fired := false
+var aq_flip := 0.0
+var aq_stuck := 0.0
+var aq_wander := Vector2.ZERO
+var aq_wt := 0.0
+var aq_fx := 0.0
+var aq_at := Vector3.ZERO     # where it was a moment ago (x, z, time left): stuck in a cove, it swims off somewhere new
+var pitch := 0.0     # nose up (-) or down (+), added to the model's lean (EnemyLook)
+var sub := false     # wholly under the water: blows do data/aqua.json sub_dmg unless you dive too
+static var _aqd := {}
+var _aqc := {}
 var ex := 0.0
 var ez := 0.0
 var lz := 0.0        # laser glare
@@ -90,6 +115,10 @@ var stk := {}        # stacking effects (PROC): {n, dps, t, t0, ch}
 var frzT := 0.0      # frozen solid
 var M := {}          # this frame's combined modifiers (port of NOFX + fxTick)
 var moved := false
+var vel := 0.0       # its own speed this tick (tiles/s; knockback not counted): EnemyLook matches its steps to it
+var mdir := Vector2.ZERO   # which way it moved this tick (unit, or zero)
+var yaw_v := 0.0     # how fast it is turning (the spring in animate)
+static var _mo := {}
 var imm_t := 0.0
 var lift := 0.0
 # spawner portals
@@ -121,13 +150,13 @@ func setup(mon: Dictionary, px: float, pz: float, floor_n: int) -> void:
 	var bm := 1.5 if m.get("boss", false) else 1.0
 	hp = m["hp"] * sc * bm; max_hp = hp
 	dmg = m["dmg"] * DB.diffd(floor_n) * (1.2 if m.get("boss", false) else 1.0)
-	cr = m["s"] * 0.32
+	cr = m["s"] * 0.32; cr0 = cr
 	fly = m.get("fly", false)
 	cd = 1.0 + randf() * 2.0
 	ph = randf() * TAU
 	side = 1.0 if randf() < 0.5 else -1.0
 	if m["body"] == "spawner":
-		ai = "spawner"; hp = 1e9; max_hp = 1e9; cd = 99.0; cr = 0.42
+		ai = "spawner"; hp = 1e9; max_hp = 1e9; cd = 99.0; cr = 0.42; cr0 = cr
 		_make_portal(); _place(0.0); return
 	# the art-pack model (Batch 4); without one, the old puffed body
 	look = EnemyLook.make(m, self)
@@ -135,6 +164,7 @@ func setup(mon: Dictionary, px: float, pz: float, floor_n: int) -> void:
 	if look != null:
 		body_mesh = look
 		add_child(look)
+		foot = look.foot
 		if look.model != null: MonsterGear.hold(look.model, str(m["body"]), gear, look.box_h)
 	else:
 		# the puffed 3D body, shared by every monster of this kind (port of mon3D)
@@ -199,7 +229,24 @@ func eN(n: int) -> int:
 	return maxi(1, roundi(n * pow_k))
 
 
+## how near a wall its body may come (movement only: hits keep cr). A long or wide model keeps its drawn
+## body out of the rock: its footprint * wall_fit.k, plus the gate's rock pad, never past wall_cap (corridors are
+## 1 tile wide), and never below its hitbox (bosses keep cr).
+func wall_r() -> float:
+	var k: float = cr / cr0 if cr0 > 0.0 else 1.0
+	var fit: float = foot * k * float((EnemyLook.data().get("wall_fit", {}) as Dictionary).get("k", 0.8))
+	return maxf(cr, minf(maxf(cr, fit) + wall_pad, wall_cap))
+
+
+## where this body may move in the place you are now (Game.enter_wild / leave_wild, Gates.enter)
+static func set_walls(wild: bool, pad: float = 0.0) -> void:
+	var F: Dictionary = EnemyLook.data().get("wall_fit", {})
+	wall_cap = float(F.get("cap_wild", 0.7)) if wild else float(F.get("cap_grid", 0.42))
+	wall_pad = pad
+
+
 func eye_y(t: float) -> float:
+	if aq_on: return aq_y + _aq_half() * 0.5
 	return 0.95 + sin(t * 3.0 + ph) * 0.08 if fly else m["s"] / 2.0
 
 
@@ -223,10 +270,14 @@ func _spawner_tick(dt: float, g) -> void:
 
 func _place(t: float) -> void:
 	if ai == "spawner": return
-	var y0: float = eye_y(t) + bob + lift - (m["s"] * 0.9 if under else 0.0)
+	var y0: float
+	if aq_on: y0 = aq_y   # in the water: its own depth under (or over) the surface
+	else:
+		y0 = eye_y(t) + bob + lift - m["s"] * 0.9 * sink
+		if look != null and look.aq_c and not fly: y0 += look.half_h - float(m["s"]) * 0.5   # a water body's model is centred: on land it lies on the ground
 	position = Vector3(x, y0 + Wild.gy(x, z), z)
-	visible = not under
-	if shadow_mi: shadow_mi.position = Vector3(0, 0.02 - y0, 0); shadow_mi.visible = not under and y0 < 3.0
+	visible = sink < 0.999   # a burrower sinks out of sight, then comes up the same way
+	if shadow_mi: shadow_mi.position = Vector3(0, 0.02 - y0, 0); shadow_mi.visible = sink < 0.5 and not aq_on and y0 < 3.0
 
 
 ## per-monster colour and hit flash, without breaking the shared material
@@ -241,10 +292,47 @@ func _set_look(tint: Color, fl: float) -> void:
 
 ## turn toward you and come alive: waddle when walking, breathe when standing, rear back before an attack,
 ## lean in on a charge (port of en3dTick)
+## enemy_models.json "motion": turning, walking and sinking numbers
+static func motion() -> Dictionary:
+	if _mo.is_empty(): _mo = EnemyLook.data().get("motion", {"_": 0})
+	return _mo
+
+
+## styles that keep facing you while they move (they strafe, circle or back off)
+const FACE_PLAYER := ["skitter", "juke", "hover", "kite", "orbit", "flank", "creep"]
+
+
+## where it wants to face: along a charge, leap or roll while it runs; where it walks, unless it strafes about you
+## or is about to attack; else you. Frozen or stunned, where it already faces.
+func face_dir(px: float, pz: float) -> float:
+	if frzT > 0.0 or stunT > 0.0 or M.get("stun", false): return yaw
+	if aq_on and aq_face.length_squared() > 0.01: return atan2(aq_face.x, aq_face.y)   # a swimmer faces where it swims
+	if chargeT > 0.0: return atan2(cdx, cdz)
+	if leapT > 0.0: return atan2(ldx, ldz)
+	if rollT > 0.0: return atan2(rdx, rdz)
+	var readying: bool = wind > 0.0 or chW > 0.0 or rollW > 0.0 or lungeW > 0.0 or hold_t > 0.0 or tell > 0.0 or (cd < 0.3 and aggro)
+	if not readying and ai not in FACE_PLAYER and vel > float(motion().get("stop_v", 0.25)) * 2.0 and mdir != Vector2.ZERO:
+		return atan2(mdir.x, mdir.y)
+	return atan2(px - x, pz - z)
+
+
+## turn like a body with weight: a spring toward where it wants to face (critically damped, quicker for small
+## bodies), never faster than motion.turn_max
+func turn(dt: float, px: float, pz: float) -> void:
+	if frzT > 0.0 or stunT > 0.0 or M.get("stun", false): yaw_v = 0.0; return   # held fast: it doesn't turn at all
+	var Mo := motion()
+	var err := wrapf(face_dir(px, pz) - yaw, -PI, PI)
+	var k: float = float(Mo.get("turn_k", 40.0)) / maxf(0.6, float(m.get("s", 1.0)))
+	var tm := float(Mo.get("turn_max", 6.0))
+	yaw_v = clampf(yaw_v + (err * k - yaw_v * 2.0 * sqrt(k)) * dt, -tm, tm)
+	var st := yaw_v * dt
+	if absf(st) > absf(err) and signf(st) == signf(err): st = err; yaw_v *= 0.5   # don't swing past it
+	yaw = wrapf(yaw + st, -PI, PI)
+
+
 func animate(dt: float, px: float, pz: float) -> void:
 	if body_mesh == null: return
-	var want := atan2(px - x, pz - z)
-	yaw += clamp(wrapf(want - yaw, -PI, PI), -3.2 * dt, 3.2 * dt)
+	turn(dt, px, pz)
 	if look: return   # the model turns itself (yaw) and its clips do the walking and breathing
 	anim_ph += dt * (9.0 if moved else 0.0)
 	var breath := sin(Time.get_ticks_msec() * 0.003 + ph) * 0.03
@@ -282,11 +370,24 @@ func tick(dt: float, g) -> void:
 	# exiled: gone from the fight for a moment
 	if M.get("hide", false): visible = false; return
 	if ai == "colo": return   # the Colossus moves and fights through its own controller (extras.gd)
+	# a water monster in the water swims by its own rules (_aqua); anywhere else it moves as its base body
+	aq_on = has_meta("aq") and g.dun.has_method("in_water") and g.dun.in_water(x, z)
+	if not aq_on: sub = false; pitch = 0.0
 	# a blow's knockback carries it back, fading
+	var wr := wall_r()
 	if kb.length_squared() > 0.0004:
-		g.dun.move(self, kb.x * dt, kb.y * dt, cr)
+		var kst: Vector2 = kb * dt   # stacked pushes can be big: small steps, so it never jumps a wall
+		var kn := maxi(1, ceili(kst.length() / (0.5 * wr)))
+		for i in kn: g.dun.move(self, kst.x / kn, kst.y / kn, wr)
 		kb = kb.lerp(Vector2.ZERO, minf(1.0, dt * CombatFeel.num("react.knock.decay", 9.0)))
 	else: kb = Vector2.ZERO
+	# anything that left it overlapping a wall (a door shutting, growing as an alpha) pushes it back out
+	unst_t -= dt
+	if unst_t <= 0.0:
+		unst_t = float((EnemyLook.data().get("wall_fit", {}) as Dictionary).get("unstick_t", 0.5))
+		if g.dun.has_method("unstick"): g.dun.unstick(self, wr)
+	if under or sink > 0.0: sink = move_toward(sink, 1.0 if under else 0.0, dt / maxf(0.01, float(motion().get("sink_t", 0.25))))
+	moved = false; vel = 0.0; mdir = Vector2.ZERO   # (worked out again once it has moved)
 	poise_imm -= dt
 	if poise > 0.0: poise = maxf(0.0, poise - max_hp * CombatFeel.num("react.poise.decay", 0.06) * dt)
 	# the Cave Troll slowly heals
@@ -326,7 +427,7 @@ func tick(dt: float, g) -> void:
 	elif rollT > 0.0:
 		rollT -= dt
 		var x0 := x; var z0 := z
-		g.dun.move(self, rdx * 8.0 * dt, rdz * 8.0 * dt, cr)
+		g.dun.move(self, rdx * 8.0 * dt, rdz * 8.0 * dt, wr)
 		if Vector2(x - x0, z - z0).length() < 8.0 * dt * 0.3:
 			if not rb:
 				rb = true
@@ -340,7 +441,7 @@ func tick(dt: float, g) -> void:
 			p.hurt_by(dmg * 1.6, m.el); p.inv = 0.7; rollT = 0.0; stunT = 0.5
 	elif leapT > 0.0:
 		leapT -= dt
-		g.dun.move(self, ldx * 9.0 * dt, ldz * 9.0 * dt, cr)
+		g.dun.move(self, ldx * 9.0 * dt, ldz * 9.0 * dt, wr)
 		bob = sin(clamp(leapT / 0.4, 0.0, 1.0) * PI) * 0.4
 		if d < cr + 0.5 and not lmiss and g.feel and g.feel.dodged(self): lmiss = true   # it sails past you
 		elif d < cr + 0.5 and not lmiss and p.inv <= 0.0:
@@ -350,13 +451,14 @@ func tick(dt: float, g) -> void:
 		if chW <= 0.0: chargeT = ch_len; ch_len = 0.85; chit = false; cdx = ux; cdz = uz
 	elif chargeT > 0.0:
 		chargeT -= dt
-		g.dun.move(self, cdx * 8.5 * dt, cdz * 8.5 * dt, cr)
+		g.dun.move(self, cdx * 8.5 * dt, cdz * 8.5 * dt, wr)
 		if d < cr + 0.55 and not chit:
 			chit = true
 			if not (g.feel and g.feel.dodged(self)): p.hurt_by(dmg * 2.2, m.el); g.shake(0.45)
 	else:
 		busy = false
-	if not busy and not held and not M.get("root", false):
+	if aq_on: _aqua(dt, g, d, ux, uz, sp, sees, busy or held or M.get("root", false))
+	elif not busy and not held and not M.get("root", false):
 		_move(dt, g, d, ux, uz, sp, t)
 	# flamethrower: a stream of fire that turns to follow you
 	if flameT > 0.0:
@@ -371,19 +473,20 @@ func tick(dt: float, g) -> void:
 			g.e_proj(self, Vector3(x + cos(a) * cr, y, z + sin(a) * cr), Vector3(cos(a) * 7.5, (Player.EYE - 0.3 - y) / 4.0 * 7.5, sin(a) * 7.5),
 				{"flame": true, "l": 0.6, "el": "fire", "tx": "flame", "sz": 1.1, "dm": 0.3})
 	# touching you hurts for the close-in fighters
-	if ai in ["hop", "swoop", "chase", "juke", "scurry", "skitter", "phase", "charger"] and not under and d < cr + 0.45 and p.inv <= 0.0 and not busy and not held and not M.get("noAct", false):
+	if ai in ["hop", "swoop", "chase", "juke", "scurry", "skitter", "phase", "charger"] and not under and not aq_on and d < cr + 0.45 and p.inv <= 0.0 and not busy and not held and not M.get("noAct", false):
 		p.hurt_by(dmg * 1.2 * M.out, el_now(), self); p.inv = 0.9
 		if ai == "swoop": back = 0.9
-		else: g.dun.move(self, -ux * 0.8, -uz * 0.8, cr)
+		else: kb += Vector2(-ux, -uz) * 0.8 * CombatFeel.num("react.knock.decay", 9.0)   # a shove back, carried by the knockback
 	# keep a body's width from you
 	var gap: float = 0.4 + cr
 	var nd := Vector2(p.x - x, p.z - z).length()
 	if nd < gap and chargeT <= 0.0 and rollT <= 0.0:
 		var nx: float = (p.x - x) / maxf(nd, 0.001); var nz: float = (p.z - z) / maxf(nd, 0.001)
-		g.dun.move(self, -nx * (gap - nd), -nz * (gap - nd), cr)
+		g.dun.move(self, -nx * (gap - nd), -nz * (gap - nd), wr)
 	# attacking
 	var s_mul: float = 1.0 - 0.12 * stk.slow.n if stk.has("slow") else 1.0
-	if sees and d < 10.0 and not under and stunT <= 0.0 and not held and not M.get("noShoot", false) and not M.get("noAct", false):
+	if aq_on: pass   # in the water it attacks from its own states (_aqua: a breach's bite, a surfaced shot)
+	elif sees and d < 10.0 and not under and stunT <= 0.0 and not held and not M.get("noShoot", false) and not M.get("noAct", false):
 		cd -= dt * (0.5 if slow > 0.0 else 1.0) * M.rate * s_mul
 		if tell > 0.0:   # the warning runs out: the attack lands
 			tell -= dt
@@ -398,7 +501,10 @@ func tick(dt: float, g) -> void:
 	if bq > 0:
 		bT -= dt
 		if bT <= 0.0: bT = 0.12; bq -= 1; g.enemy_shot(self, 0.0, 5.0, false)
-	moved = Vector2(x - x_was, z - z_was).length() > 0.001
+	var stp := Vector2(x - x_was, z - z_was)
+	moved = stp.length() > 0.001
+	vel = stp.length() / dt if dt > 0.0 else 0.0
+	mdir = stp.normalized() if moved else Vector2.ZERO
 	lift = lerp(lift, 0.55 if M.get("lift", false) else 0.0, min(1.0, dt * 6.0))
 	animate(dt, p.x, p.z)
 	_place(t)
@@ -471,16 +577,209 @@ func _move(dt: float, g, d: float, ux: float, uz: float, sp: float, t: float) ->
 					g.hz({"x": ex, "z": ez, "R": 1.35, "t": 0.9, "dmg": dmg * 1.8, "el": m.el, "src": self, "ground": true, "c": "#d9b38c", "rocks": eN(8)})
 			elif wst == "rise" and wT <= 0.0:
 				wst = "up"; under = false; x = ex; z = ez; wT = 2.6; cd = min(cd, 0.7)
+				if g.dun.has_method("free_spot"): g.dun.free_spot(self, wall_r(), has_meta("aq"))   # it comes up beside a wall, not in it
 		_:  # chase, charger, phase, roll, skirmish
 			if d > cr + 0.25: mx = ux * sp; mz = uz * sp
-	if ai == "phase": x += mx; z += mz   # drifts through walls
-	else: g.dun.move(self, mx, mz, cr)
+	var wr := wall_r()
+	g.dun.move(self, mx, mz, wr)   # ghosts too: they no longer drift through walls (owner, task 43)
 	# don't pile up on each other
 	for o in g.enemies:
 		if o == self: continue
 		var ox: float = x - o.x; var oz: float = z - o.z
 		var od := sqrt(ox * ox + oz * oz)
-		if od > 0.0 and od < cr + o.cr: g.dun.move(self, ox / od * 0.03, oz / od * 0.03, cr)
+		if od > 0.0 and od < cr + o.cr: g.dun.move(self, ox / od * 0.03, oz / od * 0.03, wr)
+
+
+# ---------------------------------------------------------------- water monsters in the water (data/aqua.json)
+
+static func aq_data() -> Dictionary:
+	if _aqd.is_empty():
+		var f := FileAccess.open("res://data/aqua.json", FileAccess.READ)
+		var v = JSON.parse_string(f.get_as_text()) if f else null
+		_aqd = v if v is Dictionary else {"_": 0}   # (never empty again: a missing or broken file is read once)
+	return _aqd
+
+
+## its kind's numbers: the defaults with its own on top
+func _aqk() -> Dictionary:
+	if _aqc.is_empty():
+		var D := aq_data()
+		_aqc = (D.get("default", {}) as Dictionary).duplicate()
+		_aqc.merge((D.get("kinds", {}) as Dictionary).get(str(get_meta("aq", "")), {}), true)
+	return _aqc
+
+
+func _aqn(k: String, def: float) -> float:
+	return float(_aqk().get(k, def))
+
+
+## a pair of its numbers ([a, b] in data)
+func _aqv(k: String, def: Vector2) -> Vector2:
+	var a = _aqk().get(k, null)
+	if a is Array and (a as Array).size() >= 2: return Vector2(float(a[0]), float(a[1]))
+	return def
+
+
+## half its height in metres (its model's, else a guess from its size)
+func _aq_half() -> float:
+	if look != null and look.half_h > 0.0: return look.half_h
+	return float(m.get("s", 1.0)) * 0.3
+
+
+## its cruising depth: the body's centre with its top just under the surface
+func _aq_cruise() -> float:
+	return -(_aq_half() + _aqn("gap", 0.06))
+
+
+## set down as a water monster (Game.spawn with an aq kind): straight to its cruising depth, no jump on its first frame
+func aq_enter(g) -> void:
+	aq_on = g.dun != null and g.dun.has_method("in_water") and g.dun.in_water(x, z)
+	aq_st = "cruise"; aq_y = _aq_cruise(); aq_t = randf_range(0.5, 1.5)
+	sub = aq_on
+	_place(0.0)
+
+
+## true when you are diving (under the surface, not swimming on top)
+static func player_dives(p) -> bool:
+	return p != null and p.swim and p.mv != null and p.mv.dv > float(aq_data().get("dive_v", 0.6))
+
+
+## one frame in the water: cruise under the surface circling you and never still; bite kinds rise (a tell), breach
+## along their attack line and bite at the top, then dive; shoot kinds surface their head, fire once and dive. If you
+## dive, they come down to your depth and bite. `stay`: frozen, rooted or in a special move (no steering).
+func _aqua(dt: float, g, d: float, ux: float, uz: float, sp: float, sees: bool, stay: bool) -> void:
+	var D := aq_data()
+	var p = g.player
+	var half := _aq_half()
+	var cy := _aq_cruise()
+	var ty := cy
+	var to := Vector2(ux, uz)
+	var tang := Vector2(-uz, ux) * side
+	var mv := Vector2.ZERO
+	var bites: bool = _aqk().get("bite", true)
+	var shoots: bool = _aqk().get("shoot", false)
+	var diving := player_dives(p)
+	aq_t -= dt; aq_flip -= dt; aq_wt -= dt; aq_fx -= dt
+	var vk := 1.0   # its swimming speed, times its usual one
+	match aq_st:
+		"rise":   # the tell: it comes up just under the surface, toward you, bubbles breaking over it
+			mv = to * _aqn("rise_v", 0.6); ty = -(half + 0.01)
+			pitch = move_toward(pitch, -_aqn("tell_pitch", 0.25), dt * 2.0)
+			if aq_fx <= 0.0: aq_fx = _aqn("bubble_t", 0.15); g.fx_ring(Vector3(x, Wild.gy(x, z) + 0.06, z), half * _aqn("bubble_r", 0.8), Color("#e8f6ff"))
+			if aq_t <= 0.0:
+				var bt := _aqn("breach_t", 0.7)
+				aq_st = "breach"; aq_t = bt; aq_dir = to; aq_bit = false
+				if look: look.attack("bite")
+				_aq_splash(g, 1.0)
+		"breach":   # out of the water in an arc along its attack line; the bite lands near the top
+			var bt := _aqn("breach_t", 0.7)
+			var k := clampf(1.0 - aq_t / bt, 0.0, 1.0)
+			mv = aq_dir; vk = _aqn("breach_v", 1.5)
+			var y0 := -(half + 0.01)
+			aq_y = y0 + sin(k * PI) * (_aqn("breach_h", 0.5) - y0)
+			pitch = lerpf(-_aqn("pitch_up", 0.6), _aqn("pitch_down", 0.8), k)
+			if k >= 0.35 and not aq_bit and d < maxf(cr, foot) + _aqn("bite_r", 0.6):   # from its nose: it lunges out of the water
+				aq_bit = true
+				if not (g.feel and g.feel.dodged(self)) and p.inv <= 0.0: _aq_bite(g)
+			if aq_t <= 0.0:
+				aq_st = "dive"; aq_t = _aqn("dive_t", 0.4)
+				_aq_splash(g, 1.2)
+		"dive":   # back under, nose down, carrying on along its line
+			var dm := _aqv("dive_mv", Vector2(0.8, 0.3))
+			mv = aq_dir * dm.x + tang * dm.y; ty = cy
+			pitch = move_toward(pitch, 0.0, dt * 2.0)
+			if aq_t <= 0.0:
+				var R := _aqv("rest", Vector2(1.2, 2.2))
+				aq_st = "cruise"; aq_t = randf_range(R.x, R.y)
+		"surf":   # its head over the water for a moment: one attack from its kit, then down again
+			var sm := _aqn("surf_max", 1.2)
+			var el := sm - aq_t
+			ty = _aqn("surf_h", 0.3) - half
+			var sp2 := _aqv("surf_pull", Vector2(0.3, 0.5))
+			var f := clampf((d - _aqn("ring", 4.0)) * sp2.x, -sp2.y, sp2.y)
+			mv = to * f + tang * _aqn("surf_side", 0.5); vk = _aqn("surf_v", 0.6)
+			pitch = move_toward(pitch, -_aqn("surf_pitch", 0.15), dt)
+			if not aq_fired and (aq_y >= ty - 0.08 or el >= _aqn("fire_at", 0.3)):
+				aq_fired = true; fire(g)
+			if tell > 0.0:   # its swing's warning runs out: the attack lands
+				tell -= dt
+				if tell <= 0.0 and tell_k != "":
+					var k2 := tell_k
+					tell_k = ""; g.attack(self, k2)
+			if aq_t <= 0.0 or (aq_fired and tell <= 0.0 and el >= _aqn("fire_at", 0.3) + 0.3):
+				if tell_k != "":   # never held up over the water: a pending swing lands now
+					var k3 := tell_k
+					tell_k = ""; tell = 0.0; g.attack(self, k3)
+				aq_st = "dive"; aq_t = _aqn("dive_t", 0.4); aq_dir = aq_face if aq_face.length_squared() > 0.01 else tang
+				_aq_splash(g, 0.7)
+		_:   # cruise
+			aq_st = "cruise"
+			pitch = move_toward(pitch, 0.0, dt * 2.0)
+			if diving and d < _aqn("hunt_r", 9.0):   # you dive: it comes down to you
+				ty = minf(cy, -p.mv.dv * float(D.get("dive_k", 0.55)))
+				var hv := _aqv("hunt_v", Vector2(1.1, 0.25))
+				mv = to * hv.x + tang * hv.y
+				if d < cr + _aqn("hunt_bite", 0.45) and p.inv <= 0.0 and not stay: _aq_bite(g)
+			else:
+				var f := clampf((d - _aqn("ring", 2.5)) * 0.5, -1.0, 1.0)
+				mv = to * f + tang * (1.0 - absf(f) * 0.5)
+				ty = cy + sin(g.time * 1.7 + ph) * _aqn("wobble", 0.04)
+				if aq_t <= 0.0 and not stay and sees and stunT <= 0.0 and not M.get("noAct", false):
+					if bites and d < _aqn("reach", 2.6):
+						aq_st = "rise"; aq_t = _aqn("rise_t", 0.45)
+						if g.feel: g.feel.warn(self, "tell", aq_t)
+					elif shoots and d < _aqn("shoot_r", 8.0) and not M.get("noShoot", false):
+						aq_st = "surf"; aq_t = _aqn("surf_max", 1.2); aq_fired = false
+						_aq_splash(g, 0.5)
+	# up and down: smoothly, except in a breach (its own arc)
+	if aq_st != "breach": aq_y = move_toward(aq_y, ty, float(D.get("vy", 1.6)) * dt)
+	sub = aq_y + half < 0.0
+	if stay: return
+	# swim, never sitting still: when the shore or rock blocks it, it turns along it, then tries a new way
+	if aq_wt > 0.0: mv = aq_wander
+	if mv.length() < 0.4: mv += tang * 0.6
+	mv = mv.normalized() * minf(1.0, maxf(0.6, mv.length()))
+	var st := mv * sp * vk
+	var x0 := x; var z0 := z
+	var wr := wall_r()
+	g.dun.move(self, st.x, st.y, wr)
+	var got := Vector2(x - x0, z - z0).length()
+	if got < st.length() * 0.3:
+		# sliding along the shore: circle the other way (now and then, so it doesn't dither)
+		if aq_flip <= 0.0: side = -side; aq_flip = _aqn("flip_t", 0.8)
+		if got < st.length() * 0.05:   # head on into it: slip aside this frame
+			var alt := Vector2(-st.y, st.x) * side
+			g.dun.move(self, alt.x, alt.y, wr)
+			if Vector2(x - x0, z - z0).length() < st.length() * 0.05: g.dun.move(self, -alt.x, -alt.y, wr)
+		aq_stuck += dt
+		if aq_stuck > _aqn("stuck_t", 0.6):
+			aq_stuck = 0.0; aq_wt = _aqv("wander_t", Vector2(1.0, 1.4)).x
+			aq_wander = Vector2.from_angle(randf() * TAU)
+	else: aq_stuck = maxf(0.0, aq_stuck - dt)
+	# pressed into a cove, it can slide to and fro without getting anywhere: then it swims off a new way a while
+	aq_at.z -= dt
+	if aq_at.z <= 0.0:
+		var cv := _aqv("cove", Vector2(0.6, 1.5))
+		if Vector2(x - aq_at.x, z - aq_at.y).length() < cv.x and aq_wt <= 0.0:
+			aq_wt = _aqv("wander_t", Vector2(1.0, 1.4)).y; aq_wander = (-to + tang * randf_range(-1.2, 1.2)).normalized()
+		aq_at = Vector3(x, z, cv.y)
+	var mvd := Vector2(x - x0, z - z0)
+	if mvd.length_squared() > 1e-8: aq_face = aq_face.lerp(mvd.normalized(), minf(1.0, dt * 6.0))
+	if aq_st == "breach": aq_face = aq_dir
+
+
+## its bite: the old touch damage, and a shove back
+func _aq_bite(g) -> void:
+	var p = g.player
+	p.hurt_by(dmg * 1.2 * M.get("out", 1.0), el_now(), self); p.inv = 0.9
+	var u := Vector2(p.x - x, p.z - z).normalized()
+	kb -= u * _aqn("shove", 0.5) * CombatFeel.num("react.knock.decay", 9.0)
+
+
+func _aq_splash(g, k: float) -> void:
+	var y := Wild.gy(x, z) + 0.06
+	g.fx_ring(Vector3(x, y, z), float(m.get("s", 1.0)) * 0.6 * k, Color("#f2fbff"))
+	Sfx.play_at("fx", "splash", Vector3(x, y, z), -10.0 + k * 2.0, randf_range(0.9, 1.1))
 
 
 func _blink(g, r0: float, r1: float) -> bool:
@@ -488,7 +787,7 @@ func _blink(g, r0: float, r1: float) -> bool:
 	for k in 25:
 		var a := randf() * TAU; var r := r0 + randf() * (r1 - r0)
 		var nx: float = p.x + cos(a) * r; var nz: float = p.z + sin(a) * r
-		if not g.dun.collide(nx, nz, 0.45) and g.dun.los(nx, nz, p.x, p.z):
+		if not g.dun.collide(nx, nz, maxf(wall_r(), 0.45)) and g.dun.los(nx, nz, p.x, p.z):
 			g.fx_ring(Vector3(x, 0.05, z), 0.8, Color("#c46bff")); x = nx; z = nz
 			g.fx_ring(Vector3(x, 0.05, z), 0.8, Color("#c46bff"))
 			return true
@@ -564,7 +863,7 @@ func add_fx(k: String, d: float, g) -> void:
 		var L := maxf(0.001, Vector2(dx, dz).length())
 		var sg := 1.0 if F.m == "knock" else -1.0
 		var a: float = F.p * (0.25 if boss else 1.0)
-		for i in 8: g.dun.move(self, dx / L * sg * a / 8.0, dz / L * sg * a / 8.0, cr)
+		for i in 8: g.dun.move(self, dx / L * sg * a / 8.0, dz / L * sg * a / 8.0, wall_r())
 		g.pop_text(self, F.n, Color(F.c)); return
 	if F.m == "stagger": cd = max(cd, float(m.get("rate", 1.5)))
 	if not st.has(k): st[k] = {"t": 0.0, "d": 0.0}

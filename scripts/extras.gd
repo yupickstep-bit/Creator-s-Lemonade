@@ -750,7 +750,7 @@ func colo_tick(dt: float) -> void:
 			var legs := 2 if t >= 5 else (1 if t >= 4 else 0)
 			if legs > 0 and d2 > 5.5:
 				var sp: float = (1.25 + t * 0.05 if legs == 2 else 0.55) * (0.5 if e.slow > 0.0 else 1.0) * (1.2 if C.enr else 1.0)
-				g.dun.move(e, sin(C.yaw) * sp * dt, cos(C.yaw) * sp * dt, e.cr)
+				g.dun.move(e, sin(C.yaw) * sp * dt, cos(C.yaw) * sp * dt, e.wall_r())
 				C.walk += dt * (3.2 if legs == 2 else 2.0)
 				P.legR.rotation.x = sin(C.walk) * 0.42; P.legL.rotation.x = -sin(C.walk) * 0.42 if legs == 2 else 0.0
 				P.armR.rotation.x = -sin(C.walk) * 0.18 if t >= 2 else 0.0; P.armL.rotation.x = sin(C.walk) * 0.18 if t >= 3 else 0.0

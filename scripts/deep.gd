@@ -67,7 +67,7 @@ func dress_pit() -> void:
 	# nothing waits inside the pit itself
 	for e in g.enemies:
 		var v := Vector2(e.x - sl.x, e.z - sl.z)
-		if v.length() < float(sl.R) + 0.4: var u := v.normalized() if v.length() > 0.01 else Vector2(1, 0); e.x = sl.x + u.x * (float(sl.R) + 0.8); e.z = sl.z + u.y * (float(sl.R) + 0.8)
+		if v.length() < float(sl.R) + 0.4: var u := v.normalized() if v.length() > 0.01 else Vector2(1, 0); e.x = sl.x + u.x * (float(sl.R) + 0.8); e.z = sl.z + u.y * (float(sl.R) + 0.8); g.free_spot(e)
 
 
 func near_station():

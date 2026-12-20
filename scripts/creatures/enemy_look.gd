@@ -42,7 +42,15 @@ var _last_pos := Vector3.INF
 var _over := false
 var _home := ""              # where a corpse fell (floor, wild, town): it goes at once if you leave
 var box_h := 1.0            # the model's own height, in its own units (sizes what it holds)
+var half_h := 0.0           # half the model's height in metres (a water monster swims by its centre, Enemy._aqua)
+var aq_c := false           # a water monster's model: centred on the Enemy's origin, not standing on it
+var foot := 0.0             # the model's half footprint in metres, from its origin (Enemy.wall_r keeps it out of walls)
 var _y0 := 0.0               # the model's own height offset, before a flying clip's lift is taken off
+var _lift_to := 0.0          # where the model's height is easing to (a flying clip's lift taken off) ...
+var _lift_v := 0.0           # ... and how fast (over the clip's blend)
+var vs := 0.0                # the body's speed, smoothed (tiles/s): walk or run, and how fast the feet go
+var _walk_t := 0.0           # it keeps walking this long after it last moved (no flicker on a stop-start step)
+var _clip_s := 1.0           # the size the walk/run speeds scale by (the monster's s)
 
 
 static func data() -> Dictionary:
@@ -143,14 +151,20 @@ func _build(m: Dictionary) -> bool:
 	if C.get("fit", "") == "len": ref = maxf(ref, sz.z * float(C.get("kl", 1.0)))
 	var sc := s * float(C.get("k", 1.0)) / maxf(0.05, ref)
 	scale = Vector3.ONE * sc
+	half_h = sz.y * 0.5 * sc
+	foot = maxf(maxf(absf(box.position.x), absf(box.end.x)), maxf(absf(box.position.z), absf(box.end.z))) * sc
 	yaw_off = deg_to_rad(float(C.get("yaw", 0.0)))
 	_y0 = float(C.get("y", 0.0))
-	model.position.y = _y0
+	model.position.y = _y0; _lift_to = _y0
+	_clip_s = s
 	# the Enemy's origin is s/2 above the ground when it walks, or about 0.95 when it flies (Enemy.eye_y)
 	if fly:
 		position.y = -(box.position.y + sz.y * 0.5) * sc
 		position.y = maxf(position.y, -0.85 - box.position.y * sc)   # never through the floor
 		if C.get("ground", false): position.y = -0.95 - box.position.y * sc   # a walking model on a body that flies: feet on the floor
+	elif str(m.get("aq", "")) != "":   # a water monster: centred on its origin, which swims at its depth (Enemy._place)
+		position.y = -(box.position.y + sz.y * 0.5) * sc
+		aq_c = true
 	else:
 		position.y = -s * 0.5
 	# Low quality: small monsters cast no shadow; bosses and big ones still do
@@ -222,12 +236,20 @@ func _has(cn: String) -> bool:
 	return anim != null and cn != "" and anim.has_animation(cn)
 
 
+## a blend time from enemy_models.json "blend"
+static func bl(k: String, def: float) -> float:
+	return float((data().get("blend", {}) as Dictionary).get(k, def))
+
+
 func _play(cn: String, blend := 0.15) -> void:
 	if wisp: wisp.play(cn)
 	elif anim:
 		anim.play(cn, blend)
-		# flying clips lift the whole body several metres; the Enemy already flies at its own height
-		model.position.y = _y0 - _lift(cn)
+		# flying clips lift the whole body several metres; the Enemy already flies at its own height: the model
+		# eases to the new height over the blend, so it doesn't pop between clips
+		_lift_to = _y0 - _lift(cn)
+		_lift_v = absf(_lift_to - model.position.y) / maxf(0.02, blend)
+		if blend <= 0.0: model.position.y = _lift_to
 
 
 func _lift(cn: String) -> float:
@@ -250,8 +272,9 @@ func _play_loop(slot: String) -> void:
 	var cn := _clip_name(slot)
 	if not _has(cn): cn = _clip_name("idle")
 	if not _has(cn): return
+	var b := bl("run", 0.2) if (cur in ["walk", "run"] and slot in ["walk", "run"]) else bl("loop", 0.25)
 	cur = slot
-	_play(cn)
+	_play(cn, b)
 
 
 ## a one-shot clip (attack, hit, roar); the loop picks up again when it ends
@@ -261,11 +284,11 @@ func play_once(slot: String) -> void:
 	var cn := _clip_name(fs) if en != null and en.fly and C.has(fs) else _clip_name(slot)
 	if not _has(cn): cn = _clip_name("attack") if slot != "hit" else ""
 	if not _has(cn): return
-	_play(cn, 0.08)
+	_play(cn, bl("hit_in", 0.06) if slot == "hit" else bl("once_in", 0.1))
 	cur = slot
 	var ln := 0.8
 	if anim and anim.has_animation(cn): ln = anim.get_animation(cn).length
-	once_t = clampf(ln * 0.92, 0.25, 2.2)
+	once_t = clampf(ln - bl("loop", 0.25), 0.25, 2.2)   # the loop blends back in under its last frames
 
 
 ## the Enemy fired attack k from its kit
@@ -307,15 +330,22 @@ func _process(dt: float) -> void:
 	if anim and anim.speed_scale != time_k: anim.speed_scale = time_k   # a body that fell in the kill's freeze plays on with the world
 	if dead:
 		if _where(get_parent()) != _home: queue_free()
+		if model != null and model.position.y != _lift_to: model.position.y = move_toward(model.position.y, _lift_to, _lift_v * dt)
 		return
 	if en == null: return
 	dt *= time_k
 	rotation.y = en.yaw + yaw_off
 	# leaning back from a blow (combat feel)
-	if en.tilt > 0.0 or rotation.x != 0.0:
-		en.tilt = move_toward(en.tilt, 0.0, dt * CombatFeel.num("react.tilt.back", 1.6))
-		rotation.x = -en.tilt
+	if en.tilt > 0.0: en.tilt = move_toward(en.tilt, 0.0, dt * CombatFeel.num("react.tilt.back", 1.6))
+	rotation.x = -en.tilt + en.pitch   # and a swimmer's nose up out of the water, down as it dives
 	hit_cd -= dt
+	if model != null and model.position.y != _lift_to: model.position.y = move_toward(model.position.y, _lift_to, _lift_v * dt)
+	# how fast it really moves, smoothed (world time: nothing in a hit-stop's freeze)
+	var Mo := Enemy.motion()
+	if dt > 0.0: vs = lerpf(vs, en.vel, 1.0 - exp(-dt * float(Mo.get("vs_k", 8.0))))
+	var knocked: bool = en.kb.length() > 0.5   # carried back by a blow: not walking
+	if en.moved and not knocked: _walk_t = float(Mo.get("stop_t", 0.2))
+	elif vs < float(Mo.get("stop_v", 0.25)) or knocked: _walk_t -= dt
 	# a teleport (blink): flash back in
 	var gp := global_position
 	if _last_pos != Vector3.INF and gp.distance_to(_last_pos) > 1.5 and C.has("blink"): play_once("blink")
@@ -327,7 +357,11 @@ func _process(dt: float) -> void:
 		play_once("hit")
 	elif en.flash > 0.0 and _fl0 <= 0.0 and hit_cd <= 0.0:
 		hit_cd = 0.9
-		if once_t <= 0.0 or cur != "attack": play_once("hit")
+		# a light blow: a body on the move only leans back (its legs keep going); standing, it flinches. Never
+		# breaks off its own attack.
+		if once_t > 0.0 and cur in ["attack", "heavy", "cast", "breath", "roar"]: pass
+		elif _walk_t > 0.0: en.tilt = maxf(en.tilt, float(Mo.get("hit_lean", 0.1)))
+		else: play_once("hit")
 	_fl0 = en.flash
 	if once_t > 0.0:
 		once_t -= dt
@@ -337,8 +371,21 @@ func _process(dt: float) -> void:
 	if en.dormant: slot = "sleep" if C.has("sleep") else "idle"
 	elif en.chargeT > 0.0 or en.rollT > 0.0 or en.leapT > 0.0: slot = "run"
 	elif en.wind > 0.0 or en.chW > 0.0 or en.rollW > 0.0 or en.lungeW > 0.0 or en.hold_t > 0.0: slot = "windup" if C.has("windup") else "idle"
-	elif en.moved: slot = "run" if en.spd >= float(data().get("run_speed", 2.8)) else "walk"
+	elif _walk_t > 0.0:
+		var mid := (float(C.get("walk_v", Mo.get("walk_v", 2.0))) + float(C.get("run_v", Mo.get("run_v", 3.6)))) * 0.5 * _clip_s
+		var hy := float(Mo.get("run_hyst", 0.15))
+		slot = "run" if vs > mid * ((1.0 - hy) if cur == "run" else (1.0 + hy)) else "walk"
 	_play_loop(slot)
+	_match_steps()
+
+
+## walk and run clips play as fast as the body really moves (feet that don't slide), within motion.speed_k
+func _match_steps() -> void:
+	if anim == null or not (cur in ["walk", "run"]) or (en != null and en.fly): return
+	var Mo := Enemy.motion()
+	var cv := float(C.get(cur + "_v", Mo.get(cur + "_v", 2.0))) * maxf(0.1, _clip_s)
+	var K: Array = Mo.get("speed_k", [0.7, 1.6])
+	anim.speed_scale = time_k * clampf(vs / cv, float(K[0]), float(K[1]))
 
 
 ## the monster died: its body stays where it fell and plays its death, then goes
@@ -362,7 +409,7 @@ func leave_body() -> void:
 	var sink := float(en.m.get("s", 1.0)) * 0.6
 	var ln := 1.2
 	if _has(cn):
-		_play(cn, 0.08)
+		_play(cn, bl("death", 0.2))
 		if anim and anim.has_animation(cn): ln = anim.get_animation(cn).length
 	en = null
 	var tw := create_tween()

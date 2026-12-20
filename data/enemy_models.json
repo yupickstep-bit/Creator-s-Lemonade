@@ -1,5 +1,6 @@
 {
  "_doc": "Which art-pack model each hostile creature wears (scripts/creatures/enemy_look.gd). Visual only: ids, sizes, hitboxes and save keys are untouched. Lookup order: the player's own body art (YourArt) keeps the old look, then by_name (exact monster name), by_field (a field on the monster: aq = water monster kind, wyrm = Wyrmreach breed), by_body_elder (elder versions), by_body. A value is a creature id (assets/models/creatures/<id>/<id>.glb), 'people:<look>' (a PeopleKit look below), 'wisp' (Wisp.make with the element's kind) or 'old' (keep the old puffed sprite). Anything not listed keeps the old look too.",
+ "wall_fit": {"_doc": "Enemy.wall_r(): how near a body may come to a wall, from its model's footprint (movement only; hits keep cr). r = max(cr, min(foot * k + gate wall_pad, cap)); cap_grid in the Depths, caves, gates and Aldmoor (keep it under 0.45: corridors are 1 tile wide), cap_wild outside. A body found in a wall (checked every unstick_t s) is eased out in rings of unstick_step up to unstick_reach tiles; a spawn moves to open ground in rings of free_step up to free_reach (Dungeon.free_spot / unstick). TUNE.", "k": 0.8, "cap_grid": 0.42, "cap_wild": 0.7, "unstick_t": 0.5, "unstick_reach": 1.0, "unstick_step": 0.1, "free_reach": 2.0, "free_step": 0.25},
  "by_name": {
   "Mother Silt, the Tidewarden": "boss_drowned_abbot",
   "Kaldrek the Slag-King": "boss_slag_colossus",
@@ -54,7 +55,10 @@
  "_tint_doc": "How strongly the monster's own colour (m.c) tints the model's painted albedo: elemental versions, elders, bosses (a borrowed body in a boss colour) and plain ones. Models with tint false keep their own paint.",
  "tint": {"elemental": 0.55, "elder": 0.45, "boss": 0.3, "base": 0.0},
  "_fit_doc": "Size: the model is scaled so max(height, width) = s * k (s = the monster's old sprite size, the same number the hitbox comes from). y lifts the model (in model metres), yaw turns it (degrees).",
- "run_speed": 2.8,
+ "motion": {"_doc": "How a monster turns and walks (Enemy.animate, EnemyLook._process). Turning is a spring: k = turn_k / max(0.6, s), never faster than turn_max (rad/s). vs = its own speed smoothed (vs_k per s; knockback not counted). It starts walking the moment it moves and stops after vs < stop_v for stop_t s. It runs when vs > mid * s * (1 + run_hyst), mid = (walk_v + run_v) / 2 of its rig (m/s per metre of size s), and walks again below mid * s * (1 - run_hyst). Walk and run clips play at vs / (clip_v * s), held in speed_k. A light hit on a moving body leans it (hit_lean) instead of the hit clip. Burrowers sink and rise over sink_t s. TUNE.",
+  "turn_k": 40.0, "turn_max": 6.0, "vs_k": 8.0, "stop_v": 0.25, "stop_t": 0.2, "run_hyst": 0.15, "walk_v": 2.0, "run_v": 3.6,
+  "speed_k": [0.7, 1.6], "hit_lean": 0.1, "sink_t": 0.25},
+ "blend": {"_doc": "Clip blend times in seconds (EnemyLook): loop clips, a change between walk and run, into a one-shot, into a hit, into the death. A one-shot ends loop seconds before its end, so the loop blends in under its last frames.", "loop": 0.25, "run": 0.2, "once_in": 0.1, "hit_in": 0.06, "death": 0.2},
  "max_corpses": {"low": 3, "medium": 8, "high": 14},
  "kit_slot": {
   "flame": "breath", "fireballs": "breath", "hellfire": "breath", "acid": "breath", "spores": "breath",
@@ -66,14 +70,14 @@
  },
  "rigs": {
   "people": {"idle": "idle", "walk": "walk", "run": "run", "attack": ["attack_slash", "attack_stab"], "heavy": "attack_heavy",
-   "cast": "cast", "roar": "wave", "windup": "block", "hit": "hit", "death": "death", "sleep": "idle", "h": 1.8},
+   "cast": "cast", "roar": "wave", "windup": "block", "hit": "hit", "death": "death", "sleep": "idle", "h": 1.8, "walk_v": 2.2, "run_v": 3.6},
   "dragon": {"idle": "idle_breathe", "walk": "walk", "run": "run", "attack": ["attack_bite", "attack_claw_swipe"], "heavy": "attack_tail_sweep",
    "breath": "breath_ground", "cast": "attack_roar", "roar": "roar", "windup": "roar", "hit": "hit_light", "death": "death", "sleep": "sleep",
-   "fly_idle": "hover", "fly_move": "fly_flap", "fly_attack": "fly_attack_strafe", "fly_breath": "breath_air", "fly_hit": "hit_light", "fly_death": "death_air_crash"},
-  "beast": {"idle": "idle", "walk": "walk", "run": "run", "attack": ["attack_bite"], "hit": "hit_light", "death": "death", "roar": "taunt"},
-  "gate_mon": {"idle": "idle", "walk": "walk", "run": "walk", "attack": ["attack"], "hit": "hit", "death": "die", "roar": "attack", "windup": "idle", "tint": false},
-  "gate_boss": {"idle": "idle", "walk": "walk", "run": "walk", "hit": "idle", "death": "death", "roar": "roar_phase2", "windup": "roar_phase2"},
-  "swim": {"idle": "swim_idle", "walk": "swim", "run": "swim_fast", "hit": "hit_light", "death": "death", "roar": "taunt"}
+   "fly_idle": "hover", "fly_move": "fly_flap", "fly_attack": "fly_attack_strafe", "fly_breath": "breath_air", "fly_hit": "hit_light", "fly_death": "death_air_crash", "walk_v": 1.2, "run_v": 2.4},
+  "beast": {"idle": "idle", "walk": "walk", "run": "run", "attack": ["attack_bite"], "hit": "hit_light", "death": "death", "roar": "taunt", "walk_v": 2.0, "run_v": 4.0},
+  "gate_mon": {"idle": "idle", "walk": "walk", "run": "walk", "attack": ["attack"], "hit": "hit", "death": "die", "roar": "attack", "windup": "idle", "tint": false, "walk_v": 2.0, "run_v": 3.0},
+  "gate_boss": {"idle": "idle", "walk": "walk", "run": "walk", "hit": "idle", "death": "death", "roar": "roar_phase2", "windup": "roar_phase2", "walk_v": 1.4, "run_v": 2.4},
+  "swim": {"idle": "swim_idle", "walk": "swim", "run": "swim_fast", "hit": "hit_light", "death": "death", "roar": "taunt", "walk_v": 1.6, "run_v": 3.2}
  },
  "models": {
   "goblin": {"rig": "people", "k": 0.95},

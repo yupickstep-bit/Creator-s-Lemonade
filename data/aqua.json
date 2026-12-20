@@ -1,0 +1,22 @@
+{
+	"_doc": "Pond and sea monsters (scripts/enemy.gd _aqua; spawned by Myth.aqua_spawn). In the water they cruise under the surface and never sit still; to attack they rise (a tell), breach above the surface along their attack line and bite at the top, then dive back (bite kinds), or surface their head, fire once and dive (shoot kinds). While a body is wholly under the water your blows do sub_dmg of their damage, unless you are diving too (Move.dv above dive_v): then they come down to your depth and bite directly. Their hp and bite damage are the old ones (the bite is the old touch: dmg x 1.2); a bite kind bites at most once per cycle (rest + rise_t + breach_t + dive_t, about 2.2-3 s for a shark, against the old touch every 0.9 s), but reaches bite_r past its nose. rise/dive/surf/hunt numbers are its swim speeds (times its own), flip_t/stuck_t/wander_t/cove keep it from sitting still in a cove. Heights are metres from the water surface to the body's centre; half = the model's half height. On land (a test, a picture) they behave as their base body. TUNE.",
+	"sub_dmg": 0.5,
+	"dive_v": 0.6,
+	"dive_k": 0.55,
+	"vy": 1.6,
+	"default": {"bite": true, "shoot": false, "gap": 0.06, "wobble": 0.04, "ring": 2.5, "reach": 2.6, "shoot_r": 8.0,
+		"rise_t": 0.45, "breach_t": 0.7, "breach_h": 0.5, "breach_v": 1.5, "bite_r": 0.6, "pitch_up": 0.6, "pitch_down": 0.8,
+		"dive_t": 0.4, "surf_h": 0.3, "surf_max": 1.2, "fire_at": 0.3, "rest": [0.7, 1.4], "hunt_r": 9.0,
+		"rise_v": 0.6, "tell_pitch": 0.25, "bubble_t": 0.15, "bubble_r": 0.8, "dive_mv": [0.8, 0.3],
+		"surf_v": 0.6, "surf_pull": [0.3, 0.5], "surf_side": 0.5, "surf_pitch": 0.15, "hunt_v": [1.1, 0.25], "hunt_bite": 0.45,
+		"flip_t": 0.8, "stuck_t": 0.6, "wander_t": [1.0, 1.4], "cove": [0.6, 1.5], "shove": 0.5},
+	"kinds": {
+		"shark": {},
+		"piranha": {"gap": 0.04, "ring": 1.6, "reach": 1.8, "breach_t": 0.45, "breach_h": 0.35, "breach_v": 1.3, "bite_r": 0.5, "rest": [0.4, 0.9]},
+		"eel": {"bite": false, "shoot": true, "ring": 4.5, "shoot_r": 9.0, "rest": [1.6, 2.6]},
+		"jelly": {"bite": false, "shoot": true, "gap": 0.05, "wobble": 0.06, "ring": 4.0, "shoot_r": 8.0, "surf_h": 0.25, "rest": [1.8, 2.8]},
+		"crab": {"shoot": true, "gap": 0.12, "ring": 2.2, "reach": 1.9, "shoot_r": 6.0, "breach_h": 0.25, "breach_t": 0.55, "pitch_up": 0.3, "pitch_down": 0.3, "rest": [1.0, 1.8]},
+		"serpent": {"shoot": true, "gap": 0.08, "ring": 3.5, "reach": 3.2, "shoot_r": 9.0, "breach_t": 0.9, "breach_h": 0.8, "breach_v": 1.4, "bite_r": 0.8, "rest": [0.9, 1.7]},
+		"kraken": {"bite": false, "shoot": true, "gap": 0.1, "wobble": 0.02, "ring": 5.0, "shoot_r": 11.0, "surf_h": 0.7, "surf_max": 1.8, "fire_at": 0.45, "rest": [2.0, 3.2]}
+	}
+}

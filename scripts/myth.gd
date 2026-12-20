@@ -93,7 +93,7 @@ func aqua_def(k: String) -> Dictionary:
 
 func aqua_spawn(k: String, x: float, z: float, lv: int):
 	var f0: int = g.floor_n; g.floor_n = lv
-	var e = g.spawn(aqua_def(k), x, z)
+	var e = g.spawn(aqua_def(k), x, z, k)   # the aq mark goes on before it is set down, so it is kept to the water
 	g.floor_n = f0
 	var A: Dictionary = AQK[k]
 	e.ai = A.ai[0]; e.spd = float(A.ai[1]) * (1.1 if A.get("elder", false) else 1.0); e.fly = false
@@ -271,7 +271,7 @@ func special_tick(dt: float) -> void:
 		for e in g.enemies:
 			if e.ai == "spawner" or e.dormant: continue
 			var dx: float = H.x - e.x; var dz: float = H.z - e.z; var d := Vector2(dx, dz).length()
-			if d < 7.5 and d > 0.3: var kk := minf(d, (2.5 if e.m.get("boss", false) else 7.0) * dt); g.dun.move(e, dx / d * kk, dz / d * kk, e.cr)
+			if d < 7.5 and d > 0.3: var kk := minf(d, (2.5 if e.m.get("boss", false) else 7.0) * dt); g.dun.move(e, dx / d * kk, dz / d * kk, e.wall_r())
 		if float(H.t) > 0.0: continue
 		var sw2 := sw.duplicate(); sw2.elems = ["void"]
 		for e in g.enemies.duplicate():

@@ -433,7 +433,7 @@ func _march(dt: float) -> void:
 		if v.length() < 2.0:
 			goals.pop_front(); continue
 		var mv = v.normalized() * max(1.2, e.spd) * dt
-		g.dun.move(e, mv.x, mv.y, e.cr)
+		g.dun.move(e, mv.x, mv.y, e.wall_r())
 
 
 ## cocoons hatch after four minutes if no soldiers guard them (cocoonTick)

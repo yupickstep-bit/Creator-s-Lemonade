@@ -75,14 +75,87 @@ func collide(x: float, z: float, r: float) -> bool:
 	return false
 
 
-## slide along walls: try x, then z (port of move())
+## slide along walls: try x, then z (port of move()). A step that would touch a wall is cut to its largest free
+## part (a short search), so a body slides right up to the wall: a wide body in a 1-tile corridor still lines up
+## with a turn or a corridor mouth instead of stopping a step short of it. A step blocked by a corner it only
+## grazes slips sideways round it (by no more than the step), so a body pressed into the corner of a corridor's
+## mouth still gets in.
 func move(o: Object, dx: float, dz: float, r: float) -> void:
-	if o.has_meta("aq") and has_method("in_water"):   # water monsters never leave the water (Part 45)
-		if not collide(o.x + dx, o.z, r) and call("in_water", o.x + dx, o.z): o.x += dx
-		if not collide(o.x, o.z + dz, r) and call("in_water", o.x, o.z + dz): o.z += dz
-		return
-	if not collide(o.x + dx, o.z, r): o.x += dx
-	if not collide(o.x, o.z + dz, r): o.z += dz
+	var aq: bool = o.has_meta("aq") and has_method("in_water")   # water monsters never leave the water (Part 45)
+	if dx != 0.0: _axis(o, dx, 0.0, r, aq)
+	if dz != 0.0: _axis(o, 0.0, dz, r, aq)
+
+
+func _axis(o: Object, dx: float, dz: float, r: float, aq: bool) -> void:
+	var k := _part(o, dx, dz, r, aq)
+	if k < 1.0:
+		var s := absf(dx + dz)
+		for f in [0.25, 0.5, 1.0]:
+			for sg in [-1.0, 1.0]:
+				var sx: float = 0.0 if dx != 0.0 else sg * s * f
+				var sz: float = sg * s * f if dx != 0.0 else 0.0
+				if _free(o, sx, sz, r, aq) and _free(o, sx + dx, sz + dz, r, aq):
+					o.x += sx + dx; o.z += sz + dz
+					return
+	o.x += dx * k; o.z += dz * k
+
+
+## how much (0..1) of a one-axis step is free
+func _part(o: Object, dx: float, dz: float, r: float, aq: bool) -> float:
+	if _free(o, dx, dz, r, aq): return 1.0
+	var lo := 0.0; var hi := 1.0
+	for i in 6:
+		var mid := (lo + hi) * 0.5
+		if _free(o, dx * mid, dz * mid, r, aq): lo = mid
+		else: hi = mid
+	return lo
+
+
+## may o move by (dx, dz)? A water monster must also keep the water under it and 0.7 r ahead of it, the way it
+## moves, so its nose never pokes onto the shore
+func _free(o: Object, dx: float, dz: float, r: float, aq: bool) -> bool:
+	var nx: float = o.x + dx; var nz: float = o.z + dz
+	if collide(nx, nz, r): return false
+	if aq:
+		if not call("in_water", nx, nz): return false
+		if not call("in_water", nx + signf(dx) * r * 0.7, nz + signf(dz) * r * 0.7): return false
+	return true
+
+
+## a body overlapping a wall (spawned in one, grown as an alpha, a door shut on it, come up from a burrow) moves
+## to the nearest open spot: rings out to `reach` tiles, and never through a wall (line of sight from where it
+## was, unless it stands inside a wall tile). Water bodies keep to water. Leaves it where it is if nothing is free.
+## Reach and ring step default to enemy_models.json wall_fit free_reach / free_step.
+func free_spot(o: Object, r: float, water := false, reach := -1.0, step := -1.0) -> bool:
+	var F: Dictionary = EnemyLook.data().get("wall_fit", {})
+	if reach < 0.0: reach = float(F.get("free_reach", 2.0))
+	if step <= 0.0: step = float(F.get("free_step", 0.25))
+	var wet: bool = water and has_method("in_water")
+	if not collide(o.x, o.z, r) and (not wet or call("in_water", o.x, o.z)): return true
+	var inside := is_wall(o.x, o.z)
+	var k := 1
+	while k * step <= reach + 0.001:
+		var rr := k * step
+		var a0 := float(k % 2) * PI / 12.0   # stagger the rings so they cover the gaps
+		for i in 12:
+			var a := a0 + float(i) * TAU / 12.0
+			var nx: float = o.x + cos(a) * rr; var nz: float = o.z + sin(a) * rr
+			if collide(nx, nz, r): continue
+			if wet and not call("in_water", nx, nz): continue
+			if not inside and not los(o.x, o.z, nx, nz): continue
+			o.x = nx; o.z = nz
+			if o.has_method("_place"): o.call("_place", 0.0)
+			return true
+		k += 1
+	return false
+
+
+## a body found overlapping a wall is eased back out in small steps (under a tile, so its model doesn't blink;
+## wall_fit unstick_reach / unstick_step)
+func unstick(o: Object, r: float) -> bool:
+	if not collide(o.x, o.z, r): return false
+	var F: Dictionary = EnemyLook.data().get("wall_fit", {})
+	return free_spot(o, r, o.has_meta("aq"), float(F.get("unstick_reach", 1.0)), float(F.get("unstick_step", 0.1)))
 
 
 ## line of sight across the tile grid (port of los())

@@ -56,7 +56,7 @@ func _ready() -> void:
 		var L := EnemyLook.new(); L.id = mid
 		var C: Dictionary = L._clips(mid)
 		for slot in C:
-			if slot in ["rig", "k", "kl", "fit", "y", "yaw", "tint", "h", "ground"]: continue   # (ground: a flag, not a clip)
+			if slot in ["rig", "k", "kl", "fit", "y", "yaw", "tint", "h", "ground", "walk_v", "run_v"]: continue   # (ground: a flag; walk_v/run_v: clip speeds)
 			var v = C[slot]
 			for cn in (v if v is Array else [v]):
 				if ap == null or not ap.has_animation(str(cn)): no_clip.append("%s.%s=%s" % [mid, slot, cn])
@@ -74,8 +74,11 @@ func _ready() -> void:
 	check(e.look.cur == "attack" and e.look.once_t > 0.0, "attacking plays an attack clip")
 	e.moved = true; e.look.once_t = 0.0; e.look._process(0.016)
 	check(e.look.cur in ["walk", "run"], "moving plays its walk")
-	e.flash = 0.2; e.look._fl0 = 0.0; e.look.hit_cd = 0.0; e.look._process(0.016)
-	check(e.look.cur == "hit", "a hit makes it flinch")
+	e.tilt = 0.0; e.flash = 0.2; e.look._fl0 = 0.0; e.look.hit_cd = 0.0; e.look._process(0.016)
+	check(e.look.cur in ["walk", "run"] and e.tilt > 0.0, "a light hit on the move leans it back, its legs keep going")
+	e.flash = 0.0; e.look._process(0.016)
+	e.big_hit = true; e.flash = 0.2; e.look._fl0 = 0.0; e.look._process(0.016)
+	check(e.look.cur == "hit", "a big hit makes it flinch")
 	e._set_look(Color.WHITE, 1.0)
 	check(e.look.meshes.all(func(mi): return mi.material_overlay != null), "and flash white")
 	e._set_look(Color.WHITE, 0.0)

@@ -101,6 +101,25 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   marks for slams via `hz`, crouch before pounces/charges; any stun or freeze cancels a wind-up through `cancel_n`),
   perfect dodge slow-mo and riposte, clean strikes (click within `stamina.early` of ready). Settings `hitstop`, `rumble`.
   Sfx builds its newer sounds a frame at a time after start (`_lazy`). `--feeltest`.
+- Enemies and walls (owner, task 43): every enemy mover uses `Enemy.wall_r()` (movement radius: the model's footprint
+  `EnemyLook.foot` x `enemy_models.json` `wall_fit.k`, never below `cr`, capped by `wall_cap`; hits keep `cr`), plus a gate's
+  `landscapes.json` `wall_pad` (`Enemy.set_walls`, set in `enter_wild`/`leave_wild`/`Gates.enter`). Ghosts and wraiths no longer
+  phase through walls. `Game.spawn` runs `Dungeon.free_spot`; `Enemy.tick` runs `Dungeon.unstick` every `wall_fit.unstick_t`;
+  knockback is substepped; summons/minions need line of sight. `Dungeon.move` cuts a blocked step to its largest free part and
+  slips a grazed corner sideways (player too), so wide bodies turn 1-tile corridors; keep `cap_grid` + pad under 0.45.
+  Town stalls (`Realms._stall_cells`), the wells, the kingdom crafting table and Aldmoor's stalls, map table, anvil and
+  gatehouse towers sit on their solid tiles. `--enemymovetest` (also checks town and Aldmoor building bounds).
+  Pond and sea monsters (`data/aqua.json`, `Enemy._aqua`, kind set before placing via `Game.spawn(m, x, z, aq)`): in the water
+  they cruise under the surface and never sit still, rise/breach/bite/dive (bite kinds) or surface, shoot once and dive
+  (shoot kinds); blows on a body wholly under (`Enemy.sub`) do `sub_dmg` unless you dive (`Enemy.player_dives`); on land
+  they move as their base body. Their models are centred (`EnemyLook.aq_c`, `half_h`); `Enemy.pitch` tips the nose.
+  Pictures: `POND=1 --monstershots`.
+  Smooth motion (`enemy_models.json` `motion`, `blend`; rigs carry `walk_v`/`run_v`): `Enemy.turn` is a spring toward
+  `face_dir` (charge/leap/roll line, else where it walks unless its style strafes or it is about to attack, else you; frozen or
+  stunned: no turn), also for old bodies. `EnemyLook` smooths `Enemy.vel` into `vs`, walks at once on `moved` and stops after
+  `stop_t`, picks run with hysteresis, plays walk/run at `vs / (clip_v * s)` (`_match_steps`), eases a clip's root lift over
+  its blend, and a light hit on a moving body only leans it (`hit_lean`); big hits keep the `hit` clip. Burrowers sink and
+  rise over `sink_t` (`Enemy.sink`).
 - Your hands: an empty left hand punches (RMB; `Player.hand(1)`/`left_free`, timer `lswing`); fists draw `fx_punch`, not
   the slash arc. First-person arms are being moved onto your real body mesh (`scripts/fp_arms.gd`, `data/fp_arms.json`,
   pictures `--fpshots`, `FP_CAL=1`).

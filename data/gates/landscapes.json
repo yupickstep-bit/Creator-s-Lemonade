@@ -123,6 +123,7 @@
 			"motes": {"kind": "dust", "colour": "#fff8d8", "per_tile": 0.1, "fall": -0.05, "glow": true}}
 	],
 	"open_sky_h": 60.0,
+	"wall_pad": {"_doc": "Rock walls are drawn a little fatter than their tiles (turned, leaning blocks): monsters keep this much further from them (Enemy.wall_pad; movement only, the player is unchanged). Keep a common body's wall radius + pad under 0.5: corridors are 1 tile wide. TUNE.", "cave": 0.15, "outdoor": 0.15, "dimension": 0.05},
 	"wall_model": "cliff_a", "ruin_stone": "world/castle_stone",
 	"dimension": {"floor_depth": 5.0, "islet_chance": 0.3, "far_chance": 0.035, "far_reach": 9}
 }

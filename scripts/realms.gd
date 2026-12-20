@@ -134,6 +134,7 @@ static func _layout() -> void:
 		for t in [Vector2i(k.x - 9, z0 + 3), Vector2i(k.x + 6, z0 + 3)]:
 			for j in 3:
 				for i in 3: _op(t.x + i, t.y + j, T_HOUSE)
+		_op(k.x - 7, k.z + 3, T_HOUSE); _op(k.x - 6, k.z + 3, T_HOUSE)   # the crafting table (RealmWorld.build): monsters go round it
 		_dun_plan(k)
 		spots.append([k.x, k.z, 40.0, 90.0]); spots.append([k.dun.x, k.dun.z, 45.0, 90.0])
 	_giants()
@@ -146,8 +147,7 @@ static func _layout() -> void:
 	for id in K:
 		var k: Dictionary = K[id]
 		if k.get("home", false): continue
-		for M in MARKET:
-			for i in 3: _op(floori(k.x + M[1] - 1.1) + i, floori(k.z + 28.0 - 0.4), T_HOUSE)
+		for M in MARKET: _stall_cells(k.x + M[1], k.z + 28.0)
 	# the roads: out of Aldmoor's gate to every kingdom, and from each kingdom to its dungeon
 	var G := Vector2(KX - 1, KZ + 22); var A := Vector2(KX - 84, KZ + 22)
 	var NW := Vector2(KX - 84, KZ - 70); var SW := Vector2(KX - 84, KZ + 106)
@@ -431,14 +431,22 @@ static func _towns() -> Array:
 			for h in TOWNH:
 				for j in h[3]:
 					for i in h[2]: _op(x + h[0] + i, z + h[1] + j, T_HOUSE)
-			for S in TOWNSHOPS:
-				for i in 3: _op(floori(x + S[1] - 1.1) + i, floori(z + S[2] - 0.4), T_HOUSE)
+			for S in TOWNSHOPS: _stall_cells(x + S[1], z + S[2])
 			_op(x, z, T_HOUSE)   # the well
 			spots.append([x, z, 24.0, 50.0])
 			var gt: Vector2 = Vector2(KX - 40, KZ + 22) if home else _kgate(k, x, z)
 			roads.append([Vector2(x, z + 6), gt])
 			c += 1
 	return roads
+
+
+## a market stall's tiles (Roads._stall: a 2.2 x 0.8 counter under 2.2 x 1.2 posts, centred on x, z): the three
+## cells it always had, and every cell its counter and posts stand over by more than a footing's width (0.25), so
+## nothing walks through it (task 43)
+static func _stall_cells(cx: float, cz: float) -> void:
+	for i in 3: _op(floori(cx - 1.1) + i, floori(cz - 0.4), T_HOUSE)
+	for j in range(floori(cz - 0.6 + 0.25), floori(cz + 0.6 - 0.25) + 1):
+		for i in range(floori(cx - 1.1 + 0.25), floori(cx + 1.1 - 0.25) + 1): _op(i, j, T_HOUSE)
 
 
 ## how tall a cave's mound is here: highest in the middle, falling away to its rim

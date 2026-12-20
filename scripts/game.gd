@@ -361,6 +361,7 @@ func enter_wild(at := Vector2.INF) -> void:
 	in_town = false; in_wild = true; stairs_sealed = false
 	msgs = []
 	dun = wild
+	Enemy.set_walls(true)
 	if at == Vector2.INF: at = Vector2(wild.gate.x - 3.0, wild.gate.y)
 	player.x = at.x; player.z = at.y; player.jy = 0.0; player.vy = 0.0; player.pitch = 0.0; player.yaw = PI / 2.0
 	env.fog_depth_begin = 30.0; env.fog_depth_end = 95.0
@@ -439,6 +440,7 @@ func leave_wild() -> void:
 	wild.leave()
 	in_wild = false
 	dun = depths
+	Enemy.set_walls(false)
 	player.swim = false
 	fauna.clear()
 	mounts.clear()
@@ -503,6 +505,7 @@ func wild_tick(dt: float) -> void:
 		var f0 := floor_n; floor_n = lv
 		var e := spawn(wm if wm != null else pool.pick_random(), x, z)
 		myth.alpha(e)
+		free_spot(e)   # an alpha is bigger
 		floor_n = f0
 		e.set_meta("wild", true); e.set_meta("lv", lv)
 		break
@@ -549,6 +552,7 @@ func say(t: String, col: Color = Color("#f3e6c8")) -> void:
 
 func _clear() -> void:
 	if town: town.clear_town()
+	Enemy.wall_pad = 0.0   # a gate sets its rock's pad again as you go in
 	for e in enemies: e.queue_free()
 	for q in pshots + eshots: q.mesh.queue_free()
 	for f in fx: f.node.queue_free()
@@ -724,12 +728,20 @@ func _floor_done(_B: Dictionary) -> void:
 	save_now()
 
 
-func spawn(m: Dictionary, x: float, z: float) -> Enemy:
+func spawn(m: Dictionary, x: float, z: float, aq := "") -> Enemy:
 	var e := Enemy.new()
 	add_child(e)
 	e.setup(m, x, z, floor_n)
 	enemies.append(e)
+	if aq != "": e.set_meta("aq", aq); e.aq_enter(self)   # a water monster (Myth.aqua_spawn): under the water, kept to it
+	free_spot(e)
 	return e
+
+
+## a body set down in or against a wall moves to the nearest open ground it can reach (Dungeon.free_spot)
+func free_spot(e: Enemy) -> void:
+	if e.ai == "spawner" or e.ai == "colo" or dun == null: return
+	dun.free_spot(e, e.wall_r(), e.has_meta("aq"))
 
 
 func on_boss_wake(e: Enemy) -> void:
@@ -1085,7 +1097,7 @@ func _player_fire(w: Dictionary) -> void:
 				var da: float = abs(wrapf(atan2(e.z - player.z, e.x - player.x) - aa, -PI, PI))
 				if dd < R + e.cr and da < half and dun.los(player.x, player.z, e.x, e.z):
 					hit(e, d, w)
-					if pat == "hammer" and not feel: dun.move(e, cos(aa) * 0.6, sin(aa) * 0.6, e.cr)   # (the feel pushes it smoothly)
+					if pat == "hammer" and not feel: e.kb += Vector2(cos(aa), sin(aa)) * 0.6 * CombatFeel.num("react.knock.decay", 9.0)   # (the feel pushes it smoothly)
 			if pat == "fist": fx_punch(aa, R, c, -1.0 if w.get("left", false) else 1.0)   # a fist: a burst where the knuckles land, not a slash
 			else: fx_arc(aa, R, half, c)
 		myth.prism(w, d)   # Prismpaw's star-cats
@@ -1268,6 +1280,7 @@ func hit(e: Enemy, d: float, w: Dictionary, no_chain := false) -> void:
 	if w.get("name", "") != "ability": d *= mounts.dmg_mul() * people.dmg_mul() * vast.dmg_mul()   # a Frost Wolf's pack hunting
 	d *= Mx.get("in", 1.0)
 	if e.rollT > 0.0: d *= 0.5
+	if e.sub and not Enemy.player_dives(player): d *= float(Enemy.aq_data().get("sub_dmg", 0.5))   # under the water, unless you dive too
 	if e.hurt_snd <= 0.0: e.hurt_snd = float(SoundBank.tune("mon.hurt_gap", 0.35)); e.voice("hurt")
 	if e.stk.has("weaken"): d *= 1.0 + 0.07 * e.stk.weaken.n
 	if e.frzT > 0.0: d *= 1.2
@@ -1598,7 +1611,7 @@ func summon(e: Enemy, body: String, n: int) -> void:
 		if enemies.size() >= 60: break
 		var a := randf() * TAU
 		var x := e.x + cos(a) * (e.cr + 0.8); var z := e.z + sin(a) * (e.cr + 0.8)
-		if not dun.is_wall(x, z):
+		if not dun.is_wall(x, z) and dun.los(e.x, e.z, x, z) and not dun.collide(x, z, 0.3):   # never beyond a wall
 			var s := spawn(pool.pick_random(), x, z); s.aggro = true; s.minion = true
 
 

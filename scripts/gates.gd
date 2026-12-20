@@ -394,6 +394,9 @@ func enter(q: Dictionary) -> void:
 		GateScape.biome(B, SC, q, g.dun, g.quality)
 		if not L.secret.is_empty(): B.plain_cell = Vector2i(int(L.secret.x), int(L.secret.z))
 	g.dun.build(B)
+	# rock drawn fatter than its tiles: monsters keep a little further off it (movement only)
+	var WP: Dictionary = GateScape.data().get("wall_pad", {})
+	Enemy.set_walls(false, 0.0 if SC.is_empty() else float(WP.get(str(SC.get("style", "")), 0.0)))
 	if not SC.is_empty(): GateScape.dress(g, q, L, SC)
 	var S0: Dictionary = L.rooms[0]
 	g.player.x = S0.cx + 0.5; g.player.z = S0.cz + 0.5; g.player.pitch = 0.0
@@ -667,7 +670,7 @@ func _adds(e, bodies: Array, n: int) -> void:
 		tries += 1
 		var a := randf() * TAU
 		var x: float = e.x + cos(a) * (e.cr + 1.0); var z: float = e.z + sin(a) * (e.cr + 1.0)
-		if g.dun.is_wall(x, z): continue
+		if g.dun.is_wall(x, z) or not g.dun.los(e.x, e.z, x, z) or g.dun.collide(x, z, 0.3): continue   # never beyond a wall
 		var body: String = bodies[randi() % bodies.size()]
 		var pool: Array = DB.MONS.filter(func(m): return m.body == body and not m.boss and not m.get("elder", false) and m.minF <= maxi(lv, 1))
 		if pool.is_empty(): pool = DB.MONS.filter(func(m): return m.body == body and not m.boss and not m.get("elder", false))

@@ -58,12 +58,12 @@ func build_town() -> void:
 	# the Site of Grace was taken out (owner, 20 Dec 2026): the Level Up page opens from the inventory (E)
 	_vault()
 	_well(20.5, 33.5)
-	_craft_table(11.0, 17.2)   # north of the gate road, so the way to the West Gate is clear
+	_craft_table(11.0, 17.5)   # north of the gate road, so the way to the West Gate is clear; on its row of solid tiles
 	_west_gate()
 	_king(27.5, 20.5)
 	_stall({"key": "guild", "n": "Adventurers' Guild", "x": 25.5, "z": 16.5, "c": "#7ac0ff", "roof": "#2a3a5a", "folk": ["#2a4a6a", "#e0c070"]})
 	_stall({"key": "wshop", "n": "Wand Shop (Orsolya)", "x": 13.5, "z": 24.6, "c": "#c890ff", "roof": "#3a2a5a", "folk": ["#3a2a5a", "#e0d0f8"]})
-	_anvil(15.9, 24.6)
+	_anvil(15.5, 24.6)   # on its solid tile (task 43)
 	# the Weaponsmith and the Armorer: forged goods, repairs, and their forges; Master Brandt by the forge
 	_stall({"key": "wsmith", "n": "Weaponsmith (Hagen)", "x": 8.5, "z": 25.2, "c": "#ffb060", "roof": "#5a2a1a", "folk": ["#4a3a2a", "#c8a070"]})
 	_stall({"key": "armorer", "n": "Armorer (Osric)", "x": 31.5, "z": 23.6, "c": "#9fd0ff", "roof": "#2a3a4a", "folk": ["#3a4048", "#b8c0c8"]})
@@ -81,9 +81,9 @@ func build_town() -> void:
 	# Ilsabet Marrow, the royal cartographer, at her map table in Market Row (Part 38)
 	var cpos: Vector2 = Expeditions.CART
 	var il := Folk.make("robe", "#3a4a6a", "#e8dcc0", 1.0, 3313, "cartographer"); il.position = Vector3(cpos.x, 0, cpos.y); il.player_ref = g.player; add_child(il)
-	_box(Vector3(1.4, 0.75, 0.8), Vector3(cpos.x + 1.2, 0.38, cpos.y), _surf("wood", Color("#6a4a30"), 0.6))
-	_box(Vector3(1.2, 0.02, 0.7), Vector3(cpos.x + 1.2, 0.77, cpos.y), _mat(Color("#e8dcc0")))
-	g.dun.map[int(cpos.y) * N + int(cpos.x + 1.2)] = 1
+	_box(Vector3(1.2, 0.75, 0.8), Vector3(cpos.x + 1.0, 0.38, cpos.y), _surf("wood", Color("#6a4a30"), 0.6))   # on its solid tile (task 43)
+	_box(Vector3(1.0, 0.02, 0.7), Vector3(cpos.x + 1.0, 0.77, cpos.y), _mat(Color("#e8dcc0")))
+	g.dun.map[int(cpos.y) * N + int(cpos.x + 1.0)] = 1
 	stations.append({"key": "cart", "n": "Ilsabet Marrow, the royal cartographer", "x": cpos.x, "z": cpos.y + 1.0, "node": il})
 	g.div.town_marks(self)   # the eleven marks by Lefisha's shrine (Part 41)
 	g.vast.town_npcs(self)   # Old Brannoch and Pilgrim Ysolde remember the Vast (Part 39)
@@ -209,6 +209,7 @@ func _west_gate() -> void:
 	var gh: Node3D = PropKit.make("gatehouse", Color("#ffb060"))
 	if gh != null:
 		gh.position = Vector3(2.5, 0, 20.0); add_child(gh)
+		for zz in [16, 17, 22, 23]: g.dun.map[zz * N + 3] = 1   # its towers stand out past the wall into the plaza's first column (task 43)
 		gate_doors = [gh.find_child("door_l", true, false), gh.find_child("door_r", true, false)]
 		gate_open = 0.0; gate_warned = false
 		for zz in [18.25, 21.75]:
@@ -307,9 +308,9 @@ func _vault() -> void:
 
 func _well(x: float, z: float) -> void:
 	var stone := _mat(Color("#8a8478"), Tex.wall(), true)
-	var ring := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = 0.9; cm.bottom_radius = 0.9; cm.height = 0.8
+	var ring := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = 0.6; cm.bottom_radius = 0.6; cm.height = 0.8   # fits its one solid tile (task 43)
 	ring.mesh = cm; ring.material_override = stone; ring.position = Vector3(x, 0.4, z); add_child(ring)
-	var water := MeshInstance3D.new(); var wc := CylinderMesh.new(); wc.top_radius = 0.75; wc.bottom_radius = 0.75; wc.height = 0.05
+	var water := MeshInstance3D.new(); var wc := CylinderMesh.new(); wc.top_radius = 0.48; wc.bottom_radius = 0.48; wc.height = 0.05
 	water.mesh = wc; var pw := WorldArt.pool(Color("#2a5a8a")); water.material_override = pw if pw != null else _mat(Color("#2a5a8a")); water.position = Vector3(x, 0.7, z); add_child(water)
 	g.dun.map[int(z) * N + int(x)] = 1
 
