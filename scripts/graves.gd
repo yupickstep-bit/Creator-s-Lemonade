@@ -89,8 +89,12 @@ func tick(_dt: float) -> void:
 		var at: Vector2
 		if str(G.fr) == "X":
 			if not pos.has(G.id):
+				# near where you come in, on open floor (not on your own spot, or you'd pick it up at once)
 				var q := Vector2(g.player.x + 1.6, g.player.z + 0.4)
-				if g.dun.is_wall(q.x, q.y): q = Vector2(g.player.x, g.player.z)
+				for k in 8:
+					var a := 0.25 + k * TAU / 8.0
+					var c := Vector2(g.player.x + cos(a) * 1.7, g.player.z + sin(a) * 1.7)
+					if not g.dun.is_wall(c.x, c.y): q = c; break
 				pos[G.id] = q
 			at = pos[G.id]
 		else: at = Vector2(float(G.x), float(G.z))
