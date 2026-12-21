@@ -82,6 +82,7 @@ func build_town(T: Dictionary) -> void:
 	var n := Node3D.new(); n.name = "town_" + T.id; add_child(n)
 	built[T.id] = n
 	var K: Dictionary = Realms.K[T.k]
+	ArchKit.style_now = str(T.k)   # its houses in its kingdom's style (architecture pass)
 	var home: bool = K.get("home", false)
 	var wallc := Color("#d8cbb0") if home else Color(K.wall).lightened(0.6)   # the plaster is mid-grey: a tint can only darken it
 	var roofc := Color("#8a3a22") if home else Color(K.roof)
@@ -111,6 +112,7 @@ func build_town(T: Dictionary) -> void:
 	well.material_override = Art.surface("castle", Color("#9a948c"), 0.5); well.position = Vector3(x + 0.5, y0 + 0.45, z + 0.5); n.add_child(well)
 	_box(n, Vector3(1.4, 0.12, 0.12), Vector3(x + 0.5, y0 + 1.9, z + 0.5), HouseKit.mat("ladder", Color("#8a7a68")))
 	for s2 in [-1, 1]: _box(n, Vector3(0.12, 1.5, 0.12), Vector3(x + 0.5 + s2 * 0.6, y0 + 1.15, z + 0.5), HouseKit.mat("ladder", Color("#8a7a68")))
+	ArchKit.style_now = ""
 	_label(n, T.name.to_upper(), Vector3(x + 0.5, y0 + 4.0, z + 12.0), Color("#f6cf4e"), 0.009)
 	for q in [Vector2(-6, 6), Vector2(6, 6), Vector2(-6, -7), Vector2(6, -7)]:
 		_box(n, Vector3(0.12, 2.4, 0.12), Vector3(x + q.x, y0 + 1.2, z + q.y), HouseKit.mat("trim"))
@@ -144,9 +146,11 @@ func build_market(id: String) -> void:
 	var K: Dictionary = Realms.K[id]
 	var n := Node3D.new(); n.name = "market_" + id; add_child(n)
 	built["m:" + id] = n
+	ArchKit.style_now = id
 	for M in Realms.MARKETH:
 		var cx: float = K.x + M[1] + M[3] / 2.0; var cz: float = K.z + M[2] + M[4] / 2.0
 		_shop(n, null, K, M[0], K.x + M[1], K.z + M[2], M[3], M[4], M[5], Wild.gy(cx, cz), id + ":" + M[0])
+	ArchKit.style_now = ""
 	var z: float = K.z + 28.0
 	_label(n, K.name.to_upper() + " MARKET", Vector3(K.x + 0.5, 3.4, z - 4.5), Color("#f6cf4e"), 0.008)
 

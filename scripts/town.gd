@@ -67,6 +67,7 @@ func build_town() -> void:
 	_ground()
 	for s in STATIONS: _house(s)
 	_castle_wall()
+	ArchKit.aldmoor(self, N)   # corner towers and wall mouldings (architecture pass)
 	coin_pile()
 	if g.world2: g.world2.animals_spawn()   # hens, cats, dogs and the rest (Part 49)
 	# the Site of Grace was taken out (owner, 20 Dec 2026): the Level Up page opens from the inventory (E)

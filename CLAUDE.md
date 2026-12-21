@@ -98,6 +98,17 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   windows, chimney. Used by `aldmoor.gd` (Lower Aldmoor), `town.gd`, `roads.gd`, `realm_world.gd`. Dressing only: no
   collision or door spots live in it (open houses: see Working townsfolk indoors). Your first-person arms are `Game._vm_arm` / `_vm_dress` (skin and sleeve follow
   `player.gear_look()`). Pictures for judging fit: `--fitshots`.
+- Architecture pass (owner, 21 Dec 2026): `scripts/arch_kit.gd` (`ArchKit`, data `data/arch.json`: a style per kingdom, `lands`
+  -> style, what each quality draws in `levels`, Potato stays cheap). Models from `tools/art_kit/scripts/arch_kit.py` in
+  `assets/models/arch` (column parts, pilaster caps, round/pointed arches, cornice, plinth, quoins, window surround, dormer,
+  finial, cone/dome/pyramid caps, battlement, merlon, buttress; slots stone/trim/roof/iron/gold/glass, world triplanar so
+  joins have no seams). HouseKit: varied rooflines and storeys (`ArchKit.roofline`), quoins, eaves cornices, stone window
+  surrounds, dormers, finials, turrets, parapets; walls/footings/gables now world-projected; style from `o.style` or
+  `ArchKit.style_now` (set by RealmWorld and Roads while building). Dungeon.build (built walls only): skirting, cornice, door
+  arches, corner pilasters, ribs (`Dungeon.trim_at`, cleared by `break_wall`). Kingdoms: towers, arched gates, merlons,
+  buttresses, kerbed cross streets with gutters, a paved plaza (lamps moved onto the kerbs). Aldmoor: corner towers, wall
+  mouldings. Structs' kit: column bases/capitals, pediments, door surrounds, quoins, corbels (`Kit.det`, never the dice). Looks
+  only: no collision, tiles or saves change. `--archtest`.
 - Your body (owner asked, 19 Dec 2026): Lefisha's Lounge has a second panel: male/female (`look.sex`), hair and beard
   styles (`look.hstyle`, `look.bstyle`), and shape sliders (`Chars.SHAPE`, values 0..1 in `look.shape`; `Chars.shape_of`
   falls back to the old `build`). `Folk._dressed_look` turns them into shape keys, height, `bone_scale`, `bone_reach`

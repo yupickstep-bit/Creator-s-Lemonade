@@ -381,9 +381,11 @@ class Kit:
 	var V := PackedVector3Array(); var N := PackedVector3Array(); var CL := PackedColorArray(); var I := PackedInt32Array()
 	var glows: Array = []    # [Vector3 local, color, size]
 	var water := 0.0
+	var det := false         # architecture pass: column bases and capitals, pediments, door surrounds, string courses (never the dice)
 
 	func _init(pp: Dictionary, d: bool) -> void:
 		p = pp; TT = Structs.T[p.t]; C = Structs.COND[p.cond]; pal = Structs.PAL.get(p.land, Structs.PAL.plains); dry = d
+		det = not d and ArchKit.on("struct_detail")
 		R = Structs.rnd(p.seed); dmg = float(C.dmg); sink = -1.2 if C.has("sink") else 0.0
 		call("k_" + str(TT.kit))
 		if C.has("rubble") or dmg > 0.3: rubble(6 + int(R.randf() * 10), float(TT.r) * 0.8, 0, 0)
@@ -481,7 +483,24 @@ class Kit:
 			var inner := Transform3D(Basis(Vector3.RIGHT, s * atan2(h, d / 2.0)), Vector3(0, h / 2.0, -s * d / 4.0))
 			add(m, Transform3D(Basis(Vector3.UP, ry), Vector3(x, y, z)) * inner, c)
 
-	func door(x: float, z: float, ry := 0.0, w := 1.2, h := 2.0) -> void: dark(w, h, 0.12, x, h / 2.0, z, ry)
+	func door(x: float, z: float, ry := 0.0, w := 1.2, h := 2.0) -> void:
+		dark(w, h, 0.12, x, h / 2.0, z, ry)
+		if det:   # a dressed stone surround: jambs and a lintel standing proud
+			var u := Vector3(cos(ry), 0, -sin(ry))
+			for s in [-1.0, 1.0]: dbox(0.22, h + 0.1, 0.26, x + u.x * s * (w / 2.0 + 0.11), 0, z + u.z * s * (w / 2.0 + 0.11), pal[1], ry)
+			dbox(w + 0.66, 0.28, 0.3, x, h + 0.05, z, pal[1], ry)
+
+	# ---- architectural detail (det only): fixed colours, no dice, so the place's layout and solids never change
+	func dcol(c) -> Color:
+		var k: Color = Color(c) if c is String else c
+		if C.has("char"): k = k.lerp(Color("#1c1612"), 0.6)
+		if C.has("tint"): k = Color(k.r * C.tint, k.g * C.tint, k.b * C.tint)
+		return k
+	func dbox(w: float, h: float, d: float, x: float, y: float, z: float, c, ry := 0.0) -> void:
+		var m := BoxMesh.new(); m.size = Vector3(w, h, d); add(m, xf(x, y + h / 2.0, z, ry), dcol(c), true)
+	func dcyl(rt: float, rb: float, h: float, x: float, y: float, z: float, c, seg := 12) -> void:
+		var m := CylinderMesh.new(); m.top_radius = rt; m.bottom_radius = rb; m.height = h; m.radial_segments = seg; m.rings = 1
+		add(m, xf(x, y + h / 2.0, z), dcol(c), true)
 
 	# ---- the kits
 	func k_temple() -> void:
@@ -493,9 +512,18 @@ class Kit:
 				var z := -D / 2.0 + 0.8 + i * (D - 1.6) / (nc - 1)
 				var h := 2.0 + R.randf() * 4.0 if R.randf() < dmg else 6.5
 				cyl(0.42, 0.5, h, s * W / 2.0, 1.1, z, pal[0], 10)
+				if det:   # a moulded base, and a capital under the abacus
+					dbox(1.08, 0.18, 1.08, s * W / 2.0, 1.1, z, pal[1]); dcyl(0.56, 0.62, 0.2, s * W / 2.0, 1.28, z, pal[1])
+					if h > 3: dcyl(0.62, 0.44, 0.34, s * W / 2.0, 1.1 + h - 0.34, z, pal[1])
 				if h > 3: box(1.1, 0.35, 1.1, s * W / 2.0, 1.1 + h, z, pal[1])
 				solid_box(s * W / 2.0 - 0.4, z - 0.4, s * W / 2.0 + 0.4, z + 0.4)
-		if R.randf() > dmg: box(W + 0.8, 0.6, D + 0.8, 0, 7.6, 0, pal[1])
+		if R.randf() > dmg:
+			box(W + 0.8, 0.6, D + 0.8, 0, 7.6, 0, pal[1])
+			if det:   # a cornice under the roof plate and a pediment at each end
+				dbox(W + 1.2, 0.22, D + 1.2, 0, 8.2, 0, pal[1])
+				for e in [-1.0, 1.0]:
+					var pm := PrismMesh.new(); pm.size = Vector3(W + 1.0, 1.9, 0.5)
+					add(pm, xf(0, 8.42 + 0.95, e * (D / 2.0 + 0.2)), dcol(pal[0]), true)
 		wall(-W / 2.0 + 0.6, -D / 2.0 + 0.6, W / 2.0 - 0.6, -D / 2.0 + 0.6, 5.5, 0.5, pal[0])
 		box(2, 1.1, 1.2, 0, 1.1, -D / 2.0 + 2.2, pal[1]); sph(0.6, 0, 3.3, -D / 2.0 + 2.2, pal[4], 1, 1.6, 1)
 		for i in 4: box(W + 3 - i * 0.5, 0.25, 0.8, 0, 0, D / 2.0 + 1.9 + i * 0.6, pal[1])
@@ -510,6 +538,13 @@ class Kit:
 		wall(-W / 2, D / 2, W / 2, D / 2, H, 0.45, pal[0], wd)
 		wall(-W / 2, -D / 2, -W / 2, D / 2, H, 0.45, pal[0], wo); wall(W / 2, -D / 2, W / 2, D / 2, H, 0.45, pal[0], wo)
 		roof(W, D, 3, 0, H, 0, pal[3]); door(0, D / 2 + 0.05)
+		if det:   # quoins up the corners and a plinth course, which a ruin keeps even where its walls fell
+			for q in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+				for i in 4:
+					var lw := 0.7 if i % 2 == 0 else 0.45
+					if i * 1.0 + 0.9 > H * (1.0 - dmg): break
+					dbox(lw, 0.46, lw, q.x * W / 2, i * 1.0 + 0.3, q.y * D / 2, pal[1])
+			dbox(W + 0.7, 0.3, 0.7, 0, 0.0, -D / 2, pal[1]); dbox(0.7, 0.3, D + 0.7, -W / 2, 0.0, 0, pal[1]); dbox(0.7, 0.3, D + 0.7, W / 2, 0.0, 0, pal[1])
 
 	func k_fort() -> void:
 		var o: Dictionary = TT.get("o", {}); var S: float = o.get("s", 16); var H := 5.5
@@ -518,6 +553,9 @@ class Kit:
 		for q in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
 			var h := 4.0 + R.randf() * 4.0 if R.randf() < dmg else H + 3.5
 			cyl(1.9, 2.2, h, q.x * S / 2, 0, q.y * S / 2, pal[1], 12); solid_circ(q.x * S / 2, q.y * S / 2, 2)
+			if det:   # a battered foot and a string course
+				dcyl(2.25, 2.45, 0.9, q.x * S / 2, 0, q.y * S / 2, pal[0], 12)
+				if h > 3.5: dcyl(2.05, 2.05, 0.22, q.x * S / 2, h - 1.2, q.y * S / 2, pal[0], 12)
 			if h > H + 2:
 				for i in 6:
 					var a := i / 6.0 * TAU
@@ -565,6 +603,9 @@ class Kit:
 		var rad := 4.2 if o.has("wide") else 2.8; var sq: bool = o.has("sq")
 		if sq: box(rad * 2, H, rad * 2, 0, 0, 0, pal[0]); solid_box(-rad, -rad, rad, rad)
 		else: cyl(rad, rad * 1.12, H, 0, 0, 0, pal[0], 16); solid_circ(0, 0, rad)
+		if det:   # a plinth course at the foot
+			if sq: dbox(rad * 2 + 0.4, 0.6, rad * 2 + 0.4, 0, 0, 0, pal[1])
+			else: dcyl(rad * 1.18, rad * 1.24, 0.6, 0, 0, 0, pal[1], 16)
 		var f := 1
 		while f < H / 3.5:
 			if sq: box(rad * 2 + 0.3, 0.3, rad * 2 + 0.3, 0, f * 3.5, 0, pal[1])
@@ -580,6 +621,12 @@ class Kit:
 					cone(rad + 0.8, rad * 2.2, 0, H, 0, pal[3], 14)
 					if o.has("cry"): oct(0.6, 0, H + rad * 2.2 + 1, 0, pal[4], 1.6, true); glow(H + rad * 2.2 + 1, pal[4], 3)
 				"crenel":
+					if det:   # corbels carry the parapet out over the wall (machicolations)
+						for i in 14:
+							var ca := i / 14.0 * TAU
+							dbox(0.3, 0.5, 0.4, cos(ca) * (rad + 0.05), H - 0.7, sin(ca) * (rad + 0.05), pal[1], -ca)
+						if not sq: dcyl(rad + 0.25, rad + 0.25, 0.25, 0, H - 0.25, 0, pal[1], 16)
+						else: dbox(rad * 2 + 0.5, 0.25, rad * 2 + 0.5, 0, H - 0.25, 0, pal[1])
 					for i in 10:
 						var a := i / 10.0 * TAU
 						box(0.8, 0.9, 0.8, cos(a) * (rad - 0.2), H, sin(a) * (rad - 0.2), pal[1])

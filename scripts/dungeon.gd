@@ -15,6 +15,7 @@ var door_at := {}               # cell index -> door
 var wall_mm: MultiMesh
 var wall_idx := {}              # cell index -> wall instance, so a wall can be broken open
 var wall_own := {}              # cell index -> a wall drawn on its own (the secret's square block among modelled rock)
+var trim_at := {}               # cell index -> [[MultiMesh, instance]]: ArchKit's skirting and cornice on that wall's faces
 var floor_mat: Material
 var sky_h := 60.0               # how high a shot may fly under an open sky
 var open_top := false           # no roof (a gate's open-air or other-dimension landscape): shots fly as high as they like
@@ -59,6 +60,8 @@ func break_wall(x: int, z: int) -> void:
 		wall_mm.set_instance_transform(wall_idx[i], Transform3D(Basis().scaled(Vector3(0.001, 0.001, 0.001)), Vector3(x + 0.5, -10, z + 0.5)))
 	if wall_own.has(i) and is_instance_valid(wall_own[i]): wall_own[i].queue_free()
 	wall_own.erase(i)
+	for t in trim_at.get(i, []): (t[0] as MultiMesh).set_instance_transform(t[1], Transform3D(Basis().scaled(Vector3(0.001, 0.001, 0.001)), Vector3(x + 0.5, -10, z + 0.5)))
+	trim_at.erase(i)
 	var pm := PlaneMesh.new(); pm.size = Vector2(1, 1)
 	var f := MeshInstance3D.new(); f.mesh = pm; f.material_override = floor_mat; f.position = Vector3(x + 0.5, 0, z + 0.5)
 	add_child(f)
@@ -284,6 +287,7 @@ func custom(n: int, open_rect: Rect2i, pillars: Array, st: Vector2i) -> void:
 func build(biome: Dictionary) -> void:
 	for c in get_children(): c.queue_free()
 	var wall_cells: Array = []; var floor_cells: Array = []
+	trim_at = {}
 	for z in N:
 		for x in N:
 			if map[z * N + x] == 1:
@@ -333,6 +337,7 @@ func build(biome: Dictionary) -> void:
 	else:
 		var box := BoxMesh.new(); box.size = Vector3(1, WH, 1)
 		wall_mm = _multi(box, wmat, wall_cells, WH / 2.0)
+		trim_at = ArchKit.dungeon(self, wall_cells, wmat, not bool(biome.get("no_ceil", false)))   # built walls get stonework (architecture pass)
 	if wall_mm: for k in wall_cells.size(): wall_idx[wall_cells[k].y * N + wall_cells[k].x] = k
 
 	var fmat: Material = biome.floor_mat if biome.has("floor_mat") else Art.surface("dfloor", tint(Color(biome.floor)), 0.5)
@@ -448,7 +453,7 @@ func _build_torches(_wall_cells: Array) -> void:
 ## remove this floor's walls, floor, torches and doors (when going up to town)
 func clear_geometry() -> void:
 	for c in get_children(): c.queue_free()
-	doors = []; door_at = {}; wall_mm = null; wall_idx = {}; wall_own = {}
+	doors = []; door_at = {}; wall_mm = null; wall_idx = {}; wall_own = {}; trim_at = {}
 
 
 func random_cell(r: Dictionary, m: float = 0.6) -> Vector2:

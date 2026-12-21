@@ -1,0 +1,22 @@
+{
+ "_doc": "Architecture pass (owner, 21 Dec 2026). Read by scripts/arch_kit.gd (ArchKit). levels: what each quality setting draws (potato stays cheap). styles: each kingdom's building look; lands -> style for places that belong to no kingdom. Texture sets are assets/textures/<set>; tints multiply them.",
+ "levels": {
+  "potato": {"lv": 0, "models": "lo", "house_trim": false, "dormers": false, "finials": false, "dungeon_skirt": true, "dungeon_cornice": false, "dungeon_arches": false, "pilasters": false, "ribs": false, "kerbs": true, "merlons": false, "towers": true, "struct_detail": false},
+  "light": {"lv": 1, "models": "lo", "house_trim": true, "dormers": false, "finials": false, "dungeon_skirt": true, "dungeon_cornice": true, "dungeon_arches": true, "pilasters": false, "ribs": false, "kerbs": true, "merlons": true, "towers": true, "struct_detail": true},
+  "full": {"lv": 2, "models": "hi", "house_trim": true, "dormers": true, "finials": false, "dungeon_skirt": true, "dungeon_cornice": true, "dungeon_arches": true, "pilasters": true, "ribs": false, "kerbs": true, "merlons": true, "towers": true, "struct_detail": true},
+  "high": {"lv": 3, "models": "hi", "house_trim": true, "dormers": true, "finials": true, "dungeon_skirt": true, "dungeon_cornice": true, "dungeon_arches": true, "pilasters": true, "ribs": true, "kerbs": true, "merlons": true, "towers": true, "struct_detail": true}
+ },
+ "trim_fade": 80.0,
+ "roofline": {"rise_var": 0.22, "storey_chance": 0.35, "storey_h": 1.1, "storey_min_area": 28.0},
+ "dungeon": {"skirt_h": 0.24, "skirt_t": 0.07, "cornice_h": 0.2, "cornice_t": 0.12, "pilaster_w": 0.42, "pilaster_t": 0.12, "rib_every": 3, "rib_min_room": 6},
+ "street": {"width": 3.2, "kerb_w": 0.26, "kerb_h": 0.12, "gutter_w": 0.18},
+ "styles": {
+  "aldmoor":    {"stone": "world/town_stone", "stone_tint": "#c8c0b0", "trim": "world/town_stone", "trim_tint": "#e4dccc", "street": "world/cobblestone", "plaza": "world/flagstone", "arch": "round", "cap": "cone", "cap_roof": "world/slate_roof", "cap_tint": "#a8acb4", "roof": "", "rise_k": 1.0, "quoins": "stone", "frames": "timber", "buttress": false, "turret": true, "parapet": false},
+  "thornwood":  {"stone": "world/mossy_ruins", "stone_tint": "#b0b4a0", "trim": "world/old_timber", "trim_tint": "#9a8a70", "street": "world/gravel", "plaza": "world/flagstone", "arch": "round", "cap": "cone", "cap_roof": "world/thatch", "cap_tint": "#a89878", "roof": "world/thatch", "roof_tint": "#b0a080", "rise_k": 1.25, "quoins": "", "frames": "timber", "buttress": false, "turret": false, "parapet": false},
+  "frosthelm":  {"stone": "world/town_stone", "stone_tint": "#b8c2cc", "trim": "world/marble", "trim_tint": "#c8d0d8", "street": "world/cobblestone", "plaza": "world/flagstone", "arch": "round", "cap": "pyramid", "cap_roof": "world/slate_roof", "cap_tint": "#8a96a4", "roof": "", "rise_k": 1.55, "quoins": "stone", "frames": "stone", "buttress": true, "turret": true, "parapet": false},
+  "cindergate": {"stone": "world/crypt_wall", "stone_tint": "#8a7a76", "trim": "world/black_marble", "trim_tint": "#9a8a86", "street": "world/cobblestone", "plaza": "world/black_marble", "arch": "pointed", "cap": "battlement", "cap_roof": "world/slate_roof", "cap_tint": "#5a4a48", "roof": "", "rise_k": 0.8, "quoins": "stone", "frames": "stone", "buttress": true, "turret": false, "parapet": true},
+  "lumenspire": {"stone": "world/marble", "stone_tint": "#f0ece0", "trim": "world/marble", "trim_tint": "#fffaf0", "street": "world/marble_tiles", "plaza": "world/marble_tiles", "arch": "pointed", "cap": "dome", "cap_roof": "world/violet_slate", "cap_tint": "#d8d0e8", "roof": "", "rise_k": 1.35, "quoins": "stone", "frames": "stone", "buttress": true, "turret": true, "parapet": false},
+  "sandhaven":  {"stone": "lands/sandstone_cliff", "stone_tint": "#e8d8b0", "trim": "world/plaster", "trim_tint": "#f0e0c0", "street": "world/flagstone", "plaza": "world/flagstone", "arch": "round", "cap": "dome", "cap_roof": "world/plaster", "cap_tint": "#f0e4c8", "roof": "", "rise_k": 0.55, "quoins": "", "frames": "stone", "buttress": false, "turret": false, "parapet": true}
+ },
+ "lands": {"plains": "aldmoor", "forest": "thornwood", "verdant": "thornwood", "frost": "frosthelm", "thunder": "frosthelm", "hell": "cindergate", "ashen": "cindergate", "wyrm": "cindergate", "battle": "cindergate", "divine": "lumenspire", "hour": "lumenspire", "unwritten": "lumenspire", "desert": "sandhaven", "shattered": "aldmoor", "drowned": "aldmoor"}
+}

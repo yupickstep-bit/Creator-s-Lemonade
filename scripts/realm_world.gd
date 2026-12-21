@@ -57,6 +57,8 @@ func build(id: String) -> void:
 	var k: Dictionary = Realms.K[id]
 	var n := Node3D.new(); n.name = "realm_" + id; add_child(n)
 	built[id] = n
+	ArchKit.style_now = id   # every house, tower and gate here in the kingdom's own style (data/arch.json)
+	var ast := ArchKit.style(id)
 	var wall := _m(Color(k.wall), Tex.wall()); var plaster := _m(Color("#d8cbb0")); var beam := _m(Color("#5a3a22")); var roofm := _m(Color(k.roof), null, "roof")
 	var x0: int = k.x0; var z0: int = k.z0
 	# houses and the keep
@@ -70,14 +72,13 @@ func build(id: String) -> void:
 		if keep: _label(n, (k.name + " Keep").to_upper(), c + Vector3(0, 5.2, h[3] / 2.0 + 0.3), Color("#f6cf4e"), 0.005)
 	# towers either side of the keep, with lit tops
 	for t in [Vector2(k.x - 7.5, z0 + 4.5), Vector2(k.x + 7.5, z0 + 4.5)]:
-		_box(n, Vector3(3, 7.5, 3), Vector3(t.x, 3.75, t.y), wall)
-		_box(n, Vector3(3.4, 0.5, 3.4), Vector3(t.x, 7.75, t.y), wall)
+		ArchKit.tower(n, Vector3(t.x, 0, t.y), 1.5, 7.5, ast, true)   # on its 3x3 solid tiles
 		var l := OmniLight3D.new(); l.light_color = Color("#ffc070"); l.light_energy = 0.8; l.omni_range = 6.0; l.position = Vector3(t.x, 8.3, t.y); n.add_child(l)
 	# gates: an arch over each gap, a guard either side, the kingdom's name above
 	for gd in [[Vector2(k.x + 0.5, z0 + 0.5), 0], [Vector2(k.x + 0.5, z0 + 43.5), 0], [Vector2(x0 + 0.5, k.z + 0.5), 1], [Vector2(x0 + 43.5, k.z + 0.5), 1]]:
 		var p: Vector2 = gd[0]
 		var along := Vector3(1, 0, 0) if gd[1] == 0 else Vector3(0, 0, 1)
-		_box(n, Vector3(1.0, 1.4, 1.0) + along * 3.0, Vector3(p.x, 4.6, p.y), wall)
+		ArchKit.gate_arch(n, Vector3(p.x, 0, p.y), 3.0, 1.0, 0.0 if gd[1] == 0 else PI / 2.0, ast)   # an arched gateway over the gap
 		for sd in [-1.0, 1.0]:
 			var gp = Vector3(p.x, 0, p.y) + along * sd * 1.9 + (Vector3(0, 0, -0.9) if gd[1] == 0 and p.y < k.z else (Vector3(0, 0, 0.9) if gd[1] == 0 else (Vector3(-0.9, 0, 0) if p.x < k.x else Vector3(0.9, 0, 0))))
 			var gr := _folk(n, "guard", k.wall, k.tint, gp, 1.0)
@@ -117,9 +118,11 @@ func build(id: String) -> void:
 	guards.append({"node": gm, "x": gq.x, "z": gq.z, "realm": id})
 	stations.append({"key": "guild", "n": "Guild Master", "x": RG.spots[0].x, "z": RG.spots[0].y, "realm": id, "room": RG.room})
 	# a few lamps in the plaza
-	for lp in [Vector2(k.x - 10, k.z), Vector2(k.x + 10, k.z), Vector2(k.x, k.z + 12)]:
+	for lp in [Vector2(k.x - 10, k.z - 1.6), Vector2(k.x + 10, k.z - 1.6), Vector2(k.x - 1.6, k.z + 12)]:   # on the kerbs, beside the streets
 		_box(n, Vector3(0.15, 2.6, 0.15), Vector3(lp.x, 1.3, lp.y), iron)
 		var ll := OmniLight3D.new(); ll.light_color = Color("#ffc070"); ll.light_energy = 0.9; ll.omni_range = 7.0; ll.position = Vector3(lp.x, 2.8, lp.y); n.add_child(ll)
+	ArchKit.kingdom(n, k, ast)   # merlons, buttresses, corner towers, kerbed streets, the paved plaza
+	ArchKit.style_now = ""
 	if not Realms.USE_LEGACY_DUNGEONS: return
 	# the dungeon: a roof over the maze, a lit door with its name
 	var D: Dictionary = k.dun

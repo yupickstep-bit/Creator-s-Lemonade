@@ -15,12 +15,13 @@ static var _mats := {}
 
 
 ## a pack surface mapped in the piece's own space (so beams and tile courses sit the same on every house)
-static func mat(key: String, tint := Color.WHITE) -> Material:
-	var k := "%s|%s|%s" % [key, tint.to_html(), Art.tier()]
+## world = true: projected in world space, so walls, footings and gables that meet carry on one texture (ArchKit)
+static func mat(key: String, tint := Color.WHITE, world := false) -> Material:
+	var k := "%s|%s|%s|%s" % [key, tint.to_html(), Art.tier(), world]
 	if _mats.has(k): return _mats[k]
 	var m: Material = null
 	var path: String = Art.PBR.get(key, key)
-	if path.contains("/"): m = Art.pack_material(path, tint, true, false)
+	if path.contains("/"): m = Art.pack_material(path, tint, true, world)
 	if m == null: m = Art.surface(key, tint, 0.5)
 	_mats[k] = m
 	return m
@@ -52,14 +53,20 @@ static func _small(mi: MeshInstance3D, fade := true) -> void:
 ## stone (true: a keep built of stone, not plaster), lamp (true). Returns the spot just outside the door.
 static func build(par: Node3D, x: float, z: float, w: float, d: float, y0: float, o: Dictionary = {}) -> Dictionary:
 	var n := Node3D.new(); par.add_child(n)
-	var h: float = o.get("h", 3.0)
+	var st := ArchKit.style(str(o.get("style", "")))   # the kingdom's building style (data/arch.json)
+	var h0: float = o.get("h", 3.0)
 	var cx := x + w / 2.0; var cz := z + d / 2.0
 	var stone: bool = o.get("stone", false)
+	var along_x := w >= d
+	var long := w if along_x else d; var short := d if along_x else w
+	var RL := ArchKit.roofline(x, z, w, d, h0, clampf(short * 0.34, 1.3, 2.4), o, st)   # varied rooflines and storeys
+	var h: float = RL.h
 	var wallc: Color = o.get("wall", Color("#d8cbb0"))
-	var walls := mat("castle", wallc) if stone else mat("plaster", wallc)
-	var foot := mat("castle", Color("#8e887e"))
+	var walls := mat("castle", wallc, true) if stone else mat("plaster", wallc, true)
+	var foot := mat("castle", Color("#8e887e"), true)
 	var timber := mat("ladder", Color("#8a7a68"))
 	var rk: Array = [o.roof_key, o.get("roof_tint", Color.WHITE)] if o.has("roof_key") else roof_for(o.get("roof", Color("#8a3a22")))
+	if not o.has("roof_key") and not stone and str(st.get("roof", "")) != "": rk = [str(st.roof), Color(st.get("roof_tint", "#ffffff"))]
 	var roofm := mat(str(rk[0]), rk[1])
 	var side: String = o.get("door", "s")
 	var hollow: bool = o.get("hollow", false)
@@ -78,15 +85,13 @@ static func build(par: Node3D, x: float, z: float, w: float, d: float, y0: float
 				if k in ["n", "s"]: pieces = [[r[0], r[1], cx - gp / 2.0, r[3]], [cx + gp / 2.0, r[1], r[2], r[3]]]
 				else: pieces = [[r[0], r[1], r[2], cz - gp / 2.0], [r[0], cz + gp / 2.0, r[2], r[3]]]
 			for q in pieces: _box(n, Vector3(q[2] - q[0], 0.45, q[3] - q[1]), Vector3((q[0] + q[2]) / 2.0, y0 + 0.2, (q[1] + q[3]) / 2.0), foot)
-	if not stone:
+	if not stone and str(st.get("frames", "timber")) != "stone":
 		for sx in [-1, 1]:
 			for sz in [-1, 1]: _box(n, Vector3(0.22, h, 0.22), Vector3(cx + sx * w / 2.0, y0 + h / 2.0, cz + sz * d / 2.0), timber)
 		_box(n, Vector3(w + 0.1, 0.2, d + 0.1), Vector3(cx, y0 + h - 0.1, cz), timber)   # the wall plate under the eaves
 	# the roof: its ridge runs the long way. Built in a turned frame so the long side is always local X.
-	var along_x := w >= d
-	var long := w if along_x else d; var short := d if along_x else w
 	var R := Node3D.new(); R.position = Vector3(cx, y0 + h, cz); R.rotation.y = 0.0 if along_x else PI / 2.0; n.add_child(R)
-	var rise: float = o.get("rise", clampf(short * 0.34, 1.3, 2.4))
+	var rise: float = o.get("rise", RL.rise)
 	var over := 0.4
 	var a := atan2(rise, short / 2.0)
 	var run := short / 2.0 + over
@@ -142,12 +147,15 @@ static func build(par: Node3D, x: float, z: float, w: float, d: float, y0: float
 			_small(_box(n, Vector3(0.7, 0.05, 0.07), Vector3(px, wy, pz), timber, ry))
 			for s2: float in [-1.0, 1.0]: _small(_box(n, Vector3(0.3, 0.92, 0.06), Vector3(px + ux * s2 * 0.52, wy, pz + uz * s2 * 0.52), shut, ry))
 			_small(_box(n, Vector3(0.9, 0.1, 0.2), Vector3(px + nv.x * 0.08, wy - 0.5, pz + nv.y * 0.08), timber, ry))
+			ArchKit.window(n, Vector3(px, wy, pz), ry, st)
 	# a chimney on the bigger houses, through the roof beside the ridge
 	if o.get("chimney", w * d >= 24.0):
 		var off := short * 0.2
 		var cp := Vector3(long * 0.28, 0, off).rotated(Vector3.UP, R.rotation.y)
-		_box(n, Vector3(0.7, rise + 1.0, 0.7), Vector3(cx + cp.x, y0 + h + (rise + 1.0) / 2.0 - 0.2, cz + cp.z), mat("castle", Color("#7a746c")))
+		_box(n, Vector3(0.7, rise + 1.0, 0.7), Vector3(cx + cp.x, y0 + h + (rise + 1.0) / 2.0 - 0.2, cz + cp.z), mat("castle", Color("#7a746c"), true))
 		_box(n, Vector3(0.86, 0.14, 0.86), Vector3(cx + cp.x, y0 + h + rise + 0.82, cz + cp.z), foot)
+	ArchKit.house(n, {"x": x, "z": z, "w": w, "d": d, "y0": y0, "h": h, "h0": h0, "side": side, "stone": stone, "hollow": hollow,
+		"R": R, "long": long, "short": short, "rise": rise, "along_x": along_x, "storey": RL.storey}, st)
 	return {"x": fx + nv.x * 0.8, "z": fz + nv.y * 0.8, "node": n, "fx": fx, "fz": fz, "nv": nv}
 
 
