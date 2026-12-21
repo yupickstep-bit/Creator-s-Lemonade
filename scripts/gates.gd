@@ -77,6 +77,91 @@ func theme_info(id: String) -> Dictionary:
 func rank_index(r: String) -> int: return RANKS.find(r)
 
 
+# --- combined gates (owner, 21 Dec 2026) --------------------------------------------------------------------------
+# Two gates that tear open side by side run together into one mixed gate: `theme` (the older gate's) and `theme2`,
+# `mix` (the version of this code that made it), `scape2` (the second theme's scene, blended in by GateScape.scene).
+# Only gates made by `merge` carry these keys, so every other gate builds exactly as before. Numbers: ranks.json "mix".
+
+func is_mix(q: Dictionary) -> bool:
+	return int(q.get("mix", 0)) > 0 and str(q.get("theme2", "")) != ""
+
+
+## the gate's name: its theme's, or both themes' for a mixed gate
+func theme_name(q: Dictionary) -> String:
+	var a: String = theme_info(str(q.get("theme", ""))).get("name", "?")
+	if not is_mix(q): return a
+	return str(R.get("mix", {}).get("name_fmt", "%s × %s")) % [a, theme_info(str(q.theme2)).get("name", "?")]
+
+
+## the theme a monster in this gate comes from: the gate's own, or (mixed gate) either of its two by `second_share`.
+## Plain gates throw no dice here, so their rooms fill exactly as before. `dice` null: the global dice (minions).
+func mon_theme(q: Dictionary, dice: RandomNumberGenerator) -> Dictionary:
+	if not is_mix(q): return theme_info(str(q.theme))
+	var r := dice.randf() if dice != null else randf()
+	return theme_info(str(q.theme2) if r < float(R.get("mix", {}).get("second_share", 0.5)) else str(q.theme))
+
+
+## which theme's material a loot roll's "theme" entry gives: a mixed gate splits its sources between both themes
+## (its own dice from the source, so the table's rolls stay in step); "first2" is the second theme's first clear
+func mat_theme(q: Dictionary, table: String, src: String) -> String:
+	if not is_mix(q): return str(q.theme)
+	if src == "first2": return str(q.theme2)
+	if src == "first": return str(q.theme)
+	return str(q.theme2) if (hash([int(q.seed), table, src, "mix"]) & 1) == 1 else str(q.theme)
+
+
+## an open gate a new gate could tear open beside and run into: nobody has been inside it yet, it isn't mixed already,
+## and it stands within reach of you (so you see it happen). null when there is none.
+func mix_partner(px: float, pz: float):
+	var MX: Dictionary = R.get("mix", {})
+	var best = null; var bd := INF
+	for q in S().list:
+		if q.state != "open" or is_mix(q) or int(q.get("runs", 0)) > 0 or not (q.get("dead", []) as Array).is_empty(): continue
+		var d := Vector2(q.x - px, q.z - pz).length()
+		if d < float(MX.get("within", 260.0)) and d < bd: best = q; bd = d
+	return best
+
+
+## two gates side by side run together: both close ("merged") and one mixed gate opens where the first stood. The
+## higher rank and the stronger monsters win; red or double if either was; a fresh clock; a few more rooms. The first
+## gate's theme leads (its landscape's style), the second's is blended in. {} if they can't mix (one theme only).
+func merge(a: Dictionary, b: Dictionary) -> Dictionary:
+	var MX: Dictionary = R.get("mix", {})
+	var rank: String = a.rank if rank_index(a.rank) >= rank_index(b.rank) else b.rank
+	var t1 := str(a.theme); var t2 := str(b.theme)
+	var ok: Array = TH.get("themes", []).filter(func(t): return rank in t.ranks).map(func(t): return str(t.id))
+	if not t1 in ok: t1 = t2; t2 = str(a.theme)
+	if t2 == t1 or not t2 in ok:   # the same theme twice: the second takes another this rank allows
+		var other: Array = ok.filter(func(id): return id != t1)
+		if other.is_empty() or not t1 in ok: return {}
+		t2 = other[rng.randi() % other.size()]
+	var Q := make_gate(float(a.x), float(a.z), rank, t1, {"red": bool(a.get("red", false)) or bool(b.get("red", false)),
+		"double": bool(a.get("double", false)) or bool(b.get("double", false)), "mismatch": false, "scape": ""})
+	Q.theme2 = t2; Q.mix = 1; Q.from = [str(a.id), str(b.id)]
+	var el: Array = rank_info(rank).get("enemy_level", [1, 10])
+	Q.lv = clampi(maxi(int(a.get("lv", 1)), int(b.get("lv", 1))), int(el[0]), int(el[1]))
+	var ri := rank_info(rank)
+	Q.rooms = mini(int(Q.rooms) + int(MX.get("rooms_bonus", 2)), int(ri.rooms[1]) + int(MX.get("rooms_bonus", 2)))
+	Q.scape = GateScape.pick(int(Q.seed), rank, t1)
+	Q.scape2 = GateScape.pick_mix(int(Q.seed), str(Q.scape), t2)
+	for q in [a, b]:
+		if q.state == "open": close_gate(q, "merged")
+	return Q
+
+
+## a new gate tears open beside an old one and the two run together (the spawn's own chance; ranks.json mix.chance)
+func _mix_spawn(p) -> Dictionary:
+	var a = mix_partner(p.x, p.z)
+	if a == null: return {}
+	var ang := rng.randf() * TAU; var nd := float(R.get("mix", {}).get("near", 6.0))
+	var b := make_gate(float(a.x) + cos(ang) * nd, float(a.z) + sin(ang) * nd)
+	var Q := merge(a, b)
+	if Q.is_empty():
+		S().list.erase(b); return {}
+	g.say("A second gate tears open beside a Rank %s gate, and the two run together: %s." % [a.shown, theme_name(Q)], Color(rank_info(Q.shown).get("colour", "#ffffff")))
+	return Q
+
+
 ## the rank of the land: the one whose monster levels hold this land's level (anything past the top is S)
 func land_rank(level: int) -> String:
 	for q in R.get("ranks", []):
@@ -207,6 +292,7 @@ func tick(dt: float) -> void:
 		var want := 1 if G.get("first_done", false) else int(SP.get("first", 3))
 		for i in want:
 			if open_gates().size() >= int(SP.get("max_active", 8)): break
+			if G.get("first_done", false) and rng.randf() < float(R.get("mix", {}).get("chance", 0.0)) and not _mix_spawn(g.player).is_empty(): continue
 			var s := find_spot(g.player.x, g.player.z)
 			if s != Vector2.INF:
 				var Q := make_gate(s.x, s.y)
@@ -258,7 +344,7 @@ func build(q: Dictionary) -> void:
 	n.add_child(stone)
 	var l := OmniLight3D.new(); l.light_color = col; l.light_energy = float(PO.get("light", 1.0)) * (1.0 + sz); l.omni_range = 7.0 * sz; l.position.y = 1.9 * sz
 	l.shadow_enabled = false; n.add_child(l)
-	var lab := Label3D.new(); lab.text = "Rank %s Gate\n%s" % [q.shown, theme_info(q.theme).get("name", "")]
+	var lab := Label3D.new(); lab.text = "Rank %s Gate\n%s" % [q.shown, theme_name(q)]
 	lab.modulate = col; lab.outline_size = 10; lab.font_size = 52; lab.pixel_size = 0.004
 	lab.billboard = BaseMaterial3D.BILLBOARD_ENABLED; lab.position.y = 4.1 * sz; n.add_child(lab)
 	add_child(n)
@@ -298,13 +384,13 @@ func draw(st, Rc: Rect2, x: float, y: float) -> void:
 	var W: float = Rc.size.x - 48
 	var ri := rank_info(q.shown); var T := theme_info(q.theme)
 	var col := Color(ri.get("colour", "#ffffff"))
-	st._txt(Vector2(x, y), "Rank %s Gate: %s" % [q.shown, T.get("name", "?")], 26, col)
+	st._txt(Vector2(x, y), "Rank %s Gate: %s" % [q.shown, theme_name(q)], 26 if not is_mix(q) else 22, col)
 	y += 34
 	var rl: Array = ri.get("rec_level", [1, 10])
 	var lvtxt := ("%d+" % rl[0]) if int(rl[1]) >= 999 else ("%d to %d" % [rl[0], rl[1]])
 	var lines := [
 		"Recommended level: %s  (you are level %d)" % [lvtxt, int(Skills.sk(g).L)],
-		"Monster level: about %d  ·  Rooms: %d  ·  Its master: %s" % [q.lv, q.rooms, T.get("boss", "?")],
+		"Monster level: about %d  ·  Rooms: %d  ·  %s" % [q.lv, q.rooms, ("Its masters: %s and %s" % [T.get("boss", "?"), theme_info(str(q.theme2)).get("boss", "?")]) if is_mix(q) else "Its master: %s" % T.get("boss", "?")],
 		"Your Hunter rank (Guild rank): %s  ·  clearing it pays %d Guild points" % [Quests.GR[g.quests.rank()], int(rank_info(q.shown).get("guild_pts", 0))],
 		"It closes in %d minute%s." % [minutes_left(q), "" if minutes_left(q) == 1 else "s"],
 	]
@@ -312,6 +398,8 @@ func draw(st, Rc: Rect2, x: float, y: float) -> void:
 		st._txt(Vector2(x, y), t, 15, Color("#e8dcc0")); y += 24
 	var SC := GateScape.scene(q)
 	if not SC.is_empty(): st._txt(Vector2(x, y), str(SC.get("blurb", "")), 15, Color("#b8d0e0")); y += 24
+	if is_mix(q):
+		y = st._wrap(Vector2(x, y + 6), str(R.get("mix", {}).get("blurb", "Two gates ran together here. Both sides' monsters and both masters wait beyond it.")), 15, Color("#d8b0ff"), W)
 	if warn(q):
 		y = st._wrap(Vector2(x, y + 6), "Warning: this gate is far above your rank. Hunters of your standing don't come back from these.", 15, Color("#ff8a7a"), W)
 	if q.red:
@@ -380,9 +468,10 @@ func enter(q: Dictionary) -> void:
 	q.state = "inside"; q.runs = int(q.get("runs", 0)) + 1
 	inside = q; D = L
 	var LK: Dictionary = layout_data().get("looks", {}).get(q.theme, {})
-	var B := {"n": theme_info(q.theme).get("name", "a gate"), "wall": "#6a6258", "floor": "#8a8070", "ceil": "#4a4440",
+	var B := {"n": theme_name(q), "wall": "#6a6258", "floor": "#8a8070", "ceil": "#4a4440",
 		"fog": LK.get("fog", "#080808"), "hemi": LK.get("hemi", "#706860"), "bodies": theme_info(q.theme).get("enemies", []),
 		"wall_mat": GateTex.wall(q.theme, 1 + int(q.seed) % 3), "floor_mat": GateTex.floor(q.theme), "ceil_mat": GateTex.ceil(q.theme), "no_stairs": true}
+	if is_mix(q): _mix_built(B, q)
 	g.env.background_color = Color(B.fog); g.env.fog_light_color = Color(B.fog)
 	g.env.ambient_light_color = Color(B.hemi); g.env.ambient_light_energy = 0.55
 	g.env.fog_depth_end = 15.0
@@ -408,6 +497,17 @@ func enter(q: Dictionary) -> void:
 	g.play_music("scary_2_crypt")
 	Sfx.play("stairs")
 	g.save_now()
+
+
+## a mixed gate's built dungeon: the first theme's walls and roof, the second's floor, both themes' monsters, the air between
+func _mix_built(B: Dictionary, q: Dictionary) -> void:
+	var t2 := str(q.theme2)
+	var k := float(R.get("mix", {}).get("blend", 0.5))
+	var LK2: Dictionary = layout_data().get("looks", {}).get(t2, {})
+	B.floor_mat = GateTex.floor(t2)
+	B.fog = Color(B.fog).lerp(Color(LK2.get("fog", B.fog)), k).to_html(false)
+	B.hemi = Color(B.hemi).lerp(Color(LK2.get("hemi", B.hemi)), k).to_html(false)
+	B.bodies = (B.bodies as Array) + theme_info(t2).get("enemies", [])
 
 
 static var _FO := {}
@@ -436,11 +536,11 @@ func _fill(q: Dictionary, L: Dictionary) -> void:
 			"combat":
 				var n := dice.randi_range(int(BRK.get("pack", [2, 4])[0]), int(BRK.get("pack", [2, 4])[1]))
 				for k in n:
-					var m := _pick_mon(T, lv, dice, elders and dice.randf() < float(FO.get("elder_chance", 0.15)))
+					var m := _pick_mon(mon_theme(q, dice), lv, dice, elders and dice.randf() < float(FO.get("elder_chance", 0.15)))
 					var c := _cell_in(r, dice)
 					_mon(q, "e%d_%d" % [r.i, k], m, c, lv)
 			"elite":
-				var m := _pick_mon(T, lv, dice, false)
+				var m := _pick_mon(mon_theme(q, dice), lv, dice, false)
 				var c := _cell_in(r, dice)
 				var mods := _roll_mods(FR, dice)   # rolled even if it's dead, so the dice stay in step
 				var e = _mon(q, "e%d_0" % r.i, m, c, lv)
@@ -479,6 +579,17 @@ func _fill(q: Dictionary, L: Dictionary) -> void:
 					var k := float(FR.get("boss_hp", 1.0))
 					e.hp *= k; e.max_hp *= k
 					e.dormant = true; e.set_meta("gboss", true); e.set_meta("gph", 0); e.set_meta("gmin_t", 3.0); g.guard = e
+				if is_mix(q):   # a mixed gate: the second theme's master stands at the first's side; both must fall
+					var e2 = _mon(q, "boss2", boss_def(str(q.theme2)), Vector2(r.cx + 0.5 + float(R.get("mix", {}).get("twin_gap", 2.0)), r.cz + 0.5), blv)
+					var tk := float(R.get("mix", {}).get("twin_hp", 0.65))
+					for b in [e, e2]:
+						if b == null: continue
+						b.hp *= tk; b.max_hp *= tk
+					if e2 != null:
+						var k2 := float(FR.get("boss_hp", 1.0))
+						e2.hp *= k2; e2.max_hp *= k2
+						e2.dormant = true; e2.set_meta("gboss", true); e2.set_meta("gtwin", true); e2.set_meta("gph", 0); e2.set_meta("gmin_t", 6.0)
+						if g.guard == null or not is_instance_valid(g.guard) or g.guard.hp <= 0.0 or e == null: g.guard = e2
 	g.floor_n = int(q.lv)
 	# the secret room's cracked wall (no loot of its own: the room's chest is above)
 	var SC: Dictionary = L.get("secret", {})
@@ -640,6 +751,10 @@ func _boss_tick(e, dt: float) -> void:
 	var FO := foes(); var FR: Dictionary = FO.get("by_rank", {}).get(inside.rank, {})
 	var MN = FR.get("minions")
 	var bodies: Array = theme_info(inside.theme).get("enemies", ["rat"])
+	for o in g.enemies:   # a mixed gate's two masters wake together
+		if o != e and o.has_meta("gboss") and o.dormant and o.hp > 0.0:
+			o.dormant = false; o.aggro = true
+			if o == g.guard: g.on_boss_wake(o)   # the hall's bar, its doors and its music
 	if MN is Dictionary:
 		e.set_meta("gmin_t", float(e.get_meta("gmin_t", 0.0)) - dt)
 		if float(e.get_meta("gmin_t")) <= 0.0:
@@ -671,12 +786,14 @@ func _adds(e, bodies: Array, n: int) -> void:
 		var a := randf() * TAU
 		var x: float = e.x + cos(a) * (e.cr + 1.0); var z: float = e.z + sin(a) * (e.cr + 1.0)
 		if g.dun.is_wall(x, z) or not g.dun.los(e.x, e.z, x, z) or g.dun.collide(x, z, 0.3): continue   # never beyond a wall
-		var body: String = bodies[randi() % bodies.size()]
+		var MT := mon_theme(inside, null)   # a mixed gate's minions come from either side
+		var bl: Array = MT.get("enemies", bodies) if is_mix(inside) else bodies
+		var body: String = bl[randi() % bl.size()]
 		var pool: Array = DB.MONS.filter(func(m): return m.body == body and not m.boss and not m.get("elder", false) and m.minF <= maxi(lv, 1))
 		if pool.is_empty(): pool = DB.MONS.filter(func(m): return m.body == body and not m.boss and not m.get("elder", false))
 		if pool.is_empty(): continue
 		g.floor_n = lv
-		var s = g.spawn(gate_look(theme_info(inside.theme), pool[randi() % pool.size()]), x, z)
+		var s = g.spawn(gate_look(MT, pool[randi() % pool.size()]), x, z)
 		s.aggro = true; s.minion = true; s.set_meta("gadd", true); s.set_meta("lv", lv)
 		made += 1
 	g.floor_n = int(inside.lv)
@@ -747,6 +864,13 @@ func on_kill(e) -> void:
 	if e.has_meta("gboss") and e.look and is_instance_valid(e.look): BossEnrage.stop(e.look)
 	if e.has_meta("ghid"): show_banner("%s is unmade" % e.m.name, Color("#c8a0ff"))
 	if e.has_meta("gboss"):
+		if inside.state == "cleared": return   # both masters fell together: the gate is already cleared
+		var twin: Array = g.enemies.filter(func(x): return x != e and x.has_meta("gboss") and x.hp > 0.0 and not str(x.get_meta("gkey", "")) in inside.dead)
+		if not twin.is_empty():   # a mixed gate: one master down, the other fights on (and takes the boss bar)
+			if g.guard == e or g.guard == null or not is_instance_valid(g.guard): g.guard = twin[0]; g.boss_fight = true
+			twin[0].dormant = false; twin[0].aggro = true
+			show_banner("%s falls. %s fights on!" % [e.m.name, twin[0].m.name], Color("#ffb070"))
+			return
 		inside.state = "cleared"
 		if not inside.has("first_clear"): inside.first_clear = str(Chars.me().get("name", "you"))   # first_clear_by in the plan
 		# the first clear of this rank, and of this theme, in the save: a bonus on top of the clear's coins and EXP
@@ -754,22 +878,28 @@ func on_kill(e) -> void:
 		if not (G.get("firsts") is Dictionary): G.firsts = {"rank": [], "theme": []}
 		var F: Dictionary = G.firsts
 		inside.first = {"rank": not inside.rank in F.rank, "theme": not inside.theme in F.theme}
+		if is_mix(inside): inside.first.theme2 = not str(inside.theme2) in F.theme
 		if inside.first.rank: F.rank.append(inside.rank)
 		# Guild points: the rank's, doubled the first time this theme falls at this rank
 		if not (F.get("pair") is Array): F.pair = []
 		var pair := "%s:%s" % [inside.rank, inside.theme]
-		var gpts := guild_pts(inside, not pair in F.pair)
-		if not pair in F.pair: F.pair.append(pair)
+		var pairs: Array = [pair]
+		if is_mix(inside): pairs.append("%s:%s" % [inside.rank, inside.theme2])
+		var gpts := guild_pts(inside, pairs.any(func(x): return not x in F.pair))
+		for x in pairs:
+			if not x in F.pair: F.pair.append(x)
 		stats(inside).pts = gpts
 		g.quests.add_pts(gpts, "Rank %s gate cleared" % inside.rank)
 		if inside.first.theme: F.theme.append(inside.theme)
+		if inside.first.get("theme2", false): F.theme.append(str(inside.theme2))
 		if inside.first.rank: g.say("First Rank %s gate cleared: a bonus." % inside.rank, Color("#f6cf4e"))
 		if inside.first.theme: g.say("First time through %s: a bonus." % theme_info(inside.theme).get("name", "this place"), Color("#f6cf4e"))
+		if inside.first.get("theme2", false): g.say("First time through %s: a bonus." % theme_info(str(inside.theme2)).get("name", "this place"), Color("#f6cf4e"))
 		_pay(roll_clear(inside), e.x, e.z, "clear")   # paid here and now, so walking out past the hoard can't lose it
 		g.quests.life_add("gates")
 		if inside.rank == RANKS.back(): g.quests.life_set("gateS", 1)
 		card = inside; card_t = float(R.get("clear_card_s", 14.0))
-		G.last = {"rank": inside.rank, "theme": inside.theme, "lv": int(inside.lv), "red": bool(inside.red), "first": inside.first.duplicate(),
+		G.last = {"rank": inside.rank, "theme": inside.theme, "theme2": str(inside.get("theme2", "")), "mix": int(inside.get("mix", 0)), "lv": int(inside.lv), "red": bool(inside.red), "first": inside.first.duplicate(),
 			"rooms": D.rooms.size(), "by": str(inside.first_clear)}   # the Journal keeps the last clear (its tally is brought up to date as you leave)
 		_keep_last(inside)
 		S().cleared = int(S().get("cleared", 0)) + 1
@@ -893,7 +1023,7 @@ func roll_loot(q: Dictionary, table: String, src: String, ore := "") -> Dictiona
 				match str(E.what):
 					"core": id = str(BR.get("core", ""))
 					"rare": id = str(BR.get("rare", ""))
-					"theme": id = str(LD.get("theme", {}).get(q.theme, ""))
+					"theme": id = str(LD.get("theme", {}).get(mat_theme(q, table, src), ""))
 					"ore": id = ore if ore != "" else pick
 				var f := n * red   # a red gate's half left over (1 x 1.5) is one more, half the time
 				if id != "": out.mats[id] = int(out.mats.get(id, 0)) + floori(f) + (1 if half < f - floorf(f) else 0)
@@ -914,6 +1044,7 @@ func roll_clear(q: Dictionary) -> Dictionary:
 		_merge(out, roll_loot(q, "first_rank", "first"))
 		out.coins += roundi(coins * float(LD.get("first", {}).get("gold_mul", 1.0)))
 	if F.get("theme", false): _merge(out, roll_loot(q, "first_theme", "first"))
+	if F.get("theme2", false): _merge(out, roll_loot(q, "first_theme", "first2"))
 	return out
 
 
@@ -1048,6 +1179,7 @@ func sim_clear(q: Dictionary) -> Dictionary:
 					for u in int(ND.get("strikes", 3)): _merge(out, roll_loot(q, "node", "m%d_%d#%d" % [r.i, k, u], ore))
 			"boss":
 				_merge(out, roll_loot(q, "boss", "boss"))
+				if is_mix(q): _merge(out, roll_loot(q, "boss", "boss2"))
 				for k in int(foes().get("by_rank", {}).get(q.rank, {}).get("reward_chests", 1)): _merge(out, roll_loot(q, "reward", "rw_%d" % k))
 				_merge(out, roll_clear(q))
 	return out
@@ -1065,7 +1197,7 @@ func title() -> String:
 		"secret": "a secret room", "preboss": "a quiet fire: rest here", "boss": "the master's hall"}
 	var where: String = K.get(r.get("kind", ""), "") if r != null else ""
 	var SC := GateScape.scene(inside)
-	return "Rank %s Gate · %s%s · level %d  ·  rooms %d/%d%s%s" % [inside.shown, theme_info(inside.theme).get("name", "?"), (" · " + str(SC.name).capitalize()) if SC.has("name") else "", int(inside.lv),
+	return "Rank %s Gate · %s%s · level %d  ·  rooms %d/%d%s%s" % [inside.shown, theme_name(inside), (" · " + str(SC.name).capitalize()) if SC.has("name") else "", int(inside.lv),
 		inside.get("been", []).size(), D.get("rooms", []).size(), ("  ·  " + where) if where != "" else "", "  ·  CLEARED" if inside.state == "cleared" else ""]
 
 
@@ -1141,7 +1273,7 @@ func _break_spawn(q: Dictionary, BK: Dictionary) -> void:
 		if g.wild.is_wall(x, z) or g.wild.in_water(x, z) or g.realm_world.safe(x, z): continue
 		var f0: int = g.floor_n
 		g.floor_n = maxi(1, lv)   # Enemy.setup scales by the floor level; put it back for the wild's own spawns
-		var e = g.spawn(_pick_mon(theme_info(q.theme), lv, rng, false), x, z)
+		var e = g.spawn(_pick_mon(mon_theme(q, rng), lv, rng, false), x, z)
 		g.floor_n = f0
 		e.set_meta("gbreak", q.id); e.set_meta("lv", lv)
 		g.fx_ring(Vector3(x, 0.05, z), 1.1, Color(rank_info(q.rank).get("colour", "#ff6a5a")))
@@ -1211,7 +1343,7 @@ static func clock(sec: float) -> String:
 ## the lines of a clear's summary: [text, colour] (the HUD's clear screen and the Journal share them)
 func card_lines(q: Dictionary, T: Dictionary, rooms: int, been: int) -> Array:
 	var col := Color(rank_info(str(q.rank)).get("colour", "#f6cf4e"))
-	var out := [["Rank %s Gate · %s%s" % [q.rank, theme_info(str(q.theme)).get("name", "?"), " · red gate" if q.get("red", false) else ""], col],
+	var out := [["Rank %s Gate · %s%s" % [q.rank, theme_name(q), " · red gate" if q.get("red", false) else ""], col],
 		["Time %s   ·   Kills %d   ·   Rooms %d of %d" % [clock(float(T.get("t", 0.0))), int(T.get("kills", 0)), been, rooms], Color("#e8dcc0")],
 		["Coins +%d   ·   EXP +%d   ·   Gear found: %d%s" % [int(T.get("coins", 0)), roundi(float(T.get("xp", 0.0))), int(T.get("gear", 0)),
 			("   ·   Guild points +%d" % int(T.pts)) if int(T.get("pts", 0)) > 0 else ""], Color("#f6cf4e")]]
@@ -1226,6 +1358,7 @@ func card_lines(q: Dictionary, T: Dictionary, rooms: int, been: int) -> Array:
 	var F: Dictionary = q.get("first", {})
 	if F.get("rank", false): out.append(["First Rank %s clear in this world" % q.rank, Color("#7de07d")])
 	if F.get("theme", false): out.append(["First time through %s" % theme_info(str(q.theme)).get("name", "?"), Color("#7de07d")])
+	if F.get("theme2", false): out.append(["First time through %s" % theme_info(str(q.get("theme2", ""))).get("name", "?"), Color("#7de07d")])
 	return out
 
 
@@ -1310,7 +1443,7 @@ func draw_list(b, x: float, y: float, R: Rect2, clip: Rect2) -> float:
 			var where := ("%d paces %s" % [roundi(d), compass(q.x - p.x, q.z - p.z)]) if g.in_wild and not g.in_cave else "out in the wild"
 			if q.state == "inside" and not inside.is_empty() and inside.id == q.id: where = "you are inside it"
 			b._txt(Vector2(x + 10, y + 16), ("Rank %s BREAK" % q.rank) if broken else ("Rank %s Gate%s" % [q.shown, "  (red)" if q.red else ""]), 15, col)
-			b._txt(Vector2(x + 170, y + 16), "%s  ·  monster level about %d" % [theme_info(q.theme).get("name", "?"), int(q.lv)], 14, Color("#e8dcc0"))
+			b._txt(Vector2(x + 170, y + 16), "%s  ·  monster level about %d" % [theme_name(q), int(q.lv)], 14, Color("#e8dcc0"))
 			b._txt(Vector2(x + 10, y + 32), ("%d of its monsters still loose" % int(q.get("brk_left", 0))) if broken else ("closes in %d min%s" % [minutes_left(q), "  ·  WARNING: far above your rank" if warn(q) else ""]), 12, Color("#ff9a7a") if broken or warn(q) else Color("#a8a2b4"))
 			b._txt(Vector2(x + 520, y + 24), where, 13, Color("#c9c4d4"))
 		y += 40

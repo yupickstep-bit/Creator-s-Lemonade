@@ -29,10 +29,79 @@ static func scene_by_id(id: String) -> Dictionary:
 	return {}
 
 
-## the gate's scene, or {} for the built dungeon (gates from before landscapes have none)
+## the gate's scene, or {} for the built dungeon (gates from before landscapes have none). A mixed gate (Gates.merge)
+## blends its second scene into the first (`blend`).
 static func scene(q: Dictionary) -> Dictionary:
 	var id := str(q.get("scape", ""))
-	return {} if id == "" else scene_by_id(id)
+	if id == "": return {}
+	var id2 := str(q.get("scape2", ""))
+	if id2 == "" or int(q.get("mix", 0)) <= 0: return scene_by_id(id)
+	return blend(scene_by_id(id), scene_by_id(id2))
+
+
+static var _blends := {}
+## two scenes run together, for a mixed gate. The first gives the style, the shape and the rock walls; the second the
+## ground underfoot; sky, fog, light and sun lie between them; growing and lying things come from both (each list's
+## chances halved, so the place is as full as either alone); motes from the first that has any. Numbers: ranks.json mix.
+static func blend(A: Dictionary, B: Dictionary) -> Dictionary:
+	if B.is_empty() or A.is_empty() or str(A.get("id", "")) == str(B.get("id", "")): return A
+	var key := "%s+%s" % [A.id, B.id]
+	if _blends.has(key): return _blends[key]
+	var k := float(Gates.load_json("res://data/gates/ranks.json").get("mix", {}).get("blend", 0.5))
+	var O: Dictionary = A.duplicate(true)
+	O.id = key; O.mixed = [str(A.id), str(B.id)]
+	O.name = "%s and %s" % [str(A.get("name", "")), str(B.get("name", ""))]
+	O.blurb = "Beyond it: two places torn into one, %s and %s." % [str(A.get("name", "")), str(B.get("name", ""))]
+	for f in ["floor", "floor_tint"]:
+		if B.has(f): O[f] = B[f]
+		else: O.erase(f)
+	var mix_c := func(a, b) -> String: return Color(str(a)).lerp(Color(str(b)), k).to_html(false)
+	for f in ["fog", "ambient"]:
+		if A.has(f) and B.has(f): O[f] = mix_c.call(A[f], B[f])
+	if A.has("ambient_energy") and B.has("ambient_energy"): O.ambient_energy = lerpf(float(A.ambient_energy), float(B.ambient_energy), k)
+	if A.has("fog_range") and B.has("fog_range"): O.fog_range = [lerpf(float(A.fog_range[0]), float(B.fog_range[0]), k), lerpf(float(A.fog_range[1]), float(B.fog_range[1]), k)]
+	for grp in ["sky", "void", "sun", "lights"]:   # colours between the two, other numbers between the two
+		if not (A.get(grp) is Dictionary and B.get(grp) is Dictionary): continue
+		var G: Dictionary = O[grp]
+		for f in G.keys():
+			if not B[grp].has(f): continue
+			var va = A[grp][f]; var vb = B[grp][f]
+			if va is String and str(va).begins_with("#"): G[f] = mix_c.call(va, vb)
+			elif (va is float or va is int) and (vb is float or vb is int): G[f] = lerpf(float(va), float(vb), k)
+	if not O.has("lights") and B.has("lights"): O.lights = B.lights.duplicate(true)
+	if not O.has("motes") and B.has("motes"): O.motes = B.motes.duplicate(true)
+	var both := func(la: Array, lb: Array) -> Array:   # each list's chances halved, the two lists taking turns
+		var out: Array = []
+		for i in maxi(la.size(), lb.size()):
+			for L in [la, lb]:
+				if i >= L.size(): continue
+				var sp: Dictionary = L[i].duplicate(true)
+				sp.chance = float(sp.get("chance", 0.1)) * 0.5
+				out.append(sp)
+		return out
+	for f in ["edge", "ground", "rim", "islet"]:
+		if A.has(f) or B.has(f): O[f] = both.call(A.get(f, []), B.get(f, []))
+	var LA: Dictionary = A.get("land", {}); var LB: Dictionary = B.get("land", {})
+	var LO := {}
+	for f in ["edge", "ground", "roof"]:
+		if LA.has(f) or LB.has(f): LO[f] = both.call(LA.get(f, []), LB.get(f, []))
+	O.land = LO
+	_blends[key] = O
+	return O
+
+
+## a mixed gate's second scene: one of the second theme's scenes in the first scene's style (so the ground keeps
+## one shape), its own dice off the gate's seed. "" when the first is the built dungeon.
+static func pick_mix(seed: int, first: String, theme2: String) -> String:
+	var A := scene_by_id(first)
+	if A.is_empty(): return ""
+	var dice := RandomNumberGenerator.new(); dice.seed = hash([seed, "scape2"]) & 0x7FFFFFFF
+	var pool: Array = []
+	for s in data().get("scenes", []):
+		if s.get("style", "") == A.get("style", "") and (not s.has("themes") or theme2 in s.themes): pool.append(s.id)
+	var own: Array = pool.filter(func(id): return id != first)   # another scene than the first when there is one
+	if not own.is_empty(): pool = own
+	return "" if pool.is_empty() else str(pool[dice.randi() % pool.size()])
 
 
 static func shape(SC: Dictionary) -> Dictionary:

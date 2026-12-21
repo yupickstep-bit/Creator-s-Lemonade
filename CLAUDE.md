@@ -76,6 +76,15 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   (`EliteMarks`), master enrage glow, painted clear banner and card (`GateBanner`, `GateUI`), the hidden master as a
   ghost (`EchoMaster`), ore seam models that wear down (`OreSeam`, `materials.json` `seam_models`), a tear in the air at
   a break (`GateTear`), map markers. `scripts/gate/gate_tex.gd` is the project's copy on purpose (two fixes).
+- Combined gates (owner, 21 Dec 2026): now and then a new gate tears open beside an open gate nobody has entered and the two
+  run together (`Gates._mix_spawn` -> `Gates.merge`; both close as state `merged`, one new gate opens on the first's spot).
+  New keys only on these gates: `theme2`, `mix` (1), `scape2`, `from`; every other gate builds exactly as before (no GEN bump).
+  Higher rank wins; red/double if either; more rooms. `mon_theme` splits monsters, minions and break spawns between both themes,
+  `mat_theme` splits the theme materials (first-clear bonus for each theme), both masters stand in the hall (`boss2`, meta
+  `gtwin`, `twin_hp`), wake together, and the gate clears when both fall (the bar passes to the survivor). Landscape: the second
+  theme's scene in the first's style (`GateScape.pick_mix`), blended by `GateScape.blend` (first's walls, second's ground, sky/fog/light
+  between, props from both); built ones take the second theme's floor and the air between (`_mix_built`). Names `theme_name`.
+  Numbers: `ranks.json` `mix`. `--mixgatetest`.
 - Story and your Chronicle (owner, 21 Dec 2026): the Chronicle of Forgeborn (L; `data/vast.json` RLORE, the in-game bible) is
   deepened to match the storylines (Old Kings and Aldren, the five houses, Ashenfall, the Sleeper, the Tenfold Pact, the First
   Flight; Vashar is now "four hundred years ago", which keeps the Chained King's 400 years true). `scripts/chronicle.gd`
