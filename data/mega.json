@@ -1,0 +1,55 @@
+{
+	"_doc": "The huge things' new models and surfaces (scripts/mega_art.gd). sets: tiles per model unit for each painted set (k), metal, roughness scale, emission strength for sets with an emission map; slots: what each model slot name wears (set, tint). models: every model, the parts the game turns or hides, and what uses it. on=false puts every huge thing back on its old block build.",
+	"on": true,
+	"sets": {
+		"stone": {"k": 1.0, "metal": 0.0},
+		"crack": {"k": 1.0, "metal": 0.0, "emis": 2.2},
+		"flesh": {"k": 1.0, "metal": 0.0, "emis": 2.4},
+		"sand": {"k": 1.0, "metal": 0.0},
+		"bone": {"k": 1.0, "metal": 0.0},
+		"iron": {"k": 1.0, "metal": 0.55},
+		"gold": {"k": 1.0, "metal": 0.9},
+		"steel": {"k": 1.0, "metal": 0.8},
+		"hide": {"k": 1.0, "metal": 0.0},
+		"earth": {"k": 1.0, "metal": 0.0},
+		"moss": {"k": 1.0, "metal": 0.0}
+	},
+	"slots": {
+		"stone": {"set": "stone"}, "rock": {"set": "stone", "tint": "#b8a89a"}, "moss": {"set": "moss"},
+		"bone": {"set": "bone"}, "sand": {"set": "sand"}, "iron": {"set": "iron"}, "gold": {"set": "gold"},
+		"steel": {"set": "steel"}, "grip": {"set": "iron", "tint": "#a07850"}, "earth": {"set": "earth"},
+		"hide": {"set": "hide"}, "belly": {"set": "hide", "tint": "#d8d4cc"}, "wood": {"set": "earth", "tint": "#c8a070"},
+		"hole": {"flat": "#0c0a08"}, "glow": {"glow": "#ffb060", "e": 3.0}
+	},
+	"tiles": {
+		"walker": 12.0, "ribs": 10.0, "sword": 10.0, "face": 8.0, "whale": 4.0, "colossus": 0.35, "anelse": 0.4, "king": 15.0,
+		"king_pillar": 0.25, "peak": 6.0, "nest_spike": 6.0, "orr_statue": 0.1, "orr_fallen": 0.1, "orr_stair": 0.06,
+		"orr_rib": 0.1, "orr_skull": 0.06, "orr_wall": 0.08, "orr_wall_gap": 0.08, "orr_tower": 0.08, "orr_hand": 0.08,
+		"orr_helm": 0.08, "strider": 0.12, "stoneback": 0.12
+	},
+	"models": {
+		"walker": {"parts": ["body", "leg_n", "leg_p", "arm_n", "arm_p"], "for": "the Wanderers Orm, Hesk and Vael (vast.gd)"},
+		"ribs": {"parts": ["ribs"], "for": "the Bones of Kaul-Vorath (vast.gd)"},
+		"sword": {"parts": ["sword", "blade"], "for": "Oathcleaver (vast.gd)"},
+		"face": {"parts": ["body", "iris", "lid_n", "lid_p"], "for": "Ommorak and the Sleeper (vast.gd)"},
+		"whale": {"parts": ["whale"], "for": "Lumeth, the Hall's Thalassor (vast.gd), Orrin's skywhales"},
+		"colossus": {"parts": ["legR", "legL", "up", "hips", "chest", "back", "core", "armR", "armL", "head", "eyes", "horns", "wing_n", "wing_p"], "for": "the Colossus of the Depths (extras.gd)"},
+		"anelse": {"parts": ["angel"], "for": "Anelse the stone angel (wyrm.gd)"},
+		"king": {"parts": ["body", "head"], "for": "Vaseshamel, the Chained King (king.gd)"},
+		"king_pillar": {"parts": ["king_pillar"], "for": "the Chained King's six pillars (king.gd)"},
+		"peak": {"parts": ["peak"], "for": "the Crown Range (king.gd)"},
+		"nest_spike": {"parts": ["nest_spike"], "for": "the God Dragons' nests (wyrm.gd)"},
+		"orr_statue": {"parts": ["body", "head"], "for": "the Standing Court (orrin.gd)"},
+		"orr_fallen": {"parts": ["body"], "for": "the Fallen One (orrin.gd)"},
+		"orr_stair": {"parts": ["stair"], "for": "the Hollow Stair (orrin.gd)"},
+		"orr_rib": {"parts": ["rib"], "for": "the Ribfields (orrin.gd)"},
+		"orr_skull": {"parts": ["skull", "holes"], "for": "the skull at the Ribfields' end (orrin.gd)"},
+		"orr_wall": {"parts": ["wall"], "for": "the Unfinished Wall (orrin.gd)"},
+		"orr_wall_gap": {"parts": ["wall"], "for": "the Unfinished Wall's gaps (orrin.gd)"},
+		"orr_tower": {"parts": ["base", "shaft"], "for": "the towers of the Leaning Sea (orrin.gd)"},
+		"orr_hand": {"parts": ["hand"], "for": "the Lowered Hand (orrin.gd)"},
+		"orr_helm": {"parts": ["helm"], "for": "the Helm (orrin.gd)"},
+		"strider": {"parts": ["body", "leg_0", "leg_1", "leg_2", "leg_3"], "for": "the Striders of the Footfall Plain (orrin.gd)"},
+		"stoneback": {"parts": ["stoneback"], "for": "the Stonebacks (orrin.gd)"}
+	}
+}

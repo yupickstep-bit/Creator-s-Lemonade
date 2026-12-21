@@ -360,6 +360,8 @@ static func _sp(par: Node3D, r: float, p: Vector3, m: Material, sc := Vector3.ON
 
 ## build one giant's body; haze=false for the Hall's statues (they stand in a lit room)
 func model(id: String, haze := true) -> Node3D:
+	var mg := _mega(id, haze)
+	if mg != null: return mg
 	var n := Node3D.new()
 	var G := giant(id)
 	var col := Color(G.get("col", "#a09080"))
@@ -450,6 +452,41 @@ func model(id: String, haze := true) -> Node3D:
 			var em := StandardMaterial3D.new(); em.albedo_texture = eye_tex(); em.emission_enabled = true; em.emission_texture = eye_tex(); em.emission_energy_multiplier = 0.55
 			mi2.material_override = em; n.add_child(mi2)
 			var pu := _sp(n, 0.17, Vector3(0, 0.02, 0), _gm(Color("#050008"), Color(), 0.0, false), Vector3(0.45, 0.05, 1.0)); n.set_meta("pupil", pu)
+	return n
+
+
+## the new carved and painted models (MegaArt, data/mega.json); null keeps the old block build above
+const MEGA_OF := {"walkers": "walker", "ribs": "ribs", "sword": "sword", "face": "face", "sleeper": "face", "whale": "whale", "deep": "whale"}
+const MEGA_LOOK := {"face": {"glow": "#ffcf40"}, "sleeper": {"stone": "#b49ad0", "moss": "#8a7aa0", "glow": "#e0a0ff"}, "walkers": {"glow": "#ffb060"},
+	"sword": {"glow": "#bfeaff"}, "whale": {"hide": "#4a6ab8", "belly": "#8a9ac8", "e": "#2a4a9a"}, "deep": {"hide": "#1a2838", "belly": "#2a3440"}}
+func _mega(id: String, haze: bool) -> Node3D:
+	if not MEGA_OF.has(id): return null
+	var n := MegaArt.scene(MEGA_OF[id])
+	if n == null: return null
+	var L: Dictionary = MEGA_LOOK.get(id, {})
+	var over := {}
+	for slot in ["stone", "moss", "hole", "glow", "bone", "steel", "gold", "grip", "earth", "hide", "belly"]:
+		var m: StandardMaterial3D = MegaArt.slot_mat(slot, MEGA_OF[id]).duplicate()
+		if L.has(slot):
+			if slot == "glow": m.albedo_color = Color(L[slot]); m.emission = Color(L[slot])
+			else: m.albedo_color = Color(L[slot])
+		if slot == "hide" and L.has("e"): m.emission_enabled = true; m.emission = Color(L.e); m.emission_energy_multiplier = 0.5
+		if haze: m.disable_fog = true; _mats.append([m, m.albedo_color])
+		over[slot] = m
+	MegaArt.dress(n, MEGA_OF[id], over)
+	match id:
+		"walkers":
+			n.set_meta("legs", [MegaArt.part(n, "leg_n"), MegaArt.part(n, "leg_p")]); n.set_meta("arms", [MegaArt.part(n, "arm_n"), MegaArt.part(n, "arm_p")])
+			var l := OmniLight3D.new(); l.light_color = Color("#ff9a3a"); l.light_energy = 0.0 if haze else 0.4; l.omni_range = 0.9; l.position = Vector3(0, 2.08, 0.3); n.add_child(l)
+		"face", "sleeper":
+			n.set_meta("lids", [MegaArt.part(n, "lid_n"), MegaArt.part(n, "lid_p")])
+		"whale":
+			var star := StandardMaterial3D.new(); star.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; star.albedo_color = Color("#e8f4ff"); star.disable_fog = true
+			var rng := RandomNumberGenerator.new(); rng.seed = 77
+			for i in 70:
+				var a := rng.randf_range(-1.2, 1.2); var zz := rng.randf_range(-0.9, 0.9)
+				var k := sqrt(maxf(0.0, 1.0 - zz * zz))
+				_bx(n, Vector3.ONE * 0.012, Vector3(sin(a) * 0.33 * k, cos(a) * 0.27 * k + 0.004, zz), star)
 	return n
 
 
@@ -729,6 +766,7 @@ func _eye_tick(dt: float, p) -> void:
 		var body := model("eye", false); body.scale = Vector3(14, 1, 14); n.add_child(body)
 		var lids: Array = []
 		var lm := StandardMaterial3D.new(); lm.albedo_color = Color("#4a4048"); lm.emission_enabled = true; lm.emission = Color("#140e14")
+		if MegaArt.on(): lm = MegaArt.mat("stone", 0.25, Color("#8a7a88")).duplicate(); lm.emission_enabled = true; lm.emission = Color("#140e14")
 		for sgn in [-1.0, 1.0]:
 			var lid := _bx(n, Vector3(29.0, 0.1, 14.5), Vector3(0, 0.08, sgn * 7.25), lm); lids.append(lid)
 		eye = {"node": n, "body": body, "lids": lids, "x": ex, "z": ez, "open": 0.0, "s": false}
@@ -774,7 +812,9 @@ func place_sleeper(h := 0) -> bool:
 	var mi := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = RP; cm.bottom_radius = RP; cm.height = 0.02; cm.radial_segments = 28; mi.mesh = cm
 	var bm := StandardMaterial3D.new(); bm.albedo_color = Color("#030204"); bm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mi.material_override = bm; mi.position.y = 0.015; n.add_child(mi)
 	var rim := MeshInstance3D.new(); var tm := TorusMesh.new(); tm.inner_radius = RP - 0.05; tm.outer_radius = RP + 0.45; rim.mesh = tm; rim.scale = Vector3(1, 0.25, 1)
-	var rm := StandardMaterial3D.new(); rm.albedo_color = Color("#3a322a"); rim.material_override = rm; rim.position.y = 0.03; n.add_child(rim)
+	var rm := StandardMaterial3D.new(); rm.albedo_color = Color("#3a322a")
+	if MegaArt.on(): rm = MegaArt.mat("stone", 1.5, Color("#6a5a4a"))
+	rim.material_override = rm; rim.position.y = 0.03; n.add_child(rim)
 	var eyes: Array = []
 	for sx in [-0.55, 0.55]:
 		var e := MeshInstance3D.new(); var sm := SphereMesh.new(); sm.radius = 0.28; sm.height = 0.56; e.mesh = sm; e.scale = Vector3(1, 0.05, 0.55)

@@ -422,6 +422,8 @@ func _colo_build(t: int) -> Dictionary:
 	var awake: Array = COLO_PARTS.duplicate() if t >= 10 else COLO_PARTS.slice(0, t - 1)
 	var nxt: String = COLO_PARTS[t - 1] if t < 10 else ""
 	var mat_for := func(k: String): return M.flesh if k in awake else (M.crack if k == nxt else M.stone)
+	var mg := _colo_mega(t, M, awake, nxt)
+	if not mg.is_empty(): return mg
 	var root := Node3D.new(); var P := {}
 	var grp := func(par: Node3D, x: float, y: float, z: float) -> Node3D:
 		var o := Node3D.new(); o.position = Vector3(x, y, z); par.add_child(o); return o
@@ -475,6 +477,44 @@ func _colo_build(t: int) -> Dictionary:
 			var poly := CSGPolygon3D.new(); poly.polygon = pts; poly.depth = 0.06
 			var wm := StandardMaterial3D.new(); wm.albedo_color = Color("#1a1014"); wm.emission_enabled = true; wm.emission = Color("#5a0a04"); wm.cull_mode = BaseMaterial3D.CULL_DISABLED
 			poly.material = wm; W.add_child(poly); P.wings.append(W)
+	var light := OmniLight3D.new(); light.light_color = Color("#ff3a1a"); light.light_energy = 0.5 + t * 0.18; light.omni_range = 9.0
+	light.position = Vector3(0, 4.6, 1.6); root.add_child(light); P.light = light
+	return {"g": root, "P": P}
+
+
+## the carved Colossus (MegaArt "colossus", same pivots as the block build): each part wears stone, cracked stone or
+## veined flesh as it wakes; returns {} if the model is missing (then the block build runs)
+func _colo_mega(t: int, M: Dictionary, awake: Array, nxt: String) -> Dictionary:
+	var root := MegaArt.scene("colossus")
+	if root == null: return {}
+	var k := float(MegaArt.data().get("tiles", {}).get("colossus", 0.35))
+	var MM := {"stone": MegaArt.mat("stone", k, Color("#c8c2b8")), "crack": MegaArt.mat("crack", k, Color("#c8c2b8")), "flesh": MegaArt.mat("flesh", k)}
+	var mat_for := func(part: String) -> Material: return MM.flesh if part in awake else (MM.crack if part == nxt else MM.stone)
+	var P := {"body": root}
+	for nm in ["legR", "legL", "up", "armR", "armL", "head"]: P[nm] = MegaArt.part(root, nm)
+	for nm in COLO_PARTS:
+		var pn := MegaArt.part(root, nm)
+		MegaArt.set_part_mat(pn, mat_for.call(nm))
+		if nm in awake and pn is MeshInstance3D and (pn as MeshInstance3D).mesh != null:
+			# chunks of stone still clinging to freed parts
+			var bb: AABB = (pn as MeshInstance3D).mesh.get_aabb()
+			for c in 3:
+				var sz := 0.25 + randf() * 0.35
+				var ch := MeshInstance3D.new(); var cb := BoxMesh.new(); cb.size = Vector3(sz, sz * (0.6 + randf() * 0.8), sz); ch.mesh = cb; ch.material_override = MM.stone
+				ch.position = bb.position + Vector3(randf(), randf(), randf()) * bb.size; ch.rotation = Vector3(randf(), randf(), randf()); pn.add_child(ch)
+	P.core = MegaArt.part(root, "core")
+	MegaArt.set_part_mat(P.core, M.eye if "chest" in awake else M.eyeStone)
+	MegaArt.set_part_mat(MegaArt.part(root, "eyes"), M.eye if "head" in awake else M.eyeStone)
+	var horns := MegaArt.part(root, "horns")
+	MegaArt.set_part_mat(horns, MM.flesh); horns.visible = "head" in awake
+	var wm := StandardMaterial3D.new(); wm.albedo_color = Color("#1a1014"); wm.emission_enabled = true; wm.emission = Color("#5a0a04"); wm.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var ws: Array = []
+	for nm in ["wing_n", "wing_p"]:
+		var W := MegaArt.part(root, nm)
+		if t >= 10: MegaArt.dress(W, "colossus", {"wing": wm, "body": MM.flesh}); ws.append(W)
+		else: W.queue_free()
+	if t >= 10: P.wings = ws
+	for mi in root.find_children("*", "MeshInstance3D", true, false): (mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	var light := OmniLight3D.new(); light.light_color = Color("#ff3a1a"); light.light_energy = 0.5 + t * 0.18; light.omni_range = 9.0
 	light.position = Vector3(0, 4.6, 1.6); root.add_child(light); P.light = light
 	return {"g": root, "P": P}

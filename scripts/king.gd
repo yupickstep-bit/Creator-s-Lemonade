@@ -126,6 +126,10 @@ func _bx(par: Node3D, s: Vector3, p: Vector3, m: Material, rot := Vector3.ZERO) 
 
 ## the king, at unit scale (×RKSC): sunk to the waist in the mountains, a crown on his head, arms in chains
 func _king_model() -> Node3D:
+	var mk := MegaArt.scene("king")
+	if mk != null:   # the carved king (MegaArt "king"): same size, his "head" turns as before
+		MegaArt.dress(mk, "king", {"sand": MegaArt.own("sand", "king"), "gold": MegaArt.own("gold", "king"), "iron": MegaArt.own("iron", "king")})
+		return mk
 	var n := Node3D.new()
 	var stone := _mat(Color("#a89070")); var dark := _mat(Color("#7a6650")); var gold := _mat(Color("#d8a840"), 0.15)
 	_bx(n, Vector3(0.9, 0.7, 0.5), Vector3(0, 0.3, 0), stone)
@@ -154,8 +158,12 @@ func _build_near() -> Node3D:
 	var ends := [kp.call(Vector3(0.62, 0.5, 0.08)), kp.call(Vector3(-0.36, 0.12, 0.26)), kp.call(Vector3(0.3, 0.6, -0.02)), kp.call(Vector3(-0.3, 0.6, -0.02)), kp.call(Vector3(0, 0.58, 0.12)), kp.call(Vector3(-0.24, 0.33, 0.1))]
 	for i in anch.size():
 		var A: Vector2 = anch[i]
-		var pil := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = 3.2; cm.bottom_radius = 4.2; cm.height = 16.0; cm.radial_segments = 10; pil.mesh = cm; pil.material_override = iron
-		pil.position = Vector3(A.x + 0.5, gy.call(A.x, A.y) + 7.0, A.y + 0.5); n.add_child(pil)
+		var pm := MegaArt.scene("king_pillar")
+		if pm != null:
+			MegaArt.dress(pm, "king_pillar", {}, true); pm.position = Vector3(A.x + 0.5, gy.call(A.x, A.y) + 7.0, A.y + 0.5); n.add_child(pm)
+		else:
+			var pil := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = 3.2; cm.bottom_radius = 4.2; cm.height = 16.0; cm.radial_segments = 10; pil.mesh = cm; pil.material_override = iron
+			pil.position = Vector3(A.x + 0.5, gy.call(A.x, A.y) + 7.0, A.y + 0.5); n.add_child(pil)
 		var a := Vector3(A.x + 0.5, gy.call(A.x, A.y) + 16.5, A.y + 0.5); var b: Vector3 = ends[i]
 		var len := a.distance_to(b); var cnt := ceili(len / 5.6); var sag := len * 0.13
 		var prev = null
@@ -172,13 +180,20 @@ func _build_near() -> Node3D:
 		var dvec := (b2 - a2).normalized()
 		var bas := Basis(Quaternion(Vector3.UP, dvec)) * Basis(Vector3.UP, PI / 2.0 if i % 2 else 0.0)
 		mm.set_instance_transform(i, Transform3D(bas.scaled(Vector3(1, 1.45, 1)), (a2 + b2) / 2.0))
-	var mmi := MultiMeshInstance3D.new(); mmi.multimesh = mm; mmi.material_override = iron; n.add_child(mmi)
+	var mmi := MultiMeshInstance3D.new(); mmi.multimesh = mm; mmi.material_override = MegaArt.mat("iron", 0.3) if MegaArt.on() else iron; n.add_child(mmi)
+	var crag := MegaArt.mesh_of("peak", "peak")
 	# the Crown Range, and the lamp in the hollow one
 	for p in peaks:
-		var mi := MeshInstance3D.new(); var cn := CylinderMesh.new(); cn.top_radius = 2.0 if not p.hollow else 6.0; cn.bottom_radius = p.r * 1.12; cn.height = p.h; cn.radial_segments = 14; cn.rings = 3
-		cn.cap_top = not p.hollow; cn.cap_bottom = false; mi.mesh = cn
-		var rm := _mat(Color("#9a6a48"), 0.0, false); if p.hollow: rm.cull_mode = BaseMaterial3D.CULL_DISABLED
-		mi.material_override = rm; mi.position = Vector3(p.x + 0.5, gy.call(p.x, p.z) - 4.0 + p.h / 2.0, p.z + 0.5); n.add_child(mi)
+		if crag != null and not p.hollow:   # a carved crag of the Crown Range (MegaArt "peak"), stretched to the old cone
+			var cg := MeshInstance3D.new(); cg.mesh = crag; cg.material_override = MegaArt.mat("sand", float(MegaArt.data().get("tiles", {}).get("peak", 6.0)), Color("#c89a78"))
+			cg.position = Vector3(p.x + 0.5, gy.call(p.x, p.z) - 4.0, p.z + 0.5); cg.scale = Vector3(p.r * 1.12, p.h, p.r * 1.12); cg.rotation.y = float(p.x) * 0.37; n.add_child(cg)
+		else:
+			var mi := MeshInstance3D.new(); var cn := CylinderMesh.new(); cn.top_radius = 2.0 if not p.hollow else 6.0; cn.bottom_radius = p.r * 1.12; cn.height = p.h; cn.radial_segments = 14; cn.rings = 3
+			cn.cap_top = not p.hollow; cn.cap_bottom = false; mi.mesh = cn
+			var rm := _mat(Color("#9a6a48"), 0.0, false)
+			if MegaArt.on(): rm = MegaArt.mat("sand", 0.05, Color("#c89a78")).duplicate()
+			if p.hollow: rm.cull_mode = BaseMaterial3D.CULL_DISABLED
+			mi.material_override = rm; mi.position = Vector3(p.x + 0.5, gy.call(p.x, p.z) - 4.0 + p.h / 2.0, p.z + 0.5); n.add_child(mi)
 		if p.hollow:
 			var ex: float = p.x + 0.5 + sin(p.ea) * (p.r + 0.6); var ez: float = p.z + 0.5 + cos(p.ea) * (p.r + 0.6)
 			_bx(n, Vector3(2.4, 5.5, 0.1), Vector3(ex, gy.call(ex, ez) + 2.5, ez), _mat(Color("#050302"), 0.0, false), Vector3(0, p.ea, 0))

@@ -1,0 +1,133 @@
+extends Node
+## The huge things' new models (MegaArt, data/mega.json): every model loads with its parts and painted surfaces, and
+## every system that draws a huge thing now builds it from its new model: the Vast, the Colossus, Anelse and the God
+## Dragons' nests, the Chained King, Orrin's Silence. Run: -- --megatest
+var g
+var fails = 0
+
+func check(ok: bool, what: String) -> void:
+	print(("PASS " if ok else "FAIL ") + what)
+	if not ok: fails += 1
+
+
+func frames(n: int) -> void:
+	for i in n: await get_tree().process_frame
+
+
+func meshes(n: Node) -> int:
+	var c := 0
+	for mi in n.find_children("*", "MeshInstance3D", true, false):
+		if (mi as MeshInstance3D).mesh != null: c += 1
+	return c
+
+
+func textured(n: Node) -> bool:
+	for mi in n.find_children("*", "MeshInstance3D", true, false):
+		var M := mi as MeshInstance3D
+		if M.mesh == null: continue
+		for i in M.mesh.get_surface_count():
+			var m = M.get_surface_override_material(i)
+			if m == null: m = M.material_override
+			if m is StandardMaterial3D and (m as StandardMaterial3D).albedo_texture != null: return true
+	return false
+
+
+func _ready() -> void:
+	g = get_parent()
+	await get_tree().process_frame
+	Saves.delete_slot(5)
+	g.new_game(5)
+	g.talk_ui.no_intros = true
+	await frames(3)
+	var D := MegaArt.data()
+	check(MegaArt.on(), "data/mega.json is on")
+	# every model, its parts, and the painted sets
+	for id in D.models:
+		var n := MegaArt.scene(id)
+		var parts: Array = D.models[id].parts
+		var miss: Array = parts.filter(func(p): return n == null or MegaArt.part(n, p) == null)
+		check(n != null and miss.is_empty() and meshes(n) >= 1, "%s loads with its parts %s%s" % [id, parts, "" if miss.is_empty() else " (missing %s)" % [miss]])
+		if n != null:
+			MegaArt.dress(n, id)
+			check(textured(n), "%s wears painted surfaces" % id)
+			n.free()
+	for s in D.sets:
+		var m := MegaArt.mat(s, 1.0)
+		check(m.albedo_texture != null and m.normal_texture != null and m.roughness_texture != null, "the %s surface has its maps" % s)
+	# the Vast
+	var V: Vast = g.vast
+	for id in ["walkers", "ribs", "sword", "face", "sleeper", "whale", "deep"]:
+		var n := V.model(id)
+		check(n.has_meta("mega") and textured(n), "the Vast: %s is the new model" % id)
+		if id == "walkers":
+			var legs: Array = n.get_meta("legs"); var arms: Array = n.get_meta("arms")
+			check(legs.size() == 2 and arms.size() == 2 and legs.all(func(l): return l != null) and arms.all(func(a): return a != null)
+				and is_equal_approx(legs[0].position.x, -0.2) and is_equal_approx(arms[1].position.y, 1.82), "the Wanderers' legs and arms turn at their old pivots")
+		if id == "face":
+			var lids: Array = n.get_meta("lids")
+			check(lids.size() == 2 and lids[0] != null and lids[0].position.distance_to(Vector3(-0.5, 0.68, 0.66)) < 0.01, "Ommorak's lids open from their old hinges")
+		n.free()
+	var eye := V.model("eye")
+	check(not eye.has_meta("mega") and eye.has_meta("pupil"), "the Rift-Eye keeps its painted face")
+	eye.free()
+	# the Colossus: every waking tier
+	var X: Extras = g.extras
+	for t in [1, 5, 10]:
+		var B: Dictionary = X._colo_build(t)
+		var P: Dictionary = B.P
+		var ok: bool = B.g.has_meta("mega") and P.has("legR") and P.has("armL") and P.has("head") and P.has("core") and P.has("light")
+		ok = ok and is_equal_approx(P.up.position.y, 2.6) and P.armR.position.distance_to(Vector3(-2.45, 2.75, 0)) < 0.01
+		var arm_m: Material = (P.armR as MeshInstance3D).get_surface_override_material(0)
+		var head_m: Material = (P.head as MeshInstance3D).get_surface_override_material(0)
+		ok = ok and arm_m.resource_name == ("mega_flesh" if t >= 2 else "mega_crack") and head_m.resource_name == ("mega_flesh" if t >= 10 else "mega_stone")
+		check(ok and (P.has("wings") == (t >= 10)), "the Colossus, tier %d: new model, parts at their pivots, woken parts are flesh" % t)
+		B.g.free()
+	# the Wyrmreach
+	var W: Wyrm = g.wyrm
+	Wyrm.ensure()
+	var an: Node3D = W._build(Wyrm.poi("anelse"))
+	var ang := an.get_node_or_null("angel")
+	check(ang != null and ang.has_meta("mega") and textured(ang), "Anelse is the carved angel")
+	an.free()
+	var ns: Node3D = W._build(Wyrm.poi("gnest", "time"))
+	var spikes := ns.find_children("*", "MeshInstance3D", false, false).filter(func(mi): return (mi as MeshInstance3D).mesh == MegaArt.mesh_of("nest_spike", "nest_spike"))
+	check(spikes.size() == 16, "a God Dragon's nest: sixteen carved spikes")
+	ns.free()
+	# the Chained King
+	var Kg: King = g.king
+	var kb := Kg._king_model()
+	check(kb.has_meta("mega") and kb.get_node_or_null("head") != null and textured(kb), "the Chained King is the new model, his head still turns")
+	kb.free()
+	if King.K.is_empty(): Wyrm.ensure()
+	g.enter_wild(); await frames(3)
+	var near: Node3D = Kg._build_near()
+	check(near.find_children("*", "Node3D", false, false).filter(func(c): return c.has_meta("mega")).size() == 6, "his six pillars are the new model")
+	near.free()
+	# Orrin's Silence
+	var O: Orrin = g.orrin
+	var kinds := {}
+	for m in Orrin.marks():
+		var key: String = str(m.k) + (":fallen" if m.get("fallen", false) else "") + (":gap" if m.get("gap", false) else "")
+		if kinds.has(key): continue
+		var A: Dictionary = O._build(m)
+		kinds[key] = A.node.get_child(0).has_meta("mega") and A.mat.albedo_texture != null
+		A.node.free()
+	check(kinds.size() >= 10 and kinds.values().all(func(v): return v), "every wonder of Orrin's Silence is a new model %s" % [kinds])
+	var sd: Dictionary = O._strider(0)
+	check(sd.node.has_meta("mega") and sd.legs.size() == 4 and sd.legs.all(func(l): return l != null), "a Strider: new model, four legs that swing")
+	sd.node.free()
+	var wh: Dictionary = O._whale(0)
+	check(wh.node.get_child(0).has_meta("mega"), "a skywhale: new model")
+	wh.node.free()
+	var bk: Node3D = O._back_mesh(Orrin.backs()[0])
+	check(bk.has_meta("mega"), "a Stoneback: new model")
+	bk.free()
+	# off switch: the old builds still work
+	MegaArt.D["on"] = false
+	var old := V.model("walkers")
+	check(not old.has_meta("mega") and old.has_meta("legs"), "with mega.json off, the old block builds come back")
+	old.free()
+	MegaArt.D["on"] = true
+	Saves.delete_slot(5)
+	print("MEGATEST ", "OK" if fails == 0 else "FAILED", " (%d failed)" % fails)
+	get_tree().quit()

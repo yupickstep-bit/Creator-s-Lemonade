@@ -103,6 +103,14 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   missions (hunt/visit/slay/bring/floor; places by `town:`/`king:`/`ruin:` key) plus the shop's own (`creator`, unlocks the
   Creator's Lemonade); kills via `Quests.on_kill`, tracker via `Story.lines`, Chronicle deeds k `lemon`/`lemonshop`. Lore is
   new and additive (the Creator is the ledger's unnamed first keeper). `--lemonadetest`.
+- Huge things (owner, 21 Dec 2026, "megalophobia things have old textures"): `scripts/mega_art.gd` (`MegaArt`, data `data/mega.json`)
+  gives the block-built giants new models (`assets/models/mega/`, `tools/art_kit/scripts/mega_models.py`) and painted sets
+  (`assets/textures/mega/<set>/`, `mega_tex.py`; local triplanar, tiles per model in `tiles`): the Wanderers, Kaul-Vorath's
+  ribs, Oathcleaver, Ommorak and the Sleeper, Lumeth/Thalassor (`Vast._mega`), the Colossus (`Extras._colo_mega`: parts wear
+  stone/crack/flesh as they wake), Anelse and the nest spikes (`Wyrm._build`), the Chained King, his pillars and crags
+  (`King`), Orrin's wonders, Striders, skywhales, Stonebacks (`Orrin._mega_build`). Same sizes, pivots and part names, so
+  animation, pushes, collision, hitboxes and fights are unchanged; a missing file or `on: false` brings back the old build.
+  Titans, the Leviathan and gate masters already wear pack models. `--megatest`.
 - Lettering: `scripts/ui_font.gd` (`UIFont`): Cinzel for sizes 20+, Alegreya Sans Bold below (SIL OFL, licences in
   `assets/fonts/`); every UI `_txt` helper draws through `UIFont.text`.
 - UI look and fit (task #30): `scripts/ui_kit.gd` (`UIKit`, numbers in `data/ui_look.json`) draws every menu's panels

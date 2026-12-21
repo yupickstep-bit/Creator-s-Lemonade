@@ -262,11 +262,22 @@ func _build(q: Dictionary) -> Node3D:
 	n.position = Vector3(q.x + 0.5, y0, q.z + 0.5)
 	if q.k == "gnest":
 		var id: String = q.god
-		var bone := _mat(Color("#d8b050") if id == "wealth" else (Color("#3a3a6a") if id == "space" else (Color("#a8946a") if id == "time" else Color("#5a3a6a"))))
+		var bc := Color("#d8b050") if id == "wealth" else (Color("#3a3a6a") if id == "space" else (Color("#a8946a") if id == "time" else Color("#5a3a6a")))
+		var bone := _mat(bc)
 		var gold := _mat(Color("#e8c040"), 0.3)
-		for i in 16:
-			var a := i / 16.0 * TAU; var r := 50.0 + (i % 3) * 2.0; var h := 18.0 + (i * 7 % 11) * 2.2
-			_mesh(n, _cone(2.2 + (i % 4) * 0.5, h), Vector3(cos(a) * r, h / 2.0 - 1.0, sin(a) * r), bone, Vector3(-sin(a) * 0.35, 0, cos(a) * 0.35))
+		var spike := MegaArt.mesh_of("nest_spike", "nest_spike")
+		if spike != null:   # the new carved horn-spikes and painted bone and gold (MegaArt)
+			bone = MegaArt.mat("bone", 0.15, bc.lightened(0.35))
+			gold = MegaArt.mat("gold", 0.3); gold = gold.duplicate(); gold.emission_enabled = true; gold.emission = Color("#e8c040"); gold.emission_energy_multiplier = 0.15
+			var sb := MegaArt.mat("bone", float(MegaArt.data().get("tiles", {}).get("nest_spike", 6.0)), bc.lightened(0.35))
+			for i in 16:
+				var a := i / 16.0 * TAU; var r := 50.0 + (i % 3) * 2.0; var h := 18.0 + (i * 7 % 11) * 2.2; var w := (2.2 + (i % 4) * 0.5) / 0.12
+				var mi := MeshInstance3D.new(); mi.mesh = spike; mi.material_override = sb; n.add_child(mi)
+				mi.transform = Transform3D(Basis(Vector3.UP, atan2(-cos(a), -sin(a))) * Basis(Vector3.RIGHT, 0.2) * Basis.from_scale(Vector3(w, h, w)), Vector3(cos(a) * r, -1.0, sin(a) * r))
+		else:
+			for i in 16:
+				var a := i / 16.0 * TAU; var r := 50.0 + (i % 3) * 2.0; var h := 18.0 + (i * 7 % 11) * 2.2
+				_mesh(n, _cone(2.2 + (i % 4) * 0.5, h), Vector3(cos(a) * r, h / 2.0 - 1.0, sin(a) * r), bone, Vector3(-sin(a) * 0.35, 0, cos(a) * 0.35))
 		match id:
 			"wealth":
 				for i in 40:
@@ -293,11 +304,20 @@ func _build(q: Dictionary) -> Node3D:
 		# Anelse: a tall stone angel, hands on the hilt of a sword of light
 		var stone := _mat(Color("#cfc8bc")); var light := _mat(Color("#fff4d0"), 2.5)
 		var k := ANSC / 10.0
+		var ang := MegaArt.scene("anelse")
+		var floor_m: Material = _mat(Color("#8a8278"))
+		if ang != null: stone = MegaArt.mat("stone", 0.4, Color("#e8e2d8")); floor_m = MegaArt.mat("stone", 0.12, Color("#a8a096"))
 		var plaza := CylinderMesh.new(); plaza.top_radius = 22.0; plaza.bottom_radius = 22.5; plaza.height = 0.3; plaza.radial_segments = 32
-		_mesh(n, plaza, Vector3(0, 0.05, 0), _mat(Color("#8a8278")))
+		_mesh(n, plaza, Vector3(0, 0.05, 0), floor_m)
 		for i in 12:
 			var a := i / 12.0 * TAU
 			var bm := BoxMesh.new(); bm.size = Vector3(1.4, 2.0 + (i % 3) * 1.4, 1.4); _mesh(n, bm, Vector3(cos(a) * 24.0, bm.size.y / 2.0, sin(a) * 24.0), stone)
+		if ang != null:   # the carved angel (MegaArt "anelse"), same size and hilt as the block build
+			ang.name = "angel"; ang.scale = Vector3.ONE * k; n.add_child(ang)
+			MegaArt.dress(ang, "anelse", {"stone": MegaArt.slot_mat("stone", "anelse").duplicate(), "glow": light}, true)
+			var l2 := OmniLight3D.new(); l2.light_color = Color("#fff4d0"); l2.light_energy = 2.0; l2.omni_range = 12.0; l2.position = Vector3(0, 5.0, 2.4); ang.add_child(l2)
+			_label(n, "ANELSE'S NEST", Vector3(0, 3.6, 27.0), Color("#fff4d0"))
+			return n
 		var body := Node3D.new(); body.name = "angel"; n.add_child(body)
 		var B := func(s: Vector3, p: Vector3, m: Material, r := Vector3.ZERO) -> void:
 			var bm2 := BoxMesh.new(); bm2.size = s * k; _mesh(body, bm2, p * k, m, r)

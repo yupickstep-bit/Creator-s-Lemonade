@@ -293,11 +293,34 @@ static func hgt(x: float, z: float) -> float:
 
 
 func _build(m: Dictionary) -> Dictionary:
+	var mg := _mega_build(m)
+	if not mg.is_empty(): return mg
 	var mi := MeshInstance3D.new(); mi.mesh = merge(parts(m))
 	var mat := StandardMaterial3D.new(); mat.albedo_color = col_of(m.k); mat.roughness = 0.95; mat.disable_fog = true
 	mi.material_override = mat; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var n := Node3D.new(); n.add_child(mi); add_child(n)
 	return {"node": n, "mat": mat, "col": col_of(m.k), "m": m, "y": hgt(m.x, m.z) - 1.0}
+
+
+## the carved wonders (MegaArt orr_*, each at the place and size of its old block build); {} keeps the block build
+const MEGA_MAIN := {"statue": "stone", "stair": "stone", "rib": "bone", "skull": "bone", "wall": "stone", "tower": "stone", "hand": "stone", "helm": "iron"}
+func _mega_build(m: Dictionary) -> Dictionary:
+	var id: String = "orr_fallen" if m.k == "statue" and m.fallen else ("orr_wall_gap" if m.k == "wall" and m.gap else "orr_" + str(m.k))
+	var sc := MegaArt.scene(id)
+	if sc == null: return {}
+	var main: String = MEGA_MAIN.get(m.k, "stone")
+	var mat := MegaArt.own(main, id, Color(col_of(m.k)).lightened(0.35))
+	MegaArt.dress(sc, id, {main: mat})
+	var n := Node3D.new(); n.add_child(sc); add_child(n)
+	match m.k:
+		"statue":
+			sc.scale = Vector3.ONE * float(m.h) / 180.0
+			if not m.fallen and not m.head: MegaArt.part(sc, "head").queue_free()
+		"rib": sc.scale = Vector3.ONE * float(m.r) / 112.0
+		"tower":
+			var sh := MegaArt.part(sc, "shaft")
+			sh.position = Vector3(0, -3.0, 0); sh.rotation.z = -float(m.lean); sh.scale = Vector3(1, float(m.len) / 160.0, 1)
+	return {"node": n, "mat": mat, "col": mat.albedo_color, "m": m, "y": hgt(m.x, m.z) - 1.0}
 
 
 func _place(A: Dictionary) -> float:
@@ -426,6 +449,12 @@ func _m(c: String) -> StandardMaterial3D:
 
 
 func _strider(i: int) -> Dictionary:
+	var sm := MegaArt.scene("strider")
+	if sm != null:   # the carved Strider: same body height and leg pivots as before
+		add_child(sm); MegaArt.dress(sm, "strider", {"hide": MegaArt.own("hide", "strider", Color("#d8d2bc"))})
+		var lg: Array = []
+		for k in 4: lg.append(MegaArt.part(sm, "leg_%d" % k))
+		return {"node": sm, "legs": lg, "cx": X0 + S * (0.17 + i * 0.14), "cz": Z0 + S * (0.3 + i * 0.2), "r": 330.0 + i * 70.0, "a": i * 2.1, "dir": 1.0 if i % 2 else -1.0}
 	var n := Node3D.new(); add_child(n); var M := _m("#9a9684")
 	var body := MeshInstance3D.new(); body.mesh = Sp(1.0); body.material_override = M; body.scale = Vector3(16, 9, 30); body.position.y = 96; n.add_child(body)
 	var neck := MeshInstance3D.new(); neck.mesh = C(3.4, 2.4, 30, 7); neck.material_override = M; neck.position = Vector3(0, 112, 30); neck.rotation.x = 0.7; n.add_child(neck)
@@ -438,6 +467,11 @@ func _strider(i: int) -> Dictionary:
 
 
 func _whale(i: int) -> Dictionary:
+	var wm := MegaArt.scene("whale")
+	if wm != null:   # the sky whale shares Lumeth's carved body, 70 times over
+		var wn := Node3D.new(); add_child(wn); wm.scale = Vector3.ONE * 70.0; wn.add_child(wm)
+		MegaArt.dress(wm, "whale", {"hide": MegaArt.own("hide", "whale", Color("#b8c4d4")), "belly": MegaArt.own("belly", "whale")})
+		return {"node": wn, "x": X0 + S * (0.1 + i * 0.22), "z": Z0 + S * (0.2 + ((i * 37) % 60) / 100.0), "y": 250.0 + i * 34.0, "v": 3.0 + i * 0.6}
 	var n := Node3D.new(); add_child(n); var M := _m("#8a96a4")
 	var b := MeshInstance3D.new(); b.mesh = Sp(1.0, 12); b.material_override = M; b.scale = Vector3(22, 16, 70); n.add_child(b)
 	var tl := MeshInstance3D.new(); tl.mesh = C(12, 0, 40, 4); tl.material_override = M; tl.rotation.x = -PI / 2; tl.position.z = -88; tl.scale = Vector3(1, 1, 0.25); n.add_child(tl)
@@ -447,6 +481,11 @@ func _whale(i: int) -> Dictionary:
 
 
 func _back_mesh(b: Dictionary) -> Node3D:
+	var bk := MegaArt.scene("stoneback")
+	if bk != null:
+		MegaArt.dress(bk, "stoneback", {"stone": MegaArt.own("stone", "stoneback", Color("#b8bca8")), "moss": MegaArt.own("moss", "stoneback")})
+		bk.position = Vector3(b.x, hgt(b.x, b.z) - 1.0, b.z); bk.rotation.y = b.yaw; add_child(bk)
+		return bk
 	var P: Array = []
 	var d := SphereMesh.new(); d.radius = 1; d.height = 1; d.is_hemisphere = true; d.radial_segments = 12; d.rings = 6
 	P.append([d, mx(0, 0, 0, 0, 0, 0, 28, 20, 28)]); P.append([Sp(1.0, 8), mx(0, 6, 33, 0, 0, 0, 7, 6, 10)])
