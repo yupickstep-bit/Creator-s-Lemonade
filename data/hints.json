@@ -1,0 +1,28 @@
+{
+	"_doc": "Hints for new players (scripts/hints.gd, owner 21 Dec 2026): a one-line tip the first time each thing comes up, once per character (save key prog.hints, additive), never while a menu is open; setting 'hints' turns them off. {key:<action>} is the key bound to that action (data from Final.ACTIONS, so a rebound key shows). An older character at level 'seasoned_level' or more, loaded without prog.hints, starts with every hint seen. 'order' is the order they queue in when several come up at once. Numbers are seconds or metres. TUNE.",
+	"show_s": 7.5,
+	"fade_s": 0.6,
+	"gap_s": 1.2,
+	"start_s": 3.0,
+	"bag_after_s": 75.0,
+	"foe_r": 16.0,
+	"gate_r": 45.0,
+	"mount_r": 14.0,
+	"seasoned_level": 4,
+	"shop_keys": ["shop", "tshop", "enchant", "gamble", "wsmith", "armorer", "wshop", "mtrade", "stable", "lemon", "lemon_rum"],
+	"order": ["talk", "shop", "bag", "map", "attack", "dodge", "level", "skills", "lemon", "ride", "gate", "swim"],
+	"list": {
+		"talk": {"t": "Press {key:talk} to talk to people nearby. {key:use} opens doors and uses what you look at."},
+		"shop": {"t": "A shop: walk up and press {key:use} to buy and sell. Prices fall as your renown grows."},
+		"bag": {"t": "Press {key:inv} to open your bag: wear gear, check your stats, and level up."},
+		"map": {"t": "You are in the wild. Press {key:map} for the map of the lands. Monsters get tougher the further you go from Aldmoor."},
+		"attack": {"t": "A foe! Left click attacks. Right click swings your other hand, or a heavy blow with a two-handed weapon."},
+		"dodge": {"t": "Tap Shift to roll out of a blow: you can't be hurt mid-roll. Roll at the last moment for a perfect dodge. {key:potion} drinks a potion."},
+		"level": {"t": "Level up! Open your bag ({key:inv}) and pick Level Up to spend your skill points."},
+		"skills": {"t": "Press {key:skills} for the skill traditions. Learned skills go on {key:skill1} to {key:skill4}."},
+		"lemon": {"t": "You carry lemonade from the Gilded Lemon. Press {key:lemon} to drink a bottle: it heals and blesses you for a while."},
+		"ride": {"t": "A wild mount. Walk up and press {key:use} to leap on, then keep your balance with A and D until it trusts you. {key:mount} calls your mount."},
+		"gate": {"t": "A gate: a tear into a dungeon. Its rank (E weakest, S strongest) says how hard it is. Press {key:use} at it to look inside."},
+		"swim": {"t": "You are swimming. Look down and swim to dive, look up to rise. Watch your breath under water."}
+	}
+}

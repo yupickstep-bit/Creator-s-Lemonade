@@ -144,6 +144,16 @@ func aqua_tick(dt: float) -> void:
 	var have: int = g.enemies.filter(func(e): return e.has_meta("aq") and e.hp > 0.0).size()
 	if have >= tgt: return
 	var lv := Wild.level_at(p.x, p.z); var r := randf(); var k: String
+	var SA := StartArea.aqua(p.x, p.z)   # near Aldmoor: only small ones, and few (scripts/start_area.gd)
+	if not SA.is_empty():
+		if have >= int(SA.max): return
+		k = str((SA.kinds as Array).pick_random())
+		var P0 = aqua_spot(p, 12.0 if swim else 9.0, 26.0 if swim else 22.0, false)
+		if P0 == null: return
+		if k == "piranha":
+			for i in mini(2, int(SA.max) - have): aqua_spawn(k, P0.x + (randf() - 0.5) * 1.2, P0.y + (randf() - 0.5) * 1.2, lv)
+		else: aqua_spawn(k, P0.x, P0.y, lv)
+		return
 	if sea and swim and r < 0.035 and not g.enemies.any(func(e): return e.has_meta("krak")): k = "kraken"
 	elif r < (0.16 if sea else 0.07): k = "serpent"
 	elif r < 0.34: k = "shark"

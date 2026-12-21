@@ -112,6 +112,16 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   (`King`), Orrin's wonders, Striders, skywhales, Stonebacks (`Orrin._mega_build`). Same sizes, pivots and part names, so
   animation, pushes, collision, hitboxes and fights are unchanged; a missing file or `on: false` brings back the old build.
   Titans, the Leviathan and gate masters already wear pack models. `--megatest`.
+- Hints for new players (owner, 21 Dec 2026): `scripts/hints.gd` (`Hints`, `g.hints`), text and numbers in `data/hints.json`.
+  A one-line tip ("Tip: ...", wood plate low in the middle, drawn by `hud.gd` via `Hints.draw`) the first time each thing
+  comes up: talk, shop (`shop_keys`), bag, map (the wild), attack (a foe within `foe_r`), dodge (a blow taken), level,
+  skills (F9, F5-F8), lemon (R), ride, gate, swim. `look()` polls 4x a second; `want(id)` queues (data `order`), one at a time,
+  never while a menu is open. Once per character: save key `prog.hints.seen` (additive; an older save at `seasoned_level`+
+  starts with all seen). `{key:<action>}` in the text shows the bound key (`Final.key_of`). Setting `hints` turns them off.
+  `--hintstest`; pictures `--hintshots`. (Move's own technique tips, `Move.tip`, are separate.)
+- Menus warm wood and gold (owner, 21 Dec 2026): the deep-blue theme (`blueTheme`, `UiTheme`) is off by default. A settings
+  file without `themeV2` (written before) had the old default saved, so `Settings.load_all` turns it off once; a choice made
+  since is kept.
 - Lettering: `scripts/ui_font.gd` (`UIFont`): Cinzel for sizes 20+, Alegreya Sans Bold below (SIL OFL, licences in
   `assets/fonts/`); every UI `_txt` helper draws through `UIFont.text`.
 - UI look and fit (task #30): `scripts/ui_kit.gd` (`UIKit`, numbers in `data/ui_look.json`) draws every menu's panels
@@ -205,6 +215,12 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   zigzag's sideways part 0.8 -> 0.7, leap 9 -> 8, roll 8 -> 7, gate elites' Swift 1.45 -> 1.3 (`gates/foes.json`). You walk
   3.2 and sprint 4.96; the fastest (an elder rat) now covers 4.59 over the ground and closes at 3.76. Health and damage
   are unchanged. Water monsters (`Myth.AQK`) keep their own speeds.
+  Gentle start (owner, 21 Dec 2026): `scripts/start_area.gd` (`StartArea`, `data/start_area.json`). Plains and sea only,
+  measured from the middle of Aldmoor: `Wild.level_at` is held to `lv0` (1) within `r0` and rises a level every `step` m
+  until the land's own level (about 800 m out; far out and other lands unchanged). The wild spawner (`pool_ok`): only
+  `gentle_bodies` and no Alphas within `gentle_r`, no element kinds (Bog Slimes, Ember ...) or elders within `plain_r`;
+  water monsters (`StartArea.aqua`, `Myth.aqua_tick`): only `aqua_kinds`, at most `aqua_max`. The plains ponds by town
+  were level 6-8 with Bog Slimes; now level 1-5, plain kinds. `--startareatest`.
   Quiet ground: `scripts/safe_zone.gd` (`SafeZone`, `data/safe_zone.json`, `pad` 25 m) knows every settlement's bounds:
   Aldmoor's walls, Lower Aldmoor + the West Gate, the five kingdom towns with their market rows, the road towns
   (`Realms.towns`), lived-in villages (`Structs.list`, cat `settle` with folk, not abandoned/burned) and coach posts. Not

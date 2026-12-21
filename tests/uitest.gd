@@ -21,12 +21,12 @@ func _ready() -> void:
 	g.talk_ui.no_intros = true
 	await frames(3)
 	# the deep-blue theme
-	check(Settings.val("blueTheme") == true, "the deep-blue theme is on, as in the original")
+	check(Settings.val("blueTheme") == false, "the deep-blue theme is off by default (owner: warm wood and gold)")
+	Settings.S.blueTheme = true; Settings.apply(g)
 	check(g.hud.material == UiTheme.mat and g.stations.material == UiTheme.mat and g.inv.material == UiTheme.mat, "on the HUD and every menu")
 	check(int(UiTheme.mat.get_shader_parameter("nprot")) >= 20, "rarity, element and skill colours are kept")
 	Settings.S.blueTheme = false; Settings.apply(g)
 	check(UiTheme.mat.get_shader_parameter("on") == false, "the classic colours, from the settings")
-	Settings.S.blueTheme = true; Settings.apply(g)
 	# your own art
 	var im := Image.create(40, 40, false, Image.FORMAT_RGBA8); im.fill(Color("#ff00ff"))
 	im.save_png("user://tmp_art.png")

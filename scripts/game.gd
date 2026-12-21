@@ -123,6 +123,7 @@ func _ready() -> void:
 	Realms.ensure()   # the kingdoms, dungeons and roads are laid out once (about 0.2 s)
 	extras = Extras.new(); extras.g = self; add_child(extras)
 	feel = CombatFeel.new(); feel.g = self; add_child(feel)
+	hints = Hints.new(); hints.g = self; add_child(hints)   # one-line tips for new players (scripts/hints.gd)
 	tactics = Tactics.new(); tactics.g = self; add_child(tactics)   # smart, fair monster fighting (scripts/tactics.gd)
 	town = Town.new(); town.g = self; add_child(town)
 	player = Player.new(); add_child(player); player.g_ref = self; player.mv = Move.new(self, player)
@@ -403,6 +404,7 @@ var king: King
 var div: Divinity
 var story: Story
 var chron: Chronicle   # your own Chronicle and how towns react to you (scripts/chronicle.gd)
+var hints: Hints     # tips for new players, once per character (scripts/hints.gd)
 var lemon: Lemonade   # the Gilded Lemon (scripts/lemonade.gd)
 var orrin: Orrin
 var base: Base
@@ -511,8 +513,9 @@ func wild_tick(dt: float) -> void:
 		if wild.is_wall(x, z) or wild.in_water(x, z) or Vector2(x - wild.gate.x, z - wild.gate.y).length() < 25.0 or realm_world.safe(x, z) or SafeZone.near(self, x, z): continue   # (no monster appears by a settlement: scripts/safe_zone.gd)
 		var lv := Wild.level_at(x, z); var bk := Wild.land_at(x, z)
 		var B: Dictionary = Wild.WBIO[bk if bk != "sea" else "plains"]
-		var pool: Array = DB.MONS.filter(func(m): return not m.get("boss", false) and int(m.get("minF", 1)) <= max(1, lv) and m.body in B.bodies and not (m.get("el", "") in B.noel))
-		if pool.is_empty(): pool = DB.MONS.filter(func(m): return not m.get("boss", false) and int(m.get("minF", 1)) <= 1)
+		var pool: Array = DB.MONS.filter(func(m): return not m.get("boss", false) and int(m.get("minF", 1)) <= max(1, lv) and m.body in B.bodies and not (m.get("el", "") in B.noel) and StartArea.pool_ok(m, x, z))
+		if pool.is_empty(): pool = DB.MONS.filter(func(m): return not m.get("boss", false) and int(m.get("minF", 1)) <= 1 and StartArea.pool_ok(m, x, z))
+		if pool.is_empty(): continue
 		if bk == "shattered" and randf() < 0.3:
 			var ve = shattered.vb_spawn(["soldier", "crawler", "wraith", "skull", "caller"].pick_random(), x, z, lv)
 			ve.set_meta("wild", true)
@@ -520,7 +523,7 @@ func wild_tick(dt: float) -> void:
 		var wm = Wyrm.wild_mon(lv) if bk == "wyrm" else null   # dragons fill the Wyrmreach
 		var f0 := floor_n; floor_n = lv
 		var e := spawn(wm if wm != null else pool.pick_random(), x, z)
-		myth.alpha(e)
+		if StartArea.alpha_ok(x, z): myth.alpha(e)   # (no Alphas on the gentle ground round Aldmoor)
 		free_spot(e)   # an alpha is bigger
 		floor_n = f0
 		e.set_meta("wild", true); e.set_meta("lv", lv)

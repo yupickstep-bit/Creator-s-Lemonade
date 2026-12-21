@@ -214,7 +214,7 @@ static func level_at(x: float, z: float) -> int:
 		var c: Array = NEWC[bk]
 		var cx = LOFS + (c[0] + 0.25 + c[2] * 0.5) * WB; var cz = LOFS + (c[1] + 0.5) * WB
 		return WLV[bk] + int(minf(1.0, Vector2(x - cx, z - cz).length() / 1100.0) * 14.0)
-	return WLV[bk] + mini(15, int(Vector2(x - WC, z - WC).length() / 150.0))
+	return StartArea.level(bk, x, z, WLV[bk] + mini(15, int(Vector2(x - WC, z - WC).length() / 150.0)))   # gentle near Aldmoor
 
 
 ## raw height at a lattice point: rolling hills (hillN) and ridged mountains, flattened by water, the road and Aldmoor

@@ -3,7 +3,7 @@ class_name UiTheme
 ## that was soot-brown, charcoal, ember orange or gold becomes a shade of deep blue, sky blue or ice. Colours that
 ## mean something stay: rarity, gems, elements, skills, health, and every picture (item icons, the map, monsters),
 ## since only flat colours and text are turned. The original does this to its HTML and canvas colours; here a small
-## shader on the menus does the same rule per pixel. Settings: "Deep-blue theme" (on, as in the original).
+## shader on the menus does the same rule per pixel. Settings: "Deep-blue theme" (off by default since 21 Dec 2026: the owner wants warm wood and gold; on as in the original before).
 
 const SH := "shader_type canvas_item;
 uniform bool on = true;

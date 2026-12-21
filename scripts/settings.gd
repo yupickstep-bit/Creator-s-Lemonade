@@ -23,7 +23,8 @@ const CHECKS := [
 	["rumble", "Controller rumble"],
 	["minimap", "Minimap"],
 	["farview", "Far view: the whole world drawn cheaply in the distance"],
-	["blueTheme", "Deep-blue theme for menus and the HUD (off: the classic colours)"],
+	["blueTheme", "Deep-blue theme for menus and the HUD (off: warm wood and gold)"],
+	["hints", "Hints for new players: a one-line tip the first time something comes up"],
 	["crosshair", "Crosshair"],
 	["fps", "Show frames per second"],
 	["trk", "Soundtrack music"],
@@ -38,7 +39,7 @@ const QUALITY := [["potato", "Low (very old or weak computers)"], ["light", "Med
 
 const DEFAULTS := {"fov": 72.0, "sens": 1.0, "view": 1.0, "bright": 1.0, "handSize": 0.85, "music": 0.2, "musicV2": true, "sfx": 0.8,
 	"invertY": false, "bob": true, "shake": true, "dmgNums": true, "hitstop": true, "rumble": true, "minimap": true, "crosshair": true, "fps": false,
-	"trk": true, "keepInv": false, "fullscreen": false, "vsync": true, "quality": "full", "tp": false, "farview": true, "blueTheme": true, "gateBreaks": true, "smartFoes": true, "reach": true}
+	"trk": true, "keepInv": false, "fullscreen": false, "vsync": true, "quality": "full", "tp": false, "farview": true, "blueTheme": false, "themeV2": true, "hints": true, "gateBreaks": true, "smartFoes": true, "reach": true}
 
 static var S := DEFAULTS.duplicate()
 
@@ -63,6 +64,10 @@ static func load_all() -> void:
 	# the new one, once; a volume you picked yourself stays
 	if not d.has("musicV2"):
 		if absf(float(S.music) - 0.35) < 0.001: S.music = DEFAULTS.music
+	# the owner made the menus warm wood and gold by default (21 Dec 2026): a settings file from before then holds
+	# the old default (the deep-blue theme on) without anyone having chosen it, so it moves to off, once; turning it
+	# back on afterwards is kept (the file then carries themeV2)
+	if not d.has("themeV2"): S.blueTheme = false
 	for r in ROWS: S[r[0]] = clamp(float(S[r[0]]), r[2], r[3])
 	if not QUALITY.any(func(q): return q[0] == S.quality): S.quality = "full"
 

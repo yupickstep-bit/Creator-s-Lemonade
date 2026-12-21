@@ -1,0 +1,13 @@
+{
+	"_doc": "The gentle ground round Aldmoor (scripts/start_area.gd, owner 21 Dec 2026: weak monsters near town, tougher further out; the Bog Slimes by the plains lake were killing new characters in seconds). Distances are metres from the middle of Aldmoor's walled block, and only in 'lands' (the plains and the sea round them; the other lands keep their own levels). Wild level: 'lv0' up to 'r0', then one level more every 'step' metres, until the land's own level (Wild.level_at's old rule) is reached, so far out nothing changes. Wild spawns (Game.wild_tick): inside 'gentle_r' only 'gentle_bodies' and no Alphas; inside 'plain_r' no element kinds (Bog, Ember, Rime, Storm ...) and no elders. Water monsters (Myth.aqua_tick): inside 'aqua_r' only 'aqua_kinds', at most 'aqua_max' at once, never the sea serpent or kraken. TUNE.",
+	"lands": ["plains", "sea"],
+	"lv0": 1,
+	"r0": 220.0,
+	"step": 55.0,
+	"gentle_r": 480.0,
+	"gentle_bodies": ["rat", "goblin", "gnome", "kobold", "bat", "slime", "beetle", "shroom"],
+	"plain_r": 700.0,
+	"aqua_r": 700.0,
+	"aqua_kinds": ["crab", "piranha"],
+	"aqua_max": 2
+}

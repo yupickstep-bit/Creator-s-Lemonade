@@ -1,0 +1,149 @@
+extends Node
+## Hints for new players (scripts/hints.gd, data/hints.json): every tip has words and fits, keys follow your bindings,
+## each comes up when its thing does (talk, shop, bag, map, a foe, a blow, a level, skills, lemonade, a mount, a gate,
+## swimming), shows once, waits while a menu is open, saves per character (prog.hints), an older seasoned character
+## starts with them all seen, and the setting turns them off. Also the menus' defaults: the deep-blue theme is off,
+## an old settings file's untouched "on" moves to off once, a choice made since is kept.
+## Run: -- --hintstest
+var g
+var fails = 0
+
+func check(ok: bool, what: String) -> void:
+	print(("PASS " if ok else "FAIL ") + what)
+	if not ok: fails += 1
+
+
+func frames(n: int) -> void:
+	for i in n: await get_tree().process_frame
+
+
+## run the tips' clock until `id` is on screen (or give up)
+func shows(H: Hints, id: String) -> bool:
+	for i in 400:
+		H._process(0.1)
+		if H.cur == id: return true
+	return false
+
+
+func _ready() -> void:
+	g = get_parent()
+	await get_tree().process_frame
+	# ---- settings: the menus' look and the hints switch
+	check(Settings.DEFAULTS.blueTheme == false and Settings.DEFAULTS.hints == true, "defaults: deep-blue theme off (warm wood and gold), hints on")
+	check(Settings.CHECKS.any(func(c): return c[0] == "hints") and Settings.CHECKS.any(func(c): return c[0] == "blueTheme"), "both are in the settings page")
+	var keep := FileAccess.get_file_as_string(Settings.PATH) if FileAccess.file_exists(Settings.PATH) else ""
+	var f := FileAccess.open(Settings.PATH, FileAccess.WRITE); f.store_string(JSON.stringify({"blueTheme": true, "music": 0.5})); f.close()
+	Settings.load_all()
+	check(Settings.val("blueTheme") == false and is_equal_approx(float(Settings.val("music")), 0.5), "an older settings file: its untouched deep-blue default moves to off, other choices stay")
+	Settings.S.blueTheme = true; Settings.save_all(); Settings.load_all()
+	check(Settings.val("blueTheme") == true, "turning it back on is kept through a reload")
+	Settings.S.blueTheme = false; Settings.save_all(); Settings.load_all()
+	check(Settings.val("blueTheme") == false, "and off again")
+	if keep != "":
+		f = FileAccess.open(Settings.PATH, FileAccess.WRITE); f.store_string(keep); f.close()
+	else: DirAccess.remove_absolute(ProjectSettings.globalize_path(Settings.PATH))
+	Settings.load_all(); Settings.S.hints = true
+	# ---- the data
+	Saves.delete_slot(5)
+	g.new_game(5)
+	g.talk_ui.no_intros = true
+	await frames(3)
+	var H: Hints = g.hints
+	check(H != null and H.g == g, "the hints run in the game")
+	var L: Dictionary = H.D.get("list", {})
+	var want_ids := ["attack", "dodge", "bag", "level", "shop", "talk", "map", "ride", "skills", "lemon", "gate", "swim"]
+	check(want_ids.all(func(k): return L.has(k)), "a tip for each: attack, block/dodge, bag, level up, shops, talking, map, riding, skills, lemonade, gates, swimming")
+	var ok_text := true; var ok_fit := true
+	for k in L:
+		var s := H.text(k)
+		if s == "" or s.contains("{") or s.contains("}"): ok_text = false; print("  bad text ", k, ": ", s)
+		if UIKit.measure("Tip: " + s, 17) > 760.0 * 2.0: ok_fit = false; print("  too long ", k)
+	check(ok_text, "every tip has words, with every {key:...} filled in")
+	check(ok_fit, "every tip is short: at most two lines on the HUD")
+	check(H.text("skills").contains("F9") and H.text("skills").contains("F5") and H.text("skills").contains("F8"), "the skills tip names F9 and F5 to F8")
+	check(H.text("lemon").contains("R"), "the lemonade tip names R")
+	g.final.bind("talk", KEY_Y)
+	check(H.text("talk").begins_with("Press Y"), "a rebound key shows in the tip")
+	g.final.reset_keys()
+	# ---- a new character: nothing seen
+	check((H.S().seen as Dictionary).is_empty() and g.prog.get("hints") is Dictionary, "a new character has seen no tips (prog.hints)")
+	# ---- each comes up when its thing does
+	var p = g.player
+	H.reset(); H.queue = []
+	H.want("talk")
+	check(H.queue == ["talk"], "talking queues its tip")
+	check(shows(H, "talk"), "and it shows")
+	check(H.seen("talk"), "shown means seen")
+	H.cur = ""; H.want("talk")
+	check(H.queue.is_empty(), "a tip never comes twice")
+	# while a menu is open it waits
+	H.want("bag")
+	g.inv.open()
+	for i in 30: H._process(0.1)
+	check(H.cur != "bag" and H.queue.has("bag"), "a tip waits while a menu is open")
+	g.inv.close()
+	check(shows(H, "bag"), "and shows once it closes")
+	# in the wild: the map, a foe, a blow, swimming
+	g.enter_wild()
+	await frames(4)
+	H.cur = ""; H.queue = []
+	H.look()
+	check(H.queue.has("map") or H.seen("map"), "the wild brings the map tip")
+	var m: Dictionary = DB.MONS.filter(func(x): return x.body == "rat" and x.el == "")[0]
+	var e: Enemy = g.spawn(m, p.x + 5.0, p.z)
+	H.look()
+	check(H.queue.has("attack"), "a foe close by brings the attack tip")
+	p.hurt = 0.5
+	H.look()
+	check(H.queue.has("dodge"), "a blow taken brings the roll / dodge tip")
+	p.hurt = 0.0
+	g.enemies.erase(e); e.queue_free()
+	p.swim = true; H.look(); p.swim = false
+	check(H.queue.has("swim"), "swimming brings its tip")
+	var O: Array = H.D.order
+	var sorted := true
+	for i in range(1, H.queue.size()): sorted = sorted and O.find(H.queue[i - 1]) <= O.find(H.queue[i])
+	check(sorted, "several at once queue in the data's order")
+	# levels, skills, lemonade, mounts, gates
+	Skills.sk(g).L = 2
+	H.look()
+	check(H.queue.has("level") and H.queue.has("skills"), "a level up brings the level and skills tips")
+	g.lemon.S().bag["sunburst"] = 1
+	H.look()
+	check(H.queue.has("lemon"), "lemonade in the satchel brings the R tip")
+	g.lemon.S().bag.erase("sunburst")
+	H.want("ride"); H.want("gate"); H.want("shop")
+	check(H.queue.has("ride") and H.queue.has("gate") and H.queue.has("shop"), "mounts, gates and shops queue theirs")
+	var n0: int = H.queue.size()
+	var shown: Array = []
+	for i in 2000:
+		H._process(0.1)
+		if H.cur != "" and not shown.has(H.cur): shown.append(H.cur)
+		if H.queue.is_empty() and H.cur == "": break
+	check(shown.size() >= n0, "they show one at a time, every one (%d)" % shown.size())
+	# the HUD draws one
+	H.cur = ""; H.queue = []; (H.S().seen as Dictionary).erase("gate"); H.want("gate"); H.gap = 0.0
+	H._process(0.1); H._process(1.0)
+	g.hud.queue_redraw()
+	await frames(2)
+	check(H.cur == "gate", "the HUD has a tip to draw")
+	# ---- saved with the character
+	g.save_now()
+	var prg := Saves.load_prog(5)
+	check(prg.get("hints", {}).get("seen", {}).has("talk") and prg.hints.seen.has("gate"), "what was shown is saved (prog.hints)")
+	# ---- the setting turns them off
+	Settings.S.hints = false
+	H.cur = "gate"; H._process(0.1)
+	(H.S().seen as Dictionary).erase("swim"); H.want("swim")
+	check(H.cur == "" and H.queue.is_empty(), "the setting turns them off (and clears the one showing)")
+	Settings.S.hints = true
+	# ---- older saves
+	g.prog.erase("hints")
+	Skills.sk(g).L = 6
+	check((H.S().seen as Dictionary).size() == L.size(), "an older seasoned character starts with every tip seen")
+	g.prog.erase("hints")
+	Skills.sk(g).L = 1
+	check((H.S().seen as Dictionary).is_empty(), "an older beginner gets them")
+	Saves.delete_slot(5)
+	print("HINTSTEST ", "OK" if fails == 0 else "FAILED", " (%d failed)" % fails)
+	get_tree().quit()
