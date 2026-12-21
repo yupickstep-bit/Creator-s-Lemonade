@@ -405,5 +405,7 @@ Use swarms only when the user asks for one or for a large multi-system job.
   ("high") surface tier at 1536, so the zip stays under GitHub's 2 GB release-file limit. UI and icons stay lossless
   (code reads their pixels). Files sent in chat are capped at 400 MB and this session can't create releases, so
   `.github/workflows/windows-build.yml` builds on GitHub and publishes one zip on the Releases page: push a tag
-  `build-YYYYMMDD` (or Run workflow from the Actions tab). This session can't see Actions runs.
+  `build-YYYYMMDD` (or Run workflow from the Actions tab). From a Claude session, tag pushes are refused (403), but
+  `gh workflow run windows-build.yml --ref main` starts it (the release is then tagged `build-YYYYMMDD-HHMM`) and
+  `gh run view <id>` shows how it went.
 
