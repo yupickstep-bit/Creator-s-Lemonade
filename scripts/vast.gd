@@ -293,7 +293,7 @@ func _rise_bones() -> void:
 	for i in 5:
 		var a := i / 5.0 * TAU + randf(); var r := 4.0 + randf() * 3.0
 		var x: float = p.x + cos(a) * r; var z: float = p.z + sin(a) * r
-		if g.in_wild and g.wild.is_wall(x, z): continue
+		if g.in_wild and (g.wild.is_wall(x, z) or SafeZone.near(g, x, z)): continue
 		var f0: int = g.floor_n; g.floor_n = maxi(1, lv)
 		var e = g.spawn(M, x, z)
 		g.floor_n = f0

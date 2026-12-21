@@ -1,0 +1,9 @@
+{
+	"_doc": "The quiet ground round every settlement (owner, 21 Dec 2026; scripts/safe_zone.gd). No monster appears within pad metres of a settlement's last house or wall. kinds turns a kind of settlement on or off: aldmoor (the walls seen from outside), lower (Lower Aldmoor's houses and the West Gate), kingdom (the five walled towns and the market row outside the south gate), town (the road towns round Aldmoor and the kingdoms), village (lived-in places from scripts/structs.gd: village_cats, with folk, not in a village_not condition), post (coach posts: the coach and waystone, post_r metres round them). Not zones on purpose: the war camps, forts and watch posts, ruins, and homes you can claim. Monsters are not turned back at the edge (one chasing you may follow you in), and monsters from a broken gate may still come near. TUNE.",
+	"on": true,
+	"pad": 25.0,
+	"kinds": {"aldmoor": true, "lower": true, "kingdom": true, "town": true, "village": true, "post": true},
+	"post_r": 6.0,
+	"village_cats": ["settle"],
+	"village_not": ["abandoned", "burned"]
+}

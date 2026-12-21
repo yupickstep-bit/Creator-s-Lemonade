@@ -56,7 +56,7 @@ func _ready() -> void:
 		var L := EnemyLook.new(); L.id = mid
 		var C: Dictionary = L._clips(mid)
 		for slot in C:
-			if slot in ["rig", "k", "kl", "fit", "y", "yaw", "tint", "h", "ground", "walk_v", "run_v"]: continue   # (ground: a flag; walk_v/run_v: clip speeds)
+			if slot in ["rig", "k", "kl", "fit", "y", "yaw", "tint", "h", "ground", "walk_v", "run_v", "speed_k", "steps"]: continue   # (ground, steps: flags; walk_v/run_v/speed_k: clip speeds)
 			var v = C[slot]
 			for cn in (v if v is Array else [v]):
 				if ap == null or not ap.has_animation(str(cn)): no_clip.append("%s.%s=%s" % [mid, slot, cn])

@@ -6,7 +6,10 @@ extends Node3D
 ## (or it fails to load), and the Enemy then builds its old body as before.
 ## The model plays clips for what the Enemy is doing: idle / walk / run / wind-up / attack / hit / death
 ## (fly clips while it flies, sleep while a boss is dormant). Far-away models animate less often
-## (scripts/quality/distance_anim_lod.gd) and off-screen ones not at all.
+## (scripts/quality/distance_anim_lod.gd; never within 12 m) and off-screen ones not at all.
+## Every instance sets its own loop clips to loop (a body's clips are reloaded once nothing wears them, and Low
+## quality wears a lighter file), walk/run clips keep step with the ground (walk_v / run_v per rig or model), and a
+## body whose legs can't go that fast bounds along (motion.bound) so nothing slides stiffly.
 
 const DATA := "res://data/enemy_models.json"
 const MODELS := "res://assets/models/creatures/%s/%s.glb"
@@ -18,7 +21,6 @@ const LOOPS := ["idle", "walk", "run", "sleep", "fly_idle", "fly_move", "windup"
 static var _d := {}
 static var _scenes := {}     # glb path -> PackedScene (false if it failed to load)
 static var _boxes := {}      # model id -> AABB of the model at rest
-static var _looped := {}     # model id -> true once its loop clips are set to loop
 static var _mats := {}       # tinted copies of the pack materials, shared by every monster of one colour
 static var _lifts := {}      # "id/clip" -> how high a flying clip lifts the root bone (model metres)
 static var _overlay: ShaderMaterial
@@ -51,6 +53,12 @@ var _lift_v := 0.0           # ... and how fast (over the clip's blend)
 var vs := 0.0                # the body's speed, smoothed (tiles/s): walk or run, and how fast the feet go
 var _walk_t := 0.0           # it keeps walking this long after it last moved (no flicker on a stop-start step)
 var _clip_s := 1.0           # the size the walk/run speeds scale by (the monster's s)
+var _ly := 0.0               # the model's height now, eased toward _lift_to (the bound's bob goes on top)
+var _rx0 := 0.0              # the model's own tilt
+var lag := 0.0               # how far its legs fall behind the ground (0 keeping step .. 1 far too fast): it bounds
+var _bound := 0.0            # the bound, eased in and out
+var _bound_ph := 0.0
+var step_k := 1.0            # how fast its walk/run clip plays (1 = as made), for tests
 
 
 static func data() -> Dictionary:
@@ -139,11 +147,7 @@ func _build(m: Dictionary) -> bool:
 	add_child(model)
 	if wisp == null:
 		anim = model.find_child("AnimationPlayer", true, false)
-		if anim and not _looped.has(id):
-			_looped[id] = true
-			for slot in LOOPS:
-				var cn := _clip_name(slot)
-				if cn != "" and anim.has_animation(cn): anim.get_animation(cn).loop_mode = Animation.LOOP_LINEAR
+		_set_loops()
 	# size: max(height, width) (or the length for long, low bodies) = s * k, like the old sprite
 	var sz := box.size
 	box_h = sz.y
@@ -155,7 +159,8 @@ func _build(m: Dictionary) -> bool:
 	foot = maxf(maxf(absf(box.position.x), absf(box.end.x)), maxf(absf(box.position.z), absf(box.end.z))) * sc
 	yaw_off = deg_to_rad(float(C.get("yaw", 0.0)))
 	_y0 = float(C.get("y", 0.0))
-	model.position.y = _y0; _lift_to = _y0
+	model.position.y = _y0; _lift_to = _y0; _ly = _y0
+	_rx0 = model.rotation.x
 	_clip_s = s
 	# the Enemy's origin is s/2 above the ground when it walks, or about 0.95 when it flies (Enemy.eye_y)
 	if fly:
@@ -184,6 +189,20 @@ func _build(m: Dictionary) -> bool:
 
 func _ready() -> void:
 	_play_loop("idle")
+
+
+## every clip a loop slot may pick is set to loop, on this instance's own clips. (Done for each monster, not once
+## per kind: a body's file is unloaded when the last one wearing it goes, and comes back with clips that play once
+## and stop; Low quality also wears a different, lighter file than the other settings.)
+func _set_loops() -> void:
+	if anim == null: return
+	for slot in LOOPS:
+		var v = C.get(slot, "")
+		var names: Array = v if v is Array else [v]
+		for cn in names:
+			if str(cn) == "" or not anim.has_animation(str(cn)): continue
+			var a := anim.get_animation(str(cn))
+			if a.loop_mode != Animation.LOOP_LINEAR: a.loop_mode = Animation.LOOP_LINEAR
 
 
 ## the model's bounds at rest, from its meshes (local transforms only: it isn't in the tree yet)
@@ -248,8 +267,8 @@ func _play(cn: String, blend := 0.15) -> void:
 		# flying clips lift the whole body several metres; the Enemy already flies at its own height: the model
 		# eases to the new height over the blend, so it doesn't pop between clips
 		_lift_to = _y0 - _lift(cn)
-		_lift_v = absf(_lift_to - model.position.y) / maxf(0.02, blend)
-		if blend <= 0.0: model.position.y = _lift_to
+		_lift_v = absf(_lift_to - _ly) / maxf(0.02, blend)
+		if blend <= 0.0: _ly = _lift_to; model.position.y = _ly
 
 
 func _lift(cn: String) -> float:
@@ -330,7 +349,8 @@ func _process(dt: float) -> void:
 	if anim and anim.speed_scale != time_k: anim.speed_scale = time_k   # a body that fell in the kill's freeze plays on with the world
 	if dead:
 		if _where(get_parent()) != _home: queue_free()
-		if model != null and model.position.y != _lift_to: model.position.y = move_toward(model.position.y, _lift_to, _lift_v * dt)
+		if model != null and (_ly != _lift_to or model.position.y != _ly):
+			_ly = move_toward(_ly, _lift_to, _lift_v * dt); model.position.y = _ly
 		return
 	if en == null: return
 	dt *= time_k
@@ -339,7 +359,8 @@ func _process(dt: float) -> void:
 	if en.tilt > 0.0: en.tilt = move_toward(en.tilt, 0.0, dt * CombatFeel.num("react.tilt.back", 1.6))
 	rotation.x = -en.tilt + en.pitch   # and a swimmer's nose up out of the water, down as it dives
 	hit_cd -= dt
-	if model != null and model.position.y != _lift_to: model.position.y = move_toward(model.position.y, _lift_to, _lift_v * dt)
+	if _ly != _lift_to: _ly = move_toward(_ly, _lift_to, _lift_v * dt)
+	_bounding(dt)
 	# how fast it really moves, smoothed (world time: nothing in a hit-stop's freeze)
 	var Mo := Enemy.motion()
 	if dt > 0.0: vs = lerpf(vs, en.vel, 1.0 - exp(-dt * float(Mo.get("vs_k", 8.0))))
@@ -372,20 +393,43 @@ func _process(dt: float) -> void:
 	elif en.chargeT > 0.0 or en.rollT > 0.0 or en.leapT > 0.0: slot = "run"
 	elif en.wind > 0.0 or en.chW > 0.0 or en.rollW > 0.0 or en.lungeW > 0.0 or en.hold_t > 0.0: slot = "windup" if C.has("windup") else "idle"
 	elif _walk_t > 0.0:
-		var mid := (float(C.get("walk_v", Mo.get("walk_v", 2.0))) + float(C.get("run_v", Mo.get("run_v", 3.6)))) * 0.5 * _clip_s
+		var mid := sqrt(float(C.get("walk_v", Mo.get("walk_v", 2.0))) * float(C.get("run_v", Mo.get("run_v", 3.6)))) * _clip_s
 		var hy := float(Mo.get("run_hyst", 0.15))
 		slot = "run" if vs > mid * ((1.0 - hy) if cur == "run" else (1.0 + hy)) else "walk"
 	_play_loop(slot)
 	_match_steps()
 
 
-## walk and run clips play as fast as the body really moves (feet that don't slide), within motion.speed_k
+## walk and run clips play as fast as the body really moves (feet that don't slide), within speed_k (the model's
+## own, else motion.speed_k). What the legs can't make up (a hound on a rat's quick body) shows as `lag`: it bounds.
 func _match_steps() -> void:
-	if anim == null or not (cur in ["walk", "run"]) or (en != null and en.fly): return
+	lag = 0.0
+	if anim == null or not (cur in ["walk", "run"]) or not C.get("steps", true): return
+	if en != null and en.fly and not C.get("ground", false): return   # in the air: wings, not steps
 	var Mo := Enemy.motion()
 	var cv := float(C.get(cur + "_v", Mo.get(cur + "_v", 2.0))) * maxf(0.1, _clip_s)
-	var K: Array = Mo.get("speed_k", [0.7, 1.6])
-	anim.speed_scale = time_k * clampf(vs / cv, float(K[0]), float(K[1]))
+	var K: Array = C.get("speed_k", Mo.get("speed_k", [0.7, 1.6]))
+	var raw := vs / cv
+	step_k = clampf(raw, float(K[0]), float(K[1]))
+	anim.speed_scale = time_k * step_k
+	if raw > float(K[1]): lag = clampf(raw / float(K[1]) - 1.0, 0.0, 1.0)
+
+
+## a body moving faster than its legs can step bounds: a small rise and a rocking nose, in time with its pace
+## (motion.bound: bob = share of its height, pitch in radians, hz strides a second, ease per second)
+func _bounding(dt: float) -> void:
+	if model == null: return
+	var B: Dictionary = Enemy.motion().get("bound", {})
+	var want := lag if (cur in ["walk", "run"] and once_t <= 0.0) else 0.0
+	_bound = move_toward(_bound, want, dt * float(B.get("ease", 4.0)))
+	if _bound <= 0.001:
+		_bound = 0.0
+		if model.position.y != _ly: model.position.y = _ly
+		if model.rotation.x != _rx0: model.rotation.x = _rx0
+		return
+	_bound_ph += dt * TAU * float(B.get("hz", 3.0))
+	model.position.y = _ly + absf(sin(_bound_ph)) * box_h * float(B.get("bob", 0.05)) * _bound
+	model.rotation.x = _rx0 + sin(_bound_ph * 2.0 + 0.6) * float(B.get("pitch", 0.07)) * _bound
 
 
 ## the monster died: its body stays where it fell and plays its death, then goes
@@ -402,6 +446,8 @@ func leave_body() -> void:
 	par.add_child(self)
 	global_transform = gt
 	set_look(Color.WHITE, 0.0)
+	lag = 0.0; _bound = 0.0
+	if model != null: model.rotation.x = _rx0; model.position.y = _ly   # it falls from where it stood, not mid-bound
 	corpses += 1
 	var cn := _clip_name("death")
 	var drop := 0.0

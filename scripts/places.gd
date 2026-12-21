@@ -126,7 +126,8 @@ func _ruin_start(r: Dictionary) -> void:
 	g.floor_n = lv
 	for k in 2 + randi() % 2:
 		var a := k * TAU / 3.0
-		var e = g.spawn(pool.pick_random(), r.x + 0.5 + cos(a) * 3.5, r.z + 0.5 + sin(a) * 3.5)
+		var ga := SafeZone.out(g, Vector2(r.x + 0.5 + cos(a) * 3.5, r.z + 0.5 + sin(a) * 3.5))   # a ruin beside a village: its guardians stand off
+		var e = g.spawn(pool.pick_random(), ga.x, ga.y)
 		e.set_meta("ruin", r.id); e.set_meta("lv", lv)
 	g.floor_n = f0
 

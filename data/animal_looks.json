@@ -1,5 +1,5 @@
 {
- "_doc": "Which art-pack model each of the game's animals uses (scripts/creatures/pack_beast.gd). 'scale' is the size in the game's world (people are drawn at 0.55 of life size, so most animals are 0.55); 'models' lists the pack variants and the coat colour picks the one whose baked albedo is closest in brightness, then tints it ('base' is the median colour of each model's albedo). Gaits are the clip and the ground speed (metres a second at the model's own size) that clip was made for; the cycle is sped up or slowed to the real ground speed. 'states' are fallback clip lists for each state. Kinds with no pack model are not listed: they keep the old code-built look (see ART HANDOFF).",
+ "_doc": "Which art-pack model each of the game's animals uses (scripts/creatures/pack_beast.gd). 'scale' is the size in the game's world (people are drawn at 0.55 of life size, so most animals are 0.55); 'models' lists the pack variants and the coat colour picks the one whose baked albedo is closest in brightness, then tints it ('base' is the median colour of each model's albedo). Gaits are the clip and the ground speed (metres a second at the model's own size) that clip was made for; the cycle is sped up or slowed to the real ground speed. A kind's 'rate' is how far ([slowest, fastest], default 0.5..2) its gait may be slowed or sped to keep step. 'states' are fallback clip lists for each state. Kinds with no pack model are not listed: they keep the old code-built look (see ART HANDOFF).",
  "states": {
   "idle": [
    "idle",
@@ -659,15 +659,13 @@
    "models": [
     "rabbit"
    ],
-   "scale": 0.8
-  },
+   "scale": 0.8, "rate": [0.5, 3.2]},
   "fauna:hare": {
    "models": [
     "rabbit"
    ],
    "scale": 0.95,
-   "coat": "#e8e6e2"
-  },
+   "coat": "#e8e6e2", "rate": [0.5, 3.2]},
   "fauna:deer": {
    "models": [
     "deer"

@@ -96,6 +96,17 @@ func _ready() -> void:
 		check(Vector2(w.x - x0, w.z - z0).length() > 1.0 and RD.is_road(w.x, w.z), "it rolls along the road")
 		w.amb = true; w.ambd = false
 		p.x = w.x + 3.0; p.z = w.z
+		# by Lower Aldmoor nobody ambushes it (scripts/safe_zone.gd): the ambush waits for the open road
+		if SafeZone.near(g, w.x, w.z, 13.0):
+			RD._wagon_step(w, 0.05)
+			check(not w.ambd and not g.enemies.any(func(e): return e.get_meta("wgt", "") == w.id), "no ambush beside a settlement")
+			var open_road = null
+			for t in 400:
+				var c = RD.road_near(Vector2(Realms.KX - 160.0, Realms.KZ + 22.0), 0.0, 45.0)
+				if c != null and not SafeZone.near(g, c.x, c.y, 14.0): open_road = c; break
+			check(open_road != null, "the road runs on west, out of the quiet ground")
+			if open_road != null: w.x = open_road.x; w.z = open_road.y; w.vis = {}
+			p.x = w.x + 3.0; p.z = w.z
 		RD._wagon_step(w, 0.05)
 		var foes: Array = g.enemies.filter(func(e): return e.get_meta("wgt", "") == w.id)
 		check(w.ambd and foes.size() >= 3, "an ambush (%d)" % foes.size())

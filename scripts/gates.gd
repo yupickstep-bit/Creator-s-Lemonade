@@ -252,6 +252,7 @@ func spot_ok(x: float, z: float, ground: Array, SP: Dictionary) -> bool:
 	if W.is_wall(x, z): return false
 	if Vector2(x - W.gate.x, z - W.gate.y).length() < float(SP.get("town_gate_clear", 90.0)): return false
 	if g.realm_world.safe(x, z): return false   # kingdoms, Titans' arenas, the great lairs
+	if SafeZone.near(g, x, z): return false     # nor by any settlement: towns, villages, coach posts (scripts/safe_zone.gd)
 	for q in S().list:   # not on top of another gate, or of a break
 		if q.state in ["open", "inside", "broken"] and Vector2(x - q.x, z - q.z).length() < float(SP.get("min_gap", 120.0)): return false
 	return true

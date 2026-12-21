@@ -186,6 +186,33 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   `stop_t`, picks run with hysteresis, plays walk/run at `vs / (clip_v * s)` (`_match_steps`), eases a clip's root lift over
   its blend, and a light hit on a moving body only leans it (`hit_lean`); big hits keep the `hit` clip. Burrowers sink and
   rise over `sink_t` (`Enemy.sink`).
+- Monsters that animate, slower small ones, quiet ground round settlements (owner, 21 Dec 2026, task 64):
+  Animation: the pack's clips are imported as play-once, so every user must set its loops itself. `EnemyLook._set_loops`
+  now does it for every monster (it was once per kind: a people-bodied monster after the first of its kind was gone, and
+  Low quality's lighter `_potato.glb` files after a quality change, walked one cycle and froze), `Wisp._ready` for wisps.
+  `walk_v` / `run_v` (rig or model, `enemy_models.json`) are the ground speed the clip was made for, measured from planted
+  feet (people 1.15 / 2.85 per metre of `s`, was 2.2 / 3.6); walk/run switch at `sqrt(walk_v * run_v)`; a model may carry
+  its own `speed_k` (rats and spiders step up to 3x) or `steps: false` (floaters). Legs that still can't keep up (gate
+  hounds on a rat's body: their rig has only a walk) show as `EnemyLook.lag` and the body bounds (`motion.bound`), so
+  nothing slides stiffly. `DistanceAnimLOD.step_for`: within 12 m (`NEAR`) everything animates on every frame at every
+  quality. Wild animals: `fauna.gd` speeds are data, the code-built lizard wriggles, a kind may carry `rate` in
+  `animal_looks.json` (rabbits step up to 3.2x). `--animcovertest` (every monster body, gate kind, master and animal kind
+  must move, loop, advance and have attack/hit/death); pictures `--animcovershots`.
+  Speed: `data/monster_speed.json` (`DB.AI` is read from its `bodies` at start, `DB.mv` for the burst moves, `DB.fauna_v`):
+  rat 3.4 -> 2.85, bat 3.6 -> 3.0, spider 3.0 -> 2.5, goblin 2.9 -> 2.45, imp/skull/worm/kobold/spiderq 2.6 -> 2.4, the
+  zigzag's sideways part 0.8 -> 0.7, leap 9 -> 8, roll 8 -> 7, gate elites' Swift 1.45 -> 1.3 (`gates/foes.json`). You walk
+  3.2 and sprint 4.96; the fastest (an elder rat) now covers 4.59 over the ground and closes at 3.76. Health and damage
+  are unchanged. Water monsters (`Myth.AQK`) keep their own speeds.
+  Quiet ground: `scripts/safe_zone.gd` (`SafeZone`, `data/safe_zone.json`, `pad` 25 m) knows every settlement's bounds:
+  Aldmoor's walls, Lower Aldmoor + the West Gate, the five kingdom towns with their market rows, the road towns
+  (`Realms.towns`), lived-in villages (`Structs.list`, cat `settle` with folk, not abandoned/burned) and coach posts. Not
+  zones: war camps, forts, ruins, homes. `SafeZone.near(g, x, z)` is asked by the wild's spawner (`Game.wild_tick`),
+  water monsters (`Myth.aqua_spot`), wagon ambushes and war soldiers (`roads.gd`), the Shattered Plains' spots, the
+  risen bones, new gates (`Gates.spot_ok`); `SafeZone.out` moves a bounty, bandit camp, Lemonade hunt or ruin guardian
+  set down too near out past the edge. Exceptions on purpose: a broken gate's monsters (`Gates._break_spawn`), story and
+  speciality duels fought where an NPC stands (`Story` styDuel, `spec.gd`), Divinity rituals, boss summons, creative
+  mode. Monsters are not turned back at the edge. Nothing is saved. `--safezonetest`. A new `class_name` needs
+  `--import` run twice before tests see it.
 - Water and shores (owner, task 49): `Wild._shape` computes a chunk's
   shore field lazily (worker in `_build_job`, else `height()`/`water_depth()`; `tile()`/`gen_data` stay tiles-only): `wd`
   signed distance to the waterline, `gh` ground corners (natural banks slope to the water; cliffs, plazas, walls, houses,

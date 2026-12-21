@@ -33,6 +33,7 @@ var _cur := ""
 var _last := Vector3.INF
 var _meas := 0.0
 var _hold := 0.0             # a wisp's one-shot plays out before it drifts again
+var rate := [0.5, 2.0]       # how much slower or faster a gait may play to keep step (a kind's "rate" in the data)
 
 
 static func looks() -> Dictionary:
@@ -79,6 +80,7 @@ static func make(k: String, coat := "", glow := "", own_scale := true) -> PackBe
 		return b
 	if own_scale and not k.begins_with("draft:"): b.size *= Player._stat("beast_k", 1.0)   # animals drawn bigger next to the taller people (data/stature.json; looks only); draft beasts stay matched to their carriage
 	if coat == "": coat = str(K.get("coat", ""))
+	if K.get("rate") is Array and (K.rate as Array).size() == 2: b.rate = [float(K.rate[0]), float(K.rate[1])]
 	b.model_id = _pick(K, coat)
 	var M: Dictionary = looks().models.get(b.model_id, {})
 	var ps := _scene(str(M.get("file", "")))
@@ -245,4 +247,4 @@ func _process(dt: float) -> void:
 	for i in range(1, _gaits.size()):
 		if v2 >= sqrt(float(_gaits[i - 1][1]) * float(_gaits[i][1])): pick = _gaits[i]
 	_go(pick[0])
-	anim.speed_scale = clampf(v2 / maxf(0.01, float(pick[1])), 0.5, 2.0)
+	anim.speed_scale = clampf(v2 / maxf(0.01, float(pick[1])), float(rate[0]), float(rate[1]))

@@ -74,7 +74,7 @@ func _ready() -> void:
 	await frames(30)
 	check(rg.hp > rg.max_hp * 0.5, "Regenerating heals itself")
 	var sw: Enemy = probe.call(["swift"]); var ref: Enemy = g.spawn(sw.m, R0.cx, R0.cz)
-	check(sw.spd > ref.spd * 1.4, "Swift is faster")
+	check(sw.spd > ref.spd * 1.2, "Swift is faster")
 	var ex: Enemy = probe.call(["explosive"])
 	g.player.x = ex.x + 1.0; g.player.z = ex.z
 	var hp0: float = g.player.max_hp; g.player.hp = hp0

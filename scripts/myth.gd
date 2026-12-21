@@ -109,6 +109,7 @@ func aqua_spot(p, r0: float, r1: float, big: bool):
 		var a := randf() * TAU; var r := r0 + randf() * (r1 - r0)
 		var x: float = p.x + cos(a) * r; var z: float = p.z + sin(a) * r
 		var R := 2 if big else 1; var ok := true
+		if SafeZone.near(g, x, z): continue   # not in the pond by a village
 		for dz in range(-R, R + 1):
 			for dx in range(-R, R + 1):
 				if not g.wild.in_water(x + dx, z + dz): ok = false; break

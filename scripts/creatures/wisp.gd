@@ -27,6 +27,9 @@ func _ready() -> void:
 	var k: Dictionary = _kinds[kind]
 	var model: Node3D = MODEL.instantiate(); add_child(model)
 	anim = model.find_child("AnimationPlayer", true, false)
+	if anim:   # its hover and drift go round and round (set on every wisp: the file's own clips play once and stop)
+		for cn in ["idle_hover", "idle_flicker", "drift", "dash"]:
+			if anim.has_animation(cn): anim.get_animation(cn).loop_mode = Animation.LOOP_LINEAR
 	_mat = ShaderMaterial.new(); _mat.shader = SHADER
 	_mat.set_shader_parameter("core_colour", Color(k.core)); _mat.set_shader_parameter("flame_colour", Color(k.flame))
 	_mat.set_shader_parameter("edge_colour", Color(k.edge)); _mat.set_shader_parameter("smoke_colour", Color(k.smoke))

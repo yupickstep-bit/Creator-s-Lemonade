@@ -275,6 +275,7 @@ func _spot_ok(x: float, z: float, camps_ok: bool) -> bool:
 	var W: Wild = g.wild
 	if W.is_wall(x, z) or W.is_wall(x + 0.4, z) or W.is_wall(x - 0.4, z) or W.is_wall(x, z + 0.4) or W.is_wall(x, z - 0.4): return false
 	if W.in_water(x, z) or Wild.land_at(x, z) != "shattered": return false
+	if SafeZone.near(g, x, z): return false   # not by a village or a coach post (scripts/safe_zone.gd)
 	if not Wild.deep and not camps_ok and _near_camp(x, z, 26.0) != null: return false
 	return true
 

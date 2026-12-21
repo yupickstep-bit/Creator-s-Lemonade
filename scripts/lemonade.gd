@@ -421,7 +421,7 @@ func hunt_spot(m: Dictionary) -> Vector2:
 	var P := place(at)
 	if P.is_empty(): return Vector2.INF
 	var off := 0.0 if at.begins_with("ruin:") or at.begins_with("cave:") else 28.0
-	return Vector2(P.x + off, P.z + off * 0.5)
+	return SafeZone.out(g, Vector2(P.x + off, P.z + off * 0.5))   # near the place, never on a settlement's quiet ground
 
 
 func _hunt(m: Dictionary, G: Dictionary) -> void:

@@ -507,7 +507,7 @@ func wild_tick(dt: float) -> void:
 	for t in 12:
 		var a := randf() * TAU; var r := 22.0 + randf() * 12.0
 		var x = player.x + cos(a) * r; var z = player.z + sin(a) * r
-		if wild.is_wall(x, z) or wild.in_water(x, z) or Vector2(x - wild.gate.x, z - wild.gate.y).length() < 25.0 or realm_world.safe(x, z): continue
+		if wild.is_wall(x, z) or wild.in_water(x, z) or Vector2(x - wild.gate.x, z - wild.gate.y).length() < 25.0 or realm_world.safe(x, z) or SafeZone.near(self, x, z): continue   # (no monster appears by a settlement: scripts/safe_zone.gd)
 		var lv := Wild.level_at(x, z); var bk := Wild.land_at(x, z)
 		var B: Dictionary = Wild.WBIO[bk if bk != "sea" else "plains"]
 		var pool: Array = DB.MONS.filter(func(m): return not m.get("boss", false) and int(m.get("minF", 1)) <= max(1, lv) and m.body in B.bodies and not (m.get("el", "") in B.noel))

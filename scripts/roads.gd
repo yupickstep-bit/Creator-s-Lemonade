@@ -500,7 +500,8 @@ func _wagon_step(w: Dictionary, dt: float) -> void:
 		if gd.hp > 0.0: gd.goal = Vector2(w.x - cos(w.hd) * 1.4 + (-0.9 if gd.bow else 0.9) * sin(w.hd), w.z - sin(w.hd) * 1.4)
 	var p = g.player
 	# an ambush, when you're close enough to see it
-	if w.amb and not w.ambd and Vector2(p.x - w.x, p.z - w.z).length() < 26.0 and not Wild.deep:
+	# (never by a settlement: the ambush waits until the wagon is out on the open road, scripts/safe_zone.gd)
+	if w.amb and not w.ambd and Vector2(p.x - w.x, p.z - w.z).length() < 26.0 and not Wild.deep and not SafeZone.near(g, w.x, w.z, 13.0):
 		w.ambd = true
 		var lv := Wild.level_at(w.x, w.z); var bk := Wild.land_at(w.x, w.z)
 		var mon := randf() < 0.35
@@ -509,7 +510,7 @@ func _wagon_step(w: Dictionary, dt: float) -> void:
 			var a := randf() * TAU; var r := 9.0 + randf() * 4.0
 			var x: float = w.x + cos(a) * r; var z: float = w.z + sin(a) * r
 			if g.wild.is_wall(x, z) or g.wild.in_water(x, z): x = w.x + cos(a) * 5.0; z = w.z + sin(a) * 5.0
-			if g.wild.is_wall(x, z): continue
+			if g.wild.is_wall(x, z) or SafeZone.near(g, x, z): continue
 			var e = _mon(lv, bk, x, z) if mon else bandit("chief" if i == 0 else ["cut", "cut", "hex", "brute"].pick_random(), x, z, lv)
 			e.set_meta("wgt", w.id); e.aggro = true
 		g.say("%s are attacking the %s trade wagon bound for %s! Defend it!" % ["Monsters" if mon else "Bandits", Realms.K[w.org].name, Realms.K[w.dst].name], Color("#ffb070"))
@@ -629,7 +630,7 @@ func _wars(dt: float) -> void:
 			s.goal = Vector2(F.x, F.z)
 		for i in range(en, 7):
 			var a := randf() * TAU; var x: float = F.x + cos(a) * 6.0 + 8.0; var z: float = F.z + sin(a) * 6.0
-			if g.wild.is_wall(x, z) or g.wild.in_water(x, z): continue
+			if g.wild.is_wall(x, z) or g.wild.in_water(x, z) or SafeZone.near(g, x, z): continue
 			var e = soldier(foe, x, z, lv)
 			e.set_meta("warK", k); e.set_meta("warSide", foe); e.aggro = true
 

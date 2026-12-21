@@ -130,7 +130,7 @@ func _move(a: Dictionary, dt: float, p) -> void:
 			var ang: float = a.ph * (0.5 if a.k == "vulture" else 0.9)
 			var tx: float = a.cx + cos(ang) * a.r; var tz: float = a.cz + sin(ang) * a.r
 			var v := Vector2(tx - a.x, tz - a.z)
-			var sp := 4.0 if a.st == "fly" else 9.0
+			var sp := DB.fauna_v("bird", "fly", 4.0) if a.st == "fly" else DB.fauna_v("bird", "flee", 9.0)
 			if v.length() > 0.01:
 				var m = v.normalized() * min(v.length(), sp * dt)
 				a.x += m.x; a.z += m.y; a.yaw = atan2(-m.x, -m.y)
@@ -149,7 +149,7 @@ func _move(a: Dictionary, dt: float, p) -> void:
 				if randf() < 0.3: a.jump = 0.0
 			var v2 := Vector2(a.tx - a.x, a.tz - a.z)
 			if v2.length() > 0.1 and W.in_water(a.x + v2.normalized().x * 0.6, a.z + v2.normalized().y * 0.6):
-				var m2 := v2.normalized() * 1.2 * dt; a.x += m2.x; a.z += m2.y; a.yaw = atan2(-m2.x, -m2.y)
+				var m2 := v2.normalized() * DB.fauna_v("fish", "swim", 1.2) * dt; a.x += m2.x; a.z += m2.y; a.yaw = atan2(-m2.x, -m2.y)
 			else: a.tx = a.x; a.tz = a.z
 			var y := -0.3
 			var pitch := 0.0
@@ -157,7 +157,7 @@ func _move(a: Dictionary, dt: float, p) -> void:
 				a.jump += dt
 				var jt: float = a.jump / 0.8
 				y = -0.3 + sin(jt * PI) * 1.1; pitch = cos(jt * PI) * 0.9
-				var fwd := Vector2(-sin(a.yaw), -cos(a.yaw)) * 2.0 * dt; a.x += fwd.x; a.z += fwd.y
+				var fwd := Vector2(-sin(a.yaw), -cos(a.yaw)) * DB.fauna_v("fish", "leap", 2.0) * dt; a.x += fwd.x; a.z += fwd.y
 				if jt >= 1.0: a.erase("jump")
 			a.node.position = Vector3(a.x, y, a.z); a.node.rotation = Vector3(pitch, a.yaw, 0)
 			if a.pk != null: a.pk.speed = 3.0 if a.has("jump") else 1.2
@@ -175,7 +175,8 @@ func _move(a: Dictionary, dt: float, p) -> void:
 			var ang3 := randf() * TAU
 			a.tx = a.x + cos(ang3) * 5.0; a.tz = a.z + sin(ang3) * 5.0
 	if a.st != "idle":
-		speed = {"deer": 6.5, "rabbit": 5.0, "hare": 5.5, "lizard": 4.0}[a.k] if a.st == "flee" else {"deer": 1.2, "rabbit": 1.4, "hare": 1.5, "lizard": 1.0}[a.k]
+		# (speeds: data/monster_speed.json "fauna")
+		speed = DB.fauna_v("flee", a.k, {"deer": 6.5, "rabbit": 5.0, "hare": 5.5, "lizard": 4.0}[a.k]) if a.st == "flee" else DB.fauna_v("walk", a.k, {"deer": 1.2, "rabbit": 1.4, "hare": 1.5, "lizard": 1.0}[a.k])
 		var v3 := Vector2(a.tx - a.x, a.tz - a.z)
 		if v3.length() < 0.2: a.st = "idle"; a.t = 1.0 + randf() * 3.0
 		else:
@@ -195,5 +196,8 @@ func _move(a: Dictionary, dt: float, p) -> void:
 	if a.k == "deer" and a.st == "idle": a.body.rotation.x = lerp(a.body.rotation.x, 0.35 if fmod(a.ph, 6.0) < 3.0 else 0.0, dt * 2.0)   # head down to graze
 	else: a.body.rotation.x = lerp(a.body.rotation.x, 0.0, dt * 4.0)
 	if a.k == "deer" and speed > 2.0: bob = abs(sin(a.ph * 9.0)) * 0.12
+	elif a.k == "deer" and speed > 0.0: bob = abs(sin(a.ph * 5.0)) * 0.04   # a walking deer steps, it doesn't glide
+	# a lizard has no legs to swing: it wriggles side to side as it runs, quicker when it bolts
+	if a.k == "lizard": a.body.rotation.y = sin(a.ph * (22.0 if a.st == "flee" else 11.0)) * 0.3 if speed > 0.0 else lerp(a.body.rotation.y, 0.0, dt * 6.0)
 	a.node.position = Vector3(a.x, Wild.gy(a.x, a.z) + hop + bob, a.z)
 	a.node.rotation.y = lerp_angle(a.node.rotation.y, a.yaw, min(1.0, dt * 8.0))

@@ -160,7 +160,7 @@ func setup(mon: Dictionary, px: float, pz: float, floor_n: int) -> void:
 	m = mon; x = px; z = pz
 	var a: Array = DB.AI.get(m["body"], ["chase", 2.0])
 	ai = a[0]
-	spd = float(a[1]) * (1.1 if m.get("elder", false) else 1.0) * (0.8 if m.get("boss", false) else 1.0)
+	spd = float(a[1]) * (DB.mv("elder_k", 1.1) if m.get("elder", false) else 1.0) * (DB.mv("boss_k", 0.8) if m.get("boss", false) else 1.0)
 	pow_k = 1.8 if m.get("guardian", false) else (1.6 if m.get("boss", false) else (1.35 if m.get("elder", false) else 1.0))
 	var sc := DB.diff(floor_n)
 	var bm := 1.5 if m.get("boss", false) else 1.0
@@ -453,8 +453,9 @@ func tick(dt: float, g) -> void:
 	elif rollT > 0.0:
 		rollT -= dt
 		var x0 := x; var z0 := z
-		g.dun.move(self, rdx * 8.0 * dt, rdz * 8.0 * dt, wr)
-		if Vector2(x - x0, z - z0).length() < 8.0 * dt * 0.3:
+		var rv := DB.mv("roll_v", 8.0)
+		g.dun.move(self, rdx * rv * dt, rdz * rv * dt, wr)
+		if Vector2(x - x0, z - z0).length() < rv * dt * 0.3:
 			if not rb:
 				rb = true
 				if abs(x - x0) < 1e-4: rdx = -rdx
@@ -467,7 +468,8 @@ func tick(dt: float, g) -> void:
 			p.hurt_by(dmg * 1.6, m.el); p.inv = 0.7; rollT = 0.0; stunT = 0.5
 	elif leapT > 0.0:
 		leapT -= dt
-		g.dun.move(self, ldx * 9.0 * dt, ldz * 9.0 * dt, wr)
+		var lv := DB.mv("leap_v", 9.0)
+		g.dun.move(self, ldx * lv * dt, ldz * lv * dt, wr)
 		bob = sin(clamp(leapT / 0.4, 0.0, 1.0) * PI) * 0.4
 		if d < cr + 0.5 and not lmiss and g.feel and g.feel.dodged(self): lmiss = true   # it sails past you
 		elif d < cr + 0.5 and not lmiss and p.inv <= 0.0:
@@ -477,7 +479,8 @@ func tick(dt: float, g) -> void:
 		if chW <= 0.0: chargeT = ch_len; ch_len = 0.85; chit = false; cdx = ux; cdz = uz
 	elif chargeT > 0.0:
 		chargeT -= dt
-		g.dun.move(self, cdx * 8.5 * dt, cdz * 8.5 * dt, wr)
+		var cv := DB.mv("charge_v", 8.5)
+		g.dun.move(self, cdx * cv * dt, cdz * cv * dt, wr)
 		if d < cr + 0.55 and not chit:
 			chit = true
 			if not (g.feel and g.feel.dodged(self)): p.hurt_by(dmg * 2.2, m.el); g.shake(0.45)
@@ -549,7 +552,8 @@ func _move(dt: float, g, d: float, ux: float, uz: float, sp: float, t: float) ->
 			var hop: float = fmod(t * 1.3 + ph, 1.0)
 			if hop < 0.5 and d > cr + 0.25:
 				var air := sin(hop / 0.5 * PI)
-				mx = ux * 2.4 * air * sp; mz = uz * 2.4 * air * sp; bob = air * 0.3
+				var hk := DB.mv("hop_k", 2.4)
+				mx = ux * hk * air * sp; mz = uz * hk * air * sp; bob = air * 0.3
 		"swoop":
 			if back > 0.0: back -= dt; mx = -ux * sp; mz = -uz * sp
 			else:
@@ -573,7 +577,8 @@ func _move(dt: float, g, d: float, ux: float, uz: float, sp: float, t: float) ->
 			if ai == "kite" and d < 2.2 and t_move < 1.5: _blink(g, 4.0, 7.0); t_move = 3.0
 		"skitter", "scurry", "juke":
 			if t_move <= 0.0: t_move = 0.35 + randf() * 0.3; side = -side
-			mx = (ux - uz * side * 0.8) * sp * 1.2; mz = (uz + ux * side * 0.8) * sp * 1.2
+			var zf := DB.mv("zig_fwd", 1.2); var zs := DB.mv("zig_side", 0.8)
+			mx = (ux - uz * side * zs) * sp * zf; mz = (uz + ux * side * zs) * sp * zf
 		"blink":
 			mx = ux * sp * 0.4; mz = uz * sp * 0.4
 			if t_move <= 0.0:
@@ -597,7 +602,8 @@ func _move(dt: float, g, d: float, ux: float, uz: float, sp: float, t: float) ->
 				if d > cr + 0.25: mx = ux * sp; mz = uz * sp
 				if wT <= 0.0: wst = "under"; under = true; wT = 3.5; g.fx_ring(Vector3(x, 0.05, z), 0.8, Color("#a08060"))
 			elif wst == "under":
-				mx = ux * 1.4 * sp; mz = uz * 1.4 * sp
+				var uk := DB.mv("under_k", 1.4)
+				mx = ux * uk * sp; mz = uz * uk * sp
 				if fmod(t, 0.3) < dt: g.fx_ring(Vector3(x, 0.04, z), 0.45, Color("#a08060"))
 				if d < 1.4 or wT <= 0.0:
 					wst = "rise"; wT = 0.9; ex = g.player.x; ez = g.player.z

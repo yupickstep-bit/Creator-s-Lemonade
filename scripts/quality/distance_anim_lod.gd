@@ -7,8 +7,17 @@ extends Node
 @export var body: Node3D                         # the node whose position counts (usually the creature root)
 @export var on_screen: VisibleOnScreenNotifier3D # optional: skip animation while off screen
 
+## anything this near animates on every frame, whatever the quality setting says (owner: nearby monsters looked frozen)
+const NEAR := 12.0
+
 var _acc := 0.0
 var _frame := 0
+
+
+## how many frames pass between animation updates at d metres, for a quality's anim_ranges ([] = never thinned)
+static func step_for(d: float, ranges: Array) -> int:
+	if ranges.size() != 3 or d < maxf(NEAR, float(ranges[0])): return 1
+	return 2 if d < float(ranges[1]) else 4 if d < float(ranges[2]) else 8
 
 func _ready() -> void:
 	if mixer:
@@ -21,11 +30,8 @@ func _process(delta: float) -> void:
 	if on_screen and not on_screen.is_on_screen():
 		return                          # time keeps adding up, so the pose is right when it comes back into view
 	var step := 1
-	var ranges: Array = Quality.p("anim_ranges")
 	var cam := get_viewport().get_camera_3d()
-	if ranges.size() == 3 and cam:
-		var d := cam.global_position.distance_to(body.global_position)
-		step = 1 if d < ranges[0] else 2 if d < ranges[1] else 4 if d < ranges[2] else 8
+	if cam: step = step_for(cam.global_position.distance_to(body.global_position), Quality.p("anim_ranges"))
 	_frame += 1
 	if _frame % step != 0:
 		return

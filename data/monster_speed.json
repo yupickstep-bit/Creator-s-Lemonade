@@ -1,0 +1,21 @@
+{
+	"_doc": "How fast monsters and wild animals move (owner, 21 Dec 2026: 'too fast' -> the fastest kinds a little slower). bodies: each monster body's movement style and speed in tiles (metres) per second (DB.AI, read at start; a body missing here keeps the default in scripts/data.gd). For scale: you walk at 3.2 and sprint at 4.96 (Player.SPEED, x1.55). elder_k / boss_k multiply a body's speed for elders and bosses. moves: the burst moves in Enemy.tick/_move: charge_v, leap_v, roll_v are tiles per second while the move runs; zig_fwd / zig_side are the forward and sideways parts of the zigzag of skitter, scurry and juke bodies (their real speed over the ground is speed x zig_fwd x sqrt(1 + zig_side^2), toward you speed x zig_fwd); under_k is a burrower's speed underground; hop_k a slime's speed in the air. fauna: harmless wildlife (scripts/fauna.gd) at a walk and bolting from you, metres per second. Before this file: rat 3.4, bat 3.6, spider 3.0, goblin 2.9, imp/skull/worm/kobold/spiderq 2.6, leap 9, roll 8, zig_side 0.8, rabbit/hare/deer/lizard flee 5.0/5.5/6.5/4.0. TUNE.",
+	"bodies": {
+		"knight": ["charger", 2.2], "slime": ["hop", 2.4], "bat": ["swoop", 3.0], "spider": ["skitter", 2.5],
+		"worm": ["burrow", 2.4], "golem": ["brute", 1.15], "imp": ["skirmish", 2.4], "shroom": ["creep", 1.0],
+		"skull": ["orbit", 2.4], "eye": ["hover", 1.8], "wisp": ["blink", 2.0], "ghost": ["phase", 1.6],
+		"cultist": ["kite", 2.2], "dragon": ["flyer", 2.0], "orc": ["chase", 2.4], "minotaur": ["charger", 2.0],
+		"lich": ["blink", 1.8], "troll": ["brute", 1.4], "spiderq": ["skitter", 2.4], "dknight": ["charger", 2.0],
+		"demon": ["blink", 1.8], "tyrant": ["brute", 1.5],
+		"goblin": ["juke", 2.45], "gnome": ["flee", 2.5], "kobold": ["flank", 2.4], "rat": ["scurry", 2.85], "beetle": ["roll", 2.1]
+	},
+	"elder_k": 1.1,
+	"boss_k": 0.8,
+	"moves": {"charge_v": 8.5, "leap_v": 8.0, "roll_v": 7.0, "zig_fwd": 1.2, "zig_side": 0.7, "under_k": 1.4, "hop_k": 2.4},
+	"fauna": {
+		"walk": {"deer": 1.2, "rabbit": 1.4, "hare": 1.5, "lizard": 1.0},
+		"flee": {"deer": 5.5, "rabbit": 4.2, "hare": 4.6, "lizard": 3.4},
+		"bird": {"fly": 4.0, "flee": 8.0},
+		"fish": {"swim": 1.2, "leap": 2.0}
+	}
+}

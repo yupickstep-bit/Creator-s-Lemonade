@@ -60,8 +60,9 @@ const WEAK := {
 	"rat": {"n": "Giant Rat", "c": "#7a7068", "hp": 10, "s": 0.55, "shot": "single", "rate": 3.0, "dmg": 3, "minF": 1},
 	"beetle": {"n": "Cave Beetle", "c": "#3e4a5e", "hp": 26, "s": 0.6, "shot": "single", "rate": 3.0, "dmg": 4, "minF": 1},
 }
-## movement style and speed (tiles per second)
-const AI := {
+## movement style and speed (tiles per second): the defaults; data/monster_speed.json "bodies" is read over them at
+## start (_load_speed), so tune the numbers there
+const AI_DEF := {
 	"knight": ["charger", 2.2], "slime": ["hop", 2.4], "bat": ["swoop", 3.6], "spider": ["skitter", 3.0],
 	"worm": ["burrow", 2.6], "golem": ["brute", 1.15], "imp": ["skirmish", 2.6], "shroom": ["creep", 1.0],
 	"skull": ["orbit", 2.6], "eye": ["hover", 1.8], "wisp": ["blink", 2.0], "ghost": ["phase", 1.6],
@@ -70,6 +71,34 @@ const AI := {
 	"demon": ["blink", 1.8], "tyrant": ["brute", 1.5],
 	"goblin": ["juke", 2.9], "gnome": ["flee", 2.5], "kobold": ["flank", 2.6], "rat": ["scurry", 3.4], "beetle": ["roll", 2.1],
 }
+var AI: Dictionary = AI_DEF.duplicate(true)
+var SPEED: Dictionary = {}     # data/monster_speed.json: bodies, elder_k, boss_k, moves (bursts), fauna
+
+
+## monster and wildlife speeds from data/monster_speed.json (a missing file or body keeps the defaults above)
+func _load_speed() -> void:
+	var f := FileAccess.open("res://data/monster_speed.json", FileAccess.READ)
+	if f == null: return
+	var d = JSON.parse_string(f.get_as_text())
+	if not (d is Dictionary): return
+	SPEED = d
+	var B: Dictionary = SPEED.get("bodies", {})
+	for b in B:
+		var row = B[b]
+		if row is Array and (row as Array).size() >= 2: AI[b] = [str(row[0]), float(row[1])]
+
+
+## a burst-move number (charge_v, leap_v, roll_v, zig_fwd, zig_side, under_k, hop_k), or a top-level one (elder_k, boss_k)
+func mv(k: String, def: float) -> float:
+	var M: Dictionary = SPEED.get("moves", {})
+	if M.has(k): return float(M[k])
+	return float(SPEED.get(k, def))
+
+
+## a wild animal's speed: fauna_v("flee", "deer", 6.5)
+func fauna_v(group: String, k: String, def: float) -> float:
+	var F: Dictionary = SPEED.get("fauna", {})
+	return float((F.get(group, {}) as Dictionary).get(k, def))
 ## each body's attacks, used in turn (port of KIT). Bosses cycle through their list.
 const KIT := {
 	"slime": ["acid"], "bat": ["screech"], "shroom": ["spores"], "skull": ["bone"], "eye": ["laser"], "wisp": ["spiral"],
@@ -131,6 +160,7 @@ var WEAPONS: Array = []
 
 
 func _ready() -> void:
+	_load_speed()
 	_build_mons()
 	var f := FileAccess.open("res://data/weapons.json", FileAccess.READ)
 	if f:

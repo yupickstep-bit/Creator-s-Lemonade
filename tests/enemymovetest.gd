@@ -265,12 +265,15 @@ func motion_checks() -> void:
 		drive(sk, 1); sk.look._process(DT)
 	var k1: float = sk.look.anim.speed_scale / maxf(0.001, EnemyLook.time_k)
 	var c1: String = sk.look.cur
+	var f1: float = k1 * float(sk.look.C.get(c1 + "_v", 2.0))   # the ground its feet cover a second (it jogs at full pace: the run clip, slowed)
+	var v1: float = sk.vel
 	sk.slow = 99.0
 	for i in 30:
 		drive(sk, 1); sk.look._process(DT)
 	var k2: float = sk.look.anim.speed_scale / maxf(0.001, EnemyLook.time_k)
-	check(c1 in ["walk", "run"] and sk.look.cur in ["walk", "run"] and k2 < k1 and k2 < 1.0 and k1 > 0.85,
-		"its steps follow its speed (%s at %.2f, slowed %s at %.2f)" % [c1, k1, sk.look.cur, k2])
+	var f2: float = k2 * float(sk.look.C.get(sk.look.cur + "_v", 2.0))
+	check(c1 in ["walk", "run"] and sk.look.cur in ["walk", "run"] and f2 < f1 * 0.7 and absf(f1 - v1) < 0.15 and absf(f2 - sk.vel) < 0.15,
+		"its steps follow its speed (%s x%.2f = %.2f m/s at %.2f, slowed %s x%.2f = %.2f m/s at %.2f)" % [c1, k1, f1, v1, sk.look.cur, k2, f2, sk.vel])
 	clear_foes()
 
 

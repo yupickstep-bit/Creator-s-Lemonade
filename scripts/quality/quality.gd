@@ -21,7 +21,7 @@ const PROFILES := {
 		"ssao": false, "ssil": false, "sdfgi": false, "glow": false, "volumetric_fog": false,
 		"shadow_atlas": 1024, "shadow_filter": RenderingServer.SHADOW_QUALITY_HARD, "shadow_distance": 40.0,
 		"lod_threshold": 4.0, "view_distance": 150.0, "texture_tier": "low",
-		"foliage_density": 0.35, "particle_amount": 0.35, "anim_ranges": [10.0, 22.0, 40.0], "anisotropy": 2,
+		"foliage_density": 0.35, "particle_amount": 0.35, "anim_ranges": [12.0, 24.0, 40.0], "anisotropy": 2,
 	},
 	Level.MEDIUM: {
 		"scale_3d": 1.0, "msaa": Viewport.MSAA_DISABLED, "fxaa": false, "taa": true,

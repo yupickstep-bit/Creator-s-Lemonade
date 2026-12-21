@@ -7,7 +7,7 @@
 	"modifiers": {
 		"_note": "elite modifiers: taken (damage it takes), hp, spd, dmg multipliers; regen (share of its health back per second); explode (on death: radius in tiles, damage as a multiple of its own hit)",
 		"armored": {"name": "Armored", "taken": 0.6},
-		"swift": {"name": "Swift", "spd": 1.45},
+		"swift": {"name": "Swift", "spd": 1.3},
 		"brutal": {"name": "Brutal", "dmg": 1.4},
 		"regenerating": {"name": "Regenerating", "regen": 0.025},
 		"explosive": {"name": "Explosive", "explode": [2.6, 1.6]}
