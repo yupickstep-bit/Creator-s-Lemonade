@@ -2595,7 +2595,7 @@ func talk_target():
 		for s in roads.stations:
 			L.append({"x": s.x, "z": s.z, "key": "shop:" + s.shop.id, "name": ("the innkeeper of " + s.n) if s.key == "inn" else ("the " + s.n), "extra": {"job": "the innkeeper at " + s.n if s.key == "inn" else "a shopkeeper, the " + s.n}})
 		for sp in transport.spots:
-			if sp.kind == "post": L.append({"x": sp.x, "z": sp.z, "key": "post:" + sp.o.id, "name": "the coachmaster of " + sp.o.n, "extra": {"job": "the coachmaster at the %s coach post" % sp.o.n}})
+			if sp.kind == "post": L.append({"x": sp.x, "z": sp.z, "key": "post:" + sp.o.id, "name": "the coachmaster of " + sp.o.n, "extra": {"job": "the coachmaster at the %s coach post" % sp.o.n, "g": "m"}})
 	L.append_array(Interiors.talkers(self))   # people at home in a walk-in house
 	var best = null; var bd := 2.8
 	for o in L:

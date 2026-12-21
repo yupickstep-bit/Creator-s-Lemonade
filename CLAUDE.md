@@ -301,6 +301,17 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   stair-head is a real stairwell (`WorkRooms._stairwell`, floor cut by `HouseKit` `o.floor_hole`, ground by
   `Town.stair_hole`; `below: true`), door models are sunk 2 cm into their wall. Give overlapping things a real gap or
   cut one of them; never render-priority tricks. Pictures with the real renderer: `--townshots` (`TOWN_SHOTS=<names>`); `--zfighttest` walks every box and slab in Aldmoor, its interiors, a road town and a kingdom for faces sharing a plane.
+- Wagons, coachmasters, the Old Line (owner, 21 Dec 2026): every wheeled thing is a PropKit model with turning `wheel_*`
+  nodes: `Transport.MODELS` (coach, your wagon, the trading caravan, the Old Line's `minecart_v2`) and the kingdoms' trade
+  wagons (`Roads.wagon_mesh`: `caravan_v2` turned to +X, canvas tinted in the realm colour via `PropKit.make(..., tints)`,
+  two oxen, wheels roll in `_wagon_step`, hit flash is a `material_overlay`). The old box builds stay only as fallbacks.
+  A coachmaster stands at every coach post (`Transport._coachmaster`: Folk look `coachmaster`, per-post aliases
+  `coachmaster_<post>` in `folk_looks.json`, `Signs.tag`, turns to you in `_cm_tick`); the post's prompt and talk
+  (`post:<id>`) sit on him. Old Line halts (`Transport._halt`): `rail_turntable` (switch lever) with a cart on it, the
+  `rail_halt` platform/shelter/lamp placed clear of every line (`_halt_clear`) with its `Signs.board`, and `rail_track`
+  lengths (a `rail_trestle` over water) laid over the ground to halfway along each line as chunked MultiMeshes
+  (`PropKit.baked_mesh`). Models: `props_v2.py` (`PROPS_ONLY=rail`); slots `timber`, `gravel`, `rust`, `shadow`. There are
+  no rail tunnels in the game. Nothing saved changes. `--wagonstest`; pictures `--wagonshots`.
 - Lefisha's statue is grey stone and holds still (`Folk.to_stone`, `still`); the eleven marks are a carved rune stone
   (`tools/art_kit/scripts/rune_ring.py`). Only `Folk` station nodes turn to watch you (`Town.tick`, `RealmWorld`,
   `Shattered`): the rune stone, the shrine and the magic anvil's mote used to spin with you (owner: "i want it a statue").

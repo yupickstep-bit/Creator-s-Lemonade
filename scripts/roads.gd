@@ -432,8 +432,23 @@ func at_war(a: String, b: String) -> bool: return Realms.dip(g).war.has(Realms.p
 func rel(a: String, b: String) -> float: return float(Realms.dip(g).rel.get(Realms.pk(a, b), 0.0))
 
 
+## a kingdom's trade wagon: our own covered wagon (caravan_v2, scripts/prop_kit.gd) with its canvas in the realm's colour,
+## a yoke of oxen and a pennant; front is +X (the wagon's heading). The box build below is only the fallback.
 func wagon_mesh(col: String) -> Node3D:
 	var m := Node3D.new(); add_child(m)
+	var own: Node3D = PropKit.make("caravan_v2", Color("#ffc46a"), PropKit.DIR, {"canvas": Color(col).lerp(Color("#efe6d2"), 0.55)})
+	if own != null:
+		own.name = "model"; own.rotation.y = PI / 2.0   # the model's front (+Z) to the wagon's +X
+		m.add_child(own)
+		m.set_meta("body", own.find_child("caravan_v2_body", true, false))
+		m.set_meta("wheels", own.find_children("wheel_*", "Node3D", true, false))
+		m.set_meta("model", "caravan_v2")
+		for sd in [-0.38, 0.38]:   # the oxen either side of the pole
+			var ox2 := PackBeast.make("draft:ox")
+			if ox2 != null: ox2.position = Vector3(2.75, 0, sd); ox2.rotation.y = PI / 2.0; m.add_child(ox2)
+		_box(m, Vector3(0.03, 0.75, 0.03), Vector3(-1.15, 2.2, 0.55), _m("wheel", Color("#3a2a1a")))   # a pennant at the back, in the realm's colour
+		_box(m, Vector3(0.36, 0.24, 0.02), Vector3(-0.96, 2.42, 0.55), _m("flag" + col, Color(col)))
+		return m
 	var bed := _box(m, Vector3(1.5, 0.55, 0.95), Vector3(0, 0.55, 0), _m("wbed", Color("#7a5230")))
 	bed.name = "bed"
 	var cov := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = 0.55; cm.bottom_radius = 0.55; cm.height = 1.4; cov.mesh = cm
@@ -451,6 +466,16 @@ func wagon_mesh(col: String) -> Node3D:
 	_box(m, Vector3(0.03, 0.6, 0.03), Vector3(-0.68, 1.5, 0), _m("wheel", Color("#3a2a1a")))
 	_box(m, Vector3(0.35, 0.25, 0.02), Vector3(-0.5, 1.65, 0), _m("flag" + col, Color(col)))
 	return m
+
+
+var _hit_m: StandardMaterial3D = null
+
+
+func _hit_glow() -> StandardMaterial3D:
+	if _hit_m == null:
+		_hit_m = StandardMaterial3D.new(); _hit_m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_hit_m.albedo_color = Color(1.0, 0.25, 0.2, 0.45); _hit_m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	return _hit_m
 
 
 func wagon_spawn(c: Vector2):
@@ -474,6 +499,7 @@ func wagon_spawn(c: Vector2):
 
 func _wagon_step(w: Dictionary, dt: float) -> void:
 	var D: Dictionary = Realms.K[w.dst]
+	var x0: float = w.x; var z0: float = w.z
 	w.flash -= dt
 	var att: bool = g.enemies.any(func(e): return e.get_meta("wgt", "") == w.id and e.hp > 0.0 and Vector2(e.x - w.x, e.z - w.z).length() < 6.0)
 	if not att:
@@ -496,8 +522,12 @@ func _wagon_step(w: Dictionary, dt: float) -> void:
 			else: w.hd += dt * 2.0
 	w.node.position = Vector3(w.x, Wild.gy(w.x, w.z) + absf(sin(g.time * 6.0)) * 0.03, w.z)
 	w.node.rotation.y = -w.hd
+	var moved := Vector2(w.x - x0, w.z - z0).length()
+	for wh in w.node.get_meta("wheels", []):   # the model's wheels roll with it (front 0.38 m, back 0.48 m)
+		wh.rotation.x += moved / (0.38 if str(wh.name).begins_with("wheel_f") else 0.48)
+	var back := 2.1 if w.node.has_meta("model") else 1.4   # the guards walk behind it
 	for gd in w.guards:
-		if gd.hp > 0.0: gd.goal = Vector2(w.x - cos(w.hd) * 1.4 + (-0.9 if gd.bow else 0.9) * sin(w.hd), w.z - sin(w.hd) * 1.4)
+		if gd.hp > 0.0: gd.goal = Vector2(w.x - cos(w.hd) * back + (-0.9 if gd.bow else 0.9) * sin(w.hd), w.z - sin(w.hd) * back)
 	var p = g.player
 	# an ambush, when you're close enough to see it
 	# (never by a settlement: the ambush waits until the wagon is out on the open road, scripts/safe_zone.gd)
@@ -586,6 +616,8 @@ func _wagons(dt: float) -> void:
 				allies.erase(gd)
 			wagons.erase(w); continue
 		_wagon_step(w, dt)
+		var body = w.node.get_meta("body", null)
+		if body is GeometryInstance3D: body.material_overlay = _hit_glow() if w.flash > 0.0 else null   # struck: a red glow over the model
 		var bed = w.node.get_node_or_null("bed")
 		if bed: bed.material_override = _m("wbedr", Color("#ff9090")) if w.flash > 0.0 else _m("wbed", Color("#7a5230"))
 	wg_t -= dt

@@ -95,20 +95,25 @@ func _box(par: Node3D, s: Vector3, p: Vector3, c: Color) -> MeshInstance3D:
 	return mi
 
 
+## which of our own models (scripts/prop_kit.gd) draws each wheeled kind; the box build below is only the fallback
+const MODELS := {"coach": "coach_v2", "wagon": "wagon_v2", "caravan": "caravan_v2", "cart": "minecart_v2"}
+
+
 ## a coach, wagon, caravan, cart, gondola or boat (trnMesh)
 func vmesh(kind: String) -> Node3D:
 	var n := Node3D.new(); var wheels: Array = []
 	var wheel := func(x: float, z: float, r: float):
 		var w := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = r; cm.bottom_radius = r; cm.height = 0.08; cm.radial_segments = 10
 		w.mesh = cm; w.material_override = _m(Color("#3a2a1a")); w.rotation.z = PI / 2.0; w.position = Vector3(x, r, z); n.add_child(w); wheels.append(w)
-	var own: Node3D = PropKit.make(kind + "_v2", Color("#ffc46a")) if kind in ["coach", "wagon", "caravan"] else null
-	if own != null:   # our own carriage model; its wheel parts are what spin
-		n.add_child(own)
+	var own: Node3D = PropKit.make(MODELS[kind], Color("#ffc46a"), PropKit.DIR, {"rust": Color("#a87a66")} if kind == "cart" else {}) if MODELS.has(kind) else null
+	if own != null:   # our own carriage or mine cart model; its wheel parts are what spin
+		own.name = "model"; n.add_child(own)
 		for w in own.find_children("wheel_*", "Node3D", true, false): wheels.append(w)
-		for s in [-0.35, 0.35]:
-			var hb2 := PackBeast.make("draft:horse")
-			if hb2 != null: hb2.position = Vector3(s, 0, 2.6); n.add_child(hb2)
-		n.set_meta("wheels", wheels)
+		if kind != "cart":
+			for s in [-0.35, 0.35]:
+				var hb2 := PackBeast.make("draft:horse")
+				if hb2 != null: hb2.position = Vector3(s, 0, 2.6); n.add_child(hb2)
+		n.set_meta("wheels", wheels); n.set_meta("model", MODELS[kind])
 		return n
 	match kind:
 		"coach", "wagon", "caravan":
@@ -181,8 +186,37 @@ func _posts() -> Array:
 		var home: bool = id == "aldmoor"
 		var c := spot(g.wild.gate.x - 9.0, g.wild.gate.y + 6.0, 30) if home else spot(float(K.x) + 10.0, float(K.z) + 10.0, 40)
 		if c == Vector2.INF: continue
-		posts.append({"id": id, "n": Realms.REALMS.filter(func(r): return r.id == id)[0].name, "x": c.x, "z": c.y, "home": home, "node": null})
+		posts.append({"id": id, "n": Realms.REALMS.filter(func(r): return r.id == id)[0].name, "x": c.x, "z": c.y, "home": home, "node": null, "cm": null})
 	return posts
+
+
+## the coachmaster: a man by his coach's door at every post (look "coachmaster", data/looks.json; each post's own
+## colours as folk_looks.json alias "coachmaster_<post>"), with his name tag. He is a child of the post's node, so he
+## comes and goes with it; the post's prompt and its talk (game.gd, "post:<id>") are bound to where he stands.
+func _coachmaster(P: Dictionary, n: Node3D) -> Vector2:
+	var at := Vector2(P.x + 1.0, P.z + 0.6)
+	for o in [Vector2(1.1, 1.3), Vector2(1.0, 0.7), Vector2(0.2, 2.6), Vector2(-1.3, 1.3)]:   # by the coach door, clear of the sign board
+		if _free(P.x + o.x, P.z + o.y): at = Vector2(P.x + o.x, P.z + o.y); break
+	var who := "coachmaster_" + str(P.id)
+	if not Folk._table().get("alias", {}).has(who): who = "coachmaster"
+	var f := Folk.make("merchant", "", "", 1.0, hash("coachmaster:" + str(P.id)), who)
+	f.name = "coachmaster"
+	f.position = Vector3(at.x - P.x, Wild.gy(at.x, at.y) - Wild.gy(P.x, P.z), at.y - P.z)   # the post node stands at the post's own ground height
+	f.player_ref = g.player; f.work_hint = "the coachmaster"
+	n.add_child(f)
+	Signs.tag(f, "Coachmaster", Vector3(0, 2.15, 0), Color("#ffd27a"))
+	P.cm = f; P.cx = at.x; P.cz = at.y
+	return at
+
+
+## coachmasters turn to you as you come up (the head leads, the body follows), and back to the road when you go
+func _cm_tick(dt: float) -> void:
+	var p = g.player
+	for P in posts:
+		var f = P.get("cm")
+		if f == null or not is_instance_valid(f): continue
+		var near := Vector2(float(P.cx) - p.x, float(P.cz) - p.z).length() < 9.0
+		f.watch(atan2(p.x - float(P.cx), p.z - float(P.cz)) if near else 0.0, dt)
 
 
 func _dports() -> Array:
@@ -225,7 +259,7 @@ func tick(dt: float) -> void:
 	if t <= 0.0:
 		t = 1.0
 		_posts_tick(); _sites_tick(); _own_tick(); _parked_tick()
-	_caravan_tick(dt)
+	_caravan_tick(dt); _cm_tick(dt)
 	# what G would use
 	near_s = null
 	if busy(): return
@@ -238,6 +272,7 @@ func tick(dt: float) -> void:
 func clear() -> void:
 	for P in posts + dports:
 		if P.node != null: P.node.queue_free(); P.node = null
+		P.cm = null
 	for A in sites: A.node.queue_free()
 	sites = []; spots = []
 	if parked != null: parked.queue_free(); parked = null
@@ -265,13 +300,14 @@ func _posts_tick() -> void:
 			var pm := waystone_mesh(T.port.has("s_" + P.id)); pm.position = Vector3(-3.5, 0, 0); n.add_child(pm)
 			_box(n, Vector3(0.14, 2.2, 0.14), Vector3(0, 1.1, 1.5), Color("#4a3a26"))
 			Signs.board(n, P.n + " coach post", Vector3(0, 2.0, 1.6), 0.0, Color("#f0d08a"), 1.7, 0.42)   # on the post's own board
+			var cm := _coachmaster(P, n)
 			P.node = _place(n, P.x, P.z)
-			_spot_add("post", P.x + 1.0, P.z + 0.6, "speak with the %s coachmaster" % P.n, P)
+			_spot_add("post", cm.x, cm.y, "speak with the %s coachmaster" % P.n, P)
 			var SP := post_portal(P)
 			SP._site = P; SP._ws = pm
 			_spot_add("portal", P.x - 3.5, P.z + 0.9, "touch the waystone", SP)
 		elif P.node != null and d > 190.0:
-			P.node.queue_free(); P.node = null; _spots_drop(P)
+			P.node.queue_free(); P.node = null; P.cm = null; _spots_drop(P)
 		if d < 12.0 and not T.seen.has("post:" + P.id):
 			T.seen["post:" + P.id] = P.n
 			g.say("Coach post found: %s. Coaches from here reach every post you have visited." % P.n, Color("#ffd27a"))
@@ -360,23 +396,112 @@ func build_site(kind: String, s: Dictionary):
 		"rail":
 			var Stn := {"key": s.key, "si": s.si, "sj": s.sj, "x": s.x, "z": s.z, "n": name_of(s.si, s.sj, 13) + " Halt"}
 			var n5 := Node3D.new()
-			_box(n5, Vector3(3, 0.16, 3), Vector3(0, 0.08, 0), Color("#6a5034"))
-			var cart := vmesh("cart"); cart.position = Vector3(0.8, 0.1, 0); n5.add_child(cart)
-			_box(n5, Vector3(0.1, 1.8, 0.1), Vector3(-1.2, 0.9, -1.2), Color("#4a3a26"))
-			var lm := MeshInstance3D.new(); var sm := SphereMesh.new(); sm.radius = 0.14; sm.height = 0.28; lm.mesh = sm
-			var em := StandardMaterial3D.new(); em.albedo_color = Color("#ffc060"); em.emission_enabled = true; em.emission = Color("#ffc060"); lm.material_override = em; lm.position = Vector3(-1.2, 1.9, -1.2); n5.add_child(lm)
+			var lines: Array = []   # to each neighbouring halt
 			for nb in [[1, 0], [0, 1], [-1, 0], [0, -1]]:
 				var o2 = rail_at(s.si + nb[0], s.sj + nb[1])
-				if o2 == null: continue
-				var dx2: float = o2.x - s.x; var dz2: float = o2.z - s.z; var L2 := Vector2(dx2, dz2).length(); var seg := minf(L2 / 2.0 + 2.0, 170.0)
-				for off in [-0.25, 0.25]:
-					var r := _box(n5, Vector3(0.07, 0.07, seg), Vector3(dx2 / L2 * seg / 2.0 + dz2 / L2 * off, 0.1, dz2 / L2 * seg / 2.0 - dx2 / L2 * off), Color("#6a6a70"))
-					r.rotation.y = atan2(dx2, dz2)
-			_label(n5, Stn.n + " (Old Line)", 2.4, Color("#ffd8a0"))
+				if o2 != null and Vector2(o2.x - s.x, o2.z - s.z).length() > 4.0: lines.append(Vector2(o2.x - s.x, o2.z - s.z))
+			var at := _halt(n5, s.x, s.z, lines, Stn.n)
+			if at == Vector2.INF:   # the old build, if our models are missing
+				at = Vector2(0, 1.7)
+				_box(n5, Vector3(3, 0.16, 3), Vector3(0, 0.08, 0), Color("#6a5034"))
+				var cart := vmesh("cart"); cart.position = Vector3(0.8, 0.1, 0); n5.add_child(cart)
+				_box(n5, Vector3(0.1, 1.8, 0.1), Vector3(-1.2, 0.9, -1.2), Color("#4a3a26"))
+				var lm := MeshInstance3D.new(); var sm := SphereMesh.new(); sm.radius = 0.14; sm.height = 0.28; lm.mesh = sm
+				var em := StandardMaterial3D.new(); em.albedo_color = Color("#ffc060"); em.emission_enabled = true; em.emission = Color("#ffc060"); lm.material_override = em; lm.position = Vector3(-1.2, 1.9, -1.2); n5.add_child(lm)
+				for L in lines:
+					var L2: float = L.length(); var seg := minf(L2 / 2.0 + 2.0, 170.0)
+					for off in [-0.25, 0.25]:
+						var r := _box(n5, Vector3(0.07, 0.07, seg), Vector3(L.x / L2 * seg / 2.0 + L.y / L2 * off, 0.1, L.y / L2 * seg / 2.0 - L.x / L2 * off), Color("#6a6a70"))
+						r.rotation.y = atan2(L.x, L.y)
+				_label(n5, Stn.n + " (Old Line)", 2.4, Color("#ffd8a0"))
 			var A5 := {"kind": kind, "key": s.key, "x": s.x, "z": s.z, "node": _place(n5, s.x, s.z), "rail": Stn}
-			Stn._site = A5; _spot_add("rail", s.x, s.z + 1.7, "use the Old Line halt", Stn)
+			Stn._site = A5; _spot_add("rail", s.x + at.x, s.z + at.y, "use the Old Line halt", Stn)
 			return A5
 	return null
+
+
+## track lengths per drawn piece (MultiMesh), and how far one piece runs
+const TRACK_LEN := 2.0
+const TRACK_CHUNK := 12
+const TRACK_R0 := 1.12    # the turntable's stone ring: track starts here
+
+
+## an Old Line halt in our own models (props_v2.py): the turntable and its switch lever at the middle with a mine cart on
+## it, the platform and its shelter off to a side no line runs through, the name board under the shelter, and track
+## (sleepers, rails, a gravel bed; a trestle over water) out to halfway along each line, laid over the ground.
+## Returns where you stand to use it (local to the halt), or INF when the models are missing (the old build is used).
+func _halt(n: Node3D, x: float, z: float, lines: Array, nm: String) -> Vector2:
+	var tt: Node3D = PropKit.make("rail_turntable", Color("#ff8a40"))
+	var pl: Node3D = PropKit.make("rail_halt", Color("#ffc060"))
+	if tt == null or pl == null or PropKit.baked_mesh("rail_track") == null:
+		if tt != null: tt.free()
+		if pl != null: pl.free()
+		return Vector2.INF
+	var y0 := Wild.gy(x, z)
+	var a0: float = atan2(lines[0].x, lines[0].y) if not lines.is_empty() else 0.0
+	tt.name = "turntable"; tt.rotation.y = a0; n.add_child(tt)
+	var cart := vmesh("cart"); cart.name = "cart"; cart.rotation.y = a0; n.add_child(cart)   # its wheels stand on the turntable's rails
+	# the platform: the first of 16 headings (and the nearest distance) that keeps it clear of every line
+	var best := Vector3(0.0, 2.1, -1.0)   # heading, distance, how clear
+	for dist in [2.1, 2.6, 3.2, 4.0]:
+		for k in 16:
+			var a := k * PI / 8.0
+			var c := _halt_clear(Vector2(sin(a), cos(a)) * dist, a, lines)
+			if c > best.z: best = Vector3(a, dist, c)
+		if best.z >= 0.55: break
+	var d := Vector2(sin(best.x), cos(best.x)) * best.y
+	pl.name = "halt"; pl.position = Vector3(d.x, Wild.gy(x + d.x, z + d.y) - y0, d.y); pl.rotation.y = best.x + PI; n.add_child(pl)
+	Signs.board(pl, nm, Vector3(0, 1.98, 0.45), 0.0, Color("#ffd8a0"), 1.9, 0.34)   # hung under the shelter's front beam
+	var lamp := OmniLight3D.new(); lamp.light_color = Color("#ffc060"); lamp.light_energy = 0.8; lamp.omni_range = 6.0
+	lamp.position = Vector3(-1.6, 2.15, 0.82); pl.add_child(lamp)   # the lantern on the lamp post
+	for L in lines: _lay_track(n, x, z, y0, L)
+	return d
+
+
+## how far (m) the platform at local c, facing the middle, keeps from the nearest line (its 3 x 1.4 footprint)
+func _halt_clear(c: Vector2, a: float, lines: Array) -> float:
+	var ax := Vector2(cos(a), -sin(a))   # along the platform
+	var ay := Vector2(sin(a), cos(a))    # out from the middle
+	var clear := 99.0
+	for L in lines:
+		var u: Vector2 = L.normalized()
+		for i in 40:
+			var p := u * (TRACK_R0 + i * 0.25) - c
+			var dx := maxf(0.0, absf(p.dot(ax)) - 1.5); var dy := maxf(0.0, absf(p.dot(ay)) - 0.7)
+			clear = minf(clear, Vector2(dx, dy).length() - 0.55)
+	return clear
+
+
+## track from the turntable to halfway along a line: lengths of rail_track over the ground, pitched to its slope, and
+## rail_trestle where it crosses water; drawn as MultiMeshes of TRACK_CHUNK lengths (so far ones cull and use their LOD)
+func _lay_track(n: Node3D, x: float, z: float, y0: float, L: Vector2) -> void:
+	var u := L.normalized(); var run := minf(L.length() / 2.0, 170.0) - TRACK_R0
+	if run < 0.5: return
+	var cnt := maxi(1, roundi(run / TRACK_LEN)); var step := run / cnt
+	var yaw := atan2(u.x, u.y)
+	var xf: Array = [[], []]   # transforms for [track, trestle], filled and flushed a chunk at a time
+	var flush := func():
+		for k in 2:
+			if xf[k].is_empty(): continue
+			var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.mesh = PropKit.baked_mesh("rail_track" if k == 0 else "rail_trestle")
+			if mm.mesh == null: mm.mesh = PropKit.baked_mesh("rail_track")
+			mm.instance_count = xf[k].size()
+			for i in xf[k].size(): mm.set_instance_transform(i, xf[k][i])
+			var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.name = "track"
+			mi.visibility_range_end = 160.0; mi.visibility_range_end_margin = 10.0
+			n.add_child(mi)
+			xf[k] = []
+	for i in cnt:
+		var r0 := TRACK_R0 + i * step; var r1 := r0 + step
+		var pa := Vector2(x, z) + u * r0; var pb := Vector2(x, z) + u * r1; var pm := (pa + pb) / 2.0
+		var wet: bool = g.wild.in_water(pm.x, pm.y)
+		var ya := Wild.gy(pa.x, pa.y); var yb := Wild.gy(pb.x, pb.y)
+		var pitch := atan2(yb - ya, step)
+		var b := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, -pitch) * Basis.from_scale(Vector3(1.0, 1.0, Vector2(step, yb - ya).length() / TRACK_LEN))
+		xf[1 if wet else 0].append(Transform3D(b, Vector3(pm.x - x, (ya + yb) / 2.0 - y0, pm.y - z)))
+		if (i + 1) % TRACK_CHUNK == 0: flush.call()
+	flush.call()
 
 
 func rail_at(si: int, sj: int):

@@ -1,0 +1,177 @@
+extends Node
+## Wagons, coachmasters and the Old Line (owner, 21 Dec 2026): every wheeled thing is one of our own models with
+## turning wheels (coach, your wagon, the trading caravan, the kingdoms' trade wagons, the mine cart), a coachmaster
+## stands at every coach post (turns to you, name tag, the post's prompt and talk are his), and every Old Line piece
+## (track, trestle, turntable, halt, cart) is our own art. Run: -- --wagonstest
+var g
+var fails = 0
+
+func check(ok: bool, what: String) -> void:
+	print(("PASS " if ok else "FAIL ") + what)
+	if not ok: fails += 1
+
+
+func frames(n: int) -> void:
+	for i in n: await get_tree().process_frame
+
+
+## no plain box or cylinder drawn straight under a node (the old builds were made of them)
+func _no_boxes(n: Node) -> bool:
+	for c in n.get_children():
+		if c is MeshInstance3D and (c.mesh is BoxMesh or c.mesh is CylinderMesh): return false
+	return true
+
+
+func _ready() -> void:
+	g = get_parent()
+	await get_tree().process_frame
+	Saves.delete_slot(5)
+	g.new_game(5)
+	g.talk_ui.no_intros = true
+	await frames(3)
+	var p = g.player
+	var TR: Transport = g.transport
+	var RD: Roads = g.roads
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	p.coins = 100000
+	g.enter_wild(); await frames(4)
+	# ---- (a) every vehicle kind from our own models
+	for kind in ["coach", "wagon", "caravan", "cart"]:
+		var n: Node3D = TR.vmesh(kind)
+		var wh: Array = n.get_meta("wheels", [])
+		check(str(n.get_meta("model", "")) == Transport.MODELS[kind] and n.get_node_or_null("model") != null and wh.size() == 4 and _no_boxes(n),
+			"the %s is the %s model with four wheels of its own (%d)" % [kind, Transport.MODELS[kind], wh.size()])
+		check(wh.all(func(w): return str(w.name).begins_with("wheel_")), "  its wheels are the model's wheel parts")
+		if kind == "cart": check(n.find_children("*", "PackBeast", true, false).is_empty() and n.get_child_count() == 1, "  the mine cart has no horses")
+		n.free()
+	# the kingdoms' trade wagons on the roads
+	var col: String = Realms.RCOL["thornwood"]
+	var wm: Node3D = RD.wagon_mesh(col)
+	var body = wm.get_meta("body", null)
+	check(str(wm.get_meta("model", "")) == "caravan_v2" and body is MeshInstance3D and wm.get_meta("wheels", []).size() == 4 and wm.get_node_or_null("bed") == null,
+		"a trade wagon is the covered wagon model, not the old box bed")
+	var canvas_ok := false
+	if body is MeshInstance3D:
+		for s in body.mesh.get_surface_count():
+			var sm = body.get_surface_override_material(s)
+			if str(body.mesh.surface_get_material(s).resource_name).begins_with("canvas") and sm is StandardMaterial3D and sm.albedo_texture != null:
+				canvas_ok = sm.albedo_color.is_equal_approx(Color(col).lerp(Color("#efe6d2"), 0.55))
+	check(canvas_ok, "  its canvas wears the linen texture in the realm's colour")
+	wm.queue_free()
+	p.x = Realms.KX - 50.0; p.z = Realms.KZ + 22.0
+	await frames(3)
+	var w = RD.wagon_spawn(Vector2(p.x, p.z))
+	check(w != null, "a trade wagon on the road")
+	if w != null:
+		w.amb = false
+		var wl: Array = w.node.get_meta("wheels", [])
+		var r0: float = wl[0].rotation.x if not wl.is_empty() else 0.0
+		for i in 30: RD._wagon_step(w, 0.1)
+		check(not wl.is_empty() and absf(wl[0].rotation.x - r0) > 0.5, "  its wheels turn as it rolls (%.2f rad)" % (wl[0].rotation.x - r0 if not wl.is_empty() else 0.0))
+		w.flash = 0.1; RD._wagons(0.0)
+		var bd = w.node.get_meta("body")
+		check(bd != null and bd.material_overlay != null, "  struck, it glows red over its own surfaces")
+	# the trading caravan
+	TR.spawn_caravan(Vector2(p.x + 6.0, p.z))
+	check(not TR.car.is_empty() and str(TR.car.node.get_meta("model", "")) == "caravan_v2", "the trading caravan is the caravan model")
+	TR.car.node.queue_free(); TR.spots.erase(TR.car.spot); TR.car = {}
+	# ---- (b) a coachmaster at every coach post
+	var posts: Array = TR._posts()
+	check(posts.size() == Realms.K.size(), "a coach post for every realm (%d)" % posts.size())
+	for P in posts:
+		p.x = P.x + 1.0; p.z = P.z + 6.0
+		g.wild.stream(p.x, p.z, true)
+		TR.t = 0.0; await frames(3)
+		var f = P.get("cm")
+		var ok: bool = f is Folk and is_instance_valid(f) and f.get_parent() == P.node
+		check(ok, "%s: the coachmaster stands at the post" % P.n)
+		if not ok: continue
+		var tag: Array = f.find_children("*", "Label3D", true, false).filter(func(l): return l.text == "Coachmaster")
+		check(not tag.is_empty(), "  with his name tag")
+		check(f.player_ref == p and (f.model == null or str(f.job_id).begins_with("coachmaster")), "  in his own look (%s), lively" % f.job_id)
+		var sp: Array = TR.spots.filter(func(s): return s.kind == "post" and is_same(s.o, P))
+		check(sp.size() == 1 and Vector2(sp[0].x - P.cx, sp[0].z - P.cz).length() < 0.1, "  the post's prompt is where he stands")
+		var gp := Vector3(P.cx, 0, P.cz)
+		check(Vector2(f.global_position.x - gp.x, f.global_position.z - gp.z).length() < 0.05, "  and he is drawn there")
+		var lx: float = P.cx - P.x; var lz: float = P.cz - P.z
+		var in_coach := lx > 1.6 and lx < 3.4 and lz > -1.4 and lz < 3.9   # the coach and its team
+		var in_board := absf(lx) < 1.0 and absf(lz - 1.55) < 0.3            # the sign pole and board
+		check(not in_coach and not in_board, "  clear of his coach, its horses and the sign (%.1f, %.1f)" % [lx, lz])
+		p.x = P.cx; p.z = P.cz + 1.0
+		var t = g.talk_target()
+		check(t != null and str(t.key) == "post:" + str(P.id) and t.extra.get("g", "") == "m", "  T talks to him (%s)" % (str(t.key) if t != null else "nobody"))
+		# walk round behind him: he turns to you
+		var y0: float = f.rotation.y
+		p.x = P.cx; p.z = P.cz - 3.0
+		await frames(40)
+		check(absf(wrapf(f.rotation.y - y0, -PI, PI)) > 0.5, "  he turns to face you (%.2f rad)" % wrapf(f.rotation.y - y0, -PI, PI))
+	var home = TR.post_by_id("aldmoor")
+	TR.clear()
+	check(home.cm == null and not TR.spots.any(func(s): return s.kind == "post"), "he goes with the post when you leave")
+	# ---- (c) the Old Line in our own art
+	var mv = p.mv
+	var found = null
+	var SS: float = Move.SITE_K["rail"][0]
+	var ci := floori(home.x / SS); var cj := floori(home.z / SS)
+	for r in 4:
+		for sj in range(cj - r, cj + r + 1):
+			for si in range(ci - r, ci + r + 1):
+				if found != null: break
+				var s = mv.site_at("rail", si, sj)
+				if s == null: continue
+				var nb := 0
+				for d in [[1, 0], [0, 1], [-1, 0], [0, -1]]:
+					if mv.site_at("rail", si + d[0], sj + d[1]) != null: nb += 1
+				if nb >= 2: found = s
+		if found != null: break
+	check(found != null, "found an Old Line halt with two lines or more")
+	if found != null:
+		p.x = found.x; p.z = found.z + 4.0
+		g.wild.stream(p.x, p.z, true); await frames(2)
+		var A = TR.build_site("rail", found)
+		TR.sites.append(A)
+		var n: Node3D = A.node
+		check(_no_boxes(n), "the halt has none of the old box platform, posts or rails")
+		var tt = n.get_node_or_null("turntable"); var hl = n.get_node_or_null("halt"); var cart = n.get_node_or_null("cart")
+		check(tt != null and hl != null, "a turntable with its switch, and a platform with its shelter and lamp")
+		check(cart != null and str(cart.get_meta("model", "")) == "minecart_v2", "a mine cart (our model) stands on the turntable")
+		var lab: Array = hl.find_children("*", "Label3D", true, false) if hl != null else []
+		check(lab.any(func(l): return l.text == str(A.rail.n)), "the halt's name is on a board under the shelter")
+		var mms: Array = n.get_children().filter(func(c): return c is MultiMeshInstance3D)
+		var track := PropKit.baked_mesh("rail_track"); var tres := PropKit.baked_mesh("rail_trestle")
+		var cnt := 0
+		var all_ours := not mms.is_empty()
+		for mi in mms:
+			if mi.multimesh.mesh != track and mi.multimesh.mesh != tres: all_ours = false
+			cnt += mi.multimesh.instance_count
+		var want := 0.0
+		for d in [[1, 0], [0, 1], [-1, 0], [0, -1]]:
+			var o2 = mv.site_at("rail", found.si + d[0], found.sj + d[1])
+			if o2 != null: want += (minf(Vector2(o2.x - found.x, o2.z - found.z).length() / 2.0, 170.0) - Transport.TRACK_R0) / Transport.TRACK_LEN
+		check(all_ours and absi(cnt - roundi(want)) <= 4, "every line is laid with our track to halfway (%d lengths, %d expected)" % [cnt, roundi(want)])
+		# the pieces lie on the ground and follow the line
+		var on_ground := true
+		for mi in mms:
+			for i in mi.multimesh.instance_count:
+				var tf: Transform3D = mi.multimesh.get_instance_transform(i)
+				var wp: Vector3 = n.global_transform * tf.origin
+				if absf(wp.y - Wild.gy(wp.x, wp.z)) > 0.6: on_ground = false
+		check(on_ground, "the track lies on the ground (pitched to its slope)")
+		var sp2: Array = TR.spots.filter(func(s): return s.kind == "rail" and is_same(s.o, A.rail))
+		check(sp2.size() == 1 and hl != null and Vector2(sp2[0].x - (found.x + hl.position.x), sp2[0].z - (found.z + hl.position.z)).length() < 0.1, "you use the halt from its platform")
+		var lines: Array = []
+		for d in [[1, 0], [0, 1], [-1, 0], [0, -1]]:
+			var o3 = mv.site_at("rail", found.si + d[0], found.sj + d[1])
+			if o3 != null: lines.append(Vector2(o3.x - found.x, o3.z - found.z))
+		var clear: float = TR._halt_clear(Vector2(hl.position.x, hl.position.z), hl.rotation.y - PI, lines) if hl != null else -1.0
+		check(clear > 0.0, "the platform stands clear of every line (%.2f m)" % clear)
+		# riding a cart: our cart, wheels turning
+		p.x = found.x; p.z = found.z
+		TR.start_ride({"kind": "cart", "pts": [{"x": p.x, "z": p.z}, {"x": p.x + 30.0, "z": p.z}], "v": 18.0, "wheels": true, "hop": true, "name": "test"})
+		var rw: Array = TR.ride.node.get_meta("wheels", [])
+		var a0: float = rw[0].rotation.x if not rw.is_empty() else 0.0
+		await frames(10)
+		check(str(TR.ride.node.get_meta("model", "")) == "minecart_v2" and not rw.is_empty() and absf(rw[0].rotation.x - a0) > 0.3, "the cart you ride is our mine cart, its wheels turning")
+		TR.ride_end(true)
+	print("WAGONSTEST OK (%d failed)" % fails)
+	get_tree().quit()

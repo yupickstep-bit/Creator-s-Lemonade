@@ -743,3 +743,261 @@ if os.environ.get("PROPS_ONLY", "") in ("", "leaves"):
     leaf_door("door_plank", "plank")
     leaf_door("door_iron", "iron")
 print("LEAVES DONE")
+
+
+# ------------------------------------------------------------------ the Old Line (owner, 21 Dec 2026): mine cart, track, trestle, turntable, halt
+# Front is -Y here (+Z in the game). The rails sit at x = +-0.25 with their tops at RT above the ground, so the cart's
+# flanged wheels (their own objects "wheel_fl/fr/rl/rr", origin at the hub) stand on them.
+#   PROPS_ONLY=rail blender -b --python tools/art_kit/scripts/props_v2.py -- assets/models/props
+RT = 0.15                                              # rail top over the ground
+GAUGE = 0.25                                           # half the gauge
+for _k, _c in {"rust": (0.36, 0.2, 0.12), "timber": (0.3, 0.22, 0.15), "gravel": (0.4, 0.38, 0.35), "shadow": (0.01, 0.01, 0.01)}.items():
+    MATS.setdefault(_k, _c)
+
+
+def rbox(size, loc, m, bevel=0.01, rot=(0, 0, 0), name="b", seg=2):
+    """box() for turned parts: sized first, then turned (box() applies its scale after the turn, which shears it)"""
+    bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0, 0, 0))
+    o = bpy.context.active_object; o.name = name; o.scale = size
+    bpy.ops.object.transform_apply(scale=True)
+    o.rotation_euler = rot; o.location = loc
+    if bevel > 0:
+        b = o.modifiers.new("bv", "BEVEL"); b.width = bevel; b.segments = seg; b.limit_method = "ANGLE"
+    o.data.materials.append(mat(m))
+    return o
+
+
+def tapered(lo, hi, z0, z1, m, open_top=True, thick=0.03, name="t"):
+    """a box wider at the top: lo/hi are (width, length) at the bottom and top; optionally open at the top and given walls"""
+    bm = bmesh.new()
+    v = []
+    for (w, l), z in ((lo, z0), (hi, z1)):
+        for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+            v.append(bm.verts.new((sx * w / 2, sy * l / 2, z)))
+    f = [bm.faces.new((v[0], v[3], v[2], v[1]))]
+    for i in range(4):
+        j = (i + 1) % 4
+        f.append(bm.faces.new((v[i], v[j], v[4 + j], v[4 + i])))
+    if not open_top: bm.faces.new((v[4], v[5], v[6], v[7]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()
+    o = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(o); o.data.materials.append(mat(m))
+    if open_top:
+        s = o.modifiers.new("s", "SOLIDIFY"); s.thickness = thick; s.offset = -1
+    return o
+
+
+def cart_wheel(name, x, y, r):
+    """a flanged iron cart wheel: tread, a flange on the inner side, a dished web with holes, the hub; turning about x"""
+    P = []
+    inner = -1 if x > 0 else 1                         # the flange is on the rail's inside
+    P.append(cyl(r, 0.06, (x, y, RT + r), "iron", rot=(0, math.pi / 2, 0), verts=28))
+    P.append(cyl(r + 0.03, 0.018, (x + inner * 0.035, y, RT + r), "steel", rot=(0, math.pi / 2, 0), verts=28))
+    P.append(cyl(r - 0.03, 0.075, (x, y, RT + r), "rust", rot=(0, math.pi / 2, 0), verts=24))
+    P.append(cyl(0.045, 0.12, (x, y, RT + r), "steel", rot=(0, math.pi / 2, 0), verts=14))
+    for i in range(5):                                 # lightening holes, dark
+        a = 2 * math.pi * i / 5
+        P.append(cyl(0.022, 0.08, (x, y + math.cos(a) * r * 0.55, RT + r + math.sin(a) * r * 0.55), "shadow", rot=(0, math.pi / 2, 0), verts=10))
+    w = join(P, name)
+    bpy.ops.object.select_all(action="DESELECT"); w.select_set(True); bpy.context.view_layer.objects.active = w
+    bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
+    bpy.context.scene.cursor.location = (x, y, RT + r)
+    bpy.ops.object.origin_set(type="ORIGIN_CURSOR")
+    return w
+
+
+def minecart():
+    reset()
+    P = []
+    r = 0.15
+    zc = RT + r                                        # axle height
+    # the chassis: two side beams over the wheels, cross members, iron axle guards
+    for sx in (-1, 1):
+        P.append(rbox((0.09, 1.22, 0.1), (sx * GAUGE, 0, zc + 0.1), "darkwood", 0.01))
+        for yy in (-0.42, 0.42):
+            P.append(rbox((0.03, 0.22, 0.2), (sx * (GAUGE + 0.065), yy, zc + 0.02), "iron", 0.006))     # pedestal
+            P.append(rbox((0.05, 0.1, 0.08), (sx * (GAUGE + 0.08), yy, zc), "rust", 0.01))           # axle box
+    for yy in (-0.42, 0.42):
+        P.append(cyl(0.028, 2 * GAUGE + 0.16, (0, yy, zc), "steel", rot=(0, math.pi / 2, 0), verts=12))   # axles
+    for yy in (-0.6, 0.6):                                                                              # end beams (buffers)
+        P.append(rbox((0.86, 0.1, 0.14), (0, yy, zc + 0.08), "darkwood", 0.015))
+        P.append(rbox((0.88, 0.02, 0.04), (0, yy + (0.051 if yy > 0 else -0.051), zc + 0.12), "iron", 0.004))
+        sy = 1 if yy > 0 else -1
+        P.append(rbox((0.08, 0.1, 0.05), (0, yy + sy * 0.09, zc + 0.08), "iron", 0.01))            # coupling hook
+        bpy.ops.mesh.primitive_torus_add(major_radius=0.045, minor_radius=0.011, location=(0, yy + sy * 0.15, zc + 0.08),
+                                         rotation=(0, 0, 0), major_segments=14, minor_segments=6)
+        t = bpy.context.active_object; t.data.materials.append(mat("iron")); P.append(t)
+    # the tub: riveted plates, open at the top, wider at the rim
+    z0, z1 = zc + 0.15, 0.95
+    P.append(tapered((0.72, 1.06), (0.9, 1.3), z0, z1, "rust", True, 0.03, "tub"))
+    P.append(rbox((0.66, 1.0, 0.04), (0, 0, z0 + 0.04), "darkwood", 0.006))                # plank floor inside
+    for k in range(4):
+        P.append(rbox((0.012, 1.0, 0.045), (-0.25 + k * 0.165, 0, z0 + 0.04), "wood", 0.0))
+    # the rim: a heavy rolled lip of iron
+    for sx in (-1, 1):
+        P.append(rbox((0.05, 1.34, 0.05), (sx * 0.45, 0, z1), "iron", 0.012))
+    for sy in (-1, 1):
+        P.append(rbox((0.94, 0.05, 0.05), (0, sy * 0.65, z1), "iron", 0.012))
+    # bands round the tub and corner straps, with rivets
+    def tub_half(z):                                   # the tub's half width and length at height z
+        t = (z - z0) / (z1 - z0)
+        return 0.36 + 0.09 * t, 0.53 + 0.12 * t
+    zb = z0 + (z1 - z0) * 0.45
+    hw, hl = tub_half(zb)
+    for sx in (-1, 1):
+        P.append(rbox((0.02, 2 * hl + 0.03, 0.06), (sx * (hw + 0.012), 0, zb), "iron", 0.004))
+    for sy in (-1, 1):
+        P.append(rbox((2 * hw + 0.03, 0.02, 0.06), (0, sy * (hl + 0.012), zb), "iron", 0.004))
+    ang = math.atan2(0.09, z1 - z0)
+    for sx in (-1, 1):
+        for yy in (-0.33, 0.0, 0.33):                  # vertical straps down the long sides
+            P.append(rbox((0.018, 0.05, z1 - z0), (sx * ((0.36 + 0.45) / 2 + 0.012), yy, (z0 + z1) / 2), "iron", 0.003, rot=(0, sx * ang, 0)))
+        for k in range(9):                             # rivets along the band
+            yy = -hl + 0.06 + k * (2 * hl - 0.12) / 8
+            P.append(cyl(0.011, 0.012, (sx * (hw + 0.024), yy, zb), "steel", rot=(0, math.pi / 2, 0), verts=8))
+    # a grab handle at the back and a brake lever on one side
+    P.append(rbox((0.5, 0.03, 0.03), (0, 0.72, z1 - 0.05), "iron", 0.006))
+    for sx in (-1, 1):
+        P.append(rbox((0.03, 0.08, 0.03), (sx * 0.24, 0.69, z1 - 0.05), "iron", 0.004))
+    P.append(rbox((0.03, 0.03, 0.55), (0.5, 0.2, zc + 0.3), "iron", 0.004, rot=(0.35, 0, 0)))
+    P.append(cyl(0.025, 0.12, (0.5, 0.3, zc + 0.56), "darkwood", verts=10))
+    join(P, "minecart_body")
+    for nm, x, y in (("wheel_fl", -GAUGE, -0.42), ("wheel_fr", GAUGE, -0.42), ("wheel_rl", -GAUGE, 0.42), ("wheel_rr", GAUGE, 0.42)):
+        cart_wheel(nm, x, y, r)
+    export("minecart_v2")
+    preview("minecart_v2", (0, 0, 0.5), 3.0)
+
+
+def rails(P, L, sleepers=4, ballast=True, seed=3):
+    """one length of track along y (-L/2..L/2): sleepers, tie plates, two rails, a gravel bed.
+    Kept light (the game lays a few hundred of these round a halt): one-segment bevels on the sleepers only."""
+    import random
+    rr = random.Random(seed)
+    for i in range(sleepers):
+        yy = -L / 2 + (i + 0.5) * L / sleepers + rr.uniform(-0.03, 0.03)
+        P.append(rbox((0.92 + rr.uniform(-0.04, 0.04), 0.17, 0.085), (rr.uniform(-0.02, 0.02), yy, 0.0425), "timber", 0.012,
+                      rot=(0, 0, rr.uniform(-0.04, 0.04)), seg=1))
+        for sx in (-1, 1):
+            P.append(rbox((0.14, 0.12, 0.014), (sx * GAUGE, yy, 0.091), "rust", 0.0))       # tie plate (spikes left off: too small to see)
+    for sx in (-1, 1):                                  # the rail: foot, web, a polished head
+        P.append(rbox((0.075, L, 0.014), (sx * GAUGE, 0, 0.104), "rust", 0.0))
+        P.append(rbox((0.02, L, 0.024), (sx * GAUGE, 0, 0.123), "rust", 0.0))
+        P.append(rbox((0.042, L, 0.016), (sx * GAUGE, 0, RT - 0.008), "steel", 0.0))
+    if ballast:                                         # a gravel bed, sunk into the ground so slopes don't show its foot
+        P.append(tapered((1.3, L), (1.02, L), -0.18, 0.035, "gravel", False, name="bed"))
+
+
+def rail_track():
+    reset()
+    P = []
+    rails(P, 2.0)
+    join(P, "rail_track")
+    export("rail_track")
+    preview("rail_track", (0, 0, 0.1), 2.6)
+
+
+def rail_trestle():
+    """the same track carried over water on a timber trestle: stringers under the sleepers, a bent of piles"""
+    reset()
+    P = []
+    rails(P, 2.0, ballast=False, seed=5)
+    for sx in (-1, 1):
+        P.append(rbox((0.14, 2.02, 0.16), (sx * GAUGE, 0, -0.08), "timber", 0.012))           # stringers
+    P.append(rbox((1.1, 0.2, 0.18), (0, 0, -0.25), "timber", 0.015))                          # cap beam
+    for sx in (-1, 1):
+        P.append(cyl(0.09, 2.6, (sx * 0.45, 0, -1.55), "timber", verts=10))                 # piles
+        P.append(rbox((0.04, 0.04, 1.92), (0, 0, -1.6), "iron", 0.0, rot=(0, sx * 0.49, 0)))   # cross bracing between the piles
+    join(P, "rail_trestle")
+    export("rail_trestle")
+    preview("rail_trestle", (0, 0, -0.5), 3.6)
+
+
+def rail_turntable():
+    """the turntable at a halt: a timber deck on a pivot in a stone ring, rails across it, and the switch lever"""
+    reset()
+    P = []
+    R = 0.95
+    ring = cyl(R + 0.16, 0.16, (0, 0, 0.0), "stone", verts=32)
+    hole = cyl(R + 0.01, 0.4, (0, 0, 0.0), "stone", verts=32)
+    bo = ring.modifiers.new("cut", "BOOLEAN"); bo.object = hole; bo.operation = "DIFFERENCE"
+    bpy.context.view_layer.objects.active = ring; bpy.ops.object.modifier_apply(modifier="cut")
+    bpy.data.objects.remove(hole)
+    P.append(ring)
+    P.append(cyl(R, 0.06, (0, 0, 0.05), "darkwood", verts=32))                                   # the deck
+    for k in range(-4, 5):                                                                       # plank seams
+        w = 2 * math.sqrt(max(0.0, R * R - (k * 0.2) ** 2)) - 0.04
+        if w > 0.1: P.append(rbox((0.012, w, 0.012), (k * 0.2, 0, 0.081), "timber", 0.0))
+    bpy.ops.mesh.primitive_torus_add(major_radius=R - 0.02, minor_radius=0.025, location=(0, 0, 0.075), major_segments=40, minor_segments=6)
+    t = bpy.context.active_object; t.data.materials.append(mat("iron")); P.append(t)
+    P.append(cyl(0.16, 0.03, (0, 0, 0.09), "rust", verts=16))                                    # pivot plate
+    for sx in (-1, 1):                                                                           # rails across the deck
+        P.append(rbox((0.07, 2 * R - 0.1, 0.014), (sx * GAUGE, 0, 0.087), "rust", 0.003))
+        P.append(rbox((0.02, 2 * R - 0.1, 0.03), (sx * GAUGE, 0, 0.11), "rust", 0.0))
+        P.append(rbox((0.042, 2 * R - 0.1, 0.02), (sx * GAUGE, 0, RT - 0.01), "steel", 0.004))
+    # the switch lever on its iron stand at the ring
+    P.append(rbox((0.22, 0.3, 0.14), (R + 0.3, 0.0, 0.07), "stone", 0.02))
+    P.append(rbox((0.1, 0.18, 0.18), (R + 0.3, 0.0, 0.23), "rust", 0.01))
+    P.append(rbox((0.02, 0.24, 0.12), (R + 0.3, 0.0, 0.34), "iron", 0.004))
+    P.append(rbox((0.035, 0.035, 0.8), (R + 0.3, 0.12, 0.65), "iron", 0.006, rot=(-0.4, 0, 0)))
+    P.append(cyl(0.035, 0.14, (R + 0.3, 0.27, 1.02), "darkwood", verts=10, rot=(-0.4, 0, 0)))
+    P.append(rbox((0.05, 0.05, 0.08), (R + 0.3, 0.08, 0.36), "glow", 0.0))                       # a little red lamp... the switch's tell
+    join(P, "rail_turntable")
+    export("rail_turntable")
+    preview("rail_turntable", (0, 0, 0.2), 3.6)
+
+
+def rail_halt():
+    """an Old Line halt: a plank platform on sills, a lean-to shelter with a bench, a lamp post with a hanging lantern,
+    a crate, a barrel and spare sleepers; the track side is the front (-Y here, +Z in the game). The game hangs its name
+    board under the shelter's front beam (Signs.board) at (0, 2.02, +0.55) in game space."""
+    reset()
+    P = []
+    W, D, H = 3.0, 1.4, 0.14
+    for sx in (-1, 0, 1):
+        P.append(rbox((0.14, D, 0.1), (sx * (W / 2 - 0.1), 0, 0.05), "darkwood", 0.01))          # sills across
+    n = 12
+    import random
+    rr = random.Random(11)
+    for k in range(n):                                                                         # deck planks along the track
+        y = -D / 2 + (k + 0.5) * D / n
+        P.append(rbox((W + rr.uniform(-0.04, 0.04), D / n - 0.012, 0.04), (rr.uniform(-0.02, 0.02), y, H - 0.02), "wood", 0.004))
+    P.append(rbox((W + 0.06, 0.14, 0.16), (0, -D / 2 - 0.02, 0.06), "stone", 0.015))           # kerb on the track side
+    # the lean-to: two posts at the front, two at the back, a sloping plank roof
+    for sx in (-1, 1):
+        P.append(rbox((0.12, 0.12, 2.15), (sx * 1.25, -0.45, H + 1.075), "timber", 0.012))
+        P.append(rbox((0.12, 0.12, 1.85), (sx * 1.25, 0.6, H + 0.925), "timber", 0.012))
+        P.append(rbox((0.06, 0.7, 0.06), (sx * 1.25, 0.1, H + 1.6), "timber", 0.006, rot=(0.6, 0, 0)))   # knee brace
+    P.append(rbox((2.7, 0.14, 0.14), (0, -0.45, H + 2.12), "timber", 0.012))                    # front beam (the board hangs here)
+    P.append(rbox((2.7, 0.14, 0.14), (0, 0.6, H + 1.82), "timber", 0.012))
+    a = math.atan2(0.3, 1.05)
+    for k in range(9):                                                                         # roof planks, overlapping
+        P.append(rbox((0.36, 1.5, 0.035), (-1.42 + k * 0.355, 0.07, H + 2.05), "darkwood", 0.006, rot=(-a, 0, rr.uniform(-0.02, 0.02))))
+    P.append(rbox((2.4, 0.36, 0.05), (0, 0.42, H + 0.45), "wood", 0.008))                       # the bench
+    for sx in (-1, 1):
+        P.append(rbox((0.06, 0.3, 0.45), (sx * 1.0, 0.42, H + 0.22), "darkwood", 0.006))
+    P.append(rbox((2.4, 0.04, 0.3), (0, 0.6, H + 0.75), "wood", 0.006))                         # back rest
+    # the lamp post at one end, an iron arm and a lantern
+    P.append(rbox((0.13, 0.13, 2.6), (-1.6, -0.35, 1.3), "timber", 0.012))
+    P.append(rbox((0.04, 0.5, 0.04), (-1.6, -0.6, 2.45), "iron", 0.004))
+    P.append(rbox((0.03, 0.03, 0.35), (-1.6, -0.48, 2.3), "iron", 0.0, rot=(0.9, 0, 0)))
+    P.append(cyl(0.11, 0.05, (-1.6, -0.82, 2.33), "iron", verts=8, r2=0.03))
+    P.append(rbox((0.15, 0.15, 0.22), (-1.6, -0.82, 2.18), "iron", 0.01))
+    P.append(rbox((0.11, 0.11, 0.18), (-1.6, -0.82, 2.18), "glow", 0.0))
+    P.append(rbox((0.17, 0.17, 0.03), (-1.6, -0.82, 2.06), "iron", 0.004))
+    # a crate, a barrel and a stack of spare sleepers
+    P.append(rbox((0.5, 0.5, 0.45), (1.05, 0.05, H + 0.225), "wood", 0.02))
+    for zz in (H + 0.08, H + 0.37):
+        P.append(rbox((0.52, 0.52, 0.04), (1.05, 0.05, zz), "darkwood", 0.006))
+    P.append(cyl(0.22, 0.6, (1.7, 0.4, 0.3), "darkwood", verts=16))
+    for zz in (0.08, 0.3, 0.52):
+        P.append(cyl(0.232, 0.04, (1.7, 0.4, zz), "iron", verts=16))
+    for k in range(3):                                                                         # spare sleepers stacked at the end
+        P.append(rbox((0.17, 0.9, 0.085), (-1.05 + (k % 2) * 0.02, 0.15, H + 0.045 + k * 0.088), "timber", 0.01, rot=(0, 0, 0.04 * (k - 1)), seg=1))
+    join(P, "rail_halt")
+    export("rail_halt")
+    preview("rail_halt", (0, 0, 1.0), 6.0)
+
+
+if os.environ.get("PROPS_ONLY", "") in ("", "rail"):
+    minecart(); rail_track(); rail_trestle(); rail_turntable(); rail_halt()
+print("OLD LINE DONE")
