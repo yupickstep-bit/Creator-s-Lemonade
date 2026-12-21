@@ -131,6 +131,20 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   `stop_t`, picks run with hysteresis, plays walk/run at `vs / (clip_v * s)` (`_match_steps`), eases a clip's root lift over
   its blend, and a light hit on a moving body only leans it (`hit_lean`); big hits keep the `hit` clip. Burrowers sink and
   rise over `sink_t` (`Enemy.sink`).
+- Water and shores (owner, task 49): `Wild._shape` computes a chunk's
+  shore field lazily (worker in `_build_job`, else `height()`/`water_depth()`; `tile()`/`gen_data` stay tiles-only): `wd`
+  signed distance to the waterline, `gh` ground corners (natural banks slope to the water; cliffs, plazas, walls, houses,
+  bridge heads keep their height and get a skirt face down to the bed), `bh` beds deepening going in (sea deeper), `dk`
+  road-bridge decks over lakes (water under them). Neighbour tiles come from `Wild._tiles_of` (locked cache). Numbers in
+  `data/water.json` (`Wild.wt`). Wet sand/mud band: UV.y mask in `land_terrain.gdshader` (`shore` set in `land_looks.json`).
+  Wading then swimming (`player.wading`/`wade`, hysteresis `swim_on`/`swim_off`, feet on `Wild.foot` whenever you're in the water, wading, swimming or hopping, so only `sink` eases at the switch (`Player.sink_to`),
+  `Wild.foot`/`bed`/`depth`), water footsteps, splashes and ripples (`Ambience._wet`, `splashes_n`). `--watertest`
+  (also checks every sunken cache is swim-deep). The water itself: `scripts/water/water_common.gdshaderinc` included by
+  `water_low` (no screen/depth read, no swell), `water` (Medium) and `water_high` (`WorldArt.WATERS`; `WorldArt.water()` per tier,
+  pools `baked_depth = false`). The mesh's UV.x is the depth, UV.y the swell (`D.wk`: `data/water.json` `wave.lands`, 0 near
+  shores). Swells: `Wild.WTERMS`, clock `Wild.wtime` -> global `water_time`; `Wild.wave_y` (first two terms) lifts boats and
+  swimmers. Look numbers: `water.json` `look`. Maps (normals, foam, caustics): `tools/art_kit/scripts/b2d_sky.py water`.
+  Pictures: `--worldshots` spots `lake_shore`, `lake_low`, `sea_swim`, `sea_coast`. No rivers or fountain exist in the game.
 - Your hands: an empty left hand punches (RMB; `Player.hand(1)`/`left_free`, timer `lswing`); fists draw `fx_punch`, not
   the slash arc. First-person arms are being moved onto your real body mesh (`scripts/fp_arms.gd`, `data/fp_arms.json`,
   pictures `--fpshots`, `FP_CAL=1`).

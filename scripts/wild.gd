@@ -14,7 +14,7 @@ const WSIZE := 12800
 const WC := 3200
 const LOFS := 50
 const GB := 4
-const BED := -0.6   # the lake bed under every water tile (the surface is at -0.08)
+const BED := -0.6   # under lava (lakes and the sea have sloping beds now: the shore field, data/water.json)
 const KX := WC - 24        # Aldmoor's 80×80 walled block
 const KZ := WC - 22
 const CH := 32             # chunk size in tiles
@@ -99,6 +99,19 @@ const WNAME := {"sea": "The Open Sea", "plains": "Grassy Plains", "forest": "Whi
 	"orr_plain": "Orrin's Silence: the Footfall Plain", "orr_court": "Orrin's Silence: the Standing Court", "orr_ribs": "Orrin's Silence: the Ribfields", "orr_sea": "Orrin's Silence: the Leaning Sea"}
 
 static var active: Wild = null
+## the shore and the swimmer's numbers (data/water.json), read once on the main thread when the class loads,
+## before any worker thread builds a chunk
+static var WT: Dictionary = _wt_read()
+## the swells out on open water (data/water.json "wave"): each land's strength, each term [dir x, dir z, wave number,
+## share, speed], and their clock (Wild._process; the shader reads it as the global water_time)
+static var LWAVE: PackedFloat32Array = _lwave()
+static var WTERMS: Array = _wterms()
+static var wtime := 0.0
+## tiles of chunks around the one being shaped (the shore field looks a few tiles past its own edge); shared by
+## the worker threads, so behind a lock
+static var _tcache := {}
+static var _tc_order: Array = []
+static var _tc_mtx := Mutex.new()
 static var deep := false   # the player is down in a chasm (the Shattered Plains' second level)
 
 var g
@@ -127,7 +140,6 @@ var tuft_k := 1.0              # share of grass tufts drawn (Quality foliage_den
 var look_tier := ""
 var wall_mesh: Mesh
 var ladder_mesh: Mesh
-var water_mi: MeshInstance3D
 var castle: Node3D
 var mini_img: Image
 var mini_tex: ImageTexture
@@ -365,6 +377,222 @@ static func _lat_at(L: PackedFloat32Array, LN: int, lx: float, lz: float) -> flo
 	return lerp(lerp(a, b, tx), lerp(c, d, tx), tz)
 
 
+# ---------------------------------------------------------------- shores: sloped banks, lake beds and the wet band
+
+static func _wt_read() -> Dictionary:
+	var f := FileAccess.open("res://data/water.json", FileAccess.READ)
+	var j = JSON.parse_string(f.get_as_text()) if f != null else null
+	return j if j is Dictionary else {"_": 0}
+
+
+## a number from data/water.json
+static func wt(k: String, d := 0.0) -> float:
+	return float(WT.get(k, d))
+
+
+## a number from data/water.json's "wave" or "look" block
+static func wt2(block: String, k: String, d := 0.0) -> float:
+	var B = WT.get(block)
+	return float(B.get(k, d)) if B is Dictionary else d
+
+
+static func _lwave() -> PackedFloat32Array:
+	var out := PackedFloat32Array(); out.resize(LANDK.size())
+	var W = WT.get("wave", {})
+	var L = W.get("lands", {}) if W is Dictionary else {}
+	for i in LANDK.size(): out[i] = float(L.get(LANDK[i], 0.0)) if L is Dictionary else 0.0
+	return out
+
+
+## each swell term: direction, wave number, share of the height and a speed rounded so the clock can wrap at "period"
+static func _wterms() -> Array:
+	var out: Array = []
+	var W = WT.get("wave", {})
+	if not W is Dictionary: return out
+	var per: float = float(W.get("period", 240.0))
+	for tm in W.get("terms", []):
+		var dv := Vector2(float(tm[0]), float(tm[1])).normalized()
+		var kk: float = TAU / maxf(0.1, float(tm[2]))
+		var w: float = TAU * maxf(1.0, roundf(per * 0.75 * sqrt(9.8 * kk) / TAU)) / per
+		out.append([dv.x, dv.y, kk, float(tm[3]), w])
+	return out
+
+
+## the swell's height sum (the first n terms, before amp and the open-water factor), as the water shader works it out
+static func wave_sum(x: float, z: float, n := 2) -> float:
+	var h := 0.0
+	for i in mini(n, WTERMS.size()):
+		var T: Array = WTERMS[i]
+		h += float(T[3]) * sin(float(T[2]) * (float(T[0]) * x + float(T[1]) * z) - float(T[4]) * wtime)
+	return h
+
+
+## a chunk's tiles and lands for the shore field (its neighbours' too); made once and kept for a while
+static func _tiles_of(ci: int, cj: int) -> Dictionary:
+	var k := chunk_key(ci, cj)
+	# on the main thread (height() shaping a chunk lazily) take a neighbour already in data instead of making it
+	# again (only the main thread touches data; its tiles are gen_data's, never edited after)
+	if active != null and OS.get_thread_caller_id() == OS.get_main_thread_id():
+		var A = active.data.get(k)
+		if A != null: return A
+	_tc_mtx.lock()
+	var D = _tcache.get(k)
+	_tc_mtx.unlock()
+	if D != null: return D
+	var G := gen_data(ci, cj)
+	D = {"tiles": G.tiles, "land": G.land}
+	_tc_mtx.lock()
+	if not _tcache.has(k):
+		_tcache[k] = D; _tc_order.append(k)
+		if _tc_order.size() > 400: _tcache.erase(_tc_order.pop_front())
+	_tc_mtx.unlock()
+	return D
+
+
+## is a T_BRIDGE tile of this land a road bridge over a lake (water under it), not a chasm's or lava's?
+static func _lake_bridge(li: int) -> bool:
+	return li == 0 or (li != 7 and not WBIO[LANDK[li]].get("lava", false))
+
+
+## what the shore field makes of a tile: 0 water, 1 natural ground (its banks slope down to the water),
+## 2 something that keeps its height (cliffs, walls, plazas, houses, lava...), 3 a road bridge over a lake
+## (water under it for the depth, but the road keeps its height where it meets the deck)
+static func _wclass(t: int, li: int) -> int:
+	if t == T_WATER: return 0
+	if t == T_BRIDGE: return 3 if _lake_bridge(li) else 2
+	if t == T_GRASS or t == T_FLOWER or t == T_TREE or t == T_ROCK or t == T_PATH: return 1
+	return 2
+
+
+## the shore field of one chunk (pure: worker threads call it, and height() lazily on the main thread):
+##   wd  signed distance in tiles from the waterline at each corner (+ into the water, - onto the land)
+##   gh  the ground's corner heights (banks slope down to the water's edge; walls, cliffs, plazas keep theirs)
+##   bh  the lake or sea bed under each corner (deeper going out, the sea deeper than lakes)
+##   dk  a lake bridge's deck heights, wc the tile classes one tile round the chunk (for the skirts)
+static func _shape(D: Dictionary) -> void:
+	if D.has("gh"): return
+	var ci: int = D.ci; var cj: int = D.cj
+	var P := int(wt("pad", 8.0))
+	var W := CH + 2 * P
+	var cls := PackedByteArray(); cls.resize(W * W)
+	var sea := PackedByteArray(); sea.resize(W * W)
+	var lw := PackedFloat32Array(); lw.resize(W * W)
+	var near := {}
+	for j in W:
+		for i in W:
+			var gx := ci * CH - P + i; var gz := cj * CH - P + j
+			var c := T_CLIFF; var li := 1
+			if gx >= 0 and gz >= 0 and gx < WSIZE and gz < WSIZE:
+				var ni := gx / CH; var nj := gz / CH
+				var ND
+				if ni == ci and nj == cj: ND = D
+				else:
+					var nk := chunk_key(ni, nj)
+					ND = near.get(nk)
+					if ND == null: ND = _tiles_of(ni, nj); near[nk] = ND
+				var lx := gx - ni * CH; var lz := gz - nj * CH
+				c = ND.tiles[lz * CH + lx]; li = ND.land[(lz / GB) * (CH / GB) + lx / GB]
+			cls[j * W + i] = _wclass(c, li)
+			sea[j * W + i] = 1 if li == 0 else 0
+			lw[j * W + i] = LWAVE[li] if li < LWAVE.size() else 0.0
+	# the waterline: corners with water on one side and ground on the other; then a two-pass chamfer distance
+	var C := W + 1
+	var dist := PackedFloat32Array(); dist.resize(C * C)
+	var kind := PackedByteArray(); kind.resize(C * C)   # 0 land, 1 seam, 2 water
+	var BIG := 1e6
+	for j in C:
+		for i in C:
+			var nw := 0; var nn := 0
+			for q in 4:
+				var tx := i - 1 + (q & 1); var tz := j - 1 + (q >> 1)
+				if tx < 0 or tz < 0 or tx >= W or tz >= W: continue
+				var cc := cls[tz * W + tx]
+				if cc == 0 or cc == 3: nw += 1
+				else: nn += 1
+			var kd := 1 if nw > 0 and nn > 0 else (2 if nw > 0 else 0)
+			kind[j * C + i] = kd
+			dist[j * C + i] = 0.0 if kd == 1 else BIG
+	var S2 := 1.41421356
+	for j in C:
+		for i in C:
+			var k := j * C + i
+			var v := dist[k]
+			if i > 0: v = minf(v, dist[k - 1] + 1.0)
+			if j > 0:
+				v = minf(v, dist[k - C] + 1.0)
+				if i > 0: v = minf(v, dist[k - C - 1] + S2)
+				if i < C - 1: v = minf(v, dist[k - C + 1] + S2)
+			dist[k] = v
+	for j in range(C - 1, -1, -1):
+		for i in range(C - 1, -1, -1):
+			var k := j * C + i
+			var v := dist[k]
+			if i < C - 1: v = minf(v, dist[k + 1] + 1.0)
+			if j < C - 1:
+				v = minf(v, dist[k + C] + 1.0)
+				if i < C - 1: v = minf(v, dist[k + C + 1] + S2)
+				if i > 0: v = minf(v, dist[k + C - 1] + S2)
+			dist[k] = v
+	# the chunk's own corners
+	var LN := CH / LAT + 1
+	var WY := wt("surface_y", -0.08); var lip := wt("lip", 0.03)
+	var lake := wt("lake_depth", 1.3); var deep_sea := wt("sea_depth", 2.6); var slope := wt("bed_slope", 0.32); var sea_sl := wt("sea_slope", 0.45)
+	var bank_w := wt("bank_w", 3.0); var bank_s := wt("bank_slope", 1.5); var deck := wt("deck_lift", 0.12)
+	var N1 := CH + 1
+	var wd := PackedFloat32Array(); wd.resize(N1 * N1)
+	var gh := PackedFloat32Array(); gh.resize(N1 * N1)
+	var bh := PackedFloat32Array(); bh.resize(N1 * N1)
+	var dk := PackedFloat32Array(); dk.resize(N1 * N1)
+	var wk := PackedFloat32Array(); wk.resize(N1 * N1)
+	var in0 := wt2("wave", "in0", 2.0); var in1 := wt2("wave", "in1", 7.0)
+	for j in N1:
+		for i in N1:
+			var wi := i + P; var wj := j + P
+			var ck := wj * C + wi
+			var d := minf(dist[ck], float(P))
+			if kind[ck] == 0: d = -d
+			elif kind[ck] == 1: d = 0.0
+			var keep := false; var sk := false; var lwv := 0.0
+			for q in 4:
+				var tk := (wj - 1 + (q >> 1)) * W + wi - 1 + (q & 1)
+				if cls[tk] >= 2: keep = true
+				if sea[tk] == 1: sk = true
+				lwv = maxf(lwv, lw[tk])
+			var h := _lat_at(D.lh, LN, i, j)
+			var md := deep_sea if sk else lake
+			var b := WY + lip - md * (1.0 - exp(-maxf(d, 0.0) * (sea_sl if sk else slope) / md))
+			var k := j * N1 + i
+			wd[k] = d; bh[k] = b; dk[k] = maxf(h, WY + deck)
+			wk[k] = smoothstep(in0, in1, d) * lwv if d > 0.0 else 0.0   # the swell: none at the shore, full well out
+			if keep: gh[k] = h   # cliffs, walls, plazas, houses and bridge heads keep their height (a skirt meets the water)
+			elif d >= 0.0: gh[k] = b   # the waterline: ground and bed share the corner exactly
+			else:
+				var bw := clampf(h / bank_s, bank_w, float(P))
+				gh[k] = lerpf(WY + lip, h, smoothstep(0.0, bw, -d))
+	# tile classes one tile round the chunk, for the skirts at the edges
+	var wc := PackedByteArray(); wc.resize((CH + 2) * (CH + 2))
+	for j in CH + 2:
+		for i in CH + 2: wc[j * (CH + 2) + i] = cls[(j + P - 1) * W + i + P - 1]
+	D.wd = wd; D.bh = bh; D.dk = dk; D.wc = wc; D.wk = wk
+	D.gh = gh   # last: its presence says the field is ready
+
+
+## bilinear lookup in a chunk's corner array ((CH+1)², local tile coordinates)
+static func _corner_at(A: PackedFloat32Array, lx: float, lz: float) -> float:
+	var N1 := CH + 1
+	var ix := clampi(floori(lx), 0, CH - 1); var iz := clampi(floori(lz), 0, CH - 1)
+	var tx := clampf(lx - ix, 0.0, 1.0); var tz := clampf(lz - iz, 0.0, 1.0)
+	var a := A[iz * N1 + ix]; var b := A[iz * N1 + ix + 1]; var c := A[(iz + 1) * N1 + ix]; var d := A[(iz + 1) * N1 + ix + 1]
+	return lerpf(lerpf(a, b, tx), lerpf(c, d, tx), tz)
+
+
+## a smooth normal at a corner from a corner height array
+static func _corner_n(A: PackedFloat32Array, cx: int, cz: int) -> Vector3:
+	var N1 := CH + 1
+	var xa: int = maxi(cx - 1, 0); var xb: int = mini(cx + 1, CH); var za: int = maxi(cz - 1, 0); var zb: int = mini(cz + 1, CH)
+	return Vector3((A[cz * N1 + xa] - A[cz * N1 + xb]) / float(xb - xa), 1.0, (A[za * N1 + cx] - A[zb * N1 + cx]) / float(zb - za)).normalized()
+
+
 func get_data(ci: int, cj: int) -> Dictionary:
 	var k := chunk_key(ci, cj)
 	var D = data.get(k)
@@ -384,14 +612,77 @@ func height(x: float, z: float) -> float:
 	var ci := floori(x) / CH; var cj := floori(z) / CH
 	var D = data.get(chunk_key(ci, cj))
 	if D == null: return 0.0
-	var h := _lat_at(D.lh, CH / LAT + 1, x - ci * CH, z - cj * CH)
-	var t: int = D.tiles[(clampi(floori(z) - cj * CH, 0, CH - 1)) * CH + clampi(floori(x) - ci * CH, 0, CH - 1)]
+	var lx := clampi(floori(x) - ci * CH, 0, CH - 1); var lz := clampi(floori(z) - cj * CH, 0, CH - 1)
+	var t: int = D.tiles[lz * CH + lx]
 	if t == T_CHASM or (deep and t == T_BRIDGE): return -CD
-	return h - (0.08 if t == T_WATER else 0.0)
+	if t == T_WATER: return wt("surface_y", -0.08)   # the water's surface: boats, fish, sea monsters and swimmers ride it
+	_shape(D)
+	if t == T_BRIDGE and _lake_bridge(D.land[(lz / GB) * (CH / GB) + lx / GB]): return _corner_at(D.dk, x - ci * CH, z - cj * CH)
+	return _corner_at(D.gh, x - ci * CH, z - cj * CH)
 
 
 static func gy(x: float, z: float) -> float:
 	return active.height(x, z) if active != null else 0.0
+
+
+## how deep the water is over the bed here (0 off the water; can be a hair below 0 right at the waterline)
+func water_depth(x: float, z: float) -> float:
+	var ci := floori(x) / CH; var cj := floori(z) / CH
+	var D = data.get(chunk_key(ci, cj))
+	if D == null: D = get_data(ci, cj)
+	if D.tiles[clampi(floori(z) - cj * CH, 0, CH - 1) * CH + clampi(floori(x) - ci * CH, 0, CH - 1)] != T_WATER: return 0.0
+	_shape(D)
+	return wt("surface_y", -0.08) - _corner_at(D.bh, x - ci * CH, z - cj * CH)
+
+
+## where your feet are while you wade: on the bed, but never more than swim_sink under the surface
+func foot_y(x: float, z: float) -> float:
+	if not in_water(x, z): return height(x, z)
+	return wt("surface_y", -0.08) - minf(water_depth(x, z), wt("swim_sink", 0.35))
+
+
+## the lake or sea bed under a point (the ground off the water)
+func bed_y(x: float, z: float) -> float:
+	if not in_water(x, z): return height(x, z)
+	return wt("surface_y", -0.08) - water_depth(x, z)
+
+
+## how wet the ground is here: 1 at and under the waterline, fading to 0 wet_w tiles up the bank
+func wet_at(x: float, z: float) -> float:
+	var ci := floori(x) / CH; var cj := floori(z) / CH
+	var D = data.get(chunk_key(ci, cj))
+	if D == null: return 0.0
+	_shape(D)
+	return clampf(1.0 + _corner_at(D.wd, x - ci * CH, z - cj * CH) / wt("wet_w", 2.5), 0.0, 1.0)
+
+
+## the swell's height over the still surface here (what the water shader draws; 0 near shores, on Low, off the water)
+func wave_at(x: float, z: float) -> float:
+	if look_tier == "low" or WTERMS.is_empty(): return 0.0
+	var ci := floori(x) / CH; var cj := floori(z) / CH
+	var D = data.get(chunk_key(ci, cj))
+	if D == null: return 0.0
+	if D.tiles[clampi(floori(z) - cj * CH, 0, CH - 1) * CH + clampi(floori(x) - ci * CH, 0, CH - 1)] != T_WATER: return 0.0
+	_shape(D)
+	var f := _corner_at(D.wk, x - ci * CH, z - cj * CH)
+	if f <= 0.0: return 0.0
+	return wt2("wave", "amp", 0.08) * f * wave_sum(x, z, 2)
+
+
+static func wave_y(x: float, z: float) -> float:
+	return active.wave_at(x, z) if active != null else 0.0
+
+
+static func depth(x: float, z: float) -> float:
+	return active.water_depth(x, z) if active != null else 0.0
+
+
+static func foot(x: float, z: float) -> float:
+	return active.foot_y(x, z) if active != null else 0.0
+
+
+static func bed(x: float, z: float) -> float:
+	return active.bed_y(x, z) if active != null else BED
 
 
 # ---------------------------------------------------------------- collision (the Dungeon interface, on the endless grid)
@@ -609,15 +900,18 @@ static func _box(st: SurfaceTool, s: Vector3, c: Vector3, col: Color) -> void:
 ## build one chunk's meshes from its facts (runs on a worker thread)
 func _build_job(ci: int, cj: int, ep: int) -> void:
 	var D := gen_data(ci, cj)
+	_shape(D)   # banks, beds and the wet band (scripts/wild.gd: the shore field)
 	var x0 := ci * CH; var z0 := cj * CH
 	var LN := CH / LAT + 1
 	var NBc := CH / GB
 	var gv := PackedVector3Array(); var gc := PackedColorArray()
 	var wv := PackedVector3Array(); var lv := PackedVector3Array(); var wcl := PackedColorArray()
+	var wuv := PackedVector2Array()   # the water's UV: x its depth (m), y how much swell (data/water.json "wave")
 	var inst := {}
-	var H := PackedFloat32Array(); H.resize((CH + 1) * (CH + 1))
-	for j in CH + 1:
-		for i in CH + 1: H[j * (CH + 1) + i] = _lat_at(D.lh, LN, i, j)
+	var H: PackedFloat32Array = D.gh
+	var WK: PackedFloat32Array = D.wk
+	var BH: PackedFloat32Array = D.bh; var WD: PackedFloat32Array = D.wd; var DK: PackedFloat32Array = D.dk; var WC: PackedByteArray = D.wc
+	var WY := wt("surface_y", -0.08); var wet_w := wt("wet_w", 2.5); var skirt_min := wt("skirt_min", 0.02)
 	# the pack's ground: per land, the natural tiles with their masks (path, rock, snow) at each corner
 	var TV: Array = tree_vars; var PV: Array = prop_vars
 	var pg := pack_ground
@@ -644,24 +938,49 @@ func _build_job(ci: int, cj: int, ep: int) -> void:
 			var bk: String = LANDK[li] if li > 0 else "plains"
 			var B: Dictionary = WBIO[bk]
 			var h := wh2(wx, wz, 77)
-			var a := H[z * (CH + 1) + x]; var b := H[z * (CH + 1) + x + 1]; var c := H[(z + 1) * (CH + 1) + x]; var d := H[(z + 1) * (CH + 1) + x + 1]
-			if t == T_WATER or t == T_LAVA:
-				var y := -0.08 if t == T_WATER else 0.02
-				var arr := wv if t == T_WATER else lv
+			var k0 := z * (CH + 1) + x
+			var a := H[k0]; var b := H[k0 + 1]; var c := H[k0 + CH + 1]; var d := H[k0 + CH + 2]
+			var lbr := t == T_BRIDGE and li != 7 and _lake_bridge(li)   # a road bridge over a lake: water under the deck
+			if t == T_WATER or t == T_LAVA or lbr:
+				var y := WY if t != T_LAVA else 0.02
+				var arr := wv if t != T_LAVA else lv
 				for p in [Vector3(wx, y, wz), Vector3(wx + 1, y, wz), Vector3(wx, y, wz + 1), Vector3(wx + 1, y, wz), Vector3(wx + 1, y, wz + 1), Vector3(wx, y, wz + 1)]: arr.append(p)
-				if t == T_WATER:   # each land's water colour; alpha = how near the shore this corner is (foam)
+				if t != T_LAVA:   # each land's water colour; alpha = how near the waterline this corner is (foam), from the shore field so it runs on across chunks
 					var wcol := Color(B.water).srgb_to_linear()
 					for ci3: int in [0, 1, 2, 1, 3, 2]:
-						var nw := 0; var nall := 0
-						for q in [Vector2i(-1, -1), Vector2i(0, -1), Vector2i(-1, 0), Vector2i(0, 0)]:
-							var qx: int = x + (ci3 & 1) + q.x; var qz: int = z + (ci3 >> 1) + q.y
-							if qx < 0 or qz < 0 or qx >= CH or qz >= CH: continue
-							nall += 1
-							if D.tiles[qz * CH + qx] != T_WATER: nw += 1
-						wcol.a = clampf(float(nw) / maxf(1.0, float(nall)) * 2.0, 0.0, 1.0)
+						var kq: int = k0 + (ci3 & 1) + (ci3 >> 1) * (CH + 1)
+						wcol.a = clampf(1.0 - WD[kq], 0.0, 1.0)
 						wcl.append(wcol)
-				# the bed under the water
-				a = BED; b = BED; c = BED; d = BED
+						wuv.append(Vector2(WY - BH[kq], WK[kq]))
+				if t == T_LAVA: a = BED; b = BED; c = BED; d = BED
+				else:   # the bed under the water, sloping down from the shore
+					a = BH[k0]; b = BH[k0 + 1]; c = BH[k0 + CH + 1]; d = BH[k0 + CH + 2]
+					# skirts: where the ground keeps its height at the water (cliffs, plazas, walls, bridge heads),
+					# a bank face runs from its edge down to the bed, so no step or slit shows
+					for dd in [Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0)]:
+						var ncl: int = WC[(z + 1 + dd.y) * (CH + 2) + x + 1 + dd.x]
+						if ncl == 0 or ncl == 3: continue
+						var e0: Vector2i; var e1: Vector2i
+						match dd:
+							Vector2i(0, -1): e0 = Vector2i(x, z); e1 = Vector2i(x + 1, z)
+							Vector2i(1, 0): e0 = Vector2i(x + 1, z); e1 = Vector2i(x + 1, z + 1)
+							Vector2i(0, 1): e0 = Vector2i(x + 1, z + 1); e1 = Vector2i(x, z + 1)
+							_: e0 = Vector2i(x, z + 1); e1 = Vector2i(x, z)
+						var q0 := e0.y * (CH + 1) + e0.x; var q1 := e1.y * (CH + 1) + e1.x
+						if maxf(H[q0] - BH[q0], H[q1] - BH[q1]) <= skirt_min: continue
+						var t0 := Vector3(x0 + e0.x, H[q0], z0 + e0.y); var t1 := Vector3(x0 + e1.x, H[q1], z0 + e1.y)
+						var b0 := Vector3(t0.x, BH[q0], t0.z); var b1 := Vector3(t1.x, BH[q1], t1.z)
+						var scol := (Color(B.cliff) * (0.8 + h * 0.2)).srgb_to_linear(); scol.a = 1.0
+						var tris := [t0, t1, b0, t1, b1, b0, t0, b0, t1, t1, b0, b1]
+						if pg:
+							if not lg.has(li): lg[li] = [PackedVector3Array(), PackedColorArray(), PackedVector2Array(), PackedVector2Array(), PackedVector3Array()]
+							var GS: Array = lg[li]
+							for ti in range(0, 12, 3):
+								var sn: Vector3 = (tris[ti + 2] - tris[ti]).cross(tris[ti + 1] - tris[ti]).normalized()
+								for tj in 3:
+									GS[0].append(tris[ti + tj]); GS[1].append(scol); GS[2].append(Vector2(0.0, 1.0)); GS[3].append(Vector2(0.0, 1.0)); GS[4].append(sn)
+						else:
+							for q in tris: gv.append(q); gc.append(scol)
 			# a chasm: a dark floor far below and sheer walls; a bridge has both the deck and the depth under it
 			if t == T_CHASM or (t == T_BRIDGE and li == 7):
 				var fy := -CD
@@ -704,7 +1023,7 @@ func _build_job(ci: int, cj: int, ep: int) -> void:
 			var col: Color
 			var mt := _lat_at(D.lm, LN, x + 0.5, z + 0.5)
 			match t:
-				T_WATER, T_LAVA: col = Color(B.path).darkened(0.4)
+				T_WATER, T_LAVA: col = Color(B.path).darkened(0.25)
 				T_PATH, T_KOPEN: col = Color(B.path)
 				T_FLOWER: col = Color(B.grass[int(h * 4.0) % 4]).lerp(Color(B.flower[int(h * 4.0)]), 0.3)   # a hint of flowers in the grass
 				T_CLIFF: col = Color(B.cliff)
@@ -725,23 +1044,59 @@ func _build_job(ci: int, cj: int, ep: int) -> void:
 				col = col.lerp(Color(B.cliff).lerp(Color(B.rock), h), clamp((mt - 1.2) / 2.5, 0.0, 1.0))
 				if hh > 10.0: col = col.lerp(Color("#f4f6fa"), clamp((hh - 10.0) / 2.0, 0.0, 1.0))
 			col = (col * (0.95 + h * 0.1)).srgb_to_linear(); col.a = 1.0
+			if lbr:   # the lake bed under a road bridge, then the deck on its own corners above the water
+				var bcol := (Color(B.path).darkened(0.25) * (0.95 + h * 0.1)).srgb_to_linear(); bcol.a = 1.0
+				var BQ := [Vector3(wx, a, wz), Vector3(wx + 1, b, wz), Vector3(wx, c, wz + 1), Vector3(wx + 1, d, wz + 1)]
+				if pg:
+					if not lg.has(li): lg[li] = [PackedVector3Array(), PackedColorArray(), PackedVector2Array(), PackedVector2Array(), PackedVector3Array()]
+					var GB2: Array = lg[li]
+					for ci2: int in [0, 1, 2, 1, 3, 2]:
+						GB2[0].append(BQ[ci2]); GB2[1].append(bcol); GB2[2].append(Vector2(0.0, 1.0)); GB2[3].append(Vector2(0.0, 0.0))
+						GB2[4].append(_corner_n(BH, x + (ci2 & 1), z + (ci2 >> 1)))
+				else:
+					for p in [BQ[0], BQ[1], BQ[2], BQ[1], BQ[3], BQ[2]]: gv.append(p); gc.append(bcol)
+				a = DK[k0]; b = DK[k0 + 1]; c = DK[k0 + CH + 1]; d = DK[k0 + CH + 2]
+				# the deck's underside and edges, so it reads as planks over the water
+				var th := wt("deck_th", 0.14)
+				var ucol := Color(str(WT.get("deck_under", "#3a2a18"))).srgb_to_linear()
+				var U := [Vector3(wx, a - th, wz), Vector3(wx + 1, b - th, wz), Vector3(wx, c - th, wz + 1), Vector3(wx + 1, d - th, wz + 1)]
+				for p in [U[0], U[2], U[1], U[1], U[2], U[3]]: gv.append(p); gc.append(ucol)
+				for dd in [Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0)]:
+					var ncl: int = WC[(z + 1 + dd.y) * (CH + 2) + x + 1 + dd.x]
+					if ncl == 3: continue
+					var ia: int; var ib: int
+					match dd:
+						Vector2i(0, -1): ia = 0; ib = 1
+						Vector2i(1, 0): ia = 1; ib = 3
+						Vector2i(0, 1): ia = 3; ib = 2
+						_: ia = 2; ib = 0
+					var TT := [Vector3(wx, a, wz), Vector3(wx + 1, b, wz), Vector3(wx, c, wz + 1), Vector3(wx + 1, d, wz + 1)]
+					for p in [TT[ia], TT[ib], U[ia], TT[ib], U[ib], U[ia], TT[ia], U[ia], TT[ib], TT[ib], U[ia], U[ib]]: gv.append(p); gc.append(ucol)
 			var P0 := Vector3(wx, a, wz); var P1 := Vector3(wx + 1, b, wz); var P2 := Vector3(wx, c, wz + 1); var P3 := Vector3(wx + 1, d, wz + 1)
 			if pg and not t in [T_KING, T_PLAZA, T_HOUSE, T_WALL, T_DFLOOR, T_DWALL, T_BRIDGE, T_HFLOOR, T_HWALL]:
 				# natural ground: the land's own surfaces (scripts/world/land_terrain.gdshader), masks per corner
 				if not lg.has(li): lg[li] = [PackedVector3Array(), PackedColorArray(), PackedVector2Array(), PackedVector2Array(), PackedVector3Array()]
 				var G: Array = lg[li]
 				var rk := 1.0 if t == T_CLIFF else (0.7 if t == T_MOUND else -1.0)
+				var wet_t := t == T_WATER
 				for ci2: int in [0, 1, 2, 1, 3, 2]:
 					var cx: int = x + (ci2 & 1); var cz: int = z + (ci2 >> 1)
 					var ck: int = cz * (CH + 1) + cx
 					G[0].append([P0, P1, P2, P3][ci2]); G[1].append(col)
-					G[2].append(Vector2(SM[ck], 0.0))
+					# UV.y: the wet band (1 at and under the waterline, fading up the bank): wet sand or mud at the shore
+					G[2].append(Vector2(SM[ck], 1.0 if wet_t else clampf(1.0 + WD[ck] / wet_w, 0.0, 1.0)))
 					G[3].append(Vector2(PM[ck] if t != T_WATER and t != T_LAVA else 0.0, maxf(RM[ck], rk)))
-					# smooth normals from the height lattice, so textured hills don't show their facets
-					if t == T_WATER or t == T_LAVA: G[4].append(Vector3.UP)
-					else:
-						var xa: int = maxi(cx - 1, 0); var xb: int = mini(cx + 1, CH); var za: int = maxi(cz - 1, 0); var zb: int = mini(cz + 1, CH)
-						G[4].append(Vector3((H[cz * (CH + 1) + xa] - H[cz * (CH + 1) + xb]) / float(xb - xa), 1.0, (H[za * (CH + 1) + cx] - H[zb * (CH + 1) + cx]) / float(zb - za)).normalized())
+					# smooth normals from the height lattice (the bed's own for water), so textured hills don't show their facets
+					if t == T_LAVA: G[4].append(Vector3.UP)
+					else: G[4].append(_corner_n(BH if wet_t else H, cx, cz))
+			elif not pg and (t == T_WATER or t in [T_GRASS, T_FLOWER, T_TREE, T_ROCK, T_PATH, T_CLIFF]):
+				# the old vertex-coloured ground: the wet band darkens toward the land's path colour
+				var PP := [P0, P1, P2, P3]
+				for ci2: int in [0, 1, 2, 1, 3, 2]:
+					var ck2: int = (z + (ci2 >> 1)) * (CH + 1) + x + (ci2 & 1)
+					var wk: float = 1.0 if t == T_WATER else clampf(1.0 + WD[ck2] / wet_w, 0.0, 1.0)
+					var cc := col.lerp(Color(B.path).darkened(0.3).srgb_to_linear(), wk * 0.6); cc.a = 1.0
+					gv.append(PP[ci2]); gc.append(cc)
 			else:
 				for p in [P0, P1, P2, P1, P3, P2]: gv.append(p); gc.append(col)
 			var gyv := (a + b + c + d) / 4.0
@@ -773,7 +1128,7 @@ func _build_job(ci: int, cj: int, ep: int) -> void:
 						if kind == "peb": ncol = Color(B.rock).lightened(0.15)
 					if key != "":
 						if not inst.has(key): inst[key] = []
-						var tr := Transform3D(Basis(Vector3.UP, h * 6.0).scaled(Vector3(s2, s2, s2)), Vector3(wx + off.x, _lat_at(D.lh, LN, x + off.x, z + off.y), wz + off.y))
+						var tr := Transform3D(Basis(Vector3.UP, h * 6.0).scaled(Vector3(s2, s2, s2)), Vector3(wx + off.x, _corner_at(H, x + off.x, z + off.y), wz + off.y))
 						inst[key].append([tr, ncol.srgb_to_linear()] if colr else tr)
 			elif t == T_MOUND:
 				if not inst.has("wall"): inst["wall"] = []
@@ -840,7 +1195,7 @@ func _build_job(ci: int, cj: int, ep: int) -> void:
 				var c: Color = L[i][1]
 				buf[o + 12] = c.r; buf[o + 13] = c.g; buf[o + 14] = c.b; buf[o + 15] = 1.0
 		bufs[k] = [buf, L.size(), coloured]
-	var R := {"ci": ci, "cj": cj, "gv": gv, "gc": gc, "gn": gn, "wv": wv, "lv": lv, "wcl": wcl, "bufs": bufs, "lg": lg, "decals": decals}
+	var R := {"ci": ci, "cj": cj, "gv": gv, "gc": gc, "gn": gn, "wv": wv, "lv": lv, "wcl": wcl, "wuv": wuv, "bufs": bufs, "lg": lg, "decals": decals}
 	mtx.lock()
 	done_q.append([chunk_key(ci, cj), D, R, ep])
 	mtx.unlock()
@@ -877,6 +1232,7 @@ func _make_node(R: Dictionary) -> Node3D:
 		var wa := []; wa.resize(Mesh.ARRAY_MAX); wa[Mesh.ARRAY_VERTEX] = pair[0]
 		var nn := PackedVector3Array(); nn.resize(pair[0].size()); nn.fill(Vector3.UP); wa[Mesh.ARRAY_NORMAL] = nn
 		if pair[0] == R.wv and R.wcl.size() == pair[0].size(): wa[Mesh.ARRAY_COLOR] = R.wcl
+		if pair[0] == R.wv and R.get("wuv", PackedVector2Array()).size() == pair[0].size(): wa[Mesh.ARRAY_TEX_UV] = R.wuv
 		var wm := ArrayMesh.new(); wm.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, wa)
 		var wmi := MeshInstance3D.new(); wmi.mesh = wm; wmi.material_override = pair[1]; wmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		node.add_child(wmi)
@@ -932,6 +1288,8 @@ func stream(wx: float, wz: float, sync := false) -> void:
 			repl.erase(k); data[k] = r[1]
 			if built.has(k): built[k].queue_free(); built.erase(k)
 		if not data.has(k): data[k] = r[1]
+		elif not data[k].has("gh") and r[1].has("gh"):   # the main thread's copy gets the worker's shore field
+			for f in ["wd", "bh", "dk", "wc", "wk", "gh"]: data[k][f] = r[1][f]
 		var ci: int = r[1].ci; var cj: int = r[1].cj
 		if abs(ci - ci0) > RADIUS + 1 or abs(cj - cj0) > RADIUS + 1 or built.has(k): continue
 		var nd := _make_node(r[2]); add_child(nd); built[k] = nd
@@ -958,7 +1316,6 @@ func stream(wx: float, wz: float, sync := false) -> void:
 		for k4 in data.keys():
 			var ci4 := int(round(k4 / 100000.0)); var cj4: int = k4 - ci4 * 100000
 			if abs(ci4 - ci0) > RADIUS + 3 or abs(cj4 - cj0) > RADIUS + 3: data.erase(k4)
-	if water_mi: water_mi.position = Vector3(wx, -0.1, wz)
 
 
 ## Aldmoor seen from outside: its walls, towers and the main gate on the west side
@@ -1005,6 +1362,13 @@ func _exit_tree() -> void:
 
 ## builds left over from a trip that ended: reap them once they're done, and drop what they made
 func _process(_dt: float) -> void:
+	if active == self:
+		wtime = fmod(wtime + _dt, wt2("wave", "period", 240.0))
+		RenderingServer.global_shader_parameter_set("water_time", wtime)
+		var p = g.player if g != null else null
+		if p != null:
+			var stir: float = 1.0 if p.swim else (p.wade if p.wading else 0.0)
+			RenderingServer.global_shader_parameter_set("water_player", Vector4(p.x, wt("surface_y", -0.08), p.z, stir))
 	for t in old_jobs.duplicate():
 		if WorkerThreadPool.is_task_completed(t): WorkerThreadPool.wait_for_task_completion(t); old_jobs.erase(t)
 	if active == null and not done_q.is_empty():
@@ -1016,11 +1380,6 @@ func enter(at: Vector2) -> void:
 	active = self
 	setup_look()
 	if castle == null: _build_castle()
-	if water_mi == null:
-		# a wide water plane under everything hides the gaps at the shores
-		water_mi = MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(240, 240); water_mi.mesh = pm
-		water_mi.material_override = mats.water; add_child(water_mi)
-		water_mi.visible = false
 	visible = true
 	stream(at.x, at.y, true)
 

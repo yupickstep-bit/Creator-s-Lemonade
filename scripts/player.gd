@@ -28,6 +28,8 @@ var z := 0.0
 var jy := 0.0       # height off the ground
 var swim := false   # in the water out in the wild: slower, and you sink to your chest
 var sink := 0.0
+var wading := false   # standing in water too shallow to swim: your feet on the bed (game.gd sets both)
+var wade := 0.0       # how deep you wade, 0..1 of the depth where swimming starts
 var vy := 0.0
 var yaw := 0.0
 var pitch := 0.0
@@ -147,6 +149,7 @@ func tick(dt: float, g) -> void:
 	f = WM[0]; sd = WM[1]
 	var sp: float = WM[2] * SPEED * (1.55 if sprint else 1.0) * (1.0 + float(st.get("spd", 0.0)) + (min(0.6, 0.2 * A.get("swift", 0.0)) if swift_t > 0.0 else 0.0)) * (0.6 if slow_t > 0.0 else 1.0) * dt
 	if swim: sp *= 0.55
+	elif wading: sp *= lerpf(1.0, Wild.wt("wade_speed", 0.75), wade)   # the water drags at your legs
 	var MT = g.mounts
 	var riding: bool = MT != null and MT.riding()
 	if riding: sp *= MT.spd()
@@ -215,14 +218,18 @@ func tick(dt: float, g) -> void:
 		elif two_handed(): try_fire(g, 0, true)   # a two-handed weapon's right button: the heavy attack
 		elif left_free(): try_fire(g, 1)   # an empty left hand: the right button throws a left punch
 	# camera
-	sink = lerp(sink, maxf(0.0, EYE - _stat("swim_eye", 0.45)) if swim else 0.0, min(1.0, dt * 6.0))   # your eye stays swim_eye above the water
-	position = Vector3(x, EYE + jy + (sin(bobt) * 0.03 if jy <= 0.0 and bob_on else 0.0) + Wild.gy(x, z) - sink, z)
+	sink = lerp(sink, sink_to(g) if swim else 0.0, min(1.0, dt * 6.0))   # your eye stays swim_eye above the water
+	position = Vector3(x, EYE + jy + (sin(bobt) * 0.03 if jy <= 0.0 and bob_on else 0.0) + ground_y(g) - sink, z)
 	rotation = Vector3(pitch, yaw, 0.0)
-	# diving takes the view under; a slide crouches it; a wall run tilts it
-	position.y -= mv.dv * 0.55 + (0.32 * minf(1.0, mv.sl / 0.2) if mv.sl > 0.0 else 0.0)
+	# diving takes the view under (never through the bed); a slide crouches it; a wall run tilts it
+	var dive := mv.dv * 0.55
+	if swim and dive > 0.0: dive = minf(dive, maxf(0.0, position.y - Wild.bed(x, z) - Wild.wt("dive_floor", 0.15)))
+	position.y -= dive + (0.32 * minf(1.0, mv.sl / 0.2) if mv.sl > 0.0 else 0.0)
 	if not mv.wr.is_empty(): rotation.z = -float(mv.wr.side) * 0.12
 	if riding: position.y += MT.cam_h(); rotation.z = MT.cam_roll()
 	if carried: position.y += TR.cam_h()
+	# out at sea the swell lifts you and your boat (Wild.wave_y: the same waves the water shader draws)
+	if g.in_wild and ((swim and jy <= 0.0) or (carried and not TR.boat.is_empty())): position.y += Wild.wave_y(x, z)
 	cam.fov = lerp(cam.fov, base_fov + (8.0 if dash_t > 0.0 else 0.0) + (7.0 if sprint else 0.0), 10.0 * dt)
 	if sprint and jy <= 0.0: position.y += sin(bobt * 1.6) * 0.02
 	# the dodge roll: the view tumbles and dips
@@ -232,6 +239,26 @@ func tick(dt: float, g) -> void:
 		rotation.z = -roll_s * e * 0.9
 		rotation.x += (signf(roll_f) if absf(roll_f) > 0.4 else 0.3) * e * -0.35
 	if g.tp: g.tp.place_cam(self)
+
+
+## are your feet in the water (in the wild, not in a boat or a coach, not riding)? Wading, swimming, or a hop
+## over the shallows: all stand on Wild.foot, so nothing jumps when wading turns into swimming or you leave the bed
+func _wet_feet(g) -> bool:
+	return g != null and g.in_wild and g.wild != null and not (g.transport != null and g.transport.busy()) and not (g.mounts != null and g.mounts.riding()) and g.wild.in_water(x, z)
+
+
+## what your feet stand on: the ground, or the bed while you're in the water (never more than swim_sink under it)
+func ground_y(g) -> float:
+	if _wet_feet(g): return Wild.foot(x, z)
+	return Wild.gy(x, z)
+
+
+## how far the view sinks while you swim: down from standing on Wild.foot to swim_eye above the water
+## (only this eases at the switch, so the view doesn't pop when wading turns into swimming)
+func sink_to(g) -> float:
+	var under := 0.0
+	if _wet_feet(g): under = Wild.wt("surface_y", -0.08) - Wild.foot(x, z)
+	return maxf(0.0, EYE - _stat("swim_eye", 0.45) - under)
 
 
 func try_fire(g, i: int, heavy := false) -> void:

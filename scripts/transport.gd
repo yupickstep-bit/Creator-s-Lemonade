@@ -577,7 +577,7 @@ func boat_move(dt: float, f: float) -> void:
 func _boat_tick(dt: float) -> void:
 	var p = g.player; var B := boat
 	p.jy = 0.06; p.vy = 0.0
-	B.node.position = Vector3(p.x, -0.12 + sin(g.time * 1.6) * 0.04, p.z)
+	B.node.position = Vector3(p.x, -0.12 + sin(g.time * 1.6) * 0.04 + Wild.wave_y(p.x, p.z), p.z)   # rides the swell
 	B.node.rotation = Vector3(0, p.yaw + PI, sin(g.time * 1.1) * 0.03)
 	B.d += absf(B.sp) * dt
 	if B.d > 40.0: B.d = 0.0; g.life.sailm = int(g.life.get("sailm", 0)) + 40
@@ -615,7 +615,7 @@ func port_to(x: float, z: float, msg: String) -> void:
 	g.floor_n = Wild.level_at(p.x, p.z)
 	clear(); t = 0.0
 	Sfx.play("stairs")
-	g.fx_ring(Vector3(p.x, Wild.gy(p.x, p.z) + 0.1, p.z), 1.6, Color("#7ad0f0"))
+	g.fx_ring(Vector3(p.x, 0.1, p.z), 1.6, Color("#7ad0f0"))
 	g.say(msg, Color("#9fe4ff"))
 	g.life.portals = int(g.life.get("portals", 0)) + 1
 	g.save_now()

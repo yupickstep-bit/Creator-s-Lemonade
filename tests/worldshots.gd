@@ -9,6 +9,12 @@ const SPOTS := [
 	# name, land centre, what to look for, time of day, weather
 	["forest", Vector2(1100, 3200), "trees", 0.18, "clear"],
 	["plains_water", Vector2(3150, 3150), "water", 0.2, "clear"],
+	["lake_bridge", Vector2(3080, 3216), "water", 0.25, "clear"],   # a road bridge over a lake (task 49)
+	["lake_west", Vector2(2440, 2610), "water", 0.25, "clear"],     # sloped banks and the wet band
+	["sea_coast", Vector2(600, 7400), "coast", 0.22, "clear"],      # the sea's shore and its swells (from the open sea toward land)
+	["lake_low", Vector2(2440, 2610), "wade", 0.3, "clear"],        # standing in the shallows, looking down: clear water, caustics, foam
+	["lake_shore", Vector2(3150, 3150), "shore", 0.26, "clear"],    # at the waterline on the bank: foam, the wet band, the bed going down
+	["sea_swim", Vector2(700, 7300), "sea", 0.24, "clear"],         # swimming out at sea: the swell
 	["frost", Vector2(3200, 1100), "trees", 0.22, "snow"],
 	["desert", Vector2(5300, 3200), "trees", 0.25, "clear"],
 	["hell", Vector2(3200, 5300), "trees", 0.3, "ash"],
@@ -36,11 +42,14 @@ func _ready() -> void:
 	if g.world2: g.world2.no_wx = true
 	for S in SPOTS:
 		if not only.is_empty() and not S[0] in only: continue
-		var at := _find(S[1], S[2])
+		var at := [S[1], 0.0] if S[2] == "sea" else _find(_coast(S[1]) if S[2] == "coast" else S[1], "water" if S[2] in ["coast", "wade", "shore"] else S[2])
+		if S[2] == "wade": at = _wade(at)
+		if S[2] == "shore": at = _wade(at, true)
 		g.enter_wild(at[0])
-		g.player.yaw = at[1]; g.player.pitch = -0.05
+		g.player.yaw = at[1]; g.player.pitch = -0.38 if S[2] == "wade" else -0.5 if S[2] == "shore" else (-0.14 if S[2] in ["water", "coast"] else -0.05)
 		g.sky.tod = S[3]; g.sky.weather = S[4]; g.sky.wx_k = 1.0 if S[4] != "clear" else 0.0; g.sky.wx_t = 999.0
 		await _wait(40)
+		if S[2] == "sea": g.player.pitch = -0.08; await _wait(20)
 		_shot(S[0])
 		print("  at ", at[0], " land ", Wild.land_at(at[0].x, at[0].y))
 	Saves.delete_slot(4)
@@ -67,6 +76,31 @@ func _find(c: Vector2, what: String) -> Array:
 						if W.tile(px, pz) == want: n += 1
 				if n > bn: bn = n; best = [Vector2(x + 0.5, z + 0.5), a]
 	return best
+
+
+## walk from the open sea toward the middle of the world until the first land
+func _coast(from: Vector2) -> Vector2:
+	var W: Wild = g.wild
+	var d := (Vector2(Wild.WC, Wild.WC) - from).normalized()
+	var p := from
+	for i in 2000:
+		p += d * 2.0
+		if W.tile(int(p.x), int(p.y)) == Wild.T_GRASS: return p
+	return from
+
+
+## from a lake-side spot, step into the water until it's knee-deep
+## (bank: stop a step before the water instead)
+func _wade(at: Array, bank := false) -> Array:
+	var W: Wild = g.wild
+	var f := Vector2(-sin(at[1]), -cos(at[1]))
+	var p: Vector2 = at[0]
+	for i in 40:
+		p += f * 0.5
+		W.get_data(int(p.x) / Wild.CH, int(p.y) / Wild.CH)
+		if bank and W.in_water(p.x + f.x * 1.5, p.y + f.y * 1.5): return [p, at[1]]
+		if not bank and W.in_water(p.x, p.y) and W.water_depth(p.x, p.y) > 0.2: return [p, at[1]]
+	return at
 
 
 func _wait(n: int) -> void:

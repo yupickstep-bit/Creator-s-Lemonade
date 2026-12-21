@@ -443,7 +443,7 @@ func leave_wild() -> void:
 	in_wild = false
 	dun = depths
 	Enemy.set_walls(false)
-	player.swim = false
+	player.swim = false; player.wading = false; player.wade = 0.0
 	fauna.clear()
 	mounts.clear()
 	if transport.busy():
@@ -482,7 +482,16 @@ func wild_tick(dt: float) -> void:
 		wild_lv_t = 0.5
 		floor_n = Wild.level_at(player.x, player.z)
 		_wild_env()
-	player.swim = wild.in_water(player.x, player.z) and player.jy < 0.05
+	# into the water: wade in the shallows (a little slower), swim once it's deep (with a gap between the two
+	# depths, so a sloping bed doesn't flip you back and forth); a boat keeps you dry (it lifts jy)
+	# A hop over the water keeps the state you had (no splash or camera pop on every jump in the shallows)
+	var over: bool = wild.in_water(player.x, player.z) and not (transport != null and transport.busy())
+	if not (over and player.jy >= 0.05 and (player.swim or player.wading)):
+		var wet: bool = over and player.jy < 0.05
+		var dp: float = wild.water_depth(player.x, player.z) if wet else 0.0
+		player.swim = wet and (dp >= Wild.wt("swim_on", 0.42) or (player.swim and dp >= Wild.wt("swim_off", 0.36)))
+		player.wading = wet and not player.swim
+		player.wade = clampf(dp / Wild.wt("swim_on", 0.42), 0.0, 1.0) if player.wading else 0.0
 	for e in enemies.duplicate():
 		if e.has_meta("wild") and Vector2(e.x - player.x, e.z - player.z).length() > 52.0:
 			enemies.erase(e); e.queue_free()

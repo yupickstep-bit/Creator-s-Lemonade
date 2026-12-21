@@ -48,8 +48,9 @@ func tick(dt: float) -> void:
 	body.visible = true
 	var y := 0.0
 	if g.in_wild:
-		y = Wild.gy(p.x, p.z) + p.jy - p.sink - (p.mv.dv * 0.55 if p.mv else 0.0)
-		if p.swim and p.jy <= 0.0: y = maxf(y, Wild.BED + 0.02)   # swimming: your feet stay above the lake bed
+		y = p.ground_y(g) + p.jy - p.sink - (p.mv.dv * 0.55 if p.mv else 0.0)
+		if p.swim and p.jy <= 0.0: y = maxf(y, Wild.bed(p.x, p.z) + 0.02)   # swimming: your feet stay above the lake bed
+		if p.swim and p.jy <= 0.0: y += Wild.wave_y(p.x, p.z)   # the swell lifts you
 	else: y = p.jy
 	var M = g.mounts
 	body.sit = M != null and M.riding()

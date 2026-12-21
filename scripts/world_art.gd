@@ -14,7 +14,10 @@ const MODELS := "res://assets/models/nature/"
 const NTEX := "res://assets/textures/nature/"
 const FOLIAGE := preload("res://scripts/nature/foliage_wind.gdshader")
 const TERRAIN := preload("res://scripts/world/land_terrain.gdshader")
-const WATER := preload("res://scripts/water/water.gdshader")
+const WATER := preload("res://scripts/water/water.gdshader")             # Medium
+const WATER_HIGH := preload("res://scripts/water/water_high.gdshader")
+const WATER_LOW := preload("res://scripts/water/water_low.gdshader")
+const WATERS := [WATER, WATER_HIGH, WATER_LOW]
 const BARK := ["bark_oak", "bark_pine", "bark_dead", "bark_birch", "moss_bark"]
 
 static var _cfg := {}
@@ -251,6 +254,14 @@ static func terrain(land_id: String, base: Color) -> ShaderMaterial:
 			m.set_shader_parameter(layer + "_normal", set_tex(sp, "normal"))
 			m.set_shader_parameter(layer + "_orm", set_tex(sp, "orm"))
 		m.set_shader_parameter(layer + "_metres", float(set_info(sp).get("uv_metres", 3.0)) * 0.6)   # the game's half-size world
+	# the wet band at the shores (data/land_looks.json "shore", else the path's set; numbers in data/water.json)
+	var shs: String = str(L.get("shore", L.get("path", "")))
+	var sha := set_tex(shs, "albedo") if shs != "" else null
+	m.set_shader_parameter("has_shore", sha != null)
+	if sha != null:
+		m.set_shader_parameter("shore_albedo", sha)
+		m.set_shader_parameter("shore_metres", float(set_info(shs).get("uv_metres", 3.0)) * 0.6)
+	m.set_shader_parameter("wet_dark", Wild.wt("wet_dark", 0.35)); m.set_shader_parameter("wet_rough", Wild.wt("wet_rough", 0.22))
 	if _noise == null:
 		_noise = NoiseTexture2D.new(); _noise.seamless = true; _noise.width = 256; _noise.height = 256
 		var fn := FastNoiseLite.new(); fn.frequency = 0.02; _noise.noise = fn
@@ -262,43 +273,32 @@ static func terrain(land_id: String, base: Color) -> ShaderMaterial:
 
 # ---------------------------------------------------------------- water, sky, weather
 
-## lakes, rivers and the sea: the pack's water shader, each land's colour from the vertex colour.
-## Potato gets a cheap version (no screen read, no depth, no vertex waves) with the same wave normals.
+## lakes and the sea: one water shader per quality tier (scripts/water/, shared water_common.gdshaderinc), each land's
+## colour in the vertex colour, the depth and swell from the shore field in the UV. Numbers: data/water.json "look", "wave".
+## Low: no screen or depth read and no swells. Medium: the bed seen through, caustics, two swell terms. High: four, plus
+## foam round things in the water and rings round you.
 static func water() -> ShaderMaterial:
 	var key := "water|" + tier()
 	if _mats.has(key): return _mats[key]
 	var na := tex("res://assets/textures/water/normal_a.png"); var nb := tex("res://assets/textures/water/normal_b.png")
-	var fo := tex("res://assets/textures/water/foam.png")
+	var fo := tex("res://assets/textures/water/foam.png"); var ca := tex("res://assets/textures/water/caustics.png")
 	if na == null or nb == null or fo == null:
 		_mats[key] = null; return null
 	var m := ShaderMaterial.new()
-	var W: Dictionary = cfg().get("water", {})
-	if tier() == "low":
-		var sh := Shader.new()
-		sh.code = """shader_type spatial;
-render_mode cull_disabled, specular_schlick_ggx;
-uniform sampler2D normal_a : hint_normal, repeat_enable, filter_linear_mipmap;
-uniform sampler2D normal_b : hint_normal, repeat_enable, filter_linear_mipmap;
-varying vec3 wp;
-void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
-void fragment() {
-	float t = TIME * 0.6;
-	NORMAL_MAP = mix(texture(normal_a, wp.xz * 0.25 + vec2(t * 0.02, t * 0.013)).rgb, texture(normal_b, wp.xz * 0.6 - vec2(t * 0.031, -t * 0.017)).rgb, 0.5);
-	NORMAL_MAP_DEPTH = 0.8;
-	ALBEDO = COLOR.rgb * 0.8; ROUGHNESS = 0.08; METALLIC = 0.0; SPECULAR = 0.6;
-}"""
-		m.shader = sh
-	else:
-		m.shader = WATER
-		m.set_shader_parameter("foam_tex", fo)
-		m.set_shader_parameter("vertex_tint", true)
-		m.set_shader_parameter("deep_k", float(W.get("deep_k", 0.3)))
-		m.set_shader_parameter("depth_fade", float(W.get("depth_fade", 0.5)))
-		m.set_shader_parameter("foam_width", float(W.get("foam_width", 0.12)))
-		m.set_shader_parameter("wave_height", 0.03 if tier() == "high" else 0.0)
-		m.set_shader_parameter("normal_scale", 0.25)
-		m.set_shader_parameter("refraction", true)
-	m.set_shader_parameter("normal_a", na); m.set_shader_parameter("normal_b", nb)
+	m.shader = WATER_LOW if tier() == "low" else (WATER_HIGH if tier() == "high" else WATER)
+	for k in ["deep_k", "depth_fade", "clear_alpha", "foam_depth", "normal_scale", "ripple", "refract", "caustics", "caustics_metres", "contact_w"]:
+		var v = Wild.WT.get("look", {}).get(k)
+		if v != null: m.set_shader_parameter(k, float(v))
+	m.set_shader_parameter("normal_a", na); m.set_shader_parameter("normal_b", nb); m.set_shader_parameter("foam_tex", fo)
+	if ca != null: m.set_shader_parameter("caustics_tex", ca)
+	m.set_shader_parameter("vertex_tint", true); m.set_shader_parameter("baked_depth", true)
+	# the swells: the same terms Wild.wave_y adds up for boats and swimmers
+	var wv := PackedVector4Array(); var ww := PackedFloat32Array()
+	for i in 4:
+		var T: Array = Wild.WTERMS[i] if i < Wild.WTERMS.size() else [1.0, 0.0, 1.0, 0.0, 0.0]
+		wv.append(Vector4(T[0], T[1], T[2], T[3])); ww.append(T[4])
+	m.set_shader_parameter("waves", wv); m.set_shader_parameter("wave_w", ww)
+	m.set_shader_parameter("wave_amp", 0.0 if tier() == "low" else Wild.wt2("wave", "amp", 0.08))
 	_mats[key] = m
 	return m
 
@@ -310,10 +310,12 @@ static func pool(col: Color) -> Material:
 	var key := "pool|%s|%s" % [col.to_html(), tier()]
 	if _mats.has(key): return _mats[key]
 	var m: ShaderMaterial = w.duplicate()
-	if m.shader == WATER:
-		m.set_shader_parameter("vertex_tint", false)
-		m.set_shader_parameter("shallow", col); m.set_shader_parameter("deep", col * 0.3)
-		m.set_shader_parameter("wave_height", 0.0)
+	if m.shader in WATERS:
+		# no shore field here: one depth everywhere, no waterline foam, no swell
+		m.set_shader_parameter("vertex_tint", false); m.set_shader_parameter("baked_depth", false)
+		m.set_shader_parameter("pool_depth", Wild.wt2("look", "pool_depth", 0.4))
+		m.set_shader_parameter("shallow", col); m.set_shader_parameter("foam_depth", 0.0)
+		m.set_shader_parameter("wave_amp", 0.0)
 		_mats[key] = m
 	else:
 		var s := StandardMaterial3D.new(); s.albedo_color = col; s.roughness = 0.08

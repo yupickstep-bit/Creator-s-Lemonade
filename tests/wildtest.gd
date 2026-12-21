@@ -43,7 +43,7 @@ func _ready() -> void:
 			W.get_data(x / Wild.CH, z / Wild.CH)
 			hi = max(hi, W.height(x, z))
 			var t := W.tile(x, z)
-			if t == Wild.T_WATER and water == Vector2.INF and Wild.land_at(x, z) == "plains": water = Vector2(x + 0.5, z + 0.5)
+			if t == Wild.T_WATER and water == Vector2.INF and Wild.land_at(x, z) == "plains" and W.water_depth(x + 0.5, z + 0.5) > Wild.wt("swim_on", 0.42) + 0.05: water = Vector2(x + 0.5, z + 0.5)   # deep enough to swim (shallows are waded)
 			if t == Wild.T_CLIFF: cliff = true
 	check(hi > 2.0, "hills rise (highest %.1f)" % hi)
 	check(water != Vector2.INF, "there's a lake at %s" % water)
@@ -123,7 +123,7 @@ func _ready() -> void:
 					if sm is ShaderMaterial and sm.shader == WorldArt.TERRAIN: lands_ground += 1
 	check(models.keys().any(func(m): return m.begins_with("oak") or m.begins_with("big_oak")) and models.keys().any(func(m): return m.begins_with("grass")), "the plains grow the pack's oaks and grass (%s)" % [models.keys()])
 	check(lands_ground > 0, "the ground is the pack's land shader (%d surfaces)" % lands_ground)
-	check(W.mats.water is ShaderMaterial and W.mats.water.shader in [WorldArt.WATER] or WorldArt.tier() == "low", "water uses the pack's water shader")
+	check(W.mats.water is ShaderMaterial and W.mats.water.shader in WorldArt.WATERS, "water uses the pack's water shader")
 	# save in the wild and continue there
 	var at := Vector2(p.x, p.z)
 	g.save_now()

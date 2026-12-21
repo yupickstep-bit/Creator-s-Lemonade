@@ -1,0 +1,76 @@
+{
+	"_note": "Water and shores (task 49; TUNE). scripts/wild.gd shore field: surface_y the water's surface; lip how far the waterline's ground sits above it; lake_depth / sea_depth the deepest bed far out (metres); bed_slope / sea_slope how fast a lake's / the sea's bed falls going in (m per tile at the shore; a sunken cache's 5x5 water must stay deeper than swim_on, --watertest checks); bank_w the bank's width in tiles (taller land gets up to pad tiles: height / bank_slope); pad how far past its edge a chunk looks for water; wet_w the wet sand/mud band's width up the bank (tiles); wet_dark / wet_rough how much darker and smoother the wet band is; deck_lift a lake bridge's deck above the water; deck_th its thickness and deck_under its underside colour; skirt_min the smallest bank face drawn. Swimming: swim_on / swim_off water depth where you start / stop swimming (hysteresis, so sloped beds don't flicker); swim_sink how far your feet go under while wading; wade_speed your speed at the deepest wading; dive_floor the view keeps this far above the bed when you dive.",
+	"surface_y": -0.08,
+	"lip": 0.03,
+	"lake_depth": 1.3,
+	"sea_depth": 2.6,
+	"bed_slope": 0.32,
+	"sea_slope": 0.45,
+	"bank_w": 3.0,
+	"bank_slope": 1.5,
+	"pad": 8,
+	"wet_w": 2.5,
+	"wet_dark": 0.35,
+	"wet_rough": 0.22,
+	"deck_lift": 0.12,
+	"deck_th": 0.14,
+	"deck_under": "#3a2a18",
+	"skirt_min": 0.02,
+	"swim_on": 0.42,
+	"swim_off": 0.36,
+	"swim_sink": 0.35,
+	"wade_speed": 0.75,
+	"dive_floor": 0.15,
+	"_note_look": "The water's look (scripts/water/water_common.gdshaderinc, set by WorldArt.water): deep_k the deep colour as a share of each land's water colour; depth_fade metres of water until the bed is mostly hidden; clear_alpha how see-through the shallows are on Low; foam_depth foam along the waterline out to this depth (m); normal_scale 1/metres of the ripple map; ripple how strongly ripples bend the light; refract how far the bed seen through the water is bent; caustics / caustics_metres the sunlight net on shallow beds; contact_w (High) foam round things standing in the water; pool_depth the well's and flooded places' depth.",
+	"look": {
+		"deep_k": 0.32,
+		"depth_fade": 0.9,
+		"clear_alpha": 0.3,
+		"foam_depth": 0.12,
+		"normal_scale": 0.22,
+		"ripple": 0.55,
+		"refract": 0.03,
+		"caustics": 0.7,
+		"caustics_metres": 2.2,
+		"contact_w": 0.18,
+		"pool_depth": 1.0
+	},
+	"_note_wave": "Swells out on open water (Medium 2 terms, High 4, Low none). amp metres (the world is half-size); in0 / in1 tiles from the waterline where they start / reach full height; lands how strong they are per land (others 0); period seconds after which the swell clock wraps (each term's speed is rounded so it repeats then); terms: direction x, direction z, wavelength (m), share of amp. Boats and swimmers ride the first two (Wild.wave_y).",
+	"wave": {
+		"amp": 0.08,
+		"in0": 2.0,
+		"in1": 7.0,
+		"period": 240.0,
+		"lands": {
+			"sea": 1.0,
+			"drowned": 0.45,
+			"orr_sea": 0.6
+		},
+		"terms": [
+			[
+				1.0,
+				0.35,
+				9.0,
+				0.6
+			],
+			[
+				-0.3,
+				0.95,
+				6.2,
+				0.3
+			],
+			[
+				0.9,
+				-0.45,
+				3.7,
+				0.07
+			],
+			[
+				0.25,
+				1.0,
+				2.3,
+				0.03
+			]
+		]
+	}
+}

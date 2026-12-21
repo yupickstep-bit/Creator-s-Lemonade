@@ -17,6 +17,10 @@ var stride := 0.0
 var _last := Vector3.INF
 var surface := ""
 var steps_n := 0         # footsteps taken (for tests)
+var splashes_n := 0      # splashes heard going into the water (for tests)
+var wet_state := 0       # 0 dry, 1 wading, 2 swimming
+var _air := 0.0          # the highest you've been off the ground since you left it
+var _air_dry := false    # that jump started out of the water
 
 
 func _ready() -> void:
@@ -34,6 +38,7 @@ func _process(dt: float) -> void:
 	if want_p != place: place = want_p; _pi = _swap(_pl, _pi, want_p, float(SoundBank.tune("amb.place_vol", -16.0)))
 	if want_w != weather: weather = want_w; _wi = _swap(_wx, _wi, want_w, float(SoundBank.tune("amb.weather_vol", -10.0)))
 	_thunder(dt)
+	_wet(dt)
 	_steps(dt)
 
 
@@ -118,7 +123,10 @@ func surface_for() -> String:
 		if ins == "castle": return "stone"
 		return "wood" if ins != "" else "stone"
 	if g.in_wild:
+		if p.wading or p.swim: return "water"
 		if g.sky != null and g.sky.weather == "snow" and g.sky.wx_k > 0.5: return "snow"
+		if g.wild != null and g.wild.wet_at(p.x, p.z) > 0.5 and Wild.land_at(p.x, p.z) != "frost" \
+				and Wild._wclass(g.wild.tile(floori(p.x), floori(p.z)), 0) == 1: return "dirt"   # wet sand and mud at the shore (natural ground only: decks, plazas, walls keep theirs)
 		match Wild.land_at(p.x, p.z):
 			"frost": return "snow"
 			"desert", "ashen", "hell", "battle": return "dirt"
@@ -139,8 +147,34 @@ func _steps(dt: float) -> void:
 	var run := d / dt > 4.6
 	stride += d
 	var L := float(SoundBank.tune("step.run_stride" if run else "step.walk_stride", 1.65))
+	if p.swim: L = float(SoundBank.tune("water.swim_stride", 2.2))   # strokes, not steps
 	if stride < L: return
 	stride = 0.0
 	surface = surface_for()
 	steps_n += 1
-	Sfx.play_bank("step", surface, float(SoundBank.tune("step.run_vol" if run else "step.vol", -17.0)), randf_range(0.9, 1.1))
+	var vol := float(SoundBank.tune("step.run_vol" if run else "step.vol", -17.0))
+	if p.swim: vol = float(SoundBank.tune("water.swim_vol", -21.0))
+	elif p.wading: vol = float(SoundBank.tune("water.wade_vol", -15.0))
+	Sfx.play_bank("step", surface, vol, randf_range(0.9, 1.1))
+	if p.wading and g.has_method("fx_ring"):   # a ring of ripples round your legs (fx_ring adds the surface height itself)
+		g.fx_ring(Vector3(p.x, 0.02, p.z), float(SoundBank.tune("water.ripple_r", 0.6)), Color(0.85, 0.92, 1.0, 0.5))
+
+
+## splashes: stepping into the water, starting to swim, and a big one when you drop in from a height
+func _wet(_dt: float) -> void:
+	var p = g.player
+	if g.in_title or not g.in_wild:
+		wet_state = 0; _air = 0.0; return
+	if p.jy > 0.08:
+		if _air <= 0.0: _air_dry = wet_state == 0   # only a fall that started out of the water lands with a big splash
+		_air = maxf(_air, float(p.jy))
+	var st: int = 2 if p.swim else (1 if p.wading else 0)
+	if st > wet_state:
+		splash(_air_dry and _air > float(SoundBank.tune("water.big_fall", 0.3))); _air = 0.0
+	elif p.jy <= 0.05: _air = 0.0
+	wet_state = st
+
+
+func splash(big := false) -> void:
+	splashes_n += 1
+	Sfx.play_bank("fx", "splash", float(SoundBank.tune("water.big_splash_vol" if big else "water.splash_vol", -12.0)), randf_range(0.85, 1.05) if not big else randf_range(0.7, 0.85))

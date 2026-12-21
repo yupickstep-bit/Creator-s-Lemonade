@@ -8,7 +8,7 @@ extends RefCounted
 const P := {"accel": 12.0, "decel": 14.0, "jumpCut": 0.45, "slideT": 0.75, "slideV": 8.5, "slideCd": 1.1, "slideSt": 10.0,
 	"climbV": 1.55, "climbSt": 9.0, "climbTop": 5.05, "vault": 4.2, "wallT": 1.1, "wallSt": 7.0, "wallJump": 4.4,
 	"glideMax": 14.0, "glideCeil": 40.0, "diveMax": 5.0, "breath": 15.0, "swimDive": 1.6, "airLaunch": 7.0, "xpBase": 60.0, "xpPow": 1.5, "maxL": 10}
-const TER := {"grass": ["Grass", 1.0, 1.0], "path": ["Road", 1.05, 1.1], "stone": ["Stone", 1.02, 1.1], "sand": ["Sand", 0.9, 0.8], "snow": ["Snow", 0.88, 0.75], "ice": ["Ice", 1.02, 0.18], "mud": ["Mud", 0.8, 0.6]}
+const TER := {"grass": ["Grass", 1.0, 1.0], "path": ["Road", 1.05, 1.1], "stone": ["Stone", 1.02, 1.1], "sand": ["Sand", 0.9, 0.8], "snow": ["Snow", 0.88, 0.75], "ice": ["Ice", 1.02, 0.18], "mud": ["Mud", 0.8, 0.6], "shore": ["Wet sand", 0.94, 0.9]}
 const MAST := {
 	"climb": ["Climbing", "#c8a070", "Scale walls, cliffs, trees and stone spires.", "faster climbing, less stamina", {3: "Climbing leap: press Space while climbing to lunge upward", 6: "Cling: when your stamina runs out you hang on for 3 seconds", 9: "Summit vault: you clear the top farther and faster"}],
 	"grap": ["Grappling", "#d8c8a0", "The hook, its anchors and its swing.", "shorter hook cooldown", {3: "Swing release: press Space while being pulled to let go early with all your speed", 6: "Anchors hold from farther off", 9: "A latch gives back a second of cooldown if you latch again in the air"}],
@@ -212,13 +212,15 @@ func terrain() -> void:
 		else:
 			k = "grass"
 			if g.sky.weather == "rain" and g.sky.wx_k > 0.5 and land in ["forest", "plains"]: k = "mud"
+		# the wet sand and mud band at a shore (wading itself slows you through player.wade)
+		if k in ["grass", "mud"] and not p.wading and not p.swim and g.wild.wet_at(p.x, p.z) > 0.5: k = "shore"
 	elif g.in_town: k = "path"
 	ter = k
 	var s: float = TER[k][1]; var a: float = TER[k][2]
 	if k == "ice" and f("ice", false) > 0.0: a = 1.0
 	if k == "snow": s = 1.0 if f("snow", false) > 0.0 else s * f("snowBad")
 	if k == "sand" and f("sand", false) > 0.0: s = 1.0
-	if k == "mud" and f("mud", false) > 0.0: s = 1.0; a = 1.0
+	if (k == "mud" or k == "shore") and f("mud", false) > 0.0: s = 1.0; a = 1.0   # Marsh Waders
 	if k == "path": s *= f("path")
 	s *= f("land")
 	ter_s = s; ter_a = a

@@ -226,7 +226,7 @@ func _draw() -> void:
 		_txt(Vector2(V.x / 2, 118 if g.realm_world.army_left <= 0 else 142), "Rank %s gate break: %d left" % [bq.rank, int(bq.get("brk_left", 0))], 20, Color("#ff6a5a"), HORIZONTAL_ALIGNMENT_CENTER, 0)
 	_gear_row(V, p)
 	if g.show_char: _char_panel(V, p)
-	if p.sink > 0.05: draw_rect(Rect2(Vector2.ZERO, V), Color(0.2, 0.45, 0.8, 0.22 * minf(1.0, p.sink / maxf(0.05, Player.EYE - Player._stat("swim_eye", 0.45)))))
+	if p.sink > 0.05: draw_rect(Rect2(Vector2.ZERO, V), Color(0.2, 0.45, 0.8, 0.22 * minf(1.0, p.sink / maxf(0.05, p.sink_to(g)))))
 	if p.mv and p.mv.dv > 0.6: draw_rect(Rect2(Vector2.ZERO, V), Color(0.04, 0.2, 0.3, minf(0.75, 0.35 + p.mv.dv * 0.08)))   # under water
 	_effects(V, p)
 	_target(V)

@@ -24,6 +24,13 @@ uniform sampler2D cliff_albedo : source_color, filter_linear_mipmap_anisotropic,
 uniform sampler2D cliff_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D cliff_orm : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float cliff_metres = 6.0;
+// the wet band at a shore (Creator's Lemonade, task 49): wet sand or mud, darker and glossier near the water.
+// Albedo only (one more sampler), so the low tier stays cheap. Off unless use_vertex_masks (UV.y is the mask).
+uniform bool has_shore = false;
+uniform sampler2D shore_albedo : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float shore_metres = 3.0;
+uniform float wet_dark : hint_range(0.0, 1.0) = 0.35;
+uniform float wet_rough : hint_range(0.0, 1.0) = 0.22;
 uniform sampler2D patch_noise : hint_default_white, repeat_enable;   // any tileable grey noise (a NoiseTexture2D works)
 uniform float patch_metres = 40.0;
 uniform float patch_amount : hint_range(0.0, 1.0) = 0.35;
@@ -40,10 +47,12 @@ uniform bool top_only = false;
 varying vec3 wpos;
 varying vec3 wnrm;
 varying vec4 vmask;
+varying float wet;
 
 void vertex() {
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	wnrm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	wet = use_vertex_masks ? clamp(UV.y, 0.0, 1.0) : 0.0;
 	vmask = use_vertex_masks ? vec4(UV2.x, UV2.y, UV.x, dot(COLOR.rgb, vec3(0.3, 0.59, 0.11)) / max(0.02, dot(base_col, vec3(0.3, 0.59, 0.11)))) : vec4(COLOR.r, 0.0, 0.0, 1.0);
 }
 
@@ -76,7 +85,11 @@ void fragment() {
 
 	vec3 col = mix(tri(ground_albedo, ground_metres, w, wpos).rgb, tri(ground2_albedo, ground2_metres, w, wpos).rgb, m_g2);
 	col = mix(col, tri(path_albedo, path_metres, w, wpos).rgb, m_path);
+	float m_shore = has_shore ? smoothstep(0.0, 0.6, wet) * (1.0 - m_cliff) : 0.0;
+	if (m_shore > 0.0) { col = mix(col, tri(shore_albedo, shore_metres, w, wpos).rgb, m_shore); }
 	col = mix(col, tri(cliff_albedo, cliff_metres, wc, wpos).rgb, m_cliff);
+	float m_dark = smoothstep(0.45, 1.0, wet);   // the waterline darkens, rock included
+	col *= 1.0 - wet_dark * m_dark;
 	if (use_vertex_masks) {
 		col *= clamp(1.0 + (vmask.w - 1.0) * 0.5, 0.55, 1.12);   // half the old shade, so the texture reads
 		float lum = dot(col, vec3(0.3, 0.59, 0.11));
@@ -85,14 +98,15 @@ void fragment() {
 	ALBEDO = col * tint;
 
 	if (low_quality) {
-		ROUGHNESS = 0.9;
+		ROUGHNESS = mix(0.9, wet_rough, m_dark);
 	} else {
 		vec3 orm = mix(tri(ground_orm, ground_metres, w, wpos).rgb, tri(ground2_orm, ground2_metres, w, wpos).rgb, m_g2);
 		orm = mix(orm, tri(path_orm, path_metres, w, wpos).rgb, m_path);
 		orm = mix(orm, tri(cliff_orm, cliff_metres, wc, wpos).rgb, m_cliff);
-		AO = orm.r; ROUGHNESS = orm.g; METALLIC = orm.b;
+		AO = orm.r; ROUGHNESS = mix(mix(orm.g, 0.6, m_shore), wet_rough, m_dark); METALLIC = orm.b;
 		vec3 n = normalize(mix(tri_n(ground_normal, ground_metres, w, wpos, wnrm), tri_n(ground2_normal, ground2_metres, w, wpos, wnrm), m_g2));
 		n = normalize(mix(n, tri_n(path_normal, path_metres, w, wpos, wnrm), m_path));
+		n = normalize(mix(n, wnrm, m_shore * 0.7));   // sand and mud lie smoother than grass
 		n = normalize(mix(n, tri_n(cliff_normal, cliff_metres, wc, wpos, wnrm), m_cliff));
 		NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	}
