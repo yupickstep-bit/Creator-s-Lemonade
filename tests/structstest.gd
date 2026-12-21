@@ -37,7 +37,7 @@ func _ready() -> void:
 	# a place with an interior and a puzzle
 	var cand: Array = L.filter(func(q): return Structs.T[q.t].has("in") and Structs.T[q.t].has("puz") and not Structs.T[q.t].has("locked") and not q.has("leg") and int(q.nf) >= 2)
 	check(not cand.is_empty(), "some places go deeper than one floor and hold a puzzle")
-	var cs: Array = cand.filter(func(q): return Structs.Kit.new(q, true).solid.size() > 10)
+	var cs: Array = cand.filter(func(q): var K0 := Structs.Kit.new(q, true); return K0.solid.size() + K0.strips.size() > 10)
 	var P: Dictionary = cs[0] if not cs.is_empty() else cand[0]
 	var TT: Dictionary = Structs.T[P.t]
 	var K := Structs.Kit.new(P, true)
@@ -56,7 +56,12 @@ func _ready() -> void:
 	for c in K.solid:
 		var w2 := Structs.world_of(P, Vector2(c.x + 0.5, c.y + 0.5))
 		if g.wild.is_wall(w2.x, w2.y): solid_hits += 1
-	check(K.solid.is_empty() or solid_hits >= K.solid.size() / 2, "its walls are solid (%d of %d)" % [solid_hits, K.solid.size()])
+	var thin_hits := 0
+	var BX: Array = Structs.boxes_of(P, K)
+	for b: PackedFloat32Array in BX:
+		if g.wild.is_wall(b[0], b[1]): thin_hits += 1
+	check(K.solid.is_empty() or solid_hits >= K.solid.size() / 2, "its walls are solid (%d of %d tiles)" % [solid_hits, K.solid.size()])
+	check(thin_hits == BX.size(), "and its thin walls and furniture too (%d of %d)" % [thin_hits, BX.size()])
 	S.stream_t = 0.0
 	await frames(2)
 	check(S.dd().has(P.id) and not S.known(P.id), "seen from afar: an unknown landmark")

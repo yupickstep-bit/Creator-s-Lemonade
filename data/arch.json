@@ -1,10 +1,10 @@
 {
  "_doc": "Architecture pass (owner, 21 Dec 2026). Read by scripts/arch_kit.gd (ArchKit). levels: what each quality setting draws (potato stays cheap). styles: each kingdom's building look; lands -> style for places that belong to no kingdom. Texture sets are assets/textures/<set>; tints multiply them.",
  "levels": {
-  "potato": {"lv": 0, "models": "lo", "house_trim": false, "dormers": false, "finials": false, "dungeon_skirt": true, "dungeon_cornice": false, "dungeon_arches": false, "pilasters": false, "ribs": false, "kerbs": true, "merlons": false, "towers": true, "struct_detail": false},
-  "light": {"lv": 1, "models": "lo", "house_trim": true, "dormers": false, "finials": false, "dungeon_skirt": true, "dungeon_cornice": true, "dungeon_arches": true, "pilasters": false, "ribs": false, "kerbs": true, "merlons": true, "towers": true, "struct_detail": true},
-  "full": {"lv": 2, "models": "hi", "house_trim": true, "dormers": true, "finials": false, "dungeon_skirt": true, "dungeon_cornice": true, "dungeon_arches": true, "pilasters": true, "ribs": false, "kerbs": true, "merlons": true, "towers": true, "struct_detail": true},
-  "high": {"lv": 3, "models": "hi", "house_trim": true, "dormers": true, "finials": true, "dungeon_skirt": true, "dungeon_cornice": true, "dungeon_arches": true, "pilasters": true, "ribs": true, "kerbs": true, "merlons": true, "towers": true, "struct_detail": true}
+  "potato": {"lv": 0, "models": "lo", "house_trim": false, "dormers": false, "finials": false, "dungeon_skirt": true, "dungeon_cornice": false, "dungeon_arches": false, "pilasters": false, "ribs": false, "kerbs": true, "merlons": false, "towers": true, "struct_detail": false, "struct_inside": false},
+  "light": {"lv": 1, "models": "lo", "house_trim": true, "dormers": false, "finials": false, "dungeon_skirt": true, "dungeon_cornice": true, "dungeon_arches": true, "pilasters": false, "ribs": false, "kerbs": true, "merlons": true, "towers": true, "struct_detail": true, "struct_inside": true},
+  "full": {"lv": 2, "models": "hi", "house_trim": true, "dormers": true, "finials": false, "dungeon_skirt": true, "dungeon_cornice": true, "dungeon_arches": true, "pilasters": true, "ribs": false, "kerbs": true, "merlons": true, "towers": true, "struct_detail": true, "struct_inside": true},
+  "high": {"lv": 3, "models": "hi", "house_trim": true, "dormers": true, "finials": true, "dungeon_skirt": true, "dungeon_cornice": true, "dungeon_arches": true, "pilasters": true, "ribs": true, "kerbs": true, "merlons": true, "towers": true, "struct_detail": true, "struct_inside": true}
  },
  "trim_fade": 80.0,
  "roofline": {"rise_var": 0.22, "storey_chance": 0.35, "storey_h": 1.1, "storey_min_area": 28.0},

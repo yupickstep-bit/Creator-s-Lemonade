@@ -322,7 +322,9 @@ static func name_of(TT: Dictionary, seed: int) -> String:
 	return str(TT.n[R.randi() % TT.n.size()]).replace("{N}", nm)
 
 
-## clear the ground, flatten it and make the place's walls solid (a dry run of its kit)
+## clear the ground, flatten it and make the place's walls solid (a dry run of its kit). Walls under 0.6 m, the walk-in
+## rooms' walls and furniture go into the wild's thin-wall registry as turned boxes (task 59, package E); the rest stays
+## whole solid tiles (trunks, columns, hills, thick curtain walls).
 static func _stamp(p: Dictionary) -> void:
 	var TT: Dictionary = T[p.t]
 	var rr: int = int(TT.r) + 4
@@ -330,11 +332,54 @@ static func _stamp(p: Dictionary) -> void:
 	Realms.spots.append([p.x, p.z, float(TT.r) + 2.0, float(TT.r) + 18.0])
 	var K := Kit.new(p, true)
 	var dw := world_of(p, door_at(p)) if has_way(TT) else Vector2(INF, INF)
+	var ew := world_of(p, entry_at(p)) if has_way(TT) else Vector2(INF, INF)
 	for c in K.solid:
 		var w := world_of(p, Vector2(c.x + 0.5, c.y + 0.5))
 		var cx := floori(w.x); var cz := floori(w.y)
-		if dw.x != INF and Vector2(cx + 0.5 - dw.x, cz + 0.5 - dw.y).length() < 1.6: continue
+		if dw.x != INF and (Vector2(cx + 0.5 - dw.x, cz + 0.5 - dw.y).length() < 1.6 or Vector2(cx + 0.5 - ew.x, cz + 0.5 - ew.y).length() < 1.6): continue
 		Realms._op(cx, cz, Realms.T_HOUSE)
+	_stamp_inside(p, K)
+
+
+## a place's thin walls, rooms and furniture into the wild (only from Realms._layout, under its mutex): every strip and
+## solid piece of furniture as a box in the registry, every room's ceiling for the camera, its floor tiles (planks under a
+## roof, paving under the sky)
+static func _stamp_inside(p: Dictionary, K: Kit) -> void:
+	for b: PackedFloat32Array in K.strips: Interiors.add_box(Interiors.wild, Wild.WSIZE, wbox(p, b))
+	for h: Dictionary in K.homes:
+		if not h.has("P"): continue
+		for it: Dictionary in (h.P as Dictionary).items:
+			if not it.solid: continue
+			var sz: Vector3 = it.size
+			Interiors.add_box(Interiors.wild, Wild.WSIZE, Interiors.box_of(it.at, sz.x / 2.0, sz.z / 2.0, float(it.ry)))
+	for i in K.rooms.size():
+		var R: Dictionary = K.rooms[i]
+		var wb := wbox(p, R.box)
+		Interiors._add_room({"id": "rst:%s:r%d" % [p.id, i], "room": wb, "ceil": float(R.ceil)}, bool(R.roofed))
+		var e: float = maxf(wb[2], wb[3]) * 1.5
+		for j in range(floori(wb[1] - e), floori(wb[1] + e) + 1):
+			for k in range(floori(wb[0] - e), floori(wb[0] + e) + 1):
+				if Interiors.hit_point(wb, k + 0.5, j + 0.5, 0.0): Realms._op(k, j, Realms.T_HFLOOR if R.roofed else Wild.T_PLAZA)
+
+
+## a box (Interiors' shape) in a place's own frame -> the world
+static func wbox(p: Dictionary, b: PackedFloat32Array) -> PackedFloat32Array:
+	var c := world_of(p, Vector2(b[0], b[1]))
+	var cr := cos(float(p.rot)); var sr := sin(float(p.rot))
+	return PackedFloat32Array([c.x, c.y, b[2], b[3], b[4] * cr + b[5] * sr, -b[4] * sr + b[5] * cr])
+
+
+## every solid box of a place in the world: its thin walls and furniture (tests; the registry holds the same)
+static func boxes_of(p: Dictionary, K: Kit) -> Array:
+	var out: Array = []
+	for b: PackedFloat32Array in K.strips: out.append(wbox(p, b))
+	for h: Dictionary in K.homes:
+		if not h.has("P"): continue
+		for it: Dictionary in (h.P as Dictionary).items:
+			if it.solid:
+				var sz: Vector3 = it.size
+				out.append(Interiors.box_of(it.at, sz.x / 2.0, sz.z / 2.0, float(it.ry)))
+	return out
 
 
 static func world_of(p: Dictionary, l: Vector2) -> Vector2:
@@ -342,12 +387,113 @@ static func world_of(p: Dictionary, l: Vector2) -> Vector2:
 	return Vector2(p.x + 0.5 + l.x * c + l.y * s, p.z + 0.5 - l.x * s + l.y * c)
 
 
-## where the way in is, in the place's own frame (rstDoorAt)
+## the world -> a place's own frame
+static func local_of(p: Dictionary, w: Vector2) -> Vector2:
+	var c := cos(p.rot); var s := sin(p.rot)
+	var dx: float = w.x - float(p.x) - 0.5; var dz: float = w.y - float(p.z) - 0.5
+	return Vector2(dx * c - dz * s, dx * s + dz * c)
+
+
+## the walk-in rooms' numbers (data/homes_wild.json "struct")
+static func sn(k: String, d: float) -> float:
+	return float((Interiors.data().get("struct", {}) as Dictionary).get(k, d))
+
+
+## the kind of walk-in ground room a place has (task 59, package E), or ""
+static func room_kind(p: Dictionary) -> String:
+	var TT: Dictionary = T[p.t]; var o: Dictionary = TT.get("o", {})
+	match str(TT.kit):
+		"tower": return "tower"
+		"fort": return "keep" if o.has("keep") else "barracks"
+		"hall": return "hall"
+		"tree": return "tree"
+		"grave": return "grave"
+		"entrance": return "vault" if str(o.get("style", "")) == "vault" else ""
+		"leg_seafort", "leg_observ", "leg_grave", "leg_colossus": return str(TT.kit)
+	return ""
+
+
+## a hollow tower's radius at its foot (before the flare), and its room's inner radius (half-width for a square one)
+static func tower_r(o: Dictionary) -> float:
+	return sn("observ_r", 4.8) if o.has("wide") else sn("tower_r", 3.4)
+static func tower_in(o: Dictionary) -> float:
+	var t := sn("wall_t", 0.5)
+	return tower_r(o) - t if o.has("sq") else tower_r(o) * 1.12 - t
+
+
+## the middle of a fort's barracks (a 7 x 5 room clear of the corner tower)
+static func barracks_c(S: float) -> Vector2:
+	return Vector2(-S / 4.0 + 1.0, -S / 4.0 + 0.5)
+
+
+## the stair spot in a place's ground room (its own frame): walking onto it takes you to the floors above or below.
+## Vector2.INF when the place has no such room
+static func stair_at(p: Dictionary) -> Vector2:
+	var TT: Dictionary = T[p.t]; var o: Dictionary = TT.get("o", {})
+	match room_kind(p):
+		"tower": return Vector2(0, -tower_in(o) * 0.45)
+		"keep": return Vector2(1.6, -5.9)
+		"barracks": return barracks_c(float(o.get("s", 16))) + Vector2(-1.6, 0.3)
+		"hall": return Vector2(0, -float(o.get("d", 8)) / 2.0 + 1.4)
+		"vault": return Vector2(0, -4.3)
+		"tree": return Vector2(0, -2.0)
+		"grave": return Vector2(4.4, 0)
+		"leg_seafort": return Vector2(0, -4.2)
+		"leg_observ": return Vector2(0, -4.0)
+		"leg_grave": return Vector2(26.4, 0)
+		"leg_colossus": return Vector2(8, -13.2)
+	return Vector2.INF
+
+
+## push a village's houses apart without dice ({a, d, w, dd}: angle, distance, width across, depth along the ray): while
+## two overlap (with `lane` metres between them) the outer one moves out along its ray, or, at the edge of the place, the
+## other moves in
+static func spread(HS: Array, r: float, lane: float) -> void:
+	for it in 40:
+		var moved := false
+		for i in HS.size():
+			for j in range(i + 1, HS.size()):
+				if not _house_hit(HS[i], HS[j], lane): continue
+				var out_j: bool = float(HS[j].d) >= float(HS[i].d)
+				var o: Dictionary = HS[j] if out_j else HS[i]
+				var q: Dictionary = HS[i] if out_j else HS[j]
+				var lim := r + 2.5 - Vector2(float(o.w), float(o.dd)).length() / 2.0
+				if float(o.d) + 0.3 <= lim: o.d = float(o.d) + 0.3
+				elif float(q.d) - 0.3 >= 3.0 + float(q.dd) / 2.0: q.d = float(q.d) - 0.3
+				else: o.a = float(o.a) + 0.04
+				moved = true
+		if not moved: return
+
+
+## do two village houses overlap (turned rectangles, separating axes), with m metres between them?
+static func _house_hit(A: Dictionary, B: Dictionary, m: float) -> bool:
+	var ax: Array = []; var C: Array = []; var E: Array = []
+	for h: Dictionary in [A, B]:
+		var a: float = h.a
+		var u := Vector2(sin(a), -cos(a)); var v := Vector2(cos(a), sin(a))
+		ax.append_array([u, v]); C.append(v * float(h.d)); E.append([u, v, float(h.w) / 2.0 + m / 2.0, float(h.dd) / 2.0 + m / 2.0])
+	var dc: Vector2 = C[1] - C[0]
+	for n: Vector2 in ax:
+		var ra: float = E[0][2] * absf((E[0][0] as Vector2).dot(n)) + E[0][3] * absf((E[0][1] as Vector2).dot(n))
+		var rb: float = E[1][2] * absf((E[1][0] as Vector2).dot(n)) + E[1][3] * absf((E[1][1] as Vector2).dot(n))
+		if absf(dc.dot(n)) > ra + rb: return false
+	return true
+
+
+## where the way in is: the stair spot inside a walk-in room, else the door or hole (rstDoorAt). The "door" station.
 static func door_at(p: Dictionary) -> Vector2:
+	var s := stair_at(p)
+	return s if s != Vector2.INF and has_way(T[p.t]) else entry_at(p)
+
+
+## the doorway seen from outside (the name label stands here), in the place's own frame
+static func entry_at(p: Dictionary) -> Vector2:
 	var TT: Dictionary = T[p.t]; var o: Dictionary = TT.get("o", {})
 	if LEGDOOR.has(TT.kit): return LEGDOOR[TT.kit]
 	match TT.kit:
-		"tower": return Vector2(0, (4.2 if o.has("wide") else 2.8) + 0.9)
+		"tower":
+			if room_kind(p) == "tower": return Vector2(0, tower_r(o) * (1.0 if o.has("sq") else 1.12) + 0.9)
+			return Vector2(0, (4.2 if o.has("wide") else 2.8) + 0.9)
 		"entrance":
 			match o.style:
 				"mine": return Vector2(0, 4)
@@ -357,13 +503,21 @@ static func door_at(p: Dictionary) -> Vector2:
 			return Vector2(0, -0.6)
 		"temple": return Vector2(0, -5)
 		"hall": return Vector2(0, float(o.get("d", 8)) / 2.0 + 0.9)
-		"fort": return Vector2(0, 2.4) if o.has("keep") else Vector2(-float(o.get("s", 16)) / 4.0, -float(o.get("s", 16)) / 4.0 + 2.9)
+		"fort": return Vector2(0, 2.4) if o.has("keep") else barracks_c(float(o.get("s", 16))) + Vector2(0, 3.4)
 		"tree": return Vector2(0, 6.4)
 		"grave": return Vector2(0, 4.4)
 		"star": return Vector2(0, 5.2)
 		"machine": return Vector2(0, 3)
 		"door": return Vector2(0, 1.8)
 	return Vector2(0, float(TT.r) * 0.5)
+
+
+## where you come out when you climb back from the floors inside: in the room by the stair (re-armed 2.2 m off it), or
+## just outside the hole or door; both turn with the place
+static func exit_at(p: Dictionary) -> Vector2:
+	var s := stair_at(p)
+	if s != Vector2.INF and has_way(T[p.t]): return s + Vector2(0, sn("exit_in", 1.3))
+	return entry_at(p) + Vector2(0, 1.5)
 
 
 # ---------------------------------------------------------------- the building kit (rstKit, RSXKIT)
@@ -382,10 +536,19 @@ class Kit:
 	var glows: Array = []    # [Vector3 local, color, size]
 	var water := 0.0
 	var det := false         # architecture pass: column bases and capitals, pediments, door surrounds, string courses (never the dice)
+	# walk-in rooms (task 59, package E); none of these take the dice, so every old shape and solid stays where it was
+	var strips: Array = []   # solid turned boxes in the place's own frame (Interiors' shape): walls under 0.6 m, rooms, furniture
+	var rooms: Array = []    # walk-in rooms: {box (own frame), ceil, roofed}
+	var homes: Array = []    # where folk go at night: {P (an Interiors plan, world), lived, roofed} or {tent, out, door, in, beds (own frame)}
+	var leaves: Array = []   # doorways hung with hinged leaves on a lived-in place: {at, yaw, gap, t, room, ceil} (own frame)
+	var lived := false       # a lived-in place (a kept settlement, a kept or restored fort): home sets, leaves, folk at home
+	var ins := false         # data/arch.json levels "struct_inside": the rooms' small dressing (never solid)
 
 	func _init(pp: Dictionary, d: bool) -> void:
 		p = pp; TT = Structs.T[p.t]; C = Structs.COND[p.cond]; pal = Structs.PAL.get(p.land, Structs.PAL.plains); dry = d
 		det = not d and ArchKit.on("struct_detail")
+		ins = not d and ArchKit.on("struct_inside")
+		lived = str(p.cond) in ["kept", "restored", "new"] or (str(TT.cat) == "settle" and not str(p.cond) in ["abandoned", "burned", "collapsed", "flooded"])
 		R = Structs.rnd(p.seed); dmg = float(C.dmg); sink = -1.2 if C.has("sink") else 0.0
 		call("k_" + str(TT.kit))
 		if C.has("rubble") or dmg > 0.3: rubble(6 + int(R.randf() * 10), float(TT.r) * 0.8, 0, 0)
@@ -451,23 +614,60 @@ class Kit:
 				x += 0.8
 			z += 0.8
 
-	## a wall cut into blocks: condition knocks blocks down; doors and windows stay open
+	## a wall cut into blocks: condition knocks blocks down; doors and windows stay open. o.gap (metres): a doorway that
+	## wide is cut out of the middle of the wall, out of whichever blocks it falls in (the blocks and their dice stay as
+	## they were), with a lintel over it when the blocks either side still stand. Walls under 0.6 m are solid as strips
+	## (turned boxes, Kit.strips); thicker ones as whole tiles, as before.
 	func wall(x1: float, z1: float, x2: float, z2: float, h: float, t: float, c, o := {}) -> void:
 		var L := Vector2(x2 - x1, z2 - z1).length(); var a := atan2(z2 - z1, x2 - x1)
 		var n := maxi(1, roundi(L / 1.6)); var sl := L / n
+		var gp: float = float(o.get("gap", 0.0))
+		var g0 := L / 2.0 - gp / 2.0; var g1 := L / 2.0 + gp / 2.0
+		var dv := Vector2(cos(a), sin(a)); var st := Vector2(x1, z1)
+		var low := h   # the lowest block either side of the doorway
+		var lc = null
 		for i in n:
 			var f0 := float(i) / n; var f1 := float(i + 1) / n; var fm := (f0 + f1) / 2.0
-			if o.has("door") and fm > o.door[0] and fm < o.door[1]: continue
+			var s0 := i * sl; var s1 := (i + 1) * sl
+			var cut := gp > 0.0 and s0 < g1 and s1 > g0
+			if o.has("door") and fm > o.door[0] and fm < o.door[1]:
+				if cut: low = 0.0
+				continue
 			var hh := h
 			if R.randf() < dmg: hh = h * (0.15 + R.randf() * 0.6)
-			if C.has("rubble") and R.randf() < dmg * 0.45: continue
+			if C.has("rubble") and R.randf() < dmg * 0.45:
+				if cut: low = 0.0
+				continue
 			var cx := x1 + (x2 - x1) * fm; var cz := z1 + (z2 - z1) * fm
-			box(sl + 0.02, hh, t, cx, 0, cz, c, -a)
-			if hh > 0.9:
-				var s := -sl / 2.0
-				while s <= sl / 2.0: sol(cx + cos(a) * s, cz + sin(a) * s); s += 0.7
-			if o.has("win") and hh > h * 0.85 and i % 2 == 1: dark(sl * 0.35, h * 0.22, t + 0.06, cx, h * 0.6, cz, -a)
-			if C.has("vine") and R.randf() < 0.45: box(sl * 0.8, hh * (0.3 + R.randf() * 0.6), t + 0.08, cx, 0, cz, pal[5], -a)
+			var col := tone(c)   # the one tone box() took for the block
+			var parts: Array = [[s0, s1]]
+			if cut:
+				low = minf(low, hh); lc = col
+				parts = [[s0, minf(s1, g0)], [maxf(s0, g1), s1]]
+			for q: Array in parts:
+				var e0: float = q[0]; var e1: float = q[1]
+				if e1 - e0 < 0.04: continue
+				var pc := st + dv * ((e0 + e1) / 2.0)
+				var m := BoxMesh.new(); m.size = Vector3(e1 - e0 + (0.02 if not cut else 0.0), hh, t); add(m, xf(pc.x, hh / 2.0, pc.y, -a), col, true)
+				if hh > 0.9:
+					if t < 0.6: strip(pc.x, pc.y, (e1 - e0) / 2.0 + 0.01, t / 2.0, -a)
+					elif not cut:
+						var s := -sl / 2.0
+						while s <= sl / 2.0: sol(cx + cos(a) * s, cz + sin(a) * s); s += 0.7
+					else:
+						var s2 := e0
+						while s2 <= e1: sol(x1 + dv.x * s2, z1 + dv.y * s2); s2 += 0.7
+			if o.has("win") and not cut and hh > h * 0.85 and i % 2 == 1: dark(sl * 0.35, h * 0.22, t + 0.06, cx, h * 0.6, cz, -a)
+			if C.has("vine") and R.randf() < 0.45:
+				var vh := hh * (0.3 + R.randf() * 0.6); var vc := tone(pal[5])
+				for q: Array in parts:
+					var e0: float = q[0]; var e1: float = q[1]
+					if e1 - e0 < 0.04: continue
+					var pc := st + dv * ((e0 + e1) / 2.0)
+					var m2 := BoxMesh.new(); m2.size = Vector3((e1 - e0) * 0.8, vh, t + 0.08); add(m2, xf(pc.x, vh / 2.0, pc.y, -a), vc, true)
+		if gp > 0.0 and low > 2.35 and lc != null:   # a lintel over the doorway
+			var lp := st + dv * (L / 2.0)
+			var m3 := BoxMesh.new(); m3.size = Vector3(gp + 0.04, minf(low, h) - 2.2, t); add(m3, xf(lp.x, 2.2 + (minf(low, h) - 2.2) / 2.0, lp.y, -a), lc, true)
 
 	func rubble(n: int, rad: float, cx: float, cz: float, c = null) -> void:
 		for i in n:
@@ -476,12 +676,107 @@ class Kit:
 			var m := BoxMesh.new(); m.size = Vector3(s, s * 0.6, s * 0.8)
 			add(m, Transform3D(Basis(Vector3.UP, ry) * Basis(Vector3.RIGHT, rx), Vector3(cx + cos(a) * d, s * 0.25, cz + sin(a) * d)), c if c != null else pal[1])
 
-	func roof(w: float, d: float, h: float, x: float, y: float, z: float, c, ry := 0.0) -> void:
-		if C.has("noroof") or R.randf() < dmg * 0.5: return
-		for s in [-1.0, 1.0]:
+	## a two-slope roof; false when the condition took it (no dice change: the same draws as before)
+	func roof(w: float, d: float, h: float, x: float, y: float, z: float, c, ry := 0.0) -> bool:
+		if C.has("noroof"): return false
+		if R.randf() < dmg * 0.5 and not lived: return false   # a lived-in place keeps its roofs (the dice still roll)
+		for s: float in [-1.0, 1.0]:
 			var m := BoxMesh.new(); m.size = Vector3(w + 0.4, 0.18, Vector2(d / 2.0, h).length() + 0.25)
 			var inner := Transform3D(Basis(Vector3.RIGHT, s * atan2(h, d / 2.0)), Vector3(0, h / 2.0, -s * d / 4.0))
 			add(m, Transform3D(Basis(Vector3.UP, ry), Vector3(x, y, z)) * inner, c)
+		return true
+
+	## the triangles closing a roof's two ends (a hollow house would see the sky through them)
+	func gables(w: float, d: float, h: float, x: float, y: float, z: float, col: Color, ry := 0.0, th := 0.2) -> void:
+		var u := Vector3(cos(ry), 0, -sin(ry))
+		for s: float in [-1.0, 1.0]:
+			var pm := PrismMesh.new(); pm.size = Vector3(d, h, th)
+			add(pm, Transform3D(Basis(Vector3.UP, ry + PI / 2.0), Vector3(x, y + h / 2.0, z) + u * s * (w / 2.0 - th / 2.0)), col, true)
+
+	# ---- walk-in rooms (task 59, package E). No dice anywhere here, so a place's old shape, damage and solids stay as
+	# they were; colours come in already toned (tone() once where the old solid block took it) or through dcol.
+	func strip(x: float, z: float, hx: float, hz: float, ry := 0.0) -> void:
+		strips.append(Interiors.box_of(Vector2(x, z), hx, hz, ry))
+	func rbox(w: float, h: float, d: float, x: float, y: float, z: float, col: Color, ry := 0.0) -> void:
+		var m := BoxMesh.new(); m.size = Vector3(w, h, d); add(m, xf(x, y + h / 2.0, z, ry), col, true)
+	func sbox(w: float, h: float, d: float, x: float, y: float, z: float, col: Color, ry := 0.0) -> void:
+		rbox(w, h, d, x, y, z, col, ry); strip(x, z, w / 2.0, d / 2.0, ry)
+	func rcyl(rt: float, rb: float, h: float, x: float, y: float, z: float, col: Color, seg := 16) -> void:
+		var m := CylinderMesh.new(); m.top_radius = rt; m.bottom_radius = rb; m.height = h; m.radial_segments = seg; m.rings = 1
+		add(m, xf(x, y + h / 2.0, z), col, true)
+	## a point a metres across and b metres in from a frame at (cx, cz) turned ry (a box's frame)
+	func lp(cx: float, cz: float, ry: float, a: float, b: float) -> Vector2:
+		return Vector2(cx + a * cos(ry) + b * sin(ry), cz - a * sin(ry) + b * cos(ry))
+
+	## a rectangular room: middle (cx, cz), outside w x d, walls t thick and h high, turned ry; a doorway gap wide and dh high in
+	## its +z wall, a lintel over it. o: fl (floor colour), ceil (a plank ceiling's height; the room's ceiling for the camera,
+	## else h), cam (the camera's ceiling, if lower), leaf (hang leaves here on a lived-in place), room (false: no room record)
+	func shell_rect(cx: float, cz: float, w: float, d: float, h: float, t: float, col: Color, gap: float, dh: float, ry := 0.0, o := {}) -> void:
+		var q := lp(cx, cz, ry, 0.0, -d / 2.0 + t / 2.0); sbox(w, h, t, q.x, 0.0, q.y, col, ry)
+		var pw := (w - gap) / 2.0
+		for s: float in [-1.0, 1.0]:
+			q = lp(cx, cz, ry, s * (w / 2.0 - t / 2.0), 0.0); sbox(t, h, d - 2.0 * t, q.x, 0.0, q.y, col, ry)
+			q = lp(cx, cz, ry, s * (gap / 2.0 + pw / 2.0), d / 2.0 - t / 2.0); sbox(pw, h, t, q.x, 0.0, q.y, col, ry)
+		q = lp(cx, cz, ry, 0.0, d / 2.0 - t / 2.0)
+		if h > dh: rbox(gap + 0.02, h - dh, t, q.x, dh, q.y, col, ry)
+		if o.has("fl"): rbox(w - 2.0 * t, 0.04, d - 2.0 * t, cx, 0.0, cz, o.fl, ry)
+		var ch: float = float(o.get("ceil", h))
+		if o.has("ceil"): rbox(w - 2.0 * t, 0.08, d - 2.0 * t, cx, ch - 0.08, cz, dcol(pal[2]), ry)
+		var box := Interiors.box_of(Vector2(cx, cz), (w - 2.0 * t) / 2.0, (d - 2.0 * t) / 2.0, ry)
+		if o.get("room", true): rooms.append({"box": box, "ceil": float(o.get("cam", ch)), "roofed": true})
+		if o.get("leaf", false): leaves.append({"at": q, "yaw": ry, "gap": gap, "t": t, "room": box, "ceil": ch})
+
+	## a round room's wall as 16 straight panels (Interiors.ring's shape, so the drawn wall is the solid one): middle
+	## (cx, cz), the wall's middle radius rm, t thick, h high, a doorway gap wide facing +z (the panels left out get a
+	## lintel from dh up). solid: false for a band that only dresses (a plinth)
+	func shell_round(cx: float, cz: float, rm: float, t: float, h: float, col: Color, gap: float, dh: float, solid := true, y0 := 0.0) -> void:
+		var seg := TAU * rm / 16.0
+		var lim := cos(asin(clampf(gap / 2.0 / rm, 0.0, 1.0)) + PI / 16.0)
+		var half := (rm + t / 2.0) * tan(PI / 16.0) + 0.03
+		for i in 16:
+			var a := (i + 0.5) * TAU / 16.0
+			var m := Vector2(cx, cz) + Vector2(cos(a), sin(a)) * rm
+			var ry := -a - PI / 2.0
+			if gap > 0.0 and sin(a) > lim:
+				if h > dh: rbox(half * 2.0, h - dh, t, m.x, y0 + dh, m.y, col, ry)
+				continue
+			rbox(half * 2.0, h, t, m.x, y0, m.y, col, ry)
+			if solid: strips.append(Interiors.box_of(m, seg / 2.0 + 0.02, t / 2.0, ry))
+
+	## the way to the floors above or below, from the spot `at`: up, a short flight of steps running along dir (solid from
+	## the second) under a dark opening in the ceiling at ch; down, a dark stairwell with a kerb. Both are walked onto.
+	func stair(at: Vector2, dir: Vector2, up: bool, ch: float, n := 4) -> void:
+		if at == Vector2.INF: return
+		var ry := atan2(dir.x, dir.y)
+		var sc := dcol(pal[1])
+		if up:
+			for i in n:
+				var c := at + dir * (0.55 + i * 0.38)
+				var hh := minf(0.38 * (i + 1), ch - 0.4)
+				if i >= 1: sbox(1.1, hh, 0.38, c.x, 0.0, c.y, sc, ry)
+				else: rbox(1.1, hh, 0.38, c.x, 0.0, c.y, sc, ry)
+			var top := at + dir * (0.55 + (n - 0.5) * 0.38)
+			dark(1.1, 0.03, 1.1, top.x, ch - 0.1, top.y, ry)
+		else:
+			dark(1.0, 0.03, 1.4, at.x, 0.06, at.y, ry)
+			var u := Vector2(cos(ry), -sin(ry))
+			for s: float in [-1.0, 1.0]:
+				var k := at + u * s * 0.58
+				rbox(0.16, 0.14, 1.5, k.x, 0.0, k.y, sc, ry)
+			for i in 3:
+				var c2 := at + dir * (0.45 - i * 0.3)
+				rbox(0.9, 0.03, 0.22, c2.x, 0.07 - i * 0.002, c2.y, dcol(pal[1]).darkened(0.35 + i * 0.2), ry)
+
+	## does the place lead up (else down)?
+	func goes_up() -> bool:
+		return TT.has("in") and str(TT["in"][2]) == "up"
+
+	## the room's door as seen from outside: a dressed surround only (the old painted door is now a real doorway)
+	func surround(x: float, z: float, ry: float, w: float, h: float) -> void:
+		if not det: return
+		var u := Vector3(cos(ry), 0, -sin(ry))
+		for s: float in [-1.0, 1.0]: dbox(0.22, h + 0.1, 0.26, x + u.x * s * (w / 2.0 + 0.11), 0, z + u.z * s * (w / 2.0 + 0.11), pal[1], ry)
+		dbox(w + 0.66, 0.28, 0.3, x, h + 0.05, z, pal[1], ry)
 
 	func door(x: float, z: float, ry := 0.0, w := 1.2, h := 2.0) -> void:
 		dark(w, h, 0.12, x, h / 2.0, z, ry)
@@ -507,7 +802,7 @@ class Kit:
 		var W := 9.0 + R.randf() * 4.0; var D := 13.0 + R.randf() * 5.0
 		box(W + 3, 0.6, D + 3, 0, 0, 0, pal[1]); box(W + 1.6, 0.5, D + 1.6, 0, 0.6, 0, pal[0])
 		var nc := roundi(D / 2.6)
-		for s in [-1.0, 1.0]:
+		for s: float in [-1.0, 1.0]:
 			for i in nc:
 				var z := -D / 2.0 + 0.8 + i * (D - 1.6) / (nc - 1)
 				var h := 2.0 + R.randf() * 4.0 if R.randf() < dmg else 6.5
@@ -521,7 +816,7 @@ class Kit:
 			box(W + 0.8, 0.6, D + 0.8, 0, 7.6, 0, pal[1])
 			if det:   # a cornice under the roof plate and a pediment at each end
 				dbox(W + 1.2, 0.22, D + 1.2, 0, 8.2, 0, pal[1])
-				for e in [-1.0, 1.0]:
+				for e: float in [-1.0, 1.0]:
 					var pm := PrismMesh.new(); pm.size = Vector3(W + 1.0, 1.9, 0.5)
 					add(pm, xf(0, 8.42 + 0.95, e * (D / 2.0 + 0.2)), dcol(pal[0]), true)
 		wall(-W / 2.0 + 0.6, -D / 2.0 + 0.6, W / 2.0 - 0.6, -D / 2.0 + 0.6, 5.5, 0.5, pal[0])
@@ -531,13 +826,27 @@ class Kit:
 
 	func k_hall() -> void:
 		var o: Dictionary = TT.get("o", {}); var W: float = o.get("w", 10); var D: float = o.get("d", 8); var H := 4.2
-		box(W + 1, 0.3, D + 1, 0, 0, 0, pal[1])
+		box(W + 1, 0.08, D + 1, 0, 0, 0, pal[1])   # a plinth course you walk on (it was 0.3 high, over your feet)
 		var wo := {"win": 1} if o.has("win") else {}
 		wall(-W / 2, -D / 2, W / 2, -D / 2, H, 0.45, pal[0], wo)
-		var wd := wo.duplicate(); wd.door = [0.42, 0.58]
+		var wd := wo.duplicate(); wd.door = [0.42, 0.58]; wd.gap = Structs.sn("gap_ruin", 1.6)
 		wall(-W / 2, D / 2, W / 2, D / 2, H, 0.45, pal[0], wd)
 		wall(-W / 2, -D / 2, -W / 2, D / 2, H, 0.45, pal[0], wo); wall(W / 2, -D / 2, W / 2, D / 2, H, 0.45, pal[0], wo)
-		roof(W, D, 3, 0, H, 0, pal[3]); door(0, D / 2 + 0.05)
+		var roofed := roof(W, D, 3, 0, H, 0, pal[3]); surround(0, D / 2 + 0.05, 0.0, 1.56, 2.0)
+		if roofed: gables(W, D, 3, 0, H, 0, dcol(pal[0]), 0.0, 0.45)
+		rooms.append({"box": Interiors.box_of(Vector2.ZERO, W / 2 - 0.23, D / 2 - 0.23), "ceil": H if roofed else 99.0, "roofed": roofed})
+		# the reading room: shelves down both long walls, two desks, the stair at the back wall
+		var wd2 := dcol("#5a4230"); var bk := ["#7a3a2a", "#3a4a6a", "#6a5a2a", "#3a5a3a"]
+		for sx: float in [-1.0, 1.0]:
+			for zz: float in [-D / 4.0, D / 6.0]:
+				sbox(0.4, 2.0, 2.4, sx * (W / 2 - 0.45), 0.0, zz, wd2)
+				if ins:
+					for r in 4:
+						for b in 5: rbox(0.22, 0.28, 0.32, sx * (W / 2 - 0.5), 0.2 + r * 0.45, zz - 0.9 + b * 0.45, dcol(bk[(r + b) % 4]))
+			sbox(1.4, 0.8, 0.8, sx * W / 4.0, 0.0, 0.4, wd2)
+		if ins:
+			for i in 6: rbox(0.3, 0.06, 0.22, -2.0 + i * 0.9, 0.0, -0.9 + (i % 3) * 0.7, dcol(bk[i % 4]), i * 0.7)
+		stair(Structs.stair_at(p), Vector2(0, -1), goes_up(), H)
 		if det:   # quoins up the corners and a plinth course, which a ruin keeps even where its walls fell
 			for q in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
 				for i in 4:
@@ -560,32 +869,97 @@ class Kit:
 				for i in 6:
 					var a := i / 6.0 * TAU
 					box(0.7, 0.8, 0.7, q.x * S / 2 + cos(a) * 1.6, h, q.y * S / 2 + sin(a) * 1.6, pal[1])
-		if o.has("keep"):
-			box(7, 8, 7, 0, 0, -2, pal[0]); solid_box(-3.4, -5.4, 3.4, 1.4); roof(7, 7, 3, 0, 8, -2, pal[3]); door(0, 1.55)
-		else:
-			box(5, 3.4, 4, -S / 4, 0, -S / 4, pal[2]); roof(5, 4, 2, -S / 4, 3.4, -S / 4, pal[3])
-			solid_box(-S / 4 - 2.4, -S / 4 - 1.9, -S / 4 + 2.4, -S / 4 + 1.9); door(-S / 4, -S / 4 + 2.05)
+		var gp := Structs.sn("gap_home", 1.2) if lived else Structs.sn("gap_ruin", 1.6)
+		if o.has("keep"):   # a 9 x 9 keep: an 8 x 8 hall under its upper storeys
+			var col := tone(pal[0]); var kh := Structs.sn("keep_h", 3.6)
+			shell_rect(0, -3, 9, 9, kh, 0.5, col, gp, 2.7, 0.0, {"fl": dcol(pal[1]), "leaf": lived})
+			rbox(9, 8 - kh, 9, 0, kh, -3, col)
+			roof(9, 9, 3, 0, 8, -3, pal[3]); surround(0, 1.53, 0.0, gp, 2.7)
+			keep_hall(kh)
+		else:   # the barracks, a 7 x 5 room
+			var col2 := tone(pal[2]); var bc := Structs.barracks_c(S)
+			shell_rect(bc.x, bc.y, 7, 5, 3.4, 0.4, col2, gp, 2.4, 0.0, {"fl": dcol("#7a5a3a"), "ceil": 3.0, "leaf": lived})
+			if roof(7, 5, 2, bc.x, 3.4, bc.y, pal[3]): gables(7, 5, 2, bc.x, 3.4, bc.y, col2, 0.0, 0.4)
+			surround(bc.x, bc.y + 2.52, 0.0, gp, 2.4)
+			barracks(bc)
 		if o.has("flag") and not C.has("char"):
 			cyl(0.08, 0.08, 6, S / 2, H + 3.5, S / 2, pal[2], 6); box(1.6, 1, 0.05, S / 2 + 0.85, H + 8.6, S / 2, pal[4])
 
 	func k_village() -> void:
 		var o: Dictionary = TT.get("o", {}); var n: int = int(o.n[0]) + int(R.randf() * (int(o.n[1]) - int(o.n[0]) + 1))
 		cyl(0.9, 1, 0.8, 0, 0, 0, pal[1], 12); box(0.1, 1.6, 0.1, -0.7, 0.8, 0, pal[2]); box(0.1, 1.6, 0.1, 0.7, 0.8, 0, pal[2]); box(1.8, 0.15, 0.3, 0, 2.3, 0, pal[2]); solid_circ(0, 0, 1)
+		# the houses: rolled first (angle, distance, size), grown by house_k, then pushed apart without dice; every one has
+		# a doorway facing the well (1.2 m in a lived-in place, 1.6 m in a ruin) and a room you walk into
+		var G := Structs.sn("house_k", 1.35)
+		var gp := Structs.sn("gap_home", 1.2) if lived else Structs.sn("gap_ruin", 1.6)
+		var HS: Array = []
 		for i in n:
 			var a := i / float(n) * TAU + R.randf() * 0.4; var d := 8.0 + R.randf() * 7.0
-			var x := cos(a) * d; var z := sin(a) * d; var w := 4.0 + R.randf() * 2.0; var dd := 3.5 + R.randf() * 1.5; var ry := -a + PI / 2.0
-			var cx := cos(-ry); var sx := sin(-ry)
+			var w := (4.0 + R.randf() * 2.0) * G; var dd := (3.5 + R.randf() * 1.5) * G
 			var big: bool = o.has("chapel") and i == 0
-			var H := 4.5 if big else 2.8; var ww := w + 2.0 if big else w
-			for q in [[-ww / 2, -dd / 2, ww / 2, -dd / 2, 0], [ww / 2, -dd / 2, ww / 2, dd / 2, 0], [ww / 2, dd / 2, -ww / 2, dd / 2, 1], [-ww / 2, dd / 2, -ww / 2, -dd / 2, 0]]:
+			HS.append({"a": a, "d": d, "w": w + 2.0 * G if big else w, "dd": dd, "big": big})
+		Structs.spread(HS, float(TT.r), Structs.sn("spread_lane", 0.8))
+		for i in n:
+			var hs: Dictionary = HS[i]
+			var a: float = hs.a; var d: float = hs.d; var ww: float = hs.w; var dd: float = hs.dd; var big: bool = hs.big
+			var x := cos(a) * d; var z := sin(a) * d; var ry := -a + PI / 2.0
+			var cx := cos(-ry); var sx := sin(-ry)
+			var H := 4.5 if big else 2.8
+			var wc = pal[0] if i % 2 else pal[2]
+			for q in [[-ww / 2, -dd / 2, ww / 2, -dd / 2, 1], [ww / 2, -dd / 2, ww / 2, dd / 2, 0], [ww / 2, dd / 2, -ww / 2, dd / 2, 0], [-ww / 2, dd / 2, -ww / 2, -dd / 2, 0]]:
 				var P1 := Vector2(x + q[0] * cx - q[1] * sx, z + q[0] * sx + q[1] * cx); var P2 := Vector2(x + q[2] * cx - q[3] * sx, z + q[2] * sx + q[3] * cx)
-				wall(P1.x, P1.y, P2.x, P2.y, H, 0.3, pal[0] if i % 2 else pal[2], {"door": [0.4, 0.6], "win": 1} if q[4] else {"win": 1})
-			roof(ww, dd, 2.2, x, H, z, pal[3], ry)
+				wall(P1.x, P1.y, P2.x, P2.y, H, 0.3, wc, {"gap": gp, "win": 1} if q[4] else {"win": 1})
+			var roofed := roof(ww, dd, 2.2, x, H, z, pal[3], ry)
+			if roofed: gables(ww, dd, 2.2, x, H, z, dcol(wc), ry, 0.3)
 			if big and not C.has("noroof"): box(1.4, 4, 1.4, x, H, z, pal[0]); cone(1.1, 2.6, x, H + 4, z, pal[3], 4)
-			if o.has("farm") and i % 2 == 0:
-				var fx := x * 1.45; var fz := z * 1.45
+			rbox(ww - 0.3, 0.04, dd - 0.3, x, 0.0, z, dcol("#7a5a3a" if lived else pal[1]), ry)
+			rooms.append({"box": Interiors.box_of(Vector2(x, z), ww / 2.0 - 0.15, dd / 2.0 - 0.15, ry), "ceil": H if roofed else 99.0, "roofed": roofed})
+			# its furniture: an Interiors plan in the world (lived-in sets are dressed by Interiors near you; a ruin's broken
+			# pieces go into this mesh)
+			var wc0 := Structs.world_of(p, Vector2(x, z))
+			var PW := ww + 0.3; var PD := dd + 0.3
+			var set_k := ("wild_chapel" if big else "wild_home") if lived else "wild_ruin"
+			var P := Interiors.plan("rst:%s:%d" % [p.id, i], wc0.x - PW / 2.0, wc0.y - PD / 2.0, PW, PD, "n",
+				{"t": 0.3, "gap": gp, "set": set_k, "seed": absi(hash("%s:%d" % [p.id, i])), "rot": -ry - float(p.rot), "pivot": wc0, "ceil": H})
+			homes.append({"P": P, "lived": lived, "roofed": roofed, "big": big})
+			if not lived: ruin_items(P, x, z, ry)
+			if o.has("farm") and i % 2 == 0:   # the field behind the house
+				var fd := maxf(d * 1.45, d + dd / 2.0 + 2.6)
+				var fx := cos(a) * fd; var fz := sin(a) * fd
 				box(5, 0.12, 4, fx, 0, fz, "#5a4026")
 				for r in 4: box(4.6, 0.35, 0.25, fx, 0.12, fz - 1.5 + r, "#2a2418" if C.has("char") else "#6a9a3a")
+
+	## a ruined house's broken furniture (its plan's pieces, drawn into the place's mesh; none of it is solid)
+	func ruin_items(P: Dictionary, x: float, z: float, ry: float) -> void:
+		for it: Dictionary in P.items:
+			var l: Vector2 = it.lp
+			var c := cos(-ry); var s := sin(-ry)
+			var at := Vector2(x + l.x * c - l.y * s, z + l.x * s + l.y * c)
+			var yr: float = float(it.lry) + ry
+			var sz: Vector3 = it.size
+			var u := Vector2(cos(yr), -sin(yr)); var v := Vector2(sin(yr), cos(yr))
+			match str(it.k):
+				"rubble":
+					for k in 4:
+						var q := at + u * (k % 2 - 0.5) * sz.x * 0.5 + v * (k / 2 - 0.5) * sz.z * 0.4
+						rbox(sz.x * 0.4, sz.y * (0.5 + 0.2 * (k % 3)), sz.z * 0.35, q.x, 0.0, q.y, dcol(pal[1]), yr + k * 0.6)
+				"frame":   # a bed frame fallen in: rails, a broken end
+					for sd: float in [-1.0, 1.0]:
+						var q := at + u * sd * (sz.x / 2.0 - 0.05)
+						rbox(0.08, 0.14, sz.z, q.x, 0.0, q.y, dcol("#4a3424"), yr + sd * 0.06)
+					var e := at - v * (sz.z / 2.0 - 0.04)
+					rbox(sz.x, 0.3, 0.08, e.x, 0.0, e.y, dcol("#4a3424"), yr)
+				"cold":   # a cold hearth, soot and ash
+					rbox(sz.x, sz.y, sz.z, at.x, 0.0, at.y, dcol(pal[1]), yr)
+					var f := at + v * (sz.z / 2.0 + 0.01)
+					rbox(sz.x * 0.6, sz.y * 0.5, 0.03, f.x, 0.0, f.y, Color("#141210"), yr)
+					var ash := at + v * (sz.z / 2.0 + 0.25)
+					rbox(sz.x * 0.7, 0.03, 0.4, ash.x, 0.0, ash.y, Color("#3a3634"), yr)
+				"beam":
+					var m := BoxMesh.new(); m.size = Vector3(sz.x, sz.y, sz.z)
+					add(m, Transform3D(Basis(Vector3.UP, yr) * Basis(Vector3.RIGHT, 0.12), Vector3(at.x, sz.y / 2.0 + 0.1, at.y)), dcol("#4a3424"), true)
+				_:
+					rbox(sz.x, sz.y, sz.z, at.x, 0.0, at.y, dcol("#5a4230"), yr)
 
 	func k_market() -> void:
 		for i in 6:
@@ -600,11 +974,35 @@ class Kit:
 		var H0: float = float(o.h[0]) + R.randf() * (float(o.h[1]) - float(o.h[0]))
 		var broken := R.randf() < dmg
 		var H := H0 * (0.55 + R.randf() * 0.25) if broken else H0
-		var rad := 4.2 if o.has("wide") else 2.8; var sq: bool = o.has("sq")
-		if sq: box(rad * 2, H, rad * 2, 0, 0, 0, pal[0]); solid_box(-rad, -rad, rad, rad)
-		else: cyl(rad, rad * 1.12, H, 0, 0, 0, pal[0], 16); solid_circ(0, 0, rad)
+		var sq: bool = o.has("sq")
+		var hollow: bool = str(TT.kit) == "tower"   # the leaning clock (k_tilted) stays solid: a room can't lean
+		var rad: float = Structs.tower_r(o) if hollow else (4.2 if o.has("wide") else 2.8)
+		var gp := Structs.sn("gap_home", 1.2) if lived else Structs.sn("gap_ruin", 1.6)
+		var rh := Structs.sn("room_h", 3.2); var t := Structs.sn("wall_t", 0.5)
+		if not hollow:
+			if sq: box(rad * 2, H, rad * 2, 0, 0, 0, pal[0]); solid_box(-rad, -rad, rad, rad)
+			else: cyl(rad, rad * 1.12, H, 0, 0, 0, pal[0], 16); solid_circ(0, 0, rad)
+		else:   # the ground room under the old solid shaft (the one tone the shaft took)
+			var col := tone(pal[0]); var fl := dcol(pal[1]).darkened(0.1)
+			if sq:
+				shell_rect(0, 0, rad * 2, rad * 2, rh, t, col, gp, 2.5, 0.0, {"fl": fl})
+				rbox(rad * 2, H - rh, rad * 2, 0, rh, 0, col)
+			else:
+				var rb := rad * 1.12
+				shell_round(0, 0, rb - t / 2.0, t, rh, col, gp, 2.5)
+				rcyl(rb - t, rb - t, 0.04, 0, 0, 0, fl)
+				var m := CylinderMesh.new(); m.top_radius = rad; m.bottom_radius = rb - (rb - rad) * rh / H; m.height = H - rh; m.radial_segments = 16; m.rings = 1
+				add(m, xf(0, rh + (H - rh) / 2.0, 0), col, true)
+				var ri := rb - t
+				rooms.append({"box": Interiors.box_of(Vector2.ZERO, ri * 0.7, ri * 0.7), "ceil": rh, "roofed": true})
+			tower_room(Structs.tower_in(o), rh)
 		if det:   # a plinth course at the foot
-			if sq: dbox(rad * 2 + 0.4, 0.6, rad * 2 + 0.4, 0, 0, 0, pal[1])
+			if hollow and not sq: shell_round(0, 0, rad * 1.18, 0.4, 0.6, dcol(pal[1]), gp, 99.0, false)
+			elif hollow:
+				for q in [[0.0, -rad, rad * 2 + 0.4, 0.2], [-rad, 0.0, 0.2, rad * 2 + 0.4], [rad, 0.0, 0.2, rad * 2 + 0.4]]: dbox(q[2], 0.6, q[3], q[0], 0, q[1], pal[1])
+				var pw := rad - gp / 2.0 + 0.2
+				for sd: float in [-1.0, 1.0]: dbox(pw, 0.6, 0.2, sd * (gp / 2.0 + pw / 2.0), 0, rad, pal[1])
+			elif sq: dbox(rad * 2 + 0.4, 0.6, rad * 2 + 0.4, 0, 0, 0, pal[1])
 			else: dcyl(rad * 1.18, rad * 1.24, 0.6, 0, 0, 0, pal[1], 16)
 		var f := 1
 		while f < H / 3.5:
@@ -614,7 +1012,8 @@ class Kit:
 				var a := w / 4.0 * TAU + f * 0.7
 				dark(0.55, 1.1, 0.3, cos(a) * (rad + 0.05), f * 3.5 + 1.4, sin(a) * (rad + 0.05), -a + PI / 2.0)
 			f += 1
-		door(0, rad + 0.05, 0, 1.3, 2.2)
+		if not hollow: door(0, rad + 0.05, 0, 1.3, 2.2)
+		elif sq: surround(0, rad + 0.05, 0.0, gp, 2.5)
 		if not broken:
 			match str(o.roof):
 				"cone":
@@ -643,6 +1042,62 @@ class Kit:
 			var b := 0.0
 			while b < H: cyl(rad + 0.05, rad + 0.05, 1.2, 0, b + 1, 0, "#a03030", 16); b += 4.0
 
+	## a tower's ground room: the stair (every tower with floors goes up) and each kind's own things
+	func tower_room(ri: float, rh: float) -> void:
+		var wd := dcol("#5a4230")
+		if Structs.has_way(TT): stair(Structs.stair_at(p), Vector2(0, -1), true, rh, 3 if ri < 3.0 else 4)
+		match str(p.t):
+			"t_wizard", "t_observ", "o_clock":   # a desk; an orrery or star charts
+				sbox(1.2, 0.8, 0.6, -ri * 0.5, 0.0, ri * 0.25, wd, PI / 2.0)
+				if ins:
+					rbox(0.5, 0.02, 0.4, -ri * 0.5, 0.8, ri * 0.25, dcol("#d8ccb0"), 0.3)
+					rcyl(0.08, 0.2, 0.9, ri * 0.5, 0.0, ri * 0.2, dcol("#8a6a2a"), 8)
+					torus(0.45, 0.025, Transform3D(Basis(Vector3.RIGHT, 0.5), Vector3(ri * 0.5, 1.15, ri * 0.2)), dcol("#c8a050"))
+					torus(0.32, 0.02, Transform3D(Basis(Vector3.BACK, 0.8), Vector3(ri * 0.5, 1.15, ri * 0.2)), dcol("#c8a050"))
+			"t_prison":   # a cell along one side: a line of bars you can't walk through
+				var bx := -ri * 0.38
+				strip(bx, -0.2, 0.06, ri * 0.55)
+				for i in 9: rbox(0.05, rh - 0.2, 0.05, bx, 0.0, -0.2 - ri * 0.55 + i * ri * 1.1 / 8.0, dcol("#3a3a40"))
+				if ins: rbox(0.7, 0.12, 1.8, -ri * 0.75, 0.0, -0.3, dcol("#6a5a3a"))
+			"t_light":   # lamp oil
+				for i in 2: sbox(0.6, 0.9, 0.6, ri * 0.55, 0.0, -0.2 + i * 0.75, dcol("#6a4a2a"))
+			"t_clock":   # the weights of the clock, hanging from the floor above
+				for sd: float in [-1.0, 1.0]:
+					rbox(0.02, rh - 1.6, 0.02, sd * ri * 0.45, 1.6, -0.3, dcol("#3a3a40"))
+					if ins: rcyl(0.18, 0.18, 0.6, sd * ri * 0.45, 1.0, -0.3, dcol("#4a4c52"), 10)
+			_:   # watch, signal and storm towers: brazier wood and a weapon rack
+				sbox(0.35, 1.5, 1.2, ri * 0.62, 0.0, ri * 0.15, wd, 0.0)
+				if ins:
+					for i in 4: rbox(0.9, 0.14, 0.14, -ri * 0.5, i * 0.13, ri * 0.25 + (i % 2) * 0.1, dcol("#6a4a2a"), 0.4 * i)
+
+	## the keep's hall: a dais and seat at the back, a long table with benches, a hearth, the stair in the back corner
+	func keep_hall(kh: float) -> void:
+		var wd := dcol("#5a4230")
+		rbox(5.0, 0.25, 1.6, 0, 0.0, -6.2, dcol(pal[1]))
+		sbox(1.0, 1.5, 0.7, 0, 0.0, -6.6, dcol(pal[4]).darkened(0.3))
+		sbox(1.0, 0.78, 3.6, -2.2, 0.0, -3.0, wd)
+		for sx: float in [-0.75, 0.75]: rbox(0.34, 0.45, 3.4, -2.2 + sx, 0.0, -3.0, wd)
+		sbox(0.6, 1.3, 1.6, -3.7, 0.0, 0.1, dcol(pal[1]))
+		if ins:
+			for sx: float in [-2.5, 2.5]: rbox(0.9, 2.0, 0.04, sx, 1.2, -6.96, dcol(pal[4]))
+			rbox(0.4, 0.2, 0.6, -3.38, 0.0, 0.1, Color("#ff7a2a"))
+		stair(Structs.stair_at(p), Vector2(1, 0), goes_up(), kh)
+
+	## the barracks: cots at the back, a hearth, a weapon rack and a table; the stair up at the side
+	func barracks(bc: Vector2) -> void:
+		var wd := dcol("#5a4230")
+		var beds: Array = []
+		for k in 2:
+			var c := bc + Vector2(0.9 + k * 1.1, -1.05)
+			rbox(0.8, 0.32, 1.9, c.x, 0.0, c.y, wd)
+			rbox(0.7, 0.06, 1.3, c.x, 0.32, c.y + 0.25, dcol("#7a3a2a"))
+			beds.append({"at": c, "ry": PI})
+		sbox(0.35, 1.6, 1.2, bc.x + 2.85, 0.0, bc.y + 1.1, wd)
+		sbox(1.2, 1.1, 0.5, bc.x - 0.9, 0.0, bc.y - 1.85, dcol(pal[1]))
+		sbox(0.9, 0.78, 0.7, bc.x + 1.3, 0.0, bc.y + 1.0, wd)
+		if Structs.has_way(TT): stair(Structs.stair_at(p), Vector2(-1, 0), true, 3.0, 3)
+		if lived: homes.append({"tent": true, "out": bc + Vector2(0, 3.6), "door": bc + Vector2(0, 2.3), "in": bc + Vector2(0, 1.2), "beds": beds})
+
 	func k_entrance() -> void:
 		var st: String = TT.o.style
 		match st:
@@ -657,12 +1112,18 @@ class Kit:
 				for s in [-1.0, 1.0]: box(0.4, 3, 0.4, s * 1.4, 0, 3.1, pal[2])
 				box(3.4, 0.4, 0.5, 0, 3, 3.1, pal[2]); dark(2.4, 2.8, 0.05, 0, 1.4, 3.05)
 				box(0.12, 0.12, 6, -0.5, 0, 6, "#4a4a50"); box(0.12, 0.12, 6, 0.5, 0, 6, "#4a4a50"); box(1.6, 1, 1.2, 2.5, 0, 6, pal[2])
-			"vault":
-				box(9, 6, 4, 0, 0, -2, pal[0]); solid_box(-4.5, -4, 4.5, 0)
-				var m := CylinderMesh.new(); m.top_radius = 2.1; m.bottom_radius = 2.1; m.height = 0.5; m.radial_segments = 24
-				add(m, Transform3D(Basis(Vector3.RIGHT, PI / 2.0), Vector3(0, 2.6, 0.15)), "#6a5a40", true)
-				box(10, 0.6, 5, 0, 6, -2, pal[1])
-				for s in [-1.0, 1.0]: cyl(0.5, 0.6, 6, s * 3.6, 0, 0.4, pal[1], 10)
+			"vault":   # 6 deep now, an 8 x 5 antechamber behind a doorway; the round door has rolled aside into the wall
+				var col := tone(pal[0])
+				shell_rect(0, -3, 9, 6, 6.0, 0.5, col, 2.0, 2.8, 0.0, {"fl": dcol(pal[1]), "cam": 3.2})
+				rbox(8.0, 0.3, 5.0, 0, 3.2, -3, col)
+				var m := CylinderMesh.new(); m.top_radius = 2.1; m.bottom_radius = 2.1; m.height = 0.56; m.radial_segments = 24
+				add(m, Transform3D(Basis(Vector3.RIGHT, PI / 2.0), Vector3(3.1, 2.1, -0.25)), "#6a5a40", true)
+				box(10, 0.6, 8.0, 0, 6, -2.4, pal[1])
+				for s: float in [-1.0, 1.0]: cyl(0.5, 0.6, 6, s * 4.0, 0, 1.0, pal[1], 10)
+				if ins:
+					for i in 5: rbox(0.6, 0.35, 0.45, -3.3 + (i % 2) * 6.6, 0.0, -1.4 - i * 0.8, dcol("#8a6a2a"))
+					for i in 7: rcyl(0.12, 0.16, 0.08 + (i % 3) * 0.05, 2.3 - (i % 2) * 0.4, 0.0, -1.3 - i * 0.55, dcol("#e8c860"), 8)
+				stair(Structs.stair_at(p), Vector2(0, -1), false, 3.2)
 			"crystal":
 				dark(4, 0.04, 4, 0, 0.05, 0)
 				for i in 9:
@@ -675,7 +1136,18 @@ class Kit:
 				box(0.15, 1.8, 0.15, 1.8, 0, 1.8, "#5a5a60"); box(2, 1.2, 1.4, -3.5, 0, 1, pal[2])
 
 	func k_tree() -> void:
-		cyl(4.2, 6, 22, 0, 0, 0, "#5a4028", 16); solid_circ(0, 0, 4.5)
+		# the trunk is hollow at its foot: a room 3.4 across the middle, a 2.4 m opening, the old trunk above it
+		var col := tone("#5a4028"); var rh := 3.6
+		shell_round(0, 0, 4.6, 2.4, rh, col, 2.4, 2.7)
+		var m0 := CylinderMesh.new(); m0.top_radius = 4.2; m0.bottom_radius = 6.0 - 1.8 * rh / 22.0; m0.height = 22.0 - rh; m0.radial_segments = 16; m0.rings = 1
+		add(m0, xf(0, rh + (22.0 - rh) / 2.0, 0), col, true)
+		rcyl(3.5, 3.5, 0.1, 0, rh - 0.12, 0, dcol("#3a2818"))
+		rcyl(3.4, 3.4, 0.04, 0, 0, 0, dcol("#4a3a26"))
+		rooms.append({"box": Interiors.box_of(Vector2.ZERO, 3.4 * 0.7, 3.4 * 0.7), "ceil": rh - 0.12, "roofed": true})
+		if ins:   # a hermit's bedroll, a stool, a lantern
+			rbox(0.7, 0.12, 1.9, -2.0, 0.0, -0.2, dcol("#7a6a48")); rbox(0.5, 0.18, 0.3, -2.0, 0.12, -1.0, dcol("#8a7a58"))
+			rcyl(0.2, 0.22, 0.45, 1.8, 0.0, 0.8, dcol("#6a4a2a"), 8); rbox(0.16, 0.24, 0.16, 1.8, 0.45, 0.8, Color("#ffcc66"))
+		if Structs.has_way(TT): stair(Structs.stair_at(p), Vector2(0, -1), goes_up(), rh - 0.12, 3)
 		for i in 7:
 			var a := i / 7.0 * TAU + R.randf() * 0.4
 			var m := CylinderMesh.new(); m.top_radius = 0.6; m.bottom_radius = 1.6; m.height = 8; m.radial_segments = 8
@@ -683,7 +1155,6 @@ class Kit:
 		for i in 9:
 			var a := R.randf() * TAU; var d := R.randf() * 8.0
 			sph(5 + R.randf() * 3, cos(a) * d, 22 + R.randf() * 6, sin(a) * d, "#3a6a2a" if C.has("vine") else ("#4a6a4a" if pal[5] == "#d8e4ee" else "#3e7a32"), 1, 0.7, 1)
-		dark(2.4, 3.6, 0.1, 0, 1.8, 5.6)
 
 	func k_crystals() -> void:
 		for i in 14:
@@ -721,10 +1192,9 @@ class Kit:
 			cyl(0.14, 0.18, h, cos(a) * 11, 0, sin(a) * 11, pal[2], 5)
 			if h > 1: solid_box(cos(a) * 11 - 0.3, sin(a) * 11 - 0.3, cos(a) * 11 + 0.3, sin(a) * 11 + 0.3)
 		var tc := "#8a6a48" if o.has("hunt") else ("#2a2420" if C.has("char") else "#b8a888")
-		for i in 5:
-			var a := i / 5.0 * TAU + 0.3; var x := cos(a) * 6; var z := sin(a) * 6
-			var m := CylinderMesh.new(); m.top_radius = 0.0; m.bottom_radius = 2.0; m.height = 2.6; m.radial_segments = 4
-			add(m, xf(x, 1.3, z, -a + PI / 4.0), tc); solid_circ(x, z, 1.2)
+		for i in 5:   # wall tents with their flaps open to the fire (the one tone each cone took)
+			var a := i / 5.0 * TAU + 0.3
+			tent(Vector2(cos(a), sin(a)) * 6.6, atan2(-cos(a), -sin(a)), tone(tc))
 		cyl(1, 1.1, 0.3, 0, 0, 0, "#3a3430", 10)
 		if not C.has("char") and p.cond != "abandoned": glow(0.7, "#ff8a2a", 2.5)
 		if o.has("hunt"):
@@ -732,6 +1202,33 @@ class Kit:
 			for i in 3: box(0.5, 0.8, 0.2, 2 + i, 0.9, -2, "#8a5a3a")
 		else:
 			cyl(0.08, 0.08, 5, -2, 0, -2, pal[2], 6); box(1.3, 0.9, 0.05, -1.3, 4.2, -2, "#2a2420" if C.has("char") else "#c83a2a")
+
+	## a wall tent 3.6 x 4.4: canvas walls 1.5 high, a ridge at 2.6, the flap open at its +z end; bedrolls, a crate, a lantern
+	func tent(c: Vector2, ry: float, col: Color) -> void:
+		var W := 3.6; var D := 4.4; var hw := 1.5; var rh := 1.1
+		shell_rect(c.x, c.y, W, D, hw, 0.1, col, 1.6, hw, ry, {"fl": dcol("#6a5a3a"), "cam": 2.2})
+		var sl := Vector2(W / 2.0, rh).length() + 0.12; var ang := atan2(rh, W / 2.0)
+		for s: float in [-1.0, 1.0]:
+			var q := lp(c.x, c.y, ry, s * W / 4.0, 0.0)
+			var m := BoxMesh.new(); m.size = Vector3(sl, 0.05, D + 0.2)
+			add(m, Transform3D(Basis(Vector3.UP, ry) * Basis(Vector3.BACK, -s * ang), Vector3(q.x, hw + rh / 2.0, q.y)), col, true)
+		for e: float in [-1.0, 1.0]:
+			var g2 := lp(c.x, c.y, ry, 0.0, e * (D / 2.0 - 0.05))
+			var pm := PrismMesh.new(); pm.size = Vector3(W, rh, 0.08)
+			add(pm, Transform3D(Basis(Vector3.UP, ry), Vector3(g2.x, hw + rh / 2.0, g2.y)), col, true)
+		for s: float in [-1.0, 1.0]:   # the flap, tied back
+			var f := lp(c.x, c.y, ry, s * 1.05, D / 2.0 + 0.25)
+			rbox(0.5, 1.4, 0.04, f.x, 0.0, f.y, col.darkened(0.15), ry + s * 0.9)
+		var beds: Array = []
+		for s: float in [-1.0, 1.0]:
+			var b := lp(c.x, c.y, ry, s * 0.85, -0.7)
+			rbox(0.75, 0.12, 1.9, b.x, 0.0, b.y, dcol("#6a5a48"), ry)
+			beds.append({"at": b, "ry": ry + PI})
+		var k := lp(c.x, c.y, ry, 0.0, -1.85)
+		sbox(0.6, 0.55, 0.5, k.x, 0.0, k.y, dcol("#7a5a38"), ry)
+		if ins: rbox(0.12, 0.22, 0.12, k.x, 0.55, k.y, Color("#ffcc66"), ry)
+		homes.append({"tent": true, "out": lp(c.x, c.y, ry, 0.0, D / 2.0 + 1.0), "door": lp(c.x, c.y, ry, 0.0, D / 2.0 - 0.05),
+			"in": lp(c.x, c.y, ry, 0.0, D / 2.0 - 1.0), "beds": beds})
 
 	func k_post() -> void:
 		for q in [Vector2(-1.6, -1.6), Vector2(1.6, -1.6), Vector2(1.6, 1.6), Vector2(-1.6, 1.6)]:
@@ -763,10 +1260,22 @@ class Kit:
 		solid_circ(-6, -4, 4.2); solid_circ(7, 3, 3); solid_box(0.5, -10.5, 7.5, -7.5)
 
 	func k_grave() -> void:
-		box(16, 1.2, 7, 0, 0, 0, pal[1]); box(14, 1.4, 5, 0, 1.2, 0, pal[0]); box(0.8, 16, 2.4, 0, 0, -5.2, "#8a8a90"); box(7, 0.8, 1, 0, 11, -5.2, "#8a8a90")
-		solid_box(-8, -3.5, 8, 3.5); solid_box(-0.6, -6.4, 0.6, -4)
+		# a chamber 12 x 3.6 inside the barrow (its top slab raised 0.5): the sarcophagus, and the way down at the far end
+		var c1 := tone(pal[1]); var c2 := tone(pal[0])
+		sbox(16, 1.2, 1.7, 0, 0, -2.65, c1); sbox(2.0, 1.2, 3.6, -7, 0, 0, c1); sbox(2.0, 1.2, 3.6, 7, 0, 0, c1)
+		for sx: float in [-1.0, 1.0]: sbox(7.2, 1.2, 1.7, sx * 4.4, 0, 2.65, c1)
+		rbox(14, 1.5, 0.7, 0, 1.2, -2.15, c2); rbox(1.0, 1.5, 3.6, -6.5, 1.2, 0, c2); rbox(1.0, 1.5, 3.6, 6.5, 1.2, 0, c2)
+		for sx: float in [-1.0, 1.0]: rbox(6.2, 1.5, 0.7, sx * 3.9, 1.2, 2.15, c2)
+		rbox(1.6, 0.4, 0.7, 0, 2.3, 2.15, c2)
+		rbox(14, 0.4, 5, 0, 2.7, 0, c2)
+		rbox(12, 0.04, 3.6, 0, 0, 0, dcol(pal[1]).darkened(0.2))
+		rooms.append({"box": Interiors.box_of(Vector2.ZERO, 6.0, 1.8), "ceil": 2.7, "roofed": true})
+		sbox(2.2, 1.0, 1.0, -3.2, 0, -0.2, dcol(pal[0]).lightened(0.1))
+		if ins: rbox(2.0, 0.12, 0.8, -3.2, 1.0, -0.2, dcol(pal[1]))
+		stair(Structs.stair_at(p), Vector2(1, 0), goes_up(), 2.7)
+		box(0.8, 16, 2.4, 0, 0, -5.2, "#8a8a90"); box(7, 0.8, 1, 0, 11, -5.2, "#8a8a90")
+		solid_box(-0.6, -6.4, 0.6, -4)
 		for i in 6: box(1, 1.6 + R.randf() * 2, 0.5, -7 + i * 2.8, 0, 5.4, pal[1])
-		dark(2, 2.6, 0.1, 0, 1.3, 3.56)
 
 	func k_star() -> void:
 		torus(10, 2.2, Transform3D(Basis.from_scale(Vector3(1, 0.45, 1)), Vector3.ZERO), "#4a3a30")
@@ -860,7 +1369,7 @@ class Kit:
 			for s in [-1.0, 1.0]: box(0.3, 4, 0.3, x + cos(ry) * s * 1.6, 0, z - sin(ry) * s * 1.6, pal[2])
 			var arm := BoxMesh.new(); arm.size = Vector3(0.3, 0.3, 7)
 			add(arm, Transform3D(Basis(Vector3.UP, ry) * Basis(Vector3.RIGHT, -0.7), Vector3(x, 4.2, z)), pal[2])
-			for s in [-1.0, 1.0]:
+			for s: float in [-1.0, 1.0]:
 				var w := CylinderMesh.new(); w.top_radius = 0.9; w.bottom_radius = 0.9; w.height = 0.3; w.radial_segments = 10
 				add(w, Transform3D(Basis(Vector3.UP, ry) * Basis(Vector3.RIGHT, PI / 2.0), Vector3(x + sin(ry) * s * 1.4, 0.9, z + cos(ry) * s * 1.4)), pal[2])
 			solid_box(x - 1.6, z - 1.6, x + 1.6, z + 1.6)
@@ -915,17 +1424,25 @@ class Kit:
 		sph(7, -16, 4, 0, "#e0d4b8", 1.2, 1, 1.1)
 		for i in 2: sph(1.4, -14, 6, -2.6 + i * 5.2, "#141210")
 		for i in 12: torus(6 + sin(i / 11.0 * PI) * 3.0, 0.7, Transform3D(Basis(Vector3.UP, PI / 2.0) * Basis(Vector3.RIGHT, PI / 2.0), Vector3(-8 + i * 2.4, 0, 0)), "#e8dcc0")
-		box(32, 1.6, 1.6, 6, 0.4, 0, "#d8ccb0")
-		for s in [-1.0, 1.0]:
+		box(25, 1.6, 1.6, 2.5, 0.4, 0, "#d8ccb0")   # the spine, up to the tomb's west wall
+		for s: float in [-1.0, 1.0]:
 			var m := CylinderMesh.new(); m.top_radius = 0.9; m.bottom_radius = 0.9; m.height = 14; m.radial_segments = 8
 			add(m, Transform3D(Basis(Vector3.UP, s * 0.5) * Basis(Vector3.BACK, PI / 2.0), Vector3(-6, 1, s * 9)), "#e0d4b8")
-		box(14, 3, 10, 22, 0, 0, pal[0]); box(10, 3, 7, 22, 3, 0, pal[1]); box(4, 5, 0.6, 22, 6, -3.6, "#3a3030")
+		# the tomb: a 12 x 8 chamber behind its door (the one tone the solid block took)
+		var tc := tone(pal[0])
+		shell_rect(22, 0, 14, 10, 3.0, 1.0, tc, 1.8, 2.4, 0.0, {"fl": dcol(pal[1]).darkened(0.2), "ceil": 2.9})
+		box(10, 3, 7, 22, 3, 0, pal[1]); box(4, 5, 0.6, 22, 6, -3.6, "#3a3030")
 		box(1.2, 26, 3, 10, 0, -12, "#9a9aa0"); box(10, 1.2, 1.6, 10, 19, -12, "#9a9aa0")
-		solid_circ(-16, 0, 7); solid_box(15, -5, 29, 5); solid_box(-8, -1, 22, 1); dark(3, 4, 0.1, 22, 2, 5.06)
+		solid_circ(-16, 0, 7); solid_box(-8, -1, 14.5, 1)
+		sbox(1.2, 1.0, 2.4, 18.4, 0.0, -0.4, dcol(pal[0]).lightened(0.1))
+		if ins:
+			rbox(1.0, 0.12, 2.2, 18.4, 1.0, -0.4, dcol(pal[1]))
+			for i in 4: rbox(0.12, 0.5, 0.12, 17.2 + i * 0.8, 0.0, -3.7, dcol("#e8dcc0"))
+		stair(Structs.stair_at(p), Vector2(1, 0), false, 2.9)
 
 	func k_leg_throne() -> void:
 		box(36, 0.6, 26, 0, 0, 0, pal[1])
-		for s in [-1.0, 1.0]:
+		for s: float in [-1.0, 1.0]:
 			for i in 6:
 				var z := -10.0 + i * 4.0; var h := 4.0 + R.randf() * 6.0 if R.randf() < 0.4 else 16.0
 				cyl(1.2, 1.4, h, s * 12, 0.6, z, pal[0], 10); solid_circ(s * 12, z, 1.3)
@@ -942,9 +1459,9 @@ class Kit:
 		box(20, 0.8, 40, 0, 0, 0, pal[1])
 		wall(-10, -20, -10, 20, 18, 1.2, pal[0], {"win": 1}); wall(10, -20, 10, 20, 18, 1.2, pal[0], {"win": 1})
 		wall(-10, -20, 10, -20, 22, 1.2, pal[0]); wall(-10, 20, 10, 20, 22, 1.2, pal[0], {"door": [0.4, 0.6]})
-		for s in [-1.0, 1.0]:
+		for s: float in [-1.0, 1.0]:
 			for i in 5: box(2, 14, 1.2, s * 11.4, 0, -16 + i * 8, pal[1])
-		for s in [-1.0, 1.0]:
+		for s: float in [-1.0, 1.0]:
 			var take := R.randf() > 0.3
 			var m := BoxMesh.new(); m.size = Vector3(22, 0.6, 40)
 			if take: add(m, Transform3D(Basis(Vector3.BACK, s * 0.85), Vector3(s * 5.6, 24, 0)), pal[3])
@@ -959,7 +1476,18 @@ class Kit:
 	func k_leg_colossus() -> void:
 		sph(9, -14, 5, -8, "#8a7a5a", 1, 1.15, 1); box(5, 2.4, 2.4, -14, 8, -0.2, "#6a5a3a")
 		for i in 2: sph(1.2, -16 + i * 4, 9.6, 0.6, "#141210")
-		box(22, 10, 12, 8, 0, -14, "#8a7a5a"); cyl(4.5, 5, 20, 22, 0, 10, "#8a7a5a", 12)
+		var tc := tone("#8a7a5a")   # the torso's one tone; it is hollowed out round an 8 x 6 chamber
+		sbox(7, 10, 12, 0.5, 0, -14, tc); sbox(7, 10, 12, 15.5, 0, -14, tc); sbox(8, 10, 5.4, 8, 0, -17.3, tc)
+		rbox(8, 6.6, 6.6, 8, 3.4, -11.3, tc)
+		for sx: float in [-1.0, 1.0]: sbox(3.1, 3.4, 0.6, 8 + sx * 2.45, 0, -8.3, tc)
+		rbox(1.8, 0.8, 0.6, 8, 2.6, -8.3, tc)
+		rbox(8, 0.04, 6, 8, 0, -11.6, dcol("#6a5a3a"))
+		rooms.append({"box": Interiors.box_of(Vector2(8, -11.6), 4.0, 3.0), "ceil": 3.4, "roofed": true})
+		sbox(0.7, 0.9, 1.6, 4.45, 0, -11.2, dcol("#4a4a50"))
+		if ins:
+			rbox(0.3, 0.4, 0.3, 4.45, 0.9, -11.6, dcol("#7affe8")); rbox(0.5, 0.06, 0.3, 4.45, 0.9, -10.8, dcol("#c8b890"))
+		stair(Structs.stair_at(p), Vector2(0, -1), false, 3.4)
+		cyl(4.5, 5, 20, 22, 0, 10, "#8a7a5a", 12)
 		var m := CylinderMesh.new(); m.top_radius = 3.5; m.bottom_radius = 4.0; m.height = 24; m.radial_segments = 10
 		add(m, Transform3D(Basis(Vector3.BACK, PI / 2.0), Vector3(-4, 3.6, 14)), "#7a6a4a")
 		for i in 5: box(2, 2, 8, -26 + i * 2.4, 0, 8 + (i % 2) * 2, "#8a7a5a")
@@ -967,10 +1495,25 @@ class Kit:
 			var rr := 2.6 + R.randf() * 2.0; var rx := R.randf() * 1.5
 			torus(rr, 0.6, Transform3D(Basis(Vector3.RIGHT, rx + PI / 2.0), Vector3((R.randf() - 0.5) * 30, 2, (R.randf() - 0.5) * 30)), "#b08840")
 		for i in 20: sph(2 + R.randf() * 2, (R.randf() - 0.5) * 44, 1 + R.randf() * 6, (R.randf() - 0.5) * 44, pal[5], 1, 0.6, 1)
-		glow(6, "#7affe8", 5); solid_circ(-14, -8, 8); solid_box(-3, -20, 19, -8); solid_circ(22, 10, 5); dark(3, 4, 0.1, 8, 2, -7.9)
+		glow(6, "#7affe8", 5); solid_circ(-14, -8, 8); solid_circ(22, 10, 5)
 
 	func k_leg_observ() -> void:
-		cyl(9, 10, 1, 0, 0, 0, pal[1], 20); cyl(7, 7.5, 14, 0, 1, 0, pal[0], 20); solid_circ(0, 0, 7.5)
+		# the plinth and the tower are rings now: a round hall 6.5 across the middle, the door at ground level
+		var pc := tone(pal[1]); var tw := tone(pal[0])
+		shell_round(0, 0, 8.75, 2.5, 1.0, pc, 2.2, 99.0, false)
+		for i in 2: rbox(2.0, 0.33 * (i + 1), 1.2, 0, 0.0, 9.6 - i * 1.2, pc)   # steps up through the plinth (you walk at ground level)
+		shell_round(0, 0, 7.0, 1.0, 5.0, tw, 1.8, 2.8)
+		var m0 := CylinderMesh.new(); m0.top_radius = 7.0; m0.bottom_radius = 7.36; m0.height = 10.0; m0.radial_segments = 20; m0.rings = 1
+		add(m0, xf(0, 10.0, 0), tw, true)
+		rcyl(6.5, 6.5, 0.1, 0, 4.78, 0, dcol(pal[1]))
+		rcyl(6.5, 6.5, 0.04, 0, 0, 0, dcol(pal[1]).darkened(0.15))
+		rooms.append({"box": Interiors.box_of(Vector2.ZERO, 6.5 * 0.7, 6.5 * 0.7), "ceil": 4.78, "roofed": true})
+		sbox(1.2, 1.0, 1.2, -3.0, 0, 0.5, dcol("#5a4230"))
+		torus(1.1, 0.05, Transform3D(Basis(Vector3.RIGHT, 0.4), Vector3(-3.0, 1.6, 0.5)), dcol("#c8a050"))
+		torus(0.8, 0.04, Transform3D(Basis(Vector3.BACK, 0.9), Vector3(-3.0, 1.6, 0.5)), dcol("#c8a050"))
+		oct(0.3, -3.0, 1.6, 0.5, "#ffd860", 1.0, true)
+		for i in 2: sbox(1.4, 0.8, 0.7, 3.4, 0, -1.5 + i * 2.6, dcol("#5a4230"), PI / 2.0)
+		stair(Structs.stair_at(p), Vector2(0, -1), true, 4.78, 6)
 		sph(7.6, 0, 15, 0, "#8aa0b8", 1, 0.85, 1); box(1.6, 0.4, 16, 0, 20, 0, "#1a1a20", 0.3)
 		var m := CylinderMesh.new(); m.top_radius = 1.2; m.bottom_radius = 1.6; m.height = 16; m.radial_segments = 12
 		add(m, Transform3D(Basis(Vector3.UP, 0.3) * Basis(Vector3.RIGHT, -0.9), Vector3(0, 22, 4)), "#b08840")
@@ -978,7 +1521,7 @@ class Kit:
 		for i in 4:
 			var a := i / 4.0 * TAU
 			cyl(0.15, 0.2, 9, cos(a) * 11, 0, sin(a) * 11, "#9aa0aa", 6)
-		glow(22, "#c8e0ff", 10); dark(1.8, 2.6, 0.1, 0, 2.3, 7.56)
+		glow(22, "#c8e0ff", 10)
 
 	func k_leg_seafort() -> void:
 		sph(20, 0, -6, 0, pal[1], 1, 0.45, 1)
@@ -987,9 +1530,15 @@ class Kit:
 			wall(q[0], q[1], q[2], q[3], H, 1.2, pal[0], {"door": [0.42, 0.58]} if q[4] else {})
 		for q in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
 			cyl(2.6, 3, H + 6, q.x * S2 / 2, 0, q.y * S2 / 2, pal[0], 12); cone(3.2, 4, q.x * S2 / 2, H + 6, q.y * S2 / 2, pal[3], 12); solid_circ(q.x * S2 / 2, q.y * S2 / 2, 2.8)
-		box(8, 14, 8, 0, 0, -2, pal[0]); roof(8, 8, 4, 0, 14, -2, pal[3]); solid_box(-4, -6, 4, 2)
+		var kc := tone(pal[0])   # the keep: a 7 x 7 hall under it, the ankle water in it too
+		shell_rect(0, -2, 8, 8, 14, 0.5, kc, 1.8, 2.8, 0.0, {"cam": 3.6})
+		rbox(7.0, 0.3, 7.0, 0, 3.6, -2, kc)
+		roof(8, 8, 4, 0, 14, -2, pal[3])
+		for i in 3: rbox(0.7, 0.9, 0.7, -2.8, 0.0, -4.6 + i * 0.85, dcol("#5a4a3a"))
+		sbox(0.6, 1.6, 1.8, 3.15, 0.0, -2.5, dcol("#4a3a2a"))
+		stair(Structs.stair_at(p), Vector2(0, -1), false, 3.6)
 		for i in 4: cyl(0.6, 0.6, 1.2, (R.randf() - 0.5) * 16, H, -S2 / 2, "#2a2a2a", 8)
-		water = 30.0; dark(2.4, 3, 0.1, 0, 1.5, 2.05)
+		water = 30.0
 
 	func k_leg_mountain() -> void:
 		cone(36, 120, 0, 0, 0, "#7a7068", 24); solid_circ(0, 0, 30)
@@ -1022,16 +1571,23 @@ func build(p: Dictionary) -> void:
 		var wm := StandardMaterial3D.new(); wm.albedo_color = Color(0.165, 0.353, 0.478, 0.75); wm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; wm.metallic = 0.3; wm.roughness = 0.1
 		var pw := WorldArt.pool(Color(0.165, 0.353, 0.478))   # the art pack's water
 		w.material_override = pw if pw != null else wm; w.position.y = 0.12; n.add_child(w)
-	var B := {"node": n, "st": [], "chests": [], "folk": [], "sp": false}
+	var rr: float = float(TT.r) + 6.0
+	var B := {"node": n, "st": [], "chests": [], "folk": [], "sp": false, "xn": [], "homes": [],
+		"area": Rect2i(int(p.x - rr), int(p.z - rr), int(rr * 2.0) + 1, int(rr * 2.0) + 1)}
 	built[p.id] = B
+	_homes(p, K, B)
 	var R := rnd(p.seed + 3)
 	if has_way(TT):
 		var dw := world_of(p, door_at(p))
+		var ew := world_of(p, entry_at(p))
 		var lab := Label3D.new(); lab.text = (p.name if known(p.id) else "A way in").to_upper(); lab.modulate = Color("#f6cf4e"); lab.outline_size = 10; lab.font_size = 56; lab.pixel_size = 0.005
-		lab.billboard = BaseMaterial3D.BILLBOARD_ENABLED; lab.position = Vector3(dw.x, Wild.gy(dw.x, dw.y) + 2.8, dw.y); add_child(lab); B.label = lab
+		lab.billboard = BaseMaterial3D.BILLBOARD_ENABLED; lab.position = Vector3(ew.x, Wild.gy(ew.x, ew.y) + 2.8, ew.y); add_child(lab); B.label = lab
 		B.st.append({"key": "door", "x": dw.x, "z": dw.y, "n": "go into " + (p.name if known(p.id) else "the way in"), "id": p.id})
+		if TT.has("in"):   # walk onto the way down (or up) to go in; re-armed once you are off it
+			B.way = dw
+			B.armed = g.player == null or Vector2(g.player.x - dw.x, g.player.z - dw.y).length() > sn("way_arm", 2.2)
 	if R.randf() < float(TT.get("lore", 0.0)):
-		var lw := world_of(p, Vector2(float(TT.r) * 0.45, float(TT.r) * 0.35))
+		var lw := _free_spot(p, Vector2(float(TT.r) * 0.45, float(TT.r) * 0.35))
 		var pl := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(0.9, 1.1, 0.3); pl.mesh = bm
 		var pm := StandardMaterial3D.new(); pm.albedo_color = Color(PAL.get(p.land, PAL.plains)[1]); pl.material_override = pm
 		pl.position = Vector3(lw.x, Wild.gy(lw.x, lw.y) + 0.55, lw.y); add_child(pl); B.plq = pl
@@ -1039,28 +1595,154 @@ func build(p: Dictionary) -> void:
 	if int(TT.get("loot", 0)) > 0 and not TT.has("in") and R.randf() < 0.8:
 		var cid: String = "rst_" + str(p.id)
 		if not opened(cid):
-			var cw := world_of(p, Vector2(-float(TT.r) * 0.3, -float(TT.r) * 0.2))
+			var cw := _free_spot(p, Vector2(-float(TT.r) * 0.3, -float(TT.r) * 0.2))
 			g.add_chest(cw.x, cw.y, 1 if int(TT.loot) >= 2 else 0)
 			var ch = g.pickups.back(); ch.rst = cid; B.chests.append(ch)
 	if TT.has("folk") and p.cond != "abandoned" and p.cond != "burned":
 		for i in 3 + int(R.randf() * 3):
 			var a := R.randf() * TAU; var d := 3.0 + R.randf() * float(TT.r) * 0.6
-			var fw := world_of(p, Vector2(cos(a) * d, sin(a) * d))
+			var fw := _free_spot(p, Vector2(cos(a) * d, sin(a) * d))
 			var kind: String = "guard" if TT.folk == "guard" else ("robe" if TT.folk == "sage" else ["villager", "merchant", "villager", "villager"][i % 4])
 			var f := Folk.make(kind, ["#5a4a2a", "#3a5a3a", "#6a4a3a", "#4a4a6a"][i % 4], "", 0.75 if i % 4 == 3 and kind == "villager" else 1.0, hash(p.id + str(i)))
 			f.position = Vector3(fw.x, Wild.gy(fw.x, fw.y), fw.y); f.player_ref = g.player; add_child(f)
-			B.folk.append({"node": f, "x0": fw.x, "z0": fw.y, "x": fw.x, "z": fw.y, "ph": R.randf() * 6.0})
-			B.st.append({"key": "folk", "x": fw.x, "z": fw.y, "n": "talk to the " + ("soldier" if TT.folk == "guard" else "resident"), "id": p.id, "f": B.folk.back()})
+			var fe := {"node": f, "x0": fw.x, "z0": fw.y, "x": fw.x, "z": fw.y, "ph": R.randf() * 6.0, "i": i, "ry": 0.0, "mode": "out", "path": [], "pose": ""}
+			var Hs: Array = B.homes
+			if not Hs.is_empty() and Interiors.home_time(hour()):   # made at night: already at home
+				var sp := _home_spot(Hs[i % Hs.size()], i / Hs.size(), hour())
+				fe.x = (sp.at as Vector2).x; fe.z = (sp.at as Vector2).y; fe.mode = "in"
+			B.folk.append(fe)
+			B.st.append({"key": "folk", "x": fe.x, "z": fe.z, "n": "talk to the " + ("soldier" if TT.folk == "guard" else "resident"), "id": p.id, "f": fe})
 	B.guards = R.randf() < float(TT.get("guard", 0.0)) * 0.5 and not TT.has("in") and p.cond != "kept"
 	B.safe = TT.cat == "settle" or (TT.has("folk") and p.cond == "kept")
 	_rx_stations(p, B)
 	_restations()
 
 
+## a lived-in place's homes (task 59, package E): village houses get their hinged leaves and are handed to Interiors
+## (dressing by distance, the leaves swing, the roof over you); kept forts' rooms get leaves and a lamp; every home with
+## beds is somewhere the place's folk go at night (B.homes, world points)
+func _homes(p: Dictionary, K: Kit, B: Dictionary) -> void:
+	var owner := "rst:" + str(p.id)
+	var tn := Interiors.tier_n()
+	for h: Dictionary in K.homes:
+		if not h.get("lived", true): continue
+		if h.has("P"):
+			var P: Dictionary = h.P
+			var pv: Vector2 = P.pivot
+			var root := Node3D.new(); root.name = "home_" + str(P.id).validate_node_name()
+			root.position = Vector3(pv.x, 0.0, pv.y); root.rotation.y = -float(P.rot); add_child(root); (B.xn as Array).append(root)
+			var nv0: Vector2 = Interiors.SIDES.get(str(P.side), Interiors.SIDES.s)
+			var dl: Vector2 = (P.rect as Rect2).get_center() + nv0 * (float(P.deep) / 2.0 - float(P.t) / 2.0) - pv
+			var lv := DoorKit.leaf(root, Vector3(dl.x, 0.0, dl.y), float(P.ry0), float(P.gap), {"box": tn == 0, "h": 2.0, "t": 0.07})
+			var H := Interiors.record(P, root, 0.0, [DoorKit.hinged(P.door, P.nv, lv)])
+			Interiors.add(owner, H)
+			B.homes.append({"out": P.out, "door": P.door, "in": P["in"], "beds": P.beds, "H": H, "bed_y": 0.62})
+		elif h.has("tent"):
+			var beds: Array = []
+			for b: Dictionary in h.beds: beds.append({"at": world_of(p, b.at), "ry": float(b.ry) + float(p.rot)})
+			B.homes.append({"out": world_of(p, h.out), "door": world_of(p, h.door), "in": world_of(p, h["in"]), "beds": beds, "bed_y": 0.36 if str(T[p.t].kit) == "fort" else 0.18})
+	if not K.lived: return
+	for L: Dictionary in K.leaves:
+		var at := world_of(p, L.at); var yaw: float = float(L.yaw) + float(p.rot)
+		var rb := wbox(p, L.room)
+		var hn := Node3D.new(); hn.name = "room_" + str(p.id).validate_node_name(); hn.position = Vector3(rb[0], 0.0, rb[1]); add_child(hn); (B.xn as Array).append(hn)
+		var lv2 := DoorKit.leaf(hn, Vector3(at.x - rb[0], 0.0, at.y - rb[1]), yaw, float(L.gap), {"box": tn == 0, "h": 2.0, "t": 0.07, "iron": true})
+		var nv := Vector2(sin(yaw), cos(yaw))
+		var Pm := {"id": owner + ":room", "foot": rb, "room": rb, "door": at, "nv": nv, "u": Vector2(nv.y, -nv.x), "gap": float(L.gap), "t": float(L.t),
+			"items": [], "S": rb[2] * 2.0, "DP": rb[3] * 2.0, "rect": Rect2(rb[0] - 1.0, rb[1] - 1.0, 2.0, 2.0), "pivot": Vector2(rb[0], rb[1]), "ceil": float(L.ceil)}
+		Interiors.add(owner, Interiors.record(Pm, hn, 0.0, [DoorKit.hinged(at, nv, lv2)]))
+
+
+## a spot near l (the place's own frame) that is clear of walls, stepping outward from the place's middle
+func _free_spot(p: Dictionary, l: Vector2) -> Vector2:
+	var q := l
+	for i in 24:
+		var w := world_of(p, q)
+		if g.wild == null or not g.wild.collide(w.x, w.y, 0.45): return w
+		q = l * (1.0 + 0.1 * (i + 1)) if l.length() > 0.5 else l + Vector2(0.5 * (i + 1), 0)
+	return world_of(p, l)
+
+
+## the hour of the day (0..24)
+func hour() -> float:
+	return fmod((g.sky.tod if g.sky else 0.25) * 24.0 + 6.0, 24.0)
+
+
+## where a home's ri-th sleeper is at hour hr: an Interiors house's own schedule (bed, seat, the altar), else the bed
+func _home_spot(h: Dictionary, ri: int, hr: float) -> Dictionary:
+	if h.has("H"): return Interiors.night_spot(h.H, ri, hr)
+	var bs: Array = h.beds
+	if bs.is_empty(): return {"at": h["in"], "ry": 0.0, "clip": ""}
+	var b: Dictionary = bs[ri % bs.size()]
+	return {"at": b.at, "ry": b.ry, "clip": "sleep_bed"}
+
+
+## folk with a home in a lived-in place go in for the night: along the paths to the door, through it, to bed (or a seat, or
+## the altar); in the morning they come back out and wander again. False when they are out (the day's wandering)
+func _folk_home(B: Dictionary, f: Dictionary, dt: float, hr: float, night: bool, id: String) -> bool:
+	var Hs: Array = B.homes
+	if Hs.is_empty(): return false
+	var h: Dictionary = Hs[int(f.i) % Hs.size()]
+	var ri: int = int(f.i) / Hs.size()
+	var spd := sn("folk_speed", 1.2)
+	var mode: String = str(f.mode)
+	if night:
+		match mode:
+			"out", "leaving":
+				var sp := _home_spot(h, ri, hr)
+				var L: Array = Interiors.street_path(g.wild, Vector2(f.x, f.z), h.out, B.area, "rst:" + id) if mode == "out" else []
+				L.append_array([h.door, h["in"], sp.at]); f.path = L; f.mode = "going"; _pose(f, "")
+			"going":
+				if Interiors.walk(f, dt, spd): f.mode = "in"
+			"in":
+				var sp2 := _home_spot(h, ri, hr)
+				if Vector2(f.x, f.z).distance_to(sp2.at) > 0.05:
+					_pose(f, ""); f.path = [sp2.at]; Interiors.walk(f, dt, spd * 0.8)
+				else:
+					_pose(f, str(sp2.clip)); f.ry = float(sp2.ry)
+	elif mode != "out":
+		if mode != "leaving":
+			_pose(f, "")
+			f.path = [h["in"], h.door, h.out]
+			f.mode = "leaving"
+		if Interiors.walk(f, dt, spd):
+			f.mode = "out"; f.x0 = float(f.x) - sin(float(f.ph)) * 1.2; f.z0 = float(f.z) - cos(float(f.ph) * 0.7) * 1.2
+	else: return false
+	var fn: Folk = f.node
+	match str(f.pose):
+		"sleep_bed":   # on their back, head to the bed's head (the yaw runs foot to head)
+			var hd := Vector2(sin(float(f.ry)), cos(float(f.ry)))
+			var half := 0.86 * fn.scale.y * Folk.folk_k()
+			fn.position = Vector3(float(f.x) - hd.x * half, float(h.get("bed_y", 0.62)), float(f.z) - hd.y * half)
+			fn.rotation = Vector3(-PI / 2.0, float(f.ry) + PI, 0.0)
+		"sit_eat", "sit_chair":
+			fn.position = Vector3(f.x, Wild.gy(f.x, f.z) - 0.12, f.z); fn.rotation.y = float(f.ry)
+		_:
+			fn.position = Vector3(f.x, Wild.gy(f.x, f.z), f.z); fn.rotation.y = float(f.ry)
+	return true
+
+
+## a resident's pose at home: "" (standing, walking), "work" (at the altar), sitting, or lying still in bed
+func _pose(f: Dictionary, clip: String) -> void:
+	if str(f.get("pose", "")) == clip: return
+	f.pose = clip
+	var n: Folk = f.node
+	n.still = false
+	n.sit = clip.begins_with("sit")
+	n.activity = "work" if clip == "work" else ""
+	n.rotation = Vector3(0.0, n.rotation.y, 0.0)
+	if clip == "sleep_bed":
+		if n.anim != null and n.anim.has_animation("idle"): n.anim.play("idle", 0.0)
+		n.still = true
+
+
 func unbuild(id: String) -> void:
 	var B = built.get(id)
 	if B == null: return
 	if is_instance_valid(B.node): B.node.queue_free()
+	Interiors.drop("rst:" + id); Interiors.forget_streets("rst:" + id)
+	for xn in B.get("xn", []):
+		if is_instance_valid(xn): xn.queue_free()
 	for k in ["label", "plq", "post"]:
 		if B.has(k) and is_instance_valid(B[k]): B[k].queue_free()
 	for f in B.folk:
@@ -1110,14 +1792,29 @@ func tick(dt: float) -> void:
 					var x: float = q.x + cos(a) * r; var z: float = q.z + sin(a) * r
 					if not g.wild.is_wall(x, z):
 						var e = g.roads._mon(lv, q.land, x, z); e.set_meta("wild", true)
+	# the ways down and up: walk onto one to go in (task 59: no key needed; it works again once you are 2.2 m off it)
+	for id in built:
+		var Bw: Dictionary = built[id]
+		if not Bw.has("way"): continue
+		var dv := Vector2(p.x - (Bw.way as Vector2).x, p.z - (Bw.way as Vector2).y).length()
+		if not Bw.armed:
+			if dv > sn("way_arm", 2.2): Bw.armed = true
+		elif dv < sn("way_r", 0.7) and p.hp > 0.0:
+			Bw.armed = false
+			enter(id)
+			return
+	var hr := hour(); var night := Interiors.home_time(hr)
 	for id in built:
 		for f in built[id].folk:
 			if not is_instance_valid(f.node): continue
-			f.ph += dt * 0.4
-			var x: float = f.x0 + sin(f.ph) * 1.2; var z: float = f.z0 + cos(f.ph * 0.7) * 1.2
-			if not g.wild.is_wall(x, z):
-				f.node.rotation.y = lerp_angle(f.node.rotation.y, atan2(x - f.x, z - f.z), min(1.0, dt * 4.0))
-				f.x = x; f.z = z; f.node.position = Vector3(x, Wild.gy(x, z), z)
+			if not _folk_home(built[id], f, dt, hr, night, id):
+				f.ph += dt * 0.4
+				var x: float = f.x0 + sin(f.ph) * 1.2; var z: float = f.z0 + cos(f.ph * 0.7) * 1.2
+				if not g.wild.is_wall(x, z):
+					f.node.rotation.y = lerp_angle(f.node.rotation.y, atan2(x - f.x, z - f.z), min(1.0, dt * 4.0))
+					f.x = x; f.z = z; f.node.position = Vector3(x, Wild.gy(x, z), z)
+		for s in built[id].st:
+			if s.key == "folk": s.x = s.f.x; s.z = s.f.z
 
 
 # ---------------------------------------------------------------- discovery (rstD, rstSee, rstMark)
@@ -1207,18 +1904,18 @@ func enter(id: String, fl := 0) -> void:
 	var p: Dictionary = by[id]; var TT: Dictionary = T[p.t]
 	if TT.has("realm"):
 		mark(id).ex = true
-		var dw0 := world_of(p, door_at(p))
-		enter_realm(TT.realm, dw0)
+		var ex0 := world_of(p, exit_at(p))
+		enter_realm(TT.realm, ex0 - Vector2(0, 2.0))   # the realm's way back lands you at the exit
 		return
 	if not TT.has("in"): return
 	if TT.has("locked") and not dd().get(id, {}).get("unsealed", false) and not unseal(p): return
 	var e := mark(id); e.ex = true; e["in"] = true
-	var dw := world_of(p, door_at(p))
+	var ex := world_of(p, exit_at(p))   # where the stairs out lead: in the room, or outside the hole, turned with the place
 	var lv := Wild.level_at(p.x, p.z) + (8 if TT.has("rare") else 3)
 	g._clear()
 	if g.in_wild: g.leave_wild()
 	g.in_cave = true
-	g.cave = {"st": id, "x": dw.x - 0.5, "z": dw.y + 1.5 - 7.5, "bk": p.land, "lv": lv, "fl": fl}
+	g.cave = {"st": id, "x": ex.x - 0.5, "z": ex.y - 7.5, "bk": p.land, "lv": lv, "fl": fl}
 	_floor()
 
 

@@ -428,6 +428,17 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   Big fat corner towers are back (`AldmoorMap.TOWER_R` 3.2, `tower_cells`: the whole square round each is solid).
   Save keys and station keys are unchanged (`door:castle`/`hall`/`house`/`lemon` stations are gone: you walk in).
   `--aldmoormaptest`; pictures `--townshots`.
+- Wild ruins and landmarks walk-in (task 59, package E; numbers and sets in `data/homes_wild.json` "struct"): towers
+  (`kit` "tower", round or square; the leaning clock stays solid), fort keeps and barracks, library halls, vaults, the
+  hollow tree, the grave chamber and the four legendary places (sea fort, observatory, giant's tomb, colossus) have a
+  ground room behind a doorway (`Structs.room_kind`). The stairs down/up stand in that room (`stair_at`) and are walked
+  onto (within `way_r`, re-armed `way_arm` off); climbing out lands at `exit_at` in the room. Every village house has a
+  doorway facing the well (1.2 m lived, 1.6 m ruin) and an Interiors plan (`wild_home`/`wild_chapel`/`wild_ruin`); lived
+  villages, kept keeps and barracks get hinged leaves and folk who go home at night. Walls under 0.6 m, rooms and solid
+  furniture are `Kit.strips` boxes in `Interiors.wild` (from `_stamp_inside`; the new drawing takes no dice, so places
+  not hollowed keep their shapes; villages are re-laid; archtest compares dry and real strips); thicker walls stay solid
+  tiles. Drawn dressing is gated by the arch level `struct_inside`. `--structinsidetest`; pictures `--structinsideshots`. Not done: tree-town huts, the watch post, a
+  restored place's furniture collision (stamped from its first condition).
 - Signs, not floating text (owner): `scripts/signs.gd` — `Signs.board` (a wooden board, carved lettering on both faces:
   shop signs, stall boards, door plaques, coach posts) and `Signs.tag` (a small name over a person or a thing).
 - Monster weapons and shots (owner): `scripts/monster_gear.gd` (`MonsterGear`), `data/monster_gear.json`, models from

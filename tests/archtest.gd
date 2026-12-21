@@ -70,13 +70,13 @@ func _ready() -> void:
 		check(an.get_child_count() > 0, "%s: Aldmoor's towers and mouldings build" % q)
 		# the wild places' kit: the same solids with and without the detail
 		var sv := 0; var same := true
-		for t in ["r_temple", "r_library", "r_palace", "t_watch", "t_wizard", "t_prison"]:
+		for t in ["r_temple", "r_library", "r_palace", "t_watch", "t_wizard", "t_prison", "r_village", "s_farm", "m_camp", "m_fort", "n_tree", "u_vault"]:
 			var p := {"id": "x", "t": t, "x": 0, "z": 0, "land": "plains", "seed": 4242, "cond": "weathered", "name": "", "nf": 0, "rot": 0.0}
 			var K = Structs.Kit.new(p, false)
 			var Kd = Structs.Kit.new(p, true)
-			if K.solid.keys() != Kd.solid.keys(): same = false
+			if K.solid.keys() != Kd.solid.keys() or K.strips != Kd.strips or K.rooms.size() != Kd.rooms.size(): same = false
 			sv += K.V.size()
-		check(same, "%s: the wild places stand on the same solid tiles" % q)
+		check(same, "%s: the wild places stand on the same solid tiles and thin walls" % q)
 		totals[q] = count(root) + sv / 100
 		print("  %s: %d pieces" % [q, totals[q]])
 		root.free()
