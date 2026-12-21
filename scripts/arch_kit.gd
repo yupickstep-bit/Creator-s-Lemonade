@@ -483,19 +483,28 @@ static func streets(n: Node3D, k: Dictionary, st: Dictionary) -> void:
 
 # ------------------------------------------------------------------------------------------------- Aldmoor
 
-## Aldmoor's own walls (Town): corner towers on the four corners, a cornice under the battlements inside and a
-## plinth at their foot, clear of the West Gate and the castle's doors
+## Aldmoor's own walls (Town): big round towers on the four corners (owner, 22 Dec 2026: "big, fat towers back";
+## every tile under one is solid, AldmoorMap.tower_cells, so nothing walks into one), a cornice under the battlements
+## inside and a plinth at their foot, clear of the towers, the West Gate, the Old Kings' Hall doors and the castle keep
 static func aldmoor(t: Node3D, N: int) -> void:
 	var st := style("aldmoor")
 	if on("towers"):
-		for c in [Vector2(1.5, 1.5), Vector2(N - 1.5, 1.5), Vector2(1.5, N - 1.5), Vector2(N - 1.5, N - 1.5)]:
-			tower(t, Vector3(c.x, 0, c.y), 1.6, 9.6, st)   # its flared foot within a footing's width of the 3-tile wall corner
+		for c: Vector2 in AldmoorMap.tower_at():
+			tower(t, Vector3(c.x, 0, c.y), AldmoorMap.TOWER_R, AldmoorMap.TOWER_H, st)
 	var top := 7.0 - 0.55
-	# inner faces: north z = 3, south z = 37, west x = 3 (the gate at z 16..24), east x = 37 (the castle; cornice only)
-	# [origin, along, normal, plinth segments (clear of doors and the gate)]
-	for W in [[Vector3(3, 0, 3), Vector3(1, 0, 0), Vector3(0, 0, 1), [[0.0, 10.8], [14.2, 34.0]]],   # the Old Kings' Hall doors and their step
-			[Vector3(3, 0, 37), Vector3(1, 0, 0), Vector3(0, 0, -1), [[0.0, 8.3], [10.7, 21.8], [25.2, 34.0]]],   # your house, the Hall
-			[Vector3(3, 0, 3), Vector3(0, 0, 1), Vector3(1, 0, 0), [[0.0, 12.8], [21.2, 34.0]]],   # the West Gate
-			[Vector3(37, 0, 3), Vector3(0, 0, 1), Vector3(-1, 0, 0), []]]:   # the castle's wall: its doors and the Vault
+	var L := float(N - 6)                # each inner face runs from tile 3 to N - 3
+	var tw: float = AldmoorMap.TOWER_R * 1.08 + 2.5 - 3.0 + 0.2   # how far a corner tower reaches along a face from its corner
+	var kx: float = AldmoorMap.SPOT.kings.x - 3.0
+	var gz: float = AldmoorMap.SPOT.gate.y - 3.0
+	var keep_x := float(AldmoorMap.KEEP.position.x) - 3.0
+	var keep_z := float(AldmoorMap.KEEP.end.y) - 3.0
+	# inner faces: north z = 3 (the Old Kings' Hall doors; the keep from x 53), south z = N - 3, west x = 3 (the gate),
+	# east x = N - 3 (behind the keep down to z 30, then the bailey and the Hall's lane)
+	# [origin, along, normal, plinth segments]
+	for W in [[Vector3(3, 0, 3), Vector3(1, 0, 0), Vector3(0, 0, 1), [[tw, kx - 1.2], [kx + 1.2, keep_x]]],
+			[Vector3(3, 0, N - 3), Vector3(1, 0, 0), Vector3(0, 0, -1), [[tw, L - tw]]],
+			[Vector3(3, 0, 3), Vector3(0, 0, 1), Vector3(1, 0, 0), [[tw, gz - 4.2], [gz + 4.2, L - tw]]],
+			[Vector3(N - 3, 0, 3), Vector3(0, 0, 1), Vector3(-1, 0, 0), [[keep_z, L - tw]]]]:
 		wall_trim(t, W[0], W[1], W[2], W[3], st, true, -1.0)
-		wall_trim(t, W[0], W[1], W[2], W[3] if W[2].x > 0.5 else [[0.0, 34.0]], st, false, top)   # the gatehouse rises through the west wall
+		var cs: Array = W[3] if W[2].x > 0.5 else ([[tw, keep_x]] if W[2].z > 0.5 else W[3])   # the gatehouse rises through the west wall
+		wall_trim(t, W[0], W[1], W[2], cs, st, false, top)

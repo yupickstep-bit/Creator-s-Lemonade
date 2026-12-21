@@ -37,26 +37,35 @@ func _ready() -> void:
 	# ---- the house in the street
 	g.enter_town(false)
 	await frames(2)
-	var door = station("door:lemon")
-	check(door != null and str(door.n) == "The Gilded Lemon", "the Gilded Lemon stands in Aldmoor, with a door")
+	var LR: Array = AldmoorMap.LEMON.r
+	var lx := int(LR[0]); var lz := int(LR[1]); var lw := int(LR[2]); var ld := int(LR[3])
+	var dx := float(lx) + float(lw) / 2.0
+	check(g.town.rooms.any(func(r): return r.id == "lemon") and not g.town.stations.any(func(s): return s.key == "door:lemon"), "the Gilded Lemon stands in Aldmoor, a real house you walk into (no door station)")
 	var solid := true
-	for z in range(33, 37):
-		for x in range(32, 37): solid = solid and g.dun.map[z * N + x] != 0
-	check(solid and g.dun.map[35 * N + 30] == 0 and g.dun.map[35 * N + 31] == 0, "its walls are solid and the way to its door is clear")
+	for z in range(lz, lz + ld): solid = solid and g.dun.map[z * N + lx] != 0 and g.dun.map[z * N + lx + lw - 1] != 0
+	for x in range(lx, lx + lw): solid = solid and g.dun.map[(lz + ld - 1) * N + x] != 0
+	check(solid and g.dun.map[(lz - 1) * N + floori(dx)] == 0 and g.dun.map[(lz - 2) * N + floori(dx)] == 0, "its walls are solid and the way to its door is clear")
 	var signs := 0
 	for c in g.town.get_children():
 		for l in c.find_children("*", "Label3D", true, false):
 			if (l as Label3D).text == "The Gilded Lemon": signs += 1
 	check(signs >= 2, "a sign with its name over the door (%d faces)" % signs)
-	# ---- inside
-	p.x = door.x; p.z = door.z
-	g._station_go(door)
-	await frames(3)
-	check(g.town.inside == "lemon" and station("lemon") != null and station("lemon_rum") != null and station("lemon_info") != null and station("exit") != null, "inside: Tansy's counter, Pip's table, Quiet Wren's booth and the way out")
+	# ---- inside: walk in through the door
+	var walked := true
+	var LRm: Dictionary = g.town.rooms.filter(func(r): return r.id == "lemon")[0]
+	var ld0: Vector2 = LRm.door; var ln: Vector2 = LRm.nv
+	var a0: Vector2 = ld0 + ln * 3.0; var a1: Vector2 = ld0 - ln * 3.0
+	p.x = a0.x; p.z = a0.y
+	for i in range(1, 76):
+		var q: Vector2 = a0.lerp(a1, i / 75.0)
+		if g.dun.collide(q.x, q.y, 0.3): walked = false; break
+		p.x = q.x; p.z = q.y; await frames(1)
+	check(walked and g.town.room == "lemon" and g.town.inside == "" and station("lemon") != null and station("lemon_rum") != null and station("lemon_info") != null, "walk in through its door: Tansy's counter, Pip's table, Quiet Wren's booth")
 	check(g.talk_ui.visible and bool(Lm.S().get("seen", false)), "the first time in, the shop's story is told")
 	g.talk_ui.intro_end(); await frames(1)
 	var counter := 0
-	for x in range(16, 23): counter += 1 if g.dun.map[18 * N + x] != 0 else 0
+	var crow := lz + ld - 5   # the counter, three tiles in from the back wall
+	for x in range(lx + 2, lx + lw - 2): counter += 1 if g.dun.map[crow * N + x] != 0 else 0
 	check(counter >= 6, "the counter is solid (%d tiles)" % counter)
 	check(g.soundtrack.mood_now() == "lemonade", "the shop plays its own tune (%s)" % g.soundtrack.mood_now())
 	# ---- the lemonade
@@ -246,7 +255,7 @@ func _ready() -> void:
 	p.x += 400.0
 	Lm.t = 0.0; Lm.tick(0.1)
 	g.enter_town(false); await frames(2)
-	g._station_go(station("door:lemon")); await frames(2)
+	p.x = station("lemon").x; p.z = station("lemon").z; await frames(2)
 	g._station_go(station("lemon")); await frames(1)
 	g.stations.act("lmtab", "miss"); await frames(2)
 	check(g.stations.buttons.any(func(b): return b.act == "lmturn" and b.arg == "creator" and b.on), "Tansy will take the page")

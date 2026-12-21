@@ -15,7 +15,8 @@ func _ready() -> void:
 	var p = g.player; var S = g.stations
 	p.hold(DB.make_weapon(DB.weapon_by_name("Iron Sword"), 1))   # a new life starts with bare fists
 	check(g.in_town, "new game starts in Aldmoor")
-	check(g.town.stations.size() == 27, "27 stations, no Site of Grace (the castle, Hall, Old Kings' Hall and Gilded Lemon doors, the Housing Office, Ilsabet, Brannoch, Ysolde and the eleven marks), with the Wand Shop, the smiths, Brandt, the Stablemaster and the Shrine (%d)" % g.town.stations.size())
+	check(g.town.stations.size() == 37, "37 stations, no Site of Grace (the Old Kings' Hall door, the Housing Office, Ilsabet, Brannoch, Ysolde, the eleven marks, the keep's court, the Hall's people and board, the Gilded Lemon's three), with the Wand Shop, the smiths, Brandt, the Stablemaster and the Shrine (%d)" % g.town.stations.size())
+	check(not g.town.stations.any(func(s): return str(s.key) in ["door:castle", "door:hall", "door:lemon", "door:house"]), "the keep, the Hall, the Lemon and your house have no door station: you walk in")
 	check(g.pickups.any(func(q): return q.kind == "vault"), "the Vault is in town")
 	check(p.potions == 2, "start with 2 potions")
 	check(g.stock.size() >= 7 and g.stock[0].cat == "potion", "merchant has stock (%d)" % g.stock.size())
@@ -86,18 +87,29 @@ func _ready() -> void:
 	# a potion
 	p.hp = p.max_hp * 0.3; var pots: int = p.potions; p.pot_cd = 0.0; p.drink_potion(g)
 	check(p.potions == pots - 1 and p.hp > p.max_hp * 0.69, "potion heals 40%")
-	# the castle's double doors open as you walk up, and walking on takes you in; the way back out doesn't send you in again
+	# the keep's double doors open as you walk up, and you walk on into its Great Hall: the same streets, nothing rebuilt
 	var T = g.town
-	check(T.castle_doors.size() == 2 and T.gate_doors.size() == 2, "the castle entrance and the West Gate have their double doors")
-	var CD: Dictionary = Aldmoor.DOORS.castle
-	p.x = CD.x - 2.0; p.z = CD.z
+	check(T.castle_doors.size() == 2 and T.gate_doors.size() == 2, "the keep's entrance and the West Gate have their double doors")
+	var dx: float = AldmoorMap.KEEP_DOOR.position.x + AldmoorMap.KEEP_DOOR.size.x / 2.0
+	var dz: float = float(AldmoorMap.KEEP_DOOR.end.y)
+	var folk0: Array = g.people.list.map(func(f): return f.node)
+	p.x = dx; p.z = dz + 2.5
 	for i in 60: T.tick(1.0 / 30.0)
-	check(T.castle_open > 0.9 and absf(T.castle_doors[0].rotation.y) > 1.0, "the castle doors swing open as you come up (%.2f)" % T.castle_open)
-	p.x = CD.x; T.tick(1.0 / 30.0)
-	check(T.inside == "castle", "walking on through the open doors takes you into the castle")
-	T.go_out()
-	for i in 60: T.tick(1.0 / 30.0)
-	check(T.inside == "" and g.in_town, "coming out you stand on the steps, not straight back inside")
+	check(T.castle_open > 0.9 and absf(T.castle_doors[0].rotation.y) > 1.0, "the keep's doors swing open as you come up (%.2f)" % T.castle_open)
+	var ok_in := true
+	for i in 120:
+		var nz: float = p.z - 0.08
+		if g.dun.collide(p.x, nz, 0.3): ok_in = false; break
+		p.z = nz; T.tick(1.0 / 30.0)
+		if T.room == "castle" and p.z < dz - 3.0: break
+	check(ok_in and T.room == "castle" and T.inside == "", "walking on through the open doors takes you into the Great Hall, a real room in the streets (%s at %.1f)" % [T.room, p.z])
+	for i in 120:
+		var nz2: float = p.z + 0.08
+		if g.dun.collide(p.x, nz2, 0.3): ok_in = false; break
+		p.z = nz2; T.tick(1.0 / 30.0)
+		if p.z > dz + 3.0: break
+	var folk1: Array = g.people.list.map(func(f): return f.node)
+	check(ok_in and T.room == "" and g.in_town and folk0 == folk1, "and straight back out onto the forecourt, with the same townsfolk (nothing rebuilt)")
 	# the West Gate: open as you walk up, out into the wild as you walk through; back in through the wild side's open gate
 	p.x = T.gate_at.x + 2.0; p.z = T.gate_at.y
 	for i in 60: T.tick(1.0 / 30.0)

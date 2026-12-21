@@ -1,116 +1,188 @@
 class_name Town
 extends Node3D
-## Aldmoor, the kingdom you start in (a compact version of the JS game's Aldmoor and Castle Aldmoor):
-## a walled plaza under the sky with the merchant, enchanter, gambler, the Royal
-## Treasury, the Vault, the Hall of Trophies, and the stair-keep that leads down into the Forgeborn Depths.
-## The town uses the dungeon's tile grid for walking and the minimap; its look is built here.
+## Aldmoor, the kingdom you start in (a compact version of the JS game's Aldmoor and Castle Aldmoor): a walled town
+## under the sky on an 80x80 grid (task 59, package A: every building is a real building you walk into). The castle keep
+## with its Great Hall, the Adventurers' Hall, your house, the Gilded Lemon, every shop and every home stand in the
+## streets: their doors swing open as you come up and you walk straight in, and walking out never rebuilds the town.
+## The Old Kings' Hall is the one separate hall, behind doors in the north wall (Vast). Every position is named in
+## scripts/aldmoor_map.gd. The town uses the dungeon's tile grid for walking and the minimap (stone walls a tile thick)
+## plus Interiors' thin walls (the timber shops and homes); its look is built here.
 
-const N := 40
-# every station: what it is, where its keeper stands, and the house behind it
+const N := AldmoorMap.N
+const OWNER := "aldmoor"   # Interiors' owner key for every house here
+# every station: what it is, and the house behind it (AldmoorMap.SHOPS)
 const STATIONS := [
-	{"key": "shop", "n": "Merchant", "x": 10.5, "z": 13.0, "house": [7, 7, 7, 5], "c": "#c9a24a", "roof": "#8a3a22", "folk": ["#6a4a2a", "#e8c89a"]},
-	{"key": "enchant", "n": "Enchanter", "x": 20.5, "z": 13.0, "house": [17, 7, 7, 5], "c": "#c46bff", "roof": "#4a3a6a", "folk": ["#4a2a6a", "#d8c0f0"]},
-	{"key": "gamble", "n": "Gambler", "x": 30.5, "z": 13.0, "house": [27, 7, 7, 5], "c": "#f6cf4e", "roof": "#2a5a3a", "folk": ["#2a4a2a", "#f0e0a0"]},
-	{"key": "bank", "n": "Royal Treasury", "x": 10.5, "z": 27.0, "house": [7, 28, 7, 5], "c": "#f6cf4e", "roof": "#3a3a5a", "folk": ["#3a3a6a", "#f6cf4e"]},
-	{"key": "trophies", "n": "Hall of Trophies", "x": 20.5, "z": 27.0, "house": [17, 28, 7, 5], "c": "#ffb347", "roof": "#5a2a2a", "folk": ["#5a2a2a", "#e0c0a0"]},
-	{"key": "stairs", "n": "Stair-Keep: the Depths", "x": 30.5, "z": 27.0, "house": [27, 28, 7, 5], "c": "#9fd8ff", "roof": "#2a2a30", "folk": ["#3a3d45", "#b8bcc4"]},
+	{"key": "shop", "n": "Merchant", "c": "#c9a24a", "roof": "#8a3a22", "folk": ["#6a4a2a", "#e8c89a"]},
+	{"key": "enchant", "n": "Enchanter", "c": "#c46bff", "roof": "#4a3a6a", "folk": ["#4a2a6a", "#d8c0f0"]},
+	{"key": "gamble", "n": "Gambler", "c": "#f6cf4e", "roof": "#2a5a3a", "folk": ["#2a4a2a", "#f0e0a0"]},
+	{"key": "bank", "n": "Royal Treasury", "c": "#f6cf4e", "roof": "#3a3a5a", "folk": ["#3a3a6a", "#f6cf4e"]},
+	{"key": "trophies", "n": "Hall of Trophies", "c": "#ffb347", "roof": "#5a2a2a", "folk": ["#5a2a2a", "#e0c0a0"]},
+	{"key": "stairs", "n": "Stair-Keep: the Depths", "c": "#9fd8ff", "roof": "#2a2a30", "folk": ["#3a3d45", "#b8bcc4"]},
 ]
-## what each house's room holds (WorkRooms kinds); x, z above are where the keepers used to stand outside
+## what each house's room holds (WorkRooms kinds)
 const ROOMK := {"shop": "counter", "enchant": "desk", "gamble": "table", "bank": "bank", "trophies": "counter", "stairs": "stairs"}
-## the keepers who had open stalls in the plaza, each in a building of their own now (owner, 21 Dec 2026: "I dont want them
-## standing outside"): house [x, z, w, d] on the grid, door side, room kind, keepers' places across the room. The Guild and
-## the Armorer stand west of the castle's forecourt (FORECOURT); the Armorer's door faces east, onto it.
+## the keepers who had open stalls in the plaza, each in a building of their own (owner, 21 Dec 2026: "I dont want them
+## standing outside"): the room kind, keepers' places across the room (AldmoorMap.WORKS has the house and door)
 const WORKS := [
-	{"key": "wsmith", "n": "Weaponsmith (Hagen)", "house": [4, 13, 6, 5], "door": "s", "kind": "smith", "at": [0.5, -1.5], "c": "#ffb060", "roof": "#5a2a1a", "folk": ["#4a3a2a", "#c8a070"]},
-	{"key": "stable", "n": "Stablemaster (Wenna)", "house": [4, 22, 6, 5], "door": "n", "kind": "stable", "at": [0.0], "c": "#d8b070", "roof": "#5a3a1a", "folk": ["#5a4a2a", "#e0c890"]},
-	{"key": "wshop", "n": "Wand Shop (Orsolya)", "house": [11, 21, 5, 5], "door": "n", "kind": "wand", "at": [0.0], "c": "#c890ff", "roof": "#3a2a5a", "folk": ["#3a2a5a", "#e0d0f8"]},
-	{"key": "guild", "n": "Adventurers' Guild", "house": [14, 13, 5, 5], "door": "s", "kind": "desk", "at": [0.0], "c": "#7ac0ff", "roof": "#2a3a5a", "folk": ["#2a4a6a", "#e0c070"]},
-	{"key": "armorer", "n": "Armorer (Osric)", "house": [22, 13, 6, 5], "door": "e", "kind": "smith", "at": [0.5], "c": "#9fd0ff", "roof": "#2a3a4a", "folk": ["#3a4048", "#b8c0c8"]},
-	{"key": "cart", "n": "Royal Cartographer", "house": [22, 3, 6, 4], "door": "s", "kind": "maps", "at": [-1.0], "foot_h": 0.36, "c": "#e8dcc0", "roof": "#3a4a6a", "folk": ["#3a4a6a", "#e8dcc0"]},
+	{"key": "wsmith", "n": "Weaponsmith (Hagen)", "kind": "smith", "at": [0.5, -1.5], "c": "#ffb060", "roof": "#5a2a1a", "folk": ["#4a3a2a", "#c8a070"]},
+	{"key": "stable", "n": "Stablemaster (Wenna)", "kind": "stable", "at": [0.0], "c": "#d8b070", "roof": "#5a3a1a", "folk": ["#5a4a2a", "#e0c890"]},
+	{"key": "wshop", "n": "Wand Shop (Orsolya)", "kind": "wand", "at": [0.0], "c": "#c890ff", "roof": "#3a2a5a", "folk": ["#3a2a5a", "#e0d0f8"]},
+	{"key": "guild", "n": "Adventurers' Guild", "kind": "desk", "at": [0.0], "c": "#7ac0ff", "roof": "#2a3a5a", "folk": ["#2a4a6a", "#e0c070"]},
+	{"key": "armorer", "n": "Armorer (Osric)", "kind": "smith", "at": [0.5], "c": "#9fd0ff", "roof": "#2a3a4a", "folk": ["#3a4048", "#b8c0c8"]},
+	{"key": "cart", "n": "Royal Cartographer", "kind": "maps", "at": [-1.0], "foot_h": 0.36, "c": "#e8dcc0", "roof": "#3a4a6a", "folk": ["#3a4a6a", "#e8dcc0"]},
 ]
-## the castle's forecourt (owner, 21 Dec 2026: "make the castle area bigger because I walked out and im glitched in
-## buildings"): tiles x 28..36, z 12..18 in front of the castle doors are kept clear of buildings; only its two braziers
-## stand in it, either side of the way out. --townexitstest holds this.
-const FORECOURT := Rect2i(28, 12, 9, 7)
-const BRAZIERS := [Vector2(33.5, 12.5), Vector2(33.5, 16.5)]
+## the homes' looks: plaster tint and roof colour (AldmoorMap.HOMES has the rest)
+const HOMELOOK := {"fenn": ["#d8cbb0", "#5a4a3a"], "bram": ["#cfc2a4", "#8a3a22"], "isolde": ["#e4d8c4", "#4a3a6a"], "tavern": ["#d8c49a", "#8a3a22"],
+	"hilde": ["#dccfb6", "#6a4a2a"], "chapel": ["#ece4d6", "#3a4a6a"], "aldo": ["#c8c0b0", "#5a5a60"], "odo": ["#d4c6aa", "#8a3a22"], "guard": ["#b8b0a0", "#3a3a42"]}
+const FORECOURT := AldmoorMap.FORECOURT
+const BRAZIERS := AldmoorMap.BRAZIERS
 const WALL_H := 7.0
 const EXIT_R := 0.32   # room to stand when you come out of a door: a little more than your own width
-## the Treasury's coin piles, on the floor behind its counter (centre, half size)
-const PILE_C := Vector2(12.0, 31.35)
-const PILE_E := Vector2(0.72, 0.36)
+const PILE_E := Vector2(0.72, 0.36)   # the Treasury's coin piles: half their size
 
 var g
 var stations: Array = []       # {key, n, x, z, node}
-var grace := Vector2(20.5, 20.5)
-var vault_at := Vector2(34.5, 20.5)
-var gate_at := Vector2(4.0, 20.5)
+var vault_at: Vector2 = AldmoorMap.SPOT.vault
+var gate_at: Vector2 = AldmoorMap.SPOT.gate
 var gate_doors: Array = []   # the gatehouse's two door leaves (none when the model is missing)
 var gate_open := 0.0
 var gate_warned := false
-var castle_doors: Array = []   # the castle entrance's two door leaves
+var castle_doors: Array = []   # the keep's two great door leaves
 var castle_open := 0.0
-var doors: Array = []          # every door you walk through here (DoorKit.door records): the leaves open as you come up
-var door_armed := true         # walking through one needs you to have stepped away first (so arriving doesn't send you back)
-var inside := ""                 # "" in the streets; "castle", "hall" or "house" inside a building (scripts/aldmoor.gd)
+var doors: Array = []          # the doors here with model leaves (DoorKit.door): the keep's, and the Old Kings' Hall's (which you walk through)
+var door_armed := true         # walking through the Old Kings' Hall's doors needs you to have stepped away first
+var inside := ""               # "" in the streets; "kings" inside the Old Kings' Hall (the one separate hall)
+var room := ""                 # the building whose room you stand in ("castle", "hall", "house", "lemon", a shop's key, "home:<id>")
+var rooms: Array = []          # [{id, r: Rect2}]: every room here, for room_at
+var homes := {}                # home id -> Interiors house record H
+var pile_c := Vector2.ZERO     # the Treasury's coin piles' centre
 
 
-## lay out the town on the shared grid, build it, and put you at the gate
+## lay out the town on the shared grid, build it, and put you in the plaza
 func build_town() -> void:
 	for c in get_children(): c.queue_free()
-	stations = []
+	Interiors.drop(OWNER); Interiors.forget_streets(OWNER)
+	stations = []; rooms = []; homes = {}
 	doors = []; castle_doors = []; gate_doors = []
-	inside = ""
+	inside = ""; room = ""
 	var dun = g.dun
 	dun.clear_geometry()
-	var walls: Array = []
-	for s in STATIONS + WORKS:   # open houses: their walls are solid, the room inside is not
-		var h: Array = s.house
-		walls.append_array(HouseKit.open_cells(h[0], h[1], h[2], h[3], _door_of(s)).wall)
-	# the castle wall along the east side holds the Vault; a well and benches in the plaza
-	for j in range(3, 37): walls.append(Vector2i(37, j))
-	dun.custom(N, Rect2i(3, 3, 34, 34), walls, Vector2i(-5, -5))
+	var walls: Array = AldmoorMap.castle_cells() + AldmoorMap.tower_cells()
+	for s in STATIONS:   # the stone shops: walls a tile thick
+		var S: Dictionary = AldmoorMap.SHOPS[s.key]
+		if float(S.t) >= 1.0: walls.append_array(_cells(S.r, S.door))
+	walls.append_array(_cells(AldmoorMap.HALL.r, AldmoorMap.HALL.door))
+	walls.append_array(_cells(AldmoorMap.LEMON.r, AldmoorMap.LEMON.door))
+	var tier := int(Aldmoor.rh(g).tier)
+	if tier > 0:
+		var hr := AldmoorMap.house_rect(tier)
+		walls.append_array(_cells([hr.position.x, hr.position.y, hr.size.x, hr.size.y], "n"))
+	dun.custom(N, AldmoorMap.PLAY, walls, Vector2i(-5, -5))
 	dun.WH = 3.0
 	dun.seen.fill(1)
 	# open sky, warm daylight
-	g.env.fog_depth_begin = 18.0; g.env.fog_depth_end = 60.0
+	g.env.fog_depth_begin = 24.0; g.env.fog_depth_end = 90.0
 	g.sky.enable(true)
 	_ground()
 	for s in STATIONS: _house(s)
-	_castle_wall()
-	_forecourt()
-	ArchKit.aldmoor(self, N)   # corner towers and wall mouldings (architecture pass)
+	for w in WORKS: _work(w)
+	for k in AldmoorMap.HOMES: _home(k)
+	_keep()
+	_bailey()
+	_hall()
+	_lemon()
+	_plot()
+	ArchKit.aldmoor(self, N)   # the big corner towers and wall mouldings (architecture pass)
 	coin_pile()
 	if g.world2: g.world2.animals_spawn()   # hens, cats, dogs and the rest (Part 49)
-	# the Site of Grace was taken out (owner, 20 Dec 2026): the Level Up page opens from the inventory (E)
 	_vault()
-	_well(20.5, 33.5)
-	_craft_table(11.5, 17.5)   # north of the gate road, so the way to the West Gate is clear; on its row of solid tiles
+	_well(AldmoorMap.SPOT.well.x, AldmoorMap.SPOT.well.y)
+	_craft_table(AldmoorMap.SPOT.craft.x, AldmoorMap.SPOT.craft.y)
 	_west_gate()
-	_king(27.5, 20.5)
-	# the keepers who had stalls work indoors now, each in a house of their own: the Weaponsmith (with Master Brandt at
-	# his forge) north of the gate road, the Stablemaster south of it by the West Gate, Orsolya's Wand Shop with its magic
-	# anvil, the Guild office and the Armorer along the plaza, Ilsabet's map room in Market Row
-	for w in WORKS: _work(w)
+	_king(AldmoorMap.SPOT.king.x, AldmoorMap.SPOT.king.y)
 	# the Material Trader keeps a stall up in Market Row by the north wall, off the plaza (owner, 20 Dec 2026)
-	_stall({"key": "mtrade", "n": "Material Trader", "x": 30.5, "z": 4.9, "c": "#c8a040", "roof": "#6a5a2a", "folk": ["#5a4a2a", "#d8c89a"]})
+	_stall({"key": "mtrade", "n": "Material Trader", "x": AldmoorMap.SPOT.mtrade.x, "z": AldmoorMap.SPOT.mtrade.y, "c": "#c8a040", "roof": "#6a5a2a", "folk": ["#5a4a2a", "#d8c89a"]})
 	Aldmoor.dress(self)   # the districts: market stalls, lamp posts, training dummies
-	for k in Aldmoor.DOORS:
-		if k != "house" or int(Aldmoor.rh(g).tier) > 0: Aldmoor.door(self, k)
-		else: Aldmoor.plug(self, k)   # no house yet: its doorway in the wall is walled up
-	stations.append({"key": "housing", "n": "Royal Housing Office", "x": 6.5, "z": 34.2, "node": null})
-	_box(Vector3(1.4, 1.0, 0.6), Vector3(6.5, 0.5, 35.2), _surf("wood", Color("#a07a50"), 0.6))
-	g.dun.map[35 * N + 6] = 1
+	Aldmoor.door(self, "kings")   # the Old Kings' Hall, behind doors in the north wall
+	var ho: Vector2 = AldmoorMap.SPOT.housing
+	stations.append({"key": "housing", "n": "Royal Housing Office", "x": ho.x, "z": ho.y - 1.0, "node": null})
+	_box(Vector3(1.4, 1.0, 0.6), Vector3(ho.x, 0.5, ho.y), _surf("wood", Color("#a07a50"), 0.6))
+	Signs.board(self, "Royal Housing Office", Vector3(ho.x, 1.75, ho.y + 0.1), 0.0, Color("#f6cf4e"), 1.9, 0.34)
+	for dx in [-0.6, 0.6]: _box(Vector3(0.08, 1.75, 0.08), Vector3(ho.x + dx, 0.875, ho.y + 0.2), _surf("wood", Color("#6a4a30"), 0.6))
+	for dx in [-1, 0, 1]: g.dun.map[floori(ho.y) * N + floori(ho.x) + dx] = 1   # the desk and the board over it
 	g.div.town_marks(self)   # the eleven marks by Lefisha's shrine (Part 41)
 	g.vast.town_npcs(self)   # Old Brannoch and Pilgrim Ysolde remember the Vast (Part 39)
-	g.people.spawn()   # the townsfolk and Lefisha's shrine
-	g.player.x = 20.5; g.player.z = 24.5; g.player.yaw = 0.0; g.player.pitch = 0.0
+	g.people.spawn()   # the townsfolk (they live in the homes) and Lefisha's shrine
+	var sp: Vector2 = AldmoorMap.SPOT.spawn
+	g.player.x = sp.x; g.player.z = sp.y; g.player.yaw = 0.0; g.player.pitch = 0.0
 
 
 func clear_town() -> void:
 	for c in get_children(): c.queue_free()
-	inside = ""; gate_doors = []; castle_doors = []; doors = []
+	Interiors.drop(OWNER); Interiors.forget_streets(OWNER)
+	inside = ""; room = ""; gate_doors = []; castle_doors = []; doors = []; rooms = []; homes = {}
 	if g and g.people: g.people.list = []; g.people.shrine_node = null
 	stations = []
+
+
+## the wall tiles of a house a tile thick on [x, z, w, d] with its door on `side`
+static func _cells(r: Array, side: String) -> Array:
+	return HouseKit.open_cells(int(r[0]), int(r[1]), int(r[2]), int(r[3]), side).wall
+
+
+## a room here (room_at and Town.room): id, the floor inside its walls, the middle of its doorway and the way out (nv)
+func _room(id: String, r: Rect2, door := Vector2.INF, nv := Vector2.ZERO) -> void:
+	rooms.append({"id": id, "r": r, "door": door, "nv": nv})
+
+
+## the building whose room holds (x, z), or ""
+func room_at(x: float, z: float) -> String:
+	for R in rooms:
+		if (R.r as Rect2).has_point(Vector2(x, z)): return str(R.id)
+	return ""
+
+
+## what the HUD calls where you are: the building you stand in, else the district
+func place_name(x: float, z: float) -> String:
+	if inside == "kings": return "the Old Kings' Hall"
+	var r := room_at(x, z)
+	match r:
+		"": return Aldmoor.district(x, z)
+		"castle": return "Castle Aldmoor · the Great Hall"
+		"hall": return "the Adventurers' Hall"
+		"house": return "your %s" % Aldmoor.TN[int(Aldmoor.rh(g).tier)]
+		"lemon": return "the Gilded Lemon"
+	if r.begins_with("home:"):
+		var k := r.substr(5)
+		if AldmoorMap.HOMES.has(k): return str(AldmoorMap.HOMES[k].n)
+	for s in STATIONS + WORKS:
+		if s.key == r: return str(s.n)
+	return Aldmoor.district(x, z)
+
+
+## the room's floor of an Interiors plan as a Rect2 (houses here are never turned)
+static func _room_rect(P: Dictionary) -> Rect2:
+	var b: PackedFloat32Array = P.room
+	var hx: float = absf(b[4]) * b[2] + absf(b[5]) * b[3]; var hz: float = absf(b[5]) * b[2] + absf(b[4]) * b[3]
+	return Rect2(b[0] - hx, b[1] - hz, hx * 2.0, hz * 2.0)
+
+
+## a plan's walls and these extra boxes into the grid's thin walls, and its room (with its ceiling) for the camera
+func _stamp(P: Dictionary, extra: Array = [], walls := true) -> void:
+	var L: Array = (P.walls as Array) if walls else []
+	for b in L + extra: Interiors.add_box(g.dun.thin, N, b)
+	g.dun.thin_rooms.append({"id": P.id, "box": P.room, "ceil": float(P.ceil)})
+
+
+## hinged leaves in a plan's doorway, swung by Interiors.frame for anyone near (you, townsfolk, monsters); the house is
+## looked after there too (its room is g.room). Returns its house record.
+func _hang(P: Dictionary, node: Node3D, o: Dictionary = {}) -> Dictionary:
+	var lv := DoorKit.leaf(self, Vector3((P.door as Vector2).x, 0.0, (P.door as Vector2).y), float(P.yaw), float(P.gap),
+		{"iron": o.get("iron", false), "box": Interiors.tier_n() == 0, "h": float(o.get("h", 2.0)), "t": minf(0.07, float(P.t) * 0.5)})
+	var H := Interiors.record(P, node, 0.0, [DoorKit.hinged(P.door, P.nv, lv)])
+	H.fixed = true   # drawn here, not dressed by distance
+	Interiors.add(OWNER, H)
+	return H
 
 
 ## one of the original's painted banners (Aldmoor's tower, or the Depths' skull) hung on a wall
@@ -144,22 +216,15 @@ func _box(size: Vector3, pos: Vector3, m: Material, par: Node3D = null) -> MeshI
 	mi.position = pos; (par if par else self).add_child(mi); return mi
 
 
-## cobbles in the plaza, grass around it
+## cobbles in the streets, one ground under the whole town; the town wall all round, with the West Gate and the Old Kings'
+## Hall's doors cut out of it
 func _ground() -> void:
-	var cob := Image.create(16, 16, false, Image.FORMAT_RGBA8)
-	var rng := RandomNumberGenerator.new(); rng.seed = 5
-	for y in 16:
-		for x in 16:
-			var edge := (x % 8 == 0) or (y % 8 == 0 and (x / 8 + y / 8) % 2 == 0) or (y % 8 == 4 and (x / 8 + y / 8) % 2 == 1 and x % 8 == 4)
-			var v := rng.randf_range(0.82, 1.08)
-			cob.set_pixel(x, y, Color("#3a342c") if edge else Color(0.42 * v, 0.40 * v, 0.36 * v))
 	var gm := _surf("plaza", Color.WHITE, 0.35)
 	# one ground, laid round the Stair-Keep's stairwell (a real hole: the steps go down through it)
 	for q: Rect2 in HouseKit.rect_minus(Rect2(0, 0, N, N), stair_hole()):
 		var pm := PlaneMesh.new(); pm.size = q.size
 		var mi := MeshInstance3D.new(); mi.mesh = pm; mi.material_override = gm; mi.position = Vector3(q.position.x + q.size.x / 2.0, 0, q.position.y + q.size.y / 2.0); add_child(mi)
 	# the town wall all around: four runs that meet at the corners without overlapping, each with its doorways cut out
-	# (the castle's doors in the east wall, the halls' and your house's in the north and south, the West Gate's passage)
 	var wm := _mat(Color("#b0a898"), Tex.wall(), true)
 	var cuts := {"n": [], "s": [], "e": [], "w": []}
 	for k in Aldmoor.DOORW:
@@ -169,54 +234,65 @@ func _ground() -> void:
 	# the West Gate: the wall is cut high inside the gatehouse's own arch block (x 1.8..3), and only as high as the gate
 	# passage behind it (so nothing but the passage shows through the arch)
 	var gate: bool = ResourceLoader.exists(PropKit.DIR + "gatehouse.glb")
+	var gz: float = gate_at.y - 0.5
 	DoorKit.wall_run(self, true, 0.0, N, 0.0, 3.0, WALL_H, cuts.n, wm)
 	DoorKit.wall_run(self, true, 0.0, N, N - 3.0, N, WALL_H, cuts.s, wm)
-	DoorKit.wall_run(self, false, 3.0, N - 3.0, 0.0, 1.8, WALL_H, cuts.w + ([[20.0, 3.0 + DoorKit.LINE * 2.0, 3.0 + DoorKit.LINE]] if gate else []), wm)
-	DoorKit.wall_run(self, false, 3.0, N - 3.0, 1.8, 3.0, WALL_H, cuts.w + ([[20.0, 3.2, 4.6]] if gate else []), wm)
+	DoorKit.wall_run(self, false, 3.0, N - 3.0, 0.0, 1.8, WALL_H, cuts.w + ([[gz, 3.0 + DoorKit.LINE * 2.0, 3.0 + DoorKit.LINE]] if gate else []), wm)
+	DoorKit.wall_run(self, false, 3.0, N - 3.0, 1.8, 3.0, WALL_H, cuts.w + ([[gz, 3.2, 4.6]] if gate else []), wm)
 	DoorKit.wall_run(self, false, 3.0, N - 3.0, N - 3.0, N, WALL_H, cuts.e, wm)
-	# crenellations (the corner at 0, 0 is on both lists: once is enough)
+	# crenellations (the corner at 0, 0 is on both lists: once is enough); none where the corner towers stand
+	var tw: Array = AldmoorMap.tower_at()
 	for k in range(0, N, 2):
 		var L: Array = [Vector3(k + 0.5, WALL_H + 0.25, 0.5), Vector3(k + 0.5, WALL_H + 0.25, N - 0.5), Vector3(N - 0.5, WALL_H + 0.25, k + 0.5)]
 		if k > 0: L.append(Vector3(0.5, WALL_H + 0.25, k + 0.5))
-		for pos: Vector3 in L: _box(Vector3(0.9, 0.5, 0.9), pos, wm)
+		for pos: Vector3 in L:
+			if tw.any(func(c: Vector2) -> bool: return c.distance_to(Vector2(pos.x, pos.z)) < AldmoorMap.TOWER_R + 0.6): continue
+			_box(Vector3(0.9, 0.5, 0.9), pos, wm)
 
 
 ## the Stair-Keep's stairwell on the ground (WorkRooms builds the steps in it): the ground and the room's floor are cut here
 static func stair_hole() -> Rect2:
-	for s in STATIONS:
-		if ROOMK.get(s.key, "") != "stairs": continue
-		var h: Array = s.house
-		return WorkRooms.stair_hole(WorkRooms.plan(h[0], h[1], h[2], h[3], _door_of(s)), [0.0])
-	return Rect2()
+	var S: Dictionary = AldmoorMap.SHOPS.stairs
+	var h: Array = S.r
+	return WorkRooms.stair_hole(WorkRooms.plan(h[0], h[1], h[2], h[3], S.door), [0.0])
 
 
-## which way a shop's door faces: houses north of the plaza open south onto it, the rest as given
-static func _door_of(s: Dictionary) -> String:
-	if s.has("door"): return s.door
-	return "s" if s.house[1] < 20 else "n"
-
-
-## a shop you walk into (WorkRooms): its name on a board over the door, the keeper at their counter inside
+## a shop you walk into (WorkRooms): its name on a board over the door, the keeper at their counter inside. Timber
+## shops have thin walls (Interiors), the Treasury and the Stair-Keep stone walls a tile thick.
 func _house(s: Dictionary) -> void:
-	var h: Array = s.house
-	# its roof says what it is (clay for trade, slate for the keep's and the guild's, violet for the arcane)
-	var R := WorkRooms.build(self, h[0], h[1], h[2], h[3], 0.0, {"h": 3.0, "door": _door_of(s), "roof": Color(s.roof), "lamp": true, "sign": s.n,
-		"sc": Color(s.c).lerp(Color("#f0d08a"), 0.35), "kind": ROOMK.get(s.key, "counter"), "below": true})
+	var S: Dictionary = AldmoorMap.SHOPS[s.key]
+	var h: Array = S.r
+	var t: float = float(S.t)
+	var gap: float = 1.2 if t < 1.0 else HouseKit.gap_of(h[2], h[3], S.door)
+	var stone := t >= 1.0
+	var R := WorkRooms.build(self, h[0], h[1], h[2], h[3], 0.0, {"h": 3.0, "door": S.door, "roof": Color(s.roof), "lamp": true, "sign": s.n,
+		"sc": Color(s.c).lerp(Color("#f0d08a"), 0.35), "kind": ROOMK.get(s.key, "counter"), "below": true, "wall_t": t, "gap": gap, "leaf": false,
+		"stone": stone, "wall": Color("#c8c0b4") if stone else Color("#d8cbb0"), "glass": Interiors.tier_n() >= 2 and not stone})
+	var P := Interiors.plan(s.key, h[0], h[1], h[2], h[3], S.door, {"t": t, "gap": gap, "set": "bare", "ceil": 3.0})
 	for c in R.solid: g.dun.map[c.y * N + c.x] = 1
+	_stamp(P, R.boxes, t < 1.0)
+	_hang(P, R.node, {"iron": stone, "h": 2.3 if stone else 2.0})
+	_room(s.key, R.room, P.door, P.nv)
 	if s.key == "bank":   # the coin piles behind the counter are solid too
-		for c in [Vector2i(11, 31), Vector2i(12, 31)]: g.dun.map[c.y * N + c.x] = 1
+		pile_c = WorkRooms.pos(R.plan, -1.5, float(int(R.plan.rows) - 1) - 0.15)
+		for j in range(floori(pile_c.y - PILE_E.y), floori(pile_c.y + PILE_E.y) + 1):
+			for i in range(floori(pile_c.x - PILE_E.x), floori(pile_c.x + PILE_E.x) + 1): g.dun.map[j * N + i] = 1
 	var k: Vector3 = R.keepers[0]
 	var node := _keeper({"key": s.key, "x": k.x, "z": k.z, "folk": s.folk}, false)
 	node.rotation.y = R.face
 	stations.append({"key": s.key, "n": s.n, "x": R.spots[0].x, "z": R.spots[0].y, "node": node, "room": R.room})
 
 
-## one of the stall keepers' new houses (WORKS)
+## one of the stall keepers' new houses (WORKS): timber, thin walls
 func _work(s: Dictionary) -> void:
-	var h: Array = s.house
-	var R := WorkRooms.build(self, h[0], h[1], h[2], h[3], 0.0, {"h": 3.0, "door": s.door, "roof": Color(s.roof), "lamp": true, "sign": s.n,
-		"sc": Color(s.c).lerp(Color("#f0d08a"), 0.35), "kind": "counter" if s.kind == "wand" else s.kind, "keepers": s.at, "foot_h": float(s.get("foot_h", 0.45))})
-	for c in R.solid: g.dun.map[c.y * N + c.x] = 1
+	var W: Dictionary = AldmoorMap.WORKS[s.key]
+	var h: Array = W.r
+	var t: float = AldmoorMap.WALL_T
+	var R := WorkRooms.build(self, h[0], h[1], h[2], h[3], 0.0, {"h": 3.0, "door": W.door, "roof": Color(s.roof), "lamp": true, "sign": s.n,
+		"sc": Color(s.c).lerp(Color("#f0d08a"), 0.35), "kind": "counter" if s.kind == "wand" else s.kind, "keepers": s.at, "foot_h": float(s.get("foot_h", 0.45)),
+		"wall_t": t, "gap": 1.2, "leaf": false, "glass": Interiors.tier_n() >= 2})
+	var P := Interiors.plan(s.key, h[0], h[1], h[2], h[3], W.door, {"t": t, "gap": 1.2, "set": "bare", "ceil": 3.0})
+	var extra: Array = (R.boxes as Array).duplicate()
 	var k: Vector3 = R.keepers[0]
 	var sp: Vector2 = R.spots[0]
 	match s.key:
@@ -224,7 +300,14 @@ func _work(s: Dictionary) -> void:
 			var il := Folk.make("robe", "#3a4a6a", "#e8dcc0", 1.0, 3313, "cartographer"); il.position = k; il.player_ref = g.player
 			il.rotation.y = R.face; add_child(il)
 			stations.append({"key": "cart", "n": "Ilsabet Marrow, the royal cartographer", "x": sp.x, "z": sp.y, "node": il, "room": R.room})
-			return
+		"wsmith":   # Wren the apprentice sleeps on a cot by the wall, out of the way of the door
+			var cq: Vector2 = AldmoorMap.WREN_COT
+			_cot(cq)
+			extra.append(Interiors.box_of(cq, 0.45, 1.0))
+	_stamp(P, extra)
+	_hang(P, R.node)
+	_room(s.key, R.room, P.door, P.nv)
+	if s.key == "cart": return
 	var node := _keeper({"key": s.key, "x": k.x, "z": k.z, "folk": s.folk}, false)
 	node.rotation.y = R.face
 	stations.append({"key": s.key, "n": s.n, "x": sp.x, "z": sp.y, "node": node, "room": R.room})
@@ -233,11 +316,265 @@ func _work(s: Dictionary) -> void:
 			var bk: Vector3 = R.keepers[1]
 			_brandt(bk.x, bk.z, R.spots[1], R.room)
 		"wshop":   # the magic anvil on the counter row, beside Orsolya
-			var P: Dictionary = R.plan
-			var aq := WorkRooms.pos(P, -1.0, 1.0)
-			g.dun.map[floori(aq.y) * N + floori(aq.x)] = 1
-			var asp := WorkRooms.pos(P, -1.0, 0.0)
+			var Pw: Dictionary = R.plan
+			var aq := WorkRooms.pos(Pw, -1.0, 1.0)
+			var asp := WorkRooms.pos(Pw, -1.0, 0.0)
 			_anvil(aq.x, aq.y, asp, R.room)
+
+
+## a plain cot along a wall (Wren's), its head to the north
+func _cot(c: Vector2) -> void:
+	var wood := _surf("wood", Color("#6a4a30"), 0.6)
+	_box(Vector3(0.9, 0.3, 2.0), Vector3(c.x, 0.21, c.y), wood)
+	_box(Vector3(0.8, 0.12, 1.9), Vector3(c.x, 0.42, c.y + 0.02), Art.cloth("burlap", Color("#c8b890")))
+	_box(Vector3(0.5, 0.1, 0.3), Vector3(c.x, 0.53, c.y - 0.75), Art.cloth("linen", Color("#e8e0d0")))
+
+
+## a home: a thin-walled timber house with its furniture (dressed while you are near), where its people sleep at night
+func _home(k: String) -> void:
+	var Hd: Dictionary = AldmoorMap.HOMES[k]
+	var r: Array = Hd.r
+	var P := Interiors.plan("home:" + k, r[0], r[1], r[2], r[3], Hd.door, {"set": Hd.set, "beds": int(Hd.beds), "seed": hash("aldmoor:" + k), "t": AldmoorMap.WALL_T})
+	Interiors.stamp_grid(g.dun, P)
+	var L: Array = HOMELOOK.get(k, ["#d8cbb0", "#8a3a22"])
+	var H := Interiors.shell(self, P, 0.0, {"h": 3.0, "wall": Color(L[0]), "roof": Color(L[1]), "lamp": true})
+	H.n = Hd.n
+	Interiors.add(OWNER, H)
+	homes[k] = H
+	_room("home:" + k, _room_rect(P), P.door, P.nv)
+	if k in ["tavern", "chapel", "guard"]:   # a board over the door for the ones that are more than a home
+		var nm: String = {"tavern": "Rosa's Tavern", "chapel": "Chapel House", "guard": "Guard Post"}[k]
+		var fp: Vector2 = (P.door as Vector2) + (P.nv as Vector2) * 0.6
+		Signs.board(self, nm, Vector3(fp.x, 2.6, fp.y), 0.0 if Hd.door in ["n", "s"] else PI / 2.0, Color("#f0d08a"), 1.8, 0.36)
+
+
+# ---------------------------------------------------------------- the castle: keep, bailey, forecourt
+
+## the keep: a stone mass round the Great Hall (ceiling 6.5 m), battlements and turrets on top, the grand doors in its
+## south face onto the forecourt. Inside: the throne, the carpet, the pillars and the court (Aldmoor.dress_keep).
+func _keep() -> void:
+	var K := AldmoorMap.KEEP; var HL := AldmoorMap.KEEP_HALL
+	var H := AldmoorMap.KEEP_H
+	var wm := _mat(Color("#b8b0a0"), Tex.wall(), true)
+	var x0 := float(K.position.x); var x1 := float(N - 3); var z0 := float(K.position.y); var z1 := float(K.end.y)
+	var hx0 := float(HL.position.x); var hx1 := float(HL.end.x); var hz0 := float(HL.position.y); var hz1 := float(HL.end.y)
+	_box(Vector3(hx0 - x0, H, z1 - z0), Vector3((x0 + hx0) / 2.0, H / 2.0, (z0 + z1) / 2.0), wm)        # the west block
+	_box(Vector3(x1 - hx1, H, z1 - z0), Vector3((hx1 + x1) / 2.0, H / 2.0, (z0 + z1) / 2.0), wm)        # the east block, against the town wall
+	_box(Vector3(hx1 - hx0, H, hz0 - z0), Vector3((hx0 + hx1) / 2.0, H / 2.0, (z0 + hz0) / 2.0), wm)    # the north block
+	var dc: float = AldmoorMap.KEEP_DOOR.position.x + AldmoorMap.KEEP_DOOR.size.x / 2.0
+	var dw: float = AldmoorMap.KEEP_DOOR_W; var dh := 2.9
+	DoorKit.wall_run(self, true, hx0, hx1, hz1, z1, H, [[dc, dw + DoorKit.LINE * 2.0, dh + DoorKit.LINE]], wm)   # the south wall and its doorway
+	# the doorway is cut 2.4 m wide in four open tiles: two thin jambs fill the rest
+	var DR := AldmoorMap.KEEP_DOOR
+	var jw: float = (DR.size.x - dw) / 2.0
+	for sx: float in [-1.0, 1.0]:
+		Interiors.add_box(g.dun.thin, N, Interiors.box_of(Vector2(dc + sx * (dw / 2.0 + jw / 2.0), (hz1 + z1) / 2.0), jw / 2.0, (z1 - hz1) / 2.0))
+	# the Great Hall's ceiling, the roof over it, battlements round the top, turrets on three corners
+	var ceil: float = AldmoorMap.KEEP_CEIL
+	_box(Vector3(hx1 - hx0, 0.3, hz1 - hz0), Vector3((hx0 + hx1) / 2.0, ceil + 0.15, (hz0 + hz1) / 2.0), _surf("dceil", Color("#8a8070"), 0.5))
+	_box(Vector3(hx1 - hx0, 0.4, hz1 - hz0), Vector3((hx0 + hx1) / 2.0, H - 0.25, (hz0 + hz1) / 2.0), _mat(Color("#8a8478"), Tex.wall(), true))
+	for x in range(int(x0), int(x1), 2): _box(Vector3(0.9, 0.8, 0.6), Vector3(x + 0.5, H + 0.4, z1 - 0.3), wm)
+	for z in range(int(z0) + 1, int(z1) - 1, 2): _box(Vector3(0.6, 0.8, 0.9), Vector3(x0 + 0.3, H + 0.4, z + 0.5), wm)
+	var st := ArchKit.style("aldmoor")
+	for c in [Vector2(x0 + 1.6, z0 + 1.8), Vector2(x0 + 1.6, z1 - 1.6), Vector2(x1 - 1.6, z1 - 1.6)]:
+		ArchKit.tower(self, Vector3(c.x, H, c.y), 1.4, 4.2, st)
+	g.dun.thin_rooms.append({"id": "castle", "box": Interiors.box_of(Vector2((hx0 + hx1) / 2.0, (hz0 + hz1) / 2.0), (hx1 - hx0) / 2.0, (hz1 - hz0) / 2.0), "ceil": ceil})
+	_room("castle", Rect2(hx0, hz0, hx1 - hx0, hz1 - hz0 + 1.0), Vector2(AldmoorMap.KEEP_DOOR.get_center().x, z1), Vector2(0, 1))
+	# the grand doors (props_v2.py: columns, a pointed arch, a pediment), a passage through the wall, lights, its name
+	var wf := Vector3(dc, 0.0, z1)
+	var yaw := PI   # the door's yaw turns local -Z out of the wall: south
+	DoorKit.passage(self, wf, yaw, dw, dh, z1 - hz1, {"through": true})
+	var M: Dictionary = DoorKit.model(self, "castle_doors", wf, yaw)
+	castle_doors = M.get("leaves", [])
+	doors.append(DoorKit.door("castle", Vector2(dc, z1 + 0.6), yaw, dw / 2.0 - 0.1, castle_doors))
+	var out := Vector3(0, 0, 1)
+	for s in [-1.0, 1.0]:
+		var l := OmniLight3D.new(); l.light_color = Color("#ffc070"); l.light_energy = 0.9; l.omni_range = 5.0
+		l.position = wf + out * 0.96 + Vector3(0, 3.0, 0) + Vector3(s * 2.05, 0, 0); add_child(l)
+	var pl := Label3D.new(); pl.text = "CASTLE ALDMOOR"; pl.font = UIFont.title(); pl.modulate = Color("#e8c878"); pl.outline_size = 4
+	pl.outline_modulate = Color("#1a1008"); pl.font_size = 64; pl.pixel_size = 0.0045; pl.double_sided = false
+	pl.position = wf + out * 0.81 + Vector3(0, 4.8, 0); pl.rotation.y = 0.0; add_child(pl)
+	for bx in [dc - 5.0, dc + 5.0]: banner(self, Vector3(bx, 4.6, z1 + 0.06), 0.0, Vector2(1.4, 3.0))
+	for bx in [x0 + 2.0, x1 - 2.0]: banner(self, Vector3(bx, 5.2, z1 + 0.06), 0.0, Vector2(1.2, 2.6))
+	Aldmoor.dress_keep(self, Rect2(hx0, hz0, hx1 - hx0, hz1 - hz0), ceil)
+
+
+## the bailey: the curtain wall west of it with an arch onto the Gate Road, a wall to the south, and the forecourt before
+## the keep's doors (paving, a kerb, a brazier either side of the way)
+func _bailey() -> void:
+	var wm := _mat(Color("#b0a898"), Tex.wall(), true)
+	var cx := float(AldmoorMap.CURTAIN_X)
+	var zs := float(AldmoorMap.KEEP.end.y); var zb := float(AldmoorMap.BAILEY_S)
+	var A: Array = AldmoorMap.CURTAIN_ARCH
+	var ac: float = (float(A[0]) + float(A[1]) + 1.0) / 2.0; var aw: float = float(A[1]) - float(A[0]) + 1.0
+	var ch := 6.0
+	DoorKit.wall_run(self, false, zs, zb + 1.0, cx, cx + 1.0, ch, [[ac, aw, 4.2]], wm)
+	_box(Vector3(N - 3.0 - (cx + 1.0), ch, 1.0), Vector3((cx + 1.0 + N - 3.0) / 2.0, ch / 2.0, zb + 0.5), wm)
+	for z in range(int(zs), int(zb) + 1, 2):
+		if z + 0.5 > ac - aw / 2.0 - 0.5 and z + 0.5 < ac + aw / 2.0 + 0.5: continue
+		_box(Vector3(1.0, 0.6, 0.7), Vector3(cx + 0.5, ch + 0.3, z + 0.5), wm)
+	for x in range(int(cx) + 2, N - 3, 2): _box(Vector3(0.7, 0.6, 1.0), Vector3(x + 0.5, ch + 0.3, zb + 0.5), wm)
+	# the arch's keystone band and its name
+	_box(Vector3(1.2, 0.5, aw + 0.6), Vector3(cx + 0.5, 4.4, ac), _mat(Color("#8a8478"), Tex.wall(), true))   # its foot 5 cm under the lintel's
+	for s in [-1.0, 1.0]: banner(self, Vector3(cx - 0.06, 3.2, ac + s * (aw / 2.0 + 1.0)), -PI / 2.0, Vector2(1.0, 2.2))
+	# the forecourt
+	var F: Rect2 = FORECOURT
+	var pave: Material = ArchKit.mat("world/flagstone", Color("#b4bec6"))   # the set is warm: cooled to sit with the grey cobbles
+	var kerb: Material = ArchKit.mat("world/town_stone", Color("#e4dccc"))
+	var flat := func(mi: MeshInstance3D) -> void: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	flat.call(_box(Vector3(F.size.x, 0.1, F.size.y), Vector3(F.get_center().x, -0.01, F.get_center().y), pave))   # 4 cm proud of the cobbles
+	for r in [[F.position.x - 0.22, F.end.y, F.end.x + 0.22, F.end.y + 0.22], [F.position.x - 0.22, F.position.y, F.position.x, F.end.y], [F.end.x, F.position.y, F.end.x + 0.22, F.end.y]]:
+		flat.call(_box(Vector3(r[2] - r[0], 0.12, r[3] - r[1]), Vector3((r[0] + r[2]) / 2.0, 0.0, (r[1] + r[3]) / 2.0), kerb))
+	var dc: float = AldmoorMap.KEEP_DOOR.position.x + AldmoorMap.KEEP_DOOR.size.x / 2.0
+	flat.call(_box(Vector3(3.4, 0.1, 3.0), Vector3(dc, 0.0, F.position.y + 1.5), ArchKit.mat("world/flagstone", Color("#8c969e"))))   # a landing before the doors
+	var stone: Material = ArchKit.mat("world/town_stone", Color("#c8c0b0"))
+	var iron := StandardMaterial3D.new(); iron.albedo_color = Color("#2a2826"); iron.metallic = 0.6; iron.roughness = 0.55
+	var coal := StandardMaterial3D.new(); coal.albedo_color = Color("#ff7a2a"); coal.emission_enabled = true; coal.emission = Color("#ff5a10"); coal.emission_energy_multiplier = 2.4
+	for q: Vector2 in BRAZIERS:
+		_box(Vector3(0.7, 0.5, 0.7), Vector3(q.x, 0.25, q.y), stone)
+		_box(Vector3(0.86, 0.1, 0.86), Vector3(q.x, 0.55, q.y), kerb)
+		var stem := MeshInstance3D.new(); var sm := CylinderMesh.new(); sm.top_radius = 0.07; sm.bottom_radius = 0.1; sm.height = 0.5; stem.mesh = sm
+		stem.material_override = iron; stem.position = Vector3(q.x, 0.85, q.y); add_child(stem)
+		var bowl := MeshInstance3D.new(); var bm := CylinderMesh.new(); bm.top_radius = 0.38; bm.bottom_radius = 0.16; bm.height = 0.26; bm.radial_segments = 16; bowl.mesh = bm
+		bowl.material_override = iron; bowl.position = Vector3(q.x, 1.23, q.y); add_child(bowl)
+		var em := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = 0.33; cm.bottom_radius = 0.33; cm.height = 0.04; cm.radial_segments = 16; em.mesh = cm
+		em.material_override = coal; em.position = Vector3(q.x, 1.36, q.y); add_child(em)
+		var fl := Dungeon.flame(0.62); fl.position = Vector3(q.x, 1.62, q.y); add_child(fl)
+		var l := OmniLight3D.new(); l.light_color = Color("#ff9a4a"); l.light_energy = 1.4; l.omni_range = 6.5; l.omni_attenuation = 1.4
+		l.position = Vector3(q.x, 1.9, q.y); l.set_meta("flicker", q.y); l.add_to_group("torch"); add_child(l)
+		g.dun.map[floori(q.y) * N + floori(q.x)] = 1
+
+
+## the Adventurers' Hall: a stone hall with a slate roof, its double doors north onto its yard; inside the guild's tables,
+## its six adventurers and the Guild Master's board (Aldmoor.dress_hall)
+func _hall() -> void:
+	var r: Array = AldmoorMap.HALL.r; var side: String = AldmoorMap.HALL.door
+	var hc: float = AldmoorMap.HALL.ceil
+	var B := HouseKit.build(self, r[0], r[1], r[2], r[3], 0.0, {"h": hc, "door": side, "stone": true, "wall": Color("#c8bca8"), "roof": Color("#3a4a6a"),
+		"hollow": true, "wall_t": 1.0, "leaf": false, "lamp": true, "ceil": hc})
+	var P := Interiors.plan("hall", r[0], r[1], r[2], r[3], side, {"t": 1.0, "gap": HouseKit.gap_of(r[2], r[3], side), "set": "bare", "ceil": hc})
+	_stamp(P, [], false)
+	_hang(P, B.node, {"iron": true, "h": 2.3})
+	var rr := _room_rect(P)
+	_room("hall", rr, P.door, P.nv)
+	var fp: Vector2 = (P.door as Vector2) + (P.nv as Vector2) * 0.7
+	Signs.board(self, "Adventurers' Hall", Vector3(fp.x, 3.4, fp.y), 0.0, Color("#7ac0ff").lerp(Color("#f0d08a"), 0.35), 2.4, 0.42)
+	Aldmoor.dress_hall(self, rr, hc)
+
+
+## the Gilded Lemon: its own lemon-washed house on the South Lane, its door north (Lemonade.facade dresses the street side,
+## Lemonade.dress_inside the room)
+func _lemon() -> void:
+	var r: Array = AldmoorMap.LEMON.r; var side: String = AldmoorMap.LEMON.door
+	var hh: float = AldmoorMap.LEMON.h
+	var B := HouseKit.build(self, r[0], r[1], r[2], r[3], 0.0, {"h": hh, "door": side, "wall": Color("#e2cf96"), "roof": Color("#8a3a22"),
+		"hollow": true, "wall_t": 1.0, "leaf": false, "lamp": true, "ceil": hh})
+	var P := Interiors.plan("lemon", r[0], r[1], r[2], r[3], side, {"t": 1.0, "gap": HouseKit.gap_of(r[2], r[3], side), "set": "bare", "ceil": hh})
+	_stamp(P, [], false)
+	_hang(P, B.node)
+	var rr := _room_rect(P)
+	_room("lemon", rr, P.door, P.nv)
+	Lemonade.facade(self, P)
+	g.lemon.dress_inside(self, rr, hh, P)
+
+
+## your house's plot by the south wall: an empty lot with a board until you build or buy, then your house (rebuilt when it
+## grows or is restyled: rebuild_house)
+func _plot() -> void:
+	var old = get_node_or_null("YourHouse")
+	if old: remove_child(old); old.queue_free()
+	var n := Node3D.new(); n.name = "YourHouse"; add_child(n)
+	var R := Aldmoor.rh(g)
+	var tier := int(R.tier)
+	var PL := AldmoorMap.PLOT
+	if tier <= 0:
+		# a low fence round the lot (knee high: you can see over it, and step round its open north side)
+		var wood := _surf("wood", Color("#7a5a3a"), 0.6)
+		for x in range(PL.position.x, PL.end.x + 1, 2):
+			_box(Vector3(0.1, 0.8, 0.1), Vector3(float(x), 0.4, float(PL.end.y) - 0.2), wood, n)
+		_box(Vector3(float(PL.size.x), 0.08, 0.06), Vector3(PL.get_center().x, 0.6, float(PL.end.y) - 0.2), wood, n)
+		Signs.board(n, "Plot for sale: see the Housing Office", Vector3(AldmoorMap.PLOT_DOOR_X, 1.6, float(PL.position.y) + 0.6), 0.0, Color("#f6cf4e"), 2.4, 0.4)
+		for dx in [-1.1, 1.1]: _box(Vector3(0.08, 1.6, 0.08), Vector3(AldmoorMap.PLOT_DOOR_X + dx, 0.8, float(PL.position.y) + 0.65), wood, n)
+		return
+	var hr := AldmoorMap.house_rect(tier)
+	var S0: Dictionary = Aldmoor.STYLES.get(R.style, Aldmoor.STYLES.timber)
+	var stone: bool = R.style in ["stone", "dwarven"]
+	var B := HouseKit.build(n, hr.position.x, hr.position.y, hr.size.x, hr.size.y, 0.0, {"h": 3.4, "door": "n", "wall": Color(S0.wall), "roof": Color("#5a4a6a") if R.style == "elven" else Color("#8a3a22"),
+		"stone": stone, "hollow": true, "wall_t": 1.0, "leaf": false, "lamp": true, "ceil": 3.4})
+	var P := Interiors.plan("house", hr.position.x, hr.position.y, hr.size.x, hr.size.y, "n", {"t": 1.0, "gap": HouseKit.gap_of(hr.size.x, hr.size.y, "n"), "set": "bare", "ceil": 3.4})
+	_stamp(P, [], false)
+	var H := _hang(P, B.node)
+	H.node = n
+	var rr := _room_rect(P)
+	_room("house", rr, P.door, P.nv)
+	var fp: Vector2 = (P.door as Vector2) + (P.nv as Vector2) * 0.6
+	Signs.board(n, "Your " + str(Aldmoor.TN[tier]), Vector3(fp.x, 2.7, fp.y), 0.0, Color("#f6cf4e"), 1.8, 0.34)
+	Aldmoor.dress_house(self, n, rr)
+
+
+## your house grew, was restyled, or was built: put the plot right without rebuilding the town (Stations, Housing Office)
+func rebuild_house() -> void:
+	if not g.in_town or inside != "": return
+	stations = stations.filter(func(s): return not s.key in ["hbed", "hchest", "hforge", "hgarden", "hfire"])
+	rooms = rooms.filter(func(R): return R.id != "house")
+	g.dun.thin_rooms = g.dun.thin_rooms.filter(func(R): return R.id != "house")
+	var L: Array = Interiors.houses.get(OWNER, [])
+	for H: Dictionary in L.filter(func(H): return str(H.id) == "house"):
+		for d in H.doors:
+			for lv in d.leaves:
+				if is_instance_valid(lv.node): lv.node.queue_free()
+		L.erase(H)
+	var PL := AldmoorMap.PLOT
+	for j in range(PL.position.y, PL.end.y):
+		for i in range(PL.position.x, PL.end.x): g.dun.map[j * N + i] = 0
+	var tier := int(Aldmoor.rh(g).tier)
+	if tier > 0:
+		var hr := AldmoorMap.house_rect(tier)
+		for c in _cells([hr.position.x, hr.position.y, hr.size.x, hr.size.y], "n"): g.dun.map[c.y * N + c.x] = 1
+	_plot()
+	Interiors.forget_streets(OWNER)
+	if g.people: g.people.regrid()
+
+
+## King Aldric on a dais in the plaza: the kingdoms, your pledge, royal tasks and the realm's affairs
+func _king(x: float, z: float) -> void:
+	_box(Vector3(3.0, 0.3, 2.2), Vector3(x, 0.15, z), _mat(Color("#a8a090"), Tex.wall(), true))
+	_box(Vector3(1.4, 2.4, 0.2), Vector3(x, 1.5, z + 0.9), _mat(Color("#6e1616")))
+	var node := _keeper({"key": "king", "x": x, "z": z, "folk": ["#6e1616", "#f6cf4e"]})
+	node.position.y = 0.3
+	Signs.tag(self, "King Aldric", Vector3(x, 0.3 + 2.35 * Folk.folk_k(), z))   # over his head on the dais
+	stations.append({"key": "king", "n": "King Aldric", "x": x, "z": z - 1.6, "node": node})
+
+
+## the west wall and its gate out into the wild lands
+func _west_gate() -> void:
+	var wm := _mat(Color("#a8a090"), Tex.wall(), true)
+	var gz: float = gate_at.y - 0.5   # the gatehouse's middle
+	stations.append({"key": "gate", "n": "West Gate: the Wild Lands", "x": gate_at.x, "z": gate_at.y, "node": null})
+	# our own gatehouse (props_v2.py): two towers, an arch and double doors that open as you walk up (owner, 20 Dec 2026)
+	var gh: Node3D = PropKit.make("gatehouse", Color("#ffb060"))
+	if gh != null:
+		gh.position = Vector3(2.5, 0, gz); add_child(gh)
+		for dz in [-4, -3, 2, 3]: g.dun.map[(int(gz) + dz) * N + 3] = 1   # its towers stand out past the wall into the first column (task 43)
+		gate_doors = [gh.find_child("door_l", true, false), gh.find_child("door_r", true, false)]
+		gate_open = 0.0; gate_warned = false
+		# the way through the wall behind its doors: a gate passage, daylight at the far end (never a wall face)
+		DoorKit.passage(self, Vector3(1.8, 0, gz), -PI / 2.0, 3.0, 3.0, 1.6, {"day": true, "tod": _daylight()})
+		for zz in [gz - 1.75, gz + 1.75]:
+			var l2 := OmniLight3D.new(); l2.light_color = Color("#ffb060"); l2.light_energy = 0.9; l2.omni_range = 5.0; l2.position = Vector3(3.9, 3.4, zz); add_child(l2)
+		# the plaque over the arch says where the road goes, carved in, not floating
+		var pl := Label3D.new(); pl.text = "THE WILD LANDS"; pl.font = UIFont.title(); pl.modulate = Color("#e8c878"); pl.outline_size = 4
+		pl.outline_modulate = Color("#1a1008"); pl.font_size = 64; pl.pixel_size = 0.0042; pl.double_sided = false
+		pl.position = Vector3(2.5 + 0.81, 5.55, gz); pl.rotation.y = PI / 2.0; add_child(pl)
+		return
+	_box(Vector3(0.2, 7.0, 3.0), Vector3(3.1, 3.5, gz), wm)   # no gatehouse model: the old flat gate, proud of the wall
+	var door := _surf("door", Color.WHITE, 0.26)
+	_box(Vector3(0.1, 3.8, 1.5), Vector3(3.25, 1.9, gz - 0.75), door)
+	_box(Vector3(0.1, 3.8, 1.5), Vector3(3.25, 1.9, gz + 0.75), door)
+	_box(Vector3(0.06, 0.12, 2.9), Vector3(3.33, 2.6, gz), _mat(Color("#2a2a30")))
+	for z in [gz - 2.0, gz + 2.0]:
+		var l := OmniLight3D.new(); l.light_color = Color("#ffc070"); l.light_energy = 0.7; l.omni_range = 4.0; l.position = Vector3(3.2, 3.0, z); add_child(l)
+	Signs.board(self, "West Gate: the Wild Lands", Vector3(3.3, 4.3, gz), PI / 2.0, Color("#c9e4a0"), 2.6, 0.4)
 
 
 ## the person at the counter: a puffed townsperson in the station's colours
@@ -258,46 +595,6 @@ func _keeper(s: Dictionary, counter := true) -> Node3D:
 	return root
 
 
-## King Aldric on a dais in the plaza: the kingdoms, your pledge, royal tasks and the realm's affairs
-func _king(x: float, z: float) -> void:
-	_box(Vector3(3.0, 0.3, 2.2), Vector3(x, 0.15, z), _mat(Color("#a8a090"), Tex.wall(), true))
-	_box(Vector3(1.4, 2.4, 0.2), Vector3(x, 1.5, z + 0.9), _mat(Color("#6e1616")))
-	var node := _keeper({"key": "king", "x": x, "z": z, "folk": ["#6e1616", "#f6cf4e"]})
-	node.position.y = 0.3
-	Signs.tag(self, "King Aldric", Vector3(x, 0.3 + 2.35 * Folk.folk_k(), z))   # over his head on the dais
-	stations.append({"key": "king", "n": "King Aldric", "x": x, "z": z - 1.6, "node": node})
-
-
-## the west wall and its gate out into the wild lands
-func _west_gate() -> void:
-	var wm := _mat(Color("#a8a090"), Tex.wall(), true)
-	stations.append({"key": "gate", "n": "West Gate: the Wild Lands", "x": gate_at.x, "z": gate_at.y, "node": null})
-	# our own gatehouse (props_v2.py): two towers, an arch and double doors that open as you walk up (owner, 20 Dec 2026)
-	var gh: Node3D = PropKit.make("gatehouse", Color("#ffb060"))
-	if gh != null:
-		gh.position = Vector3(2.5, 0, 20.0); add_child(gh)
-		for zz in [16, 17, 22, 23]: g.dun.map[zz * N + 3] = 1   # its towers stand out past the wall into the plaza's first column (task 43)
-		gate_doors = [gh.find_child("door_l", true, false), gh.find_child("door_r", true, false)]
-		gate_open = 0.0; gate_warned = false
-		# the way through the wall behind its doors: a gate passage, daylight at the far end (never a wall face)
-		DoorKit.passage(self, Vector3(1.8, 0, 20.0), -PI / 2.0, 3.0, 3.0, 1.6, {"day": true, "tod": _daylight()})
-		for zz in [18.25, 21.75]:
-			var l2 := OmniLight3D.new(); l2.light_color = Color("#ffb060"); l2.light_energy = 0.9; l2.omni_range = 5.0; l2.position = Vector3(3.9, 3.4, zz); add_child(l2)
-		# the plaque over the arch says where the road goes, carved in, not floating
-		var pl := Label3D.new(); pl.text = "THE WILD LANDS"; pl.font = UIFont.title(); pl.modulate = Color("#e8c878"); pl.outline_size = 4
-		pl.outline_modulate = Color("#1a1008"); pl.font_size = 64; pl.pixel_size = 0.0042; pl.double_sided = false
-		pl.position = Vector3(2.5 + 0.81, 5.55, 20.0); pl.rotation.y = PI / 2.0; add_child(pl)
-		return
-	_box(Vector3(0.2, 7.0, 3.0), Vector3(3.1, 3.5, 20.0), wm)   # no gatehouse model: the old flat gate, proud of the wall
-	var door := _surf("door", Color.WHITE, 0.26)
-	_box(Vector3(0.1, 3.8, 1.5), Vector3(3.25, 1.9, 19.25), door)
-	_box(Vector3(0.1, 3.8, 1.5), Vector3(3.25, 1.9, 20.75), door)
-	_box(Vector3(0.06, 0.12, 2.9), Vector3(3.33, 2.6, 20.0), _mat(Color("#2a2a30")))
-	for z in [18.0, 22.0]:
-		var l := OmniLight3D.new(); l.light_color = Color("#ffc070"); l.light_energy = 0.7; l.omni_range = 4.0; l.position = Vector3(3.2, 3.0, z); add_child(l)
-	Signs.board(self, "West Gate: the Wild Lands", Vector3(3.3, 4.3, 20.0), PI / 2.0, Color("#c9e4a0"), 2.6, 0.4)
-
-
 ## the Crafting Table: a workbench with an anvil and tools, out in the plaza
 func _craft_table(x: float, z: float) -> void:
 	var wood := _surf("wood", Color.WHITE, 0.6); var iron := _mat(Color("#4a4c52"))
@@ -316,7 +613,7 @@ func _craft_table(x: float, z: float) -> void:
 
 
 ## the Wand Shop's magic anvil, humming softly with a violet glow
-func _anvil(x: float, z: float, spot := Vector2.INF, room = null) -> void:
+func _anvil(x: float, z: float, spot := Vector2.INF, room_r = null) -> void:
 	if spot == Vector2.INF: spot = Vector2(x, z - 0.2)
 	var am := PropKit.make("anvil_magic", Color("#b05cff"))   # our own model (scripts/prop_kit.gd)
 	if am != null:
@@ -326,8 +623,8 @@ func _anvil(x: float, z: float, spot := Vector2.INF, room = null) -> void:
 		orb.material_override = om; orb.position = Vector3(x, 1.05, z); add_child(orb)   # a mote of magic hanging over the face
 		var l2 := OmniLight3D.new(); l2.light_color = Color("#b05cff"); l2.light_energy = 0.9; l2.omni_range = 3.5; l2.position = Vector3(x, 1.2, z); add_child(l2)
 		g.dun.map[int(z) * N + int(x)] = 1
-		stations.append({"key": "manvil", "n": "Magic Anvil", "x": spot.x, "z": spot.y, "node": orb, "room": room})
-		if room == null: stations[-1].erase("room")
+		stations.append({"key": "manvil", "n": "Magic Anvil", "x": spot.x, "z": spot.y, "node": orb, "room": room_r})
+		if room_r == null: stations[-1].erase("room")
 		return
 	var m := StandardMaterial3D.new(); m.albedo_color = Color("#3a3448"); m.emission_enabled = true; m.emission = Color("#2a1a4a")
 	_box(Vector3(0.4, 0.5, 0.3), Vector3(x, 0.25, z), m)
@@ -338,18 +635,18 @@ func _anvil(x: float, z: float, spot := Vector2.INF, room = null) -> void:
 	var l := OmniLight3D.new(); l.light_color = Color("#b05cff"); l.light_energy = 0.9; l.omni_range = 3.5; l.position = Vector3(x, 1.2, z); add_child(l)
 	Signs.tag(self, "Magic Anvil", Vector3(x, 1.5, z), Color("#c890ff"))
 	g.dun.map[int(z) * N + int(x)] = 1
-	stations.append({"key": "manvil", "n": "Magic Anvil", "x": spot.x, "z": spot.y, "node": gl, "room": room})
-	if room == null: stations[-1].erase("room")
+	stations.append({"key": "manvil", "n": "Magic Anvil", "x": spot.x, "z": spot.y, "node": gl, "room": room_r})
+	if room_r == null: stations[-1].erase("room")
 
 
 ## Master Brandt, the old smith, beside the forge: his apprenticeship
-func _brandt(x: float, z: float, spot: Vector2, room: Rect2) -> void:
+func _brandt(x: float, z: float, spot: Vector2, room_r: Rect2) -> void:
 	var b := Folk.make("merchant", "#3a2a1a", "#d8b080", 1.08, 77, "master_brandt")
 	b.position = Vector3(x, 0.0, z); b.player_ref = g.player
 	b.activity = "work"; b.work_hint = "wsmith"
 	add_child(b)
 	Signs.tag(self, "Master Brandt", Vector3(x, 2.2 * Folk.folk_k(), z), Color("#ffb060"))
-	stations.append({"key": "brandt", "n": "Master Brandt (apprenticeship)", "x": spot.x, "z": spot.y, "node": b, "room": room})
+	stations.append({"key": "brandt", "n": "Master Brandt (apprenticeship)", "x": spot.x, "z": spot.y, "node": b, "room": room_r})
 
 
 ## an open market stall with an awning, for a keeper without a house
@@ -366,51 +663,8 @@ func _stall(s: Dictionary) -> void:
 	stations.append({"key": s.key, "n": s.n, "x": s.x, "z": s.z, "node": node})
 
 
-## the castle's side of town: the east wall is the castle's (built with the town wall, its doors cut out of it), hung
-## with Aldmoor's banners, two of them either side of the entrance
-func _castle_wall() -> void:
-	var dz: float = Aldmoor.DOORS.castle.z
-	for z in [8.0, dz - 4.4, dz + 4.4, 32.0]:
-		banner(self, Vector3(N - 3.0 - 0.06, 3.4, z), -PI / 2.0, Vector2(1.2, 2.4))
-	# the castle's own merlons, along the wall's inner edge where the plaza sees them (standing on the wall top)
-	var wm := _mat(Color("#a8a090"), Tex.wall(), true)
-	for z in range(4, 37, 3): _box(Vector3(0.9, 0.6, 1.2), Vector3(N - 3.0 + 0.45, WALL_H + 0.3, z + 0.5), wm)
-
-
-## the castle's forecourt: a paved approach from the plaza to the steps, kerbed, with a brazier either side of the way
-func _forecourt() -> void:
-	var F := FORECOURT
-	var x0 := float(F.position.x); var x1 := float(N - 3); var z0 := float(F.position.y); var z1 := float(F.end.y)
-	var pave: Material = ArchKit.mat("world/flagstone", Color("#b4bec6"))   # the set is warm: cooled to sit with the grey cobbles
-	var kerb: Material = ArchKit.mat("world/town_stone", Color("#e4dccc"))
-	var flat := func(mi: MeshInstance3D) -> void: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	flat.call(_box(Vector3(x1 - x0, 0.1, z1 - z0), Vector3((x0 + x1) / 2.0, -0.01, (z0 + z1) / 2.0), pave))   # 4 cm proud of the cobbles
-	# a low kerb round the three sides away from the castle (6 cm: nothing to trip on)
-	for r in [[x0 - 0.22, z0 - 0.22, x1, z0], [x0 - 0.22, z1, x1, z1 + 0.22], [x0 - 0.22, z0, x0, z1]]:
-		flat.call(_box(Vector3(r[2] - r[0], 0.12, r[3] - r[1]), Vector3((r[0] + r[2]) / 2.0, 0.0, (r[1] + r[3]) / 2.0), kerb))
-	# a landing of darker stone before the steps, between the braziers
-	var dz: float = Aldmoor.DOORS.castle.z
-	flat.call(_box(Vector3(3.4, 0.1, 3.0), Vector3(x1 - 1.4 - 1.7, 0.0, dz), ArchKit.mat("world/flagstone", Color("#8c969e"))))
-	var stone: Material = ArchKit.mat("world/town_stone", Color("#c8c0b0"))
-	var iron := StandardMaterial3D.new(); iron.albedo_color = Color("#2a2826"); iron.metallic = 0.6; iron.roughness = 0.55
-	var coal := StandardMaterial3D.new(); coal.albedo_color = Color("#ff7a2a"); coal.emission_enabled = true; coal.emission = Color("#ff5a10"); coal.emission_energy_multiplier = 2.4
-	for q: Vector2 in BRAZIERS:
-		_box(Vector3(0.7, 0.5, 0.7), Vector3(q.x, 0.25, q.y), stone)
-		_box(Vector3(0.86, 0.1, 0.86), Vector3(q.x, 0.55, q.y), kerb)
-		var stem := MeshInstance3D.new(); var sm := CylinderMesh.new(); sm.top_radius = 0.07; sm.bottom_radius = 0.1; sm.height = 0.5; stem.mesh = sm
-		stem.material_override = iron; stem.position = Vector3(q.x, 0.85, q.y); add_child(stem)
-		var bowl := MeshInstance3D.new(); var bm := CylinderMesh.new(); bm.top_radius = 0.38; bm.bottom_radius = 0.16; bm.height = 0.26; bm.radial_segments = 16; bowl.mesh = bm
-		bowl.material_override = iron; bowl.position = Vector3(q.x, 1.23, q.y); add_child(bowl)
-		var em := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = 0.33; cm.bottom_radius = 0.33; cm.height = 0.04; cm.radial_segments = 16; em.mesh = cm
-		em.material_override = coal; em.position = Vector3(q.x, 1.36, q.y); add_child(em)
-		var fl := Dungeon.flame(0.62); fl.position = Vector3(q.x, 1.62, q.y); add_child(fl)
-		var l := OmniLight3D.new(); l.light_color = Color("#ff9a4a"); l.light_energy = 1.4; l.omni_range = 6.5; l.omni_attenuation = 1.4
-		l.position = Vector3(q.x, 1.9, q.y); l.set_meta("flicker", q.y); l.add_to_group("torch"); add_child(l)
-		g.dun.map[floori(q.y) * N + floori(q.x)] = 1
-
-
 func _vault() -> void:
-	g.add_vault(vault_at.x, vault_at.y, -PI / 2.0)   # its door to the plaza
+	g.add_vault(vault_at.x, vault_at.y, -PI / 2.0)   # against the curtain wall, its door to the plaza
 
 
 func _well(x: float, z: float) -> void:
@@ -425,14 +679,85 @@ func _well(x: float, z: float) -> void:
 func tick(dt: float) -> void:
 	if inside == "": _gate_tick(dt)
 	_doors_tick(dt)
+	var was := room
+	room = room_at(g.player.x, g.player.z) if inside == "" else inside
+	if room == "lemon" and was != "lemon" and g.lemon != null: g.lemon.first_visit()   # the shop's story, the first time in
 	for s in stations:
-		if s.key == "grace" and is_instance_valid(s.node):
-			s.node.position.y = 2.0 + sin(g.time * 2.0) * 0.08
-		elif is_instance_valid(s.node) and s.node is Folk and not s.node.still:
+		if is_instance_valid(s.node) and s.node is Folk and not s.node.still:
 			# keepers turn to watch you: the head first, the body only once you're well to one side. Only people turn:
 			# the eleven marks, the shrine, the magic anvil and every other thing registered as a station stay put
 			var np: Vector3 = s.node.position
 			s.node.watch(atan2(g.player.x - np.x, g.player.z - np.z), dt)
+
+
+## the keep's great doors swing open as you come up to them (you walk straight on into the Great Hall), and the Old Kings'
+## Hall's doors in the north wall take you into that hall as you walk through them, and out again: no key to press
+func _doors_tick(dt: float) -> void:
+	if doors.is_empty(): return
+	var p = g.player
+	if not door_armed and DoorKit.clear_of(doors, p.x, p.z): door_armed = true
+	var hit: Dictionary = DoorKit.tick(doors, p.x, p.z, dt, door_armed)
+	for d in doors:
+		if d.k == "castle": castle_open = d.open
+	if hit.is_empty() or not hit.k in ["kings", "exit"]: return   # the keep is a real building: its doors only open
+	var k: String = hit.k
+	if k == "exit": go_out(); return
+	go_inside(k)
+	g.say("You go into " + str(Aldmoor.DOORS[k].n) + ".", Color("#e8dcc0"))
+
+
+## the station you're standing at, if any
+func near_station():
+	var best = null; var bd := 2.2
+	for s in stations:
+		if not WorkRooms.inside(s, g.player.x, g.player.z): continue   # a keeper indoors serves you inside their shop
+		var d := Vector2(s.x - g.player.x, s.z - g.player.z).length()
+		if d < bd: bd = d; best = s
+	return best
+
+
+## step through the Old Kings' Hall's doors: the one separate hall (Vast.build_hall), built on a grid of its own
+func go_inside(kind: String) -> void:
+	if kind != "kings": return   # every other building is a real building in the streets: you walk in
+	for c in get_children(): c.queue_free()
+	Interiors.drop(OWNER)
+	if g.people: g.people.list = []; g.people.shrine_node = null
+	stations = []; rooms = []; homes = {}
+	doors = []; castle_doors = []; gate_doors = []
+	g.dun.clear_geometry()
+	inside = kind; room = kind
+	door_armed = false   # you have just come through its door: step away before walking back out
+	Aldmoor.build_inside(self, kind)
+	Sfx.play("stairs")
+
+
+## back out of the Old Kings' Hall into the streets, in front of its doors, on free ground and facing away from them
+func go_out() -> void:
+	var k := inside
+	if k == "": return
+	build_town()
+	door_armed = false
+	if Aldmoor.DOORS.has(k):
+		var D: Dictionary = Aldmoor.DOORS[k]
+		var back: Vector2 = D.get("back", Vector2(0, 1.2))
+		g.player.yaw = float(D.get("pyaw", PI)); g.player.pitch = 0.0
+		stand_free(Vector2(D.x, D.z), back)
+	Sfx.play("stairs")
+
+
+## put you in the Great Hall facing its doors (a new game begins here: Game.first_steps)
+func stand_in_keep() -> void:
+	var s: Vector2 = AldmoorMap.SPOT.start
+	g.player.x = s.x; g.player.z = s.y; g.player.yaw = PI; g.player.pitch = 0.0
+	if g.dun.collide(s.x, s.y, EXIT_R): g.dun.free_spot(g.player, EXIT_R, false, 6.0)
+
+
+## put you beside your bed (you wake at home)
+func stand_at_bed() -> void:
+	var st: Array = stations.filter(func(s): return s.key == "hbed")
+	if st.is_empty(): return
+	g.player.x = float(st[0].x); g.player.z = float(st[0].z); g.player.pitch = 0.0
+	if g.dun.collide(g.player.x, g.player.z, EXIT_R): g.dun.free_spot(g.player, EXIT_R, false, 4.0)
 
 
 ## how bright it is outside, 0..1 (what you see at the far end of a way out)
@@ -459,59 +784,6 @@ func _gate_tick(dt: float) -> void:
 		gate_open = 0.0; g.enter_wild()
 
 
-## every door here swings open as you come up to it, and walking on through takes you in (or out): no key to press.
-## The castle, the halls, your house and the Gilded Lemon from the street, and the way out of each from inside.
-func _doors_tick(dt: float) -> void:
-	if doors.is_empty(): return
-	var p = g.player
-	if not door_armed and DoorKit.clear_of(doors, p.x, p.z): door_armed = true
-	var hit: Dictionary = DoorKit.tick(doors, p.x, p.z, dt, door_armed)
-	for d in doors:
-		if d.k == "castle": castle_open = d.open
-	if hit.is_empty(): return
-	var k: String = hit.k
-	if k == "exit": go_out(); return
-	go_inside(k)
-	g.say("You go into " + ("your house" if k == "house" else str(Aldmoor.DOORS[k].n)) + ".", Color("#e8dcc0"))
-
-
-## the station you're standing at, if any
-func near_station():
-	var best = null; var bd := 2.2
-	for s in stations:
-		if not WorkRooms.inside(s, g.player.x, g.player.z): continue   # a keeper indoors serves you inside their shop
-		var d := Vector2(s.x - g.player.x, s.z - g.player.z).length()
-		if d < bd: bd = d; best = s
-	return best
-
-
-## step through a door: the castle's Great Hall, the Adventurers' Hall or your house (rRoom)
-func go_inside(kind: String) -> void:
-	for c in get_children(): c.queue_free()
-	if g.people: g.people.list = []; g.people.shrine_node = null
-	stations = []
-	doors = []; castle_doors = []; gate_doors = []
-	g.dun.clear_geometry()
-	inside = kind
-	door_armed = false   # you have just come through its door: step away before walking back out
-	Aldmoor.build_inside(self, kind)
-	Sfx.play("stairs")
-
-
-## back out into the streets, in front of the door you came in by, on free ground and facing away from it
-func go_out() -> void:
-	var k := inside
-	build_town()
-	door_armed = false
-	if Aldmoor.DOORS.has(k):
-		var D: Dictionary = Aldmoor.DOORS[k]
-		var back: Vector2 = D.get("back", Vector2(-1.2, 0) if k == "castle" else (Vector2(0, 1.2) if k == "kings" else Vector2(0, -1.2)))
-		g.player.yaw = float(D.get("pyaw", PI / 2.0 if k == "castle" else (PI if k == "kings" else 0.0)))
-		g.player.pitch = 0.0
-		stand_free(Vector2(D.x, D.z), back)
-	Sfx.play("stairs")
-
-
 ## put you at `at + back` if that is free ground; else step further out along `back`, and failing that on the nearest
 ## free spot. Nothing may ever leave you standing inside a wall or a building (owner: "im glitched in buildings").
 func stand_free(at: Vector2, back: Vector2) -> void:
@@ -535,7 +807,7 @@ func coin_pile() -> void:
 	var plat := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(2.4, 0.12, 1.5); plat.mesh = bm
 	var wm := StandardMaterial3D.new(); wm.albedo_color = Color("#5a3a22"); plat.material_override = wm
 	bm.size = Vector3(PILE_E.x * 2.0 + 0.2, 0.12, PILE_E.y * 2.0 + 0.2)
-	plat.position = Vector3(PILE_C.x, 0.06, PILE_C.y); G.add_child(plat)
+	plat.position = Vector3(pile_c.x, 0.06, pile_c.y); G.add_child(plat)
 	if total < 1: return
 	var cm := CylinderMesh.new(); cm.top_radius = 0.1; cm.bottom_radius = 0.1; cm.height = 0.032; cm.radial_segments = 14
 	var mat := StandardMaterial3D.new(); mat.albedo_color = Color("#f0c850"); mat.metallic = 0.7; mat.roughness = 0.35
@@ -543,11 +815,11 @@ func coin_pile() -> void:
 	cm.material = mat
 	var rng := RandomNumberGenerator.new(); rng.seed = 97
 	var spots: Array = []
-	var x := PILE_C.x - PILE_E.x
-	while x < PILE_C.x + PILE_E.x:
-		var z := PILE_C.y - PILE_E.y
-		while z < PILE_C.y + PILE_E.y:
-			spots.append([x + rng.randf_range(-0.04, 0.04), z + rng.randf_range(-0.04, 0.04), absf(x - PILE_C.x) + absf(z - PILE_C.y) * 0.6 + rng.randf() * 0.5])
+	var x := pile_c.x - PILE_E.x
+	while x < pile_c.x + PILE_E.x:
+		var z := pile_c.y - PILE_E.y
+		while z < pile_c.y + PILE_E.y:
+			spots.append([x + rng.randf_range(-0.04, 0.04), z + rng.randf_range(-0.04, 0.04), absf(x - pile_c.x) + absf(z - pile_c.y) * 0.6 + rng.randf() * 0.5])
 			z += 0.21
 		x += 0.21
 	spots.sort_custom(func(a, b): return a[2] < b[2])

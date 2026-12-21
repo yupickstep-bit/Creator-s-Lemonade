@@ -1,5 +1,5 @@
 extends Node
-## Aldmoor in full: districts, doors into the castle, the Adventurers' Hall and your house, the Royal Housing
+## Aldmoor in full: districts, walking into the keep, the Adventurers' Hall and your house, the Royal Housing
 ## Office, furnishing, Well Rested, the garden, waking at home, Lower Aldmoor and the Outer Ward. Run: -- --aldmoortest
 var g
 var fails = 0
@@ -17,6 +17,19 @@ func has_st(k) -> bool:
 	return g.town.stations.any(func(s): return s.key == k)
 
 
+## walk in a straight line, a little at a time, as you would: false if a wall stops you
+func walk(a: Vector2, b: Vector2) -> bool:
+	var p = g.player
+	p.x = a.x; p.z = a.y
+	var n := ceili(a.distance_to(b) / 0.08)
+	for i in range(1, n + 1):
+		var q := a.lerp(b, float(i) / n)
+		if g.dun.collide(q.x, q.y, 0.3): return false
+		p.x = q.x; p.z = q.y
+		g.town.tick(1.0 / 30.0)
+	return true
+
+
 func _ready() -> void:
 	g = get_parent()
 	await get_tree().process_frame
@@ -27,28 +40,31 @@ func _ready() -> void:
 	var p = g.player
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	# districts
-	check(Aldmoor.district(20.0, 5.0) == "Market Row" and Aldmoor.district(6.0, 20.0) == "the Gate Ward" and Aldmoor.district(30.0, 20.0) == "Castle Square" and Aldmoor.district(20.0, 20.0) == "the Plaza" and Aldmoor.district(20.0, 33.0) == "the South Ward", "Aldmoor has five districts")
-	check(has_st("door:castle") and has_st("door:hall") and not has_st("door:house") and has_st("housing"), "doors into the castle and the Hall, the Housing Office, and no house yet")
-	check(g.dun.is_wall(33.5, 4.6), "market stalls stand in Market Row")
-	# the castle
-	g.town.go_inside("castle")
-	await frames(2)
-	check(g.town.inside == "castle" and has_st("exit") and g.town.stations.filter(func(s): return s.key == "person").size() == 3, "inside Castle Aldmoor: the court")
+	check(Aldmoor.district(20.0, 5.0) == "Market Row" and Aldmoor.district(10.0, 40.0) == "the Gate Ward" and Aldmoor.district(62.0, 40.0) == "Castle Square" and Aldmoor.district(40.0, 40.0) == "the Plaza" and Aldmoor.district(20.0, 66.0) == "the South Ward", "Aldmoor has five districts")
+	check(not has_st("door:castle") and not has_st("door:hall") and not has_st("door:house") and has_st("housing"), "the keep and the Hall are walked into (no door stations), the Housing Office, and no house yet")
+	var S0: Array = AldmoorMap.STALLS[0]
+	check(g.dun.is_wall(float(S0[0]), float(S0[1])), "market stalls stand in Market Row")
+	# the keep: walk up the forecourt and in through its doors
+	var dx: float = AldmoorMap.KEEP_DOOR.get_center().x
+	var dz: float = float(AldmoorMap.KEEP_DOOR.end.y)
+	var folk0: Array = g.people.list.map(func(f): return f.node)
+	check(walk(Vector2(dx, dz + 5.0), Vector2(dx, dz - 6.0)) and g.town.room == "castle" and g.town.inside == "", "walk up the forecourt and in through the keep's doors")
+	check(g.town.stations.filter(func(s): return s.key == "person" and s.get("room") is Rect2 and g.town.room_at(s.x, s.z) == "castle").size() == 3, "inside Castle Aldmoor: the court")
 	var ct = null
 	for s in g.town.stations:
 		if s.key == "person": p.x = s.x; p.z = s.z; break
 	ct = g.talk_target()
 	check(ct != null and ct.key.begins_with("n:"), "you can talk to the court (%s)" % (ct.name if ct else "-"))
-	g.town.go_out()
-	await frames(2)
-	check(g.town.inside == "" and absf(p.x - 35.1) < 0.2 and has_st("door:castle") and g.people.list.size() == 14, "out the castle door, back in the streets with everyone")
-	# the Adventurers' Hall
-	g.town.go_inside("hall")
-	await frames(2)
-	check(g.town.stations.filter(func(s): return s.key == "person").size() == 6 and has_st("guild"), "the Adventurers' Hall: six adventurers and the guild board")
+	check(walk(Vector2(dx, dz - 6.0), Vector2(dx, dz + 5.0)) and g.town.room == "", "and back out the keep's doors onto the forecourt")
+	var folk1: Array = g.people.list.map(func(f): return f.node)
+	check(g.town.inside == "" and g.people.list.size() == 14 and folk0 == folk1, "back in the streets with everyone, the same people (nothing rebuilt)")
+	# the Adventurers' Hall: its doors face north onto the bailey
+	var HR: Dictionary = g.town.rooms.filter(func(r): return r.id == "hall")[0]
+	var hd: Vector2 = HR.door; var hn: Vector2 = HR.nv
+	check(walk(hd + hn * 3.0, hd - hn * 4.0) and g.town.room == "hall", "walk in through the Adventurers' Hall's doors")
+	check(g.town.stations.filter(func(s): return s.key == "person" and g.town.room_at(s.x, s.z) == "hall").size() == 6 and has_st("guild"), "the Adventurers' Hall: six adventurers and the guild board")
 	check(not g.dun.is_wall(p.x, p.z), "you stand inside on open floor")
-	g.town.go_out()
-	await frames(2)
+	check(walk(hd - hn * 4.0, hd + hn * 3.0) and g.town.room == "", "and out again")
 	# the Housing Office
 	p.coins = 100
 	check(Aldmoor.act(g, "build", "stone") == "Not enough coins." and int(Aldmoor.rh(g).tier) == 0, "a house costs money")
@@ -56,7 +72,7 @@ func _ready() -> void:
 	g.stations.open("housing")
 	g.stations.act("hbuild", "elven")
 	var R = Aldmoor.rh(g)
-	check(int(R.tier) == 1 and R.style == "elven" and p.coins == 100000 - 1500 and has_st("door:house"), "build an Elven Cottage: its door appears")
+	check(int(R.tier) == 1 and R.style == "elven" and p.coins == 100000 - 1500 and has_st("hbed") and g.town.rooms.any(func(r): return r.id == "house"), "build an Elven Cottage: it stands on your plot at once, with a bed")
 	check(Aldmoor.act(g, "buy") == "", "you can't buy a second house")
 	g.stations.act("hup", null)
 	check(int(R.tier) == 2, "grow it into a Townhouse")
@@ -65,10 +81,11 @@ func _ready() -> void:
 	g.stations.act("hstyle", "dwarven")
 	check(R.style == "dwarven", "restyle it")
 	g.stations.close()
-	# inside your house
-	g.town.go_inside("house")
-	await frames(2)
-	for k in ["hbed", "hchest", "hforge", "hgarden", "hfire", "exit"]: check(has_st(k), "your house has " + k)
+	# inside your house: walk in through its door
+	var HO: Dictionary = g.town.rooms.filter(func(r): return r.id == "house")[0]
+	var od: Vector2 = HO.door; var on: Vector2 = HO.nv
+	check(walk(od + on * 3.0, od - on * 2.5) and g.town.room == "house", "walk in through your Townhouse's door")
+	for k in ["hbed", "hchest", "hforge", "hgarden", "hfire"]: check(has_st(k), "your house has " + k)
 	# Well Rested
 	p.hp = 5.0
 	g.sky.tod = 0.7
@@ -83,14 +100,10 @@ func _ready() -> void:
 	var m1: int = p.mats.values().reduce(func(a, b): return a + b, 0)
 	check(m1 > m0 and Aldmoor.harvest(g).begins_with("Nothing"), "the garden gives a harvest every 20 minutes")
 	# you wake at home
-	g.town.go_out()
-	await frames(2)
 	p.hp = 0.0
 	g.die()
 	await frames(3)
-	check(g.in_town and g.town.inside == "house", "after a fall you wake up in your own house")
-	g.town.go_out()
-	await frames(2)
+	check(g.in_town and g.town.room_at(p.x, p.z) == "house", "after a fall you wake up in your own house")
 	# the Outer Ward and Lower Aldmoor
 	g.enter_wild()
 	await frames(5)

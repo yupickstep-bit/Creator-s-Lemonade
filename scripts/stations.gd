@@ -535,9 +535,9 @@ func act(a: String, arg) -> void:
 		"tinn": say(g.roads.inn(str(arg)), Color("#ffd8a0")); return
 		"hbuild": say(Aldmoor.act(g, "build", str(arg))); _house_door(); return
 		"hbuy": say(Aldmoor.act(g, "buy")); _house_door(); return
-		"hup": say(Aldmoor.act(g, "up")); return
-		"hstyle": say(Aldmoor.act(g, "style", str(arg))); return
-		"hfurn": say(Aldmoor.act(g, "furn", str(arg))); return
+		"hup": say(Aldmoor.act(g, "up")); _house_door(); return
+		"hstyle": say(Aldmoor.act(g, "style", str(arg))); _house_door(); return
+		"hfurn": say(Aldmoor.act(g, "furn", str(arg))); _house_door(); return
 		"cpray": say(g.people.pray(int(arg)), Color("#fff0b0")); return
 		"ctalk": close(); g.talk_ui.open({"key": "n:Lefisha", "name": "Lefisha"}); return
 	match a:
@@ -1300,10 +1300,9 @@ func _draw_church(R: Rect2, x: float, y: float) -> void:
 	_btn(Rect2(x, y + 26, 180, 28), "Talk to Lefisha", "ctalk")
 
 
-## a house built or bought: its door appears in the South Ward
+## a house built, bought, grown, restyled or furnished: it is put up on its plot by the south wall straight away
 func _house_door() -> void:
-	if int(Aldmoor.rh(g).tier) > 0 and g.in_town and g.town.inside == "" and not g.town.stations.any(func(s): return s.key == "door:house"):
-		Aldmoor.door(g.town, "house")
+	if g.in_town and g.town.inside == "": g.town.rebuild_house()
 
 
 ## the Royal Housing Office (rOffice)

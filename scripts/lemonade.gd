@@ -480,41 +480,29 @@ func tracker() -> Array:
 
 # ---------------------------------------------------------------- the building: outside, and in
 
-## the shop in the street: a lemon-washed house with its door to the west, a sign, a lantern, a lemon tree in a tub
-static func facade(t) -> void:
+## the shop in the street (Town._lemon built the lemon-washed house, P is its plan, its door north onto the South Lane):
+## a sign out over the door with a painted lemon under it, a lemon tree in a tub and a crate of lemons either side
+static func facade(t, P: Dictionary) -> void:
 	setup()
 	var g = t.g
 	var SH: Dictionary = D.get("shop", {})
-	var h: Array = SH.get("house", [32.2, 33.6, 4.7, 3.3])
-	# its doorway is real: a porch cut into the house, double leaves that open as you walk up (DoorKit; owner, 21 Dec 2026)
-	var dw: float = Aldmoor.MODELW.house_doors[0]; var dh: float = Aldmoor.MODELW.house_doors[1]
-	var porch := 1.2
-	var dsp: Dictionary = HouseKit.build(t, float(h[0]), float(h[1]), float(h[2]), float(h[3]), 0.0, {"h": 3.0, "door": "w", "wall": Color("#e2cf96"), "roof": Color("#8a3a22"), "lamp": true,
-		"recess": porch + DoorKit.LINE, "recess_w": dw + DoorKit.LINE * 2.0, "recess_h": dh + DoorKit.LINE})
-	var face := Vector3(float(dsp.fx), 0.0, float(dsp.fz)); var dyaw: float = dsp.yaw
-	DoorKit.passage(t, face, dyaw, dw, dh, porch, {"wood": true, "light": Color("#ffd070")})
-	var DM: Dictionary = DoorKit.model(t, "house_doors", face, dyaw)
-	var so: Array = SH.get("solid", [[32, 33], [36, 36]])
-	for z in range(int(so[0][1]), int(so[1][1]) + 1):
-		for x in range(int(so[0][0]), int(so[1][0]) + 1): g.dun.map[z * t.N + x] = 1
-	var dx: float = float(dsp.get("x", 31.4)); var dz: float = float(dsp.get("z", 35.25))
-	# the sign: a board out over the door with a big painted lemon hung under it
+	var door: Vector2 = P.door; var nv: Vector2 = P.nv
+	var out := door + nv * 0.9
 	var arm: Material = t._surf("wood", Color("#6a4a30"), 0.6)
-	t._box(Vector3(0.9, 0.08, 0.08), Vector3(float(h[0]) - 0.45, 2.95, dz), arm)
-	Signs.board(t, str(SH.get("n", "The Gilded Lemon")), Vector3(float(h[0]) - 0.75, 2.6, dz), PI / 2.0, Color("#ffe070"), 1.9, 0.42)
+	t._box(Vector3(0.08, 0.08, 0.9), Vector3(door.x + 1.3, 2.95, door.y + nv.y * 0.95), arm)
+	Signs.board(t, str(SH.get("n", "The Gilded Lemon")), Vector3(door.x + 1.3, 2.6, door.y + nv.y * 1.25), 0.0, Color("#ffe070"), 1.9, 0.42)
 	var lem := lemon_mesh(0.26)
-	lem.position = Vector3(float(h[0]) - 0.75, 2.12, dz); t.add_child(lem)
-	# a lemon tree in a stone tub, and a crate of lemons, by the door
+	lem.position = Vector3(door.x + 1.3, 2.12, door.y + nv.y * 1.25); t.add_child(lem)
 	var tree := lemon_tree(1.0)
-	tree.position = Vector3(31.5, 0.0, 33.6); t.add_child(tree)
-	g.dun.map[33 * t.N + 31] = 1
+	var tq := out + Vector2(-2.6, 0.0)   # its crown leans east: clear of the next tile
+	tree.position = Vector3(tq.x, 0.0, tq.y); t.add_child(tree)
+	g.dun.map[floori(tq.y) * t.N + floori(tq.x)] = 1
 	var cr: Material = t._surf("wood", Color("#9a7a50"), 0.6)
-	t._box(Vector3(0.7, 0.45, 0.5), Vector3(31.5, 0.22, 36.5), cr)
+	var cq := out + Vector2(2.3, 0.0)
+	t._box(Vector3(0.7, 0.45, 0.5), Vector3(cq.x, 0.22, cq.y), cr)
 	for i in 6:
-		var l2 := lemon_mesh(0.09); l2.position = Vector3(31.28 + (i % 3) * 0.22, 0.5, 36.4 + (i / 3) * 0.2); t.add_child(l2)
-	g.dun.map[36 * t.N + 31] = 1
-	t.doors.append(DoorKit.door("lemon", Vector2(dx, dz), dyaw, dw / 2.0 - 0.1, DM.get("leaves", [])))
-	t.stations.append({"key": "door:lemon", "n": str(SH.get("n", "The Gilded Lemon")), "x": dx, "z": dz, "node": null})
+		var l2 := lemon_mesh(0.09); l2.position = Vector3(cq.x - 0.22 + (i % 3) * 0.22, 0.5, cq.y - 0.1 + (i / 3) * 0.2); t.add_child(l2)
+	g.dun.map[floori(cq.y) * t.N + floori(cq.x)] = 1
 
 
 ## a lemon: a slightly pointed yellow sphere, waxy
@@ -548,59 +536,78 @@ static func lemon_tree(k: float) -> Node3D:
 	return n
 
 
-## inside: the counter with Tansy Vell behind it, shelves of bottles, the press, Pip at the rumour table, Quiet Wren's booth
-func dress_inside(t, x0: int, z0: int, W: int, Dd: int, H: float) -> void:
-	var N := 40
+## inside (r: the room's floor, its door in the north wall): the counter with Tansy Vell behind it, shelves of bottles on
+## the back wall, the press, Pip at the rumour table, Quiet Wren's booth. Laid out as the old room was (the door to the
+## south) and turned half round onto the real house.
+func dress_inside(t, r: Rect2, H: float, P: Dictionary = {}) -> void:
+	var N: int = t.N
+	var x0 := r.position.x; var z0 := r.position.y; var W := r.size.x; var Dd := r.size.y
+	var F := func(v: Vector2) -> Vector2: return Vector2(x0 + x0 + W - v.x, z0 + z0 + Dd - v.y)
+	var at := func(n: Node3D, x: float, y: float, z: float) -> void:
+		var q: Vector2 = F.call(Vector2(x, z)); n.position = Vector3(q.x, y, q.y); t.add_child(n)
+	var bx := func(size: Vector3, x: float, y: float, z: float, m: Material) -> void:
+		var q: Vector2 = F.call(Vector2(x, z)); t._box(size, Vector3(q.x, y, q.y), m)
+	var solid := func(x: float, z: float) -> void:
+		var q: Vector2 = F.call(Vector2(x, z)); g.dun.map[floori(q.y) * N + floori(q.x)] = 1
 	var wood: Material = t._surf("wood", Color("#a07a50"), 0.6)
 	var dark: Material = t._surf("wood", Color("#6a4a30"), 0.6)
 	var cx := x0 + W / 2.0
 	# the counter across the room, with a gap at the right end for Tansy
 	var cz := z0 + 3.0
-	t._box(Vector3(W - 3.0, 1.0, 0.7), Vector3(x0 + (W - 3.0) / 2.0 + 0.5, 0.5, cz + 0.35), wood)
-	t._box(Vector3(W - 2.8, 0.06, 0.82), Vector3(x0 + (W - 3.0) / 2.0 + 0.5, 1.03, cz + 0.35), dark)
-	for x in range(x0 + 1, x0 + W - 2): g.dun.map[int(cz) * N + x] = 1
+	bx.call(Vector3(W - 3.0, 1.0, 0.7), x0 + (W - 3.0) / 2.0 + 0.5, 0.5, cz + 0.35, wood)
+	bx.call(Vector3(W - 2.8, 0.06, 0.82), x0 + (W - 3.0) / 2.0 + 0.5, 1.03, cz + 0.35, dark)
+	for x in range(int(x0), int(x0 + W) - 2): solid.call(x + 0.5, cz + 0.5)
 	for i in 7:   # bottles on the counter
-		var b := _bottle(potion_col(i)); b.position = Vector3(x0 + 1.4 + i * 0.55, 1.06, cz + 0.3); t.add_child(b)
+		at.call(_bottle(potion_col(i)), x0 + 1.4 + i * 0.55, 1.06, cz + 0.3)
 	# shelves of bottles on the back wall
 	for row in 3:
-		t._box(Vector3(W - 2.0, 0.06, 0.4), Vector3(cx, 0.9 + row * 0.6, z0 + 0.25), dark)
+		bx.call(Vector3(W - 2.0, 0.06, 0.4), cx, 0.9 + row * 0.6, z0 + 0.25, dark)
 		for i in int(W - 2.5) * 3:
-			var b2 := _bottle(potion_col(i + row)); b2.position = Vector3(x0 + 1.3 + i * 0.33, 0.93 + row * 0.6, z0 + 0.25); t.add_child(b2)
-	for x in range(x0, x0 + W): g.dun.map[z0 * N + x] = 1
+			at.call(_bottle(potion_col(i + row)), x0 + 1.3 + i * 0.33, 0.93 + row * 0.6, z0 + 0.25)
+	for x in range(int(x0), int(x0 + W)): solid.call(x + 0.5, z0 + 0.5)
 	# the press and barrels in the back corner, lemons hung from the beam
 	var press := MeshInstance3D.new(); var pm := CylinderMesh.new(); pm.top_radius = 0.45; pm.bottom_radius = 0.5; pm.height = 1.0
-	press.mesh = pm; press.material_override = dark; press.position = Vector3(x0 + W - 1.2, 0.5, z0 + 1.2); t.add_child(press)
-	t._box(Vector3(0.12, 1.4, 0.12), Vector3(x0 + W - 1.2, 1.4, z0 + 1.2), wood)
-	t._box(Vector3(1.0, 0.1, 0.1), Vector3(x0 + W - 1.2, 2.05, z0 + 1.2), wood)
-	g.dun.map[(z0 + 1) * N + x0 + W - 2] = 1
-	t._box(Vector3(W, 0.18, 0.18), Vector3(cx, H - 0.5, z0 + 2.0), dark)
-	for i in 8:
-		var l := lemon_mesh(0.07); l.position = Vector3(x0 + 1.0 + i * (W - 2.0) / 7.0, H - 0.75 - (i % 2) * 0.1, z0 + 2.0); t.add_child(l)
-	var tree := lemon_tree(0.8); tree.position = Vector3(x0 + 0.7, 0, cz + 1.6); t.add_child(tree)
-	g.dun.map[int(cz + 1.6) * N + x0] = 1
+	press.mesh = pm; press.material_override = dark; at.call(press, x0 + W - 1.2, 0.5, z0 + 1.2)
+	bx.call(Vector3(0.12, 1.4, 0.12), x0 + W - 1.2, 1.4, z0 + 1.2, wood)
+	bx.call(Vector3(1.0, 0.1, 0.1), x0 + W - 1.2, 2.05, z0 + 1.2, wood)
+	solid.call(x0 + W - 1.5, z0 + 1.5); solid.call(x0 + W - 0.5, z0 + 1.5)
+	bx.call(Vector3(W, 0.18, 0.18), cx, H - 0.5, z0 + 2.0, dark)
+	for i in 8: at.call(lemon_mesh(0.07), x0 + 1.0 + i * (W - 2.0) / 7.0, H - 0.75 - (i % 2) * 0.1, z0 + 2.0)
+	at.call(lemon_tree(0.8), x0 + 0.7, 0.0, cz + 1.6)
+	solid.call(x0 + 0.5, cz + 1.6)
 	# warm light over the counter
-	var lt := OmniLight3D.new(); lt.light_color = Color("#ffd27a"); lt.light_energy = 1.3; lt.omni_range = 7.0; lt.position = Vector3(cx, H - 0.8, cz); t.add_child(lt)
+	var lt := OmniLight3D.new(); lt.light_color = Color("#ffd27a"); lt.light_energy = 1.3; lt.omni_range = 7.0; at.call(lt, cx, H - 0.8, cz)
 	var SH: Dictionary = shop()
+	var face := PI   # everyone inside faces the door (north)
 	# Tansy Vell behind the counter
-	var tansy := _folk(t, "merchant", "#c8a040", "#f0d890", str(SH.get("keeper", "Tansy Vell")) + ":f", Vector2(cx - 0.5, z0 + 1.9), "lemon")
-	t.stations.append({"key": "lemon", "n": str(SH.get("keeper", "Tansy Vell")) + ", the keeper", "x": cx - 0.5, "z": cz + 1.2, "node": tansy})
+	var tq: Vector2 = F.call(Vector2(cx - 0.5, z0 + 1.9))
+	var tansy := _folk(t, "merchant", "#c8a040", "#f0d890", str(SH.get("keeper", "Tansy Vell")) + ":f", tq, "lemon")
+	tansy.rotation.y = face
+	var ts: Vector2 = F.call(Vector2(cx - 0.5, cz + 1.2))
+	t.stations.append({"key": "lemon", "n": str(SH.get("keeper", "Tansy Vell")) + ", the keeper", "x": ts.x, "z": ts.y, "node": tansy, "room": r})
 	# Pip the pot-boy at the rumour table (left), Quiet Wren in her booth (right)
 	for side in [[x0 + 1.8, "lemon_rum", "Pip the pot-boy", "villager", "#6a5a3a", "Pip:m"], [x0 + W - 1.8, "lemon_info", str(SH.get("wren", "Quiet Wren")), "robe", "#2a2a34", str(SH.get("wren", "Quiet Wren")) + ":f"]]:
-		var tx: float = side[0]; var tz := z0 + Dd - 4.0
-		t._box(Vector3(1.4, 0.08, 1.0), Vector3(tx, 0.78, tz), wood)
-		t._box(Vector3(0.12, 0.78, 0.12), Vector3(tx, 0.39, tz), dark)
-		g.dun.map[int(tz) * N + int(tx)] = 1
-		var c := OmniLight3D.new(); c.light_color = Color("#ffb860"); c.light_energy = 0.7; c.omni_range = 3.5; c.position = Vector3(tx, 1.1, tz); t.add_child(c)
+		var tx: float = side[0]; var tz := z0 + Dd - 3.5   # in the middle of a tile row
+		bx.call(Vector3(1.4, 0.08, 1.0), tx, 0.78, tz, wood)
+		bx.call(Vector3(0.12, 0.78, 0.12), tx, 0.39, tz, dark)
+		solid.call(tx - 0.5, tz); solid.call(tx + 0.5, tz)
+		var c := OmniLight3D.new(); c.light_color = Color("#ffb860"); c.light_energy = 0.7; c.omni_range = 3.5; at.call(c, tx, 1.1, tz)
 		var cn := MeshInstance3D.new(); var cyl := CylinderMesh.new(); cyl.top_radius = 0.03; cyl.bottom_radius = 0.035; cyl.height = 0.16; cn.mesh = cyl
 		var wax := StandardMaterial3D.new(); wax.albedo_color = Color("#f0e4c0"); wax.emission_enabled = true; wax.emission = Color("#ffb860"); wax.emission_energy_multiplier = 0.6
-		cn.material_override = wax; cn.position = Vector3(tx, 0.9, tz); t.add_child(cn)
+		cn.material_override = wax; at.call(cn, tx, 0.9, tz)
 		var fx: float = tx + (-0.9 if tx > cx else 0.9)
-		var who := _folk(t, str(side[3]), str(side[4]), "", str(side[5]), Vector2(fx, tz - 0.4), str(side[1]))
-		t.stations.append({"key": side[1], "n": side[2], "x": fx + (-0.2 if tx > cx else 0.2), "z": tz + 0.9, "node": who})
-	# the first time in: the shop's story
-	if not bool(S().get("seen", false)):
-		S().seen = true
-		g.talk_ui.pages.call_deferred(str(SH.get("n", "The Gilded Lemon")), D.get("lore", []), Callable())
+		var who := _folk(t, str(side[3]), str(side[4]), "", str(side[5]), F.call(Vector2(fx, tz - 0.4)), str(side[1]))
+		who.rotation.y = face
+		var wq: Vector2 = F.call(Vector2(fx + (-0.2 if tx > cx else 0.2), tz + 0.9))
+		t.stations.append({"key": side[1], "n": side[2], "x": wq.x, "z": wq.y, "node": who, "room": r})
+
+
+## the first time you step inside: the shop's story (Game._process, when you first stand in its room)
+func first_visit() -> void:
+	if bool(S().get("seen", false)): return
+	S().seen = true
+	var SH: Dictionary = shop()
+	g.talk_ui.pages.call_deferred(str(SH.get("n", "The Gilded Lemon")), D.get("lore", []), Callable())
 
 
 func potion_col(i: int) -> Color:
@@ -625,7 +632,7 @@ func _folk(t, kind: String, c1: String, c2: String, who: String, at: Vector2, jo
 	f.position = Vector3(at.x, 0, at.y); f.player_ref = g.player
 	f.activity = "work"; f.work_hint = job
 	t.add_child(f)
-	g.dun.map[int(at.y) * 40 + int(at.x)] = 1
+	g.dun.map[int(at.y) * int(g.dun.N) + int(at.x)] = 1
 	return f
 
 

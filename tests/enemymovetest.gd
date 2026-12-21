@@ -69,11 +69,22 @@ func overhangs(n: Node, where: String, bad: Array, built := false) -> int:
 		if ab.position.y - gy > 1.99 or ab.end.y - gy < 0.35: continue   # over every head (a doorway's lintel at 2 m too), or a step underfoot
 		if ab.size.x < 0.3 and ab.size.z < 0.3: continue                 # posts and poles
 		var out := false; var on := false; var free_c := Vector2i(-1, -1)
-		for j in range(floori(ab.position.z + TOL), floori(ab.end.z - TOL) + 1):
-			for i in range(floori(ab.position.x + TOL), floori(ab.end.x - TOL) + 1):
+		# the piece less TOL all round; where it is thinner than that, its middle line (a thin timber wall, 0.3 m)
+		var lx := ab.position.x + TOL; var hx := ab.end.x - TOL; var lz := ab.position.z + TOL; var hz := ab.end.z - TOL
+		var thin_x := lx > hx; var thin_z := lz > hz
+		if thin_x: lx = cx; hx = cx
+		if thin_z: lz = cz; hz = cz
+		if (thin_x or thin_z) and (g.in_wild or g.dun.thin.is_empty()): continue   # as before: too thin to judge where there are no thin walls
+		for j in range(floori(lz), floori(hz) + 1):
+			for i in range(floori(lx), floori(hx) + 1):
+				# a tile is covered when its solid, or when a thin wall stands where the piece's part of the tile is
+				var px := (maxf(lx, i) + minf(hx, i + 1.0)) / 2.0; var pz := (maxf(lz, j) + minf(hz, j + 1.0)) / 2.0
 				# the middle of the piece's own footprint on this tile (a thin wall fills only part of one)
 				var sx := (maxf(i, ab.position.x) + minf(i + 1, ab.end.x)) / 2.0; var sz := (maxf(j, ab.position.z) + minf(j + 1, ab.end.z)) / 2.0
-				if not g.dun.is_wall(sx, sz):
+				var cov: bool = g.dun.is_wall(i + 0.5, j + 0.5) or g.dun.is_wall(px, pz) or g.dun.is_wall(sx, sz)
+				if not cov and thin_x: cov = g.dun.is_wall(px - TOL, pz) or g.dun.is_wall(px + TOL, pz)   # a board or shelf against a wall
+				if not cov and thin_z: cov = g.dun.is_wall(px, pz - TOL) or g.dun.is_wall(px, pz + TOL)
+				if not cov:
 					if not out: free_c = Vector2i(i, j)
 					out = true
 				else: on = true

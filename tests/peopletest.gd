@@ -31,8 +31,9 @@ func _ready() -> void:
 	var kinds = {}
 	for hr in [7.0, 10.0, 12.5, 15.0, 19.0]: kinds[PE.plan(f, 9, hr).k] = true
 	check(kinds.size() >= 3, "through the day: %s" % ", ".join(kinds.keys()))
-	var pa = PE.path(Vector2(18.5, 34.5), Vector2(5.5, 20.5))
-	check(not pa.is_empty() and pa.back().distance_to(Vector2(5.5, 20.5)) < 0.8, "they find their way through the streets (%d legs)" % pa.size())
+	var pfrom: Vector2 = AldmoorMap.PEOPLE.fountain; var pto: Vector2 = AldmoorMap.PEOPLE.market
+	var pa = PE.path(pfrom, pto)
+	check(not pa.is_empty() and pa.back().distance_to(pto) < 0.8, "they find their way through the streets, fountain to Market Row (%d legs)" % pa.size())
 	g.sky.tod = (10.0 - 6.0) / 24.0
 	for o in PE.list: o.hr = -1
 	var pos0 = PE.list.map(func(o): return Vector2(o.x, o.z))

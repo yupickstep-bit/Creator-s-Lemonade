@@ -1,6 +1,6 @@
 extends Node
-## Pictures for judging Aldmoor by eye, with the game's real renderer (the castle forecourt, every big door open from
-## outside and from inside, the stair area, the eleven marks, the plaza, wall joins). Needs a display:
+## Pictures for judging Aldmoor by eye, with the game's real renderer (walking out of the keep, its forecourt and bailey,
+## the plaza, the walk-in buildings, the corner towers, homes at night, the eleven marks). Needs a display:
 ##   SHOTS_DIR=/tmp/x xvfb-run -a -s "-screen 0 1280x800x24" godot --path . --rendering-driver vulkan --resolution 1280x800 -- --townshots
 ## TOWN_SHOTS=<name starts, comma separated> takes only those (wild = a road town and a kingdom); TOWN_WAIT=<frames> settles
 ## longer before each picture.
@@ -9,54 +9,35 @@ var out := ""
 var only: Array = []
 var wait_n := 18
 
-## [name, place ("" = the streets, or the building you are inside), where you stand (x, z), what you look at (x, y, z)]
+## [name, place ("" = the streets by day, "night" = the streets at 23:00, "kings" = inside the Old Kings' Hall, "marks" =
+## round the rune stone), where you stand (x, z), what you look at (x, y, z)]. Aldmoor is 80x80 (AldmoorMap).
 const SHOTS := [
-	["castle_out", "out:castle", Vector2.ZERO, Vector3.ZERO],
-	["castle_far", "", Vector2(28.6, 14.5), Vector3(37.0, 2.8, 14.5)],
-	["castle_open", "", Vector2(33.3, 14.5), Vector3(37.0, 1.9, 14.5)],
-	["castle_open_near", "", Vector2(34.9, 14.9), Vector3(37.6, 1.5, 14.4)],
-	["castle_steps", "", Vector2(34.4, 11.6), Vector3(36.6, 0.2, 14.0)],
-	["castle_steps_far", "", Vector2(30.5, 10.5), Vector3(36.6, 0.6, 14.5)],
-	["forecourt", "", Vector2(29.0, 18.7), Vector3(35.5, 1.2, 13.5)],
-	["forecourt_edge", "", Vector2(29.5, 12.4), Vector3(27.8, 0.0, 13.6)],
-	["gate_far", "", Vector2(12.0, 20.5), Vector3(3.0, 3.0, 20.0)],
-	["gate_open", "", Vector2(7.2, 20.3), Vector3(3.0, 1.8, 20.0)],
-	["gate_join", "", Vector2(8.0, 19.0), Vector3(3.0, 3.0, 17.0)],
-	["hall_far", "", Vector2(26.5, 31.0), Vector3(26.5, 1.8, 37.0)],
-	["hall_open", "", Vector2(26.3, 34.2), Vector3(26.5, 1.4, 37.0)],
-	["hall_open_side", "", Vector2(24.6, 35.6), Vector3(26.6, 1.2, 37.3)],
-	["house_open", "", Vector2(12.7, 34.2), Vector3(12.5, 1.3, 37.0)],
-	["kings_far", "", Vector2(15.5, 8.5), Vector3(15.5, 1.8, 3.0)],
-	["kings_open", "", Vector2(15.7, 5.8), Vector3(15.5, 1.4, 3.0)],
-	["lemon_open", "", Vector2(29.9, 34.6), Vector3(32.2, 1.2, 35.25)],
-	["lemon_far", "", Vector2(27.0, 33.6), Vector3(33.0, 1.6, 35.25)],
-	["in_castle", "castle", Vector2(20.0, 27.6), Vector3(20.0, 1.6, 32.0)],
-	["in_castle_far", "castle", Vector2(20.0, 21.0), Vector3(20.0, 2.0, 32.0)],
-	["in_hall", "hall", Vector2(20.2, 30.2), Vector3(20.0, 1.4, 34.0)],
+	["keep_walk_out", "", Vector2(65.0, 31.4), Vector3(65.0, 1.3, 42.0)],
+	["keep_doors_in", "", Vector2(65.0, 20.0), Vector3(65.0, 1.8, 30.0)],
+	["in_keep", "", Vector2(65.0, 26.0), Vector3(65.0, 2.2, 6.0)],
+	["forecourt", "", Vector2(59.0, 37.5), Vector3(65.0, 3.0, 28.5)],
+	["forecourt_far", "", Vector2(62.0, 46.0), Vector3(65.0, 4.5, 28.0)],
+	["bailey_arch", "", Vector2(46.0, 40.5), Vector3(54.0, 2.4, 40.5)],
+	["plaza", "", Vector2(31.0, 49.0), Vector3(40.5, 1.6, 40.0)],
+	["plaza_north", "", Vector2(40.5, 47.0), Vector3(40.5, 2.0, 30.0)],
+	["gate_far", "", Vector2(13.0, 40.5), Vector3(3.0, 3.0, 40.5)],
+	["works_row", "", Vector2(12.0, 40.5), Vector3(14.0, 1.6, 35.0)],
+	["market_row", "", Vector2(20.5, 9.5), Vector3(22.0, 1.6, 4.6)],
+	["kings_far", "", Vector2(34.5, 9.0), Vector3(34.5, 1.8, 3.0)],
+	["hall_out", "", Vector2(65.0, 51.3), Vector3(65.0, 1.6, 56.0)],
+	["in_hall", "", Vector2(65.0, 57.0), Vector3(65.0, 1.4, 72.0)],
+	["lemon_out", "", Vector2(41.0, 58.5), Vector3(41.0, 1.6, 63.0)],
+	["in_lemon", "", Vector2(41.0, 64.5), Vector3(41.0, 1.3, 72.0)],
+	["house_out", "", Vector2(16.5, 61.6), Vector3(21.0, 1.6, 65.0)],
+	["stairs_door", "", Vector2(45.5, 48.0), Vector3(45.5, 0.6, 53.0)],
+	["tower_nw", "", Vector2(11.0, 9.0), Vector3(2.5, 6.0, 2.5)],
+	["tower_sw", "", Vector2(11.0, 71.0), Vector3(2.5, 6.0, 77.5)],
+	["home_night", "night", Vector2(12.0, 58.4), Vector3(17.5, 0.6, 53.5)],
+	["home_night_2", "night", Vector2(17.5, 23.0), Vector3(17.5, 0.6, 28.4)],
+	["street_night", "night", Vector2(31.0, 49.0), Vector3(40.5, 1.6, 40.0)],
 	["in_kings", "kings", Vector2(20.2, 33.2), Vector3(20.0, 1.4, 37.0)],
-	["in_house", "house", Vector2(20.2, 20.2), Vector3(20.0, 1.3, 24.0)],
-	["in_lemon", "lemon", Vector2(20.2, 22.3), Vector3(20.0, 1.3, 26.0)],
-	["stairs_door", "", Vector2(30.5, 26.0), Vector3(31.6, 0.3, 30.6)],
-	["stairs_in", "", Vector2(30.5, 29.6), Vector3(32.5, -0.6, 31.0)],
-	["stairs_near", "", Vector2(31.5, 30.2), Vector3(32.5, -1.6, 31.3)],
-	["stairs_back", "", Vector2(29.2, 31.4), Vector3(32.5, 0.0, 30.6)],
 	["marks_n", "marks", Vector2(0.3, -2.6), Vector3(0, 0.0, 0)],
-	["marks_e", "marks", Vector2(2.4, 0.6), Vector3(0, 0.0, 0)],
 	["marks_far", "marks", Vector2(-3.2, 4.2), Vector3(0, 0.2, 0)],
-	["plaza_graves", "", Vector2(15.0, 18.5), Vector3(18.5, 0.2, 19.3)],
-	["plaza_graves_side", "", Vector2(22.5, 18.3), Vector3(17.0, 0.4, 19.6)],
-	["shop_sill", "", Vector2(10.9, 13.6), Vector3(10.5, 0.1, 11.4)],
-	["shop_sill_far", "", Vector2(11.5, 16.5), Vector3(10.5, 0.6, 11.4)],
-	["shop_floor", "", Vector2(10.5, 10.6), Vector3(9.0, 0.0, 9.0)],
-	["wall_east", "", Vector2(33.0, 22.5), Vector3(37.0, 3.0, 27.0)],
-	["wall_east_far", "", Vector2(24.0, 24.5), Vector3(37.0, 3.5, 24.0)],
-	["wall_north", "", Vector2(20.0, 5.6), Vector3(26.0, 2.6, 3.0)],
-	["wall_south", "", Vector2(17.5, 34.0), Vector3(21.0, 2.6, 37.0)],
-	["corner_ne", "", Vector2(33.5, 7.0), Vector3(37.0, 4.5, 3.0)],
-	["corner_sw", "", Vector2(7.0, 33.0), Vector3(3.0, 4.5, 37.0)],
-	["sign_shop", "", Vector2(20.5, 14.5), Vector3(20.5, 2.6, 11.5)],
-	["works_row", "", Vector2(20.0, 21.5), Vector3(19.5, 1.6, 15.0)],
-	["vault", "", Vector2(31.5, 21.2), Vector3(36.5, 1.4, 20.5)],
 ]
 
 
@@ -71,7 +52,7 @@ func _ready() -> void:
 	Saves.delete_slot(4)
 	g.new_game(4)
 	Settings.S["time"] = 0.4
-	Aldmoor.rh(g).tier = 2   # a Townhouse, so your own door stands in the south wall
+	Aldmoor.rh(g).tier = 2   # a Townhouse on your plot
 	g.lemon.S().seen = true   # no first-visit pages over the pictures
 	await _wait(10)
 	if g.hud: g.hud.visible = false
@@ -81,15 +62,11 @@ func _ready() -> void:
 		if not only.is_empty() and not only.any(func(o): return nm.begins_with(o)): continue
 		var place: String = s[1]
 		var from: Vector2 = s[2]; var at: Vector3 = s[3]
-		if place == "out:castle":   # walk out of the castle as a new game does
-			g.enter_town(false); g.town.go_inside("castle"); g.town.go_out(); now = ""
-			await _wait(wait_n)
-			await _shot(nm)
-			continue
 		var want := "" if place == "marks" else place
 		if want != now:
+			g.sky.tod = (23.0 - 6.0) / 24.0 if want == "night" else (10.0 - 6.0) / 24.0
 			g.enter_town(false)
-			if want != "": g.town.go_inside(want)
+			if want == "kings": g.town.go_inside(want)
 			now = want
 			await _wait(6)
 		if place == "marks":

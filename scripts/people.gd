@@ -28,13 +28,10 @@ const FOLK := [
 	{"fid": "nell", "name": "Old Nell", "k": "villager", "c": "#a87a9a", "g": "f", "who": {"job": "a grandmother who feeds the birds", "age": "elder", "sty": "folksy", "like": ["animal", "family", "food"]}, "work": "fountain", "eve": ["chapel"]},
 	{"fid": "garrick", "name": "Garrick", "k": "merchant", "c": "#6a5a3a", "g": "m", "who": {"job": "a porter for the market", "age": "adult", "sty": "sly", "like": ["money", "drink", "travel"]}, "work": "store", "eve": ["tavern", "gate"]},
 ]
-## Aldmoor's outdoor spots in the port's town (tile coordinates)
-const SPOT := {"fountain": Vector2(18.5, 34.5), "market": Vector2(12.5, 16.5), "castle": Vector2(30.5, 17.5), "smithy": Vector2(8.0, 18.6), "chapel": Vector2(17.5, 21.0),
-	"tavern": Vector2(31.5, 34.5), "tower": Vector2(20.5, 16.0), "hall": Vector2(17.5, 18.6), "gate": Vector2(5.5, 20.5), "store": Vector2(12.5, 14.0), "wand": Vector2(13.5, 19.6), "trader": Vector2(30.5, 6.4)}   # outside the shops (21 Dec 2026)
-const HOMES := [Vector2(8.5, 12.4), Vector2(12.5, 12.4), Vector2(18.5, 12.4), Vector2(22.5, 12.4), Vector2(28.5, 12.4), Vector2(32.5, 12.4), Vector2(8.5, 27.4),
-	Vector2(12.5, 27.4), Vector2(18.5, 27.4), Vector2(22.5, 27.4), Vector2(28.5, 27.4), Vector2(32.5, 27.4), Vector2(4.5, 34.5), Vector2(35.5, 31.5)]
+## where the townsfolk go (AldmoorMap.PEOPLE: outside the shops, in the plaza, inside Rosa's tavern)
+const SPOT := AldmoorMap.PEOPLE
 const SPOTN := {"fountain": "by the well", "market": "at the market", "castle": "by the castle", "smithy": "at the smithy", "chapel": "at Lefisha's shrine",
-	"tavern": "at the tavern corner", "tower": "by the Enchanter's", "hall": "by the Adventurers' Guild", "gate": "by the West Gate", "store": "at the storeroom",
+	"tavern": "at Rosa's tavern", "tower": "by the Enchanter's", "hall": "by the Adventurers' Guild", "gate": "by the West Gate", "store": "at the storeroom",
 	"wand": "by the Wand Shop", "trader": "by the material trader", "home": "at home", "patrol": "walking the walls"}
 ## goals that last: what each person is working towards (RGOALT)
 const GOALS := {
@@ -70,9 +67,9 @@ const RING := 5000
 const STAR := 150000
 
 var g
-var list: Array = []        # the townsfolk: {fid, name, d, node, x, z, home, plan, path, vis, spd, hr, idle}
+var list: Array = []        # the townsfolk: {fid, name, d, node, x, z, home, plan, path, vis, spd, hr, idle, asleep}
 var grid := PackedByteArray()
-var shrine := Vector2(17.5, 21.0)
+var shrine: Vector2 = AldmoorMap.SPOT.shrine
 var shrine_node: Node3D = null
 var chat_t := 6.0
 var chat_last := ""
@@ -106,10 +103,7 @@ func clear() -> void:
 func spawn() -> void:
 	clear()
 	Talk.setup()
-	var N: int = g.dun.N
-	grid.resize(N * N)
-	for z in N:
-		for x in N: grid[z * N + x] = 0 if g.dun.is_wall(x + 0.5, z + 0.5) else 1
+	regrid()
 	_build_shrine()
 	for i in FOLK.size():
 		var d: Dictionary = FOLK[i]
@@ -119,18 +113,132 @@ func spawn() -> void:
 		node.player_ref = g.player
 		node.work_hint = str(d.who.get("job", "")); node.work_at = str(d.work); node.elder = elder   # what a lively body does at work (folk_anims.json)
 		g.town.add_child(node)
-		var f := {"fid": d.fid, "name": d.name, "d": d, "node": node, "home": HOMES[i % HOMES.size()], "plan": {}, "path": [], "vis": true, "spd": 1.05 if elder else 1.45, "hr": -1, "idle": 0.0, "x": 0.0, "z": 0.0}
+		var f := {"fid": d.fid, "name": d.name, "d": d, "node": node, "home": home_of(d.fid), "plan": {}, "path": [], "vis": true, "spd": 1.05 if elder else 1.45,
+			"hr": -1, "idle": 0.0, "x": 0.0, "z": 0.0, "asleep": false}
 		var p := plan(f, day(), hour())
 		f.plan = p
-		if p.k == "home" or p.k == "away": _show(f, false); f.x = f.home.x; f.z = f.home.y
-		else:
-			var at: Vector2 = SPOT.get(p.at, SPOT.fountain)
-			f.x = at.x + randf_range(-1.5, 1.5); f.z = at.y + randf_range(-1.5, 1.5)
-			if not _open(f.x, f.z): f.x = at.x; f.z = at.y
-			_show(f, true)
-		f.hr = floori(hour())
-		node.position = Vector3(f.x, 0, f.z)
+		node.position = Vector3(0, 0, 0)
 		list.append(f)
+		settle(f)
+		f.hr = floori(hour())
+
+
+## where someone lives (AldmoorMap.HOMES; Wren on his cot in the Weaponsmith's): {id, out, door, in, bed: {at, ry}, room}
+## or {} if the house isn't built
+func home_of(fid: String) -> Dictionary:
+	var id := AldmoorMap.home_of(fid)
+	if id == "" or g.town == null: return {}
+	var H: Dictionary = {}
+	for h: Dictionary in Interiors.houses.get(Town.OWNER, []):
+		if str(h.id) == ("wsmith" if id == "wsmith" else "home:" + id): H = h; break
+	if H.is_empty(): return {}
+	var P: Dictionary = H.P
+	var bed := {}
+	if id == "wsmith": bed = {"at": AldmoorMap.WREN_COT, "ry": PI}
+	else:
+		var who: Array = AldmoorMap.HOMES[id].who
+		var beds: Array = P.beds
+		if not beds.is_empty(): bed = beds[maxi(0, who.find(fid)) % beds.size()]
+		else: bed = {"at": P["in"], "ry": float(P.yaw) + PI}
+	return {"id": str(H.id), "out": P.out, "door": P.door, "in": P["in"], "bed": bed, "foot": P.foot}
+
+
+## put someone straight where their plan has them (when the town is built): in bed, out of town, or at their spot
+func settle(f: Dictionary) -> void:
+	var p: Dictionary = f.plan
+	f.path = []
+	if f.asleep: _wake(f)
+	if p.k == "away":
+		var gq: Vector2 = SPOT.gate
+		f.x = gq.x; f.z = gq.y; _show(f, false)
+	elif p.k == "home" and not (f.home as Dictionary).is_empty():
+		_show(f, true)
+		var b: Vector2 = f.home.bed.at
+		f.x = b.x; f.z = b.y
+		if bed_time(hour()): _sleep(f)
+	else:
+		var at: Vector2 = SPOT.get(p.get("at", ""), SPOT.fountain)
+		f.x = at.x + randf_range(-1.5, 1.5); f.z = at.y + randf_range(-1.5, 1.5)
+		if not _open(f.x, f.z) or _bld_at(Vector2(f.x, f.z)) != _bld_at(at): f.x = at.x; f.z = at.y
+		_show(f, true)
+	if not f.asleep: f.node.position = Vector3(f.x, 0, f.z)
+
+
+## is it time to be asleep? (homes.json schedule: bed .. wake)
+static func bed_time(hr: float) -> bool:
+	var S: Dictionary = Interiors.data().get("schedule", {})
+	return hr >= float(S.get("bed", 21.5)) or hr < float(S.get("wake", 6.5))
+
+
+## lie down in bed: on the mattress, head to the bed's head end, still (no clip lies down yet: the body is laid flat)
+func _sleep(f: Dictionary) -> void:
+	if (f.home as Dictionary).is_empty(): return
+	f.asleep = true
+	var b: Dictionary = f.home.bed
+	var ry: float = float(b.ry)
+	var hd := Vector2(sin(ry), cos(ry))   # from the foot of the bed to its head
+	var ft: Vector2 = (b.at as Vector2) - hd * 0.85
+	f.x = (b.at as Vector2).x; f.z = (b.at as Vector2).y
+	var n: Folk = f.node
+	n.rotation = Vector3(-PI / 2.0, ry + PI, 0.0)
+	n.position = Vector3(ft.x, 0.62, ft.y)
+	n.activity = ""; n.look = false; n.still = true
+	if n.model != null: n.model.rotation.y = 0.0
+
+
+## get up: stand beside the bed
+func _wake(f: Dictionary) -> void:
+	f.asleep = false
+	var n: Folk = f.node
+	n.rotation = Vector3(0.0, n.rotation.y, 0.0)
+	n.look = true; n.still = false
+	if not (f.home as Dictionary).is_empty():
+		var b: Dictionary = f.home.bed
+		var ry: float = float(b.ry)
+		var side := Vector2(cos(ry), -sin(ry))
+		var q: Vector2 = (b.at as Vector2) + side * 0.85
+		if g.dun.collide(q.x, q.y, 0.2): q = (b.at as Vector2) - side * 0.85
+		f.x = q.x; f.z = q.y
+	n.position = Vector3(f.x, 0, f.z)
+
+
+## the town's walking grid: open tiles, with every building's footprint blocked (people go in and out by its doorway:
+## _way). Again whenever a building changes (your house).
+func regrid() -> void:
+	var N: int = g.dun.N
+	grid.resize(N * N)
+	for z in N:
+		for x in N: grid[z * N + x] = 0 if g.dun.is_wall(x + 0.5, z + 0.5) else 1
+	for H: Dictionary in Interiors.houses.get(Town.OWNER, []):
+		var fb: PackedFloat32Array = (H.P as Dictionary).foot
+		for z in range(floori(fb[1] - fb[3]), floori(fb[1] + fb[3]) + 1):
+			for x in range(floori(fb[0] - fb[2]), floori(fb[0] + fb[2]) + 1):
+				if x >= 0 and z >= 0 and x < N and z < N and Interiors.hit_point(fb, x + 0.5, z + 0.5, 0.0): grid[z * N + x] = 0
+	for f in list:
+		f.home = home_of(f.fid)
+
+
+## the building (its plan) whose footprint holds q, or {}
+func _bld_at(q: Vector2) -> Dictionary:
+	for H: Dictionary in Interiors.houses.get(Town.OWNER, []):
+		if Interiors.hit_point((H.P as Dictionary).foot, q.x, q.y, 0.0): return H.P
+	return {}
+
+
+## the way from a to b through the streets, out of the building a is in by its doorway and into the one b is in
+func _way(a: Vector2, b: Vector2) -> Array:
+	var A := _bld_at(a); var B := _bld_at(b)
+	if not A.is_empty() and not B.is_empty() and A.id == B.id: return [b]
+	var L: Array = []
+	var from := a
+	if not A.is_empty():
+		L.append_array([A["in"], A.door, A.out]); from = A.out
+	var to := b if B.is_empty() else (B.out as Vector2)
+	var mid := path(from, to)
+	if mid.is_empty(): mid = [to]
+	L.append_array(mid)
+	if not B.is_empty(): L.append_array([B.door, B["in"], b])
+	return L
 
 
 func _open(x: float, z: float) -> bool:
@@ -197,7 +305,7 @@ func tick(dt: float) -> void:
 	for b in buffs.keys():
 		buffs[b] -= dt
 		if buffs[b] <= 0.0: buffs.erase(b)
-	if not g.in_town or list.is_empty(): return
+	if not g.in_town or list.is_empty() or g.town.inside != "": return
 	var hr := hour(); var d := day(); var p = g.player
 	for f in list:
 		var H := floori(hr)
@@ -207,29 +315,41 @@ func tick(dt: float) -> void:
 			if np.k != f.plan.get("k") or np.get("at") != f.plan.get("at") or np.get("with") != f.plan.get("with"): f.plan = np; f.path = []
 		if f.get("hold", false): continue
 		var pl: Dictionary = f.plan
+		var homing: bool = pl.k == "home" and not (f.home as Dictionary).is_empty()
+		if f.asleep:
+			if homing and bed_time(hr): continue   # asleep in bed: talk to them and they wake grumbling (Talk.woke)
+			_wake(f)
 		var goal: Vector2
 		if pl.k == "friend":
 			var w = list.filter(func(o): return o.fid == pl.with)
 			goal = Vector2(w[0].x + 0.9, w[0].z) if not w.is_empty() else SPOT.fountain
-		elif pl.k == "home": goal = f.home
+		elif homing: goal = f.home.bed.at
+		elif pl.k in ["home", "away"]: goal = SPOT.gate
 		else: goal = SPOT.get(pl.at, SPOT.fountain)
-		if pl.k in ["home", "away"] and not f.vis: continue
-		if not pl.k in ["home", "away"] and not f.vis:
-			f.x = f.home.x; f.z = f.home.y; _show(f, true); f.path = []
+		if pl.k == "away" and not f.vis: continue
+		if pl.k != "away" and not f.vis:   # back into town through the West Gate
+			var gq: Vector2 = SPOT.gate
+			f.x = gq.x; f.z = gq.y; _show(f, true); f.path = []
 		var dg := Vector2(goal.x - f.x, goal.y - f.z).length()
 		if f.node.activity_t <= 0.0: f.node.activity = "work" if pl.k == "work" and f.path.is_empty() and dg < 1.6 else ""
 		if f.path.is_empty():
-			if dg < 1.6 and not pl.k in ["home", "away"]:
+			if homing:
+				if dg < 0.35:
+					if bed_time(hr): _sleep(f); continue
+				else: f.path = _way(Vector2(f.x, f.z), goal)
+			elif pl.k in ["home", "away"]:
+				if dg < 1.2: _show(f, false)
+				else: f.path = _way(Vector2(f.x, f.z), goal)
+			elif dg < 1.6:
 				f.idle -= dt
 				if f.idle <= 0.0:
 					f.idle = 4.0 + randf() * 9.0
 					if randf() < 0.45:
 						var a := randf() * TAU; var rr := 0.8 + randf() * 1.8
 						var tx := goal.x + cos(a) * rr; var tz := goal.y + sin(a) * rr
-						if _open(tx, tz): f.path = [Vector2(tx, tz)]
+						if _open(tx, tz) and _bld_at(Vector2(tx, tz)).is_empty() and _bld_at(goal).is_empty(): f.path = [Vector2(tx, tz)]
 			elif dg >= 0.4:
-				f.path = path(Vector2(f.x, f.z), goal)
-				if f.path.is_empty(): f.path = [goal]
+				f.path = _way(Vector2(f.x, f.z), goal)
 		if not f.path.is_empty():
 			var t: Vector2 = f.path[0]
 			var dx: float = t.x - f.x; var dz: float = t.y - f.z; var dd := Vector2(dx, dz).length()
@@ -240,7 +360,6 @@ func tick(dt: float) -> void:
 			if not wait:
 				if dd <= st:
 					f.x = t.x; f.z = t.y; f.path.pop_front()
-					if f.path.is_empty() and pl.k in ["home", "away"] and Vector2(goal.x - f.x, goal.y - f.z).length() < 1.2: _show(f, false)
 				else:
 					f.x += dx / dd * st; f.z += dz / dd * st
 					f.node.rotation.y = lerp_angle(f.node.rotation.y, atan2(dx, dz), minf(1.0, dt * 8.0))
@@ -292,7 +411,7 @@ func _overheard(dt: float) -> void:
 	if chat_t > 0.0 or g.talk_ui.visible: return
 	chat_t = 7.0 + randf() * 6.0
 	var p = g.player
-	var L: Array = list.filter(func(f): return f.vis and f.path.is_empty() and Vector2(f.x - p.x, f.z - p.z).length() < 7.0)
+	var L: Array = list.filter(func(f): return f.vis and not f.get("asleep", false) and f.path.is_empty() and Vector2(f.x - p.x, f.z - p.z).length() < 7.0)
 	for a in L:
 		for b in L:
 			if a == b or Vector2(a.x - b.x, a.z - b.z).length() > 3.0: continue
@@ -321,7 +440,7 @@ func where(key: String) -> String:
 		if f.fid == fid:
 			var p: Dictionary = f.plan
 			match p.get("k", ""):
-				"home": return "at home, asleep by now"
+				"home": return "at home, asleep by now" if bool(f.get("asleep", false)) else "at home"
 				"away": return "out of town today"
 				"friend": return "visiting a friend"
 			return SPOTN.get(p.get("at", ""), "around town")

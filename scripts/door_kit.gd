@@ -60,7 +60,8 @@ static func wall_run(par: Node3D, along_x: bool, a: float, b: float, c0: float, 
 
 ## the passage behind a doorway. pos: the middle of the doorway on the wall's face, at the ground; yaw: the door's;
 ## w, h: the clear opening; depth: how far in it runs. o: wood (true: a timber-lined porch for a home), day (true: a way
-## out, its far end bright), tod (0..1, how bright that day is), light (Color). Returns its node.
+## out, its far end bright), tod (0..1, how bright that day is), light (Color), through (true: no end wall, the passage
+## opens into a real room behind a thick wall). Returns its node.
 static func passage(par: Node3D, pos: Vector3, yaw: float, w: float, h: float, depth: float, o: Dictionary = {}) -> Node3D:
 	var n := Node3D.new(); n.position = pos; n.rotation.y = yaw; par.add_child(n)
 	var wood: bool = o.get("wood", false)
@@ -71,18 +72,29 @@ static func passage(par: Node3D, pos: Vector3, yaw: float, w: float, h: float, d
 	_bx(n, Vector3(w, 0.1, depth), Vector3(0, -0.02, depth / 2.0), floor_m, false)                                 # floor, 3 cm proud of the ground, between the side linings
 	for s: float in [-1.0, 1.0]: _bx(n, Vector3(T, h + T, depth), Vector3(s * (w / 2.0 + T / 2.0), (h + T) / 2.0, depth / 2.0), side)
 	_bx(n, Vector3(w, T, depth), Vector3(0, h + T / 2.0, depth / 2.0), side)                                        # ceiling
+	var tod: float = clampf(float(o.get("tod", 1.0)), 0.0, 1.0)
+	var end_c := Color("#fff4d8").lerp(Color("#1a2238"), 1.0 - tod) if day else Color("#07060a")
+	if o.get("through", false):   # a doorway through a thick wall into a real room: lined, lit, open at the far end
+		_sconces(n, w, h, depth, o)
+		return n
 	_bx(n, Vector3(w + T * 2.0, h + T, T), Vector3(0, (h + T) / 2.0, depth + T / 2.0), side)                        # the end wall
 	# the way on at the far end: an inner doorway, dark going in, bright coming out
 	var iw := w * 0.66; var ih := h * 0.84
 	var frame := _m("wood", Color("#4a3a2c")) if wood else _m("castle", Color("#8a8278"))
 	for s: float in [-1.0, 1.0]: _bx(n, Vector3(0.14, ih + 0.14, 0.12), Vector3(s * (iw / 2.0 + 0.07), (ih + 0.14) / 2.0, depth - 0.06), frame, false)
 	_bx(n, Vector3(iw, 0.14, 0.12), Vector3(0, ih + 0.07, depth - 0.06), frame, false)
-	var tod: float = clampf(float(o.get("tod", 1.0)), 0.0, 1.0)
-	var end_c := Color("#fff4d8").lerp(Color("#1a2238"), 1.0 - tod) if day else Color("#07060a")
 	var view := MeshInstance3D.new(); var qm := QuadMesh.new(); qm.size = Vector2(iw, ih); view.mesh = qm
 	view.material_override = _view(day, tod); view.position = Vector3(0, ih / 2.0, depth - 0.02); view.rotation.y = PI
 	view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.add_child(view)
-	# a sconce on each side wall, and their warm light
+	_sconces(n, w, h, depth, o)
+	if day:   # daylight falling in from the far end
+		var dl := OmniLight3D.new(); dl.light_color = end_c; dl.light_energy = 0.4 + tod * 1.2; dl.omni_range = depth + 2.0
+		dl.position = Vector3(0, ih * 0.6, depth - 0.5); n.add_child(dl)
+	return n
+
+
+## a sconce on each side wall of a passage, and their warm light
+static func _sconces(n: Node3D, w: float, h: float, depth: float, o: Dictionary) -> void:
 	var iron := _m("", Color("#2a2622"))
 	var col: Color = o.get("light", Color("#ffb060"))
 	for s: float in [-1.0, 1.0]:
@@ -92,10 +104,6 @@ static func passage(par: Node3D, pos: Vector3, yaw: float, w: float, h: float, d
 		var fl := Dungeon.flame(0.24); fl.position = Vector3(s * (w / 2.0 - 0.17), h * 0.6 + 0.26, depth * 0.5); n.add_child(fl)
 	var l := OmniLight3D.new(); l.light_color = col; l.light_energy = 1.5; l.omni_range = depth + 3.2; l.omni_attenuation = 1.3
 	l.position = Vector3(0, h * 0.62, depth * 0.5); n.add_child(l)
-	if day:   # daylight falling in from the far end
-		var dl := OmniLight3D.new(); dl.light_color = end_c; dl.light_energy = 0.4 + tod * 1.2; dl.omni_range = depth + 2.0
-		dl.position = Vector3(0, ih * 0.6, depth - 0.5); n.add_child(dl)
-	return n
 
 
 ## what shows through the inner doorway at the passage's end: outdoors by day (sky over pale ground, dim at night) for a

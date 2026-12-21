@@ -56,7 +56,7 @@ const ACH := [["rst5", "Curious", "Discover 5 places in the wild", "rstex", 5], 
 	["restored", "Rebuilder", "Restore a ruined place", "restored", 1], ["designs", "Lost and Found", "Find a lost design", "designs", 1],
 	["pathfinder", "Pathfinder", "Finish The Unmapped Lands", "pathfinder", 1], ["writings", "Archivist", "Collect 20 writings", "writings", 20]]
 ## where Ilsabet keeps her map table: Market Row
-const CART := Vector2(24.5, 4.5)   # her map room in Market Row (Town.WORKS "cart"; was her open table at 27.5, 4.6)
+const CART := AldmoorMap.SPOT.cart   # her map room off Market Row (Town.WORKS "cart")
 
 
 static func setup(gg) -> void:

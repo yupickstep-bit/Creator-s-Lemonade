@@ -168,8 +168,7 @@ func _draw() -> void:
 	draw_rect(Rect2(24, V.y - 28, 300 * dk, 4), Color("#9fe4ff") if dk >= 1.0 else Color(0.6, 0.8, 1, 0.4))
 	# coins, floor, kills
 	if g.in_town:
-		var I := {"castle": "Castle Aldmoor · the Great Hall", "hall": "the Adventurers' Hall", "kings": "the Old Kings' Hall", "house": "your %s" % Aldmoor.TN[int(Aldmoor.rh(g).tier)]}
-		_txt(Vector2(24, 36), "Aldmoor  ·  " + (I[g.town.inside] if I.has(g.town.inside) else Aldmoor.district(p.x, p.z)), 22, Color("#f6cf4e"))
+		_txt(Vector2(24, 36), "Aldmoor  ·  " + g.town.place_name(p.x, p.z), 22, Color("#f6cf4e"))
 	elif g.in_cave and g.cave.has("gate"): _txt(Vector2(24, 36), g.gates.title(), 22, Color(g.gates.rank_info(g.gates.inside.get("shown", "E")).get("colour", "#e8d8b0")))
 	elif g.in_cave and g.cave.has("realm"):
 		_txt(Vector2(24, 36), "%s  ·  depth %d  ·  level %d" % [(Divinity.name_of(g.cave.realm) if Divinity.is_dv(g.cave.realm) else (Orrin.OD[g.cave.realm].n if Orrin.is_od(g.cave.realm) else Wild.WNAME[g.cave.realm])), int(g.cave.depth) + 1, g.floor_n], 22, Color("#d0b0ff"))

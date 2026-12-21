@@ -443,7 +443,7 @@ func animals_spawn() -> void:
 	animals_clear()
 	if amat == null: amat = StandardMaterial3D.new(); amat.vertex_color_use_as_albedo = true; amat.roughness = 1.0
 	var R := RandomNumberGenerator.new(); R.seed = 4242
-	var homes := [Vector2(18.5, 30.0), Vector2(6.5, 30.0), Vector2(33.5, 22.0), Vector2(12.5, 20.0), Vector2(26.0, 33.0), Vector2(8.0, 35.0)]
+	var homes: Array = AldmoorMap.ANIMALS
 	var n := 0
 	while n < 12:
 		var t := 0.0

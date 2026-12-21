@@ -48,12 +48,14 @@ static func row_offsets(P: Dictionary) -> Array:
 ## build it. o: everything HouseKit.build takes (h, roof, wall, stone ...) plus
 ##   sign (the board's words), sc (its colour), kind ("counter", "smith", "desk", "table", "stairs", "stable", "maps",
 ##   "wand", "bank"), keepers (Array of offsets across the room; default [0]), light (lamp colour)
-## Returns {"plan", "keepers": [Vector3 where each stands], "spots": [Vector2 where you stand for each], "solid": [Vector2i],
+##   wall_t (under 1: thin walls; then "solid" is empty and "boxes" holds the furniture as Interiors boxes)
+## Returns {"plan", "keepers": [Vector3 where each stands], "spots": [Vector2 where you stand for each], "solid": [Vector2i], "boxes",
 ##   "face": yaw that looks out at the door, "door": Vector2 just outside the doorway, "room": Rect2}
 static func build(par: Node3D, x: float, z: float, w: float, d: float, y0: float, o: Dictionary) -> Dictionary:
 	var side: String = o.get("door", "s")
 	var ho: Dictionary = o.duplicate(); ho.hollow = true; ho.lamp = o.get("lamp", false)
-	var P := plan(x, z, w, d, side)
+	var wt: float = float(o.get("wall_t", 1.0))   # thinner than a tile: Interiors' thin walls (the caller stamps `boxes`)
+	var P := plan(x, z, w, d, side, wt)
 	var well: bool = str(o.get("kind", "")) == "stairs" and bool(o.get("below", false))   # a real stairwell: the caller has cut its ground too
 	if well: ho.floor_hole = stair_hole(P, o.get("keepers", [0.0]))
 	var B := HouseKit.build(par, x, z, w, d, y0, ho)
@@ -69,7 +71,8 @@ static func build(par: Node3D, x: float, z: float, w: float, d: float, y0: float
 	var kcount := float(rows - 2) if rows >= 3 else -1.0
 	var ks: Array = o.get("keepers", [0.0])
 	var kind: String = o.get("kind", "counter")
-	var solid: Array = solid_of(P, kind, ks)   # what stands on the floor and must be solid to walk into
+	var solid: Array = solid_of(P, kind, ks) if wt >= 1.0 else []   # what stands on the floor and must be solid to walk into
+	var sboxes: Array = solid_boxes(P, kind, ks) if wt < 1.0 else []
 	var keepers: Array = []; var spots: Array = []
 	for a in ks:
 		var q := pos(P, float(a), kback)
@@ -108,14 +111,15 @@ static func build(par: Node3D, x: float, z: float, w: float, d: float, y0: float
 				pass
 	# shelves along the back wall, behind the keeper (shallow: no more than a footing's width proud of the wall, so
 	# nothing walking along the wall passes through them; the wall's inner face is at rows - 0.5)
-	var back := pos(P, 0.0, float(rows) - 0.55)
+	var kb: float = float(P.deep) - 2.0 * float(P.t) - 0.55   # the back wall's inner face is at k = deep - 2t - 0.5 (rows - 0.5 for tile walls)
+	var back := pos(P, 0.0, kb)
 	if kind in ["counter", "desk", "wand", "bank", "maps"]:
 		_bx(n, Vector3(float(P.inner) - 0.4, 1.9, 0.1), Vector3(back.x, y0 + 0.95, back.y), dark, ry)
 		for hy in [0.9, 1.45]:
-			var lq := pos(P, 0.0, float(rows) - 0.67)
+			var lq := pos(P, 0.0, kb - 0.12)
 			_bx(n, Vector3(float(P.inner) - 0.4, 0.04, 0.14), Vector3(lq.x, y0 + hy, lq.y), wood, ry)
 		for i in int(P.inner) * 2:
-			var sq := pos(P, -half_in + 0.45 + i * 0.5, float(rows) - 0.67)
+			var sq := pos(P, -half_in + 0.45 + i * 0.5, kb - 0.12)
 			_bx(n, Vector3(0.14, 0.2, 0.14), Vector3(sq.x, y0 + 1.02 + (i % 2) * 0.55, sq.y), HouseKit.mat("door", Color("#7a5a3a").lerp(Color(o.get("sc", Color("#c9a24a"))), 0.15 * (i % 3))), ry)
 	match kind:
 		"smith":   # a forge in the back corner, its coals glowing
@@ -149,14 +153,14 @@ static func build(par: Node3D, x: float, z: float, w: float, d: float, y0: float
 				var hq := pos(P, sa2, kback)
 				_bx(n, Vector3(0.9, 0.55, 0.7), Vector3(hq.x, y0 + 0.28, hq.y), Art.cloth("burlap", Color("#c8a850")), ry)
 				_bx(n, Vector3(0.8, 0.45, 0.6), Vector3(hq.x, y0 + 0.78, hq.y), Art.cloth("burlap", Color("#b89840")), ry + 0.2)
-			var harness := pos(P, 0.0, float(rows) - 0.53)
+			var harness := pos(P, 0.0, float(P.deep) - 2.0 * float(P.t) - 0.53)
 			_bx(n, Vector3(0.5, 0.6, 0.06), Vector3(harness.x, y0 + 1.5, harness.y), HouseKit.mat("ladder", Color("#5a3a22")), ry)
 		"maps":   # a map table by the cartographer
 			var ma: float = half_in - 0.5 if float(ks[0]) < 0.0 else -half_in + 0.5
 			var mq := pos(P, ma, kback)
 			_bx(n, Vector3(0.9, 0.78, 0.8), Vector3(mq.x, y0 + 0.39, mq.y), dark, ry)
 			_bx(n, Vector3(0.8, 0.02, 0.62), Vector3(mq.x, y0 + 0.79, mq.y), _paper(), ry)
-	return {"plan": P, "keepers": keepers, "spots": spots, "solid": solid, "face": face, "door": Vector2(B.x, B.z), "room": P.room, "node": n}
+	return {"plan": P, "keepers": keepers, "spots": spots, "solid": solid, "boxes": sboxes, "face": face, "door": Vector2(B.x, B.z), "room": P.room, "node": n}
 
 
 ## the tiles inside an open house that its furniture stands on (counter row, forge, stair-head, hay, map table): the same

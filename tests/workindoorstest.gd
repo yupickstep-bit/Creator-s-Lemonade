@@ -109,11 +109,10 @@ func _ready() -> void:
 	p.coins = 100000
 	# Aldmoor: every keeper who used to stand at a counter or stall in the street
 	var want := ["shop", "enchant", "gamble", "bank", "trophies", "stairs", "wsmith", "brandt", "stable", "wshop", "manvil", "guild", "armorer", "cart"]
-	# where to walk from: the old square, or (once Aldmoor is laid out anew) just inside the West Gate
-	var from := Vector2(20.5, 24.5)
-	if g.dun.collide(from.x, from.y, 0.3): from = g.town.gate_at + Vector2(1.2, 0.0)
+	# where to walk from: the plaza, where you arrive in town (AldmoorMap.SPOT.spawn)
+	var from: Vector2 = AldmoorMap.SPOT.spawn
 	for k in want:
-		var L: Array = g.town.stations.filter(func(s): return s.key == k)
+		var L: Array = g.town.stations.filter(func(s): return s.key == k and g.town.room_at(s.x, s.z) != "hall")   # the Hall's guild board is another way to the same page
 		check(L.size() == 1, "Aldmoor has %s" % k)
 		if L.is_empty(): continue
 		await one(L[0], from, func(): return g.town.near_station(), func(s): g._station_go(s), "Aldmoor " + k)

@@ -106,7 +106,7 @@ func _ready() -> void:
 	S.enter_realm("dream", null); await frames(2)
 	check(g.in_cave and g.cave.realm == "dream" and g.cave.bed, "on a deep night, you can walk in the dream")
 	S.back(); await frames(3)
-	check(g.in_town and g.town.inside == "house", "and wake up in your own bed")
+	check(g.in_town and g.town.room_at(g.player.x, g.player.z) == "house", "and wake up in your own bed")
 	g.worldmap.open(); await frames(2); g.worldmap.close()
 	g.save_now()
 	var prg := Saves.load_prog(5)

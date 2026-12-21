@@ -94,9 +94,10 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   chapter per storyline from its steps, decisions and ending. Renown: tiers give a merchant discount (`Skills.cha_f`), talk
   greetings and rumours (`talk.gd` `reply`/`gossip`), guards and passers-by in Aldmoor remark (`_remarks`). `--chronicletest`.
 - The Gilded Lemon (owner, 21 Dec 2026): Aldmoor's lemonade shop, `scripts/lemonade.gd` (`Lemonade`, `g.lemon`), data
-  `data/lemonade.json`, save key `prog.lemon` (additive). Its own HouseKit house in the SE corner by the castle wall
-  (`Aldmoor.DOORS.lemon` -> `Lemonade.facade`; inside `build_inside("lemon")` -> `dress_inside`: Tansy Vell's counter, Pip's
-  rumour table, Quiet Wren's booth; stations modes `lemon`/`lemon_rum`/`lemon_info`, act prefix `lm`; tune `lemonade`).
+  `data/lemonade.json`, save key `prog.lemon` (additive). Its own HouseKit house on the South Lane (`AldmoorMap.LEMON`;
+  street side `Lemonade.facade`, the room you walk into `dress_inside`: Tansy Vell's counter, Pip's rumour table, Quiet
+  Wren's booth; `first_visit` tells its story the first time you stand in it; stations modes `lemon`/`lemon_rum`/`lemon_info`,
+  act prefix `lm`; tune `lemonade` while `Town.room` is "lemon").
   Lemonade potions go in a satchel, R drinks (action `lemon`), buffs via `prog.elix`; icons `assets/ui/lemon/` from
   `tools/art_kit/scripts/lemon_icons.py`. Rumours (one at a time) change `Chronicle.price_f` (`Lemonade.price_k`), the shop's
   and Wren's prices, a free guild refresh, and Chronicle remarks/greetings/gossip; a boast without renown flops. 22 secret
@@ -304,18 +305,19 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   `DoorKit`): every big door in Aldmoor is a pair of leaves in a real doorway. `DoorKit.wall_run` builds a wall with the
   doorway cut out, `passage` lines the cut (stone or timber, two sconces, a dark way on; `day` = a way out with the sky at
   its end), `model` hangs the leaves, `door`/`tick` swing them as you come within 4 m and fire when you walk through.
-  `Town.doors` holds the records (`castle`, `hall`, `kings`, `house`, `lemon` outside; `exit` inside every building);
-  `Town.door_armed` is the arming rule (false after you arrive through a door, true again 2.2 m from every door), so
-  arriving never sends you back. Station keys `door:<k>` and `exit` still work with the key. Wall doors: `Aldmoor.DOORW`
-  (opening, model), `EXITS` (the way out seen from inside), `plug` (your house's doorway walled up until you own one).
-  The Gilded Lemon's porch is `HouseKit` `o.recess`. The West Gate has a gate passage behind its leaves. Never stand a
-  door prop on a wall face: cut the wall (`wall_run`) and line it (`passage`).
+  `Town.doors` holds the records: `castle` (the keep's doors: they only swing, you walk on into the Great Hall) and
+  `kings` outside, `exit` inside the Old Kings' Hall; `Town.door_armed` is the arming rule (false after you arrive through
+  a door, true again 2.2 m from every door), so arriving never sends you back. Station keys `door:kings` and `exit` still
+  work with the key. Wall doors: `Aldmoor.DOORW` (opening, model), `EXITS` (the way out seen from inside). The West Gate
+  has a gate passage behind its leaves. `DoorKit.passage` `o.through` lines a doorway you walk straight through (no end
+  wall). Never stand a door prop on a wall face: cut the wall (`wall_run`) and line it (`passage`).
 - Castle forecourt (owner: "make the castle area bigger because I walked out and im glitched in buildings"):
-  `Town.FORECOURT` (tiles x 28-36, z 12-18) is kept clear in front of the castle doors: paving, a landing, two braziers
-  (`BRAZIERS`, the only solid tiles in it), banners. The Guild moved to [14,13,5,5] and the Armorer to [22,13,6,5] with
-  its door east onto the court. `Town.go_out` -> `stand_free`: you come out on free ground facing away from the door
-  (steps further out, then `free_spot`). `--townexitstest` holds all of it (every door both ways without a key, every
-  shop doorway, waking at home, the Depths, the West Gate, a road town and a kingdom: stand free, walk 3 m).
+  `AldmoorMap.FORECOURT` (x 57-72, z 30-36) is kept clear in front of the keep's doors: paving, a landing, two braziers
+  (`BRAZIERS`, the only solid tiles in it); the bailey runs on south to its wall (`BAILEY_S`) and out west through the
+  curtain wall's arch (`CURTAIN_ARCH`). `Town.go_out` (the Old Kings' Hall) -> `stand_free`: free ground facing away
+  from the door. `--townexitstest` holds all of it (a new game in the Great Hall and out, the Old Kings' Hall both ways
+  without a key, walking in and out of every building, waking at home, the Depths, the West Gate, a road town and a
+  kingdom: stand free, walk 3 m).
 - No two faces in one plane (owner: "textures merge in to each other such as the stair area"): Aldmoor's walls are four
   runs that don't overlap (the old castle-wall and gate-wall boxes lay in the town wall's face), the Stair-Keep's
   stair-head is a real stairwell (`WorkRooms._stairwell`, floor cut by `HouseKit` `o.floor_hole`, ground by
@@ -335,20 +337,21 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
 - Lefisha's statue is grey stone and holds still (`Folk.to_stone`, `still`); the eleven marks are a carved rune stone
   (`tools/art_kit/scripts/rune_ring.py`). Only `Folk` station nodes turn to watch you (`Town.tick`, `RealmWorld`,
   `Shattered`): the rune stone, the shrine and the magic anvil's mote used to spin with you (owner: "i want it a statue").
-  The little graveyard by the shrine is gone (owner: "remove the graves in the middle of castle town"). The Material Trader's stall is in Market Row (x 30.5 now, beside Ilsabet's map room); town walls are 7 m.
+  The little graveyard by the shrine is gone (owner: "remove the graves in the middle of castle town"). The Material Trader's stall is in Market Row (`AldmoorMap.SPOT.mtrade`, by Ilsabet's map room); town walls are 7 m.
 - Working townsfolk indoors (owner, 21 Dec 2026): `scripts/work_rooms.gd` (`WorkRooms.build`) puts a keeper in an open
   HouseKit house (`o.hollow`: walls a tile thick, a doorway you walk through, open leaves, floor, ceiling, lamp;
   `HouseKit.open_cells` gives wall/floor tiles), their `Signs.board` over the door, keeper at the back, counter/anvil/desk
   in front, your spot by the door. Stations keep their keys and carry `room`; `near_station` (Town, Roads, RealmWorld) only
   offers them from inside. Aldmoor: the six shop houses plus `Town.WORKS` (Weaponsmith with Brandt, Stable, Wand Shop with
-  the magic anvil, Guild office, Armorer facing the castle forecourt, Ilsabet's map room); coins inside the Treasury (`PILE_C`). Road towns: the inn
+  the magic anvil, Guild office, Armorer, Ilsabet's map room; `WorkRooms.build` `o.wall_t` 0.3 gives thin walls and
+  furniture `boxes` instead of solid tiles); coins inside the Treasury (`Town.pile_c`). Road towns: the inn
   and three shops (`Realms.TOWNW`); kingdoms: Guild and Material Trader (`Realms.KWORKS`) and the market shops
   (`Realms.MARKETH`, were stalls; road towns and market rows are thin-walled Interiors houses since package C, below); the rest are stamped T_HOUSE walls / T_HFLOOR rooms, counters T_HWALL (`Realms._open_ops`,
   `WorkRooms.solid_of`: the same cells `build` draws furniture on). Shelves stay within 0.25 of the back wall (`--enemymovetest`). Outside on
   purpose: King Aldric and the kingdom rulers (they hold court in the plaza), Aldmoor's Material Trader (Market Row),
   strollers, guards, story folk. `--workindoorstest` walks to each and opens it.
 - Walk-in interiors, the shared kit (owner, task 59: "every building [should have] openable doors and interiors"; package K
-  of the build plan, nothing placed yet: areas A-E convert their buildings with it). Collision: `Dungeon.tile_wall(i, j)`
+  of the build plan; Aldmoor (A) uses it, areas B-E convert their buildings with it next). Collision: `Dungeon.tile_wall(i, j)`
   is the old whole-tile test (Wild overrides it: tiles, your base, chasms); `thin_at(i, j)` lists turned boxes of 6 floats
   (cx, cz, hx, hz, cos, sin) per tile (a grid's `dun.thin`, the wild's `Interiors.wild`); `is_wall(x, z)` = tile or a box
   (padded 0.08), `collide` = tiles then circle-vs-box, `wall_raw` tiles only, `seg_wall` for shots (game.gd's two shot
@@ -377,6 +380,21 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   guards on watch (`watch`); evenings home by `Interiors.street_path` + `route`, seated (the rider's seat), asleep in bed
   lying still (no sit/sleep clips yet), talkable through `Interiors.talkers`; the kingdoms' crowds are unchanged.
   Shopkeepers work all night (shops stay open). `--roadhomestest`; pictures `--roadhomeshots`.
+- Aldmoor walk-in (owner, task 59, package A): Aldmoor is 80x80 (`scripts/aldmoor_map.gd`, `AldmoorMap`: every building's
+  rectangle and door side, spots, lamps, stalls, people's spots, districts, `footprints()`). Every building is a real one
+  in the streets, entered by walking through its doorway (no key, nothing rebuilt; `Town.room` / `room_at` / `rooms` with
+  each door and its way out, `place_name` for the HUD): the keep (`Town._keep`: stone mass round the Great Hall, ceiling
+  6.5 m, grand doors south onto the forecourt, the court and throne by `Aldmoor.dress_keep`; a new game starts there,
+  `Town.stand_in_keep`), its bailey and curtain wall (`_bailey`), the Adventurers' Hall (`_hall`, `Aldmoor.dress_hall`),
+  your plot (`_plot`: a fenced lot for sale, or your house; `rebuild_house` swaps it in place when the Housing Office
+  changes it), the Gilded Lemon, the stone Treasury and Stair-Keep, thin-walled (0.3 m) shops and works, and nine homes
+  (`AldmoorMap.HOMES`, furniture sets in `data/homes_aldmoor.json`): cottages, Rosa's tavern, the chapel house, the guard
+  post. Only the Old Kings' Hall is still a separate hall (`go_inside("kings")`). Townsfolk live in them (`People.home_of`,
+  `settle`, `regrid` blocks every building and `_way` goes in and out by its door): home at night, asleep in bed from
+  21:30 (`homes.json` `schedule`; you can talk to them, they wake grumbling), at work by day; nothing in a home to take.
+  Big fat corner towers are back (`AldmoorMap.TOWER_R` 3.2, `tower_cells`: the whole square round each is solid).
+  Save keys and station keys are unchanged (`door:castle`/`hall`/`house`/`lemon` stations are gone: you walk in).
+  `--aldmoormaptest`; pictures `--townshots`.
 - Signs, not floating text (owner): `scripts/signs.gd` — `Signs.board` (a wooden board, carved lettering on both faces:
   shop signs, stall boards, door plaques, coach posts) and `Signs.tag` (a small name over a person or a thing).
 - Monster weapons and shots (owner): `scripts/monster_gear.gd` (`MonsterGear`), `data/monster_gear.json`, models from

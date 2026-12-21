@@ -131,7 +131,7 @@ func natural() -> String:
 			if Vector2(T.x - p.x, T.z - p.z).length() < 34.0 and not Realms.titan_dead(g, T.id): return "calm"
 	# people
 	if g.realm_ui.visible: return "castle"
-	if g.in_town and g.town.inside == "lemon": return "lemonade"   # the Gilded Lemon has its own tune
+	if g.in_town and g.town.room == "lemon": return "lemonade"   # the Gilded Lemon has its own tune
 	if g.stations.visible: return "shop"
 	if g.in_town: return "townN" if night() else "town"
 	if g.in_cave: return "cave"

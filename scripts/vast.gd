@@ -45,7 +45,7 @@ const GFXD := {"lowgrav": ["Low Gravity", "#c9e8ff"], "abyss": ["Abyssal Blessin
 ## the Old Kings' crowns in the Hall's treasury
 const CROWNS := ["Orrin, who would not wear his", "Maren the Drowned", "Ilsabeth the Star-Rider", "Corwen the Listener", "Theodric Who Watched", "Aldwen the Quiet", "Haldren the Last (cracked)"]
 ## the town folk who remember them
-const TOWNNPC := {"brannoch": Vector2(4.6, 30.5), "ysolde": Vector2(19.6, 17.4)}
+const TOWNNPC := {"brannoch": AldmoorMap.SPOT.brannoch, "ysolde": AldmoorMap.SPOT.ysolde}
 
 
 static func setup() -> void:
@@ -1116,7 +1116,7 @@ func _label(t, s: String, p: Vector3, c: Color) -> void:
 func _npc_town(t, gk: String, x: float, z: float) -> void:
 	var N: Dictionary = D.GNPCS[gk]
 	var f := Folk.make(_folk_kind(N.folk), "", "", 1.0, hash(gk), gk); f.position = Vector3(x, 0, z); f.player_ref = g.player; t.add_child(f)
-	g.dun.map[int(z) * 40 + int(x)] = 1
+	g.dun.map[int(z) * int(g.dun.N) + int(x)] = 1
 	t.stations.append({"key": "gk:npc:" + gk, "n": N.name, "x": x, "z": z + 0.9, "node": f})
 
 

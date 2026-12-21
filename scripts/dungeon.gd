@@ -301,7 +301,7 @@ func gen_map() -> Dictionary:
 
 
 func generate() -> void:
-	roofed = false
+	roofed = false; thin = {}; thin_rooms = []
 	N = 44
 	while true:
 		stairs = gen_map()
@@ -312,7 +312,7 @@ func generate() -> void:
 
 ## a gate's dungeon (scripts/gate_gen.gd): take its finished layout as this floor
 func load_layout(D: Dictionary) -> void:
-	roofed = false
+	roofed = false; thin = {}; thin_rooms = []
 	N = int(D.N); map = (D.map as PackedByteArray).duplicate(); rooms = D.rooms
 	stairs = D.exit
 	seen.resize(N * N); seen.fill(0)
@@ -321,7 +321,7 @@ func load_layout(D: Dictionary) -> void:
 
 ## a hand-made level: one open hall with the given walls (rush arenas, the Colossus hall)
 func custom(n: int, open_rect: Rect2i, pillars: Array, st: Vector2i) -> void:
-	roofed = false
+	roofed = false; thin = {}; thin_rooms = []   # a new level starts with no thin walls (Aldmoor stamps its own after this)
 	N = n
 	map.resize(N * N); map.fill(1)
 	for j in range(open_rect.position.y, open_rect.end.y):

@@ -50,6 +50,7 @@ func _ready() -> void:
 	g.new_game(3)
 	g.enter_town(false)
 	await frames(2)
+	Interiors.drop(Town.OWNER)   # Aldmoor's own houses (package A) are set aside: these checks build test houses of their own
 	var R := Player.RADIUS
 	# ------------------------------------------------------------------ 1. a house on a grid (Aldmoor's kind)
 	var D := grid(40)

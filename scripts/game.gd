@@ -341,8 +341,7 @@ func enter_town(from_depths: bool, from_wild := false, wake := false) -> void:
 		stock = []
 	if stock.is_empty(): stock = stations.make_stock()
 	if wake and int(Aldmoor.rh(self).tier) > 0:
-		town.go_inside("house")   # you wake up in your own house
-		player.x = 20.0 - Aldmoor.TIERS[int(prog.rh.tier)][0] / 2 + 1.6; player.z = 20.0 - Aldmoor.TIERS[int(prog.rh.tier)][1] / 2 + 2.6
+		town.stand_at_bed()   # you wake up in your own house, beside your bed
 	play_music("dun1")
 	save_now()
 
@@ -557,7 +556,8 @@ func new_run(_begin := true) -> void:
 ## a new game begins in the great hall of Castle Aldmoor. The owner took out the opening flight and the four
 ## intro pages (20 Dec 2026); the story they told is still in the Chronicle of Forgeborn (L).
 func first_steps() -> void:
-	town.go_inside("castle")
+	if not in_town or town.inside != "": enter_town(false)
+	town.stand_in_keep()
 	say("Your quest begins. Press L at any time to read the Chronicle of Forgeborn.", Color("#f6cf4e"))
 	say("You stand in the great hall of Castle Aldmoor. Go out through its doors: the King holds court in the plaza.", Color("#f6cf4e"))
 
@@ -2659,7 +2659,7 @@ func talk_target():
 			if s.has("talk"): L.append({"x": s.x, "z": s.z, "key": s.talk.key, "name": s.talk.name, "extra": s.talk.extra})
 			if s.key == "cart": L.append({"x": s.x, "z": s.z, "key": "n:Ilsabet Marrow", "name": "Ilsabet Marrow", "extra": {"job": "the royal cartographer", "g": "f", "who": {"sty": "scholarly", "like": ["map", "book", "travel"]}}})
 		for f in people.list:
-			if f.vis: L.append({"x": f.x, "z": f.z, "key": "folk:" + f.fid, "name": f.name, "extra": {"who": f.d.who, "g": f.d.g, "age": f.d.who.age, "job": f.d.who.job}, "folk": f})
+			if f.vis: L.append({"x": f.x, "z": f.z, "key": "folk:" + f.fid, "name": f.name, "extra": {"who": f.d.who, "g": f.d.g, "age": f.d.who.age, "job": f.d.who.job, "asleep": bool(f.get("asleep", false))}, "folk": f})
 	elif in_wild:
 		for s in realm_world.stations:
 			var R: Array = Realms.REALMS.filter(func(r): return r.id == s.get("realm", ""))

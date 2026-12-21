@@ -147,7 +147,7 @@ func dodge() -> float: return float(pas().get("dodge", 0.0)) if g.prog.has("dv")
 # ---------------------------------------------------------------- the eleven marks under the chapel
 
 func town_marks(t) -> void:
-	var sh: Vector2 = g.people.shrine if g.people else Vector2(17.5, 21.0)
+	var sh: Vector2 = g.people.shrine if g.people else AldmoorMap.SPOT.shrine
 	var at := sh + Vector2(-2.5, 1.5)
 	for r in range(1, 9):
 		var found := false

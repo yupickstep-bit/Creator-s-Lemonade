@@ -547,6 +547,7 @@ static func _dress_near(g) -> void:
 	L.sort_custom(func(a, b): return float(a.d) < float(b.d))
 	var n := 0
 	for H: Dictionary in L:
+		if H.get("fixed", false): continue   # drawn by its owner (a shop, a hall): nothing to dress
 		var dressed: bool = H.fur != null and is_instance_valid(H.fur)
 		if n < cap and (float(H.d) < din or (dressed and float(H.d) < dout)):
 			if not dressed: dress(H)

@@ -130,11 +130,10 @@ func _ready() -> void:
 	g.lemon.S().seen = true
 	g.enter_town(false)
 	await frames(3)
-	judge(g.town, "Aldmoor")
-	for k in ["castle", "hall", "kings", "house", "lemon"]:
-		g.town.go_inside(k)
-		await frames(3)
-		judge(g.town, "inside " + k)
+	judge(g.town, "Aldmoor")   # the keep, the Hall, the Lemon, your house and every home are real buildings in the streets
+	g.town.go_inside("kings")   # the one separate hall
+	await frames(3)
+	judge(g.town, "inside kings")
 	g.enter_wild()
 	await frames(2)
 	var p = g.player

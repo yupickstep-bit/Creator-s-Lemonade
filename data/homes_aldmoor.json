@@ -1,0 +1,66 @@
+{
+	"_": "Aldmoor's homes (task 59, package A; scripts/aldmoor_map.gd HOMES picks a set and its beds). Sets and items merge into data/homes.json.",
+	"items": {
+		"altar": {"size": [1.4, 1.0, 0.55], "tier": "potato"},
+		"rack": {"size": [1.2, 1.5, 0.3], "tier": "light"},
+		"loom": {"size": [1.2, 1.4, 0.8], "tier": "light"},
+		"tub": {"size": [0.9, 0.6, 0.9], "tier": "light"},
+		"stones": {"size": [1.0, 0.7, 0.7], "tier": "light"}
+	},
+	"sets": {
+		"cottage": {"beds": 1, "items": [
+			{"k": "hearth", "wall": "back", "f": 0.8, "work": true},
+			{"k": "table", "wall": "mid", "f": 0.5, "kf": 0.5},
+			{"k": "stool", "by": "table", "n": 2},
+			{"k": "chest", "wall": "left", "f": 0.8},
+			{"k": "barrel", "wall": "front", "f": 0.1},
+			{"k": "shelf", "wall": "right", "f": 0.8},
+			{"k": "rug", "wall": "mid", "f": 0.5, "kf": 0.25}
+		]},
+		"seamstress": {"beds": 1, "items": [
+			{"k": "loom", "wall": "left", "f": 0.6, "work": true},
+			{"k": "hearth", "wall": "back", "f": 0.85},
+			{"k": "table", "wall": "mid", "f": 0.5, "kf": 0.5},
+			{"k": "chair", "by": "table", "n": 1},
+			{"k": "chest", "wall": "right", "f": 0.5},
+			{"k": "rug", "wall": "mid", "f": 0.5, "kf": 0.25}
+		]},
+		"mason": {"beds": 1, "items": [
+			{"k": "stones", "wall": "left", "f": 0.5, "work": true},
+			{"k": "hearth", "wall": "back", "f": 0.85},
+			{"k": "table", "wall": "mid", "f": 0.5, "kf": 0.5},
+			{"k": "stool", "by": "table", "n": 1},
+			{"k": "barrel", "wall": "front", "f": 0.1}
+		]},
+		"shared": {"beds": 2, "items": [
+			{"k": "hearth", "wall": "back", "f": 0.5, "work": true},
+			{"k": "table", "wall": "mid", "f": 0.5, "kf": 0.45},
+			{"k": "bench", "by": "table", "n": 2},
+			{"k": "tub", "wall": "left", "f": 0.4},
+			{"k": "chest", "wall": "right", "f": 0.3},
+			{"k": "barrel", "wall": "front", "f": 0.1},
+			{"k": "rug", "wall": "mid", "f": 0.5, "kf": 0.2}
+		]},
+		"tavern": {"beds": 3, "items": [
+			{"k": "counter", "wall": "front", "f": 0.85, "work": true},
+			{"k": "hearth", "wall": "back", "f": 0.5},
+			{"k": "table", "wall": "mid", "f": 0.25, "kf": 0.4},
+			{"k": "bench", "by": "table", "n": 2},
+			{"k": "table", "wall": "mid", "f": 0.75, "kf": 0.4},
+			{"k": "stool", "by": "table", "n": 2},
+			{"k": "barrel", "wall": "front", "f": 0.1},
+			{"k": "barrel", "wall": "front", "f": 0.2}
+		]},
+		"chapel": {"beds": 2, "items": [
+			{"k": "altar", "wall": "left", "f": 0.5, "work": true},
+			{"k": "bench", "wall": "mid", "f": 0.5, "kf": 0.45},
+			{"k": "shelf", "wall": "right", "f": 0.5},
+			{"k": "chest", "wall": "front", "f": 0.9}
+		]},
+		"guard": {"beds": 1, "items": [
+			{"k": "rack", "wall": "left", "f": 0.3, "work": true},
+			{"k": "stool", "wall": "front", "f": 0.85},
+			{"k": "chest", "wall": "right", "f": 0.3}
+		]}
+	}
+}

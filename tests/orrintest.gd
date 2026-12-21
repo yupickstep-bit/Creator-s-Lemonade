@@ -226,8 +226,7 @@ func _ready() -> void:
 	g.pages.next()
 	check(not g.pages.on and ended[0], "then the game goes on")
 	g.first_steps()
-	check(g.town.inside == "castle", "a new game starts inside the castle")
-	g.town.go_out()
+	check(g.town.room_at(g.player.x, g.player.z) == "castle", "a new game starts inside the castle's Great Hall")
 	# the pages, the map, the save
 	O.dlg("Test", ["a line"], []); await frames(2); g.stations.close()
 	g.worldmap.open(); await frames(2); g.worldmap.close()
