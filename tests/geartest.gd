@@ -131,7 +131,7 @@ func _ready() -> void:
 	check(not g.inv.visible, "E closes it again")
 	# G talks and uses
 	var st0 = g.town.stations.filter(func(s): return s.key == "shop")[0]
-	p.x = st0.x; p.z = st0.z + 1.0
+	p.x = st0.x; p.z = st0.z   # your spot inside the shop, by the door (keepers work indoors)
 	await frames(1)
 	key(KEY_G)
 	check(g.stations.visible, "G talks to the Merchant")

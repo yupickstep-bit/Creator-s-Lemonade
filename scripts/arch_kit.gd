@@ -224,9 +224,10 @@ static func house(n: Node3D, H: Dictionary, st: Dictionary) -> void:
 		var side: String = H.side
 		var cx := x if side in ["e", "s"] else x + w
 		var cz := z if side in ["w", "s"] else z + d
-		var tr := 0.75; var y1 := y0 + 2.1; var top := y0 + h + rise + 0.6
+		var tr := 0.75; var y1 := y0 + 2.95; var top := y0 + h + rise + 0.6
 		var shaft := MeshInstance3D.new(); var cy := CylinderMesh.new(); cy.top_radius = tr; cy.bottom_radius = tr; cy.height = top - y1; cy.radial_segments = 14
 		shaft.mesh = cy; shaft.material_override = smat(st, "stone"); shaft.position = Vector3(cx, (y1 + top) / 2.0, cz); n.add_child(shaft)
+		# its corbel starts over every head (2 m), so nothing walking round the corner passes through it
 		var cor := MeshInstance3D.new(); var cc := CylinderMesh.new(); cc.top_radius = tr; cc.bottom_radius = 0.12; cc.height = 0.9; cc.radial_segments = 14
 		cor.mesh = cc; cor.material_override = trim; cor.position = Vector3(cx, y1 - 0.45, cz); n.add_child(cor)
 		piece(n, "cap_" + _cap_id(st), st, xf(Vector3(cx, top, cz), 0.0, Vector3.ONE * tr), false)
@@ -409,7 +410,7 @@ static func kingdom(n: Node3D, k: Dictionary, st: Dictionary) -> void:
 	# the four corner towers
 	if on("towers"):
 		for c in [Vector2(x0 + 0.5, z0 + 0.5), Vector2(x0 + 43.5, z0 + 0.5), Vector2(x0 + 0.5, z0 + 43.5), Vector2(x0 + 43.5, z0 + 43.5)]:
-			tower(n, Vector3(c.x, Wild.gy(c.x, c.y) - 0.1, c.y), 0.95, 6.6, st)
+			tower(n, Vector3(c.x, Wild.gy(c.x, c.y) - 0.1, c.y), 0.68, 6.6, st)   # its flared foot within a footing's width of the corner tile
 	# along each side: merlons on the outer half, a cornice under them outside, plinths at the foot both sides
 	var sides := [[Vector3(x0, 0, z0), Vector3(1, 0, 0), Vector3(0, 0, -1)], [Vector3(x0, 0, z0 + 44), Vector3(1, 0, 0), Vector3(0, 0, 1)],
 		[Vector3(x0, 0, z0), Vector3(0, 0, 1), Vector3(-1, 0, 0)], [Vector3(x0 + 44, 0, z0), Vector3(0, 0, 1), Vector3(1, 0, 0)]]
@@ -488,7 +489,7 @@ static func aldmoor(t: Node3D, N: int) -> void:
 	var st := style("aldmoor")
 	if on("towers"):
 		for c in [Vector2(1.5, 1.5), Vector2(N - 1.5, 1.5), Vector2(1.5, N - 1.5), Vector2(N - 1.5, N - 1.5)]:
-			tower(t, Vector3(c.x, 0, c.y), 2.1, 9.6, st)
+			tower(t, Vector3(c.x, 0, c.y), 1.6, 9.6, st)   # its flared foot within a footing's width of the 3-tile wall corner
 	var top := 7.0 - 0.55
 	# inner faces: north z = 3, south z = 37, west x = 3 (the gate at z 16..24), east x = 37 (the castle; cornice only)
 	# [origin, along, normal, plinth segments (clear of doors and the gate)]

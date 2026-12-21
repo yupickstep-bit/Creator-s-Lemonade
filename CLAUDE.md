@@ -261,7 +261,8 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   offers them from inside. Aldmoor: the six shop houses plus `Town.WORKS` (Weaponsmith with Brandt, Stable, Wand Shop with
   the magic anvil, Guild office, Armorer, Ilsabet's map room); coins inside the Treasury (`PILE_C`). Road towns: the inn
   and three shops (`Realms.TOWNW`); kingdoms: Guild and Material Trader (`Realms.KWORKS`) and the market shops
-  (`Realms.MARKETH`, were stalls); their tiles are stamped T_HOUSE walls / T_HFLOOR rooms (`Realms._open_ops`). Outside on
+  (`Realms.MARKETH`, were stalls); their tiles are stamped T_HOUSE walls / T_HFLOOR rooms, counters T_HWALL (`Realms._open_ops`,
+  `WorkRooms.solid_of`: the same cells `build` draws furniture on). Shelves stay within 0.25 of the back wall (`--enemymovetest`). Outside on
   purpose: King Aldric and the kingdom rulers (they hold court in the plaza), Aldmoor's Material Trader (Market Row),
   strollers, guards, story folk. `--workindoorstest` walks to each and opens it.
 - Signs, not floating text (owner): `scripts/signs.gd` — `Signs.board` (a wooden board, carved lettering on both faces:

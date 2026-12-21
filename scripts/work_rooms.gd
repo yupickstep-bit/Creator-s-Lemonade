@@ -62,7 +62,7 @@ static func build(par: Node3D, x: float, z: float, w: float, d: float, y0: float
 	var kcount := float(rows - 2) if rows >= 3 else -1.0
 	var ks: Array = o.get("keepers", [0.0])
 	var kind: String = o.get("kind", "counter")
-	var solid: Array = []
+	var solid: Array = solid_of(P, kind, ks)   # what stands on the floor and must be solid to walk into
 	var keepers: Array = []; var spots: Array = []
 	for a in ks:
 		var q := pos(P, float(a), kback)
@@ -85,7 +85,6 @@ static func build(par: Node3D, x: float, z: float, w: float, d: float, y0: float
 		var cm := dark if kind in ["desk", "maps", "bank"] else wood
 		_bx(n, Vector3(ln, top, 0.62), Vector3(mid.x, y0 + top / 2.0, mid.y), cm, ry)
 		_bx(n, Vector3(ln + 0.1, 0.06, 0.72), Vector3(mid.x, y0 + top + 0.03, mid.y), wood, ry)
-		for a in offs: solid.append(cell(pos(P, float(a), kcount)))
 		# a few things of the trade on it
 		var tint := Color(o.get("sc", Color("#c9a24a")))
 		match kind:
@@ -100,15 +99,16 @@ static func build(par: Node3D, x: float, z: float, w: float, d: float, y0: float
 				_bx(n, Vector3(0.7, 0.03, 0.08), _v3(pos(P, a1, kcount), y0 + top + 0.08), iron, ry)
 			"stable":
 				pass
-	# shelves along the back wall, behind the keeper
-	var back := pos(P, 0.0, float(rows) - 0.61)
+	# shelves along the back wall, behind the keeper (shallow: no more than a footing's width proud of the wall, so
+	# nothing walking along the wall passes through them; the wall's inner face is at rows - 0.5)
+	var back := pos(P, 0.0, float(rows) - 0.55)
 	if kind in ["counter", "desk", "wand", "bank", "maps"]:
-		_bx(n, Vector3(float(P.inner) - 0.4, 1.9, 0.22), Vector3(back.x, y0 + 0.95, back.y), dark, ry)
+		_bx(n, Vector3(float(P.inner) - 0.4, 1.9, 0.1), Vector3(back.x, y0 + 0.95, back.y), dark, ry)
 		for hy in [0.9, 1.45]:
-			var lq := pos(P, 0.0, float(rows) - 0.8)
-			_bx(n, Vector3(float(P.inner) - 0.4, 0.04, 0.2), Vector3(lq.x, y0 + hy, lq.y), wood, ry)
+			var lq := pos(P, 0.0, float(rows) - 0.67)
+			_bx(n, Vector3(float(P.inner) - 0.4, 0.04, 0.14), Vector3(lq.x, y0 + hy, lq.y), wood, ry)
 		for i in int(P.inner) * 2:
-			var sq := pos(P, -half_in + 0.45 + i * 0.5, float(rows) - 0.82)
+			var sq := pos(P, -half_in + 0.45 + i * 0.5, float(rows) - 0.67)
 			_bx(n, Vector3(0.14, 0.2, 0.14), Vector3(sq.x, y0 + 1.02 + (i % 2) * 0.55, sq.y), HouseKit.mat("door", Color("#7a5a3a").lerp(Color(o.get("sc", Color("#c9a24a"))), 0.15 * (i % 3))), ry)
 	match kind:
 		"smith":   # a forge in the back corner, its coals glowing
@@ -119,7 +119,6 @@ static func build(par: Node3D, x: float, z: float, w: float, d: float, y0: float
 				var coal := StandardMaterial3D.new(); coal.albedo_color = Color("#ff7a2a"); coal.emission_enabled = true; coal.emission = Color("#ff5a10"); coal.emission_energy_multiplier = 2.2
 				_bx(n, Vector3(0.7, 0.05, 0.7), Vector3(fq.x, y0 + 0.92, fq.y), coal, ry)
 				var fl := OmniLight3D.new(); fl.light_color = Color("#ff8a3a"); fl.light_energy = 1.1; fl.omni_range = 3.5; fl.position = Vector3(fq.x, y0 + 1.3, fq.y); n.add_child(fl)
-				solid.append(cell(fq))
 			var aq := pos(P, float(ks[0]) - 0.9, kback - 0.05)   # the anvil by the keeper
 			_bx(n, Vector3(0.3, 0.5, 0.3), Vector3(aq.x, y0 + 0.25, aq.y), iron, ry)
 			_bx(n, Vector3(0.6, 0.16, 0.26), Vector3(aq.x, y0 + 0.58, aq.y), iron, ry)
@@ -128,7 +127,6 @@ static func build(par: Node3D, x: float, z: float, w: float, d: float, y0: float
 			for k2 in [kback, kback - 1.0]:
 				var sq2 := pos(P, sa, k2)
 				_bx(n, Vector3(0.98, 0.04, 0.98), Vector3(sq2.x, y0 + 0.04, sq2.y), _hole(), ry)
-				solid.append(cell(sq2))
 			var rail := pos(P, sa + (0.48 if sa < 0 else -0.48), kback - 0.5)
 			_bx(n, Vector3(0.06, 0.9, 1.9), Vector3(rail.x, y0 + 0.45, rail.y), iron, ry)
 			var cl := OmniLight3D.new(); cl.light_color = Color("#9fd8ff"); cl.light_energy = 0.6; cl.omni_range = 2.5
@@ -139,7 +137,6 @@ static func build(par: Node3D, x: float, z: float, w: float, d: float, y0: float
 				var hq := pos(P, sa2, kback)
 				_bx(n, Vector3(0.9, 0.55, 0.7), Vector3(hq.x, y0 + 0.28, hq.y), Art.cloth("burlap", Color("#c8a850")), ry)
 				_bx(n, Vector3(0.8, 0.45, 0.6), Vector3(hq.x, y0 + 0.78, hq.y), Art.cloth("burlap", Color("#b89840")), ry + 0.2)
-				solid.append(cell(hq))
 			var harness := pos(P, 0.0, float(rows) - 0.53)
 			_bx(n, Vector3(0.5, 0.6, 0.06), Vector3(harness.x, y0 + 1.5, harness.y), HouseKit.mat("ladder", Color("#5a3a22")), ry)
 		"maps":   # a map table by the cartographer
@@ -147,9 +144,37 @@ static func build(par: Node3D, x: float, z: float, w: float, d: float, y0: float
 			var mq := pos(P, ma, kback)
 			_bx(n, Vector3(0.9, 0.78, 0.8), Vector3(mq.x, y0 + 0.39, mq.y), dark, ry)
 			_bx(n, Vector3(0.8, 0.02, 0.62), Vector3(mq.x, y0 + 0.79, mq.y), _paper(), ry)
-			solid.append(cell(mq))
 	return {"plan": P, "keepers": keepers, "spots": spots, "solid": solid, "face": face, "door": Vector2(B.x, B.z), "room": P.room, "node": n}
 
+
+## the tiles inside an open house that its furniture stands on (counter row, forge, stair-head, hay, map table): the same
+## cells build() puts them on, so a caller that stamps tiles before the house is drawn (Realms' wild stamps) can make
+## them solid too, and nothing walks through a counter
+static func solid_of(P: Dictionary, kind: String, ks: Array = [0.0]) -> Array:
+	var solid: Array = []
+	var rows: int = P.rows
+	var kback := float(rows - 1)
+	var kcount := float(rows - 2) if rows >= 3 else -1.0
+	var half_in: float = float(P.inner) / 2.0
+	if kcount >= 0.0 and kind != "stairs":
+		var offs: Array = row_offsets(P).filter(func(a): return absf(a) <= half_in - 1.0 + 0.01)
+		if offs.is_empty(): offs = [0.0]
+		for a in offs: solid.append(cell(pos(P, float(a), kcount)))
+	match kind:
+		"smith":
+			var fa: float = half_in - 0.5
+			if absf(fa - float(ks[0])) > 0.6: solid.append(cell(pos(P, fa, kback)))
+		"stairs":
+			var sa: float = -half_in + 0.5 if absf(-half_in + 0.5 - float(ks[0])) > 0.6 else half_in - 0.5
+			for k2 in [kback, kback - 1.0]: solid.append(cell(pos(P, sa, k2)))
+		"stable":
+			for sa2 in [-half_in + 0.5, half_in - 0.5]:
+				if absf(sa2 - float(ks[0])) < 0.6: continue
+				solid.append(cell(pos(P, sa2, kback)))
+		"maps":
+			var ma: float = half_in - 0.5 if float(ks[0]) < 0.0 else -half_in + 0.5
+			solid.append(cell(pos(P, ma, kback)))
+	return solid
 
 ## the station dict's "room" check: are you inside the walls?
 static func inside(s: Dictionary, x: float, z: float) -> bool:

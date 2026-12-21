@@ -35,7 +35,8 @@ func _ready() -> void:
 	p.x = t0.x; p.z = t0.z + 3.0
 	await frames(4)
 	check(RD.built.has(t0.id) and RD.stations.filter(func(s): return s.town == t0.id).size() == 4, "coming near %s builds it: an inn and three shops" % t0.name)
-	check(g.wild.is_wall(t0.x + 0.5, t0.z + 0.5) and g.wild.is_wall(t0.x - 12 + 1, t0.z - 14 + 1), "its well and houses are solid")
+	# the well, a house, and the walk-in inn: its walls and counter solid, the floor by its door open (keepers work indoors)
+	check(g.wild.is_wall(t0.x + 0.5, t0.z + 0.5) and g.wild.is_wall(t0.x - 11 + 1, t0.z + 8 + 1) and g.wild.is_wall(t0.x - 12 + 0.5, t0.z - 14 + 0.5) and not g.wild.is_wall(t0.x - 12 + 3.5, t0.z - 14 + 4.5) and g.wild.is_wall(t0.x - 12 + 3.5, t0.z - 14 + 2.5), "its well and houses are solid")
 	check(RD.town_at(p.x, p.z) == t0, "the HUD knows you're in %s" % t0.name)
 	# crowds
 	g.sky.tod = 0.2

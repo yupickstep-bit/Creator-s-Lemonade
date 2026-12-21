@@ -451,11 +451,13 @@ static func _towns() -> Array:
 	return roads
 
 
-## an open house's tiles: its walls solid, the room and the doorway a house floor you walk on
-static func _open_ops(x: int, z: int, w: int, d: int, side: String) -> void:
+## an open house's tiles: its walls and counter solid, the room and the doorway a house floor you walk on
+static func _open_ops(x: int, z: int, w: int, d: int, side: String, kind := "counter") -> void:
 	var C: Dictionary = HouseKit.open_cells(x, z, w, d, side)
 	for c in C.wall: _op(c.x, c.y, T_HOUSE)
 	for c in C.floor: _op(c.x, c.y, T_HFLOOR)
+	# its counter (or desk) inside is solid, as in Aldmoor (WorkRooms.build draws it on these cells; a house tile: solid, wood floor)
+	for c in WorkRooms.solid_of(WorkRooms.plan(x, z, w, d, side), kind): _op(c.x, c.y, T_HWALL)
 
 
 ## a market stall's tiles (Roads._stall: a 2.2 x 0.8 counter under 2.2 x 1.2 posts, centred on x, z): the three

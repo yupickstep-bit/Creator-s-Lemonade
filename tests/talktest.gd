@@ -89,7 +89,7 @@ func _ready() -> void:
 	# the window and introductions in Aldmoor
 	var shop
 	for s in g.town.stations: if s.key == "shop": shop = s
-	p.x = shop.x; p.z = shop.z + 1.2
+	p.x = shop.x; p.z = shop.z   # your spot inside the shop, by the door (keepers work indoors)
 	await frames(2)
 	var tt = g.talk_target()
 	check(tt != null and tt.name == "the Merchant", "near the Merchant: [T] talk")

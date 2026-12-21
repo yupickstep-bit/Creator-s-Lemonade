@@ -60,13 +60,13 @@ func overhangs(n: Node, where: String, bad: Array, built := false) -> int:
 	for mi in n.find_children("*", "MeshInstance3D", true, false):
 		var q: Node = mi; var skip := false
 		while q != null and q != n:
-			if q is Folk or (built and q.name in HOLLOW): skip = true; break
+			if q is Folk or q is PackBeast or (built and q.name in HOLLOW): skip = true; break   # people and town animals walk about
 			q = q.get_parent()
 		if skip or not (mi as MeshInstance3D).visible: continue
 		var ab: AABB = (mi as MeshInstance3D).global_transform * (mi as MeshInstance3D).get_aabb()
 		var cx := ab.get_center().x; var cz := ab.get_center().z
 		var gy := Wild.gy(cx, cz) if g.in_wild else 0.0
-		if ab.position.y - gy > 2.0 or ab.end.y - gy < 0.35: continue   # over every head, or a step underfoot
+		if ab.position.y - gy > 1.99 or ab.end.y - gy < 0.35: continue   # over every head (a doorway's lintel at 2 m too), or a step underfoot
 		if ab.size.x < 0.3 and ab.size.z < 0.3: continue                 # posts and poles
 		var out := false; var on := false; var free_c := Vector2i(-1, -1)
 		for j in range(floori(ab.position.z + TOL), floori(ab.end.z - TOL) + 1):

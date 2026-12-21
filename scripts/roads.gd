@@ -106,6 +106,7 @@ func build_town(T: Dictionary) -> void:
 			doors.append({"x": R.door.x, "z": R.door.y})
 		else:
 			doors.append(_shop(n, T, K, sk, x + h[0], z + h[1], h[2], h[3], h[4], y0, T.id + ":" + sk))
+	T.doors = doors   # where the villagers go home at night (crowd_for)
 	# the well, lamp posts, the town's name
 	# (sized to its one solid tile, so nothing walks through its stones)
 	var well := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = 0.56; cm.bottom_radius = 0.6; cm.height = 0.9; well.mesh = cm
