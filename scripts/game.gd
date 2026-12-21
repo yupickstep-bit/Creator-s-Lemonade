@@ -118,6 +118,7 @@ func _ready() -> void:
 	story.add_ach()   # the storylines' achievements, now that the achievements page exists
 	div.add_lore()   # the Divinity's chapters and journal pages
 	chron = Chronicle.new(); chron.g = self; add_child(chron); chron.add_lore()   # your Chronicle; the newer chapters of the old one
+	lemon = Lemonade.new(); lemon.g = self; add_child(lemon)   # the Gilded Lemon: lemonade, rumours, secret missions (scripts/lemonade.gd)
 	Realms.ensure()   # the kingdoms, dungeons and roads are laid out once (about 0.2 s)
 	extras = Extras.new(); extras.g = self; add_child(extras)
 	feel = CombatFeel.new(); feel.g = self; add_child(feel)
@@ -401,6 +402,7 @@ var king: King
 var div: Divinity
 var story: Story
 var chron: Chronicle   # your own Chronicle and how towns react to you (scripts/chronicle.gd)
+var lemon: Lemonade   # the Gilded Lemon (scripts/lemonade.gd)
 var orrin: Orrin
 var base: Base
 var myth: Myth
@@ -830,6 +832,7 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_N: if not over: net_ui.open()
 			KEY_Y: if not over: net_ui.chat()
 			KEY_H: player.drink_potion(self)
+			KEY_R: if not over and not base.on: lemon.drink_next()   # a bottle of the Gilded Lemon's lemonade
 			KEY_ENTER: if over: to_title()
 			KEY_Q:
 				if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and not over:
@@ -879,6 +882,7 @@ func _process(dt: float) -> void:
 	div.tick(dt)
 	story.tick(dt)
 	chron.tick(dt)
+	lemon.tick(dt)
 	orrin.tick(dt)
 	base.tick(dt)
 	myth.tick(dt)

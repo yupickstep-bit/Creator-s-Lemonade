@@ -104,6 +104,8 @@ func val(k: String) -> float:
 		"anelse":
 			var r = g.prog.get("ran", {})
 			return float(r.get("won", 0)) if r is Dictionary else 0.0
+		"lemon": return float(g.lemon.done_n()) if g.get("lemon") != null else 0.0   # the Gilded Lemon's secret missions
+		"lemonshop": return 1.0 if g.get("lemon") != null and bool(g.lemon.S().get("creator", false)) else 0.0
 		"gdead", "gpact":
 			var rg = g.prog.get("rgod", {})
 			var n := 0
@@ -164,6 +166,7 @@ func renown() -> int:
 	for id in c.sty: n += int(D.get("step_fame", 1)) * (c.sty[id] as Array).size()
 	for id in g.story.S().s:
 		if g.story.done(id): n += int(D.get("sty_fame", 6))
+	if g.get("lemon") != null and g.prog.get("lemon") is Dictionary: n += int(g.prog.lemon.get("fame", 0))   # word of secret missions
 	return n
 
 
@@ -186,7 +189,7 @@ static func price_f(g) -> float:
 	if g == null: return 1.0
 	var ch = g.get("chron")
 	if ch == null or D.is_empty(): return 1.0
-	return 1.0 - float(ch.tier().get("disc", 0.0))
+	return (1.0 - float(ch.tier().get("disc", 0.0))) * Lemonade.price_k(g)   # and whatever rumour the Gilded Lemon has going
 
 
 ## the endings of your storylines, as "story.ending"
@@ -223,6 +226,7 @@ func rumours() -> Array:
 		for r in e.get("r", []): L.append(_name(str(r)))
 	for k in ends():
 		if D.ends.has(k): L.append(_name(str(D.ends[k])))
+	if g.get("lemon") != null: L.append_array(g.lemon.rum_lines("gossip"))   # the rumour you paid Pip to spread
 	return L
 
 
@@ -235,6 +239,9 @@ func greet_line(known: bool) -> String:
 	for e in latest().slice(0, 3):
 		for s in e.get("g", []): L.append(s)
 	for s in tier().get("greet", []): L.append(s)
+	if g.get("lemon") != null:
+		var RG: Array = g.lemon.rum_lines("greet")
+		if not RG.is_empty() and _rng.randf() < 0.6: return str(Talk.p(RG))
 	if L.is_empty() and known and not ends().is_empty() and _rng.randf() < 0.5:
 		var k: String = Talk.p(ends())
 		if D.ends.has(k): return "They say " + _name(str(D.ends[k])).left(1).to_lower() + _name(str(D.ends[k])).substr(1)
@@ -247,7 +254,11 @@ func talk_chance() -> float: return float(D.get("talk_chance", 0.45))
 ## what a passer-by or a guard says as you walk past in Aldmoor
 func remark(f: Dictionary) -> String:
 	var d: Dictionary = f.get("d", {})
-	if str(d.get("k", "")) == "guard" or str(d.get("work", "")) == "patrol":
+	var guard: bool = str(d.get("k", "")) == "guard" or str(d.get("work", "")) == "patrol"
+	if g.get("lemon") != null and _rng.randf() < 0.6:   # while a rumour runs, the street talks about it
+		var rl: String = g.lemon.remark_line(guard)
+		if rl != "": return rl
+	if guard:
 		if wary() and _rng.randf() < 0.4: return "(The guard's hand stays near the sword as you pass.)"
 		return _name(str(Talk.p(tier().get("guard", []))))
 	if tier_i() < 1 and latest().filter(func(e): return e.has("g")).is_empty(): return ""

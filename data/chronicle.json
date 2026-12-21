@@ -760,6 +760,56 @@
 			"g": [
 				"You're the one who has the Granary Ward. Thank you for the bread."
 			]
+		},
+		{
+			"id": "lemon1",
+			"ch": "hearth",
+			"k": "lemon",
+			"n": 1,
+			"fame": 2,
+			"t": "You bought a whisper from Quiet Wren at the Gilded Lemon, and did what it asked.",
+			"g": [
+				"You drink at the Gilded Lemon, don't you? Wren's people always have that look."
+			]
+		},
+		{
+			"id": "lemon10",
+			"ch": "hearth",
+			"k": "lemon",
+			"n": 10,
+			"fame": 4,
+			"t": "Ten of Quiet Wren's secret missions, done and paid for.",
+			"r": [
+				"Half the things that got fixed this year, $pname fixed. Quietly. Ask at the Gilded Lemon if you don't believe me."
+			]
+		},
+		{
+			"id": "lemonall",
+			"ch": "hearth",
+			"k": "lemon",
+			"n": 22,
+			"fame": 8,
+			"t": "Every whisper Quiet Wren had to sell, followed to its end. Wren says you are the only one who ever has.",
+			"r": [
+				"They say Quiet Wren has nothing left to sell $pname. Wren! Nothing!"
+			],
+			"g": [
+				"Wren's best customer, they call you. I don't know what that means and I don't want to."
+			]
+		},
+		{
+			"id": "lemonshop",
+			"ch": "hearth",
+			"k": "lemonshop",
+			"n": 1,
+			"fame": 6,
+			"t": "You brought back the Creator's last page, and the Gilded Lemon poured the Creator's Lemonade again for the first time since the walls were new.",
+			"r": [
+				"The Creator's Lemonade is back at the Gilded Lemon! $pname found the recipe. Tansy cried."
+			],
+			"g": [
+				"You found the Creator's page! My grandmother made me promise to try a cup before she dies."
+			]
 		}
 	],
 	"tiers": [

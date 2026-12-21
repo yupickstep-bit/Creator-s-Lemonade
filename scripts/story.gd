@@ -546,6 +546,7 @@ func lines() -> Array:
 		if int(gs.get("pact", 0)) and not int(gs.get("gift", 0)) and int(gs.get("q", 0)) < 10:
 			L.append(["%s · task %d/10" % [Wyrm.RGOD[id].n, int(gs.q) + 1], Wyrm.RGQ[id][int(gs.q)].d, Color(Wyrm.RGOD[id].col)])
 	for tl in g.exped.tracker(): L.append([tl[0], tl[1], Color("#7de07d") if tl[2] else Color("#e8d8b0")])
+	if g.get("lemon") != null: L.append_array(g.lemon.tracker())   # secret missions from the Gilded Lemon
 	var dg: String = g.div.goal() if g.prog.has("dv") else ""
 	if dg != "": L.push_front(["✦ The Eleventh Divinity", dg, Color("#fff0c0")])
 	if g.orrin != null and g.orrin.tracker_on(): L.push_front(["The Ninth Name", g.orrin.goal(), Color("#d8d4c4")])

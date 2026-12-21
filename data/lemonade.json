@@ -1,0 +1,747 @@
+{
+	"_doc": "The Gilded Lemon, Aldmoor's lemonade shop (scripts/lemonade.gd): its lemonade potions (bought into your satchel, drunk with R; buffs go through prog.elix like the road alchemists' elixirs), the rumours you can pay to have spread (one at a time; price = traders' price factor, lemon = the shop's own prices, info = what Quiet Wren asks, guild_free = the guild board refresh costs nothing, pay = coins paid to you at once; remark/gossip/greet = what Aldmoor says while it runs), the whispers that open secret missions, and the shop's own mission. Saved in prog.lemon.",
+	"shop": {
+		"n": "The Gilded Lemon",
+		"keeper": "Tansy Vell",
+		"wren": "Quiet Wren",
+		"door": {
+			"x": 32.2,
+			"z": 35.2
+		},
+		"house": [
+			32.2,
+			33.6,
+			4.7,
+			3.3
+		],
+		"solid": [
+			[
+				32,
+				33
+			],
+			[
+				36,
+				36
+			]
+		],
+		"room": [
+			10,
+			11
+		],
+		"h": 3.4,
+		"carry": 3,
+		"drink_cd": 2.0,
+		"active_max": 4,
+		"whispers_shown": 5,
+		"reward_xp_k": 18.0,
+		"spawn_r": 45.0,
+		"despawn_r": 90.0,
+		"visit_r": 14.0,
+		"creator_after": 5,
+		"hunt": {
+			"hp_k": 4.0,
+			"dmg_k": 1.35,
+			"size_k": 1.35,
+			"lv_add": 6
+		}
+	},
+	"lore": [
+		"There are no lemon trees in the Grassy Plains. There is one. It grows in the yard behind the Gilded Lemon, on the quiet hill Aldren chose, and it was bearing fruit before Aldmoor's walls were stone.",
+		"Every keeper of the shop has kept the same ledger. The first hand in it signs every page the same way: the Creator. No name. Brother Okon says it is a blasphemy to guess. Old Harl says it was Lefisha in a borrowed apron. Tansy Vell, the third keeper, says it was a woman who knew how to press a lemon, and that is miracle enough.",
+		"What everybody in Aldmoor knows: the Creator pressed the first cup for Aldren's masons, the summer they raised the first wall, so they could work through the heat. That cup is why the town's sayings all have lemons in them. \"Sour now, sweet by the wall's end.\"",
+		"And what the town does not know, but the shop does: people talk over a cup. Masons, carters, guards, the King's own grooms. Whatever is said at this counter, Quiet Wren in the back booth hears it, and for a few coins Wren will tell you what is worth knowing. A whisper here has opened more doors in the six kingdoms than the Guild's whole board."
+	],
+	"potions": [
+		{
+			"id": "sunburst",
+			"n": "Lemon Sunburst",
+			"c": "#f6d24a",
+			"price": 60,
+			"heal": 0.6,
+			"buffs": [
+				[
+					"regen",
+					3.0,
+					5
+				]
+			],
+			"d": "Mends 60% of your health and keeps mending for a while."
+		},
+		{
+			"id": "bitterpeel",
+			"n": "Bitterpeel Tonic",
+			"c": "#d8b030",
+			"price": 90,
+			"buffs": [
+				[
+					"dmg",
+					0.15,
+					10
+				]
+			],
+			"d": "Pith and all. Your blows land harder."
+		},
+		{
+			"id": "honeylemon",
+			"n": "Honeylemon Draught",
+			"c": "#f0b040",
+			"price": 80,
+			"buffs": [
+				[
+					"spd",
+					0.12,
+					10
+				]
+			],
+			"d": "Clover honey from Greenhollow. Light on your feet."
+		},
+		{
+			"id": "stairsour",
+			"n": "Stair-Keep Sour",
+			"c": "#c8d850",
+			"price": 70,
+			"buffs": [
+				[
+					"gold",
+					0.2,
+					15
+				]
+			],
+			"d": "The warden's favourite. Coins seem to find you."
+		},
+		{
+			"id": "moonrind",
+			"n": "Moonrind Cordial",
+			"c": "#d8e0a8",
+			"price": 110,
+			"buffs": [
+				[
+					"crit",
+					0.08,
+					10
+				]
+			],
+			"d": "Pressed by lantern light. Your eye finds the gaps."
+		},
+		{
+			"id": "frostzest",
+			"n": "Frostreach Zest",
+			"c": "#c8e8e0",
+			"price": 100,
+			"buffs": [
+				[
+					"def",
+					15.0,
+					10
+				]
+			],
+			"d": "Chilled on Snowvale ice. Your skin goes hard as rind."
+		},
+		{
+			"id": "ashfizz",
+			"n": "Ashlemon Fizz",
+			"c": "#e89030",
+			"price": 120,
+			"mana": 1.0,
+			"buffs": [
+				[
+					"ls",
+					0.05,
+					8
+				]
+			],
+			"d": "Cindergate sulphur makes it fizz. Fills your mana; your blows drink."
+		},
+		{
+			"id": "shrinezest",
+			"n": "Shrine-Blessed Zest",
+			"c": "#fff0a0",
+			"price": 130,
+			"cure": true,
+			"buffs": [
+				[
+					"luck",
+					0.12,
+					15
+				]
+			],
+			"d": "Left a night at Lefisha's shrine. Puts out fire and poison; luck follows you."
+		},
+		{
+			"id": "creator",
+			"n": "The Creator's Lemonade",
+			"c": "#ffe070",
+			"price": 400,
+			"heal": 1.0,
+			"mana": 1.0,
+			"cure": true,
+			"need": "creator",
+			"buffs": [
+				[
+					"dmg",
+					0.12,
+					20
+				],
+				[
+					"spd",
+					0.08,
+					20
+				],
+				[
+					"regen",
+					3.0,
+					20
+				]
+			],
+			"d": "The first recipe, made whole again. Everything at once, and for longer."
+		}
+	],
+	"rumours": [
+		{
+			"id": "watered",
+			"t": "The traders water their wares",
+			"say": "Pay the pot-boy to tell every carter that Aldmoor's traders cut their stock with water.",
+			"cost": 120,
+			"min": 20,
+			"price": 0.9,
+			"gossip": [
+				"They say the traders water their wares. Funny how the prices dropped the same day."
+			],
+			"remark": [
+				"Mind the merchants today. They're all smiles and discounts, and they're watching who's talking.",
+				"Watered stock, they say. I'd still not drink from the well."
+			]
+		},
+		{
+			"id": "titan",
+			"t": "A Titan was seen from the walls",
+			"say": "Have it go round that the night watch saw a Titan walking past the West Gate.",
+			"cost": 90,
+			"min": 20,
+			"guild_free": true,
+			"gossip": [
+				"A Titan, past the West Gate! The Guild Master has been giving fresh notices away for free."
+			],
+			"remark": [
+				"Eyes on the west wall tonight. Something big was seen.",
+				"If you're Guild, the Master wants every blade out there. Free notices on the board."
+			]
+		},
+		{
+			"id": "oldblood",
+			"t": "You are of Aldren's own blood",
+			"say": "Let it be said in every tavern that you are a knight of Aldren's line.",
+			"cost": 150,
+			"min": 25,
+			"price": 0.95,
+			"need_tier": 1,
+			"greet": [
+				"Is it true? Aldren's blood? You do have the jaw for it.",
+				"My lord. My lady. Whichever. Of the old line, they say."
+			],
+			"remark": [
+				"Of Aldren's line, they say. Stand straight, lads."
+			],
+			"flop": {
+				"price": 1.05,
+				"greet": [
+					"Aldren's blood! Ha! And I'm the Queen of Thornwood.",
+					"Heard you've been telling folk you're Aldren's kin. Bold."
+				],
+				"remark": [
+					"(Someone behind you does a bad impression of a king. The others laugh.)"
+				]
+			}
+		},
+		{
+			"id": "lemonrush",
+			"t": "Lemons are running out",
+			"say": "Tell the market the lemon tree is failing and the Gilded Lemon will be dry by the month's end.",
+			"cost": 60,
+			"min": 15,
+			"lemon": 1.25,
+			"pay": 200,
+			"gossip": [
+				"The lemon tree's failing! Buy while you can, my aunt bought six."
+			],
+			"remark": [
+				"Have you got any lemonade put by? They say it's running out."
+			]
+		},
+		{
+			"id": "kingill",
+			"t": "The King is unwell",
+			"say": "Let the court hear, quietly, that King Aldric coughs blood behind the throne.",
+			"cost": 200,
+			"min": 20,
+			"price": 1.1,
+			"info": 0.6,
+			"gossip": [
+				"The King is sick, they're saying. Nobody's saying it loud."
+			],
+			"remark": [
+				"Keep your voice down near the castle. Everyone's on edge.",
+				"(The guard looks at you a moment too long.)"
+			]
+		},
+		{
+			"id": "blessing",
+			"t": "Lefisha answered a prayer in the plaza",
+			"say": "Have it told that Lefisha's statue wept, and a sick child stood up and walked.",
+			"cost": 100,
+			"min": 25,
+			"lemon": 0.85,
+			"gossip": [
+				"The statue wept! Sister Pell walked in from Lower Aldmoor just to see it."
+			],
+			"greet": [
+				"Lefisha keep you. Did you see it, in the plaza?"
+			],
+			"remark": [
+				"Lefisha keep you, friend.",
+				"A good day. A blessed day."
+			]
+		},
+		{
+			"id": "bandits",
+			"t": "Bandits on the west road",
+			"say": "Spread it that a bandit band is camped on the road west of Lower Aldmoor.",
+			"cost": 80,
+			"min": 20,
+			"price": 1.05,
+			"guild_free": true,
+			"gossip": [
+				"Bandits on the west road. The carters are asking double."
+			],
+			"remark": [
+				"Walk in pairs past the gate.",
+				"Bandits on the west road, so stay inside the walls after dark."
+			]
+		}
+	],
+	"missions": [
+		{
+			"id": "millbrook",
+			"n": "The Short Measure",
+			"src": "a Millbrook carter, on his third cup",
+			"info": "Millbrook's flour comes up a sack short in every ten. It is being weighed again on the road, by someone who keeps a tally of his own.",
+			"goal": {
+				"t": "hunt",
+				"nm": "Tallyman Grisk",
+				"body": "goblin"
+			},
+			"at": "town:Millbrook",
+			"rw": {
+				"coins": 260,
+				"info": 60
+			},
+			"done": "The miller sends a sack of the good flour to the shop. Tansy bakes lemon bread for a week."
+		},
+		{
+			"id": "ashford",
+			"n": "The Bell That Rings at Night",
+			"src": "a tinker from Ashford",
+			"info": "Ashford's chapel bell rings at midnight with nobody on the rope. Stand by the well when it rings and see who comes out.",
+			"goal": {
+				"t": "visit",
+				"night": true
+			},
+			"at": "town:Ashford",
+			"rw": {
+				"coins": 200,
+				"potion": "moonrind"
+			},
+			"done": "It was a goat. A goat with a grudge. Ashford is very grateful, and very embarrassed."
+		},
+		{
+			"id": "greenhollow",
+			"n": "The Clover Debt",
+			"src": "Tansy's cousin from Greenhollow",
+			"info": "Greenhollow's bees are starving: the meadows were sold out from under them. Bring clover and the beekeepers will owe the shop a winter of honey.",
+			"goal": {
+				"t": "bring",
+				"mat": "plains.herb.0",
+				"k": 6
+			},
+			"at": "town:Greenhollow",
+			"rw": {
+				"coins": 180,
+				"potion": "honeylemon"
+			}
+		},
+		{
+			"id": "oakmere",
+			"n": "A Light in the Reeds",
+			"src": "a fisherman's widow",
+			"info": "Something lights a lantern in the reeds by the old stones on the plains, and calls the Greenhollow fishermen by their names. Two have waded in after it.",
+			"goal": {
+				"t": "hunt",
+				"nm": "the Reedlight",
+				"body": "wisp"
+			},
+			"at": "ruin:plainsr2",
+			"rw": {
+				"coins": 320,
+				"info": 80
+			}
+		},
+		{
+			"id": "fernwick",
+			"n": "The Queen's Missing Letter",
+			"src": "a Thornwood courier, very drunk",
+			"info": "A letter from Queen Elowen to King Aldric never reached Aldmoor. The courier was robbed outside Fernwick by something small with quick hands.",
+			"goal": {
+				"t": "hunt",
+				"nm": "Quickfingers Moss",
+				"body": "kobold"
+			},
+			"at": "town:Fernwick",
+			"rw": {
+				"coins": 380,
+				"fame": 2
+			},
+			"done": "The letter is sealed. You do not open it. Quiet Wren does, later, and smiles all evening."
+		},
+		{
+			"id": "mossdale",
+			"n": "What the Spiders Keep",
+			"src": "a Mossdale woodcutter",
+			"info": "The woodcutters of Mossdale will not go past the second stream. The webs there have boots in them.",
+			"goal": {
+				"t": "slay",
+				"body": "spider",
+				"k": 12,
+				"land": "forest"
+			},
+			"at": "town:Mossdale",
+			"rw": {
+				"coins": 340,
+				"item": 2
+			}
+		},
+		{
+			"id": "briarholt",
+			"n": "Thorns for a Wedding",
+			"src": "a bride from Mossdale",
+			"info": "In the Whispering Forest a bride wears a crown of brambles, for luck. This one's crown was eaten by a goat. (A different goat.)",
+			"goal": {
+				"t": "bring",
+				"mat": "forest.thorn.1",
+				"k": 5
+			},
+			"at": "town:Mossdale",
+			"rw": {
+				"coins": 240,
+				"potion": "shrinezest"
+			}
+		},
+		{
+			"id": "icemere",
+			"n": "The Rime-Eater",
+			"src": "a Frosthelm soldier home on leave",
+			"info": "Fishermen at Icemere cut holes in the ice and find them frozen over by morning, with handprints underneath.",
+			"goal": {
+				"t": "hunt",
+				"nm": "the Rime-Eater",
+				"body": "ghost"
+			},
+			"at": "town:Icemere",
+			"rw": {
+				"coins": 460,
+				"item": 3
+			},
+			"need": {
+				"best": 5
+			}
+		},
+		{
+			"id": "snowvale",
+			"n": "Ice in the Lemonade",
+			"src": "Tansy Vell herself",
+			"info": "The shop's Frostreach Zest needs real Frostreach ice, and the last carter who brought it went home to Snowvale and stayed there.",
+			"goal": {
+				"t": "bring",
+				"mat": "frost.ice.0",
+				"k": 4
+			},
+			"at": "town:Snowvale",
+			"rw": {
+				"coins": 300,
+				"potion": "frostzest",
+				"lemon_off": 0.05
+			},
+			"need": {
+				"best": 5
+			},
+			"done": "Tansy knocks a twentieth off everything for you, for good."
+		},
+		{
+			"id": "rimeford",
+			"n": "The Knight Who Did Not Come Home",
+			"src": "a widow in black, every Tuesday",
+			"info": "Ser Aldo rode north to Rimeford the summer before the ground opened, and never came home. The Frosthelm road-wardens say he asked the way to the old stones past the town.",
+			"goal": {
+				"t": "visit",
+				"night": true
+			},
+			"at": "ruin:frostr0",
+			"rw": {
+				"coins": 420,
+				"fame": 3
+			},
+			"need": {
+				"best": 5
+			},
+			"done": "You find his shield in the stones, and his name cut beside the eleven marks. Whatever he was looking for, he found the marks first."
+		},
+		{
+			"id": "emberfall",
+			"n": "Ash on the Tongue",
+			"src": "a Cindergate deserter",
+			"info": "A fire-eater calling himself Vash sells 'lemonade' in Emberfall. It is lamp oil with a lemon floating in it, and Tansy wants him stopped.",
+			"goal": {
+				"t": "hunt",
+				"nm": "Cinder-Tongue Vash",
+				"body": "imp"
+			},
+			"at": "town:Emberfall",
+			"rw": {
+				"coins": 520,
+				"potion": "ashfizz"
+			},
+			"need": {
+				"best": 8
+			}
+		},
+		{
+			"id": "cinderhollow",
+			"n": "Cindergate's Eyes",
+			"src": "a King's man who drinks alone",
+			"info": "Cindergate has cultists watching the roads into the Burning Wastes. Thin them out and the King's riders can pass.",
+			"goal": {
+				"t": "slay",
+				"body": "cultist",
+				"k": 10,
+				"land": "hell"
+			},
+			"at": "town:Cinderhollow",
+			"rw": {
+				"coins": 560,
+				"fame": 3
+			},
+			"need": {
+				"best": 8
+			}
+		},
+		{
+			"id": "ashpit",
+			"n": "Sulphur for the Fizz",
+			"src": "Tansy Vell, again",
+			"info": "The Ashlemon Fizz fizzes because of a pinch of Burning Wastes sulphur, and the jar is empty.",
+			"goal": {
+				"t": "bring",
+				"mat": "hell.brim.0",
+				"k": 5
+			},
+			"at": "town:Cinderhollow",
+			"rw": {
+				"coins": 380,
+				"potion": "ashfizz"
+			},
+			"need": {
+				"best": 8
+			}
+		},
+		{
+			"id": "halo",
+			"n": "The Gilded Gazer",
+			"src": "a pilgrim with a burnt hand",
+			"info": "A great eye hangs over the road to Halo's Rest at noon and burns anyone who looks up at it. The pilgrims walk with their heads down now.",
+			"goal": {
+				"t": "hunt",
+				"nm": "the Gilded Gazer",
+				"body": "eye"
+			},
+			"at": "town:Halo's Rest",
+			"rw": {
+				"coins": 600,
+				"item": 3
+			},
+			"need": {
+				"best": 10
+			}
+		},
+		{
+			"id": "brightwater",
+			"n": "The Drowned Coin",
+			"src": "a Lumenspire money-changer",
+			"info": "Every coin of Lumenspire's mint has a twin, struck the same morning. One twin was thrown in the old stones' well past Brightwater, and the rest of the mint has been unlucky since.",
+			"goal": {
+				"t": "visit"
+			},
+			"at": "ruin:diviner0",
+			"rw": {
+				"coins": 480,
+				"potion": "stairsour"
+			},
+			"need": {
+				"best": 10
+			},
+			"done": "You fish it out. It is warm. The money-changer sends a purse, and asks you never to mention it."
+		},
+		{
+			"id": "dawnmere",
+			"n": "Bad Lemons in Lumenspire",
+			"src": "a Lumenspire cook",
+			"info": "The wisps of the Heights have got into Brightwater's orchards and the fruit glows in the dark. Nobody will buy it.",
+			"goal": {
+				"t": "slay",
+				"body": "wisp",
+				"k": 12,
+				"land": "divine"
+			},
+			"at": "town:Brightwater",
+			"rw": {
+				"coins": 520,
+				"info": 120
+			},
+			"need": {
+				"best": 10
+			}
+		},
+		{
+			"id": "dunewell",
+			"n": "The Well That Was Sold",
+			"src": "a Sandhaven water-seller",
+			"info": "Somebody sold Dunewell's well to three different buyers. Now something lives in it that none of them paid for.",
+			"goal": {
+				"t": "hunt",
+				"nm": "Sandmouth",
+				"body": "worm"
+			},
+			"at": "town:Dunewell",
+			"rw": {
+				"coins": 640,
+				"fame": 3
+			},
+			"need": {
+				"best": 12
+			}
+		},
+		{
+			"id": "mirage",
+			"n": "The Scarab Merchant",
+			"src": "a merchant with a lacquered box",
+			"info": "A trader at Mirage Rest pays in scarab shells, and will tell anyone who brings him more where the Sultana keeps her lemon trees. Yes: there is another.",
+			"goal": {
+				"t": "bring",
+				"mat": "desert.scarab.0",
+				"k": 4
+			},
+			"at": "town:Mirage Rest",
+			"rw": {
+				"coins": 420,
+				"info": 100
+			},
+			"need": {
+				"best": 12
+			},
+			"done": "The Sultana's trees are cuttings from Aldmoor's. Somebody took them south a long time ago. Tansy is furious, and then proud."
+		},
+		{
+			"id": "saltwind",
+			"n": "Salt for the Rim",
+			"src": "a sailor who has never seen the sea",
+			"info": "Sandhaven's salt-pans are worked at night, when it is cool. Go and stand in the city after dark and ask for Tansy's order. Somebody there owes her.",
+			"goal": {
+				"t": "visit",
+				"night": true
+			},
+			"at": "king:sandhaven",
+			"rw": {
+				"coins": 380,
+				"potion": "sunburst"
+			},
+			"need": {
+				"best": 12
+			}
+		},
+		{
+			"id": "warden",
+			"n": "What the Warden Crosses Out",
+			"src": "the Stair-Keep warden's daughter",
+			"info": "The warden writes everyone who goes down and crosses them off when they come up. There is a page where he wrote names and never crossed them, past the tenth floor. Go and see.",
+			"goal": {
+				"t": "floor",
+				"k": 10
+			},
+			"at": "",
+			"rw": {
+				"coins": 500,
+				"fame": 2
+			}
+		},
+		{
+			"id": "tollman",
+			"n": "The False Tollman",
+			"src": "a carter with a bruised eye",
+			"info": "Someone has set up a toll at the old stones nearest Aldmoor and charges carters a silver apiece. The King charges no toll on that road.",
+			"goal": {
+				"t": "hunt",
+				"nm": "the False Tollman",
+				"body": "knight"
+			},
+			"at": "ruin:plainsr0",
+			"rw": {
+				"coins": 300,
+				"fame": 1
+			}
+		},
+		{
+			"id": "envoy",
+			"n": "The Thornwood Envoy",
+			"src": "Lady Seraphine's maid",
+			"info": "Lady Seraphine wants a message carried to Queen Elowen in Thornwood by somebody who is not on the court's books. Just be seen there; the Queen will understand.",
+			"goal": {
+				"t": "visit"
+			},
+			"at": "king:thornwood",
+			"rw": {
+				"coins": 420,
+				"fame": 2
+			},
+			"need": {
+				"best": 5
+			}
+		}
+	],
+	"creator": {
+		"id": "creator",
+		"n": "The Creator's Last Page",
+		"info": "The ledger's last page is torn out. Tansy says the Creator wrote the whole recipe on it, and the town's oldest drunk remembers the Creator walking west with it the year the first wall stood. The old stones nearest the gate keep something that hums at night.",
+		"steps": [
+			{
+				"t": "hunt",
+				"nm": "the Sour Warden",
+				"body": "golem",
+				"at": "ruin:plainsr1",
+				"say": "Go to the old stones and take back what the Sour Warden guards."
+			},
+			{
+				"t": "return",
+				"say": "Bring the page back to Tansy Vell at the Gilded Lemon."
+			}
+		],
+		"rw": {
+			"coins": 800,
+			"fame": 5,
+			"potion": "creator"
+		},
+		"pages": [
+			"Tansy reads the page twice, then sits down on a crate behind the counter. \"It isn't a recipe,\" she says. \"Well. It is. But listen.\"",
+			"\"'Lemons from the tree on the quiet hill, honey, cold water from the King's well, and a drop of what the hill gives. The hill gives what it was given. Do not ask who planted the tree. I only pressed it.'\"",
+			"\"She didn't make it up,\" Tansy says. \"She found it. The Creator wasn't the one who made the lemonade. She was just the first one who was let.\" She laughs, and wipes her eyes. \"Sour now, sweet by the wall's end. Come back tomorrow. I'll have the first true cup since the walls were new ready for you.\""
+		],
+		"done": "The Creator's Lemonade is on the Gilded Lemon's shelf again."
+	}
+}

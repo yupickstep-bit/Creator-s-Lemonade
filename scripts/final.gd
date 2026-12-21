@@ -21,7 +21,7 @@ const ACTIONS := [["fwd", "Move forward", KEY_W], ["back", "Move back", KEY_S], 
 	["potion", "Potion", KEY_H], ["hook", "Grappling hook", KEY_F], ["slide", "Slide / slow time", KEY_X], ["step", "Space step", KEY_Z], ["mount", "Call your mount", KEY_V],
 	["build", "Build", KEY_B], ["quests", "Quest tracker", KEY_U], ["stories", "Storylines", KEY_O], ["people", "People", KEY_P], ["discover", "Discovery Journal", KEY_K],
 	["chronicle", "Chronicle", KEY_L], ["net", "Multiplayer", KEY_N], ["chat", "Chat", KEY_Y], ["creative", "Creative", KEY_F10],
-	["skills", "Skills (traditions)", KEY_F9], ["skill1", "Active skill 1", KEY_F5], ["skill2", "Active skill 2", KEY_F6], ["skill3", "Active skill 3", KEY_F7], ["skill4", "Active skill 4", KEY_F8]]
+	["skills", "Skills (traditions)", KEY_F9], ["skill1", "Active skill 1", KEY_F5], ["skill2", "Active skill 2", KEY_F6], ["skill3", "Active skill 3", KEY_F7], ["skill4", "Active skill 4", KEY_F8], ["lemon", "Drink lemonade", KEY_R]]
 const KEYS_PATH := "user://keys.json"
 
 var g

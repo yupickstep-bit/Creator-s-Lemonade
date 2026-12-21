@@ -84,6 +84,16 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   (save key `prog.chron`, per character; `live` deeds are world facts, written only if they happen while you play), plus a
   chapter per storyline from its steps, decisions and ending. Renown: tiers give a merchant discount (`Skills.cha_f`), talk
   greetings and rumours (`talk.gd` `reply`/`gossip`), guards and passers-by in Aldmoor remark (`_remarks`). `--chronicletest`.
+- The Gilded Lemon (owner, 21 Dec 2026): Aldmoor's lemonade shop, `scripts/lemonade.gd` (`Lemonade`, `g.lemon`), data
+  `data/lemonade.json`, save key `prog.lemon` (additive). Its own HouseKit house in the SE corner by the castle wall
+  (`Aldmoor.DOORS.lemon` -> `Lemonade.facade`; inside `build_inside("lemon")` -> `dress_inside`: Tansy Vell's counter, Pip's
+  rumour table, Quiet Wren's booth; stations modes `lemon`/`lemon_rum`/`lemon_info`, act prefix `lm`; tune `lemonade`).
+  Lemonade potions go in a satchel, R drinks (action `lemon`), buffs via `prog.elix`; icons `assets/ui/lemon/` from
+  `tools/art_kit/scripts/lemon_icons.py`. Rumours (one at a time) change `Chronicle.price_f` (`Lemonade.price_k`), the shop's
+  and Wren's prices, a free guild refresh, and Chronicle remarks/greetings/gossip; a boast without renown flops. 22 secret
+  missions (hunt/visit/slay/bring/floor; places by `town:`/`king:`/`ruin:` key) plus the shop's own (`creator`, unlocks the
+  Creator's Lemonade); kills via `Quests.on_kill`, tracker via `Story.lines`, Chronicle deeds k `lemon`/`lemonshop`. Lore is
+  new and additive (the Creator is the ledger's unnamed first keeper). `--lemonadetest`.
 - Lettering: `scripts/ui_font.gd` (`UIFont`): Cinzel for sizes 20+, Alegreya Sans Bold below (SIL OFL, licences in
   `assets/fonts/`); every UI `_txt` helper draws through `UIFont.text`.
 - UI look and fit (task #30): `scripts/ui_kit.gd` (`UIKit`, numbers in `data/ui_look.json`) draws every menu's panels

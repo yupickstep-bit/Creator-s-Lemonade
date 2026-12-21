@@ -427,9 +427,9 @@ func go_out() -> void:
 	castle_armed = false
 	if Aldmoor.DOORS.has(k):
 		var D: Dictionary = Aldmoor.DOORS[k]
-		var back := Vector2(-1.2, 0) if k == "castle" else (Vector2(0, 1.2) if k == "kings" else Vector2(0, -1.2))
+		var back: Vector2 = D.get("back", Vector2(-1.2, 0) if k == "castle" else (Vector2(0, 1.2) if k == "kings" else Vector2(0, -1.2)))
 		g.player.x = D.x + back.x; g.player.z = D.z + back.y
-		g.player.yaw = PI / 2.0 if k == "castle" else (PI if k == "kings" else 0.0)
+		g.player.yaw = float(D.get("pyaw", PI / 2.0 if k == "castle" else (PI if k == "kings" else 0.0)))
 	Sfx.play("stairs")
 
 

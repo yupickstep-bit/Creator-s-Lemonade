@@ -165,7 +165,7 @@ func add_pts(n: int, why: String) -> void:
 		Sfx.play("stairs")
 
 
-func refresh_cost() -> int: return 200 * (1 + rank())
+func refresh_cost() -> int: return 0 if g.get("lemon") != null and g.lemon.guild_free() else 200 * (1 + rank())   # a rumour can make it free (lemonade.gd)
 
 
 ## guild rank perks: +3% damage and +5% coin gain per rank (guildStats)
@@ -197,6 +197,7 @@ func on_kill(e) -> void:
 		if hit:
 			q.have = int(q.have) + 1
 			if q.have >= q.n: g.say("Guild quest complete: %s. Turn it in at any Guild Master." % q.txt, Color("#7aff9a")); Sfx.play("stairs")
+	if g.get("lemon") != null: g.lemon.on_kill(e)   # the Gilded Lemon's secret missions
 	# life stats for the achievements
 	if e.m.get("boss", false): life_add("bosses")
 	if e.has_meta("titan"): life_add("titans"); jr_add("blades")

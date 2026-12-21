@@ -220,6 +220,7 @@ func _draw() -> void:
 		"rxrest": _draw_rxrest(R, x, y)
 		"rxtrade": _draw_rxtrade(R, x, y)
 		"inn": _draw_inn(R, x, y)
+		"lemon", "lemon_rum", "lemon_info": g.lemon.draw(self, R, x, y)
 	if fit:   # remember how tall this window's content was; _process redraws every frame, so the box fits on the next
 		var E := UIKit.end(self)
 		var h := E.end.y - R.position.y if E.has_area() else 0.0
@@ -489,6 +490,7 @@ func act(a: String, arg) -> void:
 	if a.begins_with("wy"): g.wyrm.act(self, a, arg); return
 	if a.begins_with("kg"): g.king.ui_act(a, arg); return
 	if a.begins_with("sy"): g.story.act(self, a, arg); return
+	if a.begins_with("lm"): g.lemon.act(self, a, arg); return
 	if a.begins_with("bd"): g.base.act(self, a, arg); return
 	if a.begins_with("my"): g.myth.creative_act(self, a, arg); return
 	if a.begins_with("fn"): g.final.act(self, a, arg); return

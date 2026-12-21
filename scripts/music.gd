@@ -36,7 +36,7 @@ static func land_songs(k: String, old: Array) -> Array:
 
 const NOW := {"title": 1, "over": 1, "boss": 1, "final": 1, "titan": 1, "colossus": 1, "levi": 1, "dragon": 1, "rush": 1, "war": 1, "goblins": 1, "devil": 1, "fight": 1, "victory": 1, "sad": 1}
 const CALM := {"town": 1, "townN": 1, "castle": 1, "home": 1, "camp": 1, "plains": 1, "forest": 1, "frost": 1, "desert": 1, "divine": 1,
-	"shattered": 1, "wyrm": 1, "night": 1, "sea": 1, "sky": 1, "shop": 1, "shrine": 1}
+	"shattered": 1, "wyrm": 1, "night": 1, "sea": 1, "sky": 1, "shop": 1, "shrine": 1, "lemonade": 1}
 
 var g
 var A: Array = []          # every player still sounding: {p, f, tgt, k, m}
@@ -131,6 +131,7 @@ func natural() -> String:
 			if Vector2(T.x - p.x, T.z - p.z).length() < 34.0 and not Realms.titan_dead(g, T.id): return "calm"
 	# people
 	if g.realm_ui.visible: return "castle"
+	if g.in_town and g.town.inside == "lemon": return "lemonade"   # the Gilded Lemon has its own tune
 	if g.stations.visible: return "shop"
 	if g.in_town: return "townN" if night() else "town"
 	if g.in_cave: return "cave"

@@ -35,7 +35,8 @@ const ADV := [["Sela the Red", "#c84a3a", ["Elders are slower than they look, an
 const DOORS := {"castle": {"n": "Castle Aldmoor", "x": 36.3, "z": 14.5, "face": Vector3(36.94, 1.3, 14.5), "yaw": PI / 2.0},
 	"hall": {"n": "Adventurers' Hall", "x": 26.5, "z": 36.3, "face": Vector3(26.5, 1.3, 36.94), "yaw": 0.0},
 	"house": {"n": "Your house", "x": 12.5, "z": 36.3, "face": Vector3(12.5, 1.3, 36.94), "yaw": 0.0},
-	"kings": {"n": "Old Kings' Hall", "x": 15.5, "z": 3.7, "face": Vector3(15.5, 1.3, 3.06), "yaw": PI}}   # in the north wall, by Market Row (Part 39)
+	"kings": {"n": "Old Kings' Hall", "x": 15.5, "z": 3.7, "face": Vector3(15.5, 1.3, 3.06), "yaw": PI},   # in the north wall, by Market Row (Part 39)
+	"lemon": {"n": "The Gilded Lemon", "x": 31.4, "z": 35.25, "face": Vector3(32.2, 1.3, 35.25), "yaw": PI / 2.0, "back": Vector2(-0.6, 0.0), "pyaw": PI / 2.0}}   # its own house by the castle wall (lemonade.gd)
 ## Lower Aldmoor, along the road west of the gate (ORQLOW: offsets from the gate)
 const LOW_HOUSES := [[-6, -11, 7, 6], [-18, -12, 6, 6], [-30, -11, 8, 6], [-43, -12, 6, 6], [-8, 6, 6, 6], [-20, 6, 8, 6], [-33, 6, 6, 6], [-45, 6, 7, 6], [-56, -11, 7, 6], [-57, 6, 6, 5]]
 const LOW_FOLK := [["Old Maren", "who keeps the Gatehouse Rest", -8.5, -3.6, "#a87a5a", "f", ["Inside the walls they call this the mud end. We call it Lower Aldmoor, and the rent is a third.", "Coaches leave from the post by the gate. If you are going far, go on a full stomach."]],
@@ -173,6 +174,7 @@ static func dress(t) -> void:
 ## a door in the town wall (or the castle's), with its name over it
 static func door(t, k: String) -> void:
 	var D: Dictionary = DOORS[k]
+	if k == "lemon": Lemonade.facade(t); return   # a whole house of its own, not a door in a wall
 	if k == "castle":   # a grand entrance of our own (props_v2.py): columns, a pointed arch, a pediment, double doors
 		var cd: Node3D = PropKit.make("castle_doors", Color("#ffc46a"))
 		if cd != null:
@@ -205,6 +207,7 @@ static func build_inside(t, kind: String) -> void:
 		"castle": W = 18; Dd = 24; wall = Color("#c8c0b0"); floor_c = Color("#8a7a6a"); H = 6.5
 		"hall": W = 16; Dd = 28; wall = Color("#c8bca8"); floor_c = Color("#a89a88"); H = 6.0
 		"kings": W = 30; Dd = 34; wall = Color("#c8c0b0"); floor_c = Color("#7a6a5a"); H = 6.5
+		"lemon": W = 10; Dd = 11; wall = Color("#e6d6a8"); floor_c = Color("#9a7a52"); H = 3.4
 		"house":
 			var R := rh(g); var T: Array = TIERS[int(R.tier)]
 			W = int(T[0]); Dd = int(T[1])
@@ -217,10 +220,11 @@ static func build_inside(t, kind: String) -> void:
 	g.sky.enable(false)
 	g.env.fog_depth_begin = 30.0; g.env.fog_depth_end = 80.0
 	# the room: floor, walls, ceiling, warm light
-	var fm: Material = t._surf("cfloor" if kind != "house" else "wood", floor_c, 0.5)
-	var wm: Material = t._surf("castle" if kind != "house" else "plaster", wall, 0.45)
+	var homely: bool = kind in ["house", "lemon"]
+	var fm: Material = t._surf("cfloor" if not homely else "wood", floor_c, 0.5)
+	var wm: Material = t._surf("castle" if not homely else "plaster", wall, 0.45)
 	t._box(Vector3(W, 0.1, Dd), Vector3(x0 + W / 2.0, -0.05, z0 + Dd / 2.0), fm)
-	t._box(Vector3(W, 0.1, Dd), Vector3(x0 + W / 2.0, H, z0 + Dd / 2.0), t._surf("dceil" if kind != "house" else "wood", wall.darkened(0.3), 0.5))
+	t._box(Vector3(W, 0.1, Dd), Vector3(x0 + W / 2.0, H, z0 + Dd / 2.0), t._surf("dceil" if not homely else "wood", wall.darkened(0.3), 0.5))
 	for s in [[x0 + W / 2.0, z0 - 0.25, W + 1.0, 0.5], [x0 + W / 2.0, z0 + Dd + 0.25, W + 1.0, 0.5], [x0 - 0.25, z0 + Dd / 2.0, 0.5, Dd], [x0 + W + 0.25, z0 + Dd / 2.0, 0.5, Dd]]:
 		t._box(Vector3(s[2], H, s[3]), Vector3(s[0], H / 2.0, s[1]), wm)
 	for z in range(z0 + 2, z0 + Dd, 5):
@@ -248,6 +252,7 @@ static func build_inside(t, kind: String) -> void:
 			_person(t, "Captain Veyra", "knight", "#3a4a8a", 17.0, z0 + 6.0, "the captain of the guard")
 			_person(t, "Lady Seraphine", "noble", "#6a3a8a", 23.0, z0 + 6.0, "a lady of the court")
 			_person(t, "the Royal Steward", "noble", "#3a3a6a", 23.5, z0 + 12.0, "the Royal Steward")
+		"lemon": g.lemon.dress_inside(t, x0, z0, W, Dd, H)   # the Gilded Lemon (lemonade.gd)
 		"kings":
 			g.vast.build_hall(t, x0, z0, W, Dd, H)   # the Old Kings' Hall: a room for each of the Vast (Part 39)
 		"hall":
