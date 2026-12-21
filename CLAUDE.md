@@ -176,6 +176,17 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   `tools/anim_kit/fp_moves.py`), played by `scripts/fp_moves.gd` (`FPMoves`: Hermite curves, combos, heavy moves, live
   layers). Closed hands show a modelled fist (`assets/models/fp/fist_*.glb`, `fp_fist.py`). `--fpmovetest`; pictures
   `FP_MOVES=<pat> --fpshots`.
+- Townsfolk motion (task #45): lively folk (a `Folk` with `player_ref`, not your body, statues or `make_dressed`) run
+  `scripts/people/folk_motion.gd` (`FolkMotion`: role and work picks, blends, speed-matched walks, eased turns, greetings,
+  talk, work loops with tools in hand) and `folk_layers.gd` (`FolkLayers`, a SkeletonModifier3D: breathing, head look-at,
+  blinks). Numbers and role pools in `data/folk_anims.json` (`on: false` = the old code). 83 clips (plus 2 axis checks) are data
+  (`data/folk_clips.json` from `tools/anim_kit/folk_clips.py`, built into an AnimationLibrary "folk" by `FolkClips`;
+  attach it before the first play: adding a library to a playing player crashes 4.5.1). Fingers curl with -x; bent
+  forearms are turned in (`ADDUCT`). Tools: `tools/art_kit/scripts/folk_tools.py` -> `assets/models/people/tools/`, placed
+  per tool in `folk_anims.json` `props`. Use own RNGs only (global dice feed dungeon building). A swing (`attack()`)
+  sets `fight_t` (allies: no greetings/chat/fidgets, quick turns, no look-at for `idle.fight_t` s); `Folk.lively_ok = false`
+  keeps a body on the plain code. Jobs match `work` keys as whole words (substring only inside look ids). `--folkanimtest`;
+  pictures `--folkanimshots` (`FOLK_CLIPS=<part>`, `FOLK_CLOSE=1`, `FOLK_AT`).
 - Our own props (`scripts/prop_kit.gd` `PropKit.make(id)`, models from `tools/art_kit/scripts/props_v2.py` in
   `assets/models/props/`): chests (lid opens), the Vault, the magic anvil, coach/wagon/caravan (`wheel_*` nodes spin),
   waystones (the settlement portals became waystones: same ids `s_<post>`, old saves renamed for display only), the West

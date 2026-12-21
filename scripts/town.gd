@@ -181,6 +181,7 @@ func _keeper(s: Dictionary) -> Node3D:
 		"mtrade": "material_trader", "guild": "guild_master", "wshop": "wand_maker:f", "wsmith": "weaponsmith", "armorer": "armorer:m", "stable": "stablemaster:f"}
 	var root := Folk.make(kinds.get(s.key, "villager"), s.folk[0], s.folk[1], 1.05, hash(s.key), looks.get(s.key, ""))
 	root.position = Vector3(s.x, 0.0, s.z); root.player_ref = g.player
+	root.activity = "work"; root.work_hint = str(s.key)   # busy at the counter with their trade (folk_anims.json work)
 	add_child(root)
 	# a counter in front, solid to walk into
 	var cz: float = s.z + (0.8 if s.z < 20 else -0.8)
@@ -324,7 +325,8 @@ func tick(dt: float) -> void:
 		elif is_instance_valid(s.node):
 			# keepers turn to watch you
 			var want := atan2(g.player.x - s.x, g.player.z - s.z)
-			s.node.rotation.y = lerp_angle(s.node.rotation.y, want, min(1.0, dt * 3.0))
+			if s.node is Folk: s.node.watch(want, dt)   # the head first, the body only once you're well to one side
+			else: s.node.rotation.y = lerp_angle(s.node.rotation.y, want, min(1.0, dt * 3.0))
 	var _u := dt
 
 

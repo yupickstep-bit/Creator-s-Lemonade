@@ -56,6 +56,24 @@ var look := true
 var sit := false            # in the saddle (third person while riding)
 var _clip := ""
 var _atk_clip := "attack_slash"
+# lively townsfolk (scripts/people/folk_motion.gd, data/folk_anims.json): anyone with someone to watch, not a statue,
+# not your own body. The rest keep the plain clip code below.
+var lively := false
+var motion: FolkMotion = null
+var kind := ""              # the old outfit kind it was made as
+var job_id := ""            # its look id (a job like "weaponsmith", or "fishmonger_m")
+var work_hint := ""         # a caller's words for its work ("the town crier"), matched against folk_anims.json work
+var work_at := ""           # a caller's work spot (people.gd: smithy, market, chapel...)
+var young := false
+var elder := false
+var female := false
+var activity := ""          # "", "work", "chat": what a lively body does when it stands
+var activity_t := 0.0       # seconds left of a chat (0: until changed)
+var listening := false      # in a chat: listens rather than talks
+var _dressed := false
+var _watch_turn := false
+var lively_ok := true       # false: this body keeps the plain clip code even with someone to watch
+var fight_t := 0.0          # seconds since a swing still counted as fighting (folk_anims.json idle.fight_t)
 
 
 static func _box(s: Vector3) -> BoxMesh:
@@ -162,10 +180,49 @@ func _build(kind: String, main: String, trim: String, k: float, seed: int) -> vo
 ## swing the weapon arm
 func attack() -> void:
 	atk_t = 0.5
+	fight_t = FolkMotion.num("idle.fight_t", 6.0)   # a lively body stays in a fighting mood for a while
 	if anim != null and anim.has_animation(_clip_for_attack()):
 		var c := _clip_for_attack()
 		atk_t = anim.get_animation(c).length
-		anim.play(c, 0.05); anim.seek(0.0, true); _clip = c
+		if not lively:
+			anim.play(c, 0.05); anim.seek(0.0, true); _clip = c
+			return
+		# lively: a quick blend in; only a swing already playing goes back to its start (a seek right after play cuts the blend)
+		if anim.current_animation == c: anim.seek(0.0, false)
+		else: anim.play(c, FolkMotion.num("blend.attack_in", 0.08))
+		_clip = c
+		if motion != null: motion.cur = c; motion.once = ""
+
+
+## true (and set up) when this body animates with the lively code: someone to watch, not a statue, not your own body
+func _live() -> bool:
+	if motion != null: return true
+	if _dressed or still or not lively_ok or player_ref == null or model == null or anim == null or not FolkMotion.on(): return false
+	var sk := model.find_children("*", "Skeleton3D", true, false)
+	if sk.is_empty() or not FolkClips.attach(anim, sk[0], str(model.get_meta("sex", ""))): return false
+	# deterministic blending: a bone a clip doesn't key (the body's own clips leave out unmoved bones) blends toward
+	# its rest instead of jumping when the next clip does key it
+	anim.deterministic = true
+	motion = FolkMotion.new(self); lively = true
+	return true
+
+
+## keepers and guards watch you: the body turns only once you're well off to one side (folk_anims.json turn.dead),
+## the head does the rest. Bodies without the lively code turn as they always did.
+func watch(want: float, dt: float) -> void:
+	if not _live():
+		rotation.y = lerp_angle(rotation.y, want, minf(1.0, dt * 3.0)); return
+	var d := absf(wrapf(want - rotation.y, -PI, PI))
+	if d > FolkMotion.num("turn.dead", 1.05): _watch_turn = true
+	if _watch_turn:
+		rotation.y = lerp_angle(rotation.y, want, minf(1.0, dt * FolkMotion.num("turn.watch_k", 3.0)))
+		if d < FolkMotion.num("turn.settle", 0.3): _watch_turn = false
+
+
+## stand and talk with someone for a while (people.gd's townsfolk meeting): turn to them, talk or listen
+func chat_with(other: Node3D, secs: float, listens := false) -> void:
+	activity = "chat"; activity_t = secs; listening = listens
+	if other != null: rotation.y = atan2(other.global_position.x - global_position.x, other.global_position.z - global_position.z)
 
 
 func _clip_for_attack() -> String:
@@ -223,6 +280,7 @@ func _process(dt: float) -> void:
 ##        shield: [kind, colour], cloak, gloves, belt}. With nothing on: a loincloth and bare feet.
 static func make_dressed(look: Dictionary, seed := 7) -> Folk:
 	var f := Folk.new()
+	f._dressed = true   # your own body: it keeps the plain clip code
 	if not (f._pack_ready() and f._put_model(f._dressed_look(look, seed), "")): f._build_look(look, seed)
 	return f
 
@@ -350,7 +408,9 @@ func _build_pack(kind: String, main: String, trim: String, k: float, seed: int, 
 	if not _pack_ready(): return false
 	var T := _table()
 	var rng := RandomNumberGenerator.new(); rng.seed = seed if seed != 0 else randi()
+	self.kind = kind
 	var L := _look_for(kind, who, rng, k)
+	female = str(L.get("sex", "m")) == "f"
 	voice = SoundBank.folk_voice(kind, L)
 	talk_cd = rng.randf_range(2.0, 12.0)
 	if L.is_empty(): return false
@@ -400,11 +460,13 @@ func _look_for(kind: String, who: String, rng: RandomNumberGenerator, k := 1.0) 
 		if sex == "": sex = "m" if rng.randf() < 0.5 else "f"
 		id = job + "_" + sex
 	if not kit.looks.has(id): return {}
+	job_id = id
 	var L: Dictionary = kit.looks[id].duplicate(true)
 	for e in extra:
 		if e != "base": L[e] = extra[e]
 	if sex != "" and str(L.get("sex", "m")) != sex: _fit_sex(L, sex)
 	if k < 0.9 and not own or k < 0.86:   # the small ones are young
+		young = true
 		var K: Dictionary = L.get("keys", {}); K.age_teen = 0.8; L.keys = K
 		L.parts = L.get("parts", []).filter(func(p): return not (str(p.part).begins_with("beard") or p.part == "moustache"))
 		L.stubble = 0.0
@@ -470,6 +532,10 @@ func _put_model(L: Dictionary, held: String) -> bool:
 	if anim != null:
 		for c in LOOPED:
 			if anim.has_animation(c): anim.get_animation(c).loop_mode = Animation.LOOP_LINEAR
+		# the townsfolk's own clips (FolkClips), added before anything plays: adding a library to a player that is
+		# already playing leaves its next blended play() pointing at freed data (a crash in Godot 4.5.1)
+		var sks := model.find_children("*", "Skeleton3D", true, false)
+		if not sks.is_empty() and FolkMotion.on() and not _dressed: FolkClips.attach(anim, sks[0], str(model.get_meta("sex", "")))
 		# far-off people animate less often on Low and Medium, and not at all off screen (Batch 1's DistanceAnimLOD)
 		var vis := VisibleOnScreenNotifier3D.new(); vis.aabb = AABB(Vector3(-0.8, 0.0, -0.8), Vector3(1.6, 2.1, 1.6)); add_child(vis)
 		var lod := ANIM_LOD.new(); lod.name = "AnimLOD"; lod.mixer = anim; lod.body = self; lod.on_screen = vis
@@ -514,6 +580,8 @@ func _animate(dt: float, sp: float, gp: Vector3) -> void:
 		talk_cd = randf_range(float(R[0]), float(R[1]))
 		if near < float(SoundBank.tune("folk.range", 7.0)) and walk < 0.3 and randf() < float(SoundBank.tune("folk.talk_chance", 0.5)):
 			say("laugh" if randf() < float(SoundBank.tune("folk.laugh_share", 0.2)) else "talk")   # one wave when you come up, another only after you've been away a while
+	if _live():
+		motion.tick(dt, sp, near); return
 	if player_ref != null and walk < 0.2 and wave_cd <= 0.0 and near < 2.6 and not sit:
 		wave_t = anim.get_animation("wave").length if anim.has_animation("wave") else 1.6; wave_cd = 8.0
 		say("greet")

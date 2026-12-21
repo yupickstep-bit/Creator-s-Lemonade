@@ -311,7 +311,8 @@ static func build_inside(t, kind: String) -> void:
 
 ## someone to talk to inside (a Folk body, a station with a persona)
 static func _person(t, nm: String, kind: String, col: String, x: float, z: float, job: String, lines := []) -> void:
-	var f := Folk.make(kind, col, "", 1.0, hash(nm), nm); f.position = Vector3(x, 0, z); f.player_ref = t.g.player; t.add_child(f)
+	var f := Folk.make(kind, col, "", 1.0, hash(nm), nm); f.position = Vector3(x, 0, z); f.player_ref = t.g.player
+	f.activity = "work"; f.work_hint = job; t.add_child(f)
 	t.g.dun.map[int(z) * 40 + int(x)] = 1
 	t.stations.append({"key": "person", "n": nm, "x": x, "z": z + 0.9, "node": f, "talk": {"key": "n:" + nm, "name": nm, "extra": {"job": job}}, "lines": lines})
 

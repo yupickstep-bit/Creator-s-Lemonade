@@ -1,0 +1,667 @@
+{
+	"_doc": "How townsfolk move (scripts/people/folk_motion.gd, folk_layers.gd; clips in data/folk_clips.json from tools/anim_kit/folk_clips.py). Only lively bodies use it: a Folk with someone to watch (player_ref), not a statue, not your own body. on: false brings back the old animation code. TUNE.",
+	"on": true,
+	"blend": {
+		"_doc": "Blend times in s: between loops, walk<->run, a standing loop into walking and back, into a one-shot and out of it, into an attack, into a trade's work loop.",
+		"loop": 0.4,
+		"run": 0.25,
+		"walk_in": 0.22,
+		"walk_out": 0.35,
+		"once_in": 0.3,
+		"once_out": 0.4,
+		"attack_in": 0.08,
+		"work": 0.5
+	},
+	"motion": {
+		"_doc": "vs: ground speed smoothed at vs_k per s. Walks the moment it moves, stops when vs < stop_v for stop_t s. Runs (run_clip) above mid=(walk_v+run_v)/2 x size x (1 +- run_hyst). Walk/run clips play at vs / (clip's walk_v x size), held in speed_k, eased at speed_ease per s. Other clips play at 1 +- spread (each person their own), so a crowd is never in step. walk_v: ground metres per second the body's own walk and run cover at speed 1 and size 1 (measured by --folkanimtest); this project's walks carry theirs in folk_clips.json walk_v.",
+		"vs_k": 7.0,
+		"stop_v": 0.2,
+		"stop_t": 0.25,
+		"run_hyst": 0.15,
+		"speed_k": [
+			0.6,
+			1.8
+		],
+		"speed_ease": 6.0,
+		"spread": 0.07,
+		"teleport_v": 12.0,
+		"run_clip": "folk/run_plain",
+		"walk_v": {
+			"walk": 1.26,
+			"run": 2.95,
+			"folk/run_plain": 3.45,
+			"folk/kid_chase": 3.4
+		}
+	},
+	"turn": {
+		"_doc": "The body eases round to where its node faces: a spring (k per s) never faster than max rad/s. Standing, a turn bigger than step rad plays a step clip (turn_l/turn_r). Keepers (Folk.watch) turn their body only once you are more than dead rad off, and stop when within settle; the head does the rest. In a fight (idle.fight_t) it turns at fight_k / fight_max instead.",
+		"k": 7.0,
+		"max": 4.2,
+		"step": 1.0,
+		"dead": 1.05,
+		"settle": 0.3,
+		"watch_k": 3.0,
+		"fight_k": 14.0,
+		"fight_max": 9.0
+	},
+	"look": {
+		"_doc": "Head turns toward you when you're within r m and not behind it (front: cos of the half-angle). yaw/pitch limits in rad; neck takes neck share of the turn, the head the rest. Eases in at in_k, out at out_k per s. far: no layers past this distance from the camera. aim_k: how fast the head follows you while it looks (per s).",
+		"r": 6.0,
+		"front": -0.35,
+		"yaw": 1.15,
+		"pitch_up": 0.4,
+		"pitch_down": 0.5,
+		"neck": 0.4,
+		"in_k": 3.0,
+		"out_k": 2.0,
+		"far": 30.0,
+		"aim_k": 6.0
+	},
+	"breath": {
+		"_doc": "Breathing on top of every clip: chest pitch and shoulder lift in degrees, breaths per minute at rest and walking.",
+		"chest": 1.4,
+		"shoulder": 1.2,
+		"rest_bpm": 14.0,
+		"walk_bpm": 22.0
+	},
+	"blink": {
+		"_doc": "Seconds between blinks, near you (m).",
+		"gap": [
+			2.5,
+			6.0
+		],
+		"r": 10.0
+	},
+	"idle": {
+		"_doc": "Standing: every gap s a variation plays (one-shot, or a loop held for its time), counted from when the last one ends (first_gap for the first); a new standing loop is picked every loop_t s. greet_f_chance: how often a woman adds the role's greet_f pool. gesture_chance: a talker's chance of a gesture every chat_gap s; work_once_chance: a worker's chance of a break every work_gap s. fight_t: seconds after a swing that a body still counts as fighting (no greetings, chat, fidgets or turn steps; it stands in fight_loop and turns at turn.fight_k/fight_max; the head doesn't look at you).",
+		"gap": [
+			4.0,
+			11.0
+		],
+		"loop_t": [
+			14.0,
+			30.0
+		],
+		"talk_r": 2.2,
+		"greet_r": 2.6,
+		"greet_cd": 8.0,
+		"work_gap": [
+			10.0,
+			22.0
+		],
+		"chat_gap": [
+			2.5,
+			6.0
+		],
+		"first_gap": [
+			1.0,
+			6.0
+		],
+		"greet_f_chance": 0.35,
+		"gesture_chance": 0.45,
+		"work_once_chance": 0.3,
+		"fight_t": 6.0,
+		"fight_loop": "idle"
+	},
+	"roles": {
+		"_doc": "Pools per role. loops: standing loops; once: one-shot variations ('clip:seconds' holds a loop for that long); greet: when you come close; walk: walking clip; talk: loops while talking; gesture: one-shots between. folk/ clips are this project's, the rest the body's own.",
+		"walker": {
+			"loops": [
+				"idle",
+				"folk/idle_weight",
+				"folk/idle_crossed",
+				"folk/idle_hands_back",
+				"folk/idle_hips",
+				"folk/idle_hips_r",
+				"folk/idle_tired"
+			],
+			"once": [
+				"folk/idle_look",
+				"folk/idle_shift",
+				"folk/idle_scratch",
+				"folk/idle_scratch_l",
+				"folk/idle_sigh",
+				"folk/idle_stretch",
+				"folk/idle_rub_hands"
+			],
+			"greet": [
+				"wave",
+				"folk/greet_nod",
+				"folk/greet_wave_small",
+				"folk/greet_wave_small_l"
+			],
+			"greet_f": [
+				"folk/greet_curtsy"
+			],
+			"walk": [
+				"folk/walk_plain",
+				"folk/walk_plain",
+				"folk/walk_stroll",
+				"folk/walk_hands_back"
+			]
+		},
+		"noble": {
+			"loops": [
+				"folk/idle_hands_back",
+				"idle",
+				"folk/idle_weight"
+			],
+			"once": [
+				"folk/idle_look",
+				"folk/idle_shift"
+			],
+			"greet": [
+				"folk/greet_nod",
+				"folk/greet_bow"
+			],
+			"walk": [
+				"folk/walk_hands_back",
+				"folk/walk_stroll"
+			]
+		},
+		"elder": {
+			"loops": [
+				"folk/idle_elder",
+				"folk/idle_tired"
+			],
+			"once": [
+				"folk/idle_look",
+				"folk/idle_sigh",
+				"folk/idle_rub_hands"
+			],
+			"greet": [
+				"folk/greet_nod",
+				"folk/greet_wave_small",
+				"folk/greet_bow"
+			],
+			"walk": [
+				"folk/walk_elder"
+			]
+		},
+		"guard": {
+			"loops": [
+				"folk/guard_stand",
+				"folk/guard_stand",
+				"folk/guard_lean"
+			],
+			"once": [
+				"folk/guard_scan",
+				"folk/guard_yawn",
+				"folk/idle_shift"
+			],
+			"greet": [
+				"folk/guard_salute",
+				"folk/guard_halt"
+			],
+			"walk": [
+				"folk/walk_march"
+			]
+		},
+		"soldier": {
+			"loops": [
+				"idle",
+				"folk/idle_hands_back",
+				"folk/idle_weight"
+			],
+			"once": [
+				"folk/idle_look",
+				"folk/idle_shift"
+			],
+			"greet": [
+				"folk/greet_nod"
+			],
+			"walk": [
+				"folk/walk_plain"
+			]
+		},
+		"child": {
+			"loops": [
+				"idle",
+				"folk/idle_weight"
+			],
+			"once": [
+				"folk/kid_hop:2.8",
+				"folk/kid_spin:2.8",
+				"folk/kid_jump",
+				"folk/kid_crouch_play:6",
+				"folk/kid_wave_big",
+				"folk/kid_tag",
+				"folk/idle_look"
+			],
+			"greet": [
+				"folk/kid_wave_big",
+				"folk/kid_wave_big_l",
+				"wave"
+			],
+			"walk": [
+				"folk/walk_plain",
+				"folk/walk_kid"
+			]
+		},
+		"talk": {
+			"loops": [
+				"talk",
+				"folk/talk_b",
+				"folk/talk_c",
+				"folk/talk_d"
+			],
+			"listen": [
+				"folk/talk_listen"
+			],
+			"gesture": [
+				"folk/talk_explain",
+				"folk/talk_laugh",
+				"folk/gesture_shrug",
+				"folk/gesture_point",
+				"folk/gesture_point_l",
+				"folk/gesture_beckon",
+				"folk/greet_nod"
+			],
+			"argue": [
+				"folk/talk_argue",
+				"folk/talk_whisper"
+			]
+		},
+		"work": {
+			"once": [
+				"folk/idle_sigh",
+				"folk/idle_stretch",
+				"folk/idle_look"
+			]
+		}
+	},
+	"kinds": {
+		"_doc": "Old outfit kind -> role (children and elders are found by size and job).",
+		"guard": "guard",
+		"knight": "soldier",
+		"soldier": "soldier",
+		"archer": "soldier",
+		"noble": "noble"
+	},
+	"elder_jobs": [
+		"grandfather",
+		"grandmother",
+		"oldman",
+		"oldwoman",
+		"elder",
+		"beggar"
+	],
+	"work": {
+		"_doc": "A worker's loop: the longest word of these found in its job (look id, keeper job, or Aldmoor's job text), else its work spot (spots), else 'any'.",
+		"weaponsmith": "work_smith",
+		"armorer": "work_smith",
+		"smith": "work_smith",
+		"forge": "work_smith",
+		"blacksmith": "work_smith",
+		"baker": "work_knead",
+		"potter": "work_knead",
+		"midwife": "work_knead",
+		"shopkeeper": "work_count",
+		"merchant": "work_count",
+		"trader": "work_count",
+		"jeweller": "work_count",
+		"merchantwife": "work_count",
+		"gambler": "work_count",
+		"banker": "work_write",
+		"taxman": "work_write",
+		"clerk": "work_write",
+		"scribe": "work_write",
+		"guild": "work_write",
+		"steward": "work_write",
+		"cartographer": "work_write",
+		"measurer": "work_write",
+		"sweep": "work_sweep",
+		"stablehand": "work_sweep",
+		"stablemaster": "work_sweep",
+		"washerwoman": "work_scrub",
+		"tanner": "work_scrub",
+		"lumberjack": "work_chop",
+		"woodcutter": "work_chop",
+		"butcher": "work_chop",
+		"miner": "work_dig",
+		"gravedigger": "work_dig",
+		"charcoal": "work_dig",
+		"farmhand": "work_dig",
+		"carpenter": "work_saw",
+		"cook": "work_stir",
+		"apothecary": "work_stir",
+		"candlemaker": "work_stir",
+		"enchanter": "work_stir",
+		"barmaid": "work_wipe",
+		"fishmonger": "work_wipe",
+		"tavern": "work_wipe",
+		"innkeeper": "work_pour",
+		"fisherman": "work_mend",
+		"ropemaker": "work_mend",
+		"sailor": "work_mend",
+		"ferryman": "work_mend",
+		"weaver": "work_sew",
+		"tailor": "work_sew",
+		"seamstress": "work_sew",
+		"cobbler": "work_hammer_light",
+		"cooper": "work_hammer_light",
+		"mason": "work_hammer_light",
+		"apprentice": "work_hammer_light",
+		"dockworker": "work_stack",
+		"porter": "work_stack",
+		"courier": "work_lift",
+		"milkmaid": "work_lift",
+		"priest": "work_pray",
+		"nun": "work_pray",
+		"pilgrim": "work_pray",
+		"sister": "work_pray",
+		"physician": "work_read",
+		"wand_maker": "work_read",
+		"herbalist": "work_gather",
+		"beekeeper": "work_gather",
+		"ratcatcher": "work_gather",
+		"minstrel": "work_lute",
+		"crier": "work_crier",
+		"lamplighter": "work_lamp",
+		"feeds": "work_feed",
+		"glassblower": "work_tend",
+		"spots": {
+			"smithy": "work_smith",
+			"market": "work_count",
+			"chapel": "work_pray",
+			"tavern": "work_wipe",
+			"hall": "work_hammer_light",
+			"store": "work_stack",
+			"castle": "work_crier"
+		},
+		"any": "work_tend"
+	},
+	"props": {
+		"_doc": "Tools in the hand while their clip plays (assets/models/people/tools, made by tools/art_kit/scripts/folk_tools.py). pos (m) and rot (deg) in the right hand bone's frame (+Y to the knuckles, the palm faces about -X, the thumb is on -Z); the left hand mirrors it. A gripped handle (the tool's +Z) runs along the knuckle line with its head on the thumb side: rot [0, 131, 0], pos in the curled fingers. prop goes in the right hand, prop2 in the left, unless hand says otherwise.",
+		"hammer": {
+			"pos": [
+				-0.017,
+				0.1,
+				-0.02
+			],
+			"rot": [
+				0,
+				131,
+				0
+			]
+		},
+		"mallet": {
+			"pos": [
+				-0.017,
+				0.1,
+				-0.02
+			],
+			"rot": [
+				0,
+				131,
+				0
+			]
+		},
+		"tongs": {
+			"pos": [
+				-0.017,
+				0.1,
+				-0.02
+			],
+			"rot": [
+				0,
+				131,
+				0
+			]
+		},
+		"broom": {
+			"pos": [
+				-0.017,
+				0.1,
+				-0.02
+			],
+			"rot": [
+				0,
+				131,
+				0
+			]
+		},
+		"axe": {
+			"pos": [
+				-0.017,
+				0.1,
+				-0.02
+			],
+			"rot": [
+				0,
+				131,
+				0
+			]
+		},
+		"shovel": {
+			"pos": [
+				-0.017,
+				0.1,
+				-0.02
+			],
+			"rot": [
+				0,
+				131,
+				0
+			]
+		},
+		"saw": {
+			"pos": [
+				-0.017,
+				0.1,
+				-0.02
+			],
+			"rot": [
+				0,
+				131,
+				0
+			]
+		},
+		"ladle": {
+			"pos": [
+				-0.017,
+				0.1,
+				-0.02
+			],
+			"rot": [
+				0,
+				131,
+				0
+			]
+		},
+		"quill": {
+			"pos": [
+				-0.017,
+				0.1,
+				-0.02
+			],
+			"rot": [
+				0,
+				131,
+				0
+			]
+		},
+		"needle": {
+			"pos": [
+				-0.017,
+				0.1,
+				-0.02
+			],
+			"rot": [
+				0,
+				131,
+				0
+			]
+		},
+		"brush": {
+			"pos": [
+				-0.017,
+				0.1,
+				-0.02
+			],
+			"rot": [
+				0,
+				131,
+				0
+			]
+		},
+		"rag": {
+			"pos": [
+				0.0,
+				0.08,
+				0.04
+			],
+			"rot": [
+				0,
+				0,
+				0
+			]
+		},
+		"jug": {
+			"pos": [
+				0.0,
+				0.07,
+				0.05
+			],
+			"rot": [
+				0,
+				0,
+				0
+			]
+		},
+		"bell": {
+			"pos": [
+				-0.017,
+				0.1,
+				-0.02
+			],
+			"rot": [
+				0,
+				131,
+				0
+			]
+		},
+		"lamp_pole": {
+			"pos": [
+				-0.017,
+				0.1,
+				-0.02
+			],
+			"rot": [
+				0,
+				131,
+				0
+			]
+		},
+		"purse": {
+			"pos": [
+				0.0,
+				0.08,
+				0.04
+			],
+			"rot": [
+				0,
+				0,
+				0
+			]
+		},
+		"ledger": {
+			"pos": [
+				0.0,
+				0.08,
+				0.05
+			],
+			"rot": [
+				0,
+				0,
+				0
+			]
+		},
+		"book": {
+			"pos": [
+				0.0,
+				0.08,
+				0.05
+			],
+			"rot": [
+				0,
+				0,
+				0
+			]
+		},
+		"basket": {
+			"pos": [
+				0.0,
+				0.08,
+				0.0
+			],
+			"rot": [
+				0,
+				0,
+				0
+			]
+		},
+		"lute": {
+			"pos": [
+				0.0,
+				0.08,
+				0.05
+			],
+			"rot": [
+				0,
+				0,
+				0
+			]
+		},
+		"net": {
+			"pos": [
+				0.0,
+				0.08,
+				0.04
+			],
+			"rot": [
+				0,
+				0,
+				0
+			]
+		},
+		"cloth": {
+			"pos": [
+				0.0,
+				0.08,
+				0.04
+			],
+			"rot": [
+				0,
+				0,
+				0
+			]
+		},
+		"sack": {
+			"pos": [
+				0.0,
+				0.08,
+				0.08
+			],
+			"rot": [
+				0,
+				0,
+				0
+			],
+			"hand": "R"
+		},
+		"crate": {
+			"pos": [
+				0.15,
+				0.05,
+				0.0
+			],
+			"rot": [
+				0,
+				0,
+				0
+			],
+			"hand": "R"
+		}
+	}
+}

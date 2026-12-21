@@ -52,7 +52,9 @@ func _ready() -> void:
 	for i in 400:
 		await get_tree().process_frame
 		if w.wave_t > 0.0: waved = true; break
-	check(waved and w.anim.current_animation == "wave", "it waves when you come close")
+	# lively folk (task #45) greet from their role's pool (a wave, a nod, a small wave, a curtsy)
+	var greets: Array = ["wave"] if w.motion == null else FolkMotion.arr("roles.%s.greet" % w.motion.role) + FolkMotion.arr("roles.%s.greet_f" % w.motion.role) + ["folk/greet_nod"]
+	check(waved and w.anim.current_animation in greets, "it greets you when you come close (%s)" % w.anim.current_animation)
 	w.attack()
 	await get_tree().process_frame
 	check(w.atk_t > 0.0 and w.anim.current_animation.begins_with("attack"), "it can swing")

@@ -99,6 +99,7 @@ func build(id: String) -> void:
 	Signs.tag(n, "Crafting Table", Vector3(cx, 2.0, cz), Color("#e8c070"))
 	stations.append({"key": "craft", "n": "Crafting Table", "x": cx, "z": cz + 1.0, "realm": id})
 	var tr := _folk(n, "merchant", "#5a4a2a", "#d8c89a", Vector3(k.x + 7.5, 0.0, k.z + 3.0), 1.0)
+	if tr is Folk: (tr as Folk).activity = "work"; (tr as Folk).work_hint = "trader"
 	guards.append({"node": tr, "x": k.x + 7.5, "z": k.z + 3.0, "realm": id})
 	Signs.tag(n, "Material Trader", Vector3(k.x + 7.5, 2.6, k.z + 3.0), Color("#c8a040"))
 	stations.append({"key": "mtrade", "n": "Material Trader", "x": k.x + 7.5, "z": k.z + 4.0, "realm": id})
@@ -195,7 +196,8 @@ func tick(dt: float) -> void:
 	# keepers and guards turn to watch you
 	for q in guards:
 		if is_instance_valid(q.node):
-			q.node.rotation.y = lerp_angle(q.node.rotation.y, atan2(p.x - q.x, p.z - q.z), min(1.0, dt * 3.0))
+			if q.node is Folk: q.node.watch(atan2(p.x - q.x, p.z - q.z), dt)
+			else: q.node.rotation.y = lerp_angle(q.node.rotation.y, atan2(p.x - q.x, p.z - q.z), min(1.0, dt * 3.0))
 
 
 func cleared(id: String) -> bool:

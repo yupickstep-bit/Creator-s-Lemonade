@@ -117,6 +117,7 @@ func spawn() -> void:
 		var k: float = 0.85 if d.get("teen", false) else (0.95 if elder else 1.0)
 		var node := Folk.make(d.k, d.c, "", k, hash(d.fid), d.fid + ":" + d.g)
 		node.player_ref = g.player
+		node.work_hint = str(d.who.get("job", "")); node.work_at = str(d.work); node.elder = elder   # what a lively body does at work (folk_anims.json)
 		g.town.add_child(node)
 		var f := {"fid": d.fid, "name": d.name, "d": d, "node": node, "home": HOMES[i % HOMES.size()], "plan": {}, "path": [], "vis": true, "spd": 1.05 if elder else 1.45, "hr": -1, "idle": 0.0, "x": 0.0, "z": 0.0}
 		var p := plan(f, day(), hour())
@@ -216,6 +217,7 @@ func tick(dt: float) -> void:
 		if not pl.k in ["home", "away"] and not f.vis:
 			f.x = f.home.x; f.z = f.home.y; _show(f, true); f.path = []
 		var dg := Vector2(goal.x - f.x, goal.y - f.z).length()
+		if f.node.activity_t <= 0.0: f.node.activity = "work" if pl.k == "work" and f.path.is_empty() and dg < 1.6 else ""
 		if f.path.is_empty():
 			if dg < 1.6 and not pl.k in ["home", "away"]:
 				f.idle -= dt
@@ -305,6 +307,7 @@ func _overheard(dt: float) -> void:
 			if line != chat_last:
 				chat_last = line
 				g.say("%s (to %s): \"%s\"" % [a.name.split(" ")[-1], b.name.split(" ")[-1], line], Color("#d8c8a8"))
+				a.node.chat_with(b.node, 6.0); b.node.chat_with(a.node, 6.0, true)   # they turn to each other: one talks, one listens
 				return
 
 
