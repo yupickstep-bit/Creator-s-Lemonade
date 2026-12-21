@@ -70,6 +70,7 @@ func _night() -> bool:
 func place_for() -> String:
 	var p = g.player
 	if g.in_cave or (g.gates != null and not g.gates.inside.is_empty()): return "cave"
+	if str(g.room) != "": return ""   # indoors in a walk-in house: the street goes quiet
 	if g.in_town:
 		var ins: String = g.town.inside if g.town != null else ""
 		if ins in ["castle", "hall"]: return "fire"
@@ -88,6 +89,7 @@ func place_for() -> String:
 
 func _open_air() -> bool:
 	if g.in_cave or (g.gates != null and not g.gates.inside.is_empty()): return false
+	if str(g.room) != "": return false
 	if g.in_town: return g.town == null or g.town.inside == ""
 	return g.in_wild
 
@@ -118,6 +120,7 @@ func _thunder(dt: float) -> void:
 func surface_for() -> String:
 	var p = g.player
 	if g.in_cave or (g.gates != null and not g.gates.inside.is_empty()): return "stone"
+	if str(g.room) != "": return "wood"   # planked floors in every walk-in house
 	if g.in_town:
 		var ins: String = g.town.inside if g.town != null else ""
 		if ins == "castle": return "stone"

@@ -33,6 +33,8 @@ static var CACHE := {}      # persona cache
 static var rng := RandomNumberGenerator.new()
 
 
+static var woke := ""   # the key of a resident you have just woken in their bed (Game.talk_open; their next greeting says so)
+
 static func setup() -> void:
 	if not D.is_empty(): return
 	var f := FileAccess.open("res://data/talk.json", FileAccess.READ)
@@ -522,6 +524,9 @@ static func reply(g, P: Dictionary, raw: String, _rer := false) -> Dictionary:
 	var tk = null
 	if not end:
 		# greetings
+		if woke != "" and woke == str(P.key):   # someone you woke in their bed (Interiors' residents)
+			woke = ""
+			parts.append(x("{You woke me!|Mm? What is it, at this hour?|I was asleep, you know.|Is something wrong? It's the middle of the night.}", c))
 		if R.name != "" and has.call("tellname") and int(M.n) > 0: I.erase("greet")   # "Hello, my name is...": the name is the news
 		if has.call("greet") or (int(M.n) == 0 and parts.is_empty() and not has.call("bye")):
 			if int(M.n) == 0:

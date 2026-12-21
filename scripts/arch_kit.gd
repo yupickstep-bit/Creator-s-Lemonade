@@ -163,7 +163,7 @@ static func roofline(x: float, z: float, w: float, d: float, h: float, rise: flo
 	if o.has("rise"): return r   # the caller chose it (the keeps)
 	var v := h01(x, z, 11) * 2.0 - 1.0
 	r.rise = clampf(rise * float(st.get("rise_k", 1.0)) * (1.0 + v * float(R.get("rise_var", 0.2))), 0.5, 4.2)
-	if not o.get("hollow", false) and not o.get("stone", false) and float(o.get("h", 3.0)) <= 3.0 and w * d >= float(R.get("storey_min_area", 28.0)) \
+	if (not o.get("hollow", false) or float(o.get("wall_t", 1.0)) < 1.0) and not o.get("stone", false) and float(o.get("h", 3.0)) <= 3.0 and w * d >= float(R.get("storey_min_area", 28.0)) \
 		and h01(x, z, 12) < float(R.get("storey_chance", 0.35)):
 		r.h = h + float(R.get("storey_h", 1.1)); r.storey = true
 	return r
@@ -220,7 +220,7 @@ static func house(n: Node3D, H: Dictionary, st: Dictionary) -> void:
 	if on("finials"):
 		for s: float in [-1.0, 1.0]: piece(Rn, "finial", st, xf(Vector3(s * (long / 2.0 + 0.38), rise + 0.12, 0)))
 	# a corner turret on the bigger houses of a towered style (Full and up)
-	if on("dormers") and bool(st.get("turret", false)) and not H.hollow and w * d >= 40.0 and h01(x, z, 14) < 0.6:
+	if on("dormers") and bool(st.get("turret", false)) and (not H.hollow or float(H.get("wall_t", 1.0)) < 1.0) and w * d >= 40.0 and h01(x, z, 14) < 0.6:
 		var side: String = H.side
 		var cx := x if side in ["e", "s"] else x + w
 		var cz := z if side in ["w", "s"] else z + d

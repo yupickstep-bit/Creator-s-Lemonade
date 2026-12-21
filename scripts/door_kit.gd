@@ -162,3 +162,76 @@ static func clear_of(doors: Array, px: float, pz: float) -> bool:
 		var at: Vector2 = d.at
 		if Vector2(px - at.x, pz - at.y).length() <= ARM_D: return false
 	return true
+
+
+# ------------------------------------------------------------------------------------------------- hinged house doors
+## (task 59, walk-in interiors) Every house door is one leaf up to SINGLE_MAX wide, two above, hung on hinges at the
+## jambs in the middle of the wall. They have no collision: they swing open for anyone near (you, townsfolk, monsters),
+## away from whoever is nearest, and shut behind them. Numbers: data/homes.json "door".
+
+## hang the leaves of a doorway `gap` wide. at: the doorway's middle on the floor, in the middle of the wall; yaw: the
+## door's (local +Z points out of the house). o: iron (true: an iron-banded leaf), h (2.0 high), t (0.07 thick), box
+## (true: a plain box leaf, as on Potato). Returns the leaves as [{node, base, s}] (s: +1 left, -1 right).
+static func leaf(par: Node3D, at: Vector3, yaw: float, gap: float, o: Dictionary = {}) -> Array:
+	var D: Dictionary = Interiors.data().get("door", {})
+	var h: float = float(o.get("h", 2.0)); var th: float = float(o.get("t", 0.07))
+	var two: bool = gap > float(D.get("single_max", 1.3))
+	var lw: float = (gap / 2.0 if two else gap) - 0.04
+	var u := Vector3(1, 0, 0).rotated(Vector3.UP, yaw)
+	var out: Array = []
+	for s: float in ([1.0, -1.0] if two else [1.0]):
+		var hinge := Node3D.new(); hinge.name = "leaf_hinge_l" if s > 0.0 else "leaf_hinge_r"
+		hinge.position = at - u * s * (gap / 2.0 - 0.02)
+		var base := yaw + (0.0 if s > 0.0 else PI)
+		hinge.rotation.y = base
+		par.add_child(hinge)
+		var id := "door_iron" if o.get("iron", false) else "door_plank"
+		var m: Node3D = null if o.get("box", false) else PropKit.make(id)
+		if m != null:
+			m.scale = Vector3(lw, h / 2.0, th / 0.07)   # the models are 1 m wide, 2 m high, 7 cm thick, hinged at their origin
+			hinge.add_child(m)
+		else:
+			var mi := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(lw, h, th); mi.mesh = bm
+			mi.material_override = HouseKit.mat("door"); mi.position = Vector3(lw / 2.0, h / 2.0, 0.0)
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			hinge.add_child(mi)
+		out.append({"node": hinge, "base": base, "s": s})
+	return out
+
+
+## a hinged door's record for `swing`: at (the doorway's middle, Vector2), nv (out of the house), leaves (from `leaf`)
+static func hinged(at: Vector2, nv: Vector2, leaves: Array, swing := -1.0) -> Dictionary:
+	var D: Dictionary = Interiors.data().get("door", {})
+	return {"at": at, "nv": nv, "leaves": leaves, "open": 0.0, "side": 1.0, "swing": swing if swing > 0.0 else float(D.get("swing", 1.45)), "was": false}
+
+
+## swing hinged doors: each opens (in open_s seconds) when any walker comes within open_d, away from the nearest one
+## (the side is latched while it stands open) and shuts once every walker is past shut_d. walkers: Array of Vector2.
+## Plays the door sounds where the door is.
+static func swing(doors: Array, walkers: Array, dt: float) -> void:
+	var D: Dictionary = Interiors.data().get("door", {})
+	var od: float = float(D.get("open_d", 2.6)); var sd: float = float(D.get("shut_d", 3.2)); var os: float = maxf(0.05, float(D.get("open_s", 0.35)))
+	for d in doors:
+		var at: Vector2 = d.at
+		var best := INF; var bw := Vector2.ZERO
+		for w: Vector2 in walkers:
+			var L := w.distance_to(at)
+			if L < best: best = L; bw = w
+		var want: float = float(d.open)
+		if best < od: want = 1.0
+		elif best > sd: want = 0.0
+		if want > 0.5 and float(d.open) <= 0.001:   # latch the side: away from the nearest walker
+			d.side = 1.0 if (bw - at).dot(d.nv) >= 0.0 else -1.0
+		var was: float = float(d.open)
+		d.open = move_toward(was, want, dt / os)
+		if was <= 0.001 and float(d.open) > 0.001: _sound(d, true)
+		elif was > 0.2 and float(d.open) <= 0.2 and want < 0.5: _sound(d, false)
+		var e: float = float(d.open) * float(d.open) * (3.0 - 2.0 * float(d.open))
+		for L2 in d.leaves:
+			if is_instance_valid(L2.node): L2.node.rotation.y = float(L2.base) + float(L2.s) * float(d.side) * e * float(d.swing)
+
+
+static func _sound(d: Dictionary, opening: bool) -> void:
+	if Engine.get_main_loop() == null or not (Engine.get_main_loop() as SceneTree).root.has_node("Sfx"): return
+	var at: Vector2 = d.at
+	Sfx.play_at("fx", "door_open" if opening else "door_close", Vector3(at.x, 1.0, at.y), -12.0, randf_range(0.92, 1.08), 22.0)

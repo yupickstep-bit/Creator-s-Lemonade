@@ -60,7 +60,7 @@ func overhangs(n: Node, where: String, bad: Array, built := false) -> int:
 	for mi in n.find_children("*", "MeshInstance3D", true, false):
 		var q: Node = mi; var skip := false
 		while q != null and q != n:
-			if q is Folk or q is PackBeast or (built and q.name in HOLLOW): skip = true; break   # people and town animals walk about
+			if q is Folk or q is PackBeast or (built and q.name in HOLLOW) or str(q.name).begins_with("leaf_hinge"): skip = true; break   # people and town animals walk about; hinged leaves swing
 			q = q.get_parent()
 		if skip or not (mi as MeshInstance3D).visible: continue
 		var ab: AABB = (mi as MeshInstance3D).global_transform * (mi as MeshInstance3D).get_aabb()

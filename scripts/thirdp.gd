@@ -96,6 +96,6 @@ func place_cam(p) -> void:
 
 ## how far above your eye the third-person camera may rise before it meets the roof (a gap under it is kept)
 func ceil_room(p) -> float:
-	if not g.dun.roofed: return 99.0
-	var top: float = g.dun.WH
+	var top: float = g.dun.ceil_at(p.x, p.z)   # the floor's roof, or a walk-in room's ceiling (Interiors)
+	if top >= 98.0: return 99.0
 	return top - Player._stat("cam_ceil_gap", 0.15) - (p.position.y - Wild.gy(p.x, p.z))

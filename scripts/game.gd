@@ -55,6 +55,7 @@ var part_uid := 0
 var wild: Wild
 var depths: Dungeon
 var in_wild := false
+var room := ""            # the walk-in room you stand in, or "" (Interiors.frame)
 var wild_spawn_t := 0.0
 var low := {}            # Lower Aldmoor, built when you come near it (scripts/aldmoor.gd)
 var wild_lv_t := 0.0
@@ -375,6 +376,7 @@ func enter_wild(at := Vector2.INF) -> void:
 	Sfx.play("stairs")
 	play_music("dun1")
 	say("The wild lands. Aldmoor's gate is behind you: walk back through it to go home.", Color("#c9e4a0"))
+	wild.free_spot(player, Player.RADIUS, false, 4.0)   # an old save's spot may now be inside a wall or a piece of furniture
 	save_now()
 
 
@@ -907,6 +909,7 @@ func _process(dt: float) -> void:
 	player.tick(dt, self)
 	mounts.tick(dt)
 	people.tick(dt)
+	Interiors.frame(self, dt)
 	roads.tick(dt)
 	structs.tick(dt)
 	exped.tick(dt)
@@ -1246,7 +1249,7 @@ func _tick_pshots(dt: float) -> void:
 				var want: Vector3 = (Vector3(ht.x, ht.eye_y(time), ht.z) - q.pos).normalized() * q.vel.length()
 				q.vel = q.vel.lerp(want, min(1.0, dt * 4.0))
 		var np: Vector3 = q.pos + q.vel * dt
-		if dun.is_wall(np.x, np.z) or np.y < 0.0 or np.y > (dun.sky_h if dun.open_top else dun.WH):
+		if dun.seg_wall(q.pos.x, q.pos.z, np.x, np.z) or np.y < 0.0 or np.y > (dun.sky_h if dun.open_top else dun.WH):
 			if q.get("bounce", 0) > 0:
 				q.bounce -= 1
 				if dun.is_wall(np.x, q.pos.z): q.vel.x = -q.vel.x
@@ -1915,7 +1918,7 @@ func _tick_eshots(dt: float) -> void:
 		q.mesh.position = q.pos + Vector3(0, Wild.gy(q.pos.x, q.pos.z), 0)
 		if q.mesh.has_meta("cloud"): MonsterGear.churn(q.mesh, q.age)
 		else: MonsterGear.fly(q.mesh, q.vel, dt)
-		if (dun.is_wall(q.pos.x, q.pos.z) and not q.get("thru", false)) or q.pos.y < 0.0: q.l = 0.0
+		if (dun.seg_wall(q.pos.x - q.vel.x * dt, q.pos.z - q.vel.z * dt, q.pos.x, q.pos.z) and not q.get("thru", false)) or q.pos.y < 0.0: q.l = 0.0
 		elif q.l > 0.0 and not q.get("miss", false) and q.pos.distance_to(pp) < float(q.get("rad", 0.62 if q.get("big", false) else 0.36)) * q.gs:
 			if not q.get("flame", false) and feel and feel.dodged(q.src):
 				q.miss = true   # you rolled through it: it flies on past (no web, no slow)
@@ -2593,6 +2596,7 @@ func talk_target():
 			L.append({"x": s.x, "z": s.z, "key": "shop:" + s.shop.id, "name": ("the innkeeper of " + s.n) if s.key == "inn" else ("the " + s.n), "extra": {"job": "the innkeeper at " + s.n if s.key == "inn" else "a shopkeeper, the " + s.n}})
 		for sp in transport.spots:
 			if sp.kind == "post": L.append({"x": sp.x, "z": sp.z, "key": "post:" + sp.o.id, "name": "the coachmaster of " + sp.o.n, "extra": {"job": "the coachmaster at the %s coach post" % sp.o.n}})
+	L.append_array(Interiors.talkers(self))   # people at home in a walk-in house
 	var best = null; var bd := 2.8
 	for o in L:
 		var d := Vector2(o.x - player.x, o.z - player.z).length()
@@ -2609,4 +2613,5 @@ func talk_open() -> void:
 	var t = talk_target()
 	if t == null: return
 	if t.has("folk"): t.folk.hold = true   # they stop to talk
+	Talk.woke = str(t.key) if bool((t.get("extra", {}) as Dictionary).get("asleep", false)) else ""
 	talk_ui.open(t)

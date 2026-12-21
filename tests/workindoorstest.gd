@@ -16,7 +16,7 @@ func frames(n: int) -> void:
 
 
 ## a path over free tiles from `from` to `to` (tile centres), or [] when there is none
-func path(from: Vector2, to: Vector2, r := 40) -> Array:
+func path(from: Vector2, to: Vector2, r := 90) -> Array:
 	var a := Vector2i(floori(from.x), floori(from.y)); var b := Vector2i(floori(to.x), floori(to.y))
 	var prev := {a: a}; var q: Array = [a]
 	while not q.is_empty():
@@ -25,7 +25,8 @@ func path(from: Vector2, to: Vector2, r := 40) -> Array:
 		for dv in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 			var nb: Vector2i = c + dv
 			if prev.has(nb) or absi(nb.x - a.x) > r or absi(nb.y - a.y) > r: continue
-			if g.dun.is_wall(nb.x + 0.5, nb.y + 0.5): continue
+			# on the real collision: a body's width at the tile's middle, and nothing thin between the two tiles (Interiors)
+			if g.dun.collide(nb.x + 0.5, nb.y + 0.5, 0.2) or g.dun.seg_wall(c.x + 0.5, c.y + 0.5, nb.x + 0.5, nb.y + 0.5): continue
 			prev[nb] = c; q.append(nb)
 	if not prev.has(b): return []
 	var L: Array = []; var c2: Vector2i = b
@@ -106,11 +107,14 @@ func _ready() -> void:
 	p.coins = 100000
 	# Aldmoor: every keeper who used to stand at a counter or stall in the street
 	var want := ["shop", "enchant", "gamble", "bank", "trophies", "stairs", "wsmith", "brandt", "stable", "wshop", "manvil", "guild", "armorer", "cart"]
+	# where to walk from: the old square, or (once Aldmoor is laid out anew) just inside the West Gate
+	var from := Vector2(20.5, 24.5)
+	if g.dun.collide(from.x, from.y, 0.3): from = g.town.gate_at + Vector2(1.2, 0.0)
 	for k in want:
 		var L: Array = g.town.stations.filter(func(s): return s.key == k)
 		check(L.size() == 1, "Aldmoor has %s" % k)
 		if L.is_empty(): continue
-		await one(L[0], Vector2(20.5, 24.5), func(): return g.town.near_station(), func(s): g._station_go(s), "Aldmoor " + k)
+		await one(L[0], from, func(): return g.town.near_station(), func(s): g._station_go(s), "Aldmoor " + k)
 	var outside: Array = g.town.stations.filter(func(s): return s.has("node") and s.node is Folk and not s.has("room")).map(func(s): return s.key)
 	check(outside.all(func(k): return k in ["king", "mtrade", "person"] or str(k).begins_with("gk:") or str(k).begins_with("sty:")), "only the King on his dais and the Material Trader in Market Row work outside (%s)" % [outside])
 	# a road town: the inn and its three shops

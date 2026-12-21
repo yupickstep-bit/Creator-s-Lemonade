@@ -22,8 +22,13 @@ var open_top := false           # no roof (a gate's open-air or other-dimension 
 var roofed := false             # build() drew a ceiling at WH (the third-person camera stays under it); towns built by hand have none
 
 
-func is_wall(x: float, z: float) -> bool:
-	var i := int(floor(x)); var j := int(floor(z))
+var thin := {}                  # cell (j * N + i) -> PackedFloat32Array of thin-wall boxes (cx, cz, hx, hz, cos, sin) (Interiors.stamp_grid)
+var thin_rooms: Array = []      # rooms stamped on this grid: {box: PackedFloat32Array, ceil: float, id: String} (ceil_at)
+static var NO_BOXES := PackedFloat32Array()   # (shared, never written to)
+
+
+## is the whole tile (i, j) solid? (the grid's own walls; Wild overrides this with its tiles, your base and the chasms)
+func tile_wall(i: int, j: int) -> bool:
 	if i < 0 or j < 0 or i >= N or j >= N: return true
 	if map[j * N + i] >= 1: return true   # 1 = wall, 2 = the Sleeper's pit
 	# a locked door that has shut is a wall
@@ -31,8 +36,47 @@ func is_wall(x: float, z: float) -> bool:
 	return d != null and d.lock and d.open < 0.5
 
 
+## the thin-wall boxes listed in tile (i, j) (walls thinner than a tile, furniture: scripts/interiors.gd)
+func thin_at(i: int, j: int) -> PackedFloat32Array:
+	if thin.is_empty() or i < 0 or j < 0 or i >= N or j >= N: return NO_BOXES
+	return thin.get(j * N + i, NO_BOXES)
+
+
+## are there any thin walls here at all? (keeps the old, cheaper paths where there are none)
+func has_thin() -> bool:
+	return not thin.is_empty()
+
+
+## is the point (x, z) inside a wall: a solid tile, or a thin-wall box (padded a little)
+func is_wall(x: float, z: float) -> bool:
+	var i := floori(x); var j := floori(z)
+	if tile_wall(i, j): return true
+	var B := thin_at(i, j)
+	return not B.is_empty() and Interiors.hit_point(B, x, z)
+
+
 func wall_raw(x: int, z: int) -> bool:
 	return x < 0 or z < 0 or x >= N or z >= N or map[z * N + x] >= 1
+
+
+## does the straight line from a to b cross a wall? (shots: a fast one must not hop over a thin wall in one frame).
+## With no thin walls about it is the old test of the end point alone.
+func seg_wall(ax: float, az: float, bx: float, bz: float, step := 0.12) -> bool:
+	if is_wall(bx, bz): return true
+	if not has_thin(): return false
+	var n := int(ceil(Vector2(bx - ax, bz - az).length() / step))
+	for k in range(1, n):
+		var t := float(k) / n
+		if is_wall(ax + (bx - ax) * t, az + (bz - az) * t): return true
+	return false
+
+
+## how high the ceiling is over (x, z): the floor's own roof, or a stamped room's ceiling, or 99 (open sky)
+func ceil_at(x: float, z: float) -> float:
+	if roofed: return WH
+	for R in thin_rooms:
+		if Interiors.hit_point(R.box, x, z, 0.0): return float(R.ceil)
+	return 99.0
 
 
 ## doors in every one-tile gap into a room (port of computeDoors)
@@ -67,14 +111,18 @@ func break_wall(x: int, z: int) -> void:
 	add_child(f)
 
 
-## does a circle of radius r at (x,z) touch a wall? (port of collide())
+## does a circle of radius r at (x,z) touch a wall? (port of collide()) Solid tiles first, then each thin-wall box
+## listed in the tiles the circle covers
 func collide(x: float, z: float, r: float) -> bool:
 	for j in range(int(floor(z - r)), int(floor(z + r)) + 1):
 		for i in range(int(floor(x - r)), int(floor(x + r)) + 1):
-			if is_wall(i, j):
+			if tile_wall(i, j):
 				var nx: float = clamp(x, i, i + 1); var nz: float = clamp(z, j, j + 1)
 				if (nx - x) * (nx - x) + (nz - z) * (nz - z) < r * r:
 					return true
+			else:
+				var B := thin_at(i, j)
+				if not B.is_empty() and Interiors.hit_circle(B, x, z, r): return true
 	return false
 
 
@@ -82,11 +130,15 @@ func collide(x: float, z: float, r: float) -> bool:
 ## part (a short search), so a body slides right up to the wall: a wide body in a 1-tile corridor still lines up
 ## with a turn or a corridor mouth instead of stopping a step short of it. A step blocked by a corner it only
 ## grazes slips sideways round it (by no more than the step), so a body pressed into the corner of a corridor's
-## mouth still gets in.
+## mouth still gets in. Where there are thin walls, a step longer than Interiors.STEP_MAX (a dash) is split into
+## equal parts, so nothing hops over a wall thinner than a tile.
 func move(o: Object, dx: float, dz: float, r: float) -> void:
 	var aq: bool = o.has_meta("aq") and has_method("in_water")   # water monsters never leave the water (Part 45)
-	if dx != 0.0: _axis(o, dx, 0.0, r, aq)
-	if dz != 0.0: _axis(o, 0.0, dz, r, aq)
+	var n := 1
+	if has_thin(): n = maxi(1, ceili(maxf(absf(dx), absf(dz)) / Interiors.STEP_MAX))
+	for k in n:
+		if dx != 0.0: _axis(o, dx / n, 0.0, r, aq)
+		if dz != 0.0: _axis(o, 0.0, dz / n, r, aq)
 
 
 func _axis(o: Object, dx: float, dz: float, r: float, aq: bool) -> void:

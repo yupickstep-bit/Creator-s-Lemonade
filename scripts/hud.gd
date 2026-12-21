@@ -183,7 +183,7 @@ func _draw() -> void:
 		if g.realm_world.in_dun != "" and Realms.USE_LEGACY_DUNGEONS: where = Realms.K[g.realm_world.in_dun].dun.n
 		elif g.realm_world.in_realm != "": where = "Kingdom of " + Realms.K[g.realm_world.in_realm].name
 		elif Wild.deep: where = "The Chasms"
-		elif g.roads.town_at(p.x, p.z, 18.0) != null: where = g.roads.town_at(p.x, p.z, 18.0).name
+		elif g.roads.town_at(p.x, p.z, 24.0) != null: where = g.roads.town_at(p.x, p.z, 24.0).name
 		elif not g.low.is_empty() and Vector2(p.x - Aldmoor.low_at(g).x + 30.0, p.z - Aldmoor.low_at(g).y).length() < 32.0: where = "Lower Aldmoor"
 		elif Aldmoor.in_ward(g, p.x, p.z): where = "Aldmoor · Outer Ward"
 		_txt(Vector2(24, 36), "%s  ·  level %d%s%s" % [where, g.floor_n, "  ·  swimming" if p.swim else "", g.roads.storm_hud()], 22, Color("#ff9a7a") if g.roads.storm.ph != "none" else Color("#c9e4a0"))

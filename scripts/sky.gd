@@ -32,6 +32,7 @@ var dayn := 0              # the calendar: days since the world began (Part 49: 
 var tw := 0.0
 var storm_k := 0.0         # a highstorm (scripts/roads.gd): 0 none, up to 1 in the thick of it
 var indoor := false        # inside a kingdom's dungeon: dark, close fog, no weather
+var under_roof := false    # under a walk-in house's roof (Interiors.frame): no rain, snow or ash falls on you, the light stays
 
 
 func _ready() -> void:
@@ -220,6 +221,8 @@ func tick(dt: float) -> void:
 	ash.emitting = weather == "ash" and wx_k > 0.15
 	dust.emitting = weather == "dust" and wx_k > 0.15
 	embers.emitting = ash.emitting
+	if under_roof:
+		for q3 in [rain, snow, ash, dust, embers]: q3.emitting = false
 	for q in [rain, snow, ash, dust]: q.position = Vector3(p.x, p.position.y + 9.0, p.z)
 	ash.position.y = p.position.y + 6.0
 	embers.position = Vector3(p.x, p.position.y - 2.0, p.z)

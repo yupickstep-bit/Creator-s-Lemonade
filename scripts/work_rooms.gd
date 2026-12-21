@@ -12,20 +12,25 @@ const SIDES := {"s": Vector2(0, 1), "n": Vector2(0, -1), "e": Vector2(1, 0), "w"
 
 
 ## where things go in an open house on (x, z, w, d) with its door on `side`. pos(a, k): `a` metres across the room
-## (from the middle), `k` tile rows in from the doorway's inner face (0 = the row by the door).
-static func plan(x: float, z: float, w: float, d: float, side: String) -> Dictionary:
+## (from the middle), `k` tile rows in from the doorway's inner face (0 = the row by the door). t: the walls' thickness in
+## metres (1.0, a tile, as every shop has today; thinner for Interiors' thin-walled houses).
+static func plan(x: float, z: float, w: float, d: float, side: String, t := 1.0) -> Dictionary:
 	var nv: Vector2 = SIDES.get(side, SIDES.s)
 	var ry := atan2(nv.x, nv.y)
 	var u := Vector2(cos(ry), -sin(ry))
 	var deep: int = int(d if side in ["n", "s"] else w)
 	var span: int = int(w if side in ["n", "s"] else d)
-	return {"x": x, "z": z, "w": w, "d": d, "side": side, "nv": nv, "u": u, "ry": ry, "deep": deep, "span": span,
+	if t != 1.0:
+		var dp := (d if side in ["n", "s"] else w); var sp := (w if side in ["n", "s"] else d)
+		return {"x": x, "z": z, "w": w, "d": d, "side": side, "nv": nv, "u": u, "ry": ry, "deep": dp, "span": sp, "t": t,
+			"c": Vector2(x + w / 2.0, z + d / 2.0), "rows": floori(dp - 2.0 * t), "inner": floori(sp - 2.0 * t), "room": Rect2(x + t, z + t, w - 2.0 * t, d - 2.0 * t)}
+	return {"x": x, "z": z, "w": w, "d": d, "side": side, "nv": nv, "u": u, "ry": ry, "deep": deep, "span": span, "t": 1.0,
 		"c": Vector2(x + w / 2.0, z + d / 2.0), "rows": deep - 2, "inner": span - 2, "room": Rect2(x + 1.0, z + 1.0, w - 2.0, d - 2.0)}
 
 
 static func pos(P: Dictionary, a: float, k: float) -> Vector2:
 	var nv: Vector2 = P.nv
-	return P.c + nv * (float(P.deep) / 2.0 - HouseKit.WALL_T - k - 0.5) + P.u * a
+	return P.c + nv * (float(P.deep) / 2.0 - float(P.get("t", HouseKit.WALL_T)) - k - 0.5) + P.u * a
 
 
 static func cell(q: Vector2) -> Vector2i:
@@ -182,6 +187,37 @@ static func solid_of(P: Dictionary, kind: String, ks: Array = [0.0]) -> Array:
 			var ma: float = half_in - 0.5 if float(ks[0]) < 0.0 else -half_in + 0.5
 			solid.append(cell(pos(P, ma, kback)))
 	return solid
+
+## the same furniture as solid boxes (Interiors' format: cx, cz, hx, hz, cos, sin) for thin-walled rooms, where a whole
+## tile would be too coarse: the counter as long as it is drawn, the forge, the stair-head's two tiles, hay, the map table
+static func solid_boxes(P: Dictionary, kind: String, ks: Array = [0.0]) -> Array:
+	var out: Array = []
+	var rows: int = P.rows
+	var kback := float(rows - 1)
+	var kcount := float(rows - 2) if rows >= 3 else -1.0
+	var half_in: float = float(P.inner) / 2.0
+	var ry: float = P.ry
+	if kcount >= 0.0 and kind != "stairs":
+		var offs: Array = row_offsets(P).filter(func(a): return absf(a) <= half_in - 1.0 + 0.01)
+		if offs.is_empty(): offs = [0.0]
+		var a0: float = offs[0]; var a1: float = offs[offs.size() - 1]
+		out.append(Interiors.box_of(pos(P, (a0 + a1) / 2.0, kcount), (a1 - a0 + 1.0) / 2.0, 0.36, ry))
+	match kind:
+		"smith":
+			var fa: float = half_in - 0.5
+			if absf(fa - float(ks[0])) > 0.6: out.append(Interiors.box_of(pos(P, fa, kback), 0.48, 0.48, ry))
+		"stairs":
+			var sa: float = stair_at(P, ks)
+			out.append(Interiors.box_of(pos(P, sa, kback - 0.5), 0.5, 1.0, ry))
+		"stable":
+			for sa2 in [-half_in + 0.5, half_in - 0.5]:
+				if absf(sa2 - float(ks[0])) < 0.6: continue
+				out.append(Interiors.box_of(pos(P, sa2, kback), 0.45, 0.35, ry))
+		"maps":
+			var ma: float = half_in - 0.5 if float(ks[0]) < 0.0 else -half_in + 0.5
+			out.append(Interiors.box_of(pos(P, ma, kback), 0.45, 0.4, ry))
+	return out
+
 
 ## where across the room the stair-head is: the back corner away from the keeper
 static func stair_at(P: Dictionary, ks: Array = [0.0]) -> float:

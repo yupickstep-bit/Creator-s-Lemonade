@@ -376,9 +376,9 @@ static func mini(wild, px: float, pz: float, dt: float) -> ImageTexture:
 				Wild.T_TREE: c = P.tree
 				Wild.T_ROCK, Wild.T_CLIFF, Wild.T_MOUND: c = P.rock
 				Wild.T_PATH, Wild.T_KOPEN, Wild.T_BRIDGE: c = P.path
-				Wild.T_KING, Wild.T_WALL, Wild.T_HOUSE, Wild.T_HWALL: c = P.wall
+				Wild.T_KING, Wild.T_WALL, Wild.T_HOUSE, Wild.T_HWALL, Wild.T_HFLOOR: c = P.wall   # a walk-in house's floor shows as its building
 				Wild.T_RUIN: c = P.ruin
-				Wild.T_PLAZA, Wild.T_HFLOOR: c = P.plaza
+				Wild.T_PLAZA: c = P.plaza
 				Wild.T_DWALL: c = P.dwall
 				Wild.T_DFLOOR: c = P.dfloor
 				Wild.T_CHASM: c = P.chasm

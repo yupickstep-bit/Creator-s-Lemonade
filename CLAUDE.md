@@ -316,6 +316,24 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   `WorkRooms.solid_of`: the same cells `build` draws furniture on). Shelves stay within 0.25 of the back wall (`--enemymovetest`). Outside on
   purpose: King Aldric and the kingdom rulers (they hold court in the plaza), Aldmoor's Material Trader (Market Row),
   strollers, guards, story folk. `--workindoorstest` walks to each and opens it.
+- Walk-in interiors, the shared kit (owner, task 59: "every building [should have] openable doors and interiors"; package K
+  of the build plan, nothing placed yet: areas A-E convert their buildings with it). Collision: `Dungeon.tile_wall(i, j)`
+  is the old whole-tile test (Wild overrides it: tiles, your base, chasms); `thin_at(i, j)` lists turned boxes of 6 floats
+  (cx, cz, hx, hz, cos, sin) per tile (a grid's `dun.thin`, the wild's `Interiors.wild`); `is_wall(x, z)` = tile or a box
+  (padded 0.08), `collide` = tiles then circle-vs-box, `wall_raw` tiles only, `seg_wall` for shots (game.gd's two shot
+  tests; the old end-point test where there are no thin walls), `ceil_at` (roofed floor, a stamped room's ceiling, or 99:
+  `ThirdP.ceil_room`), and `move` splits a step over 0.25 m only where thin walls exist. `scripts/interiors.gd` (`Interiors`,
+  static): `plan` (pure layout: walls from `HouseKit.wall_rects`, doorway, furniture from `data/homes.json` sets kept out
+  of the lane in from the door, beds, seats, work spots; `rot`/`pivot` turn a whole house), `boxes`, `stamp_wild` (only in
+  `Realms._layout`), `stamp_grid`, `shell` (HouseKit with `o.wall_t`/`gap`/`leaf: false`/`glass`/`ceil`, plus
+  `DoorKit.leaf` hinged leaves: one up to 1.3 m, two above, models `door_plank`/`door_iron` from props_v2.py),
+  `dress`/`undress` (one merged mesh per material and one faded light; Low: beds/tables/hearths, Medium adds chairs and
+  shelves, High/Ultra clutter, rugs and glass), `add`/`drop` per settlement, `frame` (Game._process: `DoorKit.swing` for
+  anyone near, dressing by distance and the tier cap every 0.5 s, `g.room`, `Sky.under_roof`, riders turned back at
+  doorways), and `resident`/`night_spot`/`home_time`/`route`/`street_path`/`walk`/`talkers` (Game.talk_target; waking
+  someone in bed gets `Talk.woke`'s greeting). `wall_t` defaults to 1.0 everywhere, so nothing changes until an area opts in.
+  `enter_wild` frees you from a wall (`free_spot`, 4 m). `--interiorstest`; pictures `--interiorshots`. Clips
+  `sit_chair`/`sit_eat`/`sleep_bed` and modelled furniture (`home_props.py`) are not made yet: `night_spot` names the clips.
 - Signs, not floating text (owner): `scripts/signs.gd` — `Signs.board` (a wooden board, carved lettering on both faces:
   shop signs, stall boards, door plaques, coach posts) and `Signs.tag` (a small name over a person or a thing).
 - Monster weapons and shots (owner): `scripts/monster_gear.gd` (`MonsterGear`), `data/monster_gear.json`, models from

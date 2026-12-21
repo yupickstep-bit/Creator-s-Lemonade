@@ -697,3 +697,49 @@ if os.environ.get("PROPS_ONLY", "") in ("", "walldoors"):
     wall_doors("hall_doors", 1.8, 2.3, 3.05, "stone")
     wall_doors("house_doors", 1.4, 2.1, 2.1, "timber")
 print("WALL DOORS DONE")
+
+
+# ------------------------------------------------------------------ single hinged house door leaves (task 59, walk-in interiors):
+# one leaf 1 m wide, 2 m high, 7 cm thick, hinged at its origin on the jamb, running along +X (the game scales it to the
+# doorway: DoorKit.leaf). Both faces are finished, since a door is seen from the street and from inside.
+#   door_plank: four vertical planks, two ledges and a brace on the inside, strap hinges and a ring pull
+#   door_iron: dark planks with three iron bands across both faces and a row of studs, for stone houses
+def leaf_door(name, kind):
+    reset()
+    W, H, T = 1.0, 2.0, 0.07
+    D = []
+    dark = kind == "iron"
+    D.append(box((W - 0.01, T, H - 0.01), (W / 2, 0, H / 2), "darkwood" if dark else "wood", 0.006))
+    n = 4
+    for k in range(1, n):                                    # plank seams on both faces
+        for fy in (T / 2 + 0.002, -T / 2 - 0.002):
+            D.append(box((0.014, 0.006, H - 0.06), (W * k / n, fy, H / 2), "darkwood" if not dark else "wood", 0.0))
+    if dark:
+        for z in (0.3, H / 2, H - 0.3):                      # iron bands across both faces, studded
+            for fy in (T / 2 + 0.01, -T / 2 - 0.01):
+                D.append(box((W - 0.06, 0.02, 0.1), (W / 2, fy, z), "iron", 0.004))
+            for k in range(5):
+                D.append(box((0.035, 0.03, 0.035), (0.1 + k * 0.2, T / 2 + 0.025, z), "iron", 0.0))
+    else:
+        for z in (0.35, H - 0.35):                           # ledges on the inside face, and a brace between them
+            D.append(box((W - 0.12, 0.03, 0.12), (W / 2, -T / 2 - 0.015, z), "darkwood", 0.004))
+        L = math.hypot(W - 0.2, H - 0.85)
+        a = math.atan2(H - 0.85, W - 0.2)
+        D.append(box((L, 0.03, 0.1), (W / 2, -T / 2 - 0.015, H / 2), "darkwood", 0.004, rot=(0, -a, 0)))
+        for z in (0.35, H - 0.35):                           # strap hinges on the street face
+            D.append(box((W * 0.55, 0.02, 0.07), (W * 0.275 + 0.02, T / 2 + 0.01, z), "iron", 0.003))
+            D.append(cyl(0.03, 0.12, (0.0, 0, z), "iron", verts=10))
+    for fy in (1, -1):                                       # a ring pull near the free edge, on both faces
+        bpy.ops.mesh.primitive_torus_add(major_radius=0.06, minor_radius=0.012, location=(W - 0.15, fy * (T / 2 + 0.03), 1.05),
+                                         rotation=(math.pi / 2, 0, 0), major_segments=14, minor_segments=6)
+        rg = bpy.context.active_object; rg.data.materials.append(mat("iron")); D.append(rg)
+    join(D, "leaf")
+    hinge_origin(bpy.context.active_object, (0, 0, 0))
+    export(name)
+    preview(name, (0.5, 0, 1.0), 4.0)
+
+
+if os.environ.get("PROPS_ONLY", "") in ("", "leaves"):
+    leaf_door("door_plank", "plank")
+    leaf_door("door_iron", "iron")
+print("LEAVES DONE")

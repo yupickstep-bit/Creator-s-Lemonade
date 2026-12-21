@@ -1,0 +1,694 @@
+class_name Interiors
+extends RefCounted
+## Walk-in interiors (owner, task 59: "every building [should have] openable doors and interiors"). The shared kit every
+## area uses (package K of the build plan): one thin-walled house is
+##   plan        a pure layout (no nodes, its own dice only): walls, doorway, furniture, beds, seats, work spots;
+##   stamp_*     its solid boxes put into the collision (the wild's registry during Realms._layout, or a grid's dun.thin);
+##   shell       the house drawn (HouseKit with thin walls, hinged leaves from DoorKit), returning a house record H;
+##   dress       its furniture drawn only while you are near (by quality tier), freed again as you walk off;
+##   frame       once a frame: doors swing for anyone near, dressing by distance, g.room, the roof over you, riders.
+## People: resident / night_spot / route / street_path / walk / talkers give a house's folk a bed, a seat and a way home.
+## Collision never waits for dressing: the boxes come from `plan`, dressing only draws them. Every number lives in
+## data/homes.json (merged with data/homes_<area>.json). One box shape everywhere: a turned box of 6 floats
+## (cx, cz, hx, hz, cos, sin): world = centre + lx * (cos, sin) + lz * (-sin, cos). Round walls are 16 box segments.
+
+const STEP_MAX := 0.25   # Dungeon.move splits a longer step where there are thin walls (data "step_max" documents it)
+const PAD := 0.08        # is_wall's point test is padded this much
+const AREAS := ["aldmoor", "roads", "kingdoms", "wild"]
+const SIDES := {"s": Vector2(0, 1), "n": Vector2(0, -1), "e": Vector2(1, 0), "w": Vector2(-1, 0)}
+
+static var wild := {}        # cell (j * Wild.WSIZE + i) -> boxes; filled only during Realms._layout (under its mutex), read-only after
+static var rooms := {}       # room id -> {id, box, ceil, roofed}: the wild's rooms (ceil_wild)
+static var _rb := {}         # 16 m bucket -> [room id]
+static var houses := {}      # owner -> [H]: built houses (shell) that frame() looks after
+static var _D := {}
+static var _t := 0.0
+static var _say_t := 0.0
+static var _paths := {}      # street_path's grids, one per settlement key
+
+
+# ------------------------------------------------------------------------------------------------- data
+
+static func data() -> Dictionary:
+	if not _D.is_empty(): return _D
+	var D: Dictionary = _read("res://data/homes.json")
+	for a in AREAS:
+		var X: Dictionary = _read("res://data/homes_%s.json" % a)
+		for k in X:
+			if X[k] is Dictionary and D.get(k) is Dictionary: (D[k] as Dictionary).merge(X[k], true)
+			else: D[k] = X[k]
+	_D = D
+	return _D
+
+
+static func _read(path: String) -> Dictionary:
+	if not FileAccess.file_exists(path): return {}
+	var f := FileAccess.open(path, FileAccess.READ)
+	var d = JSON.parse_string(f.get_as_text()) if f != null else null
+	return d if d is Dictionary else {}
+
+
+static func num(k: String, d := 0.0) -> float:
+	return float(data().get(k, d))
+
+
+## the quality setting as a tier number: potato 0, light 1, full 2, high 3
+static func tier_n(q := "") -> int:
+	if q == "": q = str(Settings.val("quality"))
+	return int((data().get("tiers", {}) as Dictionary).get(q, 2))
+
+
+# ------------------------------------------------------------------------------------------------- boxes
+
+## a box centred on c, hx by hz, turned by a Godot yaw (local x along (cos yaw, -sin yaw))
+static func box_of(c: Vector2, hx: float, hz: float, yaw := 0.0) -> PackedFloat32Array:
+	return PackedFloat32Array([c.x, c.y, hx, hz, cos(yaw), -sin(yaw)])
+
+
+static func hit_point(b: PackedFloat32Array, x: float, z: float, pad := PAD) -> bool:
+	for n in range(0, b.size(), 6):
+		var dx: float = x - b[n]; var dz: float = z - b[n + 1]
+		var c: float = b[n + 4]; var s: float = b[n + 5]
+		if absf(dx * c + dz * s) <= b[n + 2] + pad and absf(-dx * s + dz * c) <= b[n + 3] + pad: return true
+	return false
+
+
+static func hit_circle(b: PackedFloat32Array, x: float, z: float, r: float) -> bool:
+	for n in range(0, b.size(), 6):
+		var dx: float = x - b[n]; var dz: float = z - b[n + 1]
+		var c: float = b[n + 4]; var s: float = b[n + 5]
+		var lx := dx * c + dz * s; var lz := -dx * s + dz * c
+		var qx := clampf(lx, -b[n + 2], b[n + 2]); var qz := clampf(lz, -b[n + 3], b[n + 3])
+		if (lx - qx) * (lx - qx) + (lz - qz) * (lz - qz) < r * r: return true
+	return false
+
+
+## list box b in every cell (j * key_w + i) its bounds (padded) touch
+static func add_box(reg: Dictionary, key_w: int, b: PackedFloat32Array) -> void:
+	for n in range(0, b.size(), 6):
+		var c := absf(b[n + 4]); var s := absf(b[n + 5])
+		var ex: float = c * b[n + 2] + s * b[n + 3] + PAD; var ez: float = s * b[n + 2] + c * b[n + 3] + PAD
+		var one := b.slice(n, n + 6)
+		for j in range(floori(b[n + 1] - ez), floori(b[n + 1] + ez) + 1):
+			for i in range(floori(b[n] - ex), floori(b[n] + ex) + 1):
+				var k := j * key_w + i
+				var A: PackedFloat32Array = reg.get(k, PackedFloat32Array())
+				A.append_array(one)
+				reg[k] = A
+
+
+## a round wall (a tower) as 16 box segments: centre c, radius r, thickness t, with a doorway `gap` wide facing yaw
+static func ring(c: Vector2, r: float, t: float, gap := 0.0, yaw := 0.0) -> Array:
+	var out: Array = []
+	var seg := TAU * r / 16.0
+	for i in 16:
+		var a := (i + 0.5) * TAU / 16.0
+		var m := c + Vector2(cos(a), sin(a)) * r
+		if gap > 0.0:
+			var dv := Vector2(sin(yaw), cos(yaw))   # the doorway's direction (Godot yaw: local +Z)
+			if (m - c).normalized().dot(dv) > cos(asin(clampf(gap / 2.0 / r, 0.0, 1.0)) + PI / 16.0): continue
+		out.append(box_of(m, seg / 2.0 + 0.02, t / 2.0, -a - PI / 2.0))
+	return out
+
+
+# ------------------------------------------------------------------------------------------------- layout (pure)
+
+## lay one house out. id: its room id; (x, z, w, d): the footprint before turning; side: the door's wall ("n", "s", "e", "w").
+## o: t (walls: 0.3 timber, 0.5 stone, 1.0 tile), gap (1.2 single, 1.8 double), set (homes.json sets; "home"), seed,
+##    rot (radians, about pivot), pivot (Vector2; the footprint's middle), ceil (3.0), beds (the set's)
+## Returns {id, rect, room, side, nv, u, door, out, in, gap, t, ceil, rot, pivot, foot, walls: [box], items: [{k, at, lp,
+## ry, lry, size, solid, tier, work}], seats: [{at, ry}], beds: [{at, ry}], work: [{at, ry}]}
+static func plan(id: String, x: float, z: float, w: float, d: float, side: String, o: Dictionary = {}) -> Dictionary:
+	var D := data()
+	var t: float = float(o.get("t", D.get("wall_t", 0.3)))
+	var gap: float = float(o.get("gap", (D.get("door", {}) as Dictionary).get("gap_single", 1.2)))
+	var ceil_h: float = float(o.get("ceil", D.get("ceil", 3.0)))
+	var rot: float = float(o.get("rot", 0.0))
+	var pivot: Vector2 = o.get("pivot", Vector2(x + w / 2.0, z + d / 2.0))
+	var nv0: Vector2 = SIDES.get(side, SIDES.s)
+	var ry0 := atan2(nv0.x, nv0.y)
+	var u0 := Vector2(cos(ry0), -sin(ry0))
+	var deep: float = d if side in ["n", "s"] else w
+	var span: float = w if side in ["n", "s"] else d
+	var c0 := Vector2(x + w / 2.0, z + d / 2.0)
+	var S := span - 2.0 * t; var DP := deep - 2.0 * t
+	var cr := cos(rot); var sr := sin(rot)
+	var P := {"id": id, "rect": Rect2(x, z, w, d), "side": side, "gap": gap, "t": t, "ceil": ceil_h, "rot": rot, "pivot": pivot,
+		"span": span, "deep": deep, "S": S, "DP": DP, "ry0": ry0}
+	# the frame: (a across, k in from the doorway's inner face) -> unturned point -> world
+	var loc := func(a: float, k: float) -> Vector2: return c0 + nv0 * (deep / 2.0 - t - k) + u0 * a
+	var wpt := func(q: Vector2) -> Vector2:
+		var v := q - pivot
+		return pivot + Vector2(v.x * cr - v.y * sr, v.x * sr + v.y * cr)
+	P.nv = Vector2(nv0.x * cr - nv0.y * sr, nv0.x * sr + nv0.y * cr)
+	P.u = Vector2(u0.x * cr - u0.y * sr, u0.x * sr + u0.y * cr)
+	P.door = wpt.call(loc.call(0.0, -t / 2.0))
+	P.out = wpt.call(loc.call(0.0, -t - 1.0))
+	P["in"] = wpt.call(loc.call(0.0, 1.0))
+	P.room = box_of(wpt.call(c0), S / 2.0 if side in ["n", "s"] else DP / 2.0, DP / 2.0 if side in ["n", "s"] else S / 2.0, -rot)
+	P.foot = box_of(wpt.call(c0), w / 2.0, d / 2.0, -rot)
+	P.yaw = ry0 - rot   # the door's world yaw (local +Z out of the house)
+	# walls
+	var walls: Array = []
+	for r: Array in HouseKit.wall_rects(x, z, w, d, side, t, gap):
+		var cc := Vector2((float(r[0]) + float(r[2])) / 2.0, (float(r[1]) + float(r[3])) / 2.0)
+		walls.append(box_of(wpt.call(cc), (float(r[2]) - float(r[0])) / 2.0, (float(r[3]) - float(r[1])) / 2.0, -rot))
+	P.walls = walls
+	# furniture, laid out on the (a, k) frame, never in the lane in from the door
+	var set_k: String = str(o.get("set", "home"))
+	var SET: Dictionary = (D.get("sets", {}) as Dictionary).get(set_k, {})
+	var IT: Dictionary = D.get("items", {})
+	var L: Dictionary = D.get("lane", {})
+	var lane_h: float = gap / 2.0 + float(L.get("half_pad", 0.3))
+	var lane_k: float = minf(DP * float(L.get("depth_k", 0.6)), float(L.get("depth", 2.0)))
+	var placed: Array = []   # [a0, k0, a1, k1, solid]
+	var items: Array = []; var seats: Array = []; var beds: Array = []; var work: Array = []
+	var rng := RandomNumberGenerator.new(); rng.seed = int(o.get("seed", hash(id)))
+	var flip := -1.0 if rng.randf() < 0.5 else 1.0
+	# try to put an item of size (sw across, sd deep) at (a, k) turned `q` quarter turns from facing the door
+	var fits := func(a: float, k: float, ea: float, ek: float, solid: bool) -> bool:
+		if a - ea < -S / 2.0 + 0.02 or a + ea > S / 2.0 - 0.02 or k - ek < 0.02 or k + ek > DP - 0.02: return false
+		if solid and absf(a) < lane_h + ea and k - ek < lane_k: return false
+		for q: Array in placed:
+			if not solid or not q[4]: continue
+			if a - ea < q[2] + 0.08 and a + ea > q[0] - 0.08 and k - ek < q[3] + 0.08 and k + ek > q[1] - 0.08: return false
+		return true
+	var put := func(kind: String, a: float, k: float, quarter: int, sz: Vector3, extra: Dictionary) -> Dictionary:
+		var ea: float = (sz.x if quarter % 2 == 0 else sz.z) / 2.0
+		var ek: float = (sz.z if quarter % 2 == 0 else sz.x) / 2.0
+		var solid: bool = sz.y > 0.35
+		if not fits.call(a, k, ea, ek, solid): return {}
+		placed.append([a - ea, k - ek, a + ea, k + ek, solid])
+		var lry: float = ry0 + quarter * PI / 2.0
+		var unt: Vector2 = loc.call(a, k)
+		var it := {"k": kind, "at": wpt.call(unt), "lp": unt - pivot, "ry": lry - rot, "lry": lry, "size": sz, "solid": solid,
+			"tier": str((IT.get(kind, {}) as Dictionary).get("tier", "potato")), "a": a, "kk": k, "q": quarter}
+		it.merge(extra)
+		items.append(it)
+		return it
+	var size_of := func(kind: String) -> Vector3:
+		var A: Array = (IT.get(kind, {}) as Dictionary).get("size", [0.8, 0.8, 0.8])
+		return Vector3(float(A[0]), float(A[1]), float(A[2]))
+	# beds first: heads to the back wall, then along the side walls
+	var nb: int = int(o.get("beds", SET.get("beds", 0)))
+	var bs: Vector3 = size_of.call("bed")
+	var cand: Array = []   # [a, k]: heads to the back wall, a row along it, then down both side walls
+	var ba := -S / 2.0 + bs.x / 2.0 + 0.05
+	while ba <= S / 2.0 - bs.x / 2.0 - 0.05 + 0.001: cand.append([ba * flip, DP - bs.z / 2.0 - 0.03]); ba += bs.x + 0.3
+	var bk := DP - bs.z / 2.0 - 0.03 - (bs.z + 0.3)
+	while bk - bs.z / 2.0 > 0.02:
+		for sd: float in [-1.0, 1.0]: cand.append([sd * flip * (S / 2.0 - bs.x / 2.0 - 0.05), bk])
+		bk -= bs.z + 0.3
+	for cnd: Array in cand:
+		if beds.size() >= nb: break
+		var it: Dictionary = put.call("bed", float(cnd[0]), float(cnd[1]), 0, bs, {})
+		if it.is_empty(): continue
+		# lying with the head at the wall end: the body's yaw points from the foot to the head
+		beds.append({"at": it.at, "ry": float(it.ry) + PI, "i": items.size() - 1})
+	# the set's furniture
+	for e: Dictionary in SET.get("items", []):
+		var kind: String = str(e.get("k", ""))
+		var sz: Vector3 = size_of.call(kind)
+		if e.has("by"):   # chairs, stools or benches round the last table placed
+			var tb: Dictionary = {}
+			for q in range(items.size() - 1, -1, -1):
+				if items[q].k == str(e.by): tb = items[q]; break
+			if tb.is_empty(): continue
+			var ts: Vector3 = tb.size
+			var n: int = int(e.get("n", 2))
+			for si in n:
+				var sg := -1.0 if si % 2 == 0 else 1.0
+				var a: float = float(tb.a) + sg * (ts.x / 2.0 + sz.z / 2.0 + 0.08)
+				var k: float = float(tb.kk)
+				var it: Dictionary = put.call(kind, a, k, 1 if sg < 0.0 else 3, sz, {})
+				if it.is_empty():   # try the long sides instead
+					it = put.call(kind, float(tb.a), float(tb.kk) + sg * (ts.z / 2.0 + sz.z / 2.0 + 0.08), 0 if sg > 0.0 else 2, sz, {})
+				if not it.is_empty(): seats.append({"at": it.at, "ry": float(it.ry), "face": tb.at})
+			continue
+		var f: float = float(e.get("f", 0.5))
+		var tries: Array = []
+		for fl: float in [flip, -flip]:
+			var ff := f if fl > 0.0 else 1.0 - f
+			match str(e.get("wall", "mid")):
+				"back": tries.append([lerpf(-S / 2.0 + sz.x / 2.0 + 0.05, S / 2.0 - sz.x / 2.0 - 0.05, ff), DP - sz.z / 2.0 - 0.03, 2])
+				"front": tries.append([lerpf(-S / 2.0 + sz.x / 2.0 + 0.05, S / 2.0 - sz.x / 2.0 - 0.05, ff), sz.z / 2.0 + 0.03, 0])
+				"left": tries.append([-S / 2.0 + sz.z / 2.0 + 0.03, lerpf(sz.x / 2.0 + 0.05, DP - sz.x / 2.0 - 0.05, f), 1])
+				"right": tries.append([S / 2.0 - sz.z / 2.0 - 0.03, lerpf(sz.x / 2.0 + 0.05, DP - sz.x / 2.0 - 0.05, f), 3])
+				_: tries.append([(ff * 2.0 - 1.0) * S * 0.3, DP * float(e.get("kf", 0.55)), 2])
+		if str(e.get("wall", "")) in ["left", "right"]: tries.append([-float(tries[0][0]), float(tries[0][1]), 4 - int(tries[0][2])])
+		for tr: Array in tries:
+			var q: int = int(tr[2]) % 4
+			# the item's front faces into the room: back wall -> toward the door; side walls -> across
+			var face: int = {0: 2, 1: 1, 2: 0, 3: 3}[q]
+			var it: Dictionary = put.call(kind, float(tr[0]), float(tr[1]), face, sz, {"work": bool(e.get("work", false))})
+			if it.is_empty(): continue
+			if bool(e.get("work", false)):
+				var fwd := Vector2(sin(float(it.ry)), cos(float(it.ry)))
+				var depth: float = sz.z / 2.0 + 0.55
+				work.append({"at": (it.at as Vector2) + fwd * depth, "ry": float(it.ry) + PI})
+			break
+	P.items = items; P.seats = seats; P.beds = beds; P.work = work
+	if work.is_empty(): work.append({"at": wpt.call(loc.call(0.0, DP * 0.5)), "ry": P.yaw + PI})
+	return P
+
+
+## the solid boxes of a plan: its walls and every item taller than 0.35 m
+static func boxes(P: Dictionary) -> Array:
+	var out: Array = (P.walls as Array).duplicate()
+	for it: Dictionary in P.items:
+		if not it.solid: continue
+		var sz: Vector3 = it.size
+		out.append(box_of(it.at, sz.x / 2.0, sz.z / 2.0, float(it.ry)))
+	return out
+
+
+## the wild: the footprint's tiles become house floor (a plaza if roofless) through Realms._op, and the boxes go into the
+## wild registry. Only from Realms._layout (under its mutex).
+static func stamp_wild(P: Dictionary, roofed := true) -> void:
+	var fb: PackedFloat32Array = P.foot
+	var ext := Vector2(absf(fb[4]) * fb[2] + absf(fb[5]) * fb[3], absf(fb[5]) * fb[2] + absf(fb[4]) * fb[3])
+	for j in range(floori(fb[1] - ext.y), floori(fb[1] + ext.y) + 1):
+		for i in range(floori(fb[0] - ext.x), floori(fb[0] + ext.x) + 1):
+			if hit_point(fb, i + 0.5, j + 0.5, 0.0): Realms._op(i, j, Realms.T_HFLOOR if roofed else Wild.T_PLAZA)
+	for b in boxes(P): add_box(wild, Wild.WSIZE, b)
+	_add_room(P, roofed)
+
+
+static func _add_room(P: Dictionary, roofed: bool) -> void:
+	var R := {"id": P.id, "box": P.room, "ceil": float(P.ceil) if roofed else 99.0, "roofed": roofed}
+	rooms[P.id] = R
+	var rb: PackedFloat32Array = P.room
+	var e: float = maxf(rb[2], rb[3]) * 1.5
+	for bj in range(floori((rb[1] - e) / 16.0), floori((rb[1] + e) / 16.0) + 1):
+		for bi in range(floori((rb[0] - e) / 16.0), floori((rb[0] + e) / 16.0) + 1):
+			var k := Vector2i(bi, bj)
+			if not _rb.has(k): _rb[k] = []
+			if not P.id in _rb[k]: (_rb[k] as Array).append(P.id)
+
+
+## a stamped wild room's ceiling over (x, z), or 99
+static func ceil_wild(x: float, z: float) -> float:
+	if _rb.is_empty(): return 99.0
+	for id in _rb.get(Vector2i(floori(x / 16.0), floori(z / 16.0)), []):
+		var R: Dictionary = rooms[id]
+		if hit_point(R.box, x, z, 0.0): return float(R.ceil)
+	return 99.0
+
+
+## the wild room you stand in, or ""
+static func room_wild(x: float, z: float) -> String:
+	for id in _rb.get(Vector2i(floori(x / 16.0), floori(z / 16.0)), []):
+		if hit_point((rooms[id] as Dictionary).box, x, z, 0.0): return str(id)
+	return ""
+
+
+## a grid (Aldmoor): the boxes go into dun.thin and the room into dun.thin_rooms (its ceiling for the camera)
+static func stamp_grid(dun: Dungeon, P: Dictionary) -> void:
+	for b in boxes(P): add_box(dun.thin, dun.N, b)
+	dun.thin_rooms.append({"id": P.id, "box": P.room, "ceil": float(P.ceil)})
+
+
+## forget everything stamped in the wild (a new world layout; tests)
+static func clear_wild() -> void:
+	wild = {}; rooms = {}; _rb = {}; _paths = {}
+
+
+# ------------------------------------------------------------------------------------------------- build
+
+## draw the house: HouseKit's thin shell and hinged leaves under one node turned about the pivot. o: everything
+## HouseKit.build takes (wall, roof, stone, style, h ...), iron (iron-banded leaves). Returns the house record
+## H {id, P, node, y0, doors, fur (the dressing, or null), res (its residents), owner}
+static func shell(par: Node3D, P: Dictionary, y0: float, o: Dictionary = {}) -> Dictionary:
+	var pv: Vector2 = P.pivot
+	var root := Node3D.new(); root.name = "house_" + str(P.id).validate_node_name()
+	root.position = Vector3(pv.x, y0, pv.y); root.rotation.y = -float(P.rot)
+	par.add_child(root)
+	var r: Rect2 = P.rect
+	var ho: Dictionary = o.duplicate()
+	ho.hollow = true; ho.wall_t = P.t; ho.gap = P.gap; ho.leaf = false; ho.door = P.side; ho.ceil = P.ceil
+	ho.lamp = o.get("lamp", true); ho.glass = tier_n() >= 2 and o.get("glass", true)
+	HouseKit.build(root, r.position.x - pv.x, r.position.y - pv.y, r.size.x, r.size.y, 0.0, ho)
+	# the leaves, hinged in the middle of the wall
+	var nv0: Vector2 = SIDES.get(str(P.side), SIDES.s)
+	var c0 := r.get_center()
+	var dl: Vector2 = c0 + nv0 * (float(P.deep) / 2.0 - float(P.t) / 2.0) - pv
+	var DD: Dictionary = data().get("door", {})
+	var lv := DoorKit.leaf(root, Vector3(dl.x, 0.0, dl.y), float(P.ry0), float(P.gap), {"iron": o.get("iron", false), "box": tier_n() == 0,
+		"h": float(DD.get("h", 2.0)), "t": minf(0.07, float(P.t) * 0.5)})
+	var door := DoorKit.hinged(P.door, P.nv, lv)
+	return {"id": P.id, "P": P, "node": root, "y0": y0, "doors": [door], "fur": null, "res": [], "owner": "", "d": INF}
+
+
+## a house record for a plan drawn by someone else (a hall, a shop): only its doors and dressing are looked after here
+static func record(P: Dictionary, node: Node3D, y0: float, doors: Array = []) -> Dictionary:
+	return {"id": P.id, "P": P, "node": node, "y0": y0, "doors": doors, "fur": null, "res": [], "owner": "", "d": INF}
+
+
+static var _fm := {}
+static func _fmat(key: String) -> Material:
+	if _fm.has(key + Art.tier()): return _fm[key + Art.tier()]
+	var m: Material
+	match key:
+		"wood": m = HouseKit.mat("wood", Color("#8a6a48"))
+		"dark": m = HouseKit.mat("wood", Color("#5a4230"))
+		"stone": m = HouseKit.mat("castle", Color("#8e887e"), true)
+		"iron": m = HouseKit.mat("trim", Color("#4a4c52"))
+		"cloth": m = Art.cloth("linen", Color("#d8ccb0"))
+		"wool": m = Art.cloth("burlap", Color("#7a3a2a"))
+		"rug": m = Art.cloth("burlap", Color("#6a4a7a"))
+		"straw": m = Art.cloth("burlap", Color("#c8a850"))
+		"fire":
+			var f := StandardMaterial3D.new(); f.albedo_color = Color("#ff7a2a"); f.emission_enabled = true; f.emission = Color("#ff5a10"); f.emission_energy_multiplier = 2.2
+			m = f
+		_: m = HouseKit.mat("door")
+	_fm[key + Art.tier()] = m
+	return m
+
+
+## the parts of one piece of furniture: [size, centre (item frame, y up from the floor), material key]. Front = local +Z.
+static func parts(kind: String, sz: Vector3, tn: int) -> Array:
+	var P: Array = []
+	match kind:
+		"bed":
+			P.append([Vector3(sz.x, 0.3, sz.z), Vector3(0, 0.15, 0), "dark"])
+			P.append([Vector3(sz.x - 0.1, 0.16, sz.z - 0.12), Vector3(0, 0.38, 0.03), "cloth"])
+			P.append([Vector3(sz.x - 0.08, 0.05, sz.z * 0.6), Vector3(0, 0.47, sz.z * 0.18), "wool"])
+			P.append([Vector3(sz.x * 0.6, 0.1, 0.3), Vector3(0, 0.5, -sz.z / 2.0 + 0.25), "cloth"])
+			P.append([Vector3(sz.x, 0.8, 0.08), Vector3(0, 0.4, -sz.z / 2.0 + 0.04), "dark"])
+		"table":
+			P.append([Vector3(sz.x, 0.06, sz.z), Vector3(0, sz.y - 0.03, 0), "wood"])
+			for sx: float in [-1.0, 1.0]:
+				for sz2: float in [-1.0, 1.0]: P.append([Vector3(0.08, sz.y - 0.06, 0.08), Vector3(sx * (sz.x / 2.0 - 0.08), (sz.y - 0.06) / 2.0, sz2 * (sz.z / 2.0 - 0.08)), "dark"])
+			if tn >= 2:   # a jug and two cups
+				P.append([Vector3(0.12, 0.2, 0.12), Vector3(0.1, sz.y + 0.1, 0), "stone"])
+				P.append([Vector3(0.07, 0.08, 0.07), Vector3(-0.3, sz.y + 0.04, 0.15), "wood"])
+				P.append([Vector3(0.07, 0.08, 0.07), Vector3(0.35, sz.y + 0.04, -0.18), "wood"])
+		"chair", "stool":
+			var sh := 0.45 if kind == "chair" else sz.y
+			P.append([Vector3(sz.x, 0.05, sz.z), Vector3(0, sh - 0.025, 0), "wood"])
+			for sx: float in [-1.0, 1.0]:
+				for sz2: float in [-1.0, 1.0]: P.append([Vector3(0.05, sh - 0.05, 0.05), Vector3(sx * (sz.x / 2.0 - 0.04), (sh - 0.05) / 2.0, sz2 * (sz.z / 2.0 - 0.04)), "dark"])
+			if kind == "chair": P.append([Vector3(sz.x, sz.y - sh, 0.05), Vector3(0, sh + (sz.y - sh) / 2.0, -sz.z / 2.0 + 0.03), "wood"])
+		"bench":
+			P.append([Vector3(sz.x, 0.06, sz.z), Vector3(0, sz.y - 0.03, 0), "wood"])
+			for sx: float in [-1.0, 1.0]: P.append([Vector3(0.06, sz.y - 0.06, sz.z - 0.06), Vector3(sx * (sz.x / 2.0 - 0.12), (sz.y - 0.06) / 2.0, 0), "dark"])
+		"hearth":
+			P.append([Vector3(sz.x, sz.y, sz.z), Vector3(0, sz.y / 2.0, 0), "stone"])
+			P.append([Vector3(sz.x * 0.6, sz.y * 0.5, 0.04), Vector3(0, sz.y * 0.3, sz.z / 2.0 + 0.0), "iron"])
+			P.append([Vector3(sz.x * 0.45, 0.08, 0.2), Vector3(0, 0.14, sz.z / 2.0 - 0.08), "fire"])
+			P.append([Vector3(sz.x + 0.12, 0.08, sz.z + 0.08), Vector3(0, sz.y + 0.04, 0.02), "dark"])
+		"chest":
+			P.append([Vector3(sz.x, sz.y - 0.1, sz.z), Vector3(0, (sz.y - 0.1) / 2.0, 0), "wood"])
+			P.append([Vector3(sz.x + 0.02, 0.1, sz.z + 0.02), Vector3(0, sz.y - 0.05, 0), "dark"])
+			P.append([Vector3(0.1, 0.12, 0.03), Vector3(0, sz.y - 0.14, sz.z / 2.0 + 0.01), "iron"])
+		"shelf", "cupboard":
+			P.append([Vector3(sz.x, sz.y, 0.04), Vector3(0, sz.y / 2.0, -sz.z / 2.0 + 0.02), "dark"])
+			for sx: float in [-1.0, 1.0]: P.append([Vector3(0.04, sz.y, sz.z), Vector3(sx * (sz.x / 2.0 - 0.02), sz.y / 2.0, 0), "dark"])
+			var nsh := 4 if kind == "shelf" else 2
+			for i in nsh: P.append([Vector3(sz.x - 0.08, 0.04, sz.z - 0.04), Vector3(0, 0.05 + i * (sz.y - 0.1) / (nsh - 1), 0.0), "wood"])
+			if kind == "cupboard": P.append([Vector3(sz.x - 0.08, sz.y - 0.1, 0.03), Vector3(0, sz.y / 2.0, sz.z / 2.0 - 0.02), "wood"])
+			elif tn >= 2:
+				for i in 6: P.append([Vector3(0.12, 0.18, 0.12), Vector3(-sz.x / 2.0 + 0.2 + i * (sz.x - 0.4) / 5.0, 0.07 + 0.09 + (i % 3) * (sz.y - 0.1) / 3.0, 0), ["stone", "wood", "cloth"][i % 3]])
+		"barrel":
+			P.append([Vector3(sz.x, sz.y, sz.z), Vector3(0, sz.y / 2.0, 0), "wood"])
+			for hy in [0.15, sz.y - 0.15]: P.append([Vector3(sz.x + 0.02, 0.05, sz.z + 0.02), Vector3(0, hy, 0), "iron"])
+		"counter", "workbench":
+			P.append([Vector3(sz.x, sz.y - 0.06, sz.z), Vector3(0, (sz.y - 0.06) / 2.0, 0), "dark" if kind == "counter" else "wood"])
+			P.append([Vector3(sz.x + 0.08, 0.06, sz.z + 0.08), Vector3(0, sz.y - 0.03, 0), "wood"])
+			if kind == "workbench" and tn >= 2:
+				P.append([Vector3(0.5, 0.04, 0.12), Vector3(-0.3, sz.y + 0.02, 0.1), "iron"])
+				P.append([Vector3(0.3, 0.1, 0.2), Vector3(0.4, sz.y + 0.05, -0.1), "wood"])
+		"rug":
+			P.append([Vector3(sz.x, 0.02, sz.z), Vector3(0, 0.07, 0), "rug"])   # over the 6 cm floor planks
+		_:
+			P.append([sz, Vector3(0, sz.y / 2.0, 0), "wood"])
+	return P
+
+
+## dress a house: its furniture for the current tier as one merged mesh per material, and one warm light (a hearth's if
+## it has one). Potato: beds, tables, hearths and the like as plain boxes, the light unshadowed and faded with distance;
+## Light adds chairs and shelves; Full and High add clutter and rugs.
+static func dress(H: Dictionary) -> void:
+	if H.fur != null and is_instance_valid(H.fur): return
+	var P: Dictionary = H.P
+	var root: Node3D = H.node
+	if not is_instance_valid(root): return
+	var tn := tier_n()
+	var TI: Dictionary = data().get("tiers", {})
+	var fur := Node3D.new(); fur.name = "dressing"; root.add_child(fur)
+	var st := {}   # material key -> SurfaceTool
+	var hearth := Vector3.INF
+	var bm := BoxMesh.new()
+	for it: Dictionary in P.items:
+		if int(TI.get(str(it.tier), 0)) > tn: continue
+		var xf := Transform3D(Basis(Vector3.UP, float(it.lry)), Vector3((it.lp as Vector2).x, 0.0, (it.lp as Vector2).y))
+		for p: Array in parts(str(it.k), it.size, tn):
+			var key: String = p[2]
+			if tn == 0 and key in ["cloth", "wool"]: key = "wood"
+			if not st.has(key):
+				var s := SurfaceTool.new(); s.begin(Mesh.PRIMITIVE_TRIANGLES); st[key] = s
+			bm.size = p[0]
+			(st[key] as SurfaceTool).append_from(bm, 0, xf * Transform3D(Basis(), p[1]))
+		if str(it.k) == "hearth" and hearth == Vector3.INF:
+			hearth = xf * Vector3(0, 0.6, float((it.size as Vector3).z) / 2.0 + 0.3)
+	for key in st:
+		var s: SurfaceTool = st[key]
+		var mi := MeshInstance3D.new(); mi.mesh = s.commit(); mi.material_override = _fmat(key); mi.name = "fur_" + key
+		if tn <= 1: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		fur.add_child(mi)
+	var LD: Dictionary = data().get("light", {})
+	var l := OmniLight3D.new(); l.light_color = Color(str(LD.get("color", "#ffc888")))
+	l.light_energy = float(LD.get("energy", 1.1))
+	l.omni_range = maxf(float(P.S), float(P.DP)) * float(LD.get("range_k", 1.25))
+	l.shadow_enabled = tn >= 2
+	l.distance_fade_enabled = true; l.distance_fade_begin = float(LD.get("fade_begin", 22.0)); l.distance_fade_length = float(LD.get("fade_len", 8.0))
+	var cc: Vector2 = (P.rect as Rect2).get_center() - (P.pivot as Vector2)
+	l.position = hearth if hearth != Vector3.INF else Vector3(cc.x, float(P.ceil) - 0.7, cc.y)
+	if hearth != Vector3.INF: l.light_color = Color("#ff9a50")
+	fur.add_child(l)
+	H.fur = fur
+
+
+static func undress(H: Dictionary) -> void:
+	if H.fur != null and is_instance_valid(H.fur): (H.fur as Node).queue_free()
+	H.fur = null
+
+
+static func add(owner: String, H: Dictionary) -> void:
+	H.owner = owner
+	if not houses.has(owner): houses[owner] = []
+	(houses[owner] as Array).append(H)
+
+
+static func drop(owner: String) -> void:
+	for H: Dictionary in houses.get(owner, []): undress(H)
+	houses.erase(owner)
+
+
+static func all() -> Array:
+	var out: Array = []
+	for k in houses: out.append_array(houses[k])
+	return out
+
+
+## once a frame from Game._process: doors swing for anyone near, dressing by distance (every check_t), g.room, the roof
+## over you (Sky.under_roof), and riders turned back at a doorway
+static func frame(g, dt: float) -> void:
+	var p = g.player
+	if p == null: return
+	var me := Vector2(p.x, p.z)
+	_t -= dt; _say_t -= dt
+	var near_r: float = num("near", 30.0)
+	var walkers: Array = []
+	var gathered := false
+	var room := ""
+	for k in houses:
+		for H: Dictionary in houses[k]:
+			var P: Dictionary = H.P
+			var fb: PackedFloat32Array = P.foot
+			var c := Vector2(fb[0], fb[1])
+			H.d = me.distance_to(c)
+			if room == "" and hit_point(P.room, me.x, me.y, 0.0): room = str(P.id)
+			if float(H.d) > near_r: continue
+			if not gathered: walkers = _walkers(g); gathered = true
+			DoorKit.swing(H.doors, walkers, dt)
+			_ride_check(g, P)
+	if room == "" and g.in_wild: room = room_wild(me.x, me.y)
+	g.room = room
+	if g.sky != null and "under_roof" in g.sky: g.sky.under_roof = g.dun != null and g.dun.ceil_at(me.x, me.y) < 90.0
+	if _t <= 0.0:
+		_t = num("check_t", 0.5)
+		_dress_near(g)
+
+
+static func _walkers(g) -> Array:
+	var W: Array = [Vector2(g.player.x, g.player.z)]
+	if g.split != null and g.split.on and not (g.split.p2 as Dictionary).is_empty() and g.split.p2.has("x"): W.append(Vector2(float(g.split.p2.x), float(g.split.p2.z)))
+	for k in houses:
+		for H: Dictionary in houses[k]:
+			for v: Dictionary in H.res:
+				if v.get("vis", true): W.append(Vector2(float(v.x), float(v.z)))
+	if g.in_town and g.people != null:
+		for f in g.people.list:
+			if f.vis: W.append(Vector2(f.x, f.z))
+	for e in g.enemies:
+		if not e.dormant and e.hp > 0.0: W.append(Vector2(e.x, e.z))
+	return W
+
+
+## the nearest houses get dressed, up to the tier's cap within dress_in; past dress_out (or past the cap) they're freed
+static func _dress_near(g) -> void:
+	var D := data()
+	var pot := tier_n() == 0
+	var din: float = num("dress_in_potato" if pot else "dress_in", 28.0)
+	var dout: float = num("dress_out_potato" if pot else "dress_out", 40.0)
+	var cap: int = int((D.get("cap", {}) as Dictionary).get(str(Settings.val("quality")), 5))
+	var L: Array = all()
+	L.sort_custom(func(a, b): return float(a.d) < float(b.d))
+	var n := 0
+	for H: Dictionary in L:
+		var dressed: bool = H.fur != null and is_instance_valid(H.fur)
+		if n < cap and (float(H.d) < din or (dressed and float(H.d) < dout)):
+			if not dressed: dress(H)
+			n += 1
+		elif dressed: undress(H)
+
+
+static func _ride_check(g, P: Dictionary) -> void:
+	if g.mounts == null or not g.mounts.riding(): return
+	var p = g.player
+	var R: Dictionary = data().get("ride", {})
+	var at: Vector2 = P.door; var nv: Vector2 = P.nv; var u: Vector2 = P.u
+	var rel := Vector2(p.x - at.x, p.z - at.y)
+	var fwd := rel.dot(nv); var lat := absf(rel.dot(u))
+	if lat < float(P.gap) / 2.0 + 0.3 and fwd < float(P.t) / 2.0 + float(R.get("door_in", 0.35)) and fwd > -float(P.t) - 1.5:
+		var back := at + nv * (float(P.t) / 2.0 + float(R.get("door_back", 0.9)))
+		p.x = back.x; p.z = back.y
+		if _say_t <= 0.0:
+			_say_t = 4.0
+			if g.has_method("say"): g.say("You can't ride indoors. Get down to go in.", Color("#e8d8b0"))
+
+
+# ------------------------------------------------------------------------------------------------- people
+
+## a house's i-th resident: {key, name, seed (their look), bed, seat, work}. who: key, name, work (Vector2) to override.
+static func resident(H: Dictionary, i: int, who: Dictionary = {}) -> Dictionary:
+	var P: Dictionary = H.P
+	var key: String = str(who.get("key", "%s:%d" % [P.id, i]))
+	var beds: Array = P.beds; var seats: Array = P.seats; var work: Array = P.work
+	return {"key": key, "name": str(who.get("name", "")), "seed": hash(key), "i": i,
+		"bed": beds[i % beds.size()] if not beds.is_empty() else {"at": P["in"], "ry": P.yaw + PI},
+		"seat": seats[i % seats.size()] if not seats.is_empty() else {},
+		"work": who.get("work", work[i % work.size()])}
+
+
+## where a resident is at hour hr while at home, and what they do there: {at, ry, clip}. In bed (sleep_bed) from the
+## schedule's "bed" to "wake"; otherwise in a seat (sit_eat in the evening, sit_chair) or at the house's work spot.
+static func night_spot(H: Dictionary, i: int, hr: float) -> Dictionary:
+	var S: Dictionary = data().get("schedule", {})
+	var R := resident(H, i)
+	var bed_h: float = float(S.get("bed", 21.5)); var wake: float = float(S.get("wake", 6.5))
+	if hr >= bed_h or hr < wake: return {"at": R.bed.at, "ry": R.bed.ry, "clip": "sleep_bed"}
+	if not (R.seat as Dictionary).is_empty(): return {"at": R.seat.at, "ry": R.seat.ry, "clip": "sit_eat" if hr >= float(S.get("home", 19.0)) else "sit_chair"}
+	return {"at": R.work.at, "ry": R.work.ry, "clip": "work"}
+
+
+## is hour hr a time to be at home? (from "home" in the evening until "out" in the morning)
+static func home_time(hr: float) -> bool:
+	var S: Dictionary = data().get("schedule", {})
+	return hr >= float(S.get("home", 19.0)) or hr < float(S.get("out", 8.0))
+
+
+## the way in (or out) between the street and a spot inside: [out, door, in, spot] in straight legs (reversed going out)
+static func route(H: Dictionary, spot: Vector2, going_in: bool) -> Array:
+	var P: Dictionary = H.P
+	var L: Array = [P.out, P.door, P["in"], spot]
+	if not going_in: L.reverse()
+	return L
+
+
+## a way along the streets of a settlement from a to b over whole tiles (BFS), with every house footprint blocked, as
+## tile centres ending on b. area: the settlement's tiles; key: its cache key (the grid is made once per settlement).
+static func street_path(dun: Dungeon, a: Vector2, b: Vector2, area: Rect2i, key: String) -> Array:
+	if not _paths.has(key):
+		var G := PackedByteArray(); G.resize(area.size.x * area.size.y)
+		for j in area.size.y:
+			for i in area.size.x:
+				var x := area.position.x + i; var z := area.position.y + j
+				var free := not dun.tile_wall(x, z) and dun.thin_at(x, z).is_empty()
+				if free:
+					for H: Dictionary in all():
+						if hit_point((H.P as Dictionary).foot, x + 0.5, z + 0.5, 0.0): free = false; break
+				G[j * area.size.x + i] = 1 if free else 0
+		_paths[key] = G
+	var G2: PackedByteArray = _paths[key]
+	var W := area.size.x
+	var cell := func(q: Vector2) -> Vector2i: return Vector2i(floori(q.x) - area.position.x, floori(q.y) - area.position.y)
+	var ok := func(c: Vector2i) -> bool: return c.x >= 0 and c.y >= 0 and c.x < W and c.y < area.size.y and G2[c.y * W + c.x] == 1
+	var s: Vector2i = cell.call(a); var e: Vector2i = cell.call(b)
+	s = _nearest_free(s, ok); e = _nearest_free(e, ok)
+	if s.x < 0 or e.x < 0: return [b]
+	var prev := {s: s}; var q: Array = [s]
+	while not q.is_empty():
+		var c: Vector2i = q.pop_front()
+		if c == e: break
+		for dv in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var nb: Vector2i = c + dv
+			if prev.has(nb) or not ok.call(nb): continue
+			prev[nb] = c; q.append(nb)
+	if not prev.has(e): return [b]
+	var L: Array = []; var c2: Vector2i = e
+	while c2 != s: L.push_front(Vector2(c2.x + area.position.x + 0.5, c2.y + area.position.y + 0.5)); c2 = prev[c2]
+	L.append(b)
+	return L
+
+
+static func _nearest_free(c: Vector2i, ok: Callable) -> Vector2i:
+	if ok.call(c): return c
+	for r in range(1, 4):
+		for dj in range(-r, r + 1):
+			for di in range(-r, r + 1):
+				if maxi(absi(di), absi(dj)) == r and ok.call(c + Vector2i(di, dj)): return c + Vector2i(di, dj)
+	return Vector2i(-1, -1)
+
+
+## forget a settlement's street grid (its houses changed)
+static func forget_streets(key: String) -> void:
+	_paths.erase(key)
+
+
+## move v (a Dictionary with x, z and path: [Vector2]) along its path at speed; turns v.ry to face the way. True once the
+## path is walked.
+static func walk(v: Dictionary, dt: float, speed: float) -> bool:
+	var L: Array = v.get("path", [])
+	var step := speed * dt
+	while not L.is_empty() and step > 0.0:
+		var to: Vector2 = L[0]
+		var d := Vector2(to.x - float(v.x), to.y - float(v.z))
+		var n := d.length()
+		if n <= step:
+			v.x = to.x; v.z = to.y; step -= n; L.pop_front()
+			continue
+		d /= n
+		v.x = float(v.x) + d.x * step; v.z = float(v.z) + d.y * step
+		v.ry = atan2(d.x, d.y)
+		step = 0.0
+	v.path = L
+	return L.is_empty()
+
+
+## residents near you that you can talk to, as Game.talk_target entries {x, z, key, name, extra}
+static func talkers(g) -> Array:
+	var out: Array = []
+	if houses.is_empty() or g.player == null: return out
+	var me := Vector2(g.player.x, g.player.z)
+	var r: float = num("talk_r", 2.8) + 3.0
+	for k in houses:
+		for H: Dictionary in houses[k]:
+			for v: Dictionary in H.res:
+				if not v.get("vis", true) or str(v.get("name", "")) == "": continue
+				if me.distance_to(Vector2(float(v.x), float(v.z))) > r: continue
+				var ex: Dictionary = (v.get("extra", {}) as Dictionary).duplicate()
+				ex.asleep = bool(v.get("asleep", false))
+				out.append({"x": float(v.x), "z": float(v.z), "key": str(v.key), "name": str(v.name), "extra": ex})
+	return out

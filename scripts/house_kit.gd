@@ -7,6 +7,10 @@ class_name HouseKit
 ## Open houses (owner, 21 Dec 2026: working townsfolk indoors): o.hollow builds four walls a tile thick with a doorway
 ## you walk through (one tile wide on an odd span, two on an even one), the door leaves open inside, a planked floor and
 ## ceiling and a lamp. `open_cells` says which tiles are wall and which are floor, for the caller's own collision.
+## Thin walls (task 59, walk-in interiors): o.wall_t under 1 builds the open house's walls that thick (0.3 timber, 0.5
+## stone) round a doorway o.gap wide; o.leaf = false leaves the fixed open leaves out (Interiors hangs hinged ones);
+## o.glass cuts real window holes with glass in the door's wall; the ceiling sits at o.ceil (h0). `wall_rects` is the one
+## source for the walls drawn here and the solid boxes Interiors registers. Callers with wall_t 1.0 get what they always had.
 
 const SIDES := {"s": Vector2(0, 1), "n": Vector2(0, -1), "e": Vector2(1, 0), "w": Vector2(-1, 0)}
 const SHUTTERS := ["#3d4a56", "#5a2e28", "#3c4a38", "#4a3d50", "#6a5530"]   # worn paint, not toy colours
@@ -70,10 +74,11 @@ static func build(par: Node3D, x: float, z: float, w: float, d: float, y0: float
 	var roofm := mat(str(rk[0]), rk[1])
 	var side: String = o.get("door", "s")
 	var hollow: bool = o.get("hollow", false)
+	var wt: float = float(o.get("wall_t", WALL_T)) if hollow else WALL_T
 	var gap := 0.0
 	var recess: float = 0.0 if hollow else float(o.get("recess", 0.0))   # a doorway cut this deep into a solid house (DoorKit builds the passage in it)
 	var rw: float = float(o.get("recess_w", 1.6)); var rh: float = float(o.get("recess_h", 2.2))
-	if hollow: gap = _open_walls(n, x, z, w, d, y0, h, side, walls, stone)
+	if hollow: gap = _open_walls(n, x, z, w, d, y0, h, side, walls, stone, wt, float(o.get("gap", 0.0)), o.get("glass", false) and o.get("windows", true), h0 * 0.6)
 	elif recess > 0.0: _notched(n, x, z, x + w, z + d, y0, y0 + h, side, rw, recess, rh, walls)
 	else: _box(n, Vector3(w, h, d), Vector3(cx, y0 + h / 2.0, cz), walls)
 	var fh: float = o.get("foot_h", 0.45)   # the footing's height (a house built against another takes a lower one, so their tops don't share a plane)
@@ -82,9 +87,10 @@ static func build(par: Node3D, x: float, z: float, w: float, d: float, y0: float
 	else:   # an open house's footing runs under its walls only, not across the room or the doorway
 		# its doorway is cut a finger wider than the wall's, so the two jamb faces never share a plane; the side strips
 		# run between the end strips, so no two strips overlap at a corner
-		var gp := gap_of(w, d, side) + 0.04
-		var fr := {"n": [x - 0.16, z - 0.16, x + w + 0.16, z + 0.5], "s": [x - 0.16, z + d - 0.5, x + w + 0.16, z + d + 0.16],
-			"w": [x - 0.16, z + 0.5, x + 0.5, z + d - 0.5], "e": [x + w - 0.5, z + 0.5, x + w + 0.16, z + d - 0.5]}
+		var gp := gap + 0.04
+		var fi := minf(0.5, wt - 0.05)   # the footing's inner edge stays inside the wall
+		var fr := {"n": [x - 0.16, z - 0.16, x + w + 0.16, z + fi], "s": [x - 0.16, z + d - fi, x + w + 0.16, z + d + 0.16],
+			"w": [x - 0.16, z + fi, x + fi, z + d - fi], "e": [x + w - fi, z + fi, x + w + 0.16, z + d - fi]}
 		for k in fr:
 			var r: Array = fr[k]
 			var pieces: Array = [r]
@@ -119,8 +125,8 @@ static func build(par: Node3D, x: float, z: float, w: float, d: float, y0: float
 	# the leaf and its frame stand proud of the footing, which would otherwise run across the doorway
 	if recess > 0.0: pass   # the caller stands its own double doors in the doorway (DoorKit.model)
 	elif not hollow: _small(_box(n, Vector3(dw, dh, 0.1), Vector3(fx + nv.x * 0.13, y0 + dh / 2.0, fz + nv.y * 0.13), mat("door"), ry), false)
-	else:   # the leaves stand open inside, flat against the wall either side of the doorway
-		var inner: float = (d if side in ["n", "s"] else w) / 2.0 - WALL_T - 0.06
+	elif o.get("leaf", true):   # the leaves stand open inside, flat against the wall either side of the doorway
+		var inner: float = (d if side in ["n", "s"] else w) / 2.0 - wt - 0.06
 		var sides: Array = [-1.0] if gap < 1.5 else [-1.0, 1.0]
 		for s: float in sides:
 			var lc := Vector3(cx + nv.x * inner + ux * s * (gap / 2.0 + 0.47), y0 + dh / 2.0, cz + nv.y * inner + uz * s * (gap / 2.0 + 0.47))
@@ -130,7 +136,11 @@ static func build(par: Node3D, x: float, z: float, w: float, d: float, y0: float
 		# the posts stand a finger into the doorway (their inner faces proud of the wall's jamb and the footing's, not in their plane)
 		for s: float in [-1.0, 1.0]: _small(_box(n, Vector3(0.16, dh, 0.22), Vector3(fx + nv.x * 0.13 + ux * s * (dw / 2.0 + 0.06), y0 + dh / 2.0, fz + nv.y * 0.13 + uz * s * (dw / 2.0 + 0.06)), timber, ry))
 		_box(n, Vector3(dw + 0.6, 0.16, 0.5), Vector3(fx + nv.x * 0.25, y0 + 0.02, fz + nv.y * 0.25), foot, ry)   # the step
-	if hollow: _room(n, x, z, w, d, y0, h, o)
+	if hollow: _room(n, x, z, w, d, y0, minf(h, float(o.get("ceil", h0))), o, wt)
+	if hollow and wt < WALL_T:   # a thin wall's doorway gets a timber sill, 2 cm proud of the floor planks (never in their plane)
+		var sl := _box(n, Vector3(gap + 0.02, 0.08, wt + 0.04) if side in ["n", "s"] else Vector3(wt + 0.04, 0.08, gap + 0.02),
+			Vector3(fx - nv.x * wt / 2.0, y0 + 0.04, fz - nv.y * wt / 2.0), mat("wood", Color("#7a6248")))
+		sl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if o.get("lamp", true):
 		if not _mats.has("_lamp"):
 			var lm := StandardMaterial3D.new(); lm.albedo_color = Color("#ffcf80"); lm.emission_enabled = true; lm.emission = Color("#c8802a"); lm.emission_energy_multiplier = 1.6
@@ -141,7 +151,7 @@ static func build(par: Node3D, x: float, z: float, w: float, d: float, y0: float
 		_small(_box(n, Vector3(0.15, 0.24, 0.15), lp, _mats["_lamp"]))
 	# windows on the door's wall, either side, with shutters
 	var span := w if side in ["n", "s"] else d
-	if o.get("windows", true) and span >= 4.0:
+	if o.get("windows", true) and span >= 4.0 and not (hollow and o.get("glass", false)):
 		if not _mats.has("_pane"):
 			var pn := StandardMaterial3D.new(); pn.albedo_color = Color("#1c222a"); pn.roughness = 0.25; pn.metallic = 0.3
 			pn.emission_enabled = true; pn.emission = Color("#8a5a20"); pn.emission_energy_multiplier = 0.35   # a hearth somewhere inside
@@ -164,7 +174,8 @@ static func build(par: Node3D, x: float, z: float, w: float, d: float, y0: float
 		var cp := Vector3(long * 0.28, 0, off).rotated(Vector3.UP, R.rotation.y)
 		_box(n, Vector3(0.7, rise + 1.0, 0.7), Vector3(cx + cp.x, y0 + h + (rise + 1.0) / 2.0 - 0.2, cz + cp.z), mat("castle", Color("#7a746c"), true))
 		_box(n, Vector3(0.86, 0.14, 0.86), Vector3(cx + cp.x, y0 + h + rise + 0.82, cz + cp.z), foot)
-	ArchKit.house(n, {"x": x, "z": z, "w": w, "d": d, "y0": y0, "h": h, "h0": h0, "side": side, "stone": stone, "hollow": hollow,
+	if hollow and o.get("glass", false) and o.get("windows", true) and span >= 4.0: _glass_windows(n, fx, fz, nv, ry, ux, uz, span, y0 + h0 * 0.6, wt, st)
+	ArchKit.house(n, {"x": x, "z": z, "w": w, "d": d, "y0": y0, "h": h, "h0": h0, "side": side, "stone": stone, "hollow": hollow, "wall_t": wt,
 		"R": R, "long": long, "short": short, "rise": rise, "along_x": along_x, "storey": RL.storey}, st)
 	return {"x": fx + nv.x * 0.8, "z": fz + nv.y * 0.8, "node": n, "fx": fx, "fz": fz, "nv": nv, "yaw": ry + PI}   # yaw: the door's (DoorKit: -Z out)
 
@@ -199,35 +210,98 @@ static func open_cells(x: int, z: int, w: int, d: int, side: String) -> Dictiona
 	return {"wall": wall, "floor": flo}
 
 
-## four walls a tile thick, the door's wall split round the doorway with a lintel over it; returns the doorway's width
-static func _open_walls(n: Node3D, x: float, z: float, w: float, d: float, y0: float, h: float, side: String, walls: Material, stone: bool) -> float:
-	var t := WALL_T
-	var gap := gap_of(w, d, side)
-	var dh := 2.4 if stone else 2.0
+## the walls of an open house as rectangles on the ground: [x0, z0, x1, z1, side], t thick, the door's wall in two
+## pieces either side of a doorway `gap` wide (gap <= 0: gap_of). The one source for drawn and solid walls.
+static func wall_rects(x: float, z: float, w: float, d: float, side: String, t: float = WALL_T, gap: float = 0.0) -> Array:
+	if gap <= 0.0: gap = gap_of(w, d, side)
 	var cx := x + w / 2.0; var cz := z + d / 2.0
-	# each wall as a rectangle on the ground: [x0, z0, x1, z1]
 	var R := {"n": [x, z, x + w, z + t], "s": [x, z + d - t, x + w, z + d], "w": [x, z + t, x + t, z + d - t], "e": [x + w - t, z + t, x + w, z + d - t]}
+	var out: Array = []
 	for k in R:
 		var r: Array = R[k]
-		if k != side:
+		if k != side: out.append([r[0], r[1], r[2], r[3], k]); continue
+		if k in ["n", "s"]:
+			out.append([r[0], r[1], cx - gap / 2.0, r[3], k]); out.append([cx + gap / 2.0, r[1], r[2], r[3], k])
+		else:
+			out.append([r[0], r[1], r[2], cz - gap / 2.0, k]); out.append([r[0], cz + gap / 2.0, r[2], r[3], k])
+	return out
+
+
+## where the glass windows go in the door's wall: offsets along it from the doorway's middle
+static func window_offsets(span: float) -> Array:
+	return [-span * 0.31, span * 0.31] if span >= 4.0 else []
+
+
+const WIN_W := 0.7
+const WIN_H := 0.85
+
+
+## four walls t thick (a tile by default), the door's wall split round the doorway with a lintel over it; returns the
+## doorway's width. glass: the door's wall also has its two windows cut out (_glass_windows fills them).
+static func _open_walls(n: Node3D, x: float, z: float, w: float, d: float, y0: float, h: float, side: String, walls: Material, stone: bool,
+		t: float = WALL_T, gap: float = 0.0, glass := false, win_y := 1.8) -> float:
+	if gap <= 0.0: gap = gap_of(w, d, side)
+	var dh := 2.4 if stone else 2.0
+	var cx := x + w / 2.0; var cz := z + d / 2.0
+	var along_d: bool = side in ["n", "s"]
+	var c: float = cx if along_d else cz
+	var wy0 := 0.0; var wy1 := 0.0; var holes: Array = []
+	if glass:
+		var span := w if along_d else d
+		wy0 = win_y - WIN_H / 2.0; wy1 = win_y + WIN_H / 2.0
+		for off: float in window_offsets(span): holes.append([c + off - WIN_W / 2.0, c + off + WIN_W / 2.0])
+	for r: Array in wall_rects(x, z, w, d, side, t, gap):
+		if r[4] != side:
 			_box(n, Vector3(r[2] - r[0], h, r[3] - r[1]), Vector3((r[0] + r[2]) / 2.0, y0 + h / 2.0, (r[1] + r[3]) / 2.0), walls)
 			continue
-		var along_x: bool = k in ["n", "s"]
-		var c: float = cx if along_x else cz
+		var along_x: bool = along_d
 		var a0: float = r[0] if along_x else r[1]; var a1: float = r[2] if along_x else r[3]
 		var b0: float = r[1] if along_x else r[0]; var b1: float = r[3] if along_x else r[2]
-		for seg in [[a0, c - gap / 2.0, 0.0, h], [c + gap / 2.0, a1, 0.0, h], [c - gap / 2.0, c + gap / 2.0, dh, h]]:
+		var segs: Array = []   # [from, to, y_from, y_to] along the wall
+		var tt := a0
+		for hw: Array in holes:
+			if hw[0] < a0 or hw[1] > a1: continue
+			segs.append([tt, hw[0], 0.0, h]); segs.append([hw[0], hw[1], 0.0, wy0]); segs.append([hw[0], hw[1], wy1, h]); tt = hw[1]
+		segs.append([tt, a1, 0.0, h])
+		for seg in segs:
 			var ln: float = seg[1] - seg[0]; var ht: float = seg[3] - seg[2]
 			if ln <= 0.01 or ht <= 0.01: continue
 			var mid: float = (seg[0] + seg[1]) / 2.0; var yc: float = y0 + (seg[2] + seg[3]) / 2.0
 			if along_x: _box(n, Vector3(ln, ht, b1 - b0), Vector3(mid, yc, (b0 + b1) / 2.0), walls)
 			else: _box(n, Vector3(b1 - b0, ht, ln), Vector3((b0 + b1) / 2.0, yc, mid), walls)
+	# the lintel over the doorway
+	var R0: Array = wall_rects(x, z, w, d, side, t, gap).filter(func(q): return q[4] == side)[0]
+	var bb0: float = R0[1] if along_d else R0[0]; var bb1: float = R0[3] if along_d else R0[2]
+	if h - dh > 0.01:
+		if along_d: _box(n, Vector3(gap, h - dh, bb1 - bb0), Vector3(c, y0 + (dh + h) / 2.0, (bb0 + bb1) / 2.0), walls)
+		else: _box(n, Vector3(bb1 - bb0, h - dh, gap), Vector3((bb0 + bb1) / 2.0, y0 + (dh + h) / 2.0, c), walls)
 	return gap
 
 
+## glass in the window holes of the door's wall (o.glass): a pane in the middle of the wall's thickness, a timber frame
+## proud of the outer face, shutters either side, a sill
+static func _glass_windows(n: Node3D, fx: float, fz: float, nv: Vector2, ry: float, ux: float, uz: float, span: float, wy: float, t: float, st: Dictionary) -> void:
+	if not _mats.has("_glass"):
+		var gm := StandardMaterial3D.new(); gm.albedo_color = Color(0.55, 0.62, 0.66, 0.35); gm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		gm.roughness = 0.08; gm.metallic = 0.2; gm.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_mats["_glass"] = gm
+	var timber := mat("ladder", Color("#8a7a68"))
+	var shc := Color(SHUTTERS[int(absf(fx * 7.0 + fz * 3.0)) % SHUTTERS.size()])
+	var shut := mat("door", shc.lightened(0.35))
+	for off: float in window_offsets(span):
+		var px: float = fx + ux * off; var pz: float = fz + uz * off
+		var mid := Vector3(px - nv.x * t / 2.0, wy, pz - nv.y * t / 2.0)
+		var pane := _box(n, Vector3(WIN_W, WIN_H, 0.02), mid, _mats["_glass"], ry); pane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_small(_box(n, Vector3(0.05, WIN_H, 0.06), mid, timber, ry))
+		_small(_box(n, Vector3(WIN_W, 0.05, 0.06), mid, timber, ry))
+		var o2 := Vector3(px + nv.x * 0.05, wy, pz + nv.y * 0.05)
+		for s2: float in [-1.0, 1.0]: _small(_box(n, Vector3(0.3, 0.92, 0.06), o2 + Vector3(ux, 0, uz) * s2 * 0.52, shut, ry))
+		_small(_box(n, Vector3(0.9, 0.1, 0.2), Vector3(px + nv.x * 0.08, wy - 0.5, pz + nv.y * 0.08), timber, ry))
+		ArchKit.window(n, Vector3(px + nv.x * 0.05, wy, pz + nv.y * 0.05), ry, st)
+
+
 ## the room inside an open house: planked floor and ceiling, a warm lamp
-static func _room(n: Node3D, x: float, z: float, w: float, d: float, y0: float, h: float, o: Dictionary) -> void:
-	var t := WALL_T
+static func _room(n: Node3D, x: float, z: float, w: float, d: float, y0: float, h: float, o: Dictionary, t: float = WALL_T) -> void:
 	var iw := w - t * 2.0; var idp := d - t * 2.0
 	var c := Vector3(x + w / 2.0, y0, z + d / 2.0)
 	var planks := mat("wood", Color("#a08868"))

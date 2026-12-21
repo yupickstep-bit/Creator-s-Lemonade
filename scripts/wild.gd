@@ -687,15 +687,29 @@ static func bed(x: float, z: float) -> float:
 
 # ---------------------------------------------------------------- collision (the Dungeon interface, on the endless grid)
 
-func is_wall(x: float, z: float) -> bool:
-	if not Base.solid.is_empty() and not deep and Base.solid.has(floori(z) * WSIZE + floori(x)): return true   # your base's walls (Part 44)
-	var t := tile(floori(x), floori(z))
+func tile_wall(i: int, j: int) -> bool:
+	if not Base.solid.is_empty() and not deep and Base.solid.has(j * WSIZE + i): return true   # your base's walls (Part 44)
+	var t := tile(i, j)
 	if deep: return t != T_CHASM and t != T_BRIDGE
 	return t in SOLID or t == T_CHASM
 
 
+## thin walls and furniture stamped in the wild (Interiors.stamp_wild, laid out once with the world)
+func thin_at(i: int, j: int) -> PackedFloat32Array:
+	if deep or Interiors.wild.is_empty(): return NO_BOXES
+	return Interiors.wild.get(j * WSIZE + i, NO_BOXES)
+
+
+func has_thin() -> bool:
+	return not deep and not Interiors.wild.is_empty()
+
+
+func ceil_at(x: float, z: float) -> float:
+	return Interiors.ceil_wild(x, z)
+
+
 func wall_raw(x: int, z: int) -> bool:
-	return is_wall(x, z)
+	return tile_wall(x, z)
 
 
 func in_water(x: float, z: float) -> bool:
