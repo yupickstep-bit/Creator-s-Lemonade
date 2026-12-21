@@ -117,8 +117,10 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   monsters never). Pack alert `pack_alert_r` (no chains). It only hands `Enemy._move` a virtual target (`target_for`), so every
   style keeps its own move. Skipped: bosses, `m.kit`, `skip_ai`, `skip_meta` (pond `aq`, scripted movers, gate masters), `g.guard`.
   Allies (pets, roads allies, companion, shattered soldiers): `pick_target`, `ally_spot` (out of your aim and danger marks),
-  `far_spot`, `ally_back` (falls back once when low, no regen). Setting `smartFoes` (and data `on`) turns it all off, and
-  the old code paths run. Nothing is saved. `--tacticstest`.
+  `far_spot`, `ally_back` (falls back once when low, no regen). Hooks: `pets.gd` (`ally_spot`, `pick_target`, `far_spot`),
+  `roads.gd` (wagon guards and war allies; `_foe_of` counts gate-break monsters), `shattered.gd` (camp soldiers), `world2.gd`
+  (companion goal), `Enemy._move` (`target_for`), `Game._player_fire` (`evade_melee`). Setting `smartFoes` (and data `on`)
+  turns it all off, and the old code paths run. Nothing is saved. `--tacticstest`.
 - Enemies and walls (owner, task 43): every enemy mover uses `Enemy.wall_r()` (movement radius: the model's footprint
   `EnemyLook.foot` x `enemy_models.json` `wall_fit.k`, never below `cr`, capped by `wall_cap`; hits keep `cr`), plus a gate's
   `landscapes.json` `wall_pad` (`Enemy.set_walls`, set in `enter_wild`/`leave_wild`/`Gates.enter`). Ghosts and wraiths no longer
@@ -154,7 +156,20 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   Pictures: `--worldshots` spots `lake_shore`, `lake_low`, `sea_swim`, `sea_coast`. No rivers or fountain exist in the game.
 - Your hands: an empty left hand punches (RMB; `Player.hand(1)`/`left_free`, timer `lswing`); fists draw `fx_punch`, not
   the slash arc. First-person arms are being moved onto your real body mesh (`scripts/fp_arms.gd`, `data/fp_arms.json`,
-  pictures `--fpshots`, `FP_CAL=1`).
+  pictures `--fpshots`, `FP_CAL=1`). The fists wear the hand's own material (`material_override`, which PeopleKit dresses:
+  skin tone or gloves; gloves/gauntlets win, then bare skin), not the model file's plain colour (that made them white);
+  `FP_LOG=1` prints which. `_flat_of` is only the fallback for a plain material. `--fpshots` takes `FP_SKIN=#4a2c1c` and
+  `FP_GLOVES=1` to show the arms follow `gear_look()`.
+- People skin regions: the glTF import stores every V as 1 - v, so `character.gdshader` reads the region/zone code as
+  `1 - UV2.y` (before, all bare skin took the lip tint, the chosen skin tone hardly showed, and tuck/hide never worked).
+  `UV.y` (rest height: texture placement and the clothes' wear) is still the flipped value; left as it was. Pictures here use
+  the Compatibility renderer (no Vulkan), where light skin reads near white in full sun; the game itself runs Forward+.
+- Weapon reach arc (`Final._arc_tick`; `Final.REACH` is also the melee table `Game._player_fire` hits with): only while an
+  awake foe is near or just after a melee swing, faded in and out; never swimming, riding, in a boat/coach or with a page
+  open; it lies on the ground point by point and is rebuilt only when you move or turn. Numbers (bands, fades, foe range)
+  `data/combat_feel.json` `reach_arc`; setting `reach` ("Weapon reach"). `--reacharctest`; picture
+  `SHOTS_ONLY=reach_fight --worldshots`. `Shattered.spot(..., sweep)`: only the cocoon also sweeps the ring in order when 60
+  random tries miss. `ThirdP.DIST` is the third-person camera's reach.
 - Controls: Ctrl holds sprint (action `sprint` in `Final.ACTIONS`, rebindable); Shift taps roll. New characters start with
   the gold in `data/start.json` (5,000). Music defaults to 20% (`musicV2` moves an untouched old 35% once).
 - Attack moves (owner, 20 Dec 2026): first-person swings are keyframed poses in `data/fp_moves.json` (built by

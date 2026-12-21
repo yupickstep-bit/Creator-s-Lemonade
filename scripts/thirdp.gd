@@ -62,12 +62,15 @@ func tick(dt: float) -> void:
 	_sw0 = p.swing; _lsw0 = p.lswing
 
 
+const DIST := 3.3        # the camera's metres behind you on foot
+const DIST_RIDE := 4.4   # and in the saddle
+
 ## the camera: behind and above, short of walls (rTpCam). Called by the player after it places its eye.
 func place_cam(p) -> void:
 	if not on or g.in_title:
 		p.cam.position = Vector3.ZERO; return
 	var riding: bool = g.mounts != null and g.mounts.riding()
-	var D := 4.4 if riding else 3.3
+	var D := DIST_RIDE if riding else DIST
 	var cp := cos(p.pitch)
 	var fx := -sin(p.yaw) * cp; var fz := -cos(p.yaw) * cp
 	var d := D

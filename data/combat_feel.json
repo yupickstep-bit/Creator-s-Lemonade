@@ -18,6 +18,7 @@
 	"dodge": {"perfect": 0.2, "slow_k": 0.35, "slow_s": 0.8, "cooldown": 2.5, "stamina_back": 10.0, "counter_s": 1.4, "counter_mul": 1.5},
 	"stamina": {"clean_window": 0.2, "early": 0.12, "clean_cost": 0.6, "clean_dmg": 1.1, "winded_share": 0.2, "winded_dmg": 0.85},
 	"rumble": {"heavy": [0.2, 0.5, 0.12], "hurt": [0.4, 0.6, 0.18], "perfect": [0.3, 0.0, 0.3], "kill": [0.15, 0.3, 0.1]},
+	"reach_arc": {"_note": "the faint arc on the ground showing your melee reach (scripts/final.gd): shows only while an awake foe is within foe_r (aggro, or any awake foe within near_k × foe_r) or for linger_s after a swing; fades in/out over fade_in_s/fade_out_s; alpha = its strongest; colour = the line, edge = the soft dark bands either side (so it reads on light grass and dark floors); lift = metres over the ground; bands = [offset from the reach in metres, strength] across the arc, the middle one the pale line; end_fade = share of its length over which each end fades; hide_swim: never while swimming", "foe_r": 9.0, "near_k": 0.5, "linger_s": 1.2, "fade_in_s": 0.15, "fade_out_s": 0.5, "alpha": 0.45, "lift": 0.06, "colour": "#e4cf9c", "edge": "#1e140c", "bands": [[-0.22, 0.0], [-0.11, 0.7], [-0.05, 1.0], [0.01, 0.7], [0.12, 0.0]], "end_fade": 0.18, "hide_swim": true},
 	"sound_gap_ms": 35,
 	"materials": {
 		"flesh": {"snd": "hit_flesh", "spark": "#7a1616", "n": 5, "v": 2.2},

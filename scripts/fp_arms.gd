@@ -119,6 +119,7 @@ func build(look: Dictionary) -> bool:
 	relayer(_extra)
 	for kv in keys:
 		var m2: MeshInstance3D = kv[0]
+		if not m2.visible or m2.mesh.get_surface_count() == 0: continue   # nothing of it is left on the arms
 		for i in mini(kv[1].size(), m2.mesh.get_blend_shape_count()): m2.set_blend_shape_value(i, kv[1][i])
 	# the body faces +Z and stands on its feet: turn it to look where you look, sized for the view, shoulders
 	# just below and behind your eye
@@ -133,13 +134,21 @@ func build(look: Dictionary) -> bool:
 
 ## the modelled fists, one on each hand bone, sized to the hand and in what the hand wears
 func _add_fists() -> void:
-	var best: Array = []
+	# what the hand wears: gloves or gauntlets over bare skin, bare skin (the body) over anything else (a bracer that
+	# brushes the wrist must not win). PeopleKit dresses every piece through material_override (skin tone, cloth
+	# sets): the fist wears that same material, not the model file's plain surface colour (which made it look white)
+	var best: Array = []; var rank := -1
 	for mi in body.find_children("*", "MeshInstance3D", true, false):
 		var m := mi as MeshInstance3D
 		if m.mesh == null: continue
 		for c in _hand_mats.get(m.get_meta("fp_ck", ""), []):
-			if best.is_empty() or not "body" in str(c[0]).to_lower(): best = c   # gloves over bare skin
+			var nm := str(c[0]).to_lower()
+			var r := 2 if ("glove" in nm or "gauntlet" in nm) else (1 if "body" in nm else 0)
+			if r > rank:
+				rank = r; best = c.duplicate()
+				if m.material_override != null: best[1] = m.material_override
 	hand_mat = best[1] if not best.is_empty() else null
+	if OS.get_environment("FP_LOG") != "" and not best.is_empty(): print("fp_arms: fist wears %s from '%s' (%s)" % [hand_mat.get_class() if hand_mat else "nothing", best[0], "the hand's own material" if not (hand_mat is BaseMaterial3D) else "a flat copy"])
 	if hand_mat is BaseMaterial3D: hand_mat = _flat_of(hand_mat as BaseMaterial3D, best[4])
 	for s in ["R", "L"]:
 		var ps = load(FIST[s])

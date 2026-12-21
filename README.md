@@ -109,7 +109,7 @@ Every life starts in a loincloth with bare fists, as in the original. You punch 
 
 ## Options
 - The pause menu's **Controls & save backups** page: rebind any of 25 actions to any key (Reset all keys puts them back), back up a world (every character in it) to a file, restore one, or open the backups folder.
-- A faint arc on the ground shows how far your melee weapon reaches.
+- In a fight (or just after a swing) a faint arc on the ground shows how far your melee weapon reaches. Settings -> "Weapon reach" turns it off.
 - Continuing a game shows a loading screen with a tip until the land around you is ready; any key skips it.
 
 ## Rare things

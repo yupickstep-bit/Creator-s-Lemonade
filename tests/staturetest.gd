@@ -108,6 +108,19 @@ func _ready() -> void:
 	await frames(4)
 	clear_foes()
 	check(g.dun.roofed and absf(g.dun.WH - 2.6) < 0.01, "a dungeon floor with a 2.6 m roof")
+	# stand in the middle of a room, facing so the wall behind you is past the camera's reach (wherever leave_town put
+	# you, a wall right behind cuts the camera in, which is right, but not what this checks)
+	var clear_ok := false
+	for r in g.dun.rooms:
+		for k in 4:
+			var yw := k * PI / 2.0; var cx: float = float(r.cx) + 0.5; var cz: float = float(r.cz) + 0.5
+			var free := true; var t := 0.3
+			while t <= ThirdP.DIST + 0.4:   # the camera's reach behind you, and a little room
+				if g.dun.is_wall(cx + sin(yw) * t, cz + cos(yw) * t): free = false; break
+				t += 0.1
+			if free: p.x = cx; p.z = cz; p.yaw = yw; clear_ok = true; break
+		if clear_ok: break
+	check(clear_ok, "(a room with %.1f m clear behind you to stand in)" % (ThirdP.DIST + 0.4))
 	var hi := -99.0; var d06 := -1.0
 	for jy in [0.0, 0.74]:
 		for pt in [0.0, -0.6, -1.2]:

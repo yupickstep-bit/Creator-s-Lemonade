@@ -14,11 +14,19 @@ func frames(n: int) -> void:
 		g.player.hp = g.player.max_hp
 		await get_tree().process_frame
 
+## the monsters come out a few metres from you: a level 1 body can die to eight of them in one frame, and dying
+## sends you to town and clears them (that was the flake: 0 monsters out, then a hang). The test is about the break,
+## not surviving it, so you can't fall. It runs before the game each frame (recompute or a level-up can lower max_hp).
+var shield := false
+func _process(_dt: float) -> void:
+	if shield and g != null and g.player != null: g.player.max_hp = 1e9; g.player.hp = 1e9
+
 func mine(q: Dictionary) -> Array:
 	return g.enemies.filter(func(e): return str(e.get_meta("gbreak", "")) == q.id)
 
 func _ready() -> void:
 	g = get_parent()
+	process_priority = -100
 	await get_tree().process_frame
 	var GT: Gates = g.gates
 	Saves.delete_slot(4)
@@ -26,6 +34,8 @@ func _ready() -> void:
 	g.enter_wild()
 	await frames(5)
 	var p = g.player
+	shield = true
+	GT.rng.seed = 4242; seed(4242)
 	p.x = g.wild.gate.x - 30.0; p.z = g.wild.gate.y
 	await frames(3)
 	Settings.S.gateBreaks = true
@@ -48,6 +58,9 @@ func _ready() -> void:
 	var A := mine(Q)
 	var T := GT.theme_info("rootwarren")
 	check(A.size() == mini(int(BK.alive), want) and A.all(func(e): return e.m.body in T.enemies), "%d of the Rootwarren's monsters are out at once (never more than %d)" % [A.size(), BK.alive])
+	if A.is_empty():   # nothing to go on with: stop here rather than hang on an index error, and say why
+		print("  none out: in the wild %s, %.0f m from the gate, hp %.0f, enemies %d, game over %s" % [g.in_wild, Vector2(p.x - Q.x, p.z - Q.z).length(), p.hp, g.enemies.size(), g.over])
+		print("GATEBREAKTEST FAILED (%d failed)" % fails); get_tree().quit(); return
 	check(A.all(func(e): var d := Vector2(e.x - Q.x, e.z - Q.z).length(); return d <= float(BK.ring[1]) + 12.0) and A.all(func(e): return not e.has_meta("wild")), "around where the gate stood, and not the wild's own monsters")
 	check(A.all(func(e): return int(e.get_meta("lv")) == int(Q.lv)), "at the gate's level (%d)" % int(Q.lv))
 	check(GT.brk_near.get("id", "") == Q.id, "the HUD counts them down while you are near")

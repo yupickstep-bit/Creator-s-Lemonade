@@ -1095,7 +1095,7 @@ func _player_fire(w: Dictionary) -> void:
 	var c := w_color(w)
 	var A = player.aim_dir()
 	var a0 := atan2(A.z, A.x)
-	var melee := {"slash": [1.7, 1.1], "dagger": [1.3, 0.6], "hammer": [2.0, 1.2], "whip": [3.2, 0.35], "fist": [1.5, 0.8]}
+	var melee: Dictionary = Final.REACH   # each melee kind's [radius, half-angle], shared with the reach arc on the ground
 	# a clean strike, a riposte or a heavy blow can't be read and dodged (snapshot: the first hit uses the riposte up)
 	var sure: bool = (feel != null and (feel.counter_t > 0.0 or feel.clean_t > 0.0)) or w.get("heavy", false)
 	if w.get("orbit", false):

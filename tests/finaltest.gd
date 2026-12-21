@@ -62,8 +62,17 @@ func _ready() -> void:
 	# the reach arc
 	p.coins = 0
 	await frames(2)
-	F._arc_tick()
-	check(F.arc != null and F.arc.visible, "your weapon's reach on the ground")
+	for e in g.enemies.duplicate(): g.enemies.erase(e); e.queue_free()
+	p.swing = 0.0; p.lswing = 0.0
+	for i in 30: F._arc_tick(0.05)
+	check(F.arc == null or not F.arc.visible, "no reach arc while nothing is near")
+	var fm: Dictionary = DB.MONS.filter(func(m): return not m.get("boss", false) and m.body != "spawner")[0]
+	var A0: Vector3 = p.aim_dir()
+	var fe = g.spawn(fm, p.x + A0.x * 3.0, p.z + A0.z * 3.0); fe.aggro = true; fe.hp = 1e7; fe.max_hp = 1e7
+	F._arc_tick(0.05); var a1: float = F.arc_a
+	for i in 3: F._arc_tick(0.05)
+	check(F.arc != null and F.arc.visible and F.arc_a > a1, "your weapon's reach on the ground in a fight, fading in")
+	g.enemies.erase(fe); fe.queue_free()
 	# the Special items
 	g.floor_n = 3; g.start_floor(); await frames(2)
 	for e in g.enemies.duplicate(): g.enemies.erase(e); e.queue_free()

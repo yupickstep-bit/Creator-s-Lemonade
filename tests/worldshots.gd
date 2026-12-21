@@ -15,6 +15,7 @@ const SPOTS := [
 	["lake_low", Vector2(2440, 2610), "wade", 0.3, "clear"],        # standing in the shallows, looking down: clear water, caustics, foam
 	["lake_shore", Vector2(3150, 3150), "shore", 0.26, "clear"],    # at the waterline on the bank: foam, the wet band, the bed going down
 	["sea_swim", Vector2(700, 7300), "sea", 0.24, "clear"],         # swimming out at sea: the swell
+	["reach_fight", Vector2(3150, 3150), "fight", 0.3, "clear"],   # a foe just ahead: the faint reach arc on the ground
 	["frost", Vector2(3200, 1100), "trees", 0.22, "snow"],
 	["desert", Vector2(5300, 3200), "trees", 0.25, "clear"],
 	["hell", Vector2(3200, 5300), "trees", 0.3, "ash"],
@@ -42,15 +43,21 @@ func _ready() -> void:
 	if g.world2: g.world2.no_wx = true
 	for S in SPOTS:
 		if not only.is_empty() and not S[0] in only: continue
-		var at := [S[1], 0.0] if S[2] == "sea" else _find(_coast(S[1]) if S[2] == "coast" else S[1], "water" if S[2] in ["coast", "wade", "shore"] else S[2])
+		var at := [S[1], 0.0] if S[2] == "sea" else _find(_coast(S[1]) if S[2] == "coast" else S[1], "water" if S[2] in ["coast", "wade", "shore"] else ("path" if S[2] == "fight" else S[2]))
 		if S[2] == "wade": at = _wade(at)
 		if S[2] == "shore": at = _wade(at, true)
 		g.enter_wild(at[0])
-		g.player.yaw = at[1]; g.player.pitch = -0.38 if S[2] == "wade" else -0.5 if S[2] == "shore" else (-0.14 if S[2] in ["water", "coast"] else -0.05)
+		g.player.yaw = at[1]; g.player.pitch = -0.38 if S[2] == "wade" else -0.5 if S[2] in ["shore", "fight"] else (-0.14 if S[2] in ["water", "coast"] else -0.05)
 		g.sky.tod = S[3]; g.sky.weather = S[4]; g.sky.wx_k = 1.0 if S[4] != "clear" else 0.0; g.sky.wx_t = 999.0
+		if S[2] == "fight":   # a foe held still 4 m ahead, awake and angry
+			g.player.max_hp = 1e9; g.player.hp = 1e9
+			var ms: Array = DB.MONS.filter(func(m): return not m.get("boss", false) and m.body == "goblin")
+			var fm: Dictionary = ms[0] if not ms.is_empty() else DB.MONS[0]
+			var fe = g.spawn(fm, at[0].x - sin(at[1]) * 4.0, at[0].y - cos(at[1]) * 4.0); fe.aggro = true; fe.hp = 1e7; fe.max_hp = 1e7; fe.frzT = 999.0
 		await _wait(40)
 		if S[2] == "sea": g.player.pitch = -0.08; await _wait(20)
 		_shot(S[0])
+		if S[2] == "fight": print("  reach arc shown: %s (%.2f), %d points" % [g.final.arc != null and g.final.arc.visible, g.final.arc_a, g.final.arc_line.size()])
 		print("  at ", at[0], " land ", Wild.land_at(at[0].x, at[0].y))
 	Saves.delete_slot(4)
 	print("WORLDSHOTS DONE ", out)

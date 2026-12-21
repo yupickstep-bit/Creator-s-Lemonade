@@ -100,7 +100,16 @@ func _ready() -> void:
 	C.horse[0].bond = 1.0
 	var s1: float = M.spd()
 	C.horse[0].bond = 0.0
-	check(absf(s1 / M.spd() - 1.12) < 0.01, "a full bond: 12% faster")
+	# a playful horse runs another 5% once your bond is past half (its temperament comes from its random id)
+	var tmp: String = str(Breed.genes(M.ride.c).tmp)
+	var want: float = 1.12 * (1.05 if tmp == "playful" else 1.0)
+	check(absf(s1 / M.spd() - want) < 0.01, "a full bond: 12%% faster (%s: x%.3f, want x%.3f)" % [tmp, s1 / M.spd(), want])
+	var gn: Dictionary = Breed.genes(M.ride.c)
+	C.horse[0].bond = 1.0
+	gn.tmp = "playful"; var sp_p: float = M.spd()
+	gn.tmp = "calm"; var sp_c: float = M.spd()
+	gn.tmp = tmp; C.horse[0].bond = 0.0
+	check(absf(sp_p / sp_c - 1.05) < 0.005, "a playful mount with a strong bond: 5% more")
 	var cam_y: float = p.position.y
 	M.dismount(true); await frames(2)
 	check(p.position.y < cam_y - 0.2, "you sit higher in the saddle")

@@ -51,8 +51,12 @@ varying flat int zone;
 
 void vertex() {
 	rpos = vec3(UV.x, UV.y, UV2.x);
-	region = mod(UV2.y, 10.0);          // body: UV2.y = region + 10 x zone
-	zone = int(floor(UV2.y / 10.0 + 0.001));
+	// body: the code is region + 10 x zone. The glTF import stores every UV's V as 1 - v, so UV2.y holds 1 - code:
+	// read straight, all bare skin took the lip tint (region 1, so the chosen skin tone barely showed) and the zones went
+	// negative (no tuck or hide). The rest height in UV.y is flipped the same way; it only moves textures and wear.
+	float code = 1.0 - UV2.y;
+	region = mod(code, 10.0);
+	zone = int(floor(code / 10.0 + 0.001));
 	rnrm = NORMAL;      // good enough for the triplanar weights (rest-ish orientation)
 	if (mode == 0 && ((tuck_mask >> zone) & 1) == 1) { VERTEX -= NORMAL * 0.008; }
 }

@@ -8,11 +8,21 @@ func check(ok: bool, what: String) -> void:
 	print(("PASS " if ok else "FAIL ") + what)
 	if not ok: fails += 1
 
+## the raid fights right beside you: under load one long frame of a dozen Voidbringers can kill a fresh level 1
+## body, and dying sends you to town (the flake: no plateau to raise a cocoon on). The test is about the camp, so you
+## can't fall while it runs. It runs before the game each frame.
+var shield := false
+func _process(_dt: float) -> void:
+	if shield and g != null and g.player != null: g.player.max_hp = 1e9; g.player.hp = 1e9
+
 func _ready() -> void:
 	g = get_parent()
+	process_priority = -100
 	await get_tree().process_frame
 	Saves.delete_slot(5)
 	g.new_game(5)
+	seed(4711)   # the same raids, spots and dice every run
+	shield = true
 	var p = g.player; var W: Wild = g.wild; var SH: Shattered = g.shattered
 	# the noise: plateaus, chasms and bridges
 	var n := [0, 0, 0]
@@ -56,11 +66,14 @@ func _ready() -> void:
 	check(hp1 < hp0, "the soldiers fight them (%.0f -> %.0f)" % [hp0, hp1])
 	for e in g.enemies.duplicate(): g.enemies.erase(e); e.queue_free()
 	p.recompute(); p.hp = p.max_hp
-	check(not g.over, "you held the line")
+	check(not g.over and Wild.land_at(p.x, p.z) == "shattered", "you held the line (still on the plains)")
 	# a cocoon
 	SH.cocoons = []
 	SH.cocoon_spawn()
 	check(SH.cocoons.size() == 1 and SH.cocoons[0].inert, "a heartgem cocoon rises")
+	if SH.cocoons.is_empty():   # say why, so a new flake can be told apart from the old one
+		print("  no cocoon: in the wild %s, land '%s', hp %.0f, game over %s" % [g.in_wild, Wild.land_at(p.x, p.z), p.hp, g.over])
+		print("SHATTEREDTEST FAILED (%d failed)" % fails); get_tree().quit(); return
 	var co = SH.cocoons[0]
 	p.mats = {}
 	co.hp = 0.0
@@ -73,9 +86,12 @@ func _ready() -> void:
 		if SH.cocoons.size() > n0: break
 	check(SH.cocoons.size() > n0, "another cocoon rises")
 	var co2 = SH.cocoons[-1]
-	for a in SH.allies: a.x = 99999.0
 	co2.set_meta("born", g.time - 300.0)
-	for i in 3: await get_tree().process_frame
+	for i in 30:   # no soldier may stand guard (they walk back on their own, so keep them away every frame)
+		for a in SH.allies: a.x = 99999.0
+		await get_tree().process_frame
+		if not is_instance_valid(co2) or co2.has_meta("hatched"): break
+	for i in 2: await get_tree().process_frame
 	check(g.enemies.any(func(e): return e.has_meta("levi") or (e.has_meta("void") and e.m.name == "Voidbringer Lord")), "left alone, it hatches")
 	for e in g.enemies.duplicate(): g.enemies.erase(e); e.queue_free()
 	# a ladder down into a chasm

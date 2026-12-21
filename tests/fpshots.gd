@@ -13,9 +13,16 @@ func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(out)
 	await _wait(5)
 	Saves.delete_slot(4)
+	# FP_SKIN=#3a2418 tries another skin tone, FP_GLOVES=1 puts gloves on: the arms must follow gear_look()
+	var keep_skin = Chars.me().look.get("skin")
+	if OS.get_environment("FP_SKIN") != "": Chars.me().look["skin"] = OS.get_environment("FP_SKIN")
 	g.new_game(4)
 	await _wait(20)
 	var p = g.player
+	print("fp skin: ", p.gear_look().get("skin"), " (char %d)" % Chars.cur)
+	if OS.get_environment("FP_GLOVES") != "":
+		p.sack.append({"it": {"cat": "trk", "bases": ["gloves"], "name": "Gloves", "rar": 0, "elems": [], "traits": [], "ench": [], "sock": []}, "x": 0, "y": 0})
+		print("fp gloves: ", p.gear_look().get("gloves", false))
 	if g.tp.on: g.tp.toggle()
 	Settings.S["time"] = 0.45
 	p.yaw = 0.0; p.pitch = -0.05
@@ -60,6 +67,7 @@ func _ready() -> void:
 	await _wait(20)
 	await _shot("fp_9_third_person")
 	g.tp.toggle()
+	Chars.me().look["skin"] = keep_skin
 	get_tree().quit()
 
 

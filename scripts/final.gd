@@ -6,7 +6,8 @@ class_name Final
 ## - key rebinding (the Controls page, from the pause menu): any action to any key; kept in user://keys.json. The
 ##   key you choose is passed on to the game as the key it replaces
 ## - save backups: back up a world (all its characters' saves) to a file, see the list, restore one, open the folder
-## - the weapon's reach on the ground: a faint arc in front of you shows how far a melee weapon reaches
+## - the weapon's reach on the ground: in a fight (or just after a swing) a faint arc fades in to show how far a
+##   melee weapon reaches
 
 const TIPS := ["Most of the lakes on the Grassy Plains are the footprints of the Wanderers.", "The Old Kings' Hall in Aldmoor keeps a room for every giant. Find one and its veil comes off.",
 	"On some nights a piece of the starry sky detaches itself and swims.", "Sailors measure the open sea in shadows. A shadow's length is most of a day.",
@@ -36,7 +37,6 @@ var bar: ColorRect
 var what: Label
 var tip: Label
 var arc: MeshInstance3D
-var _arc_k := ""
 var page := "keys"
 var backups: Array = []
 var bmsg := ""
@@ -297,36 +297,111 @@ func act(s0, a: String, arg) -> void:
 
 # ---------------------------------------------------------------- the weapon's reach on the ground
 
+## how far each melee kind reaches [radius, half-angle]: game.gd `_player_fire` hits with this same table
 const REACH := {"slash": [1.7, 1.1], "dagger": [1.3, 0.6], "hammer": [2.0, 1.2], "whip": [3.2, 0.35], "fist": [1.5, 0.8]}
+const ARC_N := 20   # segments along the arc
 
-func _arc_tick() -> void:
+var arc_a := 0.0        # how strongly the arc shows now, 0..1 (fades in and out)
+var _arc_linger := 0.0  # seconds left showing it after your last melee swing
+var arc_line := PackedVector3Array()   # the arc's middle line in world space, as last drawn (tests read it)
+var arc_builds := 0     # how many times the mesh was rebuilt (tests read it)
+var _arc_key := []      # [x, z, aim angle, R, half] it was last built for
+
+
+static func _ra(k: String, def: float) -> float: return CombatFeel.num("reach_arc." + k, def)
+
+
+## should the arc show now? Only in a fight (an awake foe near you) or just after a melee swing, never while you
+## swim, ride, sit in a boat or coach, or have a page open. The setting "reach" turns it off.
+func _arc_want(p, w) -> bool:
+	if w == null or not REACH.has(str(w.get("pat", ""))): return false
+	if Settings.S.get("reach", true) == false: return false
+	if g.in_title or g.over or _ui_open(): return false
+	if p.swim and _ra("hide_swim", 1.0) > 0.0: return false
+	if g.mounts != null and g.mounts.riding(): return false
+	if g.transport != null and g.transport.busy(): return false
+	if _arc_linger > 0.0: return true
+	var fr := _ra("foe_r", 9.0)
+	for e in g.enemies:
+		if not is_instance_valid(e) or e.dormant or e.hp <= 0.0: continue
+		var d := Vector2(e.x - p.x, e.z - p.z).length()
+		if d < fr and (e.aggro or d < fr * _ra("near_k", 0.5)): return true
+	return false
+
+
+func _ui_open() -> bool:
+	for k in ["stations", "talk_ui", "inv", "craft", "forge_ui", "realm_ui", "book", "worldmap", "elev_ui"]:
+		var n = g.get(k)
+		if n != null and n is CanvasItem and n.visible: return true
+	return false
+
+
+## the ground height under a point, as the arc should lie on it
+func _arc_y(x: float, z: float) -> float:
+	return Wild.gy(x, z) if g.in_wild else 0.0
+
+
+func _arc_tick(dt: float) -> void:
 	var p = g.player
 	var w = p.weapons[p.cur] if p.weapons.size() > p.cur else null
-	var show: bool = w != null and REACH.has(str(w.get("pat", ""))) and not g.in_title and not g.over and not g.stations.visible and Settings.S.get("reach", true) != false
-	if not show:
+	if p.swing > 0.0 or p.lswing > 0.0: _arc_linger = _ra("linger_s", 1.2)
+	else: _arc_linger = maxf(0.0, _arc_linger - dt)
+	var want := _arc_want(p, w)
+	if want: arc_a = minf(1.0, arc_a + dt / maxf(0.01, _ra("fade_in_s", 0.15)))
+	else: arc_a = maxf(0.0, arc_a - dt / maxf(0.01, _ra("fade_out_s", 0.5)))
+	if arc_a <= 0.0 or w == null or not REACH.has(str(w.get("pat", ""))):
 		if arc: arc.visible = false
+		_arc_key = []   # built afresh when it shows again (the ground may have changed under the same spot)
+		if w == null or not REACH.has(str(w.get("pat", ""))): arc_a = 0.0
 		return
-	var R: float = REACH[w.pat][0] * p.w_area(w) * float(w.get("slash_mul", 1.0)); var half: float = REACH[w.pat][1]
-	var key := "%.2f_%.2f" % [R, half]
 	if arc == null:
-		arc = MeshInstance3D.new(); var m := StandardMaterial3D.new(); m.albedo_color = Color(1, 0.9, 0.6, 0.35); m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.cull_mode = BaseMaterial3D.CULL_DISABLED; arc.material_override = m; arc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(arc)
-	if key != _arc_k:
-		_arc_k = key
-		var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		var n := 20
-		for i in n:
-			var a0 := -half + 2.0 * half * i / n; var a1 := -half + 2.0 * half * (i + 1) / n
-			var o0 := Vector3(cos(a0), 0, sin(a0)); var o1 := Vector3(cos(a1), 0, sin(a1))
-			for v in [o0 * (R - 0.08), o1 * (R - 0.08), o1 * R, o0 * (R - 0.08), o1 * R, o0 * R]: st.add_vertex(v)
-		arc.mesh = st.commit()
-	var A: Vector3 = p.aim_dir()
+		arc = MeshInstance3D.new(); arc.mesh = ImmediateMesh.new(); var m := StandardMaterial3D.new()
+		m.vertex_color_use_as_albedo = true; m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		arc.material_override = m; arc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(arc)
+	var R: float = REACH[w.pat][0] * p.w_area(w) * float(w.get("slash_mul", 1.0)); var half: float = REACH[w.pat][1]
+	(arc.material_override as StandardMaterial3D).albedo_color = Color(1, 1, 1, _ra("alpha", 0.45) * arc_a)
 	arc.visible = true
-	arc.position = Vector3(p.x, (Wild.gy(p.x, p.z) if g.in_wild else 0.0) + 0.04, p.z)
-	arc.rotation = Vector3(0, -atan2(A.z, A.x), 0)
+	var A: Vector3 = p.aim_dir(); var a0 := atan2(A.z, A.x)
+	# rebuilt only when you have moved, turned or changed weapon; otherwise only its strength changes
+	if _arc_key.size() == 5 and Vector2(p.x - _arc_key[0], p.z - _arc_key[1]).length() < 0.02 \
+			and absf(angle_difference(a0, _arc_key[2])) < 0.01 and absf(R - _arc_key[3]) < 0.001 and absf(half - _arc_key[4]) < 0.001: return
+	_arc_key = [p.x, p.z, a0, R, half]
+	arc_builds += 1
+	var RA: Dictionary = CombatFeel.D().get("reach_arc", {})
+	var col := Color(str(RA.get("colour", "#e4cf9c"))); var edge := Color(str(RA.get("edge", "#1e140c")))
+	var y0 := _arc_y(p.x, p.z); var lift := _ra("lift", 0.06); var end_fade := _ra("end_fade", 0.18)
+	arc.position = Vector3(p.x, y0, p.z); arc.rotation = Vector3.ZERO
+	# a pale line between two soft dark bands, so it reads on sunlit grass and on a dark floor alike; every edge
+	# fades to nothing, and so do the ends. Each point sits on the ground. bands: [offset from R, strength], the
+	# middle one is the pale line
+	var bands: Array = RA.get("bands", [[-0.22, 0.0], [-0.11, 0.7], [-0.05, 1.0], [0.01, 0.7], [0.12, 0.0]])
+	var mid: int = bands.size() >> 1
+	var rings := []
+	for k in bands.size(): rings.append([R + float(bands[k][0]), float(bands[k][1]), col if k == mid else edge])
+	var im := arc.mesh as ImmediateMesh; im.clear_surfaces(); im.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	var pts := []
+	arc_line.clear()
+	for i in ARC_N + 1:
+		var f := float(i) / ARC_N; var a := a0 - half + 2.0 * half * f
+		var endk := smoothstep(0.0, end_fade, minf(f, 1.0 - f))
+		var row := []
+		for r in rings:
+			var rr: float = r[0]
+			var vx: float = p.x + cos(a) * rr; var vz: float = p.z + sin(a) * rr
+			var rc: Color = r[2]
+			row.append([Vector3(vx - p.x, _arc_y(vx, vz) + lift - y0, vz - p.z), Color(rc.r, rc.g, rc.b, float(r[1]) * endk)])
+		pts.append(row)
+		arc_line.append(arc.position + (row[mid][0] as Vector3))
+	for i in ARC_N:
+		for j in rings.size() - 1:
+			var q := [pts[i][j], pts[i + 1][j], pts[i + 1][j + 1], pts[i][j], pts[i + 1][j + 1], pts[i][j + 1]]
+			for v in q:
+				im.surface_set_color(v[1]); im.surface_add_vertex(v[0])
+	im.surface_end()
 
 
 func _process(dt: float) -> void:
 	if g == null or g.player == null: return
 	_load_tick(dt)
-	_arc_tick()
+	_arc_tick(dt)

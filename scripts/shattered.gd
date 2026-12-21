@@ -251,17 +251,32 @@ func vb_spawn(k: String, x: float, z: float, lv: int):
 	return e
 
 
-## a spot on open plateau ground r0..r1 from (cx, cz), away from the camps (plateauSpot)
-func spot(cx: float, cz: float, r0: float, r1: float, camps_ok := false):
-	var W: Wild = g.wild
+## a spot on open plateau ground r0..r1 from (cx, cz), away from the camps (plateauSpot); sweep: after the random
+## tries fail, also try the ring in order (the cocoon uses it; raids and spawns just try again later)
+func spot(cx: float, cz: float, r0: float, r1: float, camps_ok := false, sweep := false):
 	for t in 60:
 		var a := randf() * TAU; var r := r0 + randf() * (r1 - r0)
 		var x := cx + cos(a) * r; var z := cz + sin(a) * r
-		if W.is_wall(x, z) or W.is_wall(x + 0.4, z) or W.is_wall(x - 0.4, z) or W.is_wall(x, z + 0.4) or W.is_wall(x, z - 0.4): continue
-		if W.in_water(x, z) or Wild.land_at(x, z) != "shattered": continue
-		if not Wild.deep and not camps_ok and _near_camp(x, z, 26.0) != null: continue
-		return Vector2(x, z)
+		if _spot_ok(x, z, camps_ok): return Vector2(x, z)
+	if not sweep: return null
+	# sixty random tries can all land on chasm walls or near a camp: sweep the ring in order before giving up,
+	# starting at a random turn so it isn't always the same side
+	var a0 := randf() * TAU
+	for ri in 6:
+		var r := r0 + (r1 - r0) * (float(ri) + 0.5) / 6.0
+		for ai in 24:
+			var a := a0 + TAU * float(ai) / 24.0
+			var x := cx + cos(a) * r; var z := cz + sin(a) * r
+			if _spot_ok(x, z, camps_ok): return Vector2(x, z)
 	return null
+
+
+func _spot_ok(x: float, z: float, camps_ok: bool) -> bool:
+	var W: Wild = g.wild
+	if W.is_wall(x, z) or W.is_wall(x + 0.4, z) or W.is_wall(x - 0.4, z) or W.is_wall(x, z + 0.4) or W.is_wall(x, z - 0.4): return false
+	if W.in_water(x, z) or Wild.land_at(x, z) != "shattered": return false
+	if not Wild.deep and not camps_ok and _near_camp(x, z, 26.0) != null: return false
+	return true
 
 
 func _near_camp(x: float, z: float, m: float):
@@ -292,7 +307,7 @@ func raid(tx: float, tz: float, n: int, lv: int) -> int:
 
 func cocoon_spawn() -> void:
 	var p = g.player
-	var s = spot(p.x, p.z, 40.0, 85.0)
+	var s = spot(p.x, p.z, 40.0, 85.0, false, true)   # a rare event: look harder than a raid does before missing it
 	if s == null: return
 	var lv: int = Wild.level_at(s.x, s.y)
 	var m := {"no": 6110, "name": "Heartgem Cocoon", "body": "golem", "boss": false, "s": 2.6, "hp": 900.0, "c": "#8a6a4a", "acc": "#ff9ad0", "el": "", "shot": "single", "rate": 9.0, "dmg": 1.0, "minF": 1, "fly": false, "elder": false}
