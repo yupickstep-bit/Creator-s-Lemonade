@@ -4,6 +4,9 @@ extends Node3D
 ## The body PeopleKit builds for your third-person self, in your own skin, sleeves, gloves and armour, cut down to
 ## its two arms (every triangle whose corners all belong to an arm bone) and posed every frame by two-bone IK, so
 ## each hand holds its grip: the view model's rh and lh nodes, which the attack moves animate (scripts/fp_moves.gd).
+## The rig's own hand (one bone for four fingers: a claw) shrinks away under modelled hands (fist, open, bow-string
+## pinch; tools/art_kit/scripts/fp_fist.py) and a weapon's grip runs through the fist. The IK and the hands are static
+## (rig_of, solve, add_hands, grip_now) so your third-person body uses them too (scripts/tp_moves.gd).
 ## build() returns false where the pack body or its mesh data is missing (a headless run keeps no mesh data), and
 ## the old drawn arms stay then. Numbers: data/fp_arms.json.
 
@@ -15,6 +18,8 @@ static var _D := {}
 static var _mesh_cache := {}
 static var _hand_mats := {}   # mesh cache key -> [[mesh name, material]] of surfaces the hand wears (skin, gloves)
 const FIST := {"R": "res://assets/models/fp/fist_R.glb", "L": "res://assets/models/fp/fist_L.glb"}
+const HANDS := {"fist": FIST, "open": {"R": "res://assets/models/fp/open_R.glb", "L": "res://assets/models/fp/open_L.glb"},
+	"pinch": {"R": "res://assets/models/fp/pinch_R.glb", "L": "res://assets/models/fp/pinch_L.glb"}}
 const FIST_KNUCKLE := 0.088   # the fist model's wrist-to-knuckle length (tools/art_kit/scripts/fp_fist.py)
 
 var body: Node3D = null
@@ -26,6 +31,8 @@ var rest_q := {}        # bone index -> its rest rotation
 var len_a := {}         # "R"/"L" -> upper arm length, skeleton space
 var len_b := {}         # forearm length
 var curl := {"R": 1.0, "L": 1.0}   # 1 a closed fist, 0 an open hand (casting, a bow's string hand at rest)
+var shape := {"R": "", "L": ""}    # a hand shape that overrides the curl: "fist", "open", "pinch" (a bow's string hand)
+var rig := {}           # the arms' bones and modelled hands (rig_of, add_hands)
 ## the rig has one bone for all four fingers, which only bends them into a claw: a closed hand shows a modelled fist
 ## on the hand bone instead (the rig's fingers fold away under it); an open hand shows the rig's own fingers
 var fists := {}
@@ -59,9 +66,59 @@ static func vec(k: String, def: Vector3) -> Vector3:
 	return Vector3(float(a[0]), float(a[1]), float(a[2])) if a is Array and a.size() >= 3 else def
 
 
+static func vec_of(a, def: Vector3) -> Vector3:
+	return Vector3(float(a[0]), float(a[1]), float(a[2])) if a is Array and a.size() >= 3 else def
+
+
+## what a people body's hands wear, for the modelled hands: [material, fit] (fit as add_hands takes it). Gloves or
+## gauntlets over bare skin, bare skin over anything else; the material PeopleKit dressed the piece in (material_override)
+static func hand_material(root: Node3D, sk: Skeleton3D) -> Array:
+	var best: Array = []; var rank := -1
+	for mi in root.find_children("*", "MeshInstance3D", true, false):
+		var m := mi as MeshInstance3D
+		if m.skin == null or not (m.mesh is ArrayMesh): continue
+		var handb := {}
+		for b in m.skin.get_bind_count():
+			var nm := str(m.skin.get_bind_name(b))
+			if nm == "":
+				var bb := m.skin.get_bind_bone(b)
+				nm = sk.get_bone_name(bb) if bb >= 0 and bb < sk.get_bone_count() else ""
+			if nm.get_slice(".", 0) in ["hand", "fingers", "thumb"]: handb[b] = true
+		var src := m.mesh as ArrayMesh
+		for s in src.get_surface_count():
+			var A := src.surface_get_arrays(s)
+			if A.size() <= Mesh.ARRAY_WEIGHTS or not (A[Mesh.ARRAY_BONES] is PackedInt32Array) or not (A[Mesh.ARRAY_WEIGHTS] is PackedFloat32Array): continue
+			var nv: int = (A[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+			var BN: PackedInt32Array = A[Mesh.ARRAY_BONES]; var WT: PackedFloat32Array = A[Mesh.ARRAY_WEIGHTS]
+			var per: int = BN.size() / maxi(1, nv)
+			if per <= 0: continue
+			var nh := 0; var hv := 0; var huv := PackedVector2Array()
+			var UVA = A[Mesh.ARRAY_TEX_UV]
+			for v in nv:
+				var bw := -1.0; var bb := -1
+				for q in per:
+					if WT[v * per + q] > bw: bw = WT[v * per + q]; bb = BN[v * per + q]
+				if handb.has(bb):
+					nh += 1; hv = v
+					if UVA is PackedVector2Array and v < (UVA as PackedVector2Array).size() and nh % 3 == 0 and huv.size() < 96: huv.append(UVA[v])
+			if nh <= 20 or src.surface_get_material(s) == null: continue
+			var nmm := str(m.name).to_lower()
+			var r := 2 if ("glove" in nmm or "gauntlet" in nmm) else (1 if "body" in nmm else 0)
+			if r <= rank: continue
+			var u2 = A[Mesh.ARRAY_TEX_UV2]; var cc = A[Mesh.ARRAY_COLOR]
+			var reg: float = (u2 as PackedVector2Array)[hv].y if u2 is PackedVector2Array and hv < (u2 as PackedVector2Array).size() else 0.0
+			var col: Color = (cc as PackedColorArray)[hv] if cc is PackedColorArray and hv < (cc as PackedColorArray).size() else Color.WHITE
+			rank = r
+			best = [m.name, m.material_override if m.material_override != null else src.surface_get_material(s), reg, col, huv]
+	if best.is_empty(): return [null, []]
+	var mat: Material = best[1]
+	if mat is BaseMaterial3D: mat = _flat_of(mat as BaseMaterial3D, best[4])
+	return [mat, best]
+
+
 func clear() -> void:
 	if body != null: body.queue_free()
-	body = null; skel = null; ok = false; bi = {}; rest_q = {}; fists = {}; hand_mat = null
+	body = null; skel = null; ok = false; bi = {}; rest_q = {}; fists = {}; hand_mat = null; rig = {}
 
 
 ## (re)build for this look (what Player.gear_look() returns); cheap when nothing changed
@@ -86,13 +143,9 @@ func build(look: Dictionary) -> bool:
 	skel = sk[0]
 	var anim := body.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	if anim != null: anim.stop(); anim.active = false   # the bones are ours now
-	for s in ["L", "R"]:
-		for n in ARMB:
-			var i := skel.find_bone(n + "." + s)
-			if i < 0: body.free(); body = null; return false
-			bi[n + "." + s] = i; rest_q[i] = skel.get_bone_rest(i).basis.get_rotation_quaternion()
-		len_a[s] = skel.get_bone_rest(bi["forearm." + s]).origin.length()
-		len_b[s] = skel.get_bone_rest(bi["hand." + s]).origin.length()
+	rig = rig_of(skel)
+	if rig.is_empty(): body.free(); body = null; return false
+	bi = rig.bi; rest_q = rig.rest_q; len_a = rig.len_a; len_b = rig.len_b
 	# keep only the arms: skinned pieces are cut to their arm triangles, rigid ones stay only on an arm (a shield)
 	var kept := 0
 	var keys := []   # [mesh instance, shape values]: set again once the body is in the tree
@@ -132,11 +185,8 @@ func build(look: Dictionary) -> bool:
 	return true
 
 
-## the modelled fists, one on each hand bone, sized to the hand and in what the hand wears
+## the modelled hands (fist, open, pinch) for each side, in what the hand wears
 func _add_fists() -> void:
-	# what the hand wears: gloves or gauntlets over bare skin, bare skin (the body) over anything else (a bracer that
-	# brushes the wrist must not win). PeopleKit dresses every piece through material_override (skin tone, cloth
-	# sets): the fist wears that same material, not the model file's plain surface colour (which made it look white)
 	var best: Array = []; var rank := -1
 	for mi in body.find_children("*", "MeshInstance3D", true, false):
 		var m := mi as MeshInstance3D
@@ -150,21 +200,131 @@ func _add_fists() -> void:
 	hand_mat = best[1] if not best.is_empty() else null
 	if OS.get_environment("FP_LOG") != "" and not best.is_empty(): print("fp_arms: fist wears %s from '%s' (%s)" % [hand_mat.get_class() if hand_mat else "nothing", best[0], "the hand's own material" if not (hand_mat is BaseMaterial3D) else "a flat copy"])
 	if hand_mat is BaseMaterial3D: hand_mat = _flat_of(hand_mat as BaseMaterial3D, best[4])
+	add_hands(rig, hand_mat, best)
+	fists = {}
 	for s in ["R", "L"]:
-		var ps = load(FIST[s])
-		if not (ps is PackedScene): continue
-		var at := BoneAttachment3D.new(); at.bone_name = "hand." + s
-		skel.add_child(at)
-		var f: Node3D = ps.instantiate()
-		var pl: float = skel.get_bone_rest(bi["fingers." + s]).origin.length()
-		f.scale = Vector3.ONE * (pl / FIST_KNUCKLE) * num("fist_scale", 1.0)
-		for fm in f.find_children("*", "MeshInstance3D", true, false):
-			if not best.is_empty(): _fit_mesh(fm as MeshInstance3D, f.scale.x, float(best[2]), best[3])
-			(fm as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			(fm as MeshInstance3D).custom_aabb = AABB(Vector3(-4, -4, -4), Vector3(8, 8, 8))
-			if hand_mat != null: (fm as MeshInstance3D).material_override = hand_mat
-		at.add_child(f)
-		fists[s] = f
+		if rig.models.has(s): fists[s] = rig.models[s].fist
+
+
+## the bones of a people body's arms and their rest: {} when a bone is missing. Shared by your first-person arms and
+## your third-person body (scripts/tp_moves.gd)
+static func rig_of(sk: Skeleton3D) -> Dictionary:
+	var R := {"skel": sk, "bi": {}, "rest_q": {}, "len_a": {}, "len_b": {}, "roots": {}, "models": {}, "msc": {}, "shape": {}}
+	for s in ["L", "R"]:
+		for n in ARMB:
+			var i := sk.find_bone(n + "." + s)
+			if i < 0: return {}
+			R.bi[n + "." + s] = i; R.rest_q[i] = sk.get_bone_rest(i).basis.get_rotation_quaternion()
+		R.len_a[s] = sk.get_bone_rest(R.bi["forearm." + s]).origin.length()
+		R.len_b[s] = sk.get_bone_rest(R.bi["hand." + s]).origin.length()
+		R.msc[s] = sk.get_bone_rest(R.bi["fingers." + s]).origin.length() / FIST_KNUCKLE * num("fist_scale", 1.0)
+	return R
+
+
+## put the three modelled hands on each side of a rig, under a node that follows the hand (not a BoneAttachment: the
+## rig's own hand is shrunk away under them, and the models must not shrink with it). fit is a hand surface's
+## [name, material, region, colour, uvs] for the people shader, or [] for a plain material
+static func add_hands(R: Dictionary, mat: Material, fit: Array) -> void:
+	var sk: Skeleton3D = R.skel
+	for s in ["R", "L"]:
+		var root := Node3D.new(); root.name = "hand_" + s
+		sk.add_child(root)
+		R.roots[s] = root
+		var M := {}
+		for k in HANDS:
+			var ps = load(HANDS[k][s])
+			if not (ps is PackedScene): continue
+			var f: Node3D = ps.instantiate()
+			f.scale = Vector3.ONE * float(R.msc[s])
+			for fm in f.find_children("*", "MeshInstance3D", true, false):
+				if not fit.is_empty(): _fit_mesh(fm as MeshInstance3D, f.scale.x, float(fit[2]), fit[3])
+				(fm as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				(fm as MeshInstance3D).custom_aabb = AABB(Vector3(-4, -4, -4), Vector3(8, 8, 8))
+				if mat != null: (fm as MeshInstance3D).material_override = mat
+			f.visible = false
+			root.add_child(f)
+			M[k] = f
+		R.models[s] = M
+
+
+## where the grip sits in the modelled hand's frame (skeleton units): the weapon's turn and the fist's channel
+static func grip_in_hand(R: Dictionary, s: String) -> Transform3D:
+	var c := vec("grip_in_hand", Vector3(0.014, 0.083, 0.0))
+	if s == "L": c.x = -c.x
+	return Transform3D(GRIP_TO_HAND.inverse(), c * float(R.msc[s]))
+
+
+## the rig's hand bone against the modelled hand (data hand_fix, degrees)
+static func fix_of(s: String) -> Basis:
+	var fx: Array = D().get("hand_fix", {}).get(s, [0, 0, 0])
+	return Basis.from_euler(Vector3(deg_to_rad(float(fx[0])), deg_to_rad(float(fx[1])), deg_to_rad(float(fx[2]))))
+
+
+## the modelled hand's frame in skeleton space, from the hand bone as it is posed now
+static func hand_frame(R: Dictionary, s: String) -> Transform3D:
+	var sk: Skeleton3D = R.skel
+	var gh := sk.get_bone_global_pose(R.bi["hand." + s])
+	return Transform3D(Basis(gh.basis.get_rotation_quaternion()) * fix_of(s).inverse(), gh.origin)
+
+
+## the grip as the hand really holds it now (skeleton space): where the weapon goes
+static func grip_now(R: Dictionary, s: String) -> Transform3D:
+	return hand_frame(R, s) * grip_in_hand(R, s)
+
+
+## move the modelled hand onto the hand bone and show the right shape: "fist", "open", "pinch" ("" picks by curl)
+static func show_hand(R: Dictionary, s: String, cl: float, shape: String) -> void:
+	if not R.roots.has(s): return
+	(R.roots[s] as Node3D).transform = hand_frame(R, s)
+	if shape == "": shape = "fist" if cl >= num("fist_at", 0.7) else "open"
+	var M: Dictionary = R.models.get(s, {})
+	if not M.has(shape): shape = "fist"
+	for k in M: (M[k] as Node3D).visible = k == shape
+	R.shape[s] = shape
+	# the rig's own hand and fingers shrink away inside the model (a claw otherwise)
+	var sk: Skeleton3D = R.skel
+	var hs := Vector3.ONE * num("rig_hand", 0.2)
+	sk.set_bone_pose_scale(R.bi["hand." + s], hs)
+	sk.set_bone_pose_scale(R.bi["fingers." + s], Vector3.ONE * 0.05); sk.set_bone_pose_scale(R.bi["thumb." + s], Vector3.ONE * 0.05)
+
+
+## two-bone IK on one arm, all in skeleton space: the shoulder stays, the elbow bends toward the pole, the modelled hand
+## takes the grip's turn with its channel on the grip. Returns how far short the hand fell (0 when it reached)
+static func solve(R: Dictionary, s: String, G: Transform3D, pole_dir: Vector3, cl: float, shape: String) -> float:
+	var sk: Skeleton3D = R.skel
+	var F := Basis(G.basis.orthonormalized() * GRIP_TO_HAND).orthonormalized()
+	var hb: Basis = (F * fix_of(s)).orthonormalized()
+	var gi := grip_in_hand(R, s)
+	var W: Vector3 = G.origin - F * gi.origin
+	var ua: int = R.bi["upper_arm." + s]; var fa: int = R.bi["forearm." + s]; var ha: int = R.bi["hand." + s]
+	var gu := sk.get_bone_global_pose(ua)
+	var S := gu.origin
+	var a: float = R.len_a[s]; var b: float = R.len_b[s]
+	var d := W - S
+	var dl0 := d.length()
+	if dl0 < 0.0001: return 0.0
+	var dn := d / dl0
+	var dl := clampf(dl0, absf(a - b) + 0.002, (a + b) * 0.998)
+	var ca := clampf((a * a + dl * dl - b * b) / (2.0 * a * dl), -1.0, 1.0)
+	var pd := pole_dir - dn * pole_dir.dot(dn)
+	if pd.length() < 0.0001: pd = dn.cross(Vector3.RIGHT)
+	pd = pd.normalized()
+	var E := S + dn * (ca * a) + pd * (sqrt(maxf(0.0, 1.0 - ca * ca)) * a)
+	var Wc := S + dn * dl
+	gu.basis = _aim(gu.basis, (E - S).normalized())
+	sk.set_bone_global_pose(ua, gu)
+	var gf := sk.get_bone_global_pose(fa)
+	gf.basis = _aim(gf.basis, (Wc - E).normalized())
+	# some of the wrist's turn goes into the forearm, so the wrist doesn't wring like a cloth
+	var rel := (gf.basis.orthonormalized().inverse() * hb).get_rotation_quaternion()
+	var tw := Quaternion(0.0, rel.y, 0.0, rel.w).normalized()
+	gf.basis = gf.basis * Basis(Quaternion.IDENTITY.slerp(tw, num("forearm_twist", 0.5)))
+	sk.set_bone_global_pose(fa, gf)
+	var gh := sk.get_bone_global_pose(ha)
+	gh.basis = Basis(hb.get_rotation_quaternion()).scaled(gh.basis.get_scale())
+	sk.set_bone_global_pose(ha, gh)
+	show_hand(R, s, cl, shape)
+	return absf(dl0 - dl)
 
 
 ## a plain material in the colour the hand wears: its texture averaged where the hand's vertices sit on it
@@ -276,64 +436,23 @@ func _arms_only(m: MeshInstance3D):
 	return am
 
 
-## pose both arms: each hand to its grip (a view-model node). A hand that isn't in use hangs down out of view.
+## pose both arms: each hand to its grip (a view-model node). A hand that isn't in use hangs down out of view. The grip
+## node then moves to where the hand really holds it (only different when the grip is out of reach), so the weapon
+## it carries never leaves the hand.
 func pose(rh: Node3D, lh: Node3D, use_r: bool, use_l: bool) -> void:
 	if not ok or skel == null: return
-	for i in rest_q: skel.set_bone_pose_rotation(i, rest_q[i])
-	_arm("R", rh.global_transform if use_r else global_transform * Transform3D(Basis(), Vector3(0.3, -0.85, 0.1)), curl.R)
-	_arm("L", lh.global_transform if use_l else global_transform * Transform3D(Basis(), Vector3(-0.3, -0.85, 0.1)), curl.L)
-
-
-## two-bone IK: the shoulder stays, the elbow bends toward a pole down and outside, the hand takes the grip's turn
-func _arm(s: String, grip_g: Transform3D, cl: float) -> void:
+	for i in rig.rest_q: skel.set_bone_pose_rotation(i, rig.rest_q[i])
 	var sinv := skel.global_transform.affine_inverse()
-	var G := sinv * grip_g
-	var fx: Array = D().get("hand_fix", {}).get(s, [0, 0, 0])
-	var hb: Basis = (G.basis.orthonormalized() * GRIP_TO_HAND * Basis.from_euler(Vector3(deg_to_rad(float(fx[0])), deg_to_rad(float(fx[1])), deg_to_rad(float(fx[2]))))).orthonormalized()
-	var bsc: float = maxf(0.001, body.scale.x)
-	var W: Vector3 = G.origin - hb.y * (num("palm", 0.05) / bsc)
-	var ua: int = bi["upper_arm." + s]; var fa: int = bi["forearm." + s]; var ha: int = bi["hand." + s]
-	var gu := skel.get_bone_global_pose(ua)
-	var S := gu.origin
-	var a: float = len_a[s]; var b: float = len_b[s]
-	var d := W - S
-	var dl := d.length()
-	if dl < 0.0001: return
-	var dn := d / dl
-	dl = clampf(dl, absf(a - b) + 0.002, (a + b) * 0.998)
-	var ca := clampf((a * a + dl * dl - b * b) / (2.0 * a * dl), -1.0, 1.0)
-	var pl := vec("pole", Vector3(0.75, -1.0, 0.35))
-	if s == "L": pl.x = -pl.x
-	var pole: Vector3 = (sinv.basis * (global_transform.basis * pl)).normalized()
-	var pd := pole - dn * pole.dot(dn)
-	if pd.length() < 0.0001: pd = dn.cross(Vector3.RIGHT)
-	pd = pd.normalized()
-	var E := S + dn * (ca * a) + pd * (sqrt(maxf(0.0, 1.0 - ca * ca)) * a)
-	var Wc := S + dn * dl
-	gu.basis = _aim(gu.basis, (E - S).normalized())
-	skel.set_bone_global_pose(ua, gu)
-	var gf := skel.get_bone_global_pose(fa)
-	gf.basis = _aim(gf.basis, (Wc - E).normalized())
-	# some of the wrist's turn goes into the forearm, so the wrist doesn't wring like a cloth
-	var rel := (gf.basis.orthonormalized().inverse() * hb).get_rotation_quaternion()
-	var tw := Quaternion(0.0, rel.y, 0.0, rel.w).normalized()
-	gf.basis = gf.basis * Basis(Quaternion.IDENTITY.slerp(tw, num("forearm_twist", 0.5)))
-	skel.set_bone_global_pose(fa, gf)
-	var gh := skel.get_bone_global_pose(ha)
-	gh.basis = Basis(hb.get_rotation_quaternion()).scaled(gh.basis.get_scale())
-	skel.set_bone_global_pose(ha, gh)
-	# the fingers close around the grip (or open to cast)
-	var C: Dictionary = D().get("curl", {})
-	var fi: int = bi["fingers." + s]; var ti: int = bi["thumb." + s]
-	var fk: float = lerpf(float(C.get("open", 0.15)), float(C.get("fingers", 1.35)), clampf(cl, 0.0, 1.0))
-	var ax := vec("curl_axis", Vector3.RIGHT).normalized(); var tax := vec("thumb_axis", Vector3.RIGHT).normalized()
-	skel.set_bone_pose_rotation(fi, rest_q[fi] * Quaternion(ax, fk))
-	skel.set_bone_pose_rotation(ti, rest_q[ti] * Quaternion(tax, float(C.get("thumb", 0.7)) * clampf(cl, 0.0, 1.0)))
-	# closed: the modelled fist shows and the rig's fingers fold away under it
-	var closed: bool = fists.has(s) and cl >= num("fist_at", 0.7)
-	if fists.has(s): (fists[s] as Node3D).visible = closed
-	var fs := Vector3.ONE * (0.05 if closed else 1.0)
-	skel.set_bone_pose_scale(fi, fs); skel.set_bone_pose_scale(ti, fs)
+	for s in ["R", "L"]:
+		var n: Node3D = rh if s == "R" else lh
+		var use: bool = use_r if s == "R" else use_l
+		var gg: Transform3D = n.global_transform if use else global_transform * Transform3D(Basis(), Vector3(0.3 if s == "R" else -0.3, -0.85, 0.1))
+		var pl := vec("pole", Vector3(0.75, -1.0, 0.35))
+		if s == "L": pl.x = -pl.x
+		var short := solve(rig, s, sinv * gg, (sinv.basis * (global_transform.basis * pl)).normalized(), curl[s], str(shape.get(s, "")))
+		if use and short > 0.0005:
+			var t := skel.global_transform * grip_now(rig, s)
+			n.global_transform = Transform3D(t.basis.orthonormalized(), t.origin)
 
 
 ## turn a bone's frame so its +Y (along the bone) points along dir, by the shortest turn (keeps its roll and size)

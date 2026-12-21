@@ -51,6 +51,28 @@ func _ready() -> void:
 			var v2: Vector3 = (-3.0 * f0 + 4.0 * FPMoves.sample(id, kt + e).rp - FPMoves.sample(id, kt + 2.0 * e).rp) / (2.0 * e)
 			if (v1 - v2).length() > 0.05 + 0.05 * v1.length(): kinks.append("%s@%.2f" % [id, kt]); break
 	check(kinks.is_empty(), "every move carries its speed smoothly through each key %s" % [kinks])
+	# the body channel (third person, scripts/tp_moves.gd): six numbers on every key, smooth through the keys too
+	var nob: Array = []; var bkinks: Array = []
+	for id in M:
+		for k in M[id].k:
+			if not (k.get("b") is Array) or (k.b as Array).size() != 6: nob.append(id); break
+		for k in M[id].k:
+			var kt := float(k.t)
+			if kt <= 0.0 or kt >= 1.0: continue
+			var e := 0.001
+			var f0 := FPMoves.sample_body(id, kt); var a1 := FPMoves.sample_body(id, kt - e); var a2 := FPMoves.sample_body(id, kt - 2.0 * e)
+			var c1 := FPMoves.sample_body(id, kt + e); var c2 := FPMoves.sample_body(id, kt + 2.0 * e)
+			var bad := false
+			for c in 6:
+				var v1: float = (3.0 * f0[c] - 4.0 * a1[c] + a2[c]) / (2.0 * e)
+				var v2: float = (-3.0 * f0[c] + 4.0 * c1[c] - c2[c]) / (2.0 * e)
+				if absf(v1 - v2) > 0.05 + 0.05 * absf(v1): bad = true
+			if bad: bkinks.append("%s@%.2f" % [id, kt]); break
+	check(nob.is_empty(), "every key carries the body channel %s" % [nob])
+	check(bkinks.is_empty(), "the body moves smoothly through each key too %s" % [bkinks])
+	var b0 := FPMoves.sample_body("slash_r2l", 0.26); var b1 := FPMoves.sample_body("slash_r2l", 0.63)
+	check(b0[1] < -0.1 and b1[1] > 0.3, "a right-to-left cut coils the chest right, then carries it left (%.2f, %.2f)" % [b0[1], b1[1]])
+	check(FPMoves.sample_body("ham_heavy", 0.6)[4] > 0.03 and FPMoves.sample_body("spear_heavy", 0.6)[5] > 0.1, "heavies crouch and lunges step in")
 
 	Saves.delete_slot(5)
 	g.new_game(5)
@@ -88,7 +110,12 @@ func _ready() -> void:
 	check(big < 0.2, "standing still, breathing and sway stay small (%.3f)" % big)
 	# your real arms: on by default, with a modelled fist for each hand (not built headless: no mesh data)
 	check(bool(FPArms.D().get("enabled", false)), "your real arms are on in first person")
-	check(ResourceLoader.exists(FPArms.FIST.R) and ResourceLoader.exists(FPArms.FIST.L), "both fist models are in the project")
+	var hm: Array = []
+	for k in FPArms.HANDS:
+		for sd in ["R", "L"]:
+			if not ResourceLoader.exists(FPArms.HANDS[k][sd]): hm.append(FPArms.HANDS[k][sd])
+	check(hm.is_empty(), "the modelled hands (fist, open, bow-string pinch, both sides) are in the project %s" % [hm])
+	check(FPArms.D().get("grip_in_hand") is Array and FPArms.D().get("hand_fix", {}).has("R") and FPArms.D().get("hand_fix", {}).has("L"), "the grip's place in the fist and the hand's turn are set (data/fp_arms.json)")
 	check(g.fp_moves != null, "the view model plays the moves")
 	print("FPMOVETEST ", "OK" if fails == 0 else "FAILED", " (%d failed)" % fails)
 	get_tree().quit()

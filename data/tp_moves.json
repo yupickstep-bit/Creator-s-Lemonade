@@ -1,0 +1,20 @@
+{
+	"_note": "Your third-person body's attacks (scripts/tp_moves.gd): the first-person moves' grips (data/fp_moves.json) mapped onto the body's own arms by the same IK, with the body channel 'b' turning the hips and chest, leaning, crouching and stepping. Times in seconds. TUNE.",
+	"pitch_k": 0.55,
+	"in_s": 0.06,
+	"out_s": 0.4,
+	"guard_s": 1.4,
+	"carry": 1.0,
+	"_carry_note": "how much a weapon stays held in your guard between blows (0 lets the walk swing your arms); bare fists drop to carry_fist",
+	"carry_fist": 0.0,
+	"carry_walk": 0.7,
+	"hip_lead": 0.1,
+	"head_keep": 0.75,
+	"spine_share": 0.4,
+	"weapon_k": 1.8,
+	"shoulder": [0.0, -0.06, 0.08],
+	"_shoulder_note": "where your shoulders sit under the first-person view when the grips are mapped onto this body (data/fp_arms.json has its own for first person). First-person hands are drawn high in the view; this brings them down to a real guard at the chest",
+	"body_k": 1.0,
+	"caps": {"yaw": 0.85, "lean": 0.45, "side": 0.22, "crouch": 0.14, "step": 0.3},
+	"knee_pole": [0, 0, 1]
+}

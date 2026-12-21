@@ -13,6 +13,7 @@ var key_t := 0.0
 var at := false
 var _sw0 := 0.0   # last frame's swing: a rise means a new attack began
 var _lsw0 := 0.0  # the same for the left hand's punch
+var moves: TPMoves = null   # your attacks on this body: the first-person moves on your own arms (scripts/tp_moves.gd)
 
 
 func toggle() -> void:
@@ -24,6 +25,7 @@ func toggle() -> void:
 
 func clear() -> void:
 	if body != null: body.queue_free(); body = null
+	moves = null
 	key = ""
 
 
@@ -45,6 +47,7 @@ func tick(dt: float) -> void:
 			body.look = false
 			body.scale = Vector3.ONE * Player._stat("body_k", 0.78)   # as tall as your eye height says you are (data/stature.json)
 			add_child(body)
+			moves = TPMoves.attach(body, g)
 	body.visible = true
 	var y := 0.0
 	if g.in_wild:
@@ -57,7 +60,9 @@ func tick(dt: float) -> void:
 	if body.sit: y += M.seat_h() - 0.556 * body.scale.y   # hips 0.916 less the sitting drop 0.36, at the body's scale
 	body.position = Vector3(p.x, y, p.z)
 	body.rotation.y = p.yaw + PI
-	if p.swing > _sw0 + 0.001 or p.lswing > _lsw0 + 0.001: at = true; body.attack()   # (swing starts at exactly 0.25, so 'above 0.25' never fired)
+	if p.swing > _sw0 + 0.001 or p.lswing > _lsw0 + 0.001:
+		at = true
+		if moves == null or body.sit: body.attack()   # the old single clip: the box body, and riding (rider_attack_r)
 	if p.swing <= 0.0 and p.lswing <= 0.0: at = false
 	_sw0 = p.swing; _lsw0 = p.lswing
 

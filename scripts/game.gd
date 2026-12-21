@@ -2554,6 +2554,8 @@ func _update_view_model(dt: float) -> void:
 	if fp_arms != null and fp_arms.ok:   # your real arms reach for the grips
 		fp_arms.curl.R = 0.65 if fam == "bow" else 1.0
 		fp_arms.curl.L = 0.2 if fam == "staff" else 1.0
+		fp_arms.shape.R = "pinch" if fam == "bow" else "fist"   # a bow's string hand; staff L opens to cast
+		fp_arms.shape.L = "open" if fam == "staff" else "fist"
 		fp_arms.pose(rh, lh, true, lh.visible)
 
 

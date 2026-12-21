@@ -397,6 +397,40 @@ STANCE = {   # where the grips rest (absolute, the view's frame): high and close
 
 TUNE = {"combo_gap": 0.55, "blend_in": 0.3, "settle": 0.22, "breath": 0.004, "sway": 0.9}
 
+# ------------------------------------------------------------------ the body behind the hands (third person)
+# Each key also gets "b": [hips_yaw, chest_yaw, lean, side, crouch, step], what your third-person body does around the
+# hands (scripts/tp_moves.gd). Radians and metres: yaw + turns to your left, lean + forward, side + bends to the right,
+# crouch + drops the hips, step + takes the lead foot forward. Worked out from where the hands are, so every move gets
+# a wind-up coil, an unwind through contact and an overshoot; heavies crouch and step deeper, thrusts and lunges step.
+HEAVY = {"slash_heavy", "dag_heavy", "ham_heavy", "spear_heavy", "staff_heavy", "fist_heavy", "bow_heavy", "meteor"}
+STEP = {"slash_thrust", "dag_heavy", "spear_thrust", "spear_twin", "spear_heavy", "fist_cross", "fist_heavy",
+        "slash_heavy", "ham_heavy", "ham_over", "staff_heavy", "dag_stab", "ldag_stab"}
+
+
+def clamp(v, a, b):
+    return max(a, min(b, v))
+
+
+def body_of(name, k):
+    r = k["r"]; l = k["l"]
+    two = any(abs(v) > 0.001 for v in r)
+    hx = r[0] if two else l[0] * 0.8
+    yaw = -1.4 * hx + 0.15 * (r[4] if two else l[4])
+    yaw += 0.7 * (-r[2]) - 0.7 * (-l[2])          # a hand reaching forward brings its shoulder with it
+    hk = 1.5 if name in HEAVY else 1.0
+    yaw = clamp(yaw * (1.15 if name in HEAVY else 1.0), -0.75, 0.75)
+    ry = r[1] if two else l[1]; rz = r[2] if two else l[2]
+    lean = clamp(-0.9 * rz - 0.5 * ry, -0.25, 0.45)
+    side = clamp(-0.6 * ry * (1 if hx >= 0 else -1), -0.2, 0.2)
+    crouch = clamp(-0.3 * min(0.0, ry) * hk, 0.0, 0.12)
+    step = clamp(-0.5 * rz * hk, 0.0, 0.26) if name in STEP else 0.0
+    return [round(v, 3) for v in (0.55 * yaw, yaw, lean, side, crouch, step)]
+
+
+for n, m in MOVES.items():
+    for k in m["k"]:
+        k["b"] = body_of(n, k)
+
 if __name__ == "__main__":
     for s in SETS.values():
         for m in s.get("light", []) + [s.get("heavy")] + s.get("left", []):

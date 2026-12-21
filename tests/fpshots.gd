@@ -1,6 +1,7 @@
 extends Node
 ## Pictures of your own arms in first person (scripts/fp_arms.gd) next to your third-person body, idle and mid-blow,
-## with fists, a sword, a bow, a staff and a shield. FP_CAL=1 adds a grid of hand turns for calibrating hand_fix.
+## with fists and every weapon kind (FP_ONLY=<kind> for one) and a shield. FP_CAL=1 adds a grid of hand_fix turns (the
+## rig's forearm twist against the modelled hand; the hand itself is always the model, so the default 0 is right).
 ##   SHOTS_DIR=/tmp/x xvfb-run -a -s "-screen 0 1280x800x24" godot --path . --rendering-driver opengl3 --resolution 1280x800 -- --fpshots
 var g
 var out := ""
@@ -33,32 +34,31 @@ func _ready() -> void:
 		get_tree().quit()
 		return
 	if OS.get_environment("FP_CAL") != "":
-		# both hands held still in the middle of the view, no HUD: which way the fingers bend, how the hand turns
+		# both hands held still in the middle of the view, no HUD: how the hand bone turns against the modelled hand
 		if g.hud: g.hud.visible = false
 		g.vm_test = {"rp": Vector3(0.14, -0.16, -0.42), "rr": Vector3.ZERO, "lp": Vector3(-0.14, -0.16, -0.42), "lr": Vector3.ZERO}
-		var cal := OS.get_environment("FP_CAL")
-		if cal == "curl":
-			for ax in [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]]:
-				FPArms.D().curl_axis = ax; FPArms.D().thumb_axis = ax
+		for rz in [0, 90, 180, 270]:
+			for rx in [0, 90, 270]:
+				FPArms.D().hand_fix = {"R": [rx, 0, rz], "L": [rx, 0, -rz]}
 				await _hold("swing", 0.0, 3)
-				await _shot("fpcal_curl_%d_%d_%d" % ax)
-		else:
-			for rz in [0, 90, 180, 270]:
-				for rx in [0, 90, 270]:
-					FPArms.D().hand_fix = {"R": [rx, 0, rz], "L": [rx, 0, -rz]}
-					await _hold("swing", 0.0, 3)
-					await _shot("fpcal_x%d_z%d" % [rx, rz])
+				await _shot("fpcal_x%d_z%d" % [rx, rz])
 		FPArms._D = {}
 		g.vm_test = {}
 		if g.hud: g.hud.visible = true
 	await _hold("swing", 0.0, 3); await _shot("fp_1_fists")
 	await _hold("swing", 0.14, 1); await _shot("fp_2_fists_punch_r")
 	await _hold("lswing", 0.14, 1); await _shot("fp_3_fists_punch_l")
-	for wt in [["slash", "sword"], ["bow", "bow"], ["bolt", "staff"], ["hammer", "hammer"]]:
-		var w := _weapon(wt[0])
-		if w.is_empty(): continue
+	# every weapon kind, at rest and mid-blow (FP_ONLY=<kind> for one); then a sword with a shield
+	var only := OS.get_environment("FP_ONLY")
+	for wt in [["slash", "sword"], ["dagger", "dagger"], ["boomerang", "axe"], ["hammer", "hammer"], ["spear", "spear"],
+			["bow", "bow"], ["bolt", "staff"], ["whip", "whip"], ["shield", "shield"]]:
+		if only != "" and only != wt[1]: continue
+		var w := _weapon("slash" if wt[0] == "shield" else wt[0])
+		if w.is_empty(): print("no weapon for ", wt[0]); continue
+		if wt[0] == "shield":
+			p.wear({"cat": "arm", "bases": ["kshield"], "name": "Kite Shield", "rar": 0, "elems": [], "traits": [], "ench": [], "sock": []})
 		p.hot[p.hsel] = w; p.sync_hands()
-		await _hold("swing", 0.0, 6); await _shot("fp_4_%s" % wt[1])
+		await _hold("swing", 0.0, 8); await _shot("fp_4_%s" % wt[1])
 		await _hold("swing", 0.15, 1); await _shot("fp_5_%s_swing" % wt[1])
 	p.hot[p.hsel] = null; p.sync_hands()
 	await _wait(4)
@@ -78,7 +78,7 @@ func _moves() -> void:
 	var only := OS.get_environment("FP_MOVES")
 	var S: Dictionary = FPMoves.D().sets
 	for pat in S:
-		if pat in ["sword", "axe", "staff"] or (only != "1" and only != pat): continue
+		if pat in ["sword", "axe", "staff"] or (only != "1" and not pat in only.split(",")): continue
 		var w := {} if pat == "fist" else _weapon(pat)
 		if pat != "fist" and w.is_empty(): print("no weapon for ", pat); continue
 		g.player.hot[g.player.hsel] = null if pat == "fist" else w; g.player.sync_hands()

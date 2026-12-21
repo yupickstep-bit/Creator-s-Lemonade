@@ -84,6 +84,41 @@ static func sample(id: String, t: float) -> Dictionary:
 	return out
 
 
+## the body channel at t (third person, scripts/tp_moves.gd): [hips_yaw, chest_yaw, lean, side, crouch, step], through
+## the same Hermite curve as the hands. First person never reads it.
+static func sample_body(id: String, t: float) -> PackedFloat32Array:
+	var M: Dictionary = D().get("moves", {}).get(id, {})
+	var K: Array = M.get("k", [])
+	var out := PackedFloat32Array([0, 0, 0, 0, 0, 0])
+	if K.is_empty(): return out
+	t = clampf(t, 0.0, 1.0)
+	var i := 0
+	while i < K.size() - 1 and float(K[i + 1].t) <= t: i += 1
+	if i >= K.size() - 1: return _bkey(K[K.size() - 1])
+	var t1 := float(K[i].t); var span := maxf(0.0001, float(K[i + 1].t) - t1)
+	var u := (t - t1) / span
+	var a := _bkey(K[i]); var b := _bkey(K[i + 1])
+	for c in 6:
+		var m1 := _bslope(K, i, c) * span; var m2 := _bslope(K, i + 1, c) * span
+		var u2 := u * u; var u3 := u2 * u
+		out[c] = (2.0 * u3 - 3.0 * u2 + 1.0) * a[c] + (u3 - 2.0 * u2 + u) * m1 + (-2.0 * u3 + 3.0 * u2) * b[c] + (u3 - u2) * m2
+	return out
+
+
+static func _bkey(k: Dictionary) -> PackedFloat32Array:
+	var b: Array = k.get("b", ZERO6)
+	var o := PackedFloat32Array()
+	for c in 6: o.append(float(b[c]) if c < b.size() else 0.0)
+	return o
+
+
+static func _bslope(K: Array, i: int, c: int) -> float:
+	if i <= 0 or i >= K.size() - 1: return 0.0
+	var dt := float(K[i + 1].t) - float(K[i - 1].t)
+	if dt <= 0.0001: return 0.0
+	return (_bkey(K[i + 1])[c] - _bkey(K[i - 1])[c]) / dt
+
+
 ## the rate of change at key i, measured in real time across its neighbours, so speed carries smoothly through the
 ## key however unevenly the keys are spaced; the first and last keys are at rest
 static func _slope(K: Array, i: int, c: String) -> Vector3:

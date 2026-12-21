@@ -8,7 +8,12 @@
 		-0.34,
 		0.02
 	],
-	"palm": 0.05,
+	"grip_in_hand": [
+		0.014,
+		0.083,
+		0.0
+	],
+	"_grip_note": "where a weapon's grip runs through the modelled fist, in the hand model's own frame (tools/art_kit/scripts/fp_fist.py GRIP); the left hand mirrors x. Replaces the old 'palm' distance.",
 	"pole": [
 		0.75,
 		-1.0,
@@ -26,23 +31,10 @@
 			0
 		]
 	},
-	"curl": {
-		"fingers": 1.6,
-		"thumb": 0.6,
-		"open": 0.15
-	},
 	"forearm_twist": 0.5,
-	"curl_axis": [
-		0,
-		0,
-		1
-	],
-	"thumb_axis": [
-		0,
-		0,
-		1
-	],
 	"fist_scale": 1.0,
 	"fist_at": 0.7,
-	"_fist_note": "closed hands show the modelled fist (assets/models/fp/fist_*.glb) at fist_scale; curl >= fist_at counts as closed"
+	"_fist_note": "the modelled hands (assets/models/fp/fist_*, open_*, pinch_*.glb) sit on the hand bone at fist_scale; curl >= fist_at picks the fist when no shape is set; hand_fix turns the rig's hand bone against the modelled hand (degrees)",
+	"rig_hand": 0.2,
+	"_rig_hand_note": "the rig's own hand (one bone for all four fingers: a claw) is shrunk to this inside the modelled hand"
 }

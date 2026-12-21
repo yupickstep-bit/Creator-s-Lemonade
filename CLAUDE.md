@@ -155,8 +155,14 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   swimmers. Look numbers: `water.json` `look`. Maps (normals, foam, caustics): `tools/art_kit/scripts/b2d_sky.py water`.
   Pictures: `--worldshots` spots `lake_shore`, `lake_low`, `sea_swim`, `sea_coast`. No rivers or fountain exist in the game.
 - Your hands: an empty left hand punches (RMB; `Player.hand(1)`/`left_free`, timer `lswing`); fists draw `fx_punch`, not
-  the slash arc. First-person arms are being moved onto your real body mesh (`scripts/fp_arms.gd`, `data/fp_arms.json`,
-  pictures `--fpshots`, `FP_CAL=1`). The fists wear the hand's own material (`material_override`, which PeopleKit dresses:
+  the slash arc. First-person arms are your real body mesh (`scripts/fp_arms.gd`, `data/fp_arms.json`, pictures
+  `--fpshots` for every weapon kind, `FP_ONLY=<kind>`). The rig's claw hand is shrunk away (`rig_hand`) under modelled
+  hands (`assets/models/fp/{fist,open,pinch}_{R,L}.glb` from `tools/art_kit/scripts/fp_fist.py`; shape set per family in
+  `Game._update_view_model`: bow string hand `pinch`, staff's casting hand `open`); the weapon's grip runs through the
+  fist's channel (`grip_in_hand`, must match the script's `GRIP`), and when a grip is out of reach the grip node moves to
+  the hand, so the weapon never leaves it (`FPArms.pose`). IK, rig lookup and hands are static (`rig_of`, `solve`,
+  `add_hands`, `grip_now`) and shared with third person. Bone names (`upper_arm/forearm/hand/fingers/thumb.L/R`, `hips`,
+  `spine`, `chest`, `neck`, `head`, `thigh/shin/foot`) are depended on. The fists wear the hand's own material (`material_override`, which PeopleKit dresses:
   skin tone or gloves; gloves/gauntlets win, then bare skin), not the model file's plain colour (that made them white);
   `FP_LOG=1` prints which. `_flat_of` is only the fallback for a plain material. `--fpshots` takes `FP_SKIN=#4a2c1c` and
   `FP_GLOVES=1` to show the arms follow `gear_look()`.
@@ -174,8 +180,15 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   the gold in `data/start.json` (5,000). Music defaults to 20% (`musicV2` moves an untouched old 35% once).
 - Attack moves (owner, 20 Dec 2026): first-person swings are keyframed poses in `data/fp_moves.json` (built by
   `tools/anim_kit/fp_moves.py`), played by `scripts/fp_moves.gd` (`FPMoves`: Hermite curves, combos, heavy moves, live
-  layers). Closed hands show a modelled fist (`assets/models/fp/fist_*.glb`, `fp_fist.py`). `--fpmovetest`; pictures
-  `FP_MOVES=<pat> --fpshots`.
+  layers). `--fpmovetest`; pictures `FP_MOVES=<pat> --fpshots`. Third person plays the same moves
+  (`scripts/tp_moves.gd`, `TPMoves`, a SkeletonModifier3D on your third-person body, put on by `ThirdP` as `tp.moves`;
+  numbers `data/tp_moves.json`): the view model's grips are mapped onto your shoulders (`map_grip`, its own `shoulder`
+  so the guard sits at the chest) and reached with FPArms' IK; each key's body channel `b` = [hips yaw, chest yaw, lean,
+  side, crouch, step] (worked out in `fp_moves.py` `body_of`, read by `FPMoves.sample_body`) coils the hips (they lead)
+  and chest, steps the lead foot in with leg IK, keeps the head on target. A copy of the view model's weapon sits in the
+  hand (`weapon_k`). The legs keep the clip; the layer fades back after `guard_s` (weapons stay carried, `carry`). The
+  old single clip still plays for the box body and in the saddle (`rider_attack_r`). Nothing writes gameplay timers.
+  `--tpmovetest`; pictures `--tpshots` (`TP_MOVES=<pat>`, `TP_MOVE=<move>`, `TP_T=`).
 - Townsfolk motion (task #45): lively folk (a `Folk` with `player_ref`, not your body, statues or `make_dressed`) run
   `scripts/people/folk_motion.gd` (`FolkMotion`: role and work picks, blends, speed-matched walks, eased turns, greetings,
   talk, work loops with tools in hand) and `folk_layers.gd` (`FolkLayers`, a SkeletonModifier3D: breathing, head look-at,
