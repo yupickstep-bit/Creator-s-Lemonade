@@ -1,0 +1,181 @@
+class_name WorkRooms
+extends RefCounted
+## Working townsfolk indoors (owner, 21 Dec 2026: "make every usable npc have a building where they do their work, I dont
+## want them standing outside"). One shop: an open HouseKit house (walls a tile thick, a doorway you walk through, the door
+## leaves open inside), the trade's name on a board over the door, and inside a room laid out the same way every time:
+## the keeper at the back, their counter, anvil, desk or table in front of them, and the spot where you stand to deal with
+## them just inside the door. Pure building: the caller makes the keeper (its own Folk look) and applies the solid tiles to
+## its own collision (Aldmoor's grid, or the wild's stamps in Realms). Stations keep their keys; a station built here
+## carries "room" (the floor inside the walls) and is only used from inside it.
+
+const SIDES := {"s": Vector2(0, 1), "n": Vector2(0, -1), "e": Vector2(1, 0), "w": Vector2(-1, 0)}
+
+
+## where things go in an open house on (x, z, w, d) with its door on `side`. pos(a, k): `a` metres across the room
+## (from the middle), `k` tile rows in from the doorway's inner face (0 = the row by the door).
+static func plan(x: float, z: float, w: float, d: float, side: String) -> Dictionary:
+	var nv: Vector2 = SIDES.get(side, SIDES.s)
+	var ry := atan2(nv.x, nv.y)
+	var u := Vector2(cos(ry), -sin(ry))
+	var deep: int = int(d if side in ["n", "s"] else w)
+	var span: int = int(w if side in ["n", "s"] else d)
+	return {"x": x, "z": z, "w": w, "d": d, "side": side, "nv": nv, "u": u, "ry": ry, "deep": deep, "span": span,
+		"c": Vector2(x + w / 2.0, z + d / 2.0), "rows": deep - 2, "inner": span - 2, "room": Rect2(x + 1.0, z + 1.0, w - 2.0, d - 2.0)}
+
+
+static func pos(P: Dictionary, a: float, k: float) -> Vector2:
+	var nv: Vector2 = P.nv
+	return P.c + nv * (float(P.deep) / 2.0 - HouseKit.WALL_T - k - 0.5) + P.u * a
+
+
+static func cell(q: Vector2) -> Vector2i:
+	return Vector2i(floori(q.x), floori(q.y))
+
+
+## the cells across one row: their offsets from the middle
+static func row_offsets(P: Dictionary) -> Array:
+	var L: Array = []
+	var I: int = P.inner
+	for i in I: L.append(-I / 2.0 + 0.5 + i)
+	return L
+
+
+## build it. o: everything HouseKit.build takes (h, roof, wall, stone ...) plus
+##   sign (the board's words), sc (its colour), kind ("counter", "smith", "desk", "table", "stairs", "stable", "maps",
+##   "wand", "bank"), keepers (Array of offsets across the room; default [0]), light (lamp colour)
+## Returns {"plan", "keepers": [Vector3 where each stands], "spots": [Vector2 where you stand for each], "solid": [Vector2i],
+##   "face": yaw that looks out at the door, "door": Vector2 just outside the doorway, "room": Rect2}
+static func build(par: Node3D, x: float, z: float, w: float, d: float, y0: float, o: Dictionary) -> Dictionary:
+	var side: String = o.get("door", "s")
+	var ho: Dictionary = o.duplicate(); ho.hollow = true; ho.lamp = o.get("lamp", false)
+	var B := HouseKit.build(par, x, z, w, d, y0, ho)
+	var n: Node3D = B.node
+	var P := plan(x, z, w, d, side)
+	var nv: Vector2 = P.nv
+	# the trade's name on a board hung out over the doorway
+	if str(o.get("sign", "")) != "":
+		var bp: Vector2 = Vector2(B.fx, B.fz) + nv * 0.55
+		var dh := 2.4 if o.get("stone", false) else 2.0
+		Signs.board(par, str(o.sign), Vector3(bp.x, y0 + dh + 0.55, bp.y), 0.0 if side in ["n", "s"] else PI / 2.0, Color(o.get("sc", Color("#f0d08a"))), minf(2.2, float(P.span) - 0.6), 0.42)
+	var rows: int = P.rows
+	var kback := float(rows - 1)
+	var kcount := float(rows - 2) if rows >= 3 else -1.0
+	var ks: Array = o.get("keepers", [0.0])
+	var kind: String = o.get("kind", "counter")
+	var solid: Array = []
+	var keepers: Array = []; var spots: Array = []
+	for a in ks:
+		var q := pos(P, float(a), kback)
+		keepers.append(Vector3(q.x, y0, q.y))
+		spots.append(pos(P, float(a), 0.0))
+	var face: float = atan2(nv.x, nv.y)   # looking out through the doorway
+	var ry: float = P.ry
+	var wood := HouseKit.mat("wood", Color("#8a6a48"))
+	var dark := HouseKit.mat("wood", Color("#5a4230"))
+	var iron := HouseKit.mat("trim", Color("#5a5c62"))
+	var half_in: float = float(P.inner) / 2.0
+	# the counter (or table, desk, trough) on the row in front of the keeper, a tile clear at either end
+	if kcount >= 0.0 and kind != "stairs":
+		var offs: Array = row_offsets(P).filter(func(a): return absf(a) <= half_in - 1.0 + 0.01)
+		if offs.is_empty(): offs = [0.0]
+		var a0: float = offs[0]; var a1: float = offs[offs.size() - 1]
+		var mid := pos(P, (a0 + a1) / 2.0, kcount)
+		var ln: float = a1 - a0 + 0.9
+		var top := 0.95 if kind != "table" else 0.8
+		var cm := dark if kind in ["desk", "maps", "bank"] else wood
+		_bx(n, Vector3(ln, top, 0.62), Vector3(mid.x, y0 + top / 2.0, mid.y), cm, ry)
+		_bx(n, Vector3(ln + 0.1, 0.06, 0.72), Vector3(mid.x, y0 + top + 0.03, mid.y), wood, ry)
+		for a in offs: solid.append(cell(pos(P, float(a), kcount)))
+		# a few things of the trade on it
+		var tint := Color(o.get("sc", Color("#c9a24a")))
+		match kind:
+			"counter", "bank":
+				for i in 3: _bx(n, Vector3(0.18, 0.2, 0.18), _v3(pos(P, a0 + i * 0.35, kcount), y0 + top + 0.16), HouseKit.mat("door", [tint, Color("#8a5a3a"), Color("#6a7a4a")][i]), ry)
+			"desk", "maps":
+				_bx(n, Vector3(0.5, 0.02, 0.36), _v3(pos(P, (a0 + a1) / 2.0, kcount), y0 + top + 0.07), _paper(), ry)
+			"table":
+				for i in 4: _bx(n, Vector3(0.09, 0.01, 0.13), _v3(pos(P, a0 + 0.2 + i * 0.2, kcount), y0 + top + 0.07), _paper(), ry + i * 0.3)
+			"smith":
+				_bx(n, Vector3(0.5, 0.06, 0.12), _v3(pos(P, a0, kcount), y0 + top + 0.09), iron, ry)   # tongs and a blade laid out
+				_bx(n, Vector3(0.7, 0.03, 0.08), _v3(pos(P, a1, kcount), y0 + top + 0.08), iron, ry)
+			"stable":
+				pass
+	# shelves along the back wall, behind the keeper
+	var back := pos(P, 0.0, float(rows) - 0.61)
+	if kind in ["counter", "desk", "wand", "bank", "maps"]:
+		_bx(n, Vector3(float(P.inner) - 0.4, 1.9, 0.22), Vector3(back.x, y0 + 0.95, back.y), dark, ry)
+		for hy in [0.9, 1.45]:
+			var lq := pos(P, 0.0, float(rows) - 0.8)
+			_bx(n, Vector3(float(P.inner) - 0.4, 0.04, 0.2), Vector3(lq.x, y0 + hy, lq.y), wood, ry)
+		for i in int(P.inner) * 2:
+			var sq := pos(P, -half_in + 0.45 + i * 0.5, float(rows) - 0.82)
+			_bx(n, Vector3(0.14, 0.2, 0.14), Vector3(sq.x, y0 + 1.02 + (i % 2) * 0.55, sq.y), HouseKit.mat("door", Color("#7a5a3a").lerp(Color(o.get("sc", Color("#c9a24a"))), 0.15 * (i % 3))), ry)
+	match kind:
+		"smith":   # a forge in the back corner, its coals glowing
+			var fa: float = half_in - 0.5
+			var fq := pos(P, fa, kback)
+			if absf(fa - float(ks[0])) > 0.6:
+				_bx(n, Vector3(0.95, 0.9, 0.95), Vector3(fq.x, y0 + 0.45, fq.y), HouseKit.mat("castle", Color("#6a625a")), ry)
+				var coal := StandardMaterial3D.new(); coal.albedo_color = Color("#ff7a2a"); coal.emission_enabled = true; coal.emission = Color("#ff5a10"); coal.emission_energy_multiplier = 2.2
+				_bx(n, Vector3(0.7, 0.05, 0.7), Vector3(fq.x, y0 + 0.92, fq.y), coal, ry)
+				var fl := OmniLight3D.new(); fl.light_color = Color("#ff8a3a"); fl.light_energy = 1.1; fl.omni_range = 3.5; fl.position = Vector3(fq.x, y0 + 1.3, fq.y); n.add_child(fl)
+				solid.append(cell(fq))
+			var aq := pos(P, float(ks[0]) - 0.9, kback - 0.05)   # the anvil by the keeper
+			_bx(n, Vector3(0.3, 0.5, 0.3), Vector3(aq.x, y0 + 0.25, aq.y), iron, ry)
+			_bx(n, Vector3(0.6, 0.16, 0.26), Vector3(aq.x, y0 + 0.58, aq.y), iron, ry)
+		"stairs":   # the stair-head down into the Depths, dark and cold, beside the guard
+			var sa: float = -half_in + 0.5 if absf(-half_in + 0.5 - float(ks[0])) > 0.6 else half_in - 0.5
+			for k2 in [kback, kback - 1.0]:
+				var sq2 := pos(P, sa, k2)
+				_bx(n, Vector3(0.98, 0.04, 0.98), Vector3(sq2.x, y0 + 0.04, sq2.y), _hole(), ry)
+				solid.append(cell(sq2))
+			var rail := pos(P, sa + (0.48 if sa < 0 else -0.48), kback - 0.5)
+			_bx(n, Vector3(0.06, 0.9, 1.9), Vector3(rail.x, y0 + 0.45, rail.y), iron, ry)
+			var cl := OmniLight3D.new(); cl.light_color = Color("#9fd8ff"); cl.light_energy = 0.6; cl.omni_range = 2.5
+			var sq3 := pos(P, sa, kback - 0.5); cl.position = Vector3(sq3.x, y0 + 0.3, sq3.y); n.add_child(cl)
+		"stable":   # hay and a feed trough
+			for sa2 in [-half_in + 0.5, half_in - 0.5]:
+				if absf(sa2 - float(ks[0])) < 0.6: continue
+				var hq := pos(P, sa2, kback)
+				_bx(n, Vector3(0.9, 0.55, 0.7), Vector3(hq.x, y0 + 0.28, hq.y), Art.cloth("burlap", Color("#c8a850")), ry)
+				_bx(n, Vector3(0.8, 0.45, 0.6), Vector3(hq.x, y0 + 0.78, hq.y), Art.cloth("burlap", Color("#b89840")), ry + 0.2)
+				solid.append(cell(hq))
+			var harness := pos(P, 0.0, float(rows) - 0.53)
+			_bx(n, Vector3(0.5, 0.6, 0.06), Vector3(harness.x, y0 + 1.5, harness.y), HouseKit.mat("ladder", Color("#5a3a22")), ry)
+		"maps":   # a map table by the cartographer
+			var ma: float = half_in - 0.5 if float(ks[0]) < 0.0 else -half_in + 0.5
+			var mq := pos(P, ma, kback)
+			_bx(n, Vector3(0.9, 0.78, 0.8), Vector3(mq.x, y0 + 0.39, mq.y), dark, ry)
+			_bx(n, Vector3(0.8, 0.02, 0.62), Vector3(mq.x, y0 + 0.79, mq.y), _paper(), ry)
+			solid.append(cell(mq))
+	return {"plan": P, "keepers": keepers, "spots": spots, "solid": solid, "face": face, "door": Vector2(B.x, B.z), "room": P.room, "node": n}
+
+
+## the station dict's "room" check: are you inside the walls?
+static func inside(s: Dictionary, x: float, z: float) -> bool:
+	if not s.has("room"): return true
+	var r: Rect2 = s.room
+	return r.grow(0.05).has_point(Vector2(x, z))
+
+
+static func _v3(q: Vector2, y: float) -> Vector3: return Vector3(q.x, y, q.y)
+
+
+static var _pm: Material = null
+static func _paper() -> Material:
+	if _pm == null:
+		var m := StandardMaterial3D.new(); m.albedo_color = Color("#e8dcc0"); m.roughness = 0.95; _pm = m
+	return _pm
+
+
+static var _hm: Material = null
+static func _hole() -> Material:
+	if _hm == null:
+		var m := StandardMaterial3D.new(); m.albedo_color = Color("#0a0c10"); m.roughness = 1.0; _hm = m
+	return _hm
+
+
+static func _bx(par: Node3D, size: Vector3, at: Vector3, m: Material, ry := 0.0) -> MeshInstance3D:
+	var mi := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = size; mi.mesh = bm; mi.material_override = m
+	mi.position = at; mi.rotation.y = ry; par.add_child(mi)
+	return mi

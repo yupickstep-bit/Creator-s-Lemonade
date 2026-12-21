@@ -88,17 +88,23 @@ func build_town(T: Dictionary) -> void:
 	var x: float = T.x; var z: float = T.z
 	var y0 := Wild.gy(x, z)
 	var doors: Array = []
-	for h in Realms.TOWNH:
-		doors.append(_house(n, {"x": x + h[0], "z": z + h[1], "w": h[2], "d": h[3], "door": h[4], "sign": h[5]}, wallc, roofc, y0))
-	T.doors = doors
-	# the inn's keeper, by its door
 	var inn := {"sk": "inn", "bk": T.bk, "k": T.k, "id": T.id + ":inn", "name": "The %s %s" % [INNA[abs(hash(T.id)) % 6], INNB[abs(hash(T.id + "b")) % 6]]}
-	_folk(n, "villager", "#7a4a2a", "#e8c070", Vector3(x - 8.0, y0, z - 6.6), 1.0, "innkeeper")
-	stations.append({"key": "inn", "n": inn.name, "x": x - 8.0, "z": z - 5.8, "shop": inn, "town": T.id})
-	for S in Realms.TOWNSHOPS:
-		var sk: String = S[0]
+	for hi in Realms.TOWNH.size():
+		var h: Array = Realms.TOWNH[hi]
+		if not Realms.TOWNW.has(hi):
+			doors.append(_house(n, {"x": x + h[0], "z": z + h[1], "w": h[2], "d": h[3], "door": h[4], "sign": h[5]}, wallc, roofc, y0))
+			continue
+		# the inn and the shops are walk-in houses: the keeper works inside (owner, 21 Dec 2026)
+		var sk: String = Realms.TOWNW[hi]
 		if sk == "gem" and abs(hash(T.id)) % 2 == 1: sk = "arms"
-		_stall(n, T, K, sk, x + S[1], z + S[2], y0, T.id + ":" + sk)
+		if sk == "inn":
+			var R := WorkRooms.build(n, x + h[0], z + h[1], h[2], h[3], y0, {"door": h[4], "wall": wallc, "roof": roofc, "lamp": true, "sign": inn.name, "sc": Color("#ffb060"), "kind": "counter"})
+			var q: Vector3 = R.keepers[0]
+			var f := _folk(n, "villager", "#7a4a2a", "#e8c070", q, 1.0, "innkeeper"); f.rotation.y = R.face
+			stations.append({"key": "inn", "n": inn.name, "x": R.spots[0].x, "z": R.spots[0].y, "shop": inn, "town": T.id, "room": R.room})
+			doors.append({"x": R.door.x, "z": R.door.y})
+		else:
+			doors.append(_shop(n, T, K, sk, x + h[0], z + h[1], h[2], h[3], h[4], y0, T.id + ":" + sk))
 	# the well, lamp posts, the town's name
 	# (sized to its one solid tile, so nothing walks through its stones)
 	var well := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = 0.56; cm.bottom_radius = 0.6; cm.height = 0.9; well.mesh = cm
@@ -119,29 +125,30 @@ func _house(n: Node3D, o: Dictionary, wallc: Color, roofc: Color, y0: float) -> 
 	return {"x": fx + nv.x * 0.8, "z": fz + nv.y * 0.8}
 
 
-## a market stall with a striped awning and its keeper (stallMesh, shopNpc)
-func _stall(n: Node3D, T, K: Dictionary, sk: String, x: float, z: float, y0: float, id: String) -> void:
+## a shop you walk into, its keeper at the counter inside (was a stall in the square, stallMesh; owner, 21 Dec 2026)
+func _shop(n: Node3D, T, K: Dictionary, sk: String, x: float, z: float, w: float, d: float, side: String, y0: float, id: String) -> Dictionary:
 	var k: Dictionary = SHOPK[sk]
-	var wood: Material = HouseKit.mat("ladder", Color("#8a7a68"))
-	_box(n, Vector3(2.2, 0.9, 0.8), Vector3(x, y0 + 0.45, z), wood)
-	for sx in [-1, 1]:
-		for sz in [-1, 1]: _box(n, Vector3(0.1, 2.3, 0.1), Vector3(x + sx * 1.05, y0 + 1.15, z + sz * 0.55), wood)
-	for i in 5: _box(n, Vector3(0.48, 0.08, 1.5), Vector3(x - 1.0 + i * 0.5, y0 + 2.3, z), Art.cloth("burlap", Color(k.c).darkened(0.3).lerp(Color("#6a5e50"), 0.35)) if i % 2 == 0 else Art.cloth("linen", Color("#a89e8a")))
-	for i in 4: _box(n, Vector3(0.28, 0.22, 0.28), Vector3(x - 0.75 + i * 0.5, y0 + 1.01, z + 0.05), Art.cloth("burlap", [Color("#7a4a3a"), Color("#8a7a48"), Color("#4a5a68"), Color("#5a6a44")][i]))
-	_folk(n, k.folk, ["#5a4a2a", "#3a6a3a", "#2a3a6a", "#6a2a2a"][abs(hash(id)) % 4], "#e0c890", Vector3(x, y0, z - 0.85), 1.0, str(k.n).to_lower().replace(" ", "_"))
-	_label(n, k.n.to_upper(), Vector3(x, y0 + 2.85, z), Color("#f6cf4e"), 0.005)
+	var home: bool = K.get("home", false)
+	var o := {"door": side, "wall": Color("#d8cbb0") if home else Color(K.wall).lightened(0.6), "roof": Color("#8a3a22") if home else Color(K.roof),
+		"lamp": true, "sign": k.n, "sc": Color(k.c).lerp(Color("#f0d08a"), 0.3), "kind": "counter"}
+	var R := WorkRooms.build(n, x, z, w, d, y0, o)
+	var f := _folk(n, k.folk, ["#5a4a2a", "#3a6a3a", "#2a3a6a", "#6a2a2a"][abs(hash(id)) % 4], "#e0c890", R.keepers[0], 1.0, str(k.n).to_lower().replace(" ", "_"))
+	f.rotation.y = R.face
 	var tn: String = T.name if T is Dictionary and T.has("name") and not T.has("dun") else K.name
-	stations.append({"key": "tshop", "n": k.n + " of " + tn, "x": x, "z": z - 1.6, "shop": {"sk": sk, "bk": K.bk if T == null else T.bk, "k": K.id, "id": id, "name": k.n + " of " + tn}, "town": T.id if T is Dictionary and T.has("id") and not T.has("dun") else "m:" + K.id})
+	stations.append({"key": "tshop", "n": k.n + " of " + tn, "x": R.spots[0].x, "z": R.spots[0].y, "room": R.room, "shop": {"sk": sk, "bk": K.bk if T == null else T.bk, "k": K.id, "id": id, "name": k.n + " of " + tn}, "town": T.id if T is Dictionary and T.has("id") and not T.has("dun") else "m:" + K.id})
+	return {"x": R.door.x, "z": R.door.y}
 
 
-## the market row outside a kingdom's south gate (realmMarket)
+## the market outside a kingdom's south gate (realmMarket): a row of shops now, not stalls (Realms.MARKETH)
 func build_market(id: String) -> void:
 	var K: Dictionary = Realms.K[id]
 	var n := Node3D.new(); n.name = "market_" + id; add_child(n)
 	built["m:" + id] = n
+	for M in Realms.MARKETH:
+		var cx: float = K.x + M[1] + M[3] / 2.0; var cz: float = K.z + M[2] + M[4] / 2.0
+		_shop(n, null, K, M[0], K.x + M[1], K.z + M[2], M[3], M[4], M[5], Wild.gy(cx, cz), id + ":" + M[0])
 	var z: float = K.z + 28.0
-	for M in Realms.MARKET: _stall(n, null, K, M[0], K.x + M[1], z, Wild.gy(K.x + M[1], z), id + ":" + M[0])
-	_label(n, K.name.to_upper() + " MARKET", Vector3(K.x + 0.5, 3.4, z - 2.5), Color("#f6cf4e"), 0.008)
+	_label(n, K.name.to_upper() + " MARKET", Vector3(K.x + 0.5, 3.4, z - 4.5), Color("#f6cf4e"), 0.008)
 
 
 func unbuild(id: String) -> void:
@@ -153,6 +160,7 @@ func unbuild(id: String) -> void:
 func near_station():
 	var best = null; var bd := 2.4
 	for s in stations:
+		if not WorkRooms.inside(s, g.player.x, g.player.z): continue   # served inside the shop
 		var d := Vector2(s.x - g.player.x, s.z - g.player.z).length()
 		if d < bd: bd = d; best = s
 	return best

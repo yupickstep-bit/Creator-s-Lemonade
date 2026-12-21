@@ -74,6 +74,13 @@ const TOWNH := [[-12, -14, 8, 6, "s", "INN"], [3, -13, 6, 5, "s", ""], [-14, -2,
 ## the shops of a town's square, and of the market row outside every kingdom's south gate
 const TOWNSHOPS := [["trink", -4.5, -3.5], ["alch", 4.5, -3.5], ["gem", 0.0, 4.2]]
 const MARKET := [["trink", -10.0], ["alch", -5.0], ["gem", 5.5], ["arms", 10.5]]
+## working townsfolk indoors (owner, 21 Dec 2026): which of a town's houses are walk-in shops (TOWNH index -> who works
+## there: the inn and the three shops that had stalls in the square), the kingdoms' market shops (dx, dz, w, d, door from
+## the kingdom's middle; they replace the stalls of MARKET) and each kingdom's Guild office and Material Trader
+## (dx, dz, w, d, door from its corner x0, z0). All are open houses (HouseKit.open_cells): walls T_HOUSE, room T_HFLOOR.
+const TOWNW := {0: "inn", 1: "trink", 2: "alch", 3: "gem"}
+const MARKETH := [["trink", -13, 26, 5, 5, "n"], ["alch", -7, 26, 5, 5, "n"], ["gem", 3, 26, 5, 5, "n"], ["arms", 9, 26, 5, 5, "n"]]
+const KWORKS := {"guild": [13, 27, 7, 5, "e"], "mtrade": [25, 25, 7, 5, "w"]}
 const T_MOUND := 20
 const T_HWALL := 21
 const T_HFLOOR := 22
@@ -135,6 +142,9 @@ static func _layout() -> void:
 			for j in 3:
 				for i in 3: _op(t.x + i, t.y + j, T_HOUSE)
 		_op(k.x - 7, k.z + 3, T_HOUSE); _op(k.x - 6, k.z + 3, T_HOUSE)   # the crafting table (RealmWorld.build): monsters go round it
+		for wk in KWORKS:
+			var r: Array = KWORKS[wk]
+			_open_ops(x0 + r[0], z0 + r[1], r[2], r[3], r[4])
 		_dun_plan(k)
 		spots.append([k.x, k.z, 40.0, 90.0]); spots.append([k.dun.x, k.dun.z, 45.0, 90.0])
 	_giants()
@@ -147,7 +157,7 @@ static func _layout() -> void:
 	for id in K:
 		var k: Dictionary = K[id]
 		if k.get("home", false): continue
-		for M in MARKET: _stall_cells(k.x + M[1], k.z + 28.0)
+		for M in MARKETH: _open_ops(k.x + M[1], k.z + M[2], M[3], M[4], M[5])   # its market shops (were open stalls)
 	# the roads: out of Aldmoor's gate to every kingdom, and from each kingdom to its dungeon
 	var G := Vector2(KX - 1, KZ + 22); var A := Vector2(KX - 84, KZ + 22)
 	var NW := Vector2(KX - 84, KZ - 70); var SW := Vector2(KX - 84, KZ + 106)
@@ -428,16 +438,24 @@ static func _towns() -> Array:
 			for dz in range(-5, 6):
 				for dx in range(-5, 6):
 					if dx * dx + dz * dz <= 26: _op(x + dx, z + dz, T_PLAZA)
-			for h in TOWNH:
+			for hi in TOWNH.size():
+				var h: Array = TOWNH[hi]
+				if TOWNW.has(hi): _open_ops(x + h[0], z + h[1], h[2], h[3], h[4]); continue   # a walk-in shop
 				for j in h[3]:
 					for i in h[2]: _op(x + h[0] + i, z + h[1] + j, T_HOUSE)
-			for S in TOWNSHOPS: _stall_cells(x + S[1], z + S[2])
 			_op(x, z, T_HOUSE)   # the well
 			spots.append([x, z, 24.0, 50.0])
 			var gt: Vector2 = Vector2(KX - 40, KZ + 22) if home else _kgate(k, x, z)
 			roads.append([Vector2(x, z + 6), gt])
 			c += 1
 	return roads
+
+
+## an open house's tiles: its walls solid, the room and the doorway a house floor you walk on
+static func _open_ops(x: int, z: int, w: int, d: int, side: String) -> void:
+	var C: Dictionary = HouseKit.open_cells(x, z, w, d, side)
+	for c in C.wall: _op(c.x, c.y, T_HOUSE)
+	for c in C.floor: _op(c.x, c.y, T_HFLOOR)
 
 
 ## a market stall's tiles (Roads._stall: a 2.2 x 0.8 counter under 2.2 x 1.2 posts, centred on x, z): the three

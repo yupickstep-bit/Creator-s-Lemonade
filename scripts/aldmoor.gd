@@ -143,11 +143,11 @@ static func dress(t) -> void:
 	var dark: Material = t._surf("wood", Color("#b09880"), 0.6)
 	var lamp := StandardMaterial3D.new(); lamp.albedo_color = Color("#ffc878"); lamp.emission_enabled = true; lamp.emission = Color("#ffc878"); lamp.emission_energy_multiplier = 2.0
 	# lamp posts along the roads
-	for q in [Vector2(5.2, 18.6), Vector2(5.2, 22.4), Vector2(14.6, 14.2), Vector2(26.4, 14.2), Vector2(16.6, 26.2), Vector2(24.4, 26.2), Vector2(35.6, 18.8), Vector2(35.6, 26.4), Vector2(9.6, 35.6), Vector2(30.4, 35.6)]:
+	for q in [Vector2(5.2, 18.6), Vector2(10.4, 22.4), Vector2(14.6, 14.2), Vector2(27.6, 14.2), Vector2(16.6, 26.2), Vector2(24.4, 26.2), Vector2(35.6, 18.8), Vector2(35.6, 26.4), Vector2(9.6, 35.6), Vector2(30.4, 35.6)]:
 		t._box(Vector3(0.1, 2.4, 0.1), Vector3(q.x, 1.2, q.y), dark)
 		t._box(Vector3(0.24, 0.3, 0.24), Vector3(q.x, 2.5, q.y), lamp)
 	# Market Row: three stalls of produce
-	for st in [[33.5, 4.6, "#a8483c"], [21.5, 4.6, "#3c6a8a"], [9.5, 4.6, "#b89a3c"]]:
+	for st in [[33.5, 4.6, "#a8483c"], [18.5, 4.6, "#3c6a8a"], [9.5, 4.6, "#b89a3c"]]:   # clear of the map room (21 Dec 2026)
 		t._box(Vector3(1.4, 0.12, 0.9), Vector3(st[0], 0.8, st[1]), wood)   # all on its one solid tile (task 43)
 		for dx in [-0.62, 0.62]:
 			for dz in [-0.4, 0.4]: t._box(Vector3(0.1, 1.9, 0.1), Vector3(st[0] + dx, 0.95, st[1] + dz), dark)

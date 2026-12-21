@@ -96,7 +96,7 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
 - Houses: every town house is `HouseKit.build` (`scripts/house_kit.gd`): footing, timber-plaster walls, a two-slope
   tiled roof (`roof_for` picks clay / slate / violet from the kingdom's roof colour, or pass `roof_key`), door, shuttered
   windows, chimney. Used by `aldmoor.gd` (Lower Aldmoor), `town.gd`, `roads.gd`, `realm_world.gd`. Dressing only: no
-  collision or door spots live in it. Your first-person arms are `Game._vm_arm` / `_vm_dress` (skin and sleeve follow
+  collision or door spots live in it (open houses: see Working townsfolk indoors). Your first-person arms are `Game._vm_arm` / `_vm_dress` (skin and sleeve follow
   `player.gear_look()`). Pictures for judging fit: `--fitshots`.
 - Your body (owner asked, 19 Dec 2026): Lefisha's Lounge has a second panel: male/female (`look.sex`), hair and beard
   styles (`look.hstyle`, `look.bstyle`), and shape sliders (`Chars.SHAPE`, values 0..1 in `look.shape`; `Chars.shape_of`
@@ -215,7 +215,17 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   leaves town / goes in, `Town._gate_tick`, `_castle_tick`, and `World2.gate_tick` from the wild side). Material slots
   are named for what they're made of and dressed with the game's texture sets. Pictures: `--propshots`.
 - Lefisha's statue is grey stone and holds still (`Folk.to_stone`, `still`); the eleven marks are a carved rune stone
-  (`tools/art_kit/scripts/rune_ring.py`). The Material Trader's stall is in Market Row; town walls are 7 m.
+  (`tools/art_kit/scripts/rune_ring.py`). The Material Trader's stall is in Market Row (x 30.5 now, beside Ilsabet's map room); town walls are 7 m.
+- Working townsfolk indoors (owner, 21 Dec 2026): `scripts/work_rooms.gd` (`WorkRooms.build`) puts a keeper in an open
+  HouseKit house (`o.hollow`: walls a tile thick, a doorway you walk through, open leaves, floor, ceiling, lamp;
+  `HouseKit.open_cells` gives wall/floor tiles), their `Signs.board` over the door, keeper at the back, counter/anvil/desk
+  in front, your spot by the door. Stations keep their keys and carry `room`; `near_station` (Town, Roads, RealmWorld) only
+  offers them from inside. Aldmoor: the six shop houses plus `Town.WORKS` (Weaponsmith with Brandt, Stable, Wand Shop with
+  the magic anvil, Guild office, Armorer, Ilsabet's map room); coins inside the Treasury (`PILE_C`). Road towns: the inn
+  and three shops (`Realms.TOWNW`); kingdoms: Guild and Material Trader (`Realms.KWORKS`) and the market shops
+  (`Realms.MARKETH`, were stalls); their tiles are stamped T_HOUSE walls / T_HFLOOR rooms (`Realms._open_ops`). Outside on
+  purpose: King Aldric and the kingdom rulers (they hold court in the plaza), Aldmoor's Material Trader (Market Row),
+  strollers, guards, story folk. `--workindoorstest` walks to each and opens it.
 - Signs, not floating text (owner): `scripts/signs.gd` — `Signs.board` (a wooden board, carved lettering on both faces:
   shop signs, stall boards, door plaques, coach posts) and `Signs.tag` (a small name over a person or a thing).
 - Monster weapons and shots (owner): `scripts/monster_gear.gd` (`MonsterGear`), `data/monster_gear.json`, models from

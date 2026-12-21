@@ -98,17 +98,24 @@ func build(id: String) -> void:
 	_box(n, Vector3(0.45, 0.3, 0.3), Vector3(cx - 0.4, 1.05, cz), iron)
 	Signs.tag(n, "Crafting Table", Vector3(cx, 2.0, cz), Color("#e8c070"))
 	stations.append({"key": "craft", "n": "Crafting Table", "x": cx, "z": cz + 1.0, "realm": id})
-	var tr := _folk(n, "merchant", "#5a4a2a", "#d8c89a", Vector3(k.x + 7.5, 0.0, k.z + 3.0), 1.0)
+	# the Material Trader and the Guild Master work indoors, each in a house of their own (owner, 21 Dec 2026; Realms.KWORKS)
+	var pl := Color(k.wall).lerp(Color("#d8cbb0"), 0.6)
+	var rt: Array = Realms.KWORKS.mtrade
+	var RT := WorkRooms.build(n, x0 + rt[0], z0 + rt[1], rt[2], rt[3], 0.0, {"door": rt[4], "wall": pl, "roof": Color(k.roof), "lamp": true, "sign": "Material Trader", "sc": Color("#e0c070"), "kind": "counter"})
+	var tq: Vector3 = RT.keepers[0]
+	var tr := _folk(n, "merchant", "#5a4a2a", "#d8c89a", tq, 1.0)
 	if tr is Folk: (tr as Folk).activity = "work"; (tr as Folk).work_hint = "trader"
-	guards.append({"node": tr, "x": k.x + 7.5, "z": k.z + 3.0, "realm": id})
-	Signs.tag(n, "Material Trader", Vector3(k.x + 7.5, 2.6, k.z + 3.0), Color("#c8a040"))
-	stations.append({"key": "mtrade", "n": "Material Trader", "x": k.x + 7.5, "z": k.z + 4.0, "realm": id})
-	# a guild master and the notice board (guildPlace)
-	var gm := _folk(n, "knight", "#2a4a6a", "#e0c070", Vector3(k.x - 1.5, 0.0, k.z + 10.0), 1.0)
-	guards.append({"node": gm, "x": k.x - 1.5, "z": k.z + 10.0, "realm": id})
-	_box(n, Vector3(1.8, 1.2, 0.12), Vector3(k.x + 0.6, 1.4, k.z + 10.0), _m(Color("#6a4a2a")))
-	Signs.tag(n, "Adventurers' Guild", Vector3(k.x - 0.5, 2.7, k.z + 10.0), Color("#7ac0ff"))
-	stations.append({"key": "guild", "n": "Guild Master", "x": k.x - 1.5, "z": k.z + 11.2, "realm": id})
+	tr.rotation.y = RT.face
+	guards.append({"node": tr, "x": tq.x, "z": tq.z, "realm": id})
+	stations.append({"key": "mtrade", "n": "Material Trader", "x": RT.spots[0].x, "z": RT.spots[0].y, "realm": id, "room": RT.room})
+	# a guild master and the notice board (guildPlace), at his desk in the guild's office
+	var rg: Array = Realms.KWORKS.guild
+	var RG := WorkRooms.build(n, x0 + rg[0], z0 + rg[1], rg[2], rg[3], 0.0, {"door": rg[4], "wall": pl, "roof": Color(k.roof), "lamp": true, "sign": "Adventurers' Guild", "sc": Color("#9fd0ff"), "kind": "desk"})
+	var gq: Vector3 = RG.keepers[0]
+	var gm := _folk(n, "knight", "#2a4a6a", "#e0c070", gq, 1.0)
+	gm.rotation.y = RG.face
+	guards.append({"node": gm, "x": gq.x, "z": gq.z, "realm": id})
+	stations.append({"key": "guild", "n": "Guild Master", "x": RG.spots[0].x, "z": RG.spots[0].y, "realm": id, "room": RG.room})
 	# a few lamps in the plaza
 	for lp in [Vector2(k.x - 10, k.z), Vector2(k.x + 10, k.z), Vector2(k.x, k.z + 12)]:
 		_box(n, Vector3(0.15, 2.6, 0.15), Vector3(lp.x, 1.3, lp.y), iron)
@@ -162,6 +169,7 @@ func safe(x: float, z: float) -> bool:
 func near_station():
 	var best = null; var bd := 2.2
 	for s in stations:
+		if not WorkRooms.inside(s, g.player.x, g.player.z): continue   # served inside their house
 		var d := Vector2(s.x - g.player.x, s.z - g.player.z).length()
 		if d < bd: bd = d; best = s
 	return best

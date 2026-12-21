@@ -15,6 +15,21 @@ const STATIONS := [
 	{"key": "trophies", "n": "Hall of Trophies", "x": 20.5, "z": 27.0, "house": [17, 28, 7, 5], "c": "#ffb347", "roof": "#5a2a2a", "folk": ["#5a2a2a", "#e0c0a0"]},
 	{"key": "stairs", "n": "Stair-Keep: the Depths", "x": 30.5, "z": 27.0, "house": [27, 28, 7, 5], "c": "#9fd8ff", "roof": "#2a2a30", "folk": ["#3a3d45", "#b8bcc4"]},
 ]
+## what each house's room holds (WorkRooms kinds); x, z above are where the keepers used to stand outside
+const ROOMK := {"shop": "counter", "enchant": "desk", "gamble": "table", "bank": "bank", "trophies": "counter", "stairs": "stairs"}
+## the keepers who had open stalls in the plaza, each in a building of their own now (owner, 21 Dec 2026: "I dont want them
+## standing outside"): house [x, z, w, d] on the grid, door side, room kind, keepers' places across the room
+const WORKS := [
+	{"key": "wsmith", "n": "Weaponsmith (Hagen)", "house": [4, 13, 6, 5], "door": "s", "kind": "smith", "at": [0.5, -1.5], "c": "#ffb060", "roof": "#5a2a1a", "folk": ["#4a3a2a", "#c8a070"]},
+	{"key": "stable", "n": "Stablemaster (Wenna)", "house": [4, 22, 6, 5], "door": "n", "kind": "stable", "at": [0.0], "c": "#d8b070", "roof": "#5a3a1a", "folk": ["#5a4a2a", "#e0c890"]},
+	{"key": "wshop", "n": "Wand Shop (Orsolya)", "house": [11, 21, 5, 5], "door": "n", "kind": "wand", "at": [0.0], "c": "#c890ff", "roof": "#3a2a5a", "folk": ["#3a2a5a", "#e0d0f8"]},
+	{"key": "guild", "n": "Adventurers' Guild", "house": [22, 13, 5, 5], "door": "s", "kind": "desk", "at": [0.0], "c": "#7ac0ff", "roof": "#2a3a5a", "folk": ["#2a4a6a", "#e0c070"]},
+	{"key": "armorer", "n": "Armorer (Osric)", "house": [29, 13, 6, 5], "door": "s", "kind": "smith", "at": [0.5], "c": "#9fd0ff", "roof": "#2a3a4a", "folk": ["#3a4048", "#b8c0c8"]},
+	{"key": "cart", "n": "Royal Cartographer", "house": [22, 3, 6, 4], "door": "s", "kind": "maps", "at": [-1.0], "c": "#e8dcc0", "roof": "#3a4a6a", "folk": ["#3a4a6a", "#e8dcc0"]},
+]
+## the Treasury's coin piles, on the floor behind its counter (centre, half size)
+const PILE_C := Vector2(12.0, 31.35)
+const PILE_E := Vector2(0.72, 0.36)
 
 var g
 var stations: Array = []       # {key, n, x, z, node}
@@ -38,10 +53,9 @@ func build_town() -> void:
 	var dun = g.dun
 	dun.clear_geometry()
 	var walls: Array = []
-	for s in STATIONS:
+	for s in STATIONS + WORKS:   # open houses: their walls are solid, the room inside is not
 		var h: Array = s.house
-		for j in range(h[1], h[1] + h[3]):
-			for i in range(h[0], h[0] + h[2]): walls.append(Vector2i(i, j))
+		walls.append_array(HouseKit.open_cells(h[0], h[1], h[2], h[3], _door_of(s)).wall)
 	# the castle wall along the east side holds the Vault; a well and benches in the plaza
 	for j in range(3, 37): walls.append(Vector2i(37, j))
 	dun.custom(N, Rect2i(3, 3, 34, 34), walls, Vector2i(-5, -5))
@@ -58,33 +72,21 @@ func build_town() -> void:
 	# the Site of Grace was taken out (owner, 20 Dec 2026): the Level Up page opens from the inventory (E)
 	_vault()
 	_well(20.5, 33.5)
-	_craft_table(11.0, 17.5)   # north of the gate road, so the way to the West Gate is clear; on its row of solid tiles
+	_craft_table(11.5, 17.5)   # north of the gate road, so the way to the West Gate is clear; on its row of solid tiles
 	_west_gate()
 	_king(27.5, 20.5)
-	_stall({"key": "guild", "n": "Adventurers' Guild", "x": 25.5, "z": 16.5, "c": "#7ac0ff", "roof": "#2a3a5a", "folk": ["#2a4a6a", "#e0c070"]})
-	_stall({"key": "wshop", "n": "Wand Shop (Orsolya)", "x": 13.5, "z": 24.6, "c": "#c890ff", "roof": "#3a2a5a", "folk": ["#3a2a5a", "#e0d0f8"]})
-	_anvil(15.5, 24.6)   # on its solid tile (task 43)
-	# the Weaponsmith and the Armorer: forged goods, repairs, and their forges; Master Brandt by the forge
-	_stall({"key": "wsmith", "n": "Weaponsmith (Hagen)", "x": 8.5, "z": 25.2, "c": "#ffb060", "roof": "#5a2a1a", "folk": ["#4a3a2a", "#c8a070"]})
-	_stall({"key": "armorer", "n": "Armorer (Osric)", "x": 31.5, "z": 23.6, "c": "#9fd0ff", "roof": "#2a3a4a", "folk": ["#3a4048", "#b8c0c8"]})
-	_brandt(8.6, 16.9)
-	# the Stablemaster by the West Gate: stables for your creatures, and pets
-	_stall({"key": "stable", "n": "Stablemaster (Wenna)", "x": 6.5, "z": 15.2, "c": "#d8b070", "roof": "#5a3a1a", "folk": ["#5a4a2a", "#e0c890"]})
+	# the keepers who had stalls work indoors now, each in a house of their own: the Weaponsmith (with Master Brandt at
+	# his forge) north of the gate road, the Stablemaster south of it by the West Gate, Orsolya's Wand Shop with its magic
+	# anvil, the Guild office and the Armorer along the plaza, Ilsabet's map room in Market Row
+	for w in WORKS: _work(w)
 	# the Material Trader keeps a stall up in Market Row by the north wall, off the plaza (owner, 20 Dec 2026)
-	_stall({"key": "mtrade", "n": "Material Trader", "x": 27.5, "z": 4.9, "c": "#c8a040", "roof": "#6a5a2a", "folk": ["#5a4a2a", "#d8c89a"]})
+	_stall({"key": "mtrade", "n": "Material Trader", "x": 30.5, "z": 4.9, "c": "#c8a040", "roof": "#6a5a2a", "folk": ["#5a4a2a", "#d8c89a"]})
 	Aldmoor.dress(self)   # the districts: market stalls, lamp posts, the graveyard, training dummies
 	for k in Aldmoor.DOORS:
 		if k != "house" or int(Aldmoor.rh(g).tier) > 0: Aldmoor.door(self, k)
 	stations.append({"key": "housing", "n": "Royal Housing Office", "x": 6.5, "z": 34.2, "node": null})
 	_box(Vector3(1.4, 1.0, 0.6), Vector3(6.5, 0.5, 35.2), _surf("wood", Color("#a07a50"), 0.6))
 	g.dun.map[35 * N + 6] = 1
-	# Ilsabet Marrow, the royal cartographer, at her map table in Market Row (Part 38)
-	var cpos: Vector2 = Expeditions.CART
-	var il := Folk.make("robe", "#3a4a6a", "#e8dcc0", 1.0, 3313, "cartographer"); il.position = Vector3(cpos.x, 0, cpos.y); il.player_ref = g.player; add_child(il)
-	_box(Vector3(1.2, 0.75, 0.8), Vector3(cpos.x + 1.0, 0.38, cpos.y), _surf("wood", Color("#6a4a30"), 0.6))   # on its solid tile (task 43)
-	_box(Vector3(1.0, 0.02, 0.7), Vector3(cpos.x + 1.0, 0.77, cpos.y), _mat(Color("#e8dcc0")))
-	g.dun.map[int(cpos.y) * N + int(cpos.x + 1.0)] = 1
-	stations.append({"key": "cart", "n": "Ilsabet Marrow, the royal cartographer", "x": cpos.x, "z": cpos.y + 1.0, "node": il})
 	g.div.town_marks(self)   # the eleven marks by Lefisha's shrine (Part 41)
 	g.vast.town_npcs(self)   # Old Brannoch and Pilgrim Ysolde remember the Vast (Part 39)
 	g.people.spawn()   # the townsfolk and Lefisha's shrine
@@ -151,30 +153,58 @@ func _ground() -> void:
 			_box(Vector3(0.9, 0.5, 0.9), pos, wm)
 
 
-## a timber-framed house with a pyramid roof, a door, a sign and its keeper in front
+## which way a shop's door faces: houses north of the plaza open south onto it, the rest as given
+static func _door_of(s: Dictionary) -> String:
+	if s.has("door"): return s.door
+	return "s" if s.house[1] < 20 else "n"
+
+
+## a shop you walk into (WorkRooms): its name on a board over the door, the keeper at their counter inside
 func _house(s: Dictionary) -> void:
 	var h: Array = s.house
-	var cx: float = h[0] + h[2] / 2.0; var cz: float = h[1] + h[3] / 2.0
-	var H := 3.0
-	var north: bool = h[1] < 20   # houses north of the plaza face south, and the other way round
-	var front: float = h[1] + h[3] if north else h[1]
-	var fz: float = front + (0.03 if north else -0.03)
-	# the shop itself: its roof says what it is (clay for trade, slate for the keep's and the guild's, violet for the arcane)
-	HouseKit.build(self, h[0], h[1], h[2], h[3], 0.0, {"h": H, "door": "s" if north else "n", "roof": Color(s.roof), "lamp": false})
-	# a hanging sign in the station's colour
-	# the shop's name painted on a board hung out over the door, clear of the windows (no floating text)
-	Signs.board(self, s.n, Vector3(cx, 2.5, fz + (0.6 if north else -0.6)), 0.0, Color(s.c).lerp(Color("#f0d08a"), 0.35), 2.0, 0.5)
-	# lanterns either side of the door
-	for sx in [-0.9, 0.9]:
-		var l := OmniLight3D.new(); l.light_color = Color("#ffc070"); l.light_energy = 0.6; l.omni_range = 4.0
-		l.position = Vector3(cx + sx, 2.2, fz + (0.3 if h[1] < 20 else -0.3)); add_child(l)
-		_box(Vector3(0.15, 0.25, 0.15), l.position, g._mat(Color("#ffcf70")))
-	var node := _keeper(s)
-	stations.append({"key": s.key, "n": s.n, "x": s.x, "z": s.z, "node": node})
+	# its roof says what it is (clay for trade, slate for the keep's and the guild's, violet for the arcane)
+	var R := WorkRooms.build(self, h[0], h[1], h[2], h[3], 0.0, {"h": 3.0, "door": _door_of(s), "roof": Color(s.roof), "lamp": true, "sign": s.n,
+		"sc": Color(s.c).lerp(Color("#f0d08a"), 0.35), "kind": ROOMK.get(s.key, "counter")})
+	for c in R.solid: g.dun.map[c.y * N + c.x] = 1
+	if s.key == "bank":   # the coin piles behind the counter are solid too
+		for c in [Vector2i(11, 31), Vector2i(12, 31)]: g.dun.map[c.y * N + c.x] = 1
+	var k: Vector3 = R.keepers[0]
+	var node := _keeper({"key": s.key, "x": k.x, "z": k.z, "folk": s.folk}, false)
+	node.rotation.y = R.face
+	stations.append({"key": s.key, "n": s.n, "x": R.spots[0].x, "z": R.spots[0].y, "node": node, "room": R.room})
+
+
+## one of the stall keepers' new houses (WORKS)
+func _work(s: Dictionary) -> void:
+	var h: Array = s.house
+	var R := WorkRooms.build(self, h[0], h[1], h[2], h[3], 0.0, {"h": 3.0, "door": s.door, "roof": Color(s.roof), "lamp": true, "sign": s.n,
+		"sc": Color(s.c).lerp(Color("#f0d08a"), 0.35), "kind": "counter" if s.kind == "wand" else s.kind, "keepers": s.at})
+	for c in R.solid: g.dun.map[c.y * N + c.x] = 1
+	var k: Vector3 = R.keepers[0]
+	var sp: Vector2 = R.spots[0]
+	match s.key:
+		"cart":   # Ilsabet Marrow, the royal cartographer, at her map table (Part 38)
+			var il := Folk.make("robe", "#3a4a6a", "#e8dcc0", 1.0, 3313, "cartographer"); il.position = k; il.player_ref = g.player
+			il.rotation.y = R.face; add_child(il)
+			stations.append({"key": "cart", "n": "Ilsabet Marrow, the royal cartographer", "x": sp.x, "z": sp.y, "node": il, "room": R.room})
+			return
+	var node := _keeper({"key": s.key, "x": k.x, "z": k.z, "folk": s.folk}, false)
+	node.rotation.y = R.face
+	stations.append({"key": s.key, "n": s.n, "x": sp.x, "z": sp.y, "node": node, "room": R.room})
+	match s.key:
+		"wsmith":   # Master Brandt, the old smith, at the forge beside him: his apprenticeship
+			var bk: Vector3 = R.keepers[1]
+			_brandt(bk.x, bk.z, R.spots[1], R.room)
+		"wshop":   # the magic anvil on the counter row, beside Orsolya
+			var P: Dictionary = R.plan
+			var aq := WorkRooms.pos(P, -1.0, 1.0)
+			g.dun.map[floori(aq.y) * N + floori(aq.x)] = 1
+			var asp := WorkRooms.pos(P, -1.0, 0.0)
+			_anvil(aq.x, aq.y, asp, R.room)
 
 
 ## the person at the counter: a puffed townsperson in the station's colours
-func _keeper(s: Dictionary) -> Node3D:
+func _keeper(s: Dictionary, counter := true) -> Node3D:
 	var kinds := {"shop": "merchant", "enchant": "robe", "gamble": "villager", "bank": "knight", "stairs": "guard", "trophies": "knight", "king": "noble", "mtrade": "merchant", "guild": "knight"}
 	# each keeper's own look (data/looks.json); ":m"/":f" keeps the keeper's sex where the pack's look has the other
 	var looks := {"shop": "shopkeeper", "enchant": "enchanter", "gamble": "gambler", "bank": "banker", "trophies": "veteran_m", "stairs": "gate_guard", "king": "king_aldmoor",
@@ -183,6 +213,7 @@ func _keeper(s: Dictionary) -> Node3D:
 	root.position = Vector3(s.x, 0.0, s.z); root.player_ref = g.player
 	root.activity = "work"; root.work_hint = str(s.key)   # busy at the counter with their trade (folk_anims.json work)
 	add_child(root)
+	if not counter: return root   # a shop's room has its own counter (WorkRooms)
 	# a counter in front, solid to walk into
 	var cz: float = s.z + (0.8 if s.z < 20 else -0.8)
 	_box(Vector3(1.6, 0.9, 0.5), Vector3(s.x, 0.45, cz), _surf("wood", Color.WHITE, 0.6))
@@ -248,7 +279,8 @@ func _craft_table(x: float, z: float) -> void:
 
 
 ## the Wand Shop's magic anvil, humming softly with a violet glow
-func _anvil(x: float, z: float) -> void:
+func _anvil(x: float, z: float, spot := Vector2.INF, room = null) -> void:
+	if spot == Vector2.INF: spot = Vector2(x, z - 0.2)
 	var am := PropKit.make("anvil_magic", Color("#b05cff"))   # our own model (scripts/prop_kit.gd)
 	if am != null:
 		am.position = Vector3(x, 0.0, z); add_child(am)
@@ -257,7 +289,8 @@ func _anvil(x: float, z: float) -> void:
 		orb.material_override = om; orb.position = Vector3(x, 1.05, z); add_child(orb)   # a mote of magic hanging over the face
 		var l2 := OmniLight3D.new(); l2.light_color = Color("#b05cff"); l2.light_energy = 0.9; l2.omni_range = 3.5; l2.position = Vector3(x, 1.2, z); add_child(l2)
 		g.dun.map[int(z) * N + int(x)] = 1
-		stations.append({"key": "manvil", "n": "Magic Anvil", "x": x, "z": z - 0.2, "node": orb})
+		stations.append({"key": "manvil", "n": "Magic Anvil", "x": spot.x, "z": spot.y, "node": orb, "room": room})
+		if room == null: stations[-1].erase("room")
 		return
 	var m := StandardMaterial3D.new(); m.albedo_color = Color("#3a3448"); m.emission_enabled = true; m.emission = Color("#2a1a4a")
 	_box(Vector3(0.4, 0.5, 0.3), Vector3(x, 0.25, z), m)
@@ -268,16 +301,18 @@ func _anvil(x: float, z: float) -> void:
 	var l := OmniLight3D.new(); l.light_color = Color("#b05cff"); l.light_energy = 0.9; l.omni_range = 3.5; l.position = Vector3(x, 1.2, z); add_child(l)
 	Signs.tag(self, "Magic Anvil", Vector3(x, 1.5, z), Color("#c890ff"))
 	g.dun.map[int(z) * N + int(x)] = 1
-	stations.append({"key": "manvil", "n": "Magic Anvil", "x": x, "z": z - 0.2, "node": gl})
+	stations.append({"key": "manvil", "n": "Magic Anvil", "x": spot.x, "z": spot.y, "node": gl, "room": room})
+	if room == null: stations[-1].erase("room")
 
 
 ## Master Brandt, the old smith, beside the forge: his apprenticeship
-func _brandt(x: float, z: float) -> void:
+func _brandt(x: float, z: float, spot: Vector2, room: Rect2) -> void:
 	var b := Folk.make("merchant", "#3a2a1a", "#d8b080", 1.08, 77, "master_brandt")
 	b.position = Vector3(x, 0.0, z); b.player_ref = g.player
+	b.activity = "work"; b.work_hint = "wsmith"
 	add_child(b)
 	Signs.tag(self, "Master Brandt", Vector3(x, 2.2 * Folk.folk_k(), z), Color("#ffb060"))
-	stations.append({"key": "brandt", "n": "Master Brandt (apprenticeship)", "x": x, "z": z + 0.6, "node": b})
+	stations.append({"key": "brandt", "n": "Master Brandt (apprenticeship)", "x": spot.x, "z": spot.y, "node": b, "room": room})
 
 
 ## an open market stall with an awning, for a keeper without a house
@@ -324,7 +359,8 @@ func tick(dt: float) -> void:
 			s.node.position.y = 2.0 + sin(g.time * 2.0) * 0.08
 		elif is_instance_valid(s.node):
 			# keepers turn to watch you
-			var want := atan2(g.player.x - s.x, g.player.z - s.z)
+			var np: Vector3 = s.node.position
+			var want := atan2(g.player.x - np.x, g.player.z - np.z)
 			if s.node is Folk: s.node.watch(want, dt)   # the head first, the body only once you're well to one side
 			else: s.node.rotation.y = lerp_angle(s.node.rotation.y, want, min(1.0, dt * 3.0))
 	var _u := dt
@@ -366,6 +402,7 @@ func _castle_tick(dt: float) -> void:
 func near_station():
 	var best = null; var bd := 2.2
 	for s in stations:
+		if not WorkRooms.inside(s, g.player.x, g.player.z): continue   # a keeper indoors serves you inside their shop
 		var d := Vector2(s.x - g.player.x, s.z - g.player.z).length()
 		if d < bd: bd = d; best = s
 	return best
@@ -404,7 +441,8 @@ func coin_pile() -> void:
 	var G := Node3D.new(); G.name = "CoinPile"; add_child(G)
 	var plat := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(2.4, 0.12, 1.5); plat.mesh = bm
 	var wm := StandardMaterial3D.new(); wm.albedo_color = Color("#5a3a22"); plat.material_override = wm
-	plat.position = Vector3(12.6, 0.06, 26.2); G.add_child(plat)
+	bm.size = Vector3(PILE_E.x * 2.0 + 0.2, 0.12, PILE_E.y * 2.0 + 0.2)
+	plat.position = Vector3(PILE_C.x, 0.06, PILE_C.y); G.add_child(plat)
 	if total < 1: return
 	var cm := CylinderMesh.new(); cm.top_radius = 0.1; cm.bottom_radius = 0.1; cm.height = 0.032; cm.radial_segments = 14
 	var mat := StandardMaterial3D.new(); mat.albedo_color = Color("#f0c850"); mat.metallic = 0.7; mat.roughness = 0.35
@@ -412,11 +450,11 @@ func coin_pile() -> void:
 	cm.material = mat
 	var rng := RandomNumberGenerator.new(); rng.seed = 97
 	var spots: Array = []
-	var x := 11.5
-	while x < 13.75:
-		var z := 25.55
-		while z < 26.9:
-			spots.append([x + rng.randf_range(-0.04, 0.04), z + rng.randf_range(-0.04, 0.04), absf(x - 12.6) + absf(z - 26.2) * 0.6 + rng.randf() * 0.5])
+	var x := PILE_C.x - PILE_E.x
+	while x < PILE_C.x + PILE_E.x:
+		var z := PILE_C.y - PILE_E.y
+		while z < PILE_C.y + PILE_E.y:
+			spots.append([x + rng.randf_range(-0.04, 0.04), z + rng.randf_range(-0.04, 0.04), absf(x - PILE_C.x) + absf(z - PILE_C.y) * 0.6 + rng.randf() * 0.5])
 			z += 0.21
 		x += 0.21
 	spots.sort_custom(func(a, b): return a[2] < b[2])

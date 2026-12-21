@@ -40,7 +40,7 @@ func _ready() -> void:
 	var keys: Array = g.town.stations.map(func(s): return s.key)
 	check("wshop" in keys and "manvil" in keys, "Aldmoor has the Wand Shop and a magic anvil")
 	var ws = g.town.stations.filter(func(s): return s.key == "wshop")[0]
-	check(not g.dun.is_wall(ws.x, ws.z + 1.2), "you can walk up to it")
+	check(not g.dun.is_wall(ws.x, ws.z), "you can walk up to it (inside the shop, 21 Dec 2026)")
 	# buying
 	p.coins = 2000000
 	g.stations.open("wands"); g.stations.queue_redraw(); await frames(2)
