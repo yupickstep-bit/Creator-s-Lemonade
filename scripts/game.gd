@@ -117,6 +117,7 @@ func _ready() -> void:
    # the Sleeper Below, Satan, the gates of Aldmoor (Part 47)   # the loading screen, key rebinding, save backups, the reach arc (Part 46)   # alpha and water monsters, Mythical items, the Coin Cave (Part 45)
 	story.add_ach()   # the storylines' achievements, now that the achievements page exists
 	div.add_lore()   # the Divinity's chapters and journal pages
+	chron = Chronicle.new(); chron.g = self; add_child(chron); chron.add_lore()   # your Chronicle; the newer chapters of the old one
 	Realms.ensure()   # the kingdoms, dungeons and roads are laid out once (about 0.2 s)
 	extras = Extras.new(); extras.g = self; add_child(extras)
 	feel = CombatFeel.new(); feel.g = self; add_child(feel)
@@ -399,6 +400,7 @@ var wyrm: Wyrm
 var king: King
 var div: Divinity
 var story: Story
+var chron: Chronicle   # your own Chronicle and how towns react to you (scripts/chronicle.gd)
 var orrin: Orrin
 var base: Base
 var myth: Myth
@@ -876,6 +878,7 @@ func _process(dt: float) -> void:
 	king.tick(dt)
 	div.tick(dt)
 	story.tick(dt)
+	chron.tick(dt)
 	orrin.tick(dt)
 	base.tick(dt)
 	myth.tick(dt)

@@ -22,7 +22,7 @@ func _ready() -> void:
 	await frames(3)
 	var p = g.player
 	var V: Vast = g.vast
-	check(Vast.giants().size() == 8 and Vast.D.RLORE.size() == 21 and Vast.D.GNPCS.size() == 6 and Vast.D.GCHRON.pages.size() == 6, "eight giants, twenty-one chapters, six people who remember, the Old Kings' Chronicle")
+	check(Vast.giants().size() == 8 and Vast.D.RLORE.size() == 33 and Vast.D.GNPCS.size() == 6 and Vast.D.GCHRON.pages.size() == 6, "eight giants, thirty-three chapters, six people who remember, the Old Kings' Chronicle")
 	check(Sfx._snd.has("rumble") and Sfx._snd.has("drone") and Sfx._snd.has("grind") and Sfx._snd.has("whisper"), "the sounds of the Vast")
 	check(V.n_found() == 0 and V.pages_open("walkers") == 1, "nothing found yet: one page open in each book")
 	# Aldmoor: the Hall's door and the two in the streets

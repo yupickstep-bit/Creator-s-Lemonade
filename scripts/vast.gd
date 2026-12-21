@@ -892,17 +892,19 @@ func open_book(id: String, page := 0) -> void:
 
 func draw_book(s, R: Rect2, x: float, y: float) -> void:
 	var W := minf(760.0, R.size.x - 80)
+	if (bk == "forge" or bk == "mine") and g.chron:   # two tabs: the history of the world, and your own
+		s._btn(Rect2(x, y - 26, 250, 24), "The Chronicle of Forgeborn", "vxtab", "forge", true, bk == "forge")
+		s._btn(Rect2(x + 258, y - 26, 180, 24), "Your Chronicle", "vxtab", "mine", true, bk == "mine")
+		y += 14
+		if bk == "mine": g.chron.draw(s, R, x, y); return
 	if bk == "forge":
 		var L: Array = D.RLORE
 		bp = clampi(bp, 0, L.size() - 1)
 		s._txt(Vector2(x, y), "The Chronicle of Forgeborn", 26, Color("#e8d8b0"))
-		var tx := x
+		var per := maxi(1, int((R.size.x - 60.0) / 80.0))
 		for i in L.size():
-			var ok := lore_ok(L[i])
-			s._btn(Rect2(tx, y + 14 + (i / 9) * 30, 74, 26), str(L[i].t).split(".")[0], "vxpg", i, true, i == bp)
-			tx += 80 if i % 9 != 8 else -80 * 8
-			if not ok: pass
-		y += 84
+			s._btn(Rect2(x + (i % per) * 80, y + 14 + (i / per) * 30, 74, 26), str(L[i].t).split(".")[0], "vxpg", i, true, i == bp)
+		y += 14 + ((L.size() - 1) / per + 1) * 30 + 14
 		var C: Dictionary = L[bp]
 		s._txt(Vector2(x, y), C.t, 22, Color("#ffcf9a")); y += 28
 		if not lore_ok(C):
@@ -950,7 +952,9 @@ func draw_journal(s, R: Rect2, x: float, y: float) -> void:
 
 
 func act(s, a: String, arg) -> void:
+	if a.begins_with("vxc"): g.chron.act(s, a, arg); return   # Your Chronicle (scripts/chronicle.gd)
 	match a:
+		"vxtab": bk = str(arg); bp = 0
 		"vxpg": bp = int(arg)
 		"vxbook": open_book(str(arg))
 		"vxjour": s.mode = "discover"; s.jt = "vast"

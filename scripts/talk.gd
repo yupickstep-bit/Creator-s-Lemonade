@@ -384,6 +384,7 @@ static func gossip(g, P: Dictionary, M: Dictionary) -> String:
 	var dp := deep(g)
 	if dp >= 1: L.append("Someone went down to floor %d of the Depths and came back up. Was that you?" % dp)
 	if dp >= 20: L.append("Twenty floors deep, they say. The whole kingdom knows your name, $pname.")
+	if g != null and g.get("chron") != null: L.append_array(g.chron.rumours())   # your deeds, and how your stories ended
 	# the world: kingdoms, titans and the Shattered Plains
 	var slain: int = Realms.TITANS.filter(func(T): return g.prog.get("giants", {}).has(str(T.get("id", "")))).size() if g.prog.get("giants") is Dictionary else 0
 	if slain > 0: L.append("They say a Titan fell out in the wild lands. %d of them now. The ground shook all the way to the gate." % slain)
@@ -530,6 +531,10 @@ static func reply(g, P: Dictionary, raw: String, _rer := false) -> Dictionary:
 			elif lover: add.call("greet.lover")
 			elif float(M.a) >= 55: add.call("greet.close", {}, 1.0)
 			else: add.call("greet.back", {}, 1.0 if float(M.dg) < 2 else 0.0)
+			# what you have done: the town knows (scripts/chronicle.gd)
+			if g != null and g.get("chron") != null and not P.divine and rng.randf() < g.chron.talk_chance():
+				var rl: String = g.chron.greet_line(int(M.n) > 0)
+				if rl != "": parts.append(rl)
 		if has.call("howareyou"):
 			var mood: float = float(M.mo) + (P.tr.optimism - 0.5) * 0.6 + (rng.randf() - 0.5) * 0.5
 			add.call("hay.good" if mood >= -0.1 else "hay.bad", {}, 1.0)

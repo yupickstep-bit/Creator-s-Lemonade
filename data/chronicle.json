@@ -1,0 +1,1041 @@
+{
+	"_doc": "Your own Chronicle (scripts/chronicle.gd): chapters, deeds (k = what is counted, n = how many, fame = renown, r = rumours about you, g = what people say to you, live = a world fact other characters could have done, recorded only when it happens while you play), renown tiers (disc = merchant discount), what towns say about your storylines' endings, and the Chronicle of Forgeborn's new chapters (lore).",
+	"remark_s": [
+		16.0,
+		26.0
+	],
+	"remark_r": 3.6,
+	"remark_again_s": 150.0,
+	"remark_chance": 0.55,
+	"talk_chance": 0.45,
+	"fresh_s": 600.0,
+	"sty_fame": 6,
+	"step_fame": 1,
+	"chapters": [
+		{
+			"id": "come",
+			"t": "I. The One Who Came Back",
+			"intro": "Forty-one knights of Aldmoor went down when the ground opened under the city. One came back up the stair. This is that one's Chronicle, kept in the same hand as the old one: a line for every deed the world will remember."
+		},
+		{
+			"id": "deep",
+			"t": "II. The Depths",
+			"intro": "The Stair-Keep's warden writes down everyone who goes down, and crosses them off when they come back up. These are the floors you were not crossed off on."
+		},
+		{
+			"id": "road",
+			"t": "III. The Roads of the World",
+			"intro": "The map behind the Guild Master's desk has a pin for every land a delver has stood in. These are yours."
+		},
+		{
+			"id": "blade",
+			"t": "IV. Blade and Banner",
+			"intro": "What you fought, and what fell."
+		},
+		{
+			"id": "wild",
+			"t": "V. Beasts and Dragons",
+			"intro": "What you tamed, what you rode, and what you could not."
+		},
+		{
+			"id": "old",
+			"t": "VI. The Old Things",
+			"intro": "The giants, the king in chains, the lamp and the angel: the things that were here before the kingdoms, and noticed you."
+		},
+		{
+			"id": "gods",
+			"t": "VII. The Gods",
+			"intro": "The Eleven sealed themselves away. Some doors open from the outside."
+		},
+		{
+			"id": "hearth",
+			"t": "VIII. Hearth and Name",
+			"intro": "A life is more than a level. The rolls of Aldmoor keep these too."
+		}
+	],
+	"deeds": [
+		{
+			"id": "start",
+			"ch": "come",
+			"k": "start",
+			"n": 1,
+			"fame": 0,
+			"t": "You came up the stair of the Stair-Keep alone, and stood in the great hall of Castle Aldmoor, and the Chronicle began."
+		},
+		{
+			"id": "lv5",
+			"ch": "come",
+			"k": "lv",
+			"n": 5,
+			"fame": 2,
+			"t": "You reached the fifth level of your strength."
+		},
+		{
+			"id": "lv15",
+			"ch": "come",
+			"k": "lv",
+			"n": 15,
+			"fame": 4,
+			"t": "You reached the fifteenth level. The Guild's old hands stopped calling you a recruit.",
+			"r": [
+				"$pname is not the same knight who came up the stair. Harder, they say."
+			]
+		},
+		{
+			"id": "lv30",
+			"ch": "come",
+			"k": "lv",
+			"n": 30,
+			"fame": 6,
+			"t": "You reached the thirtieth level, stronger than any knight in the order's rolls."
+		},
+		{
+			"id": "lv50",
+			"ch": "come",
+			"k": "lv",
+			"n": 50,
+			"fame": 8,
+			"t": "You reached the fiftieth level. There is no one left in Aldmoor to measure you against."
+		},
+		{
+			"id": "best1",
+			"ch": "deep",
+			"k": "best",
+			"n": 1,
+			"fame": 2,
+			"t": "You cleared the first floor of the Depths and came back up.",
+			"r": [
+				"Someone went back down into the Depths and came up again. Can you believe it?"
+			],
+			"g": [
+				"Back from the Depths, are you? I'd not go down there for all the King's gold."
+			]
+		},
+		{
+			"id": "best5",
+			"ch": "deep",
+			"k": "best",
+			"n": 5,
+			"fame": 3,
+			"t": "You cleared the fifth floor, further than the first company's last letter."
+		},
+		{
+			"id": "best10",
+			"ch": "deep",
+			"k": "best",
+			"n": 10,
+			"fame": 6,
+			"t": "On the tenth floor you passed the first stone body of the Forgeborn, the one the third company reached and never came back from.",
+			"r": [
+				"They say $pname got past the stone thing on the tenth floor. The one that took the third company."
+			],
+			"g": [
+				"You got past the stone on the tenth floor? Lefisha keep you, I didn't think anyone could."
+			]
+		},
+		{
+			"id": "best20",
+			"ch": "deep",
+			"k": "best",
+			"n": 20,
+			"fame": 6,
+			"t": "You cleared the twentieth floor, where the first company wrote that the stone breathes.",
+			"r": [
+				"Twenty floors down. The warden at the Stair-Keep has started writing $pname's name in red."
+			]
+		},
+		{
+			"id": "best25",
+			"ch": "deep",
+			"k": "best",
+			"n": 25,
+			"fame": 4,
+			"t": "You went below the twenty-fifth floor, past where the Old Kings' books say the Sleeper's dream turns."
+		},
+		{
+			"id": "best30",
+			"ch": "deep",
+			"k": "best",
+			"n": 30,
+			"fame": 6,
+			"t": "You cleared the thirtieth floor. No map the knights drew goes this far."
+		},
+		{
+			"id": "best50",
+			"ch": "deep",
+			"k": "best",
+			"n": 50,
+			"fame": 10,
+			"t": "You cleared the fiftieth floor, halfway to the bottom of the world.",
+			"r": [
+				"Fifty floors. Fifty! My grandmother says nobody's been that deep since the Old Kings."
+			],
+			"g": [
+				"Halfway to the bottom, they say. Is it true it gets warmer?"
+			]
+		},
+		{
+			"id": "best75",
+			"ch": "deep",
+			"k": "best",
+			"n": 75,
+			"fame": 10,
+			"t": "You cleared the seventy-fifth floor. The Forgeborn's body down there was awake enough to look at you."
+		},
+		{
+			"id": "best100",
+			"ch": "deep",
+			"k": "best",
+			"n": 100,
+			"fame": 25,
+			"t": "On the hundredth floor the Forgeborn, fully awake at last, shattered into stone and ash under your hand, and for the first time in a year the Depths were silent. The bells of Aldmoor rang for you.",
+			"r": [
+				"You heard the bells. That was for $pname. The Forgeborn is dead, and the Depths are quiet."
+			],
+			"g": [
+				"It's you! The bells were for you! My little one wants to touch your sword, if you don't mind."
+			]
+		},
+		{
+			"id": "l_plains",
+			"ch": "road",
+			"k": "land:plains",
+			"n": 1,
+			"fame": 0,
+			"t": "You walked out of Aldmoor's gate onto the Grassy Plains."
+		},
+		{
+			"id": "l_forest",
+			"ch": "road",
+			"k": "land:forest",
+			"n": 1,
+			"fame": 1,
+			"t": "You walked under the trees of the Whispering Forest."
+		},
+		{
+			"id": "l_frost",
+			"ch": "road",
+			"k": "land:frost",
+			"n": 1,
+			"fame": 1,
+			"t": "You crossed into the Frostreach, where Othryx keeps his silence."
+		},
+		{
+			"id": "l_hell",
+			"ch": "road",
+			"k": "land:hell",
+			"n": 1,
+			"fame": 2,
+			"t": "You walked the Burning Wastes, where the forge shows through the ground."
+		},
+		{
+			"id": "l_divine",
+			"ch": "road",
+			"k": "land:divine",
+			"n": 1,
+			"fame": 2,
+			"t": "You climbed into the Celestial Heights, nearest to Vaelthor's sky."
+		},
+		{
+			"id": "l_desert",
+			"ch": "road",
+			"k": "land:desert",
+			"n": 1,
+			"fame": 2,
+			"t": "You crossed the Sunscorch Desert, which was the green valley of Vashar once."
+		},
+		{
+			"id": "l_shattered",
+			"ch": "road",
+			"k": "land:shattered",
+			"n": 1,
+			"fame": 2,
+			"t": "You stood on the Shattered Plains, at the edge of the war of the ten camps."
+		},
+		{
+			"id": "l_wyrm",
+			"ch": "road",
+			"k": "land:wyrm",
+			"n": 1,
+			"fame": 5,
+			"t": "You went north into the Wyrmreach, where the map-makers of Lumenspire stopped drawing.",
+			"r": [
+				"$pname went into the Wyrmreach and came back. Nobody comes back from the Wyrmreach."
+			],
+			"g": [
+				"The Wyrmreach! Did they look at you first? Eryndor says they always look first."
+			]
+		},
+		{
+			"id": "l_sea",
+			"ch": "road",
+			"k": "land:sea",
+			"n": 1,
+			"fame": 1,
+			"t": "You went out onto the open sea, over the Undertow's shadow."
+		},
+		{
+			"id": "l_thunder",
+			"ch": "road",
+			"k": "land:thunder",
+			"n": 1,
+			"fame": 2,
+			"t": "You reached the Thunderreach and the Hollow Mountain."
+		},
+		{
+			"id": "l_ashen",
+			"ch": "road",
+			"k": "land:ashen",
+			"n": 1,
+			"fame": 2,
+			"t": "You stood in Ashenfall, where the ash has fallen for forty years."
+		},
+		{
+			"id": "l_verdant",
+			"ch": "road",
+			"k": "land:verdant",
+			"n": 1,
+			"fame": 2,
+			"t": "You walked into the Verdant Expanse, the old woods past the Forest."
+		},
+		{
+			"id": "l_drowned",
+			"ch": "road",
+			"k": "land:drowned",
+			"n": 1,
+			"fame": 3,
+			"t": "You reached the Drowned Kingdom, where Farwalker turned back."
+		},
+		{
+			"id": "l_hollow",
+			"ch": "road",
+			"k": "land:hollow",
+			"n": 1,
+			"fame": 3,
+			"t": "You went down into the Hollow Below."
+		},
+		{
+			"id": "l_hour",
+			"ch": "road",
+			"k": "land:hour",
+			"n": 1,
+			"fame": 3,
+			"t": "You stepped into the Shattered Hour, where time broke outright."
+		},
+		{
+			"id": "l_unwritten",
+			"ch": "road",
+			"k": "land:unwritten",
+			"n": 1,
+			"fame": 4,
+			"t": "You crossed into the Unwritten Expanse, where the Gods stopped making."
+		},
+		{
+			"id": "l_battle",
+			"ch": "road",
+			"k": "land:battle",
+			"n": 1,
+			"fame": 3,
+			"t": "You walked the Eternal Battlefield."
+		},
+		{
+			"id": "l_worldroot",
+			"ch": "road",
+			"k": "land:worldroot",
+			"n": 1,
+			"fame": 3,
+			"t": "You went down into the Worldroot Depths."
+		},
+		{
+			"id": "l_archive",
+			"ch": "road",
+			"k": "land:archive",
+			"n": 1,
+			"fame": 3,
+			"t": "You stood in the Infinite Archive."
+		},
+		{
+			"id": "l_dream",
+			"ch": "road",
+			"k": "land:dream",
+			"n": 1,
+			"fame": 3,
+			"t": "You walked in the Dreaming Lands."
+		},
+		{
+			"id": "lands8",
+			"ch": "road",
+			"k": "lands",
+			"n": 8,
+			"fame": 4,
+			"t": "You had stood in eight lands. The Guild Master's map has not had so many pins for one name since Farwalker.",
+			"r": [
+				"The Guild Master says $pname has stood in more lands than anyone since Farwalker."
+			]
+		},
+		{
+			"id": "places5",
+			"ch": "road",
+			"k": "places",
+			"n": 5,
+			"fame": 2,
+			"t": "You found five places that are on nobody's map."
+		},
+		{
+			"id": "places25",
+			"ch": "road",
+			"k": "places",
+			"n": 25,
+			"fame": 4,
+			"t": "You found twenty-five places that are on nobody's map."
+		},
+		{
+			"id": "places60",
+			"ch": "road",
+			"k": "places",
+			"n": 60,
+			"fame": 6,
+			"t": "You found sixty forgotten places. The archivists send runners to ask you where."
+		},
+		{
+			"id": "writ1",
+			"ch": "road",
+			"k": "writ",
+			"n": 1,
+			"fame": 1,
+			"t": "You read your first writing in an old place."
+		},
+		{
+			"id": "writ12",
+			"ch": "road",
+			"k": "writ",
+			"n": 12,
+			"fame": 3,
+			"t": "You read twelve old writings. Velmora asks after you by name."
+		},
+		{
+			"id": "kill100",
+			"ch": "blade",
+			"k": "kill",
+			"n": 100,
+			"fame": 2,
+			"t": "A hundred foes fell to you."
+		},
+		{
+			"id": "kill1000",
+			"ch": "blade",
+			"k": "kill",
+			"n": 1000,
+			"fame": 5,
+			"t": "A thousand foes fell to you.",
+			"r": [
+				"They say $pname has killed a thousand things. I believe it. Have you seen the scars?"
+			]
+		},
+		{
+			"id": "kill5000",
+			"ch": "blade",
+			"k": "kill",
+			"n": 5000,
+			"fame": 8,
+			"t": "Five thousand foes fell to you. The gravediggers of the wild lands know your name."
+		},
+		{
+			"id": "boss1",
+			"ch": "blade",
+			"k": "boss",
+			"n": 1,
+			"fame": 3,
+			"t": "You brought down your first great master."
+		},
+		{
+			"id": "boss10",
+			"ch": "blade",
+			"k": "boss",
+			"n": 10,
+			"fame": 5,
+			"t": "Ten great masters fell to you.",
+			"r": [
+				"Ten masters of the deep places, dead. The Keeper of Trophies has run out of wall."
+			]
+		},
+		{
+			"id": "boss50",
+			"ch": "blade",
+			"k": "boss",
+			"n": 50,
+			"fame": 10,
+			"t": "Fifty great masters fell to you."
+		},
+		{
+			"id": "big10",
+			"ch": "blade",
+			"k": "big",
+			"n": 10,
+			"fame": 3,
+			"t": "Ten great beasts fell to you."
+		},
+		{
+			"id": "grank1",
+			"ch": "blade",
+			"k": "grank",
+			"n": 1,
+			"fame": 2,
+			"t": "The Adventurers' Guild stamped your card above Recruit."
+		},
+		{
+			"id": "grank3",
+			"ch": "blade",
+			"k": "grank",
+			"n": 3,
+			"fame": 4,
+			"t": "The Guild named you Veteran.",
+			"r": [
+				"$pname is a Veteran of the Guild now. Took me eleven years to make Scout."
+			]
+		},
+		{
+			"id": "grank5",
+			"ch": "blade",
+			"k": "grank",
+			"n": 5,
+			"fame": 8,
+			"t": "The Guild named you Legendary. There are four names on the wall with that word under them.",
+			"r": [
+				"Legendary, the Guild says. There's a new name on the wall at the Hall, and it's $pname."
+			],
+			"g": [
+				"A Legendary, here in our street! Wait till I tell my sister."
+			]
+		},
+		{
+			"id": "tame1",
+			"ch": "wild",
+			"k": "tame",
+			"n": 1,
+			"fame": 2,
+			"t": "A wild creature allowed you. You tamed your first beast."
+		},
+		{
+			"id": "tame5",
+			"ch": "wild",
+			"k": "tame",
+			"n": 5,
+			"fame": 3,
+			"t": "Five wild creatures allowed you."
+		},
+		{
+			"id": "ride1000",
+			"ch": "wild",
+			"k": "ride",
+			"n": 1000,
+			"fame": 2,
+			"t": "You rode a thousand tiles of the world."
+		},
+		{
+			"id": "dragon1",
+			"ch": "wild",
+			"k": "dragon",
+			"n": 1,
+			"fame": 6,
+			"t": "You killed your first dragon. It looked at you first.",
+			"r": [
+				"$pname killed a dragon. A real one. Eryndor bought the whole tavern a round."
+			],
+			"g": [
+				"A dragon-killer! Did it look at you first? They say they always do."
+			]
+		},
+		{
+			"id": "dragon10",
+			"ch": "wild",
+			"k": "dragon",
+			"n": 10,
+			"fame": 6,
+			"t": "Ten dragons fell to you. In the north, they have started to talk about you too."
+		},
+		{
+			"id": "dragon50",
+			"ch": "wild",
+			"k": "dragon",
+			"n": 50,
+			"fame": 10,
+			"t": "Fifty dragons fell to you. Regnathar knows your name."
+		},
+		{
+			"id": "wyrmtime",
+			"ch": "wild",
+			"k": "wyrmtime",
+			"n": 600,
+			"fame": 3,
+			"t": "You spent ten minutes in the Wyrmreach and lived."
+		},
+		{
+			"id": "g_space",
+			"ch": "wild",
+			"k": "lore:g_space",
+			"n": 1,
+			"fame": 5,
+			"t": "You stood before Astraveth, who folded the stars, and she spoke to you."
+		},
+		{
+			"id": "g_time",
+			"ch": "wild",
+			"k": "lore:g_time",
+			"n": 1,
+			"fame": 5,
+			"t": "You stood before Chronavar, who watches. He said you always say the same thing."
+		},
+		{
+			"id": "g_wealth",
+			"ch": "wild",
+			"k": "lore:g_wealth",
+			"n": 1,
+			"fame": 5,
+			"t": "You stood before Aurumvex, the Hoard-Mother, and she knew the story of every coin in your purse."
+		},
+		{
+			"id": "g_ruler",
+			"ch": "wild",
+			"k": "lore:g_ruler",
+			"n": 1,
+			"fame": 5,
+			"t": "You stood before Regnathar, the First Crown of the Sky.",
+			"r": [
+				"$pname spoke with the dragon king. Spoke! And came home."
+			]
+		},
+		{
+			"id": "gpact",
+			"ch": "wild",
+			"k": "gpact",
+			"n": 1,
+			"fame": 8,
+			"t": "A God Dragon made a pact with you.",
+			"live": true
+		},
+		{
+			"id": "gdead",
+			"ch": "wild",
+			"k": "gdead",
+			"n": 1,
+			"fame": 12,
+			"t": "A God Dragon fell to you, and the world has one less god in it.",
+			"r": [
+				"They say a god died in the north. A dragon god. And $pname was standing over it."
+			],
+			"live": true
+		},
+		{
+			"id": "vast1",
+			"ch": "old",
+			"k": "vast",
+			"n": 1,
+			"fame": 4,
+			"t": "You stood before one of the Vast, and lived to tell Velmora.",
+			"r": [
+				"$pname has seen one of the giants. Velmora unveiled a statue in the Hall for it."
+			],
+			"live": true
+		},
+		{
+			"id": "vast8",
+			"ch": "old",
+			"k": "vast",
+			"n": 8,
+			"fame": 10,
+			"t": "You had stood before all eight of the Vast. The Old Kings' Hall has no veiled statues left.",
+			"live": true
+		},
+		{
+			"id": "titan1",
+			"ch": "old",
+			"k": "titans",
+			"n": 1,
+			"fame": 6,
+			"t": "A Titan fell to you in the wild lands, and the ground shook all the way to the gate.",
+			"live": true
+		},
+		{
+			"id": "king2",
+			"ch": "old",
+			"k": "lore:king2",
+			"n": 1,
+			"fame": 4,
+			"t": "You stood in the shadow of the Chained King, and he called you servant."
+		},
+		{
+			"id": "king4",
+			"ch": "old",
+			"k": "lore:king4",
+			"n": 1,
+			"fame": 2,
+			"t": "You heard Vaseshamel speak."
+		},
+		{
+			"id": "yusoshi",
+			"ch": "old",
+			"k": "lore:yusoshi",
+			"n": 1,
+			"fame": 6,
+			"t": "You rubbed the lamp, and Yusoshi came out of it, and listened very carefully to what you said.",
+			"r": [
+				"Is it true $pname found a genie? A real one, in a lamp?"
+			]
+		},
+		{
+			"id": "anelse",
+			"ch": "old",
+			"k": "anelse",
+			"n": 1,
+			"fame": 12,
+			"t": "You pulled the Last Light from Anelse's hands, and she woke, and you proved you could carry it.",
+			"r": [
+				"They say the angel in the north woke up for $pname, and let go of her sword."
+			],
+			"g": [
+				"The Last Light. You carry the Last Light. May I... no. No, I shouldn't. Lefisha keep you."
+			],
+			"live": true
+		},
+		{
+			"id": "eleven_s",
+			"ch": "gods",
+			"k": "lore:eleven_s",
+			"n": 1,
+			"fame": 6,
+			"t": "You touched the eleven marks under the chapel and went down into the Sanctum of Eleven."
+		},
+		{
+			"id": "dv_return",
+			"ch": "gods",
+			"k": "lore:dv_return",
+			"n": 1,
+			"fame": 15,
+			"t": "The eleventh God came back into the world, because you brought him.",
+			"r": [
+				"The chapel bells rang on their own last night. The priests say a god came home, and that $pname brought him."
+			]
+		},
+		{
+			"id": "dv_null",
+			"ch": "gods",
+			"k": "lore:dv_null",
+			"n": 1,
+			"fame": 15,
+			"t": "You faced the Null King, the one before everything."
+		},
+		{
+			"id": "wed",
+			"ch": "hearth",
+			"k": "wed",
+			"n": 1,
+			"fame": 3,
+			"t": "You were married, and half the town cried at the wedding.",
+			"r": [
+				"Did you see the wedding? $pname looked so happy."
+			],
+			"g": [
+				"Congratulations on the wedding! Everyone's still talking about it."
+			]
+		},
+		{
+			"id": "house",
+			"ch": "hearth",
+			"k": "houses",
+			"n": 1,
+			"fame": 2,
+			"t": "You took a house in Aldmoor and slept under your own roof."
+		},
+		{
+			"id": "kd",
+			"ch": "hearth",
+			"k": "kd",
+			"n": 1,
+			"fame": 5,
+			"t": "King Aldric gave you the Granary Ward to govern.",
+			"r": [
+				"$pname governs the Granary Ward now. The bread's cheaper. Or it's going to be."
+			],
+			"g": [
+				"You're the one who has the Granary Ward. Thank you for the bread."
+			]
+		}
+	],
+	"tiers": [
+		{
+			"n": 0,
+			"name": "a stranger",
+			"disc": 0.0,
+			"greet": [],
+			"guard": [
+				"Move along.",
+				"Keep your blade sheathed in the streets.",
+				"Evening."
+			]
+		},
+		{
+			"n": 12,
+			"name": "a name in Aldmoor",
+			"disc": 0.02,
+			"greet": [
+				"You're the one who came back up the stair, aren't you?",
+				"I know your face. The Stair-Keep, isn't it?"
+			],
+			"guard": [
+				"Sir Knight.",
+				"Quiet night, Sir Knight.",
+				"The warden says you went down again. Mind yourself."
+			]
+		},
+		{
+			"n": 40,
+			"name": "known in the six kingdoms",
+			"disc": 0.04,
+			"greet": [
+				"$pname! Everyone's talking about you.",
+				"My cousin in Frosthelm asked if I'd ever met you. I can tell her yes now."
+			],
+			"guard": [
+				"Sir Knight. The captain says to let you through anywhere.",
+				"An honour, Sir Knight.",
+				"If you need a blade beside you, ask for me."
+			]
+		},
+		{
+			"n": 90,
+			"name": "a legend",
+			"disc": 0.07,
+			"greet": [
+				"It's really you! Could I... could I shake your hand?",
+				"They sing about you in the tavern, you know. Badly, but they sing."
+			],
+			"guard": [
+				"(The guard snaps to attention and salutes.)",
+				"Sir Knight! The watch is honoured.",
+				"My boy plays at being you, Sir Knight. With a stick."
+			]
+		},
+		{
+			"n": 170,
+			"name": "a figure of the Chronicle",
+			"disc": 0.1,
+			"greet": [
+				"(They bow, without quite meaning to.)",
+				"The Chronicle has your name in it now, they say. In the same book as the Gods."
+			],
+			"guard": [
+				"(The whole watch salutes as you pass.)",
+				"Sir Knight. Whatever you need.",
+				"The Old Kings would have knelt to you, Sir Knight."
+			]
+		}
+	],
+	"ends": {
+		"ruler.king": "Long live the crown! They say every house knelt to $pname in the great hall.",
+		"ruler.people": "There's a town council now, and $pname's crown answers to it. My father nearly wept.",
+		"ruler.iron": "Nobody argues with $pname any more. Nobody says much of anything.",
+		"ruler.handover": "Lady Seraphine rules, but everyone knows whose advice she takes first.",
+		"ruler.fall": "The houses tore the kingdom up while $pname looked away. Don't say I said so.",
+		"adventurer.greatest": "$pname's name is on the Guild wall above Farwalker's. The children act it out in the street.",
+		"adventurer.eternal": "$pname finished Farwalker's map and went straight out again. Some people can't stop.",
+		"adventurer.master": "The Guild Master gave $pname the stamp and the keys. The hall's theirs now.",
+		"adventurer.forgotten": "They say Farwalker's last expedition is still marked unfinished. They say a lot of things.",
+		"adventurer.vanished": "Someone said $pname walked into the sea after Thalassor. Well, they're back, aren't they?",
+		"conqueror.unifier": "Ten banners in one hall on the Shattered Plains. $pname did that.",
+		"conqueror.emperor": "There's one banner on the Shattered Plains now, and it's $pname's. I'd not cross them.",
+		"conqueror.liberator": "The cruel princes are gone from the plains. The soldiers pick their own captains now, they say.",
+		"conqueror.tyrant": "The highprinces obey $pname. They also sharpen their knives, I hear.",
+		"conqueror.broken": "The war on the plains goes on, same as ever.",
+		"explorer.open": "Have you read the new pages of the Chronicle? The tavern's been arguing about them all week.",
+		"explorer.keeper": "They say $pname holds the oldest record in the world, and decides who reads it.",
+		"explorer.lost": "Velmora found something old, and $pname burned it. Nobody will say what it was.",
+		"explorer.city": "People are moving into the Lost City under the Hollow Mountain. Lamps in the old windows again.",
+		"dragon.slayer": "They sing about $pname in the south. Not in the north, though.",
+		"dragon.guardian": "$pname stands between us and the Wyrmreach. Even the dragons are grateful, they say.",
+		"dragon.fifth": "They say the Four made room for a fifth. For $pname. I don't know what that means either.",
+		"dragon.sovereign": "Regnathar bowed his head to $pname. A finger's width. Every dragon saw it.",
+		"dragon.last": "Eryndor's spear hangs beside $pname's now. Nobody touches them.",
+		"forbidden.sealed": "There's a lead box under the Wizard Tower, and only $pname has the key.",
+		"forbidden.master": "$pname read the book that reads back. All seven sections. Look at their eyes sometime.",
+		"forbidden.champion": "The Pale Broker says $pname works for him. I'd not believe a word he says.",
+		"forbidden.void": "$pname can step where forgotten things go. My aunt saw them vanish in the market.",
+		"forbidden.unwritten": "Malrec Voss can't remember what he was afraid of. He seems happier.",
+		"legacy.dynasty": "There'll be $pname's name in the rolls of Aldmoor for three hundred years, Elowen says.",
+		"legacy.royal": "$pname's family and the crown are tied together now. For better or worse.",
+		"legacy.heroes": "My neighbour named her boy after $pname. It means 'someone will come', she says.",
+		"legacy.forgotten": "Elowen closed the Wynmere box. Some things are allowed to end.",
+		"legacy.eternal": "$pname started a school. Not a family, a school. And a book everyone writes a page in.",
+		"immortal.mortal": "$pname turned down forever. Can you imagine?",
+		"immortal.guardian": "They say $pname will be here when the last wall falls. Lefisha help them.",
+		"immortal.keeper": "Chronavar has a student again, they say, and it's $pname.",
+		"immortal.seeker": "$pname has seen where souls go between lives. They're quieter now.",
+		"immortal.beyond": "Chronavar can't see $pname any more. The priests are very upset.",
+		"beast.legend": "The beasts come to the West Gate and wait for $pname. The guards have given up.",
+		"beast.wild": "$pname belongs more to the forest than the town now. We've noticed.",
+		"beast.dragon": "A young dragon chose $pname. Not as a mount. As kin, Rowan says.",
+		"beast.protector": "Ommorak walks again. The hill west of here got up and walked, and $pname asked it to.",
+		"beast.last": "$pname wrote down everything Sennet Orrow knew. The Wizard Tower wanted a copy.",
+		"fallen.redeemed": "Ser Maren Holt's name is back on the wall of honours. $pname did that. Garran Vale saw it.",
+		"fallen.buried": "Some old business about Ashenfall. $pname let it lie, they say. Best for everyone.",
+		"fallen.avenger": "$pname named the houses that profited from Ashenfall, in the square. It was not pretty.",
+		"fallen.knight": "There's an order of knights in Aldmoor again. Sworn to what Holt stood for, not to the King.",
+		"fallen.oath": "Both stories of Ashenfall are written down side by side now. The tavern still argues.",
+		"origin.known": "$pname knows what the stones remember. They don't talk about it."
+	},
+	"wary": [
+		"ruler.iron",
+		"conqueror.tyrant",
+		"conqueror.emperor",
+		"ruler.fall",
+		"fallen.avenger"
+	],
+	"wary_lines": [
+		"(They step back half a pace before they greet you.)",
+		"Ah. Sir Knight. Of course. Whatever you need.",
+		"We don't want any trouble, Sir Knight."
+	],
+	"sty": {
+		"ruler": "King Aldric watched to see what kind of person you were.",
+		"adventurer": "The Adventurers' Hall keeps the names of the great ones on its wall.",
+		"conqueror": "Ten highprinces fight over the Shattered Plains, and they had forgotten why their ancestors stopped.",
+		"explorer": "Archivist Velmora found records that should not exist, and asked you to read old stones.",
+		"dragon": "An old dragon hunter wanted to know why, before he died.",
+		"forbidden": "A blank book found you. It was not blank for you.",
+		"legacy": "An old recordkeeper found a family history nearly lost, and thought you should see it.",
+		"immortal": "A woman by the fountain called you by a name you had not been given yet.",
+		"beast": "A creature that should have attacked you followed you instead.",
+		"fallen": "There is a gap on the wall of honours in the castle, where a name was chiselled off.",
+		"origin": "Every story you finished was a piece of one older story."
+	},
+	"lore": [
+		{
+			"id": "bells",
+			"t": "XIX. The Year of the Open Ground",
+			"p": [
+				"This chapter is the newest in the book, and the archivists of the Old Kings' Hall add to it in pencil. It is the year since the ground opened under Aldmoor, and it has been the strangest year anyone alive remembers.",
+				"The Wanderers walk in wider circles than the pilgrims have ever measured. The tides keep time, but the archivists say they keep it nervously. Out in the wild lands the old Titans have woken in their lairs, and gates stand open in the grass and the snow: doors into places that should not be there, each marked by the Adventurers' Guild with a rank from the gentle to the terrible, each with a master at its heart that must be killed before the door will close. A gate left too long breaks, and what is inside comes out.",
+				"The Adventurers' Hall has never had so many names on its board, or so many crossed off. The noble houses are restless, as they always are when a king grows old. The Stair-Keep's warden keeps her book. In the plaza, people have started to talk about the one knight who came back up the stair, and to wonder what that knight will do next.",
+				"From here the Chronicle is written in a second hand as well as the first. Turn to your own Chronicle to read it."
+			]
+		},
+		{
+			"id": "sty_ruler",
+			"t": "XXIII. The Five Houses and the Crown",
+			"lock": "Finish the storyline \"The Crown of Aldmoor\".",
+			"p": [
+				"For three hundred years the crown of Aldmoor has rested on five houses the way a table rests on its legs, and like any table it has wobbled whenever one leg grew longer than the others. Thorne cuts the timber of the Whispering Forest's edge and has wanted a seat at the council for three generations. Hesk digs the iron and has always believed that iron should rule. Corliss carries the trade on every road and would like to pay for none of them. Vale has its honour, and an old soldier or two. Wynmere has its records, and almost nothing else.",
+				"In the fortieth year of Aldric's reign the table nearly fell. A merchant of House Corliss sold weapons to Thornwood, Cindergate and Frosthelm all at once, and paid hunters to drive great beasts onto the border roads so that each kingdom would blame the next and keep buying. House Hesk, whose iron the old king Aldwin had protected forty years before at a price nobody in the court remembered, marched three hundred soldiers onto the north road and sent an envoy, Tessaly Hesk, under a flag of truce to say that the King was too old.",
+				"Aldric's council in those months was three people who disagreed about everything: the Royal Steward, who thought a kingdom was a ledger; Lady Seraphine, who thought it was a family; and Captain Veyra, who thought it was a wall. The houses split three ways behind them: the Traditionalists, who wanted the old order kept; the Reformists, who wanted the town to choose; and the Expansionists, who wanted Aldmoor to grow until nobody could threaten it. The King gave the poorest ward of the city, the Granary Ward, to the one knight he trusted, to see whether that knight would spend their own purse on other people's bread.",
+				"How it ended is in your own Chronicle, because you ended it. What the archivists add is only this: that every house was in the great hall on the last night, and that each one went home remembering the farmhands, and the merchant, and Hesk."
+			]
+		},
+		{
+			"id": "sty_adventurer",
+			"t": "XXIV. Farwalker's Last Map",
+			"lock": "Finish the storyline \"The Greatest Adventurer in the Vast\".",
+			"p": [
+				"The wall of the Adventurers' Hall keeps the names of the great ones, and for sixty years the highest name on it was Halden Farwalker's. He mapped more of the six kingdoms than all the Guild's surveyors together, and he is the reason the Guild has seven ranks: he said that six was not enough to tell the good from the great.",
+				"His last expedition went east past the old sea to the Drowned Kingdom, where the towers of a sunken court still stand up out of the water at low tide. His journal ends with a map and one line: \"Do not wake what sleeps under the tide.\" He saw Thalassor circling the drowned towers, as it has circled them since the Drowned Court went under, and he turned back. He never went out again. The Hall marked his last expedition \"unfinished\", and left it so.",
+				"Some in the Hall believe the Drowned Court was the court of Maren the Drowned, the second of the Old Kings, who rowed out alone to speak with the deep and came back with webbed fingers. The archivists will not write it down. But they note that Maren's shell says the tide is the Undertow breathing, and that Farwalker's map puts the drowned towers exactly where the tides are strongest.",
+				"Six years before the ground opened, three parties of the Guild went out and did not come home: one in the Whispering Forest, one in the Frostreach, one on the Shattered Plains. One man of the forest party, Pell Odran, lived, and hid, and let the families believe all were dead. When Farwalker's granddaughter Nessa came to the Hall with his journal, it was the knight from the Stair-Keep who went east with her."
+			]
+		},
+		{
+			"id": "sty_conqueror",
+			"t": "XXV. The Tenfold Pact",
+			"lock": "Finish the storyline \"The War of Ten Crowns\".",
+			"p": [
+				"The highprinces of the Shattered Plains teach their children that their grandfathers' grandfathers made peace because they were wise. It is a lie, and the oldest copies of the Tenfold Pact say so. They stopped fighting because, on the night the chasms opened, something came up out of the deepest of them, and it took all ten banners together to put it back.",
+				"They wrote down what they had learned on one sheet and cut it into ten pieces, one for each camp, so that no prince could read it without the others. Its last line is the only one every camp still remembers: \"If the Eye opens again, ten banners or none.\" The pieces were scattered across the old places of the plains as the camps fell out, and the Pact became a word that soldiers said without knowing what it meant.",
+				"The ten houses of the plains are older than most kingdoms. Vos keeps its word. Thal strikes first. Dane would rather trade. Gath buys armies, and Sorell Gath always collects. Kord rules by fear. Reyne has never retreated. Calloway reads, and Isra Calloway writes everything down. Hale keeps the old ways. Venn protects whoever is weakest. Moor waits, and Garrick Moor has waited thirty years. The last marshal of the Pact was Edda Kray, who carried its banner when there was one to carry.",
+				"The camps' own records name a soldier from Aldmoor who served under the last Pact, before the Pact fell apart: Maren Holt, \"the one who would not burn the camp\". Holt went home and, years later, burned three towns. War makes two people of everyone."
+			]
+		},
+		{
+			"id": "sty_explorer",
+			"t": "XXVI. The Ones Before",
+			"lock": "Finish the storyline \"The Civilization Before the Kings\".",
+			"p": [
+				"Before the Old Kings, before Orrin climbed the hill with a face, a people lived in this world whose name nobody can say, because they scraped it off every stone themselves. The archivists call them the Ones Before. Their sign is a lamp with no flame. Their writing is not letters but pictures of hands doing things: carrying, mending, holding a door.",
+				"They lived under the Hollow Mountain in the Thunderreach, in the caves the rest of the world used to hide from the Vast, and every road they built runs downhill to it. Their city there is whole: homes, workshops, libraries, swept clean and the doors shut. One workshop is still running. There are no bodies. The clocks in their houses all stopped at the same moment, which the woman called Serath says means they did not walk out. They stepped out of time.",
+				"Their record says that they knew the Vast, and the dragons, and what sleeps under the Depths, and that they knew the Eleven by name. Its first whole sentence is \"We were warned, and we stayed.\" One line in it can be read two ways, \"the Eleven made us, and left\" or \"the Eleven made us leave\", and the scholars have not stopped arguing about it. Its last line explains the scraped stones: \"Forget us, so that what follows us cannot find you.\"",
+				"Lefisha has said, to the few who have earned it, that the people who watched the Gods quarrel wrote it all down and then made themselves forgotten, so that the thing behind the door could never learn from them where the locks are. The archivists think these were the same people. Nobody has asked Lefisha. Nobody quite dares."
+			]
+		},
+		{
+			"id": "sty_dragon",
+			"t": "XXVII. The First Flight",
+			"lock": "Finish the storyline \"The Blood of the First Dragon\".",
+			"p": [
+				"Before the Gods, something nested in the north and dreamed of fire with wings. The dragons are its children. When the Eleven sealed themselves away and left the world to itself, every dragon of the Wyrmreach flew south at once, the First Flight, to see whether the world was safe to leave alone. The sky was dark for three days. They decided it was not. So they went home and shut the north behind them, and Regnathar has kept it shut ever since.",
+				"Pyrrhax was not an attack. He was a scout, sent south to look again, and he burned what frightened him, which was everything; the Warden Corvane killed him, and the dragons never forgot it, and never blamed him. Since then the four God Dragons have sat at the four corners of the empty square in the far north and told every dragon to stay home. When a hunter asks them what they are keeping, they say only: \"We keep the north shut.\"",
+				"Eryndor, who killed nineteen dragons, spent fifty years believing they were beasts. His partner spent twenty years writing down that they had rules: that every dragon looks first; that the Rime dragons warn three times and the Shadow dragons never; that they bury their dead when nobody is watching. She was right. In the fortieth year of Aldric's reign one more dragon came south, Vharagos, to see what the people of the south had become, and was beaten, and bowed, and flew north to tell the others."
+			]
+		},
+		{
+			"id": "sty_forbidden",
+			"t": "XXVIII. The Book That Reads Back",
+			"lock": "Finish the storyline \"The Book That Should Never Be Opened\".",
+			"p": [
+				"There is a book in Aldmoor that is blank for everyone but one reader. It turns up on pillows and in market baskets, and nobody remembers bringing it. Malrec Voss, who has studied forbidden records for thirty years, says it was written by people who made themselves be forgotten, and that it has seven sealed sections that open when its reader learns what each one wants them to learn.",
+				"The Pale Broker, who buys what cannot be sold, is mentioned in it, unflatteringly. He knows who wrote it, and sells the knowledge for a memory: one good day, gone as if it never happened. He says he is in the same trade as the authors. He collects what the world forgets.",
+				"What the seals hold is the strangest record in the six kingdoms. A map of the Depths with a hundred and one floors, the second seal found \"under the feet of the city\". A page that says the Void is not an element but the place where forgotten things go, and that the Voidbringers of the Shattered Plains are leftovers, not invaders. A page about the thing at the bottom of the Depths that says it is awake, and has always been awake, and watches through the bottomless pits. Those who have stood at the edge of a pit on the twentieth floor say it spoke two words: \"Not yet.\"",
+				"The fifth seal holds half a sentence in a hand that is not the authors': \"When the eleventh returns, I will\". The seventh is a guard, left in the Unwritten Expanse where the Gods stopped making. Behind it are the pages cut out of every copy of this Chronicle: the quarrel of the Gods, the death of Harishmal, and what the ten did afterwards, written by the people who watched it happen."
+			]
+		},
+		{
+			"id": "sty_legacy",
+			"t": "XXIX. The Wynmere Rolls",
+			"lock": "Finish the storyline \"The Names That Survive\".",
+			"p": [
+				"Elowen the Recordkeeper keeps the family rolls of Aldmoor: births, weddings, deeds, debts. (She is no relation to the Queen of Thornwood, and is tired of being asked.) In the fortieth year of Aldric's reign a box came out of a wall in the Housing Office: five generations of House Wynmere, and then nothing.",
+				"Aldis Wynmere built the first granary of Aldmoor. Her son Corvin gambled it away. His daughter Maren won it back by informing on her neighbours to a king of Aldren's line, ruining three families, and was not sorry. Her son Tobias gave everything to the chapel. His daughter Ysanne hid the box, and the family's ring, prayer book and sword went to the pawnbrokers one by one. The last Wynmere is a porter at the market who has no idea.",
+				"Maren was a common name in Aldmoor for three hundred years, after the Old King who went into the sea. That is why the rolls hold three Marens who matter: the Drowned, the informer and the knight Holt. The rolls note it, and so does this book, so that nobody confuses them again.",
+				"The rolls have a rule older than Elowen: everyone who helps keep them ends up in them. The knight from the Stair-Keep has a page there now, with three lines on it: where they sleep, what they have done, and who would miss them."
+			]
+		},
+		{
+			"id": "sty_immortal",
+			"t": "XXX. Serath, Who Lives in the Puddles",
+			"lock": "Finish the storyline \"The Last Question of Time\".",
+			"p": [
+				"Serath was born in Vashar, when it had a river, and sold figs at the palace gate of Vaseshamel the Magnificent. She remembers him as a kind young prince, and she remembers him having her whipped, and both feel true. She has lived eleven lives since. Lefisha, who sends every soul back out into the world, says Serath keeps coming back with the last life still stuck to her, like burrs, and will not let go of it. Serath thought it was nine.",
+				"Time does not run the same everywhere. In rooms sealed for four hundred years there is no dust: time pooled there and did not move, and Serath has learned to live in the puddles. The Chronomancer of the Celestial Heights stole a single grain of Chronavar's patience and built a court that ticks around it. In the Shattered Hour, where time broke outright, a bell rings that nobody can find; it is the stolen grain, still ringing. A guardian keeps the Hour, made of every moment that broke off and never happened, and it shows those who come all the lives they did not live.",
+				"The Tears of Immortality stop a person's years. They do not stop anything else. Serath says to ask Vaseshamel what never ending is like, and that he will tell you, loudly, for a week."
+			]
+		},
+		{
+			"id": "sty_beast",
+			"t": "XXXI. Sennet Orrow and the Hill That Waits",
+			"lock": "Finish the storyline \"The Bond of the Wild\".",
+			"p": [
+				"Sennet Orrow was the greatest beastmaster who ever lived, and she never named an animal: she said a name is a leash made of sound. She left a record in every land, wolves and bears on the plains, snow-things in the frost, the heat-skinned beasts of the Wastes, and she ended every chapter with the same sentence: \"I did not master it. It allowed me.\"",
+				"Three creatures in her notes have names, because they named themselves by being what they are: Old Antler, the white stag of the Whispering Forest; the Tidewalker of the drowned coast; and Embermane of the Burning Wastes. None of them can be owned. To be allowed to see one is the whole of the encounter.",
+				"Her last notebook went with her into the old woods where the Forest west of Aldmoor runs into the Verdant Expanse, looking for Ommorak. She found it, and wrote what the Old Kings never knew: that Ommorak had a people once, and they wanted it to fight a war for them, and it would not, and they left it. It lay down where they had lived. Centuries later a shepherd named Orrin climbed it and sat down and talked, and it watched over his Accord, because nobody had asked it anything in a very long time.",
+				"Sennet believed Ommorak's people were the Ones Before, the people the stones forget. Archivist Velmora, asked, will not say she was wrong. The last line in the notebook is: \"It is not gone. It is waiting to be asked.\""
+			]
+		},
+		{
+			"id": "sty_fallen",
+			"t": "XXXII. The Ashen Oath",
+			"lock": "Finish the storyline \"The Knight Who Lost Everything\".",
+			"p": [
+				"Forty years ago, under King Aldwin the Elder, miners of the crown were digging in the east for House Hesk's iron, under three towns that are not on any map now. They broke into something. The ground under the houses began to move like something breathing. Aldwin sent Ser Maren Holt, the best knight Aldmoor ever had, with two hundred soldiers.",
+				"Holt told the towns to run, and they ran, and behind them Holt had the towns set alight with the thing still under them. A soldier named Dovrin lit the first fire on Holt's order, and wrote, years later, that he would do it again. Nine hundred people lived in the three towns. Not all of them ran fast enough. Before the fire Holt made the survivors swear, children and all, never to say what they had seen, so that nobody would ever dig there again. That is the Ashen Oath.",
+				"Aldwin used their silence. The court tried Holt for burning the towns and named the knight a traitor, and the trial buried the mine with the truth; House Hesk kept its iron. Holt never said a word in defence, because the oath was Holt's own. After the trial Holt walked east with no name and no sword. Garran Vale, who carried Holt's shield, drank to the name for forty years. Old Brenna, who lost two brothers, spat at it. Sister Tessel, who was seven, became the shrine-keeper of Ashenfall, and has never decided whether to forgive.",
+				"Holt only put the thing to sleep. Forty years later, in the year the ground opened under Aldmoor, the ash grew warm again where the mine had been. The shrine-keeper says it breathed the way the floors of the Depths breathe. King Aldric, Aldwin's grandson, was never told."
+			]
+		},
+		{
+			"id": "sty_origin",
+			"t": "XXXIII. Eleven Locks",
+			"lock": "Finish \"What the Stones Remember\".",
+			"p": [
+				"A single page appeared in the Old Kings' Hall one morning, older than anything Archivist Velmora had ever handled. It lists eleven things: three that walk, four that fly, one that guards, one that is chained, one that sleeps, one that weeps.",
+				"The three that walk are the Wanderers, Orm, Hesk and Vael, and they were spared by the Wardens because they bear the locks. The four that fly are the God Dragons at the corners of the empty square, and the one that guards is Anelse, kneeling among them; none of them guards the others, and all of them guard the same door in the north. The one that is chained is Vaseshamel, \"lest he be offered a fourth wish\", and for four hundred years he has not been shouting at servants: he has been shouting \"no\". The one that sleeps is the Sleeper Below. The Depths are not a crack but a shaft, dug down to it by Gorath to keep an eye on it, and it sleeps so that something else stays shut.",
+				"The one that weeps is Lefisha. The eleven are the locks on one prison, the last thing the Eleven made together, before Harishmal died and they could not bear the sight of each other. What is inside was there before the Gods, and it is starting to wake. Whether it is the same thing that nested in the north and dreamed the dragons, the page does not say. The dragons, asked, say only that they keep the north shut."
+			]
+		}
+	]
+}

@@ -76,6 +76,14 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   (`EliteMarks`), master enrage glow, painted clear banner and card (`GateBanner`, `GateUI`), the hidden master as a
   ghost (`EchoMaster`), ore seam models that wear down (`OreSeam`, `materials.json` `seam_models`), a tear in the air at
   a break (`GateTear`), map markers. `scripts/gate/gate_tex.gd` is the project's copy on purpose (two fixes).
+- Story and your Chronicle (owner, 21 Dec 2026): the Chronicle of Forgeborn (L; `data/vast.json` RLORE, the in-game bible) is
+  deepened to match the storylines (Old Kings and Aldren, the five houses, Ashenfall, the Sleeper, the Tenfold Pact, the First
+  Flight; Vashar is now "four hundred years ago", which keeps the Chained King's 400 years true). `scripts/chronicle.gd`
+  (`Chronicle`, `g.chron`, data `data/chronicle.json`) adds XIX and one locked chapter per storyline (`sty_<id>`, opened when
+  it is finished), sorts the book by numeral, and keeps Your Chronicle (the L book's second tab): deeds as chapters
+  (save key `prog.chron`, per character; `live` deeds are world facts, written only if they happen while you play), plus a
+  chapter per storyline from its steps, decisions and ending. Renown: tiers give a merchant discount (`Skills.cha_f`), talk
+  greetings and rumours (`talk.gd` `reply`/`gossip`), guards and passers-by in Aldmoor remark (`_remarks`). `--chronicletest`.
 - Lettering: `scripts/ui_font.gd` (`UIFont`): Cinzel for sizes 20+, Alegreya Sans Bold below (SIL OFL, licences in
   `assets/fonts/`); every UI `_txt` helper draws through `UIFont.text`.
 - UI look and fit (task #30): `scripts/ui_kit.gd` (`UIKit`, numbers in `data/ui_look.json`) draws every menu's panels
