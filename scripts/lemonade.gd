@@ -486,7 +486,14 @@ static func facade(t) -> void:
 	var g = t.g
 	var SH: Dictionary = D.get("shop", {})
 	var h: Array = SH.get("house", [32.2, 33.6, 4.7, 3.3])
-	var dsp: Dictionary = HouseKit.build(t, float(h[0]), float(h[1]), float(h[2]), float(h[3]), 0.0, {"h": 3.0, "door": "w", "wall": Color("#e2cf96"), "roof": Color("#8a3a22"), "lamp": true})
+	# its doorway is real: a porch cut into the house, double leaves that open as you walk up (DoorKit; owner, 21 Dec 2026)
+	var dw: float = Aldmoor.MODELW.house_doors[0]; var dh: float = Aldmoor.MODELW.house_doors[1]
+	var porch := 1.2
+	var dsp: Dictionary = HouseKit.build(t, float(h[0]), float(h[1]), float(h[2]), float(h[3]), 0.0, {"h": 3.0, "door": "w", "wall": Color("#e2cf96"), "roof": Color("#8a3a22"), "lamp": true,
+		"recess": porch + DoorKit.LINE, "recess_w": dw + DoorKit.LINE * 2.0, "recess_h": dh + DoorKit.LINE})
+	var face := Vector3(float(dsp.fx), 0.0, float(dsp.fz)); var dyaw: float = dsp.yaw
+	DoorKit.passage(t, face, dyaw, dw, dh, porch, {"wood": true, "light": Color("#ffd070")})
+	var DM: Dictionary = DoorKit.model(t, "house_doors", face, dyaw)
 	var so: Array = SH.get("solid", [[32, 33], [36, 36]])
 	for z in range(int(so[0][1]), int(so[1][1]) + 1):
 		for x in range(int(so[0][0]), int(so[1][0]) + 1): g.dun.map[z * t.N + x] = 1
@@ -506,6 +513,7 @@ static func facade(t) -> void:
 	for i in 6:
 		var l2 := lemon_mesh(0.09); l2.position = Vector3(31.28 + (i % 3) * 0.22, 0.5, 36.4 + (i / 3) * 0.2); t.add_child(l2)
 	g.dun.map[36 * t.N + 31] = 1
+	t.doors.append(DoorKit.door("lemon", Vector2(dx, dz), dyaw, dw / 2.0 - 0.1, DM.get("leaves", [])))
 	t.stations.append({"key": "door:lemon", "n": str(SH.get("n", "The Gilded Lemon")), "x": dx, "z": dz, "node": null})
 
 

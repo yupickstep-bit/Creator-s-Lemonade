@@ -277,16 +277,40 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   `assets/models/props/`): chests (lid opens), the Vault, the magic anvil, coach/wagon/caravan (`wheel_*` nodes spin),
   waystones (the settlement portals became waystones: same ids `s_<post>`, old saves renamed for display only), the West
   Gate's gatehouse and the castle entrance (both with `door_l`/`door_r` that open as you walk up; walking through
-  leaves town / goes in, `Town._gate_tick`, `_castle_tick`, and `World2.gate_tick` from the wild side). Material slots
+  leaves town / goes in, `Town._gate_tick`, `Town._doors_tick`, and `World2.gate_tick` from the wild side), and the
+  smaller double doors `hall_doors` (stone arch) and `house_doors` (timber) from `wall_doors()`. Material slots
   are named for what they're made of and dressed with the game's texture sets. Pictures: `--propshots`.
+- Doors you walk through (owner, 21 Dec 2026: "walk through the double doors without touching buttons"; `scripts/door_kit.gd`
+  `DoorKit`): every big door in Aldmoor is a pair of leaves in a real doorway. `DoorKit.wall_run` builds a wall with the
+  doorway cut out, `passage` lines the cut (stone or timber, two sconces, a dark way on; `day` = a way out with the sky at
+  its end), `model` hangs the leaves, `door`/`tick` swing them as you come within 4 m and fire when you walk through.
+  `Town.doors` holds the records (`castle`, `hall`, `kings`, `house`, `lemon` outside; `exit` inside every building);
+  `Town.door_armed` is the arming rule (false after you arrive through a door, true again 2.2 m from every door), so
+  arriving never sends you back. Station keys `door:<k>` and `exit` still work with the key. Wall doors: `Aldmoor.DOORW`
+  (opening, model), `EXITS` (the way out seen from inside), `plug` (your house's doorway walled up until you own one).
+  The Gilded Lemon's porch is `HouseKit` `o.recess`. The West Gate has a gate passage behind its leaves. Never stand a
+  door prop on a wall face: cut the wall (`wall_run`) and line it (`passage`).
+- Castle forecourt (owner: "make the castle area bigger because I walked out and im glitched in buildings"):
+  `Town.FORECOURT` (tiles x 28-36, z 12-18) is kept clear in front of the castle doors: paving, a landing, two braziers
+  (`BRAZIERS`, the only solid tiles in it), banners. The Guild moved to [14,13,5,5] and the Armorer to [22,13,6,5] with
+  its door east onto the court. `Town.go_out` -> `stand_free`: you come out on free ground facing away from the door
+  (steps further out, then `free_spot`). `--townexitstest` holds all of it (every door both ways without a key, every
+  shop doorway, waking at home, the Depths, the West Gate, a road town and a kingdom: stand free, walk 3 m).
+- No two faces in one plane (owner: "textures merge in to each other such as the stair area"): Aldmoor's walls are four
+  runs that don't overlap (the old castle-wall and gate-wall boxes lay in the town wall's face), the Stair-Keep's
+  stair-head is a real stairwell (`WorkRooms._stairwell`, floor cut by `HouseKit` `o.floor_hole`, ground by
+  `Town.stair_hole`; `below: true`), door models are sunk 2 cm into their wall. Give overlapping things a real gap or
+  cut one of them; never render-priority tricks. Pictures with the real renderer: `--townshots` (`TOWN_SHOTS=<names>`); `--zfighttest` walks every box and slab in Aldmoor, its interiors, a road town and a kingdom for faces sharing a plane.
 - Lefisha's statue is grey stone and holds still (`Folk.to_stone`, `still`); the eleven marks are a carved rune stone
-  (`tools/art_kit/scripts/rune_ring.py`). The Material Trader's stall is in Market Row (x 30.5 now, beside Ilsabet's map room); town walls are 7 m.
+  (`tools/art_kit/scripts/rune_ring.py`). Only `Folk` station nodes turn to watch you (`Town.tick`, `RealmWorld`,
+  `Shattered`): the rune stone, the shrine and the magic anvil's mote used to spin with you (owner: "i want it a statue").
+  The little graveyard by the shrine is gone (owner: "remove the graves in the middle of castle town"). The Material Trader's stall is in Market Row (x 30.5 now, beside Ilsabet's map room); town walls are 7 m.
 - Working townsfolk indoors (owner, 21 Dec 2026): `scripts/work_rooms.gd` (`WorkRooms.build`) puts a keeper in an open
   HouseKit house (`o.hollow`: walls a tile thick, a doorway you walk through, open leaves, floor, ceiling, lamp;
   `HouseKit.open_cells` gives wall/floor tiles), their `Signs.board` over the door, keeper at the back, counter/anvil/desk
   in front, your spot by the door. Stations keep their keys and carry `room`; `near_station` (Town, Roads, RealmWorld) only
   offers them from inside. Aldmoor: the six shop houses plus `Town.WORKS` (Weaponsmith with Brandt, Stable, Wand Shop with
-  the magic anvil, Guild office, Armorer, Ilsabet's map room); coins inside the Treasury (`PILE_C`). Road towns: the inn
+  the magic anvil, Guild office, Armorer facing the castle forecourt, Ilsabet's map room); coins inside the Treasury (`PILE_C`). Road towns: the inn
   and three shops (`Realms.TOWNW`); kingdoms: Guild and Material Trader (`Realms.KWORKS`) and the market shops
   (`Realms.MARKETH`, were stalls); their tiles are stamped T_HOUSE walls / T_HFLOOR rooms, counters T_HWALL (`Realms._open_ops`,
   `WorkRooms.solid_of`: the same cells `build` draws furniture on). Shelves stay within 0.25 of the back wall (`--enemymovetest`). Outside on

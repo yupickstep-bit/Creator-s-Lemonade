@@ -1136,9 +1136,12 @@ func _build_job(ci: int, cj: int, ep: int) -> void:
 				var mh := Realms.mound_h(wx + 0.5, wz + 0.5) * (0.85 + h * 0.3)
 				inst["wall"].append([Transform3D(Basis(Vector3.UP, h).scaled(Vector3(1.05, mh, 1.05)), Vector3(wx + 0.5, gyv + mh / 2.0 - 0.2, wz + 0.5)), mcol])
 			elif t == T_HWALL:
-				if not inst.has("wall"): inst["wall"] = []
-				var hcol := Color("#c8b898").srgb_to_linear(); hcol.a = 1.0
-				inst["wall"].append([Transform3D(Basis().scaled(Vector3(1.0, 3.2, 1.0)), Vector3(wx + 0.5, gyv + 1.6, wz + 0.5)), hcol])
+				# your own house's walls are these blocks; a shop's counter is the same solid tile, but it is a counter
+				# (WorkRooms draws it): a 3 m block there walled the keeper in (found with the real renderer, 21 Dec 2026)
+				if not Realms.counters.has(Vector2i(wx, wz)):
+					if not inst.has("wall"): inst["wall"] = []
+					var hcol := Color("#c8b898").srgb_to_linear(); hcol.a = 1.0
+					inst["wall"].append([Transform3D(Basis().scaled(Vector3(1.0, 3.2, 1.0)), Vector3(wx + 0.5, gyv + 1.6, wz + 0.5)), hcol])
 			elif t == T_RUIN:
 				if not inst.has("wall"): inst["wall"] = []
 				if pg and wh2(wx, wz, 321) < 0.4: _decal(inst, "scorch" if bk in ["hell", "ashen", "wyrm", "battle"] else "moss", Vector3(wx + 0.5, gyv, wz + 0.5), 2.0, h)

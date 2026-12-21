@@ -493,8 +493,8 @@ static func aldmoor(t: Node3D, N: int) -> void:
 	var top := 7.0 - 0.55
 	# inner faces: north z = 3, south z = 37, west x = 3 (the gate at z 16..24), east x = 37 (the castle; cornice only)
 	# [origin, along, normal, plinth segments (clear of doors and the gate)]
-	for W in [[Vector3(3, 0, 3), Vector3(1, 0, 0), Vector3(0, 0, 1), [[0.0, 11.5], [13.7, 34.0]]],   # the Old Kings' Hall door
-			[Vector3(3, 0, 37), Vector3(1, 0, 0), Vector3(0, 0, -1), [[0.0, 8.5], [10.6, 22.4], [24.6, 34.0]]],   # your house, the Hall
+	for W in [[Vector3(3, 0, 3), Vector3(1, 0, 0), Vector3(0, 0, 1), [[0.0, 10.8], [14.2, 34.0]]],   # the Old Kings' Hall doors and their step
+			[Vector3(3, 0, 37), Vector3(1, 0, 0), Vector3(0, 0, -1), [[0.0, 8.3], [10.7, 21.8], [25.2, 34.0]]],   # your house, the Hall
 			[Vector3(3, 0, 3), Vector3(0, 0, 1), Vector3(1, 0, 0), [[0.0, 12.8], [21.2, 34.0]]],   # the West Gate
 			[Vector3(37, 0, 3), Vector3(0, 0, 1), Vector3(-1, 0, 0), []]]:   # the castle's wall: its doors and the Vault
 		wall_trim(t, W[0], W[1], W[2], W[3], st, true, -1.0)

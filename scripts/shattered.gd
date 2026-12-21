@@ -352,8 +352,8 @@ func tick(dt: float) -> void:
 	_squad(dt)
 	_cocoons()
 	_march(dt)
-	for s in stations:
-		if is_instance_valid(s.node): s.node.rotation.y = lerp_angle(s.node.rotation.y, atan2(p.x - s.x, p.z - s.z), min(1.0, dt * 3.0))
+	for s in stations:   # the princes turn to watch you (only people turn; a thing stays put)
+		if is_instance_valid(s.node) and s.node is Folk: s.node.rotation.y = lerp_angle(s.node.rotation.y, atan2(p.x - s.x, p.z - s.z), min(1.0, dt * 3.0))
 	if not in_sp: return
 	T.raid -= dt; T.coc -= dt; T.lev -= dt; T.deep -= dt
 	if Wild.deep:

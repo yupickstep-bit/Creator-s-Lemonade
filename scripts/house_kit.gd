@@ -71,20 +71,27 @@ static func build(par: Node3D, x: float, z: float, w: float, d: float, y0: float
 	var side: String = o.get("door", "s")
 	var hollow: bool = o.get("hollow", false)
 	var gap := 0.0
+	var recess: float = 0.0 if hollow else float(o.get("recess", 0.0))   # a doorway cut this deep into a solid house (DoorKit builds the passage in it)
+	var rw: float = float(o.get("recess_w", 1.6)); var rh: float = float(o.get("recess_h", 2.2))
 	if hollow: gap = _open_walls(n, x, z, w, d, y0, h, side, walls, stone)
+	elif recess > 0.0: _notched(n, x, z, x + w, z + d, y0, y0 + h, side, rw, recess, rh, walls)
 	else: _box(n, Vector3(w, h, d), Vector3(cx, y0 + h / 2.0, cz), walls)
-	if not hollow: _box(n, Vector3(w + 0.32, 0.45, d + 0.32), Vector3(cx, y0 + 0.2, cz), foot)   # sunk a little, so slopes don't show a gap
+	var fh: float = o.get("foot_h", 0.45)   # the footing's height (a house built against another takes a lower one, so their tops don't share a plane)
+	if recess > 0.0: _notched(n, x - 0.16, z - 0.16, x + w + 0.16, z + d + 0.16, y0 - 0.025, y0 - 0.025 + fh, side, rw, recess + 0.16, -1.0, foot)
+	elif not hollow: _box(n, Vector3(w + 0.32, fh, d + 0.32), Vector3(cx, y0 - 0.025 + fh / 2.0, cz), foot)   # sunk a little, so slopes don't show a gap
 	else:   # an open house's footing runs under its walls only, not across the room or the doorway
-		var gp := gap_of(w, d, side)
+		# its doorway is cut a finger wider than the wall's, so the two jamb faces never share a plane; the side strips
+		# run between the end strips, so no two strips overlap at a corner
+		var gp := gap_of(w, d, side) + 0.04
 		var fr := {"n": [x - 0.16, z - 0.16, x + w + 0.16, z + 0.5], "s": [x - 0.16, z + d - 0.5, x + w + 0.16, z + d + 0.16],
-			"w": [x - 0.16, z - 0.16, x + 0.5, z + d + 0.16], "e": [x + w - 0.5, z - 0.16, x + w + 0.16, z + d + 0.16]}
+			"w": [x - 0.16, z + 0.5, x + 0.5, z + d - 0.5], "e": [x + w - 0.5, z + 0.5, x + w + 0.16, z + d - 0.5]}
 		for k in fr:
 			var r: Array = fr[k]
 			var pieces: Array = [r]
 			if k == side:
 				if k in ["n", "s"]: pieces = [[r[0], r[1], cx - gp / 2.0, r[3]], [cx + gp / 2.0, r[1], r[2], r[3]]]
 				else: pieces = [[r[0], r[1], r[2], cz - gp / 2.0], [r[0], cz + gp / 2.0, r[2], r[3]]]
-			for q in pieces: _box(n, Vector3(q[2] - q[0], 0.45, q[3] - q[1]), Vector3((q[0] + q[2]) / 2.0, y0 + 0.2, (q[1] + q[3]) / 2.0), foot)
+			for q in pieces: _box(n, Vector3(q[2] - q[0], fh, q[3] - q[1]), Vector3((q[0] + q[2]) / 2.0, y0 - 0.025 + fh / 2.0, (q[1] + q[3]) / 2.0), foot)
 	if not stone and str(st.get("frames", "timber")) != "stone":
 		for sx in [-1, 1]:
 			for sz in [-1, 1]: _box(n, Vector3(0.22, h, 0.22), Vector3(cx + sx * w / 2.0, y0 + h / 2.0, cz + sz * d / 2.0), timber)
@@ -110,16 +117,19 @@ static func build(par: Node3D, x: float, z: float, w: float, d: float, y0: float
 	var dw := 1.5 if stone else 1.1; var dh := 2.4 if stone else 2.0
 	if hollow: dw = gap
 	# the leaf and its frame stand proud of the footing, which would otherwise run across the doorway
-	if not hollow: _small(_box(n, Vector3(dw, dh, 0.1), Vector3(fx + nv.x * 0.13, y0 + dh / 2.0, fz + nv.y * 0.13), mat("door"), ry), false)
+	if recess > 0.0: pass   # the caller stands its own double doors in the doorway (DoorKit.model)
+	elif not hollow: _small(_box(n, Vector3(dw, dh, 0.1), Vector3(fx + nv.x * 0.13, y0 + dh / 2.0, fz + nv.y * 0.13), mat("door"), ry), false)
 	else:   # the leaves stand open inside, flat against the wall either side of the doorway
 		var inner: float = (d if side in ["n", "s"] else w) / 2.0 - WALL_T - 0.06
 		var sides: Array = [-1.0] if gap < 1.5 else [-1.0, 1.0]
 		for s: float in sides:
 			var lc := Vector3(cx + nv.x * inner + ux * s * (gap / 2.0 + 0.47), y0 + dh / 2.0, cz + nv.y * inner + uz * s * (gap / 2.0 + 0.47))
 			_small(_box(n, Vector3(0.92, dh, 0.08), lc, mat("door"), ry), false)
-	_small(_box(n, Vector3(dw + 0.34, 0.18, 0.22), Vector3(fx + nv.x * 0.13, y0 + dh + 0.09, fz + nv.y * 0.13), timber, ry))
-	for s: float in [-1.0, 1.0]: _small(_box(n, Vector3(0.16, dh, 0.22), Vector3(fx + nv.x * 0.13 + ux * s * (dw / 2.0 + 0.08), y0 + dh / 2.0, fz + nv.y * 0.13 + uz * s * (dw / 2.0 + 0.08)), timber, ry))
-	_box(n, Vector3(dw + 0.6, 0.16, 0.5), Vector3(fx + nv.x * 0.25, y0 + 0.02, fz + nv.y * 0.25), foot, ry)   # the step
+	if recess <= 0.0:
+		_small(_box(n, Vector3(dw + 0.34, 0.18, 0.22), Vector3(fx + nv.x * 0.13, y0 + dh + 0.09, fz + nv.y * 0.13), timber, ry))
+		# the posts stand a finger into the doorway (their inner faces proud of the wall's jamb and the footing's, not in their plane)
+		for s: float in [-1.0, 1.0]: _small(_box(n, Vector3(0.16, dh, 0.22), Vector3(fx + nv.x * 0.13 + ux * s * (dw / 2.0 + 0.06), y0 + dh / 2.0, fz + nv.y * 0.13 + uz * s * (dw / 2.0 + 0.06)), timber, ry))
+		_box(n, Vector3(dw + 0.6, 0.16, 0.5), Vector3(fx + nv.x * 0.25, y0 + 0.02, fz + nv.y * 0.25), foot, ry)   # the step
 	if hollow: _room(n, x, z, w, d, y0, h, o)
 	if o.get("lamp", true):
 		if not _mats.has("_lamp"):
@@ -156,7 +166,7 @@ static func build(par: Node3D, x: float, z: float, w: float, d: float, y0: float
 		_box(n, Vector3(0.86, 0.14, 0.86), Vector3(cx + cp.x, y0 + h + rise + 0.82, cz + cp.z), foot)
 	ArchKit.house(n, {"x": x, "z": z, "w": w, "d": d, "y0": y0, "h": h, "h0": h0, "side": side, "stone": stone, "hollow": hollow,
 		"R": R, "long": long, "short": short, "rise": rise, "along_x": along_x, "storey": RL.storey}, st)
-	return {"x": fx + nv.x * 0.8, "z": fz + nv.y * 0.8, "node": n, "fx": fx, "fz": fz, "nv": nv}
+	return {"x": fx + nv.x * 0.8, "z": fz + nv.y * 0.8, "node": n, "fx": fx, "fz": fz, "nv": nv, "yaw": ry + PI}   # yaw: the door's (DoorKit: -Z out)
 
 
 const WALL_T := 1.0   # an open house's walls fill their tiles, so the room inside ends where the collision does
@@ -221,11 +231,43 @@ static func _room(n: Node3D, x: float, z: float, w: float, d: float, y0: float, 
 	var iw := w - t * 2.0; var idp := d - t * 2.0
 	var c := Vector3(x + w / 2.0, y0, z + d / 2.0)
 	var planks := mat("wood", Color("#a08868"))
-	var fl := _box(n, Vector3(iw + 0.02, 0.06, idp + 0.02), c + Vector3(0, 0.03, 0), planks)
-	fl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# the floor, laid round any hole in it (o.floor_hole: Rect2 on the ground, the Stair-Keep's stairwell)
+	var fr := Rect2(x + t - 0.01, z + t - 0.01, iw + 0.02, idp + 0.02)
+	for q: Rect2 in rect_minus(fr, o.get("floor_hole", Rect2())):
+		var fl := _box(n, Vector3(q.size.x, 0.06, q.size.y), Vector3(q.position.x + q.size.x / 2.0, y0 + 0.03, q.position.y + q.size.y / 2.0), planks)
+		fl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var ce := _box(n, Vector3(iw + 0.02, 0.1, idp + 0.02), c + Vector3(0, h - 0.05, 0), mat("wood", Color("#6a5440")))
 	ce.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for i in range(1, int(idp)):   # beams across the ceiling
 		_small(_box(n, Vector3(iw, 0.16, 0.18), Vector3(c.x, y0 + h - 0.18, z + t + i), mat("ladder", Color("#7a6a58"))))
 	var l := OmniLight3D.new(); l.light_color = Color(o.get("light", Color("#ffc888"))); l.light_energy = 1.1
 	l.omni_range = maxf(iw, idp) + 2.5; l.position = c + Vector3(0, h - 0.7, 0); n.add_child(l)
+
+
+## a rectangle with a rectangular hole cut out of it: the pieces left (up to four), none of them overlapping
+static func rect_minus(r: Rect2, hole: Rect2) -> Array:
+	var h := r.intersection(hole)
+	if h.size.x <= 0.001 or h.size.y <= 0.001: return [r]
+	var out: Array = []
+	if h.position.y > r.position.y: out.append(Rect2(r.position.x, r.position.y, r.size.x, h.position.y - r.position.y))
+	if h.end.y < r.end.y: out.append(Rect2(r.position.x, h.end.y, r.size.x, r.end.y - h.end.y))
+	if h.position.x > r.position.x: out.append(Rect2(r.position.x, h.position.y, h.position.x - r.position.x, h.size.y))
+	if h.end.x < r.end.x: out.append(Rect2(h.end.x, h.position.y, r.end.x - h.end.x, h.size.y))
+	return out
+
+
+## a solid block on the ground rectangle (x0, z0)-(x1, z1) from ya to yb with a doorway notched into its `side` face:
+## gap wide, `depth` deep, open up to `top` (top < 0: open all the way up, as for a footing)
+static func _notched(n: Node3D, x0: float, z0: float, x1: float, z1: float, ya: float, yb: float, side: String, gap: float, depth: float, top: float, m: Material) -> void:
+	var full := Rect2(x0, z0, x1 - x0, z1 - z0)
+	var cx := (x0 + x1) / 2.0; var cz := (z0 + z1) / 2.0
+	var hole := Rect2()
+	match side:
+		"s": hole = Rect2(cx - gap / 2.0, z1 - depth, gap, depth)
+		"n": hole = Rect2(cx - gap / 2.0, z0, gap, depth)
+		"e": hole = Rect2(x1 - depth, cz - gap / 2.0, depth, gap)
+		_: hole = Rect2(x0, cz - gap / 2.0, depth, gap)
+	for q: Rect2 in rect_minus(full, hole):
+		_box(n, Vector3(q.size.x, yb - ya, q.size.y), Vector3(q.position.x + q.size.x / 2.0, (ya + yb) / 2.0, q.position.y + q.size.y / 2.0), m)
+	if top >= 0.0 and ya + top < yb:   # the wall carries on over the doorway
+		_box(n, Vector3(hole.size.x, yb - ya - top, hole.size.y), Vector3(hole.position.x + hole.size.x / 2.0, (ya + top + yb) / 2.0, hole.position.y + hole.size.y / 2.0), m)

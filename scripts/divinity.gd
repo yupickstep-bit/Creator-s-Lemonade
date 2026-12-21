@@ -164,7 +164,7 @@ func town_marks(t) -> void:
 		st2.mesh = cm2; st2.position.y = 0.03; n.add_child(st2)
 		var em: StandardMaterial3D = Art.pack_material("lands/blank_stone", Color("#9a9894"), true, false)
 		st2.material_override = em if em != null else StandardMaterial3D.new()
-		var top := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(2.24, 2.24); top.mesh = pm; top.position.y = 0.083
+		var top := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(2.24, 2.24); top.mesh = pm; top.position.y = 0.092   # a clear gap over the stone (it was 3 mm)
 		var tm := StandardMaterial3D.new(); tm.albedo_texture = load(RR + "albedo.png"); tm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 		tm.alpha_scissor_threshold = 0.5; tm.normal_enabled = true; tm.normal_texture = load(RR + "normal.png"); tm.normal_scale = 1.6; tm.roughness = 0.92
 		if S().rem:   # the eleventh mark keeps its hairline of gold once the Remnant is taken

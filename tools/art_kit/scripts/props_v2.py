@@ -620,3 +620,80 @@ def castle_doors():
 if os.environ.get("PROPS_ONLY", "") in ("", "castle"):
     castle_doors()
 print("CASTLE DOORS DONE")
+
+
+# ------------------------------------------------------------------ smaller double doors for a doorway in a wall (owner, 21 Dec 2026:
+# "I want to be able to walk through the double doors without touching buttons"). Same build as the castle's at a smaller
+# size: front is +Y, the wall's face is y=0, the opening is W wide and HS high (the game cuts it out of the wall behind and
+# builds a passage there), doors "door_l"/"door_r" hinged at x=-W/2/+W/2.
+#   hall_doors: a pointed stone arch with a dark-wood tympanum, for the halls in the town wall and inside the castle
+#   house_doors: a timber frame and planked leaves, for homes and shops
+def wall_doors(name, W, HS, HT, kind):
+    reset()
+    P = []
+    if kind == "stone":
+        arch = pointed_arch_shape(W, HS, HT)
+        for i in range(len(arch) - 1):
+            (x0, z0), (x1, z1) = arch[i], arch[i + 1]
+            mx, mz = (x0 + x1) / 2, (z0 + z1) / 2
+            L = math.hypot(x1 - x0, z1 - z0)
+            nx, nz = mx, mz - HS
+            n = math.hypot(nx, nz) or 1.0
+            a = math.atan2(z1 - z0, x1 - x0)
+            P.append(box((L + 0.02, 0.26, 0.28), (mx + nx / n * 0.13, 0.12, mz + nz / n * 0.13), "stone", 0.012, rot=(0, -a, 0)))
+        for sx in (-1, 1):                                   # jambs, on a small base, with an impost block where the arch springs
+            P.append(box((0.28, 0.26, HS), (sx * (W / 2 + 0.13), 0.12, HS / 2), "stone", 0.012))
+            P.append(box((0.36, 0.32, 0.22), (sx * (W / 2 + 0.13), 0.15, 0.11), "stone", 0.015))
+            P.append(box((0.36, 0.32, 0.12), (sx * (W / 2 + 0.13), 0.15, HS), "stone", 0.015))
+        P.append(box((0.22, 0.3, 0.34), (0, 0.14, HT + 0.14), "stone", 0.02))        # the keystone
+        bm = bmesh.new()
+        vs = [bm.verts.new((x, 0.05, z)) for (x, z) in arch]
+        bm.faces.new(vs)
+        me = bpy.data.meshes.new("tym"); bm.to_mesh(me); bm.free()
+        ty = bpy.data.objects.new("tym", me); bpy.context.scene.collection.objects.link(ty); ty.data.materials.append(mat("darkwood"))
+        sol = ty.modifiers.new("s", "SOLIDIFY"); sol.thickness = 0.07
+        P.append(ty)
+        cz = HS + (HT - HS) * 0.42
+        P.append(cyl(0.13, 0.04, (0, 0.09, cz), "gold", rot=(math.pi / 2, 0, 0), verts=20))
+        for i in range(8):
+            a = i / 8 * math.tau
+            P.append(box((0.035, 0.03, 0.1), (math.cos(a) * 0.19, 0.09, cz + math.sin(a) * 0.19), "gold", 0.0, rot=(0, -a + math.pi / 2, 0)))
+        P.append(box((W, 0.08, 0.08), (0, 0.08, HS), "iron", 0.0))                   # the transom
+        P.append(box((W + 1.5, 0.9, 0.07), (0, 0.45, 0.035), "stone", 0.01))         # one low step
+    else:
+        for sx in (-1, 1):                                   # timber posts
+            P.append(box((0.16, 0.2, HS + 0.02), (sx * (W / 2 + 0.08), 0.09, HS / 2), "darkwood", 0.012))
+            P.append(box((0.07, 0.07, 0.5), (sx * (W / 2 + 0.3), 0.07, HS - 0.1), "darkwood", 0.008, rot=(0, sx * 0.6, 0)))   # a brace up to the lintel
+        P.append(box((W + 0.9, 0.24, 0.2), (0, 0.11, HS + 0.1), "darkwood", 0.015))  # the lintel beam
+        P.append(box((W + 0.5, 0.08, 0.05), (0, 0.2, HS + 0.23), "wood", 0.01))      # a drip board over it
+        P.append(box((W + 0.7, 0.6, 0.07), (0, 0.3, 0.035), "stone", 0.01))          # the doorstep
+    join(P, name + "_frame")
+    lw = "darkwood" if kind == "stone" else "wood"
+    for nm, sx in (("door_l", -1), ("door_r", 1)):
+        D = []
+        D.append(box((W / 2 - 0.015, 0.08, HS - 0.03), (sx * W / 4, 0.09, HS / 2 + 0.005), lw, 0.008))
+        n = max(2, int(round(W / 2 / 0.24)))
+        for k in range(1, n):                                # plank seams, both faces
+            for fy in (0.135, 0.045):
+                D.append(box((0.015, 0.012, HS - 0.1), (sx * (W / 2) * k / n, fy, HS / 2), "darkwood" if kind != "stone" else "wood", 0.0))
+        for z in (0.35, HS / 2, HS - 0.4):                   # iron strap hinges on the front, plain ledges on the back
+            D.append(box((W / 2 - 0.16, 0.02, 0.09), (sx * (W / 4 + 0.06), 0.14, z), "iron", 0.004))
+            D.append(cyl(0.055, 0.02, (sx * (W / 2 - 0.1), 0.14, z), "iron", rot=(math.pi / 2, 0, 0), verts=12))
+            D.append(box((W / 2 - 0.1, 0.02, 0.1), (sx * W / 4, 0.04, z), "darkwood", 0.004))
+        if kind == "stone":
+            for z in (0.8, HS - 0.85):
+                for k in range(3):
+                    D.append(box((0.035, 0.03, 0.035), (sx * (0.1 + k * 0.24), 0.14, z), "gold", 0.0))
+        bpy.ops.mesh.primitive_torus_add(major_radius=0.08, minor_radius=0.014, location=(sx * 0.16, 0.16, 1.1), rotation=(math.pi / 2, 0, 0),
+                                         major_segments=14, minor_segments=6)
+        rg = bpy.context.active_object; rg.data.materials.append(mat("gold" if kind == "stone" else "iron")); D.append(rg)
+        d = join(D, nm)
+        hinge_origin(d, (sx * W / 2, 0.09, 0))
+    export(name)
+    preview(name, (0, 0, HS / 2 + 0.2), 7.0)
+
+
+if os.environ.get("PROPS_ONLY", "") in ("", "walldoors"):
+    wall_doors("hall_doors", 1.8, 2.3, 3.05, "stone")
+    wall_doors("house_doors", 1.4, 2.1, 2.1, "timber")
+print("WALL DOORS DONE")

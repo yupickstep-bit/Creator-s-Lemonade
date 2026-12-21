@@ -206,7 +206,7 @@ kingdoms, Titans, the Shattered Plains, caves and ruins, guild quests, multiplay
 | Houses of other kingdoms you can enter | Done | Part 51: every house in the five kingdoms opens (an inn, a weaver, a hunter, a healer, a miller, an elder), each with someone at home to talk to, and the keep's great hall |
 | Aldmoor's Outer Ward | Done | Part 34: no monsters close to the walls; the HUD says Aldmoor · Outer Ward |
 | Lower Aldmoor, the town outside the west gate | Done | Part 34: ten solid houses along the west road, Old Maren, Corwen the carter and Sister Pell |
-| Aldmoor by district | Done | Part 34: Market Row, the Gate Ward, the Plaza, Castle Square and the South Ward, with market stalls, lamp posts, a graveyard and training dummies (Aldmoor stays the port's compact 34 × 34) |
+| Aldmoor by district | Done | Part 34: Market Row, the Gate Ward, the Plaza, Castle Square and the South Ward, with market stalls, lamp posts and training dummies (the graveyard was taken out, owner 21 Dec 2026) (Aldmoor stays the port's compact 34 × 34) |
 | Inside Castle Aldmoor | Done | Part 34: the Great Hall, the throne and the court to talk to |
 | Inside every building | Partial | Part 34: Aldmoor's castle, Adventurers' Hall and your house; Part 51: the kingdoms' houses and keeps. Aldmoor's shops keep their keepers at the door, as the port's town is laid out |
 | Gates and doors that swing open | Done | Part 49: Aldmoor's west gate swings open as you walk up and closes behind you. Dungeon doors still slide |

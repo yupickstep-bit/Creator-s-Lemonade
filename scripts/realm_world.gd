@@ -204,11 +204,9 @@ func tick(dt: float) -> void:
 				S.fight = true; e.aggro = true; e.dormant = false; g.guard = e; g.boss_fight = true; g.shake(0.5)
 				g.say("%s rises from the dark!" % e.m.name, Color("#ff9a6a"))
 	_giants_tick(dt)
-	# keepers and guards turn to watch you
+	# keepers and guards turn to watch you (only people: a thing registered here stays put, like Aldmoor's rune stone)
 	for q in guards:
-		if is_instance_valid(q.node):
-			if q.node is Folk: q.node.watch(atan2(p.x - q.x, p.z - q.z), dt)
-			else: q.node.rotation.y = lerp_angle(q.node.rotation.y, atan2(p.x - q.x, p.z - q.z), min(1.0, dt * 3.0))
+		if is_instance_valid(q.node) and q.node is Folk: q.node.watch(atan2(p.x - q.x, p.z - q.z), dt)
 
 
 func cleared(id: String) -> bool:

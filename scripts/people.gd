@@ -29,10 +29,10 @@ const FOLK := [
 	{"fid": "garrick", "name": "Garrick", "k": "merchant", "c": "#6a5a3a", "g": "m", "who": {"job": "a porter for the market", "age": "adult", "sty": "sly", "like": ["money", "drink", "travel"]}, "work": "store", "eve": ["tavern", "gate"]},
 ]
 ## Aldmoor's outdoor spots in the port's town (tile coordinates)
-const SPOT := {"fountain": Vector2(18.5, 34.5), "market": Vector2(12.5, 16.5), "castle": Vector2(27.5, 17.5), "smithy": Vector2(8.0, 18.6), "chapel": Vector2(17.5, 21.0),
-	"tavern": Vector2(31.5, 34.5), "tower": Vector2(20.5, 16.0), "hall": Vector2(24.5, 18.5), "gate": Vector2(5.5, 20.5), "store": Vector2(12.5, 14.0), "wand": Vector2(13.5, 19.6), "trader": Vector2(30.5, 6.4)}   # outside the shops (21 Dec 2026)
+const SPOT := {"fountain": Vector2(18.5, 34.5), "market": Vector2(12.5, 16.5), "castle": Vector2(30.5, 17.5), "smithy": Vector2(8.0, 18.6), "chapel": Vector2(17.5, 21.0),
+	"tavern": Vector2(31.5, 34.5), "tower": Vector2(20.5, 16.0), "hall": Vector2(17.5, 18.6), "gate": Vector2(5.5, 20.5), "store": Vector2(12.5, 14.0), "wand": Vector2(13.5, 19.6), "trader": Vector2(30.5, 6.4)}   # outside the shops (21 Dec 2026)
 const HOMES := [Vector2(8.5, 12.4), Vector2(12.5, 12.4), Vector2(18.5, 12.4), Vector2(22.5, 12.4), Vector2(28.5, 12.4), Vector2(32.5, 12.4), Vector2(8.5, 27.4),
-	Vector2(12.5, 27.4), Vector2(18.5, 27.4), Vector2(22.5, 27.4), Vector2(28.5, 27.4), Vector2(32.5, 27.4), Vector2(4.5, 34.5), Vector2(35.5, 35.0)]
+	Vector2(12.5, 27.4), Vector2(18.5, 27.4), Vector2(22.5, 27.4), Vector2(28.5, 27.4), Vector2(32.5, 27.4), Vector2(4.5, 34.5), Vector2(35.5, 31.5)]
 const SPOTN := {"fountain": "by the well", "market": "at the market", "castle": "by the castle", "smithy": "at the smithy", "chapel": "at Lefisha's shrine",
 	"tavern": "at the tavern corner", "tower": "by the Enchanter's", "hall": "by the Adventurers' Guild", "gate": "by the West Gate", "store": "at the storeroom",
 	"wand": "by the Wand Shop", "trader": "by the material trader", "home": "at home", "patrol": "walking the walls"}

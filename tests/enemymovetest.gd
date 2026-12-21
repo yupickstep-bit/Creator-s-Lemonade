@@ -52,7 +52,7 @@ func drive(e, n: int, r := -1.0) -> bool:
 
 
 ## the pieces of a built place at body height that stick out of their solid tiles by more than TOL
-const HOLLOW := ["gatehouse"]   # an arch over a road: its box covers the way through, so the box check can't judge it
+const HOLLOW := ["gatehouse", "castle_doors", "hall_doors", "house_doors"]   # an arch or a door frame over a way through: its box covers the way (and its doorstep), so the box check can't judge it
 const TOL := 0.25   # footings, doors and shutters stand up to 0.2 proud of a wall: a body pressed to it hides that much
 ## built: only pieces that stand partly on solid tiles (a building, not a free-standing bench or lamp) count
 func overhangs(n: Node, where: String, bad: Array, built := false) -> int:

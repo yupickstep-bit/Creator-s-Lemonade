@@ -4,9 +4,11 @@ extends RefCounted
 ## RPRICE, RFURN, rOffice, rAct), house interiors (rRoom), the Adventurers' Hall (RADV, RADVF), the castle,
 ## Well Rested (homeBed), Lower Aldmoor (ORQLOW) and the Outer Ward (inWard)):
 ## - Districts: the Plaza, Market Row, the Gate Ward, Castle Square and the South Ward, dressed with market
-##   stalls, lamp posts, a little graveyard by Lefisha's shrine and training dummies by the Hall.
+##   stalls, lamp posts and training dummies by the Hall (the graveyard by Lefisha's shrine was taken out: owner,
+##   21 Dec 2026, "remove the graves in the middle of castle town").
 ## - Doors into Castle Aldmoor (the Great Hall: the throne, the court), the Adventurers' Hall (the guild's
-##   tables, where its adventurers trade tips, and the Guild Master's board) and your own house.
+##   tables, where its adventurers trade tips, and the Guild Master's board) and your own house. Each is a pair of
+##   leaves in a real doorway (DoorKit): they open as you walk up and walking through takes you in or out, no key.
 ## - The Royal Housing Office: build a Cottage in the style you like or buy a Townhouse, grow it into a Manor
 ##   and a Great Keep, and furnish it: chests, your own forge, a garden plot, a fireplace, and things to look at.
 ##   Your house is where you wake up. Sleeping in your own bed leaves you Well Rested.
@@ -37,6 +39,16 @@ const DOORS := {"castle": {"n": "Castle Aldmoor", "x": 36.3, "z": 14.5, "face": 
 	"house": {"n": "Your house", "x": 12.5, "z": 36.3, "face": Vector3(12.5, 1.3, 36.94), "yaw": 0.0},
 	"kings": {"n": "Old Kings' Hall", "x": 15.5, "z": 3.7, "face": Vector3(15.5, 1.3, 3.06), "yaw": PI},   # in the north wall, by Market Row (Part 39)
 	"lemon": {"n": "The Gilded Lemon", "x": 31.4, "z": 35.25, "face": Vector3(32.2, 1.3, 35.25), "yaw": PI / 2.0, "back": Vector2(-0.6, 0.0), "pyaw": PI / 2.0}}   # its own house by the castle wall (lemonade.gd)
+## the doors that stand in the town's own walls: [opening width, opening height, model (assets/models/props), a timber
+## porch (true) or a stone passage]. Town cuts each out of its wall; `door` builds the passage and hangs the leaves.
+const DOORW := {"castle": [2.4, 2.9, "castle_doors", false], "hall": [1.8, 2.3, "hall_doors", false], "kings": [1.8, 2.3, "hall_doors", false],
+	"house": [1.4, 2.1, "house_doors", true]}
+const PASSAGE := 2.6   # how far a wall door's passage runs into the 3 m wall
+## the way out of each building, seen from inside: [model, its scale, a timber porch (true) or stone]
+const EXITS := {"castle": ["hall_doors", 1.3, false], "hall": ["hall_doors", 1.0, false], "kings": ["hall_doors", 1.0, false],
+	"house": ["house_doors", 1.0, true], "lemon": ["house_doors", 1.0, true]}
+## the models' own openings (tools/art_kit/scripts/props_v2.py wall_doors): [width, height]
+const MODELW := {"hall_doors": [1.8, 2.3], "house_doors": [1.4, 2.1], "castle_doors": [2.4, 2.9]}
 ## Lower Aldmoor, along the road west of the gate (ORQLOW: offsets from the gate)
 const LOW_HOUSES := [[-6, -11, 7, 6], [-18, -12, 6, 6], [-30, -11, 8, 6], [-43, -12, 6, 6], [-8, 6, 6, 6], [-20, 6, 8, 6], [-33, 6, 6, 6], [-45, 6, 7, 6], [-56, -11, 7, 6], [-57, 6, 6, 5]]
 const LOW_FOLK := [["Old Maren", "who keeps the Gatehouse Rest", -8.5, -3.6, "#a87a5a", "f", ["Inside the walls they call this the mud end. We call it Lower Aldmoor, and the rent is a third.", "Coaches leave from the post by the gate. If you are going far, go on a full stomach."]],
@@ -144,7 +156,7 @@ static func dress(t) -> void:
 	var dark: Material = t._surf("wood", Color("#b09880"), 0.6)
 	var lamp := StandardMaterial3D.new(); lamp.albedo_color = Color("#ffc878"); lamp.emission_enabled = true; lamp.emission = Color("#ffc878"); lamp.emission_energy_multiplier = 2.0
 	# lamp posts along the roads
-	for q in [Vector2(5.2, 18.6), Vector2(10.4, 22.4), Vector2(14.6, 14.2), Vector2(27.6, 14.2), Vector2(16.6, 26.2), Vector2(24.4, 26.2), Vector2(35.6, 18.8), Vector2(35.6, 26.4), Vector2(9.6, 35.6), Vector2(30.4, 35.6)]:
+	for q in [Vector2(5.2, 18.6), Vector2(10.4, 22.4), Vector2(13.7, 12.6), Vector2(24.3, 12.6), Vector2(16.6, 26.2), Vector2(24.4, 26.2), Vector2(35.6, 22.6), Vector2(35.6, 26.4), Vector2(9.6, 35.6), Vector2(29.6, 33.3)]:
 		t._box(Vector3(0.1, 2.4, 0.1), Vector3(q.x, 1.2, q.y), dark)
 		t._box(Vector3(0.24, 0.3, 0.24), Vector3(q.x, 2.5, q.y), lamp)
 	# Market Row: three stalls of produce
@@ -155,45 +167,76 @@ static func dress(t) -> void:
 		var cv: MeshInstance3D = t._box(Vector3(1.45, 0.08, 1.1), Vector3(st[0], 1.95, st[1]), t._mat(Color(st[2]))); cv.rotation.x = 0.12
 		for i in 3: t._box(Vector3(0.28, 0.2, 0.28), Vector3(st[0] - 0.45 + i * 0.45, 0.96, st[1]), t._mat([Color("#c86a3a"), Color("#7a9a4a"), Color("#d8c070")][i]))
 		g.dun.map[int(st[1]) * t.N + int(st[0])] = 1
-	# a little graveyard behind Lefisha's shrine
-	var stone: Material = t._surf("castle", Color("#e0dcd4"), 0.5)
-	for i in 4:
-		var gx := 15.6 + i * 1.2
-		if i % 3 == 2:
-			t._box(Vector3(0.1, 0.7, 0.1), Vector3(gx, 0.35, 19.0), stone); t._box(Vector3(0.36, 0.1, 0.1), Vector3(gx, 0.5, 19.0), stone)
-		else:
-			var hs: MeshInstance3D = t._box(Vector3(0.42, 0.6, 0.1), Vector3(gx, 0.3, 19.0), stone); hs.rotation.z = 0.06 if i % 2 else -0.05
-	# training dummies by the Hall's door
-	for x in [23.5, 29.5]:
+	# training dummies by the Hall's door (both on its west side: the east one stood in the way to the Gilded Lemon's door)
+	for x in [21.5, 23.5]:
 		t._box(Vector3(0.12, 1.5, 0.12), Vector3(x, 0.75, 35.2), wood)
 		t._box(Vector3(0.9, 0.12, 0.12), Vector3(x, 1.15, 35.2), wood)
 		t._box(Vector3(0.42, 0.6, 0.36), Vector3(x, 0.95, 35.2), t._mat(Color("#c8b070")))
 		g.dun.map[35 * t.N + int(x)] = 1
 
 
-## a door in the town wall (or the castle's), with its name over it
+## which of the town's walls a door stands in: "n", "s", "e" or "w"
+static func wall_of(k: String) -> String:
+	var f: Vector3 = DOORS[k].face
+	if absf(f.z - 20.0) > absf(f.x - 20.0): return "n" if f.z < 20.0 else "s"
+	return "w" if f.x < 20.0 else "e"
+
+
+## the middle of a wall door's opening on the wall's own face, at the ground (DOORS' face stands 6 cm proud of it)
+static func wall_face(k: String) -> Vector3:
+	var D: Dictionary = DOORS[k]
+	var out := Vector3(0, 0, -1).rotated(Vector3.UP, D.yaw)
+	return Vector3(D.face.x, 0.0, D.face.z) - out * 0.06
+
+
+## a doorway with no door yet (your house before you build one): walled up flush, in the wall's own stone
+static func plug(t, k: String) -> void:
+	if not DOORW.has(k): return
+	var S: Array = DOORW[k]
+	var w: float = float(S[0]) + DoorKit.LINE * 2.0; var h: float = float(S[1]) + DoorKit.LINE
+	var n := Node3D.new(); n.name = "Plug_" + k; n.position = wall_face(k); n.rotation.y = DOORS[k].yaw; t.add_child(n)
+	t._box(Vector3(w, h, 3.0), Vector3(0, h / 2.0, 1.5), t._mat(Color("#b0a898"), Tex.wall(), true), n)
+	ArchKit.wall_trim(n, Vector3(-1.3, 0, 0), Vector3(1, 0, 0), Vector3(0, 0, -1), [[0.0, 2.6]], ArchKit.style("aldmoor"), true, -1.0)   # the wall's base moulding carries on across it
+
+
+## a door in the town wall (or the castle's), with its name over it: a real doorway (Town cut it out of the wall), a
+## passage behind it, and double leaves that open as you walk up (Town._doors_tick)
 static func door(t, k: String) -> void:
 	var D: Dictionary = DOORS[k]
 	if k == "lemon": Lemonade.facade(t); return   # a whole house of its own, not a door in a wall
-	if k == "castle":   # a grand entrance of our own (props_v2.py): columns, a pointed arch, a pediment, double doors
-		var cd: Node3D = PropKit.make("castle_doors", Color("#ffc46a"))
-		if cd != null:
-			cd.position = Vector3(D.face.x, 0.0, D.face.z); cd.rotation.y = D.yaw; t.add_child(cd)
-			t.castle_doors = [cd.find_child("door_l", true, false), cd.find_child("door_r", true, false)]
-			for s in [-1.0, 1.0]:
-				var l := OmniLight3D.new(); l.light_color = Color("#ffc070"); l.light_energy = 0.9; l.omni_range = 5.0
-				l.position = Vector3(D.face.x - 0.9, 3.0, D.face.z + s * 2.05); t.add_child(l)
-			var pl := Label3D.new(); pl.text = "CASTLE ALDMOOR"; pl.font = UIFont.title(); pl.modulate = Color("#e8c878"); pl.outline_size = 4
-			pl.outline_modulate = Color("#1a1008"); pl.font_size = 64; pl.pixel_size = 0.0045; pl.double_sided = false
-			pl.position = Vector3(D.face.x - 0.85, 4.8, D.face.z); pl.rotation.y = D.yaw - PI; t.add_child(pl)
-			t.stations.append({"key": "door:" + k, "n": D.n, "x": D.x, "z": D.z, "node": null})
-			return
-	var n := Node3D.new(); n.position = D.face; n.rotation.y = D.yaw; t.add_child(n)
-	var fr: Material = t._surf("wood", Color("#8a6a44"), 0.6)
-	t._box(Vector3(1.3, 2.4, 0.12), Vector3.ZERO, t._surf("door", Color.WHITE, 0.8), n)
-	t._box(Vector3(1.6, 0.18, 0.2), Vector3(0, 1.25, 0), fr, n)
-	Signs.board(n, D.n, Vector3(0, 1.62, -0.14), 0.0, Color("#f6cf4e"), 1.6, 0.3)   # a plaque over the door
+	var S: Array = DOORW[k]
+	var w: float = S[0]; var h: float = S[1]
+	var wf := wall_face(k)
+	var out := Vector3(0, 0, -1).rotated(Vector3.UP, D.yaw)
+	var old = t.get_node_or_null("Plug_" + k)
+	if old: t.remove_child(old); old.queue_free()
+	DoorKit.passage(t, wf, D.yaw, w, h, PASSAGE, {"wood": bool(S[3])})
+	var M: Dictionary = DoorKit.model(t, str(S[2]), wf, D.yaw)
+	var leaves: Array = M.get("leaves", [])
+	if M.is_empty():   # no model: a plain pair of planked leaves in the doorway
+		for sx: float in [-1.0, 1.0]:
+			var hinge := Node3D.new(); hinge.position = wf + Vector3(sx * w / 2.0, 0, 0).rotated(Vector3.UP, D.yaw) + out * 0.05; hinge.rotation.y = D.yaw; t.add_child(hinge)
+			t._box(Vector3(w / 2.0 - 0.02, h - 0.02, 0.08), Vector3(-sx * w / 4.0, h / 2.0, 0), t._surf("door", Color.WHITE, 0.8), hinge)
+			leaves.append(hinge)
+	t.doors.append(DoorKit.door(k, Vector2(D.x, D.z), D.yaw, w / 2.0 - 0.1, leaves))
 	t.stations.append({"key": "door:" + k, "n": D.n, "x": D.x, "z": D.z, "node": null})
+	if k == "castle":   # the grand entrance (props_v2.py): columns, a pointed arch, a pediment
+		t.castle_doors = leaves
+		var side := Vector3(0, 0, 1).rotated(Vector3.UP, D.yaw + PI / 2.0)
+		for s in [-1.0, 1.0]:
+			var l := OmniLight3D.new(); l.light_color = Color("#ffc070"); l.light_energy = 0.9; l.omni_range = 5.0
+			l.position = wf + out * 0.96 + Vector3(0, 3.0, 0) + side * (s * 2.05); t.add_child(l)
+		var pl := Label3D.new(); pl.text = "CASTLE ALDMOOR"; pl.font = UIFont.title(); pl.modulate = Color("#e8c878"); pl.outline_size = 4
+		pl.outline_modulate = Color("#1a1008"); pl.font_size = 64; pl.pixel_size = 0.0045; pl.double_sided = false
+		pl.position = wf + out * 0.81 + Vector3(0, 4.8, 0); pl.rotation.y = D.yaw - PI; t.add_child(pl)
+		return
+	# a plaque over the door, hung clear of the wall
+	var by := 3.78 if not bool(S[3]) else h + 0.72
+	var bd := Signs.board(t, D.n, wf + out * 0.14 + Vector3(0, by, 0), D.yaw, Color("#f6cf4e"), 1.7, 0.3)
+	for sx: float in [-0.7, 0.7]:   # on two iron brackets
+		var br := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(0.04, 0.04, 0.12); br.mesh = bm
+		var im := StandardMaterial3D.new(); im.albedo_color = Color("#2a2420"); im.metallic = 0.5; im.roughness = 0.5; br.material_override = im
+		br.position = Vector3(sx, 0, 0.08); bd.add_child(br)
 
 
 # ---------------------------------------------------------------- inside: the castle, the Hall and your house (rRoom)
@@ -225,12 +268,21 @@ static func build_inside(t, kind: String) -> void:
 	var wm: Material = t._surf("castle" if not homely else "plaster", wall, 0.45)
 	t._box(Vector3(W, 0.1, Dd), Vector3(x0 + W / 2.0, -0.05, z0 + Dd / 2.0), fm)
 	t._box(Vector3(W, 0.1, Dd), Vector3(x0 + W / 2.0, H, z0 + Dd / 2.0), t._surf("dceil" if not homely else "wood", wall.darkened(0.3), 0.5))
-	for s in [[x0 + W / 2.0, z0 - 0.25, W + 1.0, 0.5], [x0 + W / 2.0, z0 + Dd + 0.25, W + 1.0, 0.5], [x0 - 0.25, z0 + Dd / 2.0, 0.5, Dd], [x0 + W + 0.25, z0 + Dd / 2.0, 0.5, Dd]]:
+	for s in [[x0 + W / 2.0, z0 - 0.25, W + 1.0, 0.5], [x0 - 0.25, z0 + Dd / 2.0, 0.5, Dd], [x0 + W + 0.25, z0 + Dd / 2.0, 0.5, Dd]]:
 		t._box(Vector3(s[2], H, s[3]), Vector3(s[0], H / 2.0, s[1]), wm)
 	for z in range(z0 + 2, z0 + Dd, 5):
 		var l := OmniLight3D.new(); l.light_color = Color("#ffc888"); l.light_energy = 1.1; l.omni_range = 9.0; l.position = Vector3(x0 + W / 2.0, H - 0.6, z); t.add_child(l)
+	# the way out, in the south wall: a real doorway with a short passage behind it and daylight at its end; the leaves
+	# swing away from you as you walk up and walking on through takes you out (Town._doors_tick; the key still works)
 	var exit := Vector2(x0 + W / 2.0, z0 + Dd - 0.7)
-	t._box(Vector3(1.3, 2.4, 0.12), Vector3(exit.x, 1.2, z0 + Dd - 0.02), t._surf("wood", Color("#8a6a44"), 0.6))
+	var E: Array = EXITS.get(kind, EXITS.hall)
+	var esc: float = E[1]
+	var ew: float = float(MODELW[E[0]][0]) * esc; var eh: float = float(MODELW[E[0]][1]) * esc
+	DoorKit.wall_run(t, true, x0 - 0.5, x0 + W + 0.5, z0 + Dd, z0 + Dd + 0.5, H, [[exit.x, ew + DoorKit.LINE * 2.0, eh + DoorKit.LINE]], wm)
+	var ef := Vector3(exit.x, 0.0, z0 + Dd)
+	DoorKit.passage(t, ef, 0.0, ew, eh, 1.7 * esc, {"wood": bool(E[2]), "day": true, "tod": t._daylight()})
+	var EM: Dictionary = DoorKit.model(t, str(E[0]), ef, 0.0, esc)
+	t.doors.append(DoorKit.door("exit", exit, 0.0, ew / 2.0 - 0.1, EM.get("leaves", []), -1.45))
 	t.stations.append({"key": "exit", "n": "the way out", "x": exit.x, "z": exit.y, "node": null})
 	g.player.x = exit.x; g.player.z = exit.y - 1.2; g.player.yaw = 0.0; g.player.pitch = 0.0
 	var red: Material = t._mat(Color("#8a2a26"))
@@ -271,7 +323,7 @@ static func build_inside(t, kind: String) -> void:
 			var R2 := rh(g); var f: Dictionary = R2.f
 			# the bed, and the furniture you've bought
 			t._box(Vector3(2.0, 0.45, 1.2), Vector3(x0 + 1.6, 0.22, z0 + 1.2), red)
-			t._box(Vector3(0.5, 0.2, 1.0), Vector3(x0 + 0.85, 0.5, z0 + 1.2), t._mat(Color("#f0e8d8")))
+			t._box(Vector3(0.5, 0.2, 1.0), Vector3(x0 + 0.92, 0.5, z0 + 1.2), t._mat(Color("#f0e8d8")))   # the pillow, set in from the bed's end
 			g.dun.map[(z0 + 1) * N + x0] = 1; g.dun.map[(z0 + 1) * N + x0 + 1] = 1
 			t.stations.append({"key": "hbed", "n": "your bed", "x": x0 + 1.6, "z": z0 + 2.2, "node": null})
 			var spots: Array = [Vector2(x0 + W - 1.2, z0 + 1.2), Vector2(x0 + W - 1.2, z0 + Dd / 2.0), Vector2(x0 + 1.2, z0 + Dd - 2.4), Vector2(x0 + W / 2.0, z0 + 1.0),
@@ -301,7 +353,7 @@ static func build_inside(t, kind: String) -> void:
 				g.dun.map[int(q.y) * N + int(q.x)] = 1
 			if int(f.get("rug", 0)): t._box(Vector3(maxf(2.0, W - 4.0), 0.02, maxf(1.5, Dd - 4.0)), Vector3(x0 + W / 2.0, 0.02, z0 + Dd / 2.0), t._mat(Color("#7a2a3a")))
 			if int(f.get("banner", 0)):
-				for dx in [-1.2, 1.2]: Town.banner(t, Vector3(exit.x + dx, 2.0, z0 + Dd - 0.06), PI, Vector2(0.7, 1.4))
+				for dx in [-1.8, 1.8]: Town.banner(t, Vector3(exit.x + dx, 2.0, z0 + Dd - 0.06), PI, Vector2(0.7, 1.4))
 			if int(f.get("plant", 0)):
 				for q2 in [Vector2(x0 + 0.5, z0 + Dd - 0.5), Vector2(x0 + W - 0.5, z0 + Dd - 0.5)]:
 					t._box(Vector3(0.4, 0.4, 0.4), Vector3(q2.x, 0.2, q2.y), t._mat(Color("#8a5a3a")))

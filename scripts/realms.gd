@@ -57,6 +57,7 @@ const GRIEF := ["bandits wearing {A} colours robbed {B} trade wagons", "a {B} en
 
 static var K := {}            # id -> kingdom (with x, z, x0, z0, dun)
 static var stamps := {}       # chunk key -> PackedInt32Array of [tile index, value] pairs
+static var counters := {}     # Vector2i -> true: house-wall tiles that are a shop's counter (solid, but WorkRooms draws them, not the wild)
 static var road_lat := {}     # lattice key -> distance (tiles) to the nearest road
 static var TITANS: Array = []  # the 18 Titans, each with its arena's x, z
 static var lairs: Array = []   # the four great bosses of the plains: {type, x, z}
@@ -457,7 +458,7 @@ static func _open_ops(x: int, z: int, w: int, d: int, side: String, kind := "cou
 	for c in C.wall: _op(c.x, c.y, T_HOUSE)
 	for c in C.floor: _op(c.x, c.y, T_HFLOOR)
 	# its counter (or desk) inside is solid, as in Aldmoor (WorkRooms.build draws it on these cells; a house tile: solid, wood floor)
-	for c in WorkRooms.solid_of(WorkRooms.plan(x, z, w, d, side), kind): _op(c.x, c.y, T_HWALL)
+	for c in WorkRooms.solid_of(WorkRooms.plan(x, z, w, d, side), kind): _op(c.x, c.y, T_HWALL); counters[Vector2i(c.x, c.y)] = true
 
 
 ## a market stall's tiles (Roads._stall: a 2.2 x 0.8 counter under 2.2 x 1.2 posts, centred on x, z): the three

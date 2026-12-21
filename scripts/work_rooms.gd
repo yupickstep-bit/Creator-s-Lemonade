@@ -48,9 +48,11 @@ static func row_offsets(P: Dictionary) -> Array:
 static func build(par: Node3D, x: float, z: float, w: float, d: float, y0: float, o: Dictionary) -> Dictionary:
 	var side: String = o.get("door", "s")
 	var ho: Dictionary = o.duplicate(); ho.hollow = true; ho.lamp = o.get("lamp", false)
+	var P := plan(x, z, w, d, side)
+	var well: bool = str(o.get("kind", "")) == "stairs" and bool(o.get("below", false))   # a real stairwell: the caller has cut its ground too
+	if well: ho.floor_hole = stair_hole(P, o.get("keepers", [0.0]))
 	var B := HouseKit.build(par, x, z, w, d, y0, ho)
 	var n: Node3D = B.node
-	var P := plan(x, z, w, d, side)
 	var nv: Vector2 = P.nv
 	# the trade's name on a board hung out over the doorway
 	if str(o.get("sign", "")) != "":
@@ -123,14 +125,19 @@ static func build(par: Node3D, x: float, z: float, w: float, d: float, y0: float
 			_bx(n, Vector3(0.3, 0.5, 0.3), Vector3(aq.x, y0 + 0.25, aq.y), iron, ry)
 			_bx(n, Vector3(0.6, 0.16, 0.26), Vector3(aq.x, y0 + 0.58, aq.y), iron, ry)
 		"stairs":   # the stair-head down into the Depths, dark and cold, beside the guard
-			var sa: float = -half_in + 0.5 if absf(-half_in + 0.5 - float(ks[0])) > 0.6 else half_in - 0.5
-			for k2 in [kback, kback - 1.0]:
-				var sq2 := pos(P, sa, k2)
-				_bx(n, Vector3(0.98, 0.04, 0.98), Vector3(sq2.x, y0 + 0.04, sq2.y), _hole(), ry)
-			var rail := pos(P, sa + (0.48 if sa < 0 else -0.48), kback - 0.5)
-			_bx(n, Vector3(0.06, 0.9, 1.9), Vector3(rail.x, y0 + 0.45, rail.y), iron, ry)
-			var cl := OmniLight3D.new(); cl.light_color = Color("#9fd8ff"); cl.light_energy = 0.6; cl.omni_range = 2.5
-			var sq3 := pos(P, sa, kback - 0.5); cl.position = Vector3(sq3.x, y0 + 0.3, sq3.y); n.add_child(cl)
+			var sa: float = stair_at(P, ks)
+			var rail := pos(P, sa + (0.52 if sa < 0 else -0.52), kback - 0.5)
+			_bx(n, Vector3(0.05, 0.05, 1.9), Vector3(rail.x, y0 + 0.92, rail.y), iron, ry)          # a handrail on three posts
+			for k3 in [kback + 0.4, kback - 0.5, kback - 1.4]:
+				var rq := pos(P, sa + (0.52 if sa < 0 else -0.52), k3)
+				_bx(n, Vector3(0.05, 0.9, 0.05), Vector3(rq.x, y0 + 0.45, rq.y), iron, ry)
+			var cl := OmniLight3D.new(); cl.light_color = Color("#9fd8ff"); cl.light_energy = 0.8; cl.omni_range = 3.2
+			var sq3 := pos(P, sa, kback - 0.3); cl.position = Vector3(sq3.x, y0 - (1.3 if well else -0.3), sq3.y); n.add_child(cl)
+			if well: _stairwell(n, P, sa, kback, y0)
+			else:   # no cutting the ground here: a dark slab a finger above the floor (never in its plane)
+				for k2 in [kback, kback - 1.0]:
+					var sq2 := pos(P, sa, k2)
+					_bx(n, Vector3(0.98, 0.04, 0.98), Vector3(sq2.x, y0 + 0.09, sq2.y), _hole(), ry)
 		"stable":   # hay and a feed trough
 			for sa2 in [-half_in + 0.5, half_in - 0.5]:
 				if absf(sa2 - float(ks[0])) < 0.6: continue
@@ -165,7 +172,7 @@ static func solid_of(P: Dictionary, kind: String, ks: Array = [0.0]) -> Array:
 			var fa: float = half_in - 0.5
 			if absf(fa - float(ks[0])) > 0.6: solid.append(cell(pos(P, fa, kback)))
 		"stairs":
-			var sa: float = -half_in + 0.5 if absf(-half_in + 0.5 - float(ks[0])) > 0.6 else half_in - 0.5
+			var sa: float = stair_at(P, ks)
 			for k2 in [kback, kback - 1.0]: solid.append(cell(pos(P, sa, k2)))
 		"stable":
 			for sa2 in [-half_in + 0.5, half_in - 0.5]:
@@ -175,6 +182,46 @@ static func solid_of(P: Dictionary, kind: String, ks: Array = [0.0]) -> Array:
 			var ma: float = half_in - 0.5 if float(ks[0]) < 0.0 else -half_in + 0.5
 			solid.append(cell(pos(P, ma, kback)))
 	return solid
+
+## where across the room the stair-head is: the back corner away from the keeper
+static func stair_at(P: Dictionary, ks: Array = [0.0]) -> float:
+	var half_in: float = float(P.inner) / 2.0
+	return -half_in + 0.5 if absf(-half_in + 0.5 - float(ks[0])) > 0.6 else half_in - 0.5
+
+
+## the stairwell's two tiles as a rectangle on the ground (the floor and the ground are cut out here)
+static func stair_hole(P: Dictionary, ks: Array = [0.0]) -> Rect2:
+	var sa := stair_at(P, ks)
+	var kback := float(int(P.rows) - 1)
+	var a := cell(pos(P, sa, kback)); var b := cell(pos(P, sa, kback - 1.0))
+	return Rect2(minf(a.x, b.x), minf(a.y, b.y), absf(a.x - b.x) + 1.0, absf(a.y - b.y) + 1.0)
+
+
+## a real stair down: a stone-lined well two tiles long with a kerb round it, steps going down from the end nearer the
+## door into the dark. Built in its own frame (local +Z runs toward the back wall), below the floor: the floor and the
+## ground are cut round it (HouseKit o.floor_hole, Town._ground), so no two surfaces share a plane.
+static func _stairwell(n: Node3D, P: Dictionary, sa: float, kback: float, y0: float) -> void:
+	var near := pos(P, sa, kback - 1.5)   # the middle of the well's edge nearer the door
+	var W := Node3D.new(); W.position = Vector3(near.x, y0, near.y); W.rotation.y = float(P.ry) + PI; n.add_child(W)
+	var stone := HouseKit.mat("castle", Color("#8e887e"), true)
+	var dark := HouseKit.mat("castle", Color("#5a564e"), true)
+	var deep := 2.7; var e := 0.02; var t := 0.12; var kerb := 0.16
+	var hw := 0.5 - e   # the well's clear half-width (its lining stands a finger inside the cut)
+	var lay := func(size: Vector3, at: Vector3, m: Material) -> void:
+		var mi := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = size; mi.mesh = bm; mi.material_override = m; mi.position = at; W.add_child(mi)
+	# the lining: two long sides and the far end rise into a kerb; the near end stops under the floor's edge (you step in there)
+	for sx: float in [-1.0, 1.0]: lay.call(Vector3(t, deep + kerb, 2.0 - e * 2.0), Vector3(sx * (hw + t / 2.0), (kerb - deep) / 2.0, 1.0), stone)
+	lay.call(Vector3(1.0 + t * 2.0 - e * 2.0, deep + kerb, t), Vector3(0, (kerb - deep) / 2.0, 2.0 - e + t / 2.0), stone)
+	lay.call(Vector3(1.0 + t * 2.0 - e * 2.0, deep + 0.04, t), Vector3(0, (0.04 - deep) / 2.0, e - t / 2.0), stone)
+	# eight steps down, each a solid block to the bottom, worn stone going darker as they go
+	var steps := 8; var run := (2.0 - e * 2.0) / steps; var rise := 0.3
+	for i in steps:
+		var top := -0.08 - i * rise
+		lay.call(Vector3(hw * 2.0, deep + top, run), Vector3(0, (top - deep) / 2.0, e + run * (i + 0.5)), stone if i < 3 else dark)
+	# the way on at the bottom, under the back wall: black
+	var hm := StandardMaterial3D.new(); hm.albedo_color = Color("#040406"); hm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	lay.call(Vector3(hw * 2.0 - 0.16, 1.9, 0.04), Vector3(0, -deep + 1.9 / 2.0 + 0.32, 2.0 - e - 0.03), hm)
+
 
 ## the station dict's "room" check: are you inside the walls?
 static func inside(s: Dictionary, x: float, z: float) -> bool:
