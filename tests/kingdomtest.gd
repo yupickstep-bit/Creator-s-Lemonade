@@ -39,7 +39,8 @@ func _ready() -> void:
 	check(W.tile(k.x0, k.z0 + 5) == Wild.T_WALL and W.is_wall(k.x0 + 0.5, k.z0 + 5.5), "Thornwood's walls are solid")
 	check(not W.is_wall(k.x0 + 0.5, k.z + 0.5), "its west gate is open")
 	check(W.tile(int(k.x), int(k.z)) == Wild.T_PLAZA, "its plaza is open ground")
-	check(W.is_wall(k.x - 3, k.z0 + 5), "its keep is solid")
+	var KP: Dictionary = RealmWorld.plans.thornwood[0]   # the great hall: a walk-in keep since package D (task 59)
+	check(W.is_wall(k.x - 3, k.z0 + 2.25) and not W.is_wall(k.x + 0.5, k.z0 + 5.5) and Interiors.hit_point(KP.room, k.x + 0.5, k.z0 + 5.5, 0.0), "its keep's walls are solid and its great hall open inside")
 	check(abs(W.height(k.x, k.z)) < 0.2 and abs(W.height(gate.x + 5, gate.y)) < 0.5, "the land is flat around it")
 	var D: Dictionary = k.dun
 	var dt := 0

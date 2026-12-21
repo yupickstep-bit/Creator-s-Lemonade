@@ -124,18 +124,134 @@ func _folk(par: Node3D, kind: String, c: String, acc: String, at: Vector3, s := 
 	return f
 
 
+# ---------------------------------------------------------------- camps you walk into (task 59, package D)
+
+## The prince's great tent is an open-fronted pavilion you walk into (map table, cot, chest), and the twelve small tents
+## (but the two the pavilion stands on) are solid, with a flap open on a bedroll. Laid out once in Realms._camps (lay_camp: the pavilion's cloth walls and
+## every tent stamped into the wild's collision); numbers in data/homes_kingdoms.json "camps".
+static var plans := {}   # "c:<camp id>" -> the pavilion's plan
+
+
+static func camp_d() -> Dictionary:
+	return Interiors.data().get("camps", {})
+
+
+## a small tent's place in its camp (local to the camp's middle) and its turn
+static func tent_at(k: int) -> Vector3:
+	var a := k / 12.0 * TAU + 0.26; var r := 14.0 if k % 2 else 10.0
+	return Vector3(cos(a) * r, a, sin(a) * r)
+
+
+## the small tents still standing round the great tent: of the twelve places, those the pavilion doesn't cover
+## (its footprint, from data, plus the cone's reach and a step to pass by)
+static func tents() -> Array[int]:
+	var S: Dictionary = camp_d().get("shattered", {})
+	var pv: Array = S.get("pavilion", [-3.5, -13.0, 7.0, 6.0, "s"])
+	var reach: float = float(S.get("tent_half", 0.95)) * 1.42 + 0.5
+	var r := Rect2(float(pv[0]), float(pv[1]), float(pv[2]), float(pv[3])).grow(reach)
+	var out: Array[int] = []
+	for k in 12:
+		var q := tent_at(k)
+		if not r.has_point(Vector2(q.x, q.z)): out.append(k)
+	return out
+
+
+static func lay_camp(C: Dictionary) -> void:
+	var D := camp_d()
+	var S: Dictionary = D.get("shattered", {})
+	var t: float = float(D.get("tent_t", 0.2))
+	var cx := float(C.x) + 0.5; var cz := float(C.z) + 0.5
+	var pv: Array = S.get("pavilion", [-3.5, -13.0, 7.0, 6.0, "s"])
+	plans["c:" + str(C.id)] = lay_pavilion("c:" + str(C.id), cx + float(pv[0]), cz + float(pv[1]), float(pv[2]), float(pv[3]), str(pv[4]), t)
+	var h: float = float(S.get("tent_half", 0.95))
+	for k in tents():
+		var q := tent_at(k)
+		Interiors.add_box(Interiors.wild, Wild.WSIZE, Interiors.box_of(Vector2(cx + q.x, cz + q.z), h, h, q.y + PI / 4.0))   # the cone's square foot
+
+
+## an open-fronted pavilion: cloth on three sides, two poles at the open front, laid out as an Interiors house
+static func lay_pavilion(id: String, x: float, z: float, w: float, d: float, side: String, t: float) -> Dictionary:
+	var span := w if side in ["n", "s"] else d
+	var P := Interiors.plan(id, x, z, w, d, side, {"t": t, "set": "pavilion", "gap": span - 2.0 * t, "seed": hash(id), "ceil": 2.4})
+	Interiors.stamp_wild(P)
+	return P
+
+
+## draw a pavilion (or what's left of one after a fire): cloth walls from its plan, a ridge roof, the front poles.
+## Returns its house record (Interiors dresses the furniture inside while you're near).
+static func draw_pavilion(par: Node3D, P: Dictionary, y0: float, cloth: Material, wood: Material, burnt := false) -> Dictionary:
+	var pv: Vector2 = P.pivot
+	var root := Node3D.new(); root.name = "pavilion"; par.add_child(root)
+	root.position = Vector3(pv.x, y0, pv.y) - par.position   # par stands in its parent's frame, which is the world's
+	var wh := 0.9 if burnt else 2.2
+	var bm := BoxMesh.new()
+	for b: PackedFloat32Array in P.walls:
+		var mi := MeshInstance3D.new(); var m := BoxMesh.new(); m.size = Vector3(b[2] * 2.0, wh, b[3] * 2.0)
+		mi.mesh = m; mi.material_override = cloth
+		mi.position = Vector3(b[0] - pv.x, wh / 2.0, b[1] - pv.y); mi.rotation.y = atan2(-b[5], b[4]); root.add_child(mi)
+	if burnt: return Interiors.record(P, root, y0)
+	var r: Rect2 = P.rect
+	var along_x: bool = str(P.side) in ["n", "s"]   # the ridge runs from the open front to the back
+	var half := (r.size.x if along_x else r.size.y) / 2.0 + 0.25
+	var run := (r.size.y if along_x else r.size.x) + 0.3
+	var rise := 1.2
+	var sl := sqrt(half * half + rise * rise)
+	var tilt := atan2(rise, half)
+	for sd: float in [-1.0, 1.0]:
+		var mi := MeshInstance3D.new(); var m := BoxMesh.new(); m.size = Vector3(sl, 0.05, run) if along_x else Vector3(run, 0.05, sl)
+		mi.mesh = m; mi.material_override = cloth
+		if along_x:
+			mi.position = Vector3(sd * half / 2.0, wh + rise / 2.0, 0.0); mi.rotation.z = -sd * tilt
+		else:
+			mi.position = Vector3(0.0, wh + rise / 2.0, sd * half / 2.0); mi.rotation.x = sd * tilt
+		root.add_child(mi)
+	# the ridge pole and the two poles holding up the open front
+	var rp := MeshInstance3D.new(); bm.size = Vector3(0.12, 0.12, run) if along_x else Vector3(run, 0.12, 0.12); rp.mesh = bm.duplicate(); rp.material_override = wood
+	rp.position = Vector3(0, wh + rise, 0); root.add_child(rp)
+	var u: Vector2 = P.u; var dr: Vector2 = (P.door as Vector2) - pv
+	for sd2: float in [-1.0, 1.0]:
+		var q: Vector2 = dr + u * sd2 * (float(P.span) / 2.0 - 0.1)
+		var pl := MeshInstance3D.new(); var pm := BoxMesh.new(); pm.size = Vector3(0.12, wh + rise * 0.15, 0.12); pl.mesh = pm; pl.material_override = wood
+		pl.position = Vector3(q.x, (wh + rise * 0.15) / 2.0, q.y); root.add_child(pl)
+	return Interiors.record(P, root, y0)
+
+
+## a tent's flap pinned open on the side toward `inward`, with a bedroll lying in its mouth. at: the tent's foot (world);
+## r, h, segs, rot: its cone (CylinderMesh bottom radius, height, sides, turn)
+static func tent_flap(par: Node3D, at: Vector3, r: float, h: float, segs: int, rot: float, inward: Vector2, dark: Material, roll: Material) -> void:
+	var best := -INF; var wd := Vector3.ZERO
+	for q in segs:
+		var la := (q + 0.5) * TAU / segs
+		var dv := Vector3(sin(la), 0, cos(la)).rotated(Vector3.UP, rot)
+		var dd := dv.x * inward.x + dv.z * inward.y
+		if dd > best: best = dd; wd = dv
+	var ap := r * cos(PI / segs)
+	var tilt := atan2(ap, h)
+	var fh := minf(1.3, h * 0.5)
+	var f := MeshInstance3D.new(); var fm := BoxMesh.new(); fm.size = Vector3(minf(0.9, ap * 0.9), fh, 0.03); f.mesh = fm; f.material_override = dark
+	f.position = at + wd * (ap * (1.0 - fh / 2.0 / h) + 0.04) + Vector3(0, fh / 2.0, 0)
+	f.rotation = Vector3(-tilt, atan2(wd.x, wd.z), 0.0); par.add_child(f)
+	var b := MeshInstance3D.new(); var bb := BoxMesh.new(); bb.size = Vector3(0.7, 0.1, 1.2); b.mesh = bb; b.material_override = roll
+	b.position = at + wd * (ap * 0.75) + Vector3(0, 0.05, 0); b.rotation.y = atan2(wd.x, wd.z); par.add_child(b)
+
+
 ## tents, banners and a fire in the prince's colours (campDecor)
 func build(C: Dictionary) -> void:
 	var n := Node3D.new(); n.position = Vector3(C.x + 0.5, 0, C.z + 0.5); add_child(n); built[C.id] = n
 	if float(camp_state(C.id).get("fall", 0.0)) > 0.0 and g.world2: g.world2.camp_fallen_build(C, n); return   # fallen to the Voidbringers (Part 49)
 	var col := Color(C.c)
 	var tent: Material = Art.cloth("burlap", col.darkened(0.3)); var pale: Material = Art.cloth("linen", col.lerp(Color("#8a8070"), 0.5)); var wood: Material = HouseKit.mat("ladder", Color("#8a7a68"))
-	for k in 12:
-		var a := k / 12.0 * TAU + 0.26; var r := 14.0 if k % 2 else 10.0
+	var dark := _m(Color("#1a1410")); var roll: Material = Art.cloth("burlap", Color("#6a4a3a"))
+	for k in tents():
+		var q := tent_at(k); var a := q.y
 		var cn := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = 0.0; cm.bottom_radius = 1.5; cm.height = 2.4; cm.radial_segments = 4
-		cn.mesh = cm; cn.material_override = tent if k % 3 else pale; cn.position = Vector3(cos(a) * r, 1.2, sin(a) * r); cn.rotation.y = a; n.add_child(cn)
-	var big := MeshInstance3D.new(); var bm := CylinderMesh.new(); bm.top_radius = 0.0; bm.bottom_radius = 3.2; bm.height = 4.2; bm.radial_segments = 6
-	big.mesh = bm; big.material_override = tent; big.position = Vector3(0, 2.1, -9); n.add_child(big)
+		cn.mesh = cm; cn.material_override = tent if k % 3 else pale; cn.position = Vector3(q.x, 1.2, q.z); cn.rotation.y = a; n.add_child(cn)
+		tent_flap(n, Vector3(q.x, 0.0, q.z), 1.5, 2.4, 4, a, -Vector2(q.x, q.z).normalized(), dark, roll)   # solid: its flap open on a bedroll
+	# the prince's great tent: an open-fronted pavilion you walk into (package D)
+	var P: Dictionary = plans.get("c:" + str(C.id), {})
+	if not P.is_empty():
+		var H := draw_pavilion(n, P, 0.0, tent, wood)
+		Interiors.add("c:" + str(C.id), H)
 	for pp in [Vector2(-4, -4), Vector2(4, -4), Vector2(-4, 4), Vector2(4, 4), Vector2(0, 18), Vector2(0, -18), Vector2(18, 0), Vector2(-18, 0)]:
 		var pole := MeshInstance3D.new(); var pb := BoxMesh.new(); pb.size = Vector3(0.18, 4.2, 0.18); pole.mesh = pb; pole.material_override = wood; pole.position = Vector3(pp.x, 2.1, pp.y); n.add_child(pole)
 		var fl := MeshInstance3D.new(); var fb := BoxMesh.new(); fb.size = Vector3(1.4, 0.9, 0.04); fl.mesh = fb; fl.material_override = tent; fl.position = Vector3(pp.x + 0.72, 3.6, pp.y); n.add_child(fl)
@@ -158,6 +274,7 @@ func build(C: Dictionary) -> void:
 
 func unbuild(id: String) -> void:
 	if built.has(id): built[id].queue_free(); built.erase(id)
+	Interiors.drop("c:" + id)
 	stations = stations.filter(func(s): return s.camp != id)
 	for a in allies.duplicate():
 		if a.camp == id:

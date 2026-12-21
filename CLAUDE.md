@@ -143,7 +143,7 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   joins have no seams). HouseKit: varied rooflines and storeys (`ArchKit.roofline`), quoins, eaves cornices, stone window
   surrounds, dormers, finials, turrets, parapets; walls/footings/gables now world-projected; style from `o.style` or
   `ArchKit.style_now` (set by RealmWorld and Roads while building). Dungeon.build (built walls only): skirting, cornice, door
-  arches, corner pilasters, ribs (`Dungeon.trim_at`, cleared by `break_wall`). Kingdoms: towers, arched gates, merlons,
+  arches, corner pilasters, ribs (`Dungeon.trim_at`, cleared by `break_wall`). Kingdoms: towers (big round corner towers since package D), arched gates, merlons,
   buttresses, kerbed cross streets with gutters, a paved plaza (lamps moved onto the kerbs). Aldmoor: corner towers, wall
   mouldings. Structs' kit: column bases/capitals, pediments, door surrounds, quoins, corbels (`Kit.det`, never the dice). Looks
   only: no collision, tiles or saves change. `--archtest`.
@@ -379,7 +379,8 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   the magic anvil, Guild office, Armorer, Ilsabet's map room; `WorkRooms.build` `o.wall_t` 0.3 gives thin walls and
   furniture `boxes` instead of solid tiles); coins inside the Treasury (`Town.pile_c`). Road towns: the inn
   and three shops (`Realms.TOWNW`); kingdoms: Guild and Material Trader (`Realms.KWORKS`) and the market shops
-  (`Realms.MARKETH`, were stalls; road towns and market rows are thin-walled Interiors houses since package C, below); the rest are stamped T_HOUSE walls / T_HFLOOR rooms, counters T_HWALL (`Realms._open_ops`,
+  (`Realms.MARKETH`, were stalls; road towns and market rows are thin-walled Interiors houses since package C, the kingdoms'
+  Guild and Material Trader since package D, below); the rest are stamped T_HOUSE walls / T_HFLOOR rooms, counters T_HWALL (`Realms._open_ops`,
   `WorkRooms.solid_of`: the same cells `build` draws furniture on). Shelves stay within 0.25 of the back wall (`--enemymovetest`). Outside on
   purpose: King Aldric and the kingdom rulers (they hold court in the plaza), Aldmoor's Material Trader (Market Row),
   strollers, guards, story folk. `--workindoorstest` walks to each and opens it.
@@ -411,8 +412,27 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   inner faces on the old ring; the ring is paved) and every station; the old cone roof is a HouseKit roof. Townsfolk
   (`Roads.town_crowd`/`_town_folk`): 12 with keys `tv:<town>:<i>`, faces from the key, names per land, homes (`live`),
   guards on watch (`watch`); evenings home by `Interiors.street_path` + `route`, seated (the rider's seat), asleep in bed
-  lying still (no sit/sleep clips yet), talkable through `Interiors.talkers`; the kingdoms' crowds are unchanged.
+  lying still (no sit/sleep clips yet), talkable through `Interiors.talkers`; the kingdoms' crowds use the same code (package D).
   Shopkeepers work all night (shops stay open). `--roadhomestest`; pictures `--roadhomeshots`.
+- Kingdom towns and camps walk-in (task 59, package D; numbers, footprints and sets in `data/homes_kingdoms.json`): in every
+  kingdom the keep is a stone great hall (12x8, 0.5 m walls, 4 m ceiling, double iron door: throne, braziers, banners, long
+  tables) and the six houses (Inn, Weaver, Hunter, Healer, Miller, Old Cottage; grown, `kingdoms.house`) plus the Guild office
+  and Material Trader (`Realms.KWORKS`, keeper behind the counter as in package C) are 0.3 m thin-walled Interiors houses.
+  Laid out in `Realms._layout` by `RealmWorld.lay_kingdom`, kept in `RealmWorld.plans[realm]` (0 hall, 1-6 houses, 7 guild,
+  8 trader; `k.houses` is gone, nothing new on `Realms.K`), drawn in `RealmWorld.build`, owner `k:<realm>` in Interiors;
+  `RealmWorld.room_name` names the house for the HUD. The old [G] swap rooms (`World2.house_doors`/`enter_house`, `room_res`)
+  are gone; `World2.HOUSEN`/`HOUSEL` stay: each house has its named resident (`Roads._kingdom_folk`, keys
+  `home:<realm>:<i>`, names from `kingdoms.named` by `Talk.h32`, HOUSEL's lines as greetings through the persona's `lines`),
+  at work inside by day, at table and in bed at night; the ruler's steward stands by the throne (`World2.STEWARDL`). The 18
+  strollers (`Roads.town_crowd` with the kingdom's data: `live`, `ri0`, `posts`) go home at night (travellers lodge at the
+  inn) and three guards keep the hall. The ruler's dais is 2 m further out (`kingdoms.ruler`, north street from z0 + 15),
+  `RealmWorld.safe` reaches z0 + 58. Big round corner towers are back (owner: `kingdoms.towers` r 2.4, h 9.5,
+  `RealmWorld.tower_at`/`tower_cells`: every tile round each one's foot is solid T_HOUSE except the wall's own). Camps: each
+  Shattered warcamp's great tent is an open-fronted pavilion (`Shattered.lay_camp`/`lay_pavilion`/`draw_pavilion`, map table,
+  cot; burnt to low walls in a fallen camp) and its small tents are solid with a flap open on a bedroll (`tent_flap`; ten: the two the pavilion stands on are left out, `Shattered.tents`); at the
+  Measurers' camp Halewyn's tent is a pavilion and the other three are solid (`Orrin.lay_camp`). New furniture kinds
+  (throne, brazier, longtable, carpet, banner, loom, rack, sacks, quern, maptable, bedroll) are drawn by `Interiors.parts`.
+  `--kingdomhomestest`; pictures `--kingdomhomeshots`.
 - Aldmoor walk-in (owner, task 59, package A): Aldmoor is 80x80 (`scripts/aldmoor_map.gd`, `AldmoorMap`: every building's
   rectangle and door side, spots, lamps, stalls, people's spots, districts, `footprints()`). Every building is a real one
   in the streets, entered by walking through its doorway (no key, nothing rebuilt; `Town.room` / `room_at` / `rooms` with

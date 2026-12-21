@@ -178,6 +178,24 @@ static func layout() -> void:
 	var N := nest(); Realms._clear(int(N.x), int(N.y), 22)
 	for b in backs(): Realms._clear(int(b.x), int(b.z), 34); Realms.spots.append([b.x, b.z, 30.0, 60.0])
 	var Hm := mk("helm"); Realms._clear(int(Hm.x + 68), int(Hm.z), 40)
+	lay_camp()
+
+
+## the Measurers' camp beside the Helm (task 59, package D): Halewyn's tent is an open-fronted pavilion you walk into,
+## the other three are solid tents with a flap open on a bedroll (data/homes_kingdoms.json "camps"."orrin")
+static var camp_plan := {}
+
+
+static func lay_camp() -> void:
+	var Hm := mk("helm")
+	if Hm.is_empty(): return
+	var D: Dictionary = Interiors.data().get("camps", {})
+	var O: Dictionary = D.get("orrin", {})
+	var pv: Array = O.get("pavilion", [72.5, 11.0, 7.0, 6.0, "n"])
+	camp_plan = Shattered.lay_pavilion("c:halewyn", float(Hm.x) + float(pv[0]), float(Hm.z) + float(pv[1]), float(pv[2]), float(pv[3]), str(pv[4]), float(D.get("tent_t", 0.2)))
+	var tr: float = float(O.get("tent_r", 2.6))
+	for q: Array in O.get("tents", []):
+		for b in Interiors.ring(Vector2(float(Hm.x) + float(q[0]), float(Hm.z) + float(q[1])), tr - 0.3, 0.6): Interiors.add_box(Interiors.wild, Wild.WSIZE, b)
 
 
 # ---------------------------------------------------------------- saved state (the world's: shared by its characters)
@@ -353,6 +371,7 @@ func clear_region() -> void:
 	nest_n = null
 	if camp_n != null and is_instance_valid(camp_n): camp_n.queue_free()
 	camp_n = null
+	Interiors.drop("c:halewyn")
 	for k in ["str", "wh"]:
 		for c in cr.get(k, []): if is_instance_valid(c.node): c.node.queue_free()
 	for k in cr.get("backs", {}): if is_instance_valid(cr.backs[k].node): cr.backs[k].node.queue_free()
@@ -583,15 +602,21 @@ func _sites(p) -> void:
 	if nh and camp_n == null:
 		var n := Node3D.new(); add_child(n); n.position = Vector3(Hm.x, Wild.gy(Hm.x + 66, Hm.z), Hm.z); camp_n = n
 		var cv := _m("#c8bca0"); var wd := _m("#5a4a3a"); var fl := _m("#b04a3a")
-		for q in [Vector2(66, -22), Vector2(78, -6), Vector2(76, 14), Vector2(64, 30)]:
-			var tn := MeshInstance3D.new(); tn.mesh = C(3.2, 0, 3.6, 6); tn.material_override = cv; tn.position = Vector3(q.x, 1.8, q.y); n.add_child(tn)
+		var OC: Dictionary = (Interiors.data().get("camps", {}) as Dictionary).get("orrin", {})
+		var dark := _m("#1a1410"); var roll: Material = Art.cloth("burlap", Color("#6a4a3a"))
+		for q: Array in OC.get("tents", []):   # solid now, each with its flap open on a bedroll toward the fire
+			var tn := MeshInstance3D.new(); tn.mesh = C(3.2, 0, 3.6, 6); tn.material_override = cv; tn.position = Vector3(float(q[0]), 1.8, float(q[1])); n.add_child(tn)
+			Shattered.tent_flap(n, Vector3(float(q[0]), 0.0, float(q[1])), 3.2, 3.6, 6, 0.0, (Vector2(68, 4) - Vector2(float(q[0]), float(q[1]))).normalized(), dark, roll)
+		if not camp_plan.is_empty():   # Halewyn's tent: an open-fronted pavilion you walk into
+			var H := Shattered.draw_pavilion(n, camp_plan, n.position.y, cv, wd)
+			Interiors.add("c:halewyn", H)
 		var fire := MeshInstance3D.new(); fire.mesh = C(0.28, 0, 0.6, 6); var fm := StandardMaterial3D.new(); fm.albedo_color = Color("#ffa040"); fm.emission_enabled = true; fm.emission = Color("#ff8020"); fire.material_override = fm
 		fire.position = Vector3(68, 0.35, 4); n.add_child(fire)
 		var lt := OmniLight3D.new(); lt.light_color = Color("#ff9a30"); lt.light_energy = 1.4; lt.omni_range = 8.0; lt.position = Vector3(68, 1, 4); n.add_child(lt)
 		for i in 5:
 			var st := MeshInstance3D.new(); st.mesh = B(0.1, 2.4, 0.1); st.material_override = wd; st.position = Vector3(58 + i * 4, 1.2, -30); n.add_child(st)
 			var fg := MeshInstance3D.new(); fg.mesh = B(0.9, 0.5, 0.05); fg.material_override = fl; fg.position = Vector3(58.5 + i * 4, 2.1, -30); n.add_child(fg)
-	elif camp_n != null and Vector2(Hm.x - p.x, Hm.z - p.z).length() > 320.0: camp_n.queue_free(); camp_n = null
+	elif camp_n != null and Vector2(Hm.x - p.x, Hm.z - p.z).length() > 320.0: camp_n.queue_free(); camp_n = null; Interiors.drop("c:halewyn")
 	# doors into the dungeons
 	for key in OD:
 		var at := door_at(key)

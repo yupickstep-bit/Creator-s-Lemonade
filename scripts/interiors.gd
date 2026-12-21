@@ -357,6 +357,8 @@ static func _fmat(key: String) -> Material:
 		"wool": m = Art.cloth("burlap", Color("#7a3a2a"))
 		"rug": m = Art.cloth("burlap", Color("#6a4a7a"))
 		"straw": m = Art.cloth("burlap", Color("#c8a850"))
+		"gold": m = HouseKit.mat("trim", Color("#c9a24a"))
+		"banner": m = Art.cloth("burlap", Color("#8a2a2a"))
 		"fire":
 			var f := StandardMaterial3D.new(); f.albedo_color = Color("#ff7a2a"); f.emission_enabled = true; f.emission = Color("#ff5a10"); f.emission_energy_multiplier = 2.2
 			m = f
@@ -375,11 +377,12 @@ static func parts(kind: String, sz: Vector3, tn: int) -> Array:
 			P.append([Vector3(sz.x - 0.08, 0.05, sz.z * 0.6), Vector3(0, 0.47, sz.z * 0.18), "wool"])
 			P.append([Vector3(sz.x * 0.6, 0.1, 0.3), Vector3(0, 0.5, -sz.z / 2.0 + 0.25), "cloth"])
 			P.append([Vector3(sz.x, 0.8, 0.08), Vector3(0, 0.4, -sz.z / 2.0 + 0.04), "dark"])
-		"table":
+		"table", "longtable", "maptable":
 			P.append([Vector3(sz.x, 0.06, sz.z), Vector3(0, sz.y - 0.03, 0), "wood"])
+			if kind == "maptable": P.append([Vector3(sz.x * 0.8, 0.01, sz.z * 0.7), Vector3(0, sz.y + 0.005, 0), "cloth"])   # a map spread out
 			for sx: float in [-1.0, 1.0]:
 				for sz2: float in [-1.0, 1.0]: P.append([Vector3(0.08, sz.y - 0.06, 0.08), Vector3(sx * (sz.x / 2.0 - 0.08), (sz.y - 0.06) / 2.0, sz2 * (sz.z / 2.0 - 0.08)), "dark"])
-			if tn >= 2:   # a jug and two cups
+			if tn >= 2 and kind == "table":   # a jug and two cups
 				P.append([Vector3(0.12, 0.2, 0.12), Vector3(0.1, sz.y + 0.1, 0), "stone"])
 				P.append([Vector3(0.07, 0.08, 0.07), Vector3(-0.3, sz.y + 0.04, 0.15), "wood"])
 				P.append([Vector3(0.07, 0.08, 0.07), Vector3(0.35, sz.y + 0.04, -0.18), "wood"])
@@ -418,8 +421,44 @@ static func parts(kind: String, sz: Vector3, tn: int) -> Array:
 			if kind == "workbench" and tn >= 2:
 				P.append([Vector3(0.5, 0.04, 0.12), Vector3(-0.3, sz.y + 0.02, 0.1), "iron"])
 				P.append([Vector3(0.3, 0.1, 0.2), Vector3(0.4, sz.y + 0.05, -0.1), "wood"])
-		"rug":
-			P.append([Vector3(sz.x, 0.02, sz.z), Vector3(0, 0.07, 0), "rug"])   # over the 6 cm floor planks
+		"rug", "carpet":
+			P.append([Vector3(sz.x, 0.02, sz.z), Vector3(0, 0.07, 0), "rug" if kind == "rug" else "banner"])   # over the 6 cm floor planks
+		# the kingdoms' pieces (package D, data/homes_kingdoms.json)
+		"throne":
+			P.append([Vector3(sz.x, 0.2, sz.z), Vector3(0, 0.1, 0), "stone"])                                  # its step
+			P.append([Vector3(sz.x - 0.2, 0.35, sz.z - 0.25), Vector3(0, 0.375, 0.02), "dark"])                 # the seat's body
+			P.append([Vector3(sz.x - 0.3, 0.1, sz.z - 0.35), Vector3(0, 0.6, 0.04), "wool"])                    # its cushion
+			P.append([Vector3(sz.x - 0.2, sz.y - 0.55, 0.14), Vector3(0, 0.55 + (sz.y - 0.55) / 2.0, -sz.z / 2.0 + 0.2), "gold"])   # the tall back
+			for sx: float in [-1.0, 1.0]: P.append([Vector3(0.1, 0.32, sz.z - 0.4), Vector3(sx * (sz.x / 2.0 - 0.17), 0.71, 0.05), "gold"])   # arms
+		"brazier":
+			P.append([Vector3(0.14, sz.y - 0.25, 0.14), Vector3(0, (sz.y - 0.25) / 2.0, 0), "iron"])
+			P.append([Vector3(sz.x * 0.7, 0.04, sz.z * 0.7), Vector3(0, 0.02, 0), "iron"])
+			P.append([Vector3(sz.x, 0.22, sz.z), Vector3(0, sz.y - 0.14, 0), "iron"])
+			P.append([Vector3(sz.x * 0.62, 0.14, sz.z * 0.62), Vector3(0, sz.y + 0.04, 0), "fire"])
+		"banner":   # hung on the wall above head height (it stands in no one's way)
+			P.append([Vector3(sz.x + 0.1, 0.06, 0.06), Vector3(0, 3.05, 0), "dark"])
+			P.append([Vector3(sz.x, 1.5, 0.03), Vector3(0, 2.25, 0.02), "banner"])
+		"loom":
+			for sx: float in [-1.0, 1.0]:
+				for sz2: float in [-1.0, 1.0]: P.append([Vector3(0.07, sz.y, 0.07), Vector3(sx * (sz.x / 2.0 - 0.04), sz.y / 2.0, sz2 * (sz.z / 2.0 - 0.04)), "dark"])
+			P.append([Vector3(sz.x - 0.02, 0.07, 0.07), Vector3(0, sz.y - 0.04, -sz.z / 2.0 + 0.04), "wood"])
+			P.append([Vector3(sz.x - 0.02, 0.07, 0.07), Vector3(0, 0.72, sz.z / 2.0 - 0.04), "wood"])
+			P.append([Vector3(sz.x - 0.22, sz.y * 0.5, 0.02), Vector3(0, sz.y * 0.62, -0.05), "cloth"])        # the warp
+			P.append([Vector3(sz.x - 0.3, 0.05, sz.z - 0.3), Vector3(0, 0.75, 0.0), "cloth"])                  # woven cloth on the breast beam
+		"rack":
+			for sx: float in [-1.0, 1.0]: P.append([Vector3(0.08, sz.y, sz.z), Vector3(sx * (sz.x / 2.0 - 0.04), sz.y / 2.0, 0), "dark"])
+			for hy: float in [0.45, sz.y - 0.15]: P.append([Vector3(sz.x - 0.1, 0.06, 0.06), Vector3(0, hy, 0), "wood"])
+			P.append([Vector3(sz.x * 0.62, sz.y * 0.5, 0.03), Vector3(0, sz.y * 0.62, 0.05), "wool"])          # a hide stretched to dry
+		"sacks":
+			for i in 3: P.append([Vector3(sz.x / 3.0 - 0.04, sz.y - (i % 2) * 0.12, sz.z - 0.06), Vector3(-sz.x / 3.0 + i * sz.x / 3.0, (sz.y - (i % 2) * 0.12) / 2.0, 0), "straw"])
+		"quern":
+			P.append([Vector3(sz.x, sz.y - 0.2, sz.z), Vector3(0, (sz.y - 0.2) / 2.0, 0), "wood"])
+			P.append([Vector3(sz.x * 0.8, 0.12, sz.z * 0.8), Vector3(0, sz.y - 0.14, 0), "stone"])
+			P.append([Vector3(sz.x * 0.72, 0.1, sz.z * 0.72), Vector3(0, sz.y - 0.03, 0), "stone"])
+			P.append([Vector3(0.05, 0.22, 0.05), Vector3(sz.x * 0.28, sz.y + 0.12, 0), "dark"])
+		"bedroll":
+			P.append([Vector3(sz.x, 0.08, sz.z), Vector3(0, 0.04, 0), "wool"])
+			P.append([Vector3(sz.x - 0.1, 0.1, 0.35), Vector3(0, 0.1, -sz.z / 2.0 + 0.25), "cloth"])
 		_:
 			P.append([sz, Vector3(0, sz.y / 2.0, 0), "wood"])
 	return P

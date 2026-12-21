@@ -79,27 +79,11 @@ func _ready() -> void:
 		check(p.coins >= coins0 + 900 and M.S().sec.has("sky"), "fly them all: coins and Skybound")
 		g.mounts.ride = {}
 	p.jy = 0.0
-	# the houses of another kingdom
-	var D: Array = g.world2.house_doors()
-	check(D.size() >= 30, "%d doors in the other kingdoms" % D.size())
-	var d: Dictionary = D.filter(func(x): return not x.keep)[0]
-	p.x = d.x; p.z = d.z
-	g.wild.stream(p.x, p.z, true); await frames(2)
-	check(g.world2.near_house() != null, "walk up to a door")
-	g.world2.enter_house(g.world2.near_house()); await frames(3)
-	check(g.in_cave and g.cave.has("room") and g.world2.room_res.size() == 1, "go in: someone lives here")
-	var r0: Dictionary = g.world2.room_res[0]
-	p.x = r0.x + 1.0; p.z = r0.z
-	check(g.world2.near_resident() != null, "and you can talk to them")
-	g.world2.talk_resident(g.world2.near_resident())
-	p.x = g.dun.stairs.cx + 0.5; p.z = g.dun.stairs.cz + 0.5
-	await frames(4)
-	check(g.in_wild and Vector2(p.x - d.x, p.z - d.z).length() < 4.0, "the door takes you back out")
-	var kd: Dictionary = D.filter(func(x): return x.keep)[0]
-	g.world2.enter_house(kd); await frames(3)
-	check(g.world2.room_res[0].name.contains("steward"), "and the great hall of the keep")
-	p.x = g.dun.stairs.cx + 0.5; p.z = g.dun.stairs.cz + 0.5
-	await frames(4)
+	# the houses of another kingdom: walk-in since task 59 (package D; --kingdomhomestest walks into them)
+	var kid := ""
+	for id in Realms.K:
+		if not Realms.K[id].get("home", false): kid = id; break
+	check((RealmWorld.plans.get(kid, []) as Array).size() == 9 and not g.world2.has_method("enter_house"), "%s's great hall, six houses and two works are walk-in houses, no [G] rooms" % kid)
 	Saves.delete_slot(5)
 	print("PLACESTEST ", "OK" if fails == 0 else "FAILED", " (%d failed)" % fails)
 	get_tree().quit()

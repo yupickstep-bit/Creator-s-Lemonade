@@ -85,11 +85,7 @@ func _draw() -> void:
 	var near = g.near_pick
 	if Settings.val("crosshair"): _cross(c)
 	var st = g.town.near_station() if g.in_town else null
-	if g.world2 and g.world2.near_house() != null:
-		_ptxt(c + Vector2(0, 48), "[G] go into " + g.world2.near_house().name, 18, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
-	elif g.world2 and g.world2.near_resident() != null:
-		_ptxt(c + Vector2(0, 48), "[G] talk to " + g.world2.near_resident().name, 18, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
-	elif g.spec and g.spec.near_station() != null and st == null:
+	if g.spec and g.spec.near_station() != null and st == null:
 		_ptxt(c + Vector2(0, 48), "[G] " + g.spec.near_station().n, 18, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
 	elif g.in_wild and Vector2(g.player.x - g.wild.gate.x, g.player.z - g.wild.gate.y).length() < 2.4:
 		_ptxt(c + Vector2(0, 48), "[G] enter Aldmoor", 18, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
@@ -175,12 +171,14 @@ func _draw() -> void:
 	elif g.in_cave and g.cave.has("st"):
 		var sp: Dictionary = Structs.by.get(g.cave.st, {})
 		_txt(Vector2(24, 36), "%s  ·  %s %d of %d  ·  level %d" % [sp.get("name", "?"), "floor" if Structs.T[sp.t]["in"][2] == "up" else "level", int(g.cave.fl) + 1, int(sp.get("nf", 1)), g.floor_n], 22, Color("#e8d8b0"))
-	elif g.in_cave and g.cave.has("room"): _txt(Vector2(24, 36), g.world2.room_title(), 22, Color("#e8d8b0"))
 	elif g.in_cave: _txt(Vector2(24, 36), ("The Coin Cave  ·  level %d" % g.floor_n) if g.cave.get("coin", false) else ("A cave in the %s  ·  level %d" % [Wild.WNAME[g.cave.bk], g.floor_n]), 22, Color("#e8d8b0"))
 	elif g.in_wild:
 		var where: String = Wild.WNAME[Wild.land_at(p.x, p.z)]
 		if g.realm_world.in_dun != "" and Realms.USE_LEGACY_DUNGEONS: where = Realms.K[g.realm_world.in_dun].dun.n
-		elif g.realm_world.in_realm != "": where = "Kingdom of " + Realms.K[g.realm_world.in_realm].name
+		elif g.realm_world.in_realm != "":
+			where = "Kingdom of " + Realms.K[g.realm_world.in_realm].name
+			var rn := RealmWorld.room_name(g.room)   # a walk-in house you stand in
+			if rn != "": where += "  ·  " + rn
 		elif Wild.deep: where = "The Chasms"
 		elif g.roads.town_at(p.x, p.z, 24.0) != null: where = g.roads.town_at(p.x, p.z, 24.0).name
 		elif not g.low.is_empty() and Vector2(p.x - Aldmoor.low_at(g).x + 30.0, p.z - Aldmoor.low_at(g).y).length() < 32.0: where = "Lower Aldmoor"

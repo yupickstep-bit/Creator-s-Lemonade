@@ -83,7 +83,7 @@ const MARKET := [["trink", -10.0], ["alch", -5.0], ["gem", 5.5], ["arms", 10.5]]
 ## (dx, dz, w, d, door from its corner x0, z0). All are open houses (HouseKit.open_cells): walls T_HOUSE, room T_HFLOOR.
 const TOWNW := {0: "inn", 1: "trink", 2: "alch", 3: "gem"}
 const MARKETH := [["trink", -14, 26, 5.8, 6, "n"], ["alch", -7.8, 26, 5.8, 6, "n"], ["gem", 3, 26, 5.8, 6, "n"], ["arms", 9.2, 26, 5.8, 6, "n"]]   # walk-in, thin walls (Roads.lay_market); pairs 0.4 m apart
-const KWORKS := {"guild": [13, 27, 7, 5, "e"], "mtrade": [25, 25, 7, 5, "w"]}
+const KWORKS := {"guild": [13, 27, 7, 5, "e"], "mtrade": [25, 25, 7, 5, "w"]}   # walk-in, thin walls since package D (RealmWorld.lay_kingdom)
 const T_MOUND := 20
 const T_HWALL := 21
 const T_HFLOOR := 22
@@ -136,18 +136,14 @@ static func _layout() -> void:
 				var edge := i == 0 or j == 0 or i == 43 or j == 43
 				var gap: bool = abs(i - 22) <= 1 or abs(j - 22) <= 1
 				_op(x0 + i, z0 + j, T_WALL if edge and not gap else T_PLAZA)
-		k.houses = [[k.x - 6, z0 + 3, 12, 7, "keep"], [x0 + 3, z0 + 15, 6, 5, "e"], [x0 + 35, z0 + 15, 6, 5, "w"], [x0 + 3, z0 + 31, 7, 6, "e"],
-			[x0 + 34, z0 + 31, 7, 6, "w"], [x0 + 12, z0 + 36, 5, 4, "n"], [x0 + 27, z0 + 36, 5, 4, "n"]]
-		for h in k.houses:
-			for j in h[3]:
-				for i in h[2]: _op(h[0] + i, h[1] + j, T_HOUSE)
 		for t in [Vector2i(k.x - 9, z0 + 3), Vector2i(k.x + 6, z0 + 3)]:
 			for j in 3:
 				for i in 3: _op(t.x + i, t.y + j, T_HOUSE)
 		_op(k.x - 7, k.z + 3, T_HOUSE); _op(k.x - 6, k.z + 3, T_HOUSE)   # the crafting table (RealmWorld.build): monsters go round it
-		for wk in KWORKS:
-			var r: Array = KWORKS[wk]
-			_open_ops(x0 + r[0], z0 + r[1], r[2], r[3], r[4])
+		# the great hall, the six houses, the Guild office and the Material Trader: thin-walled walk-in houses (task 59,
+		# package D; RealmWorld.lay_kingdom; footprints and sets in data/homes_kingdoms.json, KWORKS for the two works)
+		RealmWorld.lay_kingdom(k)
+		for c: Vector2i in RealmWorld.tower_cells(k): _op(c.x, c.y, T_HOUSE)   # the big corner towers stand on solid ground
 		_dun_plan(k)
 		spots.append([k.x, k.z, 40.0, 90.0]); spots.append([k.dun.x, k.dun.z, 45.0, 90.0])
 	_giants()
@@ -351,6 +347,7 @@ static func _camps() -> void:
 		var P: Array = PRINCES[n]
 		var x := roundi(sp[n][0] + (rng.randf() - 0.5) * 200.0); var z := roundi(sp[n][1] + (rng.randf() - 0.5) * 200.0)
 		camps.append({"id": P[0], "name": P[1], "c": P[2], "x": x, "z": z})
+		Shattered.lay_camp(camps[-1])   # its pavilion and solid tents (task 59, package D)
 		for dz in range(-25, 26):
 			for dx in range(-25, 26):
 				if dx * dx + dz * dz <= 625: _op(x + dx, z + dz, T_PLAZA)

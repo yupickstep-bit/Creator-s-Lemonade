@@ -397,18 +397,27 @@ func _hour() -> float:
 ## inn). By day they walk the square; from the evening they go home along the streets (Interiors.street_path, then
 ## route through the door), sit and eat, then sleep in their beds until morning, and can be talked to all the while.
 ## The two guards keep watch by the lamps at night.
-func town_crowd(T: Dictionary) -> void:
-	var R := _rd()
+## A kingdom's townsfolk use the same code (package D): T is then {id: "k:<realm>", realm, x, z, bk, name}, par the
+## kingdom's node and R its "kingdoms" data (18 folk; "live" with "ri0" 1, since each house's own resident sleeps in its
+## first bed; three guards keep watch in the great hall at night, "posts"), plus the six named residents of the houses
+## (World2.HOUSEN: the innkeeper, the weaver ... keys home:<realm>:<i>, at work inside by day, HOUSEL's lines) and the
+## ruler's steward in the great hall.
+func town_crowd(T: Dictionary, par: Node3D = null, R: Dictionary = {}) -> void:
+	if R.is_empty(): R = _rd()
 	var Hs: Array = Interiors.houses.get(T.id, [])
 	var live: Dictionary = R.get("live", {})
 	var watch: Dictionary = R.get("watch", {})
-	var NM: Dictionary = R.get("names", {})
+	var posts: Dictionary = R.get("posts", {})
+	var ri0: int = int(R.get("ri0", 0))
+	var NM: Dictionary = R.get("names", _rd().get("names", {}))
 	var names: Dictionary = NM.get(str(T.bk), NM.get("plains", {}))
-	var c := Vector2(T.x, T.z)
-	var night := Interiors.home_time(_hour())
+	var wn: Array = R.get("wander", [0.0, 0.0, 13.0])
+	var c := Vector2(float(T.x) + float(wn[0]), float(T.z) + float(wn[1]))
+	var hr := _hour()
+	var night := Interiors.home_time(hr)
 	var list: Array = []
 	var used := {}
-	var par: Node3D = built[T.id]
+	if par == null: par = built[T.id]
 	for i in int(R.get("crowd", 12)):
 		var key := "tv:%s:%d" % [T.id, i]
 		var kid := i % 7 == 6
@@ -423,7 +432,7 @@ func town_crowd(T: Dictionary) -> void:
 		for hk in live:
 			var A: Array = live[hk]
 			for j in A.size():
-				if int(A[j]) == i: hi = int(hk); ri = j
+				if int(A[j]) == i: hi = int(hk); ri = j + ri0
 		var job := "a villager of %s" % T.name
 		if kid: job = "a child of %s" % T.name
 		elif kind == "guard": job = "a guard of %s" % T.name
@@ -432,12 +441,16 @@ func town_crowd(T: Dictionary) -> void:
 		var v := {"x": T.x, "z": T.z, "ry": 0.0, "key": key, "name": nm, "vis": true, "asleep": false, "i": i, "hi": hi, "ri": ri, "kid": kid,
 			"mode": "out", "path": [], "w": randf() * 3.0, "tx": T.x, "tz": T.z, "pose": "", "watch": watch.get(str(i), []),
 			"extra": {"job": job, "g": sex, "age": "child" if kid else "adult"}}
+		if posts.has(str(i)) and not Hs.is_empty():   # a kingdom's guard: on watch in the great hall at night
+			var pq: Array = posts[str(i)]
+			hi = 0; v.hi = 0; v.post = at_in((Hs[0] as Dictionary).P, float(pq[0]), float(pq[1]))
+			v.extra.job = "a guard of the great hall of %s" % T.name
 		var H = Hs[hi] if hi >= 0 and hi < Hs.size() else null
 		if H != null and night:   # a crowd made at night starts at home
-			var sp := Interiors.night_spot(H, ri, _hour())
+			var sp := _home_spot(v, H, hr)
 			v.x = (sp.at as Vector2).x; v.z = (sp.at as Vector2).y; v.mode = "in"
 		else:
-			var q = _spot(c, 13.0)
+			var q = _spot(c, float(wn[2]))
 			if q == null: q = c + Vector2(2.0 + i * 0.4, 2.0)
 			v.x = q.x; v.z = q.y; v.tx = q.x; v.tz = q.y
 		var f := _folk(par, kind, CROWDC[i % CROWDC.size()], "", Vector3(v.x, _floor_y(T, v.x, v.z), v.z), 0.7 if kid else 1.0, sex, hash(key))   # the same face every visit
@@ -445,7 +458,60 @@ func town_crowd(T: Dictionary) -> void:
 		list.append(v)
 		if H != null: (H.res as Array).append(v)
 		elif not Hs.is_empty(): (Hs[0].res as Array).append(v)   # the guards: talkable through the inn's list (no home)
-	crowds[T.id] = {"list": list, "c": c, "r": 13.0, "town": T}
+	if T.has("realm"): _kingdom_folk(T, par, R, Hs, list, hr)
+	crowds[T.id] = {"list": list, "c": c, "r": float(wn[2]), "town": T}
+
+
+## a kingdom's named residents, one in each house (World2.HOUSEN), and the ruler's steward in the great hall: they stay
+## at home (at work inside by day, at table in the evening, in bed at night), keys home:<realm>:<i>
+func _kingdom_folk(T: Dictionary, par: Node3D, R: Dictionary, Hs: Array, list: Array, hr: float) -> void:
+	var K: Dictionary = Realms.K[T.realm]
+	var pool: Array = R.get("named", ["Ada"])
+	var taken := {}
+	for hi in range(0, mini(Hs.size(), World2.HOUSEN.size() + 1)):
+		var H: Dictionary = Hs[hi]
+		var P: Dictionary = H.P
+		var key := "home:%s:%d" % [T.realm, hi]
+		var ni: int = Talk.h32(key) % pool.size()
+		while taken.has(ni) and taken.size() < pool.size(): ni = (ni + 1) % pool.size()
+		taken[ni] = true
+		var first: String = str(pool[ni])
+		var sex := "f" if first in ["Ada", "Cosma", "Edda", "Gisla", "Merel", "Tamsin", "Wynn"] else "m"
+		var v := {"x": 0.0, "z": 0.0, "ry": 0.0, "key": key, "vis": true, "asleep": false, "i": -1, "hi": hi, "ri": 0, "kid": false,
+			"mode": "in", "path": [], "w": 0.0, "tx": 0.0, "tz": 0.0, "pose": "", "watch": [], "stay": true}
+		var kind := "noble"
+		if hi == 0:   # the steward, standing by the throne day and night
+			var w0: Dictionary = Interiors.resident(H, 0).work
+			v.post = (w0.at as Vector2) + (P.u as Vector2) * float(R.get("steward", 1.2))
+			v.post_ry = float(P.yaw)   # facing the doors
+			v.name = "%s the Steward" % first
+			var SL: Array = []
+			for l: String in World2.STEWARDL: SL.append(l.format({"r": str(K.ruler), "k": str(K.name)}))
+			v.extra = {"job": "the steward of %s" % str(K.ruler), "g": sex, "age": "adult", "who": {"lines": SL, "noRom": true}}
+		else:
+			var HN: Array = World2.HOUSEN[(hi - 1) % World2.HOUSEN.size()]
+			kind = str(HN[1])
+			v.name = "%s %s" % [first, str(HN[2])]
+			v.extra = {"job": "%s of %s" % [str(HN[2]), str(K.name)], "g": sex, "age": "adult", "who": {"lines": World2.HOUSEL.get(str(HN[0]), [])}}
+			var has_counter := false
+			for it: Dictionary in P.items: if str(it.k) == "counter": has_counter = true
+			if has_counter: v.work = {"at": keeper_spots(P).keeper, "ry": float(P.yaw)}   # the innkeeper behind the counter
+		var sp := _home_spot(v, H, hr)
+		v.x = (sp.at as Vector2).x; v.z = (sp.at as Vector2).y
+		var f := _folk(par, kind, CROWDC[hi % CROWDC.size()], "", Vector3(v.x, _floor_y(T, v.x, v.z), v.z), 1.0, sex, hash(key))
+		v.node = f
+		list.append(v)
+		(H.res as Array).append(v)
+
+
+## where someone who lives in house H is at hour hr while at home: a guard's or the steward's post, a named resident's
+## work by day, else Interiors.night_spot (bed, seat, work)
+func _home_spot(v: Dictionary, H: Dictionary, hr: float) -> Dictionary:
+	if v.has("post"): return {"at": v.post, "ry": float(v.get("post_ry", (H.P as Dictionary).yaw)), "clip": ""}
+	if bool(v.get("stay", false)) and not Interiors.home_time(hr):
+		var w: Dictionary = v.get("work", Interiors.resident(H, int(v.ri)).work)
+		return {"at": w.at, "ry": float(w.ry), "clip": "work"}
+	return Interiors.night_spot(H, int(v.ri), hr)
 
 
 ## the floor under a point in a town: a house's planks, or the ground
@@ -507,7 +573,7 @@ func _town_folk(C: Dictionary, dt: float) -> void:
 	var night := Interiors.home_time(hr)
 	var Hs: Array = Interiors.houses.get(T.id, [])
 	var R := _rd()
-	var area := Rect2i(int(T.x) - 27, int(T.z) - 27, 55, 55)
+	var area := Rect2i(int(T.x) - 27, int(T.z) - 27, 55, 55)   # (a kingdom's 44 x 44 inside its walls too)
 	var hide_r: float = float(R.get("indoor_hide", 40.0))
 	for v: Dictionary in C.list:
 		var f: Folk = v.node
@@ -517,12 +583,12 @@ func _town_folk(C: Dictionary, dt: float) -> void:
 		var here := Vector2(v.x, v.z)
 		var ry: float = float(v.ry)
 		var indoors := false
-		if H != null and night:
+		if H != null and (night or bool(v.get("stay", false))):
 			indoors = true
 			match str(v.mode):
 				"out", "leaving":
 					_pose(v, "")
-					var sp: Dictionary = Interiors.night_spot(H, int(v.ri), hr)
+					var sp: Dictionary = _home_spot(v, H, hr)
 					if Interiors.hit_point((H.P as Dictionary).room, v.x, v.z, 0.0): v.path = [sp.at]
 					else:
 						var L: Array = Interiors.street_path(g.wild, here, (H.P as Dictionary).out, area, str(T.id))
@@ -535,7 +601,7 @@ func _town_folk(C: Dictionary, dt: float) -> void:
 					if Interiors.walk(v, dt, spd): v.mode = "in"
 					ry = float(v.ry)
 				"in":
-					var sp2: Dictionary = Interiors.night_spot(H, int(v.ri), hr)
+					var sp2: Dictionary = _home_spot(v, H, hr)
 					if here.distance_to(sp2.at) > 0.05:
 						_pose(v, "")
 						if (v.path as Array).is_empty(): v.path = [sp2.at]
@@ -543,12 +609,14 @@ func _town_folk(C: Dictionary, dt: float) -> void:
 						ry = float(v.ry)
 					else:
 						v.path = []
+						if v.has("post"): v.asleep = false
 						_pose(v, str(sp2.clip))
 						ry = _seat_yaw(H, int(v.ri), float(sp2.ry)) if str(sp2.clip).begins_with("sit") else float(sp2.ry)
 		elif H != null and str(v.mode) != "out":   # morning: back out through the door
 			if str(v.mode) != "leaving":
 				_pose(v, "")
 				v.path = Interiors.route(H, here, false).slice(1) if Interiors.hit_point((H.P as Dictionary).room, v.x, v.z, 0.0) else []
+				if (v.path as Array).is_empty() and Interiors.hit_point((H.P as Dictionary).foot, v.x, v.z, 0.0): v.path = [(H.P as Dictionary).out]   # caught in the doorway: step out first
 				v.mode = "leaving"
 			if Interiors.walk(v, dt, spd): v.mode = "out"; v.w = 0.0; v.tx = v.x; v.tz = v.z
 			ry = float(v.ry)
@@ -591,10 +659,12 @@ func _crowds(dt: float) -> void:
 		if K.get("home", false): continue
 		var cid: String = "k:" + str(id)
 		var dd := Vector2(K.x - p.x, K.z - p.z).length()
-		if dd < 90.0 and not crowds.has(cid) and g.realm_world.built.has(id): crowd_for(cid, Vector2(K.x, K.z + 4), 19.0, 18, null, g.realm_world.built[id])
+		if dd < 90.0 and not crowds.has(cid) and g.realm_world.built.has(id):   # its folk live in its walk-in houses (package D)
+			town_crowd({"id": cid, "realm": id, "x": K.x, "z": K.z, "bk": K.bk, "name": K.name}, g.realm_world.built[id], RealmWorld.kd())
 		elif dd > 130.0 and crowds.has(cid):
 			for v in crowds[cid].list:
 				if is_instance_valid(v.node): v.node.queue_free()
+			for H: Dictionary in Interiors.houses.get(cid, []): (H.res as Array).clear()
 			crowds.erase(cid)
 	for T in Realms.towns:
 		if built.has(T.id) and not crowds.has(T.id) and Vector2(T.x - p.x, T.z - p.z).length() < 90.0: town_crowd(T)

@@ -2205,10 +2205,6 @@ func _interact_rest() -> void:
 		mounts.mount(mounts.near_w, true); return
 	if myth.near_station() != null: myth.leave_cave(); return
 	if deep.near_station() != null: deep.lean(); return
-	var hd = world2.near_house()
-	if hd != null: world2.enter_house(hd); return
-	var rr = world2.near_resident()
-	if rr != null: world2.talk_resident(rr); return
 	var spn = spec.near_station()
 	if spn != null: spec.talk(spn.key); return
 	if (in_wild or (in_cave and (cave.has("st") or cave.has("realm")))) and structs.near_station() != null:

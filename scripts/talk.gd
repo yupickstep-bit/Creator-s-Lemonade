@@ -200,7 +200,8 @@ static func persona(key: String, name: String, extra := {}) -> Dictionary:
 		"secret": pk.call(D.T5SECRET), "from": W.get("from", pk.call(D.T5HOME)), "catch": pk.call(D.T5CATCH.get(sty, D.T5CATCH.plain)),
 		"fam": W.get("fam", "child" if age == "child" else ("married" if R.randf() < 0.3 else ("widowed" if R.randf() < 0.15 else "single"))),
 		"kids": int(W.get("kids", 1 + R.randi() % 4 if R.randf() < 0.4 else 0)), "years": 5 + R.randi() % 40, "line": W.get("line", ""),
-		"noRom": bool(W.get("noRom", false)) or age in ["child", "teen"], "divine": bool(W.get("divine", false)), "fam0": false}
+		"noRom": bool(W.get("noRom", false)) or age in ["child", "teen"], "divine": bool(W.get("divine", false)), "fam0": false,
+		"lines": W.get("lines", [])}   # a person's own sayings (the kingdom houses' residents, World2.HOUSEL), one with each greeting
 	P.taken = P.fam == "married"
 	CACHE[key] = P
 	return P
@@ -536,6 +537,8 @@ static func reply(g, P: Dictionary, raw: String, _rer := false) -> Dictionary:
 			elif lover: add.call("greet.lover")
 			elif float(M.a) >= 55: add.call("greet.close", {}, 1.0)
 			else: add.call("greet.back", {}, 1.0 if float(M.dg) < 2 else 0.0)
+			var own: Array = P.get("lines", [])
+			if not own.is_empty(): parts.append(str(own[int(M.n) % own.size()]))
 			# what you have done: the town knows (scripts/chronicle.gd)
 			if g != null and g.get("chron") != null and not P.divine and rng.randf() < g.chron.talk_chance():
 				var rl: String = g.chron.greet_line(int(M.n) > 0)

@@ -52,6 +52,94 @@ func _folk(par: Node3D, kind: String, c: String, acc: String, at: Vector3, s := 
 	return f
 
 
+# ---------------------------------------------------------------- walk-in kingdom towns (task 59, package D)
+
+## Every kingdom's great hall (the keep), its six houses (World2.HOUSEN after the keep), its Guild office and Material
+## Trader are thin-walled Interiors houses you walk into through hinged doors. Laid out once in Realms._layout
+## (lay_kingdom: plans stamped into the wild's collision) and kept here by realm id, never as keys on Realms.K.
+## Numbers, footprints and furniture: data/homes_kingdoms.json "kingdoms".
+static var plans := {}   # realm id -> [P]: 0 the great hall, 1..6 the houses, 7 the Guild office, 8 the Material Trader
+const P_GUILD := 7
+const P_TRADE := 8
+
+
+static func kd() -> Dictionary:
+	return Interiors.data().get("kingdoms", {})
+
+
+## a kingdom's walk-in houses (Realms._layout, under its mutex): floors and thin walls into the wild
+static func lay_kingdom(k: Dictionary) -> void:
+	var D := kd()
+	var t0: float = float(D.get("wall_t", 0.3))
+	var x0: float = float(k.x0); var z0: float = float(k.z0)
+	var L: Array = []
+	var HS: Array = D.get("house", [])
+	for i in HS.size():
+		var e: Dictionary = HS[i]
+		var r: Array = e.rect
+		var id := "k:%s:%d" % [k.id, i]
+		var o := {"t": float(e.get("t", t0)), "set": str(e.get("set", "home")), "gap": float(e.get("gap", 1.2)), "seed": hash(id)}
+		if e.has("ceil"): o.ceil = float(e.ceil)
+		if e.has("beds"): o.beds = int(e.beds)
+		var P := Interiors.plan(id, x0 + float(r[0]), z0 + float(r[1]), float(r[2]), float(r[3]), str(e.get("door", "s")), o)
+		Interiors.stamp_wild(P)
+		L.append(P)
+	var W: Dictionary = D.get("works", {})
+	for wk in ["guild", "mtrade"]:
+		var r2: Array = Realms.KWORKS[wk]
+		var id2 := "k:%s:%s" % [k.id, wk]
+		var o2 := {"t": t0, "set": str((W.get(wk, {}) as Dictionary).get("set", "shop")), "gap": 1.2, "seed": hash(id2)}
+		var P2 := Interiors.plan(id2, x0 + float(r2[0]), z0 + float(r2[1]), float(r2[2]), float(r2[3]), str(r2[4]), o2)
+		Interiors.stamp_wild(P2)
+		L.append(P2)
+	plans[str(k.id)] = L
+
+
+## the four big corner towers (owner: "bring back the big fat towers"): centred on the wall's corner tiles
+static func tower_at(k: Dictionary) -> Array:
+	var x0: float = float(k.x0); var z0: float = float(k.z0)
+	return [Vector2(x0 + 0.5, z0 + 0.5), Vector2(x0 + 43.5, z0 + 0.5), Vector2(x0 + 0.5, z0 + 43.5), Vector2(x0 + 43.5, z0 + 43.5)]
+
+
+static func tower_r() -> float: return float((kd().get("towers", {}) as Dictionary).get("r", 2.4))
+static func tower_h() -> float: return float((kd().get("towers", {}) as Dictionary).get("h", 9.5))
+
+
+## the tiles round each corner tower: the whole square its flared foot stands in is solid ground, so nothing stands or
+## walks in its corners (as Aldmoor's AldmoorMap.tower_cells). The wall's own tiles stay wall.
+static func tower_cells(k: Dictionary) -> Array:
+	var out: Array = []
+	var rr := tower_r() * 1.08
+	var x0: int = int(k.x0); var z0: int = int(k.z0)
+	for c: Vector2 in tower_at(k):
+		for j in range(floori(c.y - rr), floori(c.y + rr) + 1):
+			for i in range(floori(c.x - rr), floori(c.x + rr) + 1):
+				var li := i - x0; var lj := j - z0
+				var ring := ((li == 0 or li == 43) and lj >= 0 and lj <= 43) or ((lj == 0 or lj == 43) and li >= 0 and li <= 43)
+				if not ring: out.append(Vector2i(i, j))
+	return out
+
+
+## the name of the kingdom house a room id belongs to ("k:<realm>:<i>"), for the HUD; "" if it isn't one
+static func room_name(room: String) -> String:
+	if not room.begins_with("k:"): return ""
+	var pr := room.split(":")
+	if pr.size() < 3: return ""
+	match pr[2]:
+		"0": return "the Great Hall"
+		"guild": return "the Adventurers' Guild"
+		"mtrade": return "the Material Trader's"
+	var i := int(pr[2])
+	return str(World2.HOUSEN[(i - 1) % World2.HOUSEN.size()][0]) if i >= 1 else ""
+
+
+## a trade's name on a board hung out over a walk-in house's doorway (as Roads._sign)
+func _door_sign(n: Node3D, P: Dictionary, text: String, c: Color) -> void:
+	var nv: Vector2 = P.nv
+	var bp: Vector2 = (P.door as Vector2) + nv * (float(P.t) / 2.0 + 0.55)
+	Signs.board(n, text, Vector3(bp.x, 2.55, bp.y), 0.0 if str(P.side) in ["n", "s"] else PI / 2.0, c, minf(2.2, float(P.span) - 0.6), 0.42)
+
+
 ## build a kingdom when you come near it (and its dungeon's roof and door)
 func build(id: String) -> void:
 	var k: Dictionary = Realms.K[id]
@@ -61,15 +149,20 @@ func build(id: String) -> void:
 	var ast := ArchKit.style(id)
 	var wall := _m(Color(k.wall), Tex.wall()); var plaster := _m(Color("#d8cbb0")); var beam := _m(Color("#5a3a22")); var roofm := _m(Color(k.roof), null, "roof")
 	var x0: int = k.x0; var z0: int = k.z0
-	# houses and the keep
-	for h in k.houses:
-		var keep: bool = h[4] == "keep"
-		var c := Vector3(h[0] + h[2] / 2.0, 0, h[1] + h[3] / 2.0)
-		var o := {"h": 4.2 if keep else 3.0, "door": "s" if keep else h[4], "roof": Color(k.roof), "stone": keep, "lamp": not keep}
-		if keep: o.wall = Dungeon.tint(Color(k.wall)); o.rise = 2.8; o.chimney = false
-		else: o.wall = Color(k.wall).lerp(Color("#d8cbb0"), 0.6)   # each kingdom's plaster leans toward its own stone
-		HouseKit.build(n, h[0], h[1], h[2], h[3], 0.0, o)
-		if keep: _label(n, (k.name + " Keep").to_upper(), c + Vector3(0, 5.2, h[3] / 2.0 + 0.3), Color("#f6cf4e"), 0.005)
+	# the great hall and the six houses: walk-in houses with hinged doors (task 59, package D)
+	var L: Array = plans.get(id, [])
+	var HS: Array = kd().get("house", [])
+	var pl := Color(k.wall).lerp(Color("#d8cbb0"), 0.6)   # each kingdom's plaster leans toward its own stone
+	for i in mini(L.size(), HS.size()):
+		var P: Dictionary = L[i]
+		var keep := i == 0
+		var o := {"h": 4.2 if keep else 3.0, "roof": Color(k.roof), "stone": keep, "wall": Dungeon.tint(Color(k.wall)) if keep else pl, "iron": bool((HS[i] as Dictionary).get("iron", false))}
+		if keep: o.rise = 2.8; o.chimney = false
+		var H := Interiors.shell(n, P, 0.0, o)
+		Interiors.add("k:" + id, H)
+		if keep:
+			var r: Rect2 = P.rect
+			_label(n, (k.name + " Keep").to_upper(), Vector3(r.get_center().x, 5.2, r.end.y + 0.3), Color("#f6cf4e"), 0.005)
 	# towers either side of the keep, with lit tops
 	for t in [Vector2(k.x - 7.5, z0 + 4.5), Vector2(k.x + 7.5, z0 + 4.5)]:
 		ArchKit.tower(n, Vector3(t.x, 0, t.y), 1.5, 7.5, ast, true)   # on its 3x3 solid tiles
@@ -84,12 +177,14 @@ func build(id: String) -> void:
 			var gr := _folk(n, "guard", k.wall, k.tint, gp, 1.0)
 			guards.append({"node": gr, "x": gp.x, "z": gp.z, "realm": id})
 		_label(n, k.name.to_upper(), Vector3(p.x, 6.0, p.y), Color("#f6cf4e"), 0.008)
-	# the ruler on a dais before the keep
-	_box(n, Vector3(3, 0.3, 2), Vector3(k.x + 0.5, 0.15, z0 + 11.5), wall)
-	var ruler := _folk(n, "noble", k.tint, "#f6cf4e", Vector3(k.x + 0.5, 0.3, z0 + 11.2), 1.1, k.ruler)
-	guards.append({"node": ruler, "x": k.x + 0.5, "z": z0 + 11.2, "realm": id})
-	Signs.tag(n, k.ruler, Vector3(k.x + 0.5, 0.3 + 2.6 * Folk.folk_k(), z0 + 11.5), Color("#f6cf4e"))
-	stations.append({"key": "ruler", "n": k.ruler, "x": k.x + 0.5, "z": z0 + 12.6, "realm": id})
+	# the ruler on a dais before the keep, 2 m out from the great hall's doors (package D)
+	var RU: Dictionary = kd().get("ruler", {})
+	var daz: float = z0 + float(RU.get("dais_z", 13.5)); var rz: float = z0 + float(RU.get("z", 13.2))
+	_box(n, Vector3(3, 0.3, 2), Vector3(k.x + 0.5, 0.15, daz), wall)
+	var ruler := _folk(n, "noble", k.tint, "#f6cf4e", Vector3(k.x + 0.5, 0.3, rz), 1.1, k.ruler)
+	guards.append({"node": ruler, "x": k.x + 0.5, "z": rz, "realm": id})
+	Signs.tag(n, k.ruler, Vector3(k.x + 0.5, 0.3 + 2.6 * Folk.folk_k(), daz), Color("#f6cf4e"))
+	stations.append({"key": "ruler", "n": k.ruler, "x": k.x + 0.5, "z": z0 + float(RU.get("station_z", 14.6)), "realm": id})
 	# a crafting table and a material trader, like Aldmoor's
 	var cx: float = k.x - 6.5; var cz: float = k.z + 3.5   # on its two solid tiles (Realms: k.x-7..k.x-5, k.z+3)
 	var wood := _m(Color("#7a5232")); var iron := _m(Color("#4a4c52"))
@@ -99,24 +194,29 @@ func build(id: String) -> void:
 	_box(n, Vector3(0.45, 0.3, 0.3), Vector3(cx - 0.4, 1.05, cz), iron)
 	Signs.tag(n, "Crafting Table", Vector3(cx, 2.0, cz), Color("#e8c070"))
 	stations.append({"key": "craft", "n": "Crafting Table", "x": cx, "z": cz + 1.0, "realm": id})
-	# the Material Trader and the Guild Master work indoors, each in a house of their own (owner, 21 Dec 2026; Realms.KWORKS)
-	var pl := Color(k.wall).lerp(Color("#d8cbb0"), 0.6)
-	var rt: Array = Realms.KWORKS.mtrade
-	var RT := WorkRooms.build(n, x0 + rt[0], z0 + rt[1], rt[2], rt[3], 0.0, {"door": rt[4], "wall": pl, "roof": Color(k.roof), "lamp": true, "sign": "Material Trader", "sc": Color("#e0c070"), "kind": "counter"})
-	var tq: Vector3 = RT.keepers[0]
-	var tr := _folk(n, "merchant", "#5a4a2a", "#d8c89a", tq, 1.0)
-	if tr is Folk: (tr as Folk).activity = "work"; (tr as Folk).work_hint = "trader"
-	tr.rotation.y = RT.face
-	guards.append({"node": tr, "x": tq.x, "z": tq.z, "realm": id})
-	stations.append({"key": "mtrade", "n": "Material Trader", "x": RT.spots[0].x, "z": RT.spots[0].y, "realm": id, "room": RT.room})
-	# a guild master and the notice board (guildPlace), at his desk in the guild's office
-	var rg: Array = Realms.KWORKS.guild
-	var RG := WorkRooms.build(n, x0 + rg[0], z0 + rg[1], rg[2], rg[3], 0.0, {"door": rg[4], "wall": pl, "roof": Color(k.roof), "lamp": true, "sign": "Adventurers' Guild", "sc": Color("#9fd0ff"), "kind": "desk"})
-	var gq: Vector3 = RG.keepers[0]
-	var gm := _folk(n, "knight", "#2a4a6a", "#e0c070", gq, 1.0)
-	gm.rotation.y = RG.face
-	guards.append({"node": gm, "x": gq.x, "z": gq.z, "realm": id})
-	stations.append({"key": "guild", "n": "Guild Master", "x": RG.spots[0].x, "z": RG.spots[0].y, "realm": id, "room": RG.room})
+	# the Material Trader and the Guild Master work indoors, each behind the counter of a walk-in house of their own
+	# (owner, 21 Dec 2026; Realms.KWORKS; thin walls since package D)
+	if L.size() > P_TRADE:
+		var TP: Dictionary = L[P_TRADE]
+		Interiors.add("k:" + id, Interiors.shell(n, TP, 0.0, {"wall": pl, "roof": Color(k.roof)}))
+		_door_sign(n, TP, "Material Trader", Color("#e0c070"))
+		var TS := Roads.keeper_spots(TP)
+		var tq := Vector3((TS.keeper as Vector2).x, 0.0, (TS.keeper as Vector2).y)
+		var tr := _folk(n, "merchant", "#5a4a2a", "#d8c89a", tq, 1.0)
+		if tr is Folk: (tr as Folk).activity = "work"; (tr as Folk).work_hint = "trader"
+		tr.rotation.y = float(TP.yaw)
+		guards.append({"node": tr, "x": tq.x, "z": tq.z, "realm": id})
+		stations.append({"key": "mtrade", "n": "Material Trader", "x": (TS.you as Vector2).x, "z": (TS.you as Vector2).y, "realm": id, "room": Roads.room_rect(TP)})
+		# a guild master and the notice board (guildPlace), at the counter of the guild's office
+		var GP: Dictionary = L[P_GUILD]
+		Interiors.add("k:" + id, Interiors.shell(n, GP, 0.0, {"wall": pl, "roof": Color(k.roof)}))
+		_door_sign(n, GP, "Adventurers' Guild", Color("#9fd0ff"))
+		var GS := Roads.keeper_spots(GP)
+		var gq := Vector3((GS.keeper as Vector2).x, 0.0, (GS.keeper as Vector2).y)
+		var gm := _folk(n, "knight", "#2a4a6a", "#e0c070", gq, 1.0)
+		gm.rotation.y = float(GP.yaw)
+		guards.append({"node": gm, "x": gq.x, "z": gq.z, "realm": id})
+		stations.append({"key": "guild", "n": "Guild Master", "x": (GS.you as Vector2).x, "z": (GS.you as Vector2).y, "realm": id, "room": Roads.room_rect(GP)})
 	# a few lamps in the plaza
 	for lp in [Vector2(k.x - 10, k.z - 1.6), Vector2(k.x + 10, k.z - 1.6), Vector2(k.x - 1.6, k.z + 12)]:   # on the kerbs, beside the streets
 		_box(n, Vector3(0.15, 2.6, 0.15), Vector3(lp.x, 1.3, lp.y), iron)
@@ -141,6 +241,8 @@ func build(id: String) -> void:
 
 func unbuild(id: String) -> void:
 	if built.has(id): built[id].queue_free(); built.erase(id)
+	Interiors.drop("k:" + id)
+	Interiors.forget_streets("k:" + id)
 	stations = stations.filter(func(s): return s.realm != id)
 	guards = guards.filter(func(q): return q.realm != id)
 	dun_stop(id)
@@ -159,7 +261,8 @@ func safe(x: float, z: float) -> bool:
 	for id in Realms.K:
 		var k: Dictionary = Realms.K[id]
 		if k.get("home", false): continue
-		if x > k.x0 - 10 and x < k.x0 + 54 and z > k.z0 - 10 and z < k.z0 + 54: return true
+		var sf: Array = kd().get("safe", [-10, 58])   # the market row's back reaches z0 + 54 (package D: to z0 + 58)
+		if x > k.x0 + float(sf[0]) and x < k.x0 + 54 and z > k.z0 + float(sf[0]) and z < k.z0 + float(sf[1]): return true
 		var D: Dictionary = k.dun
 		if Realms.USE_LEGACY_DUNGEONS and x > D.x0 - 4 and x < D.x0 + D.s + 4 and z > D.z0 - 4 and z < D.z0 + D.s + 4: return true
 	for T in Realms.TITANS:

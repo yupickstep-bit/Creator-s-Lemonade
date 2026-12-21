@@ -407,14 +407,17 @@ static func wall_trim(par: Node3D, o: Vector3, dir: Vector3, nrm: Vector3, segs:
 static func kingdom(n: Node3D, k: Dictionary, st: Dictionary) -> void:
 	var x0: float = k.x0; var z0: float = k.z0
 	var WH := 4.0   # Wild draws T_WALL tiles 4 m tall
-	# the four corner towers
+	# the four big round corner towers (owner, 22 Dec 2026: "bring back the big fat towers"); every tile round each one's
+	# foot is solid ground (RealmWorld.tower_cells), so nothing walks into it
+	var tr := RealmWorld.tower_r()
 	if on("towers"):
-		for c in [Vector2(x0 + 0.5, z0 + 0.5), Vector2(x0 + 43.5, z0 + 0.5), Vector2(x0 + 0.5, z0 + 43.5), Vector2(x0 + 43.5, z0 + 43.5)]:
-			tower(n, Vector3(c.x, Wild.gy(c.x, c.y) - 0.1, c.y), 0.68, 6.6, st)   # its flared foot within a footing's width of the corner tile
+		for c: Vector2 in RealmWorld.tower_at(k):
+			tower(n, Vector3(c.x, Wild.gy(c.x, c.y) - 0.1, c.y), tr, RealmWorld.tower_h(), st)
 	# along each side: merlons on the outer half, a cornice under them outside, plinths at the foot both sides
 	var sides := [[Vector3(x0, 0, z0), Vector3(1, 0, 0), Vector3(0, 0, -1)], [Vector3(x0, 0, z0 + 44), Vector3(1, 0, 0), Vector3(0, 0, 1)],
 		[Vector3(x0, 0, z0), Vector3(0, 0, 1), Vector3(-1, 0, 0)], [Vector3(x0 + 44, 0, z0), Vector3(0, 0, 1), Vector3(1, 0, 0)]]
-	var segs := [[1.0, 21.0], [24.0, 43.0]]   # the gate gap is tiles 21..23; the corner tiles carry towers
+	var tw := 0.5 + tr * 1.08 + 0.1   # how far a corner tower's foot reaches along a side from its corner
+	var segs := [[tw, 21.0], [24.0, 44.0 - tw]]   # the gate gap is tiles 21..23; the corners carry towers
 	var merl: Array = []; var butt: Array = []
 	for S in sides:
 		var o: Vector3 = S[0]; var dir: Vector3 = S[1]; var nrm: Vector3 = S[2]
@@ -452,7 +455,7 @@ static func streets(n: Node3D, k: Dictionary, st: Dictionary) -> void:
 	var kerb := smat(st, "trim")
 	var gut := mat("world/iron", Color(0.25, 0.24, 0.24))
 	# runs: [from, to, fixed, along_x]
-	var runs := [[x0 + 1.0, cxm - pr, czm, true], [cxm + pr, x0 + 43.0, czm, true], [cxm + pr, z0 + 43.0, cxm, false], [z0 + 13.0, cxm - pr, cxm, false]]
+	var runs := [[x0 + 1.0, cxm - pr, czm, true], [cxm + pr, x0 + 43.0, czm, true], [cxm + pr, z0 + 43.0, cxm, false], [z0 + 15.0, cxm - pr, cxm, false]]   # the north street starts past the ruler's dais (z0 + 12.5..14.5)
 	var rx: Array = []; var kx: Array = []; var gx: Array = []
 	for r in runs:
 		var a: float = r[0]; var b: float = r[1]; var f: float = r[2]; var ax: bool = r[3]

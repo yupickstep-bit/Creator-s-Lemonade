@@ -1,0 +1,114 @@
+{
+	"_": "Kingdom towns and camps walk-in (task 59, package D; scripts/realm_world.gd lay_kingdom/build, roads.gd town_crowd, shattered.gd, orrin.gd). Merged into data/homes.json by Interiors.data(). kingdoms.house: the keep's great hall and the six houses (i, j, w, d from the kingdom's corner x0, z0; door side; set; door gap; wall t; ceiling), in World2.HOUSEN order after the keep. works: the Guild office and Material Trader (footprints Realms.KWORKS). live: crowd index -> house (the named resident of each house sleeps in its first bed, so strollers start at bed 1). posts: the guards' night posts in the great hall (a across, k in from the door). towers: the four big corner towers (radius, height; every tile under one is solid). camps: the Shattered warcamps' pavilion and tents, and the Measurers' camp at the Helm.",
+	"items": {
+		"throne": {"size": [1.3, 2.1, 1.0], "tier": "potato"},
+		"brazier": {"size": [0.6, 1.0, 0.6], "tier": "potato"},
+		"longtable": {"size": [0.9, 0.78, 3.0], "tier": "potato"},
+		"carpet": {"size": [1.8, 0.02, 4.4], "tier": "light"},
+		"banner": {"size": [1.0, 0.3, 0.06], "tier": "light"},
+		"loom": {"size": [1.2, 1.4, 0.8], "tier": "light"},
+		"rack": {"size": [1.2, 1.5, 0.3], "tier": "light"},
+		"sacks": {"size": [1.1, 0.7, 0.6], "tier": "light"},
+		"quern": {"size": [0.8, 0.75, 0.8], "tier": "potato"},
+		"maptable": {"size": [1.6, 0.85, 1.0], "tier": "potato"},
+		"bedroll": {"size": [0.8, 0.12, 1.9], "tier": "potato"}
+	},
+	"sets": {
+		"k_hall": {"beds": 0, "items": [
+			{"k": "throne", "wall": "back", "f": 0.5, "work": true},
+			{"k": "brazier", "wall": "back", "f": 0.06},
+			{"k": "brazier", "wall": "back", "f": 0.94},
+			{"k": "banner", "wall": "back", "f": 0.3},
+			{"k": "banner", "wall": "back", "f": 0.7},
+			{"k": "carpet", "wall": "mid", "f": 0.5, "kf": 0.55},
+			{"k": "longtable", "wall": "mid", "f": 0.12, "kf": 0.5},
+			{"k": "bench", "by": "longtable", "n": 2},
+			{"k": "longtable", "wall": "mid", "f": 0.88, "kf": 0.5},
+			{"k": "bench", "by": "longtable", "n": 2}
+		]},
+		"k_inn": {"beds": 7, "items": [
+			{"k": "counter", "wall": "mid", "f": 0.9, "kf": 0.3},
+			{"k": "table", "wall": "mid", "f": 0.1, "kf": 0.4},
+			{"k": "bench", "by": "table", "n": 2},
+			{"k": "barrel", "wall": "front", "f": 0.02},
+			{"k": "barrel", "wall": "front", "f": 0.98},
+			{"k": "rug", "wall": "mid", "f": 0.5, "kf": 0.3}
+		]},
+		"k_weaver": {"beds": 3, "items": [
+			{"k": "loom", "wall": "left", "f": 0.45, "work": true},
+			{"k": "table", "wall": "mid", "f": 0.75, "kf": 0.4},
+			{"k": "chair", "by": "table", "n": 2},
+			{"k": "chest", "wall": "right", "f": 0.3},
+			{"k": "shelf", "wall": "right", "f": 0.75},
+			{"k": "rug", "wall": "mid", "f": 0.5, "kf": 0.25}
+		]},
+		"k_hunter": {"beds": 3, "items": [
+			{"k": "rack", "wall": "left", "f": 0.45, "work": true},
+			{"k": "hearth", "wall": "right", "f": 0.5},
+			{"k": "table", "wall": "mid", "f": 0.5, "kf": 0.4},
+			{"k": "stool", "by": "table", "n": 2},
+			{"k": "barrel", "wall": "front", "f": 0.05}
+		]},
+		"k_healer": {"beds": 3, "items": [
+			{"k": "workbench", "wall": "left", "f": 0.45, "work": true},
+			{"k": "shelf", "wall": "right", "f": 0.55},
+			{"k": "table", "wall": "mid", "f": 0.6, "kf": 0.35},
+			{"k": "chair", "by": "table", "n": 1},
+			{"k": "cupboard", "wall": "front", "f": 0.95}
+		]},
+		"k_miller": {"beds": 3, "items": [
+			{"k": "quern", "wall": "left", "f": 0.15, "work": true},
+			{"k": "sacks", "wall": "right", "f": 0.15},
+			{"k": "barrel", "wall": "front", "f": 0.95}
+		]},
+		"k_elder": {"beds": 3, "items": [
+			{"k": "chair", "wall": "left", "f": 0.15, "work": true},
+			{"k": "shelf", "wall": "right", "f": 0.15},
+			{"k": "chest", "wall": "front", "f": 0.95}
+		]},
+		"k_guild": {"beds": 1, "items": [
+			{"k": "counter", "wall": "mid", "f": 0.5, "kf": 0.5},
+			{"k": "shelf", "wall": "back", "f": 0.85},
+			{"k": "chest", "wall": "left", "f": 0.25}
+		]},
+		"k_trade": {"beds": 1, "items": [
+			{"k": "counter", "wall": "mid", "f": 0.5, "kf": 0.5},
+			{"k": "sacks", "wall": "back", "f": 0.85},
+			{"k": "barrel", "wall": "left", "f": 0.25},
+			{"k": "barrel", "wall": "right", "f": 0.25}
+		]},
+		"pavilion": {"beds": 1, "items": [
+			{"k": "maptable", "wall": "mid", "f": 0.5, "kf": 0.4, "work": true},
+			{"k": "chest", "wall": "left", "f": 0.9},
+			{"k": "brazier", "wall": "right", "f": 0.9}
+		]}
+	},
+	"kingdoms": {
+		"wall_t": 0.3,
+		"house": [
+			{"rect": [16, 2, 12, 8], "door": "s", "set": "k_hall", "gap": 1.8, "t": 0.5, "ceil": 4.0, "iron": true},
+			{"rect": [3, 12, 9, 8], "door": "e", "set": "k_inn", "gap": 1.8},
+			{"rect": [33, 13, 8, 7], "door": "w", "set": "k_weaver"},
+			{"rect": [3, 29, 7, 7], "door": "e", "set": "k_hunter"},
+			{"rect": [34, 29, 7, 7], "door": "w", "set": "k_healer"},
+			{"rect": [12, 36, 7, 5], "door": "n", "set": "k_miller"},
+			{"rect": [25, 36, 7, 5], "door": "n", "set": "k_elder"}
+		],
+		"works": {"guild": {"set": "k_guild"}, "mtrade": {"set": "k_trade"}},
+		"crowd": 18,
+		"wander": [0.0, 4.0, 19.0],
+		"live": {"1": [2, 3, 8, 9, 14, 15], "2": [0, 1], "3": [4, 6], "4": [7], "5": [10, 13], "6": [12, 16]},
+		"ri0": 1,
+		"posts": {"5": [-1.6, 0.9], "11": [1.6, 0.9], "17": [4.6, 0.9]},
+		"steward": 1.2,
+		"named": ["Ada", "Bren", "Cosma", "Dunstan", "Edda", "Fulk", "Gisla", "Hobb", "Wynn", "Osric", "Merel", "Tamsin"],
+		"ruler": {"dais_z": 13.5, "z": 13.2, "station_z": 14.6},
+		"safe": [-10, 58],
+		"towers": {"r": 2.4, "h": 9.5}
+	},
+	"camps": {
+		"tent_t": 0.2,
+		"shattered": {"pavilion": [-3.5, -13.0, 7.0, 6.0, "s"], "tent_half": 0.95},
+		"orrin": {"pavilion": [72.5, 11.0, 7.0, 6.0, "n"], "tents": [[66, -22], [78, -6], [64, 30]], "tent_r": 2.6}
+	}
+}

@@ -532,10 +532,12 @@ func camp_tick(dt: float) -> void:
 func camp_fallen_build(C: Dictionary, n: Node3D) -> void:
 	var ash := StandardMaterial3D.new(); ash.albedo_color = Color("#2a2420")
 	var bl := StandardMaterial3D.new(); bl.albedo_color = Color("#14100e")
-	for k in 12:
-		var a := k / 12.0 * TAU + 0.26; var r := 14.0 if k % 2 else 10.0
+	for k in Shattered.tents():
+		var q := Shattered.tent_at(k); var a := q.y
 		var cn := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = 0.0; cm.bottom_radius = 1.5; cm.height = 0.8; cm.radial_segments = 4
-		cn.mesh = cm; cn.material_override = bl; cn.position = Vector3(cos(a) * r, 0.4, sin(a) * r); cn.rotation.y = a; n.add_child(cn)
+		cn.mesh = cm; cn.material_override = bl; cn.position = Vector3(q.x, 0.4, q.z); cn.rotation.y = a; n.add_child(cn)
+	var P: Dictionary = Shattered.plans.get("c:" + str(C.id), {})   # the pavilion burnt down to its low cloth walls (still in the way)
+	if not P.is_empty(): Shattered.draw_pavilion(n, P, 0.0, bl, ash, true)
 	for q in [Vector2(-4, -4), Vector2(4, -4), Vector2(-4, 4), Vector2(4, 4)]:
 		var pole := MeshInstance3D.new(); var pb := BoxMesh.new(); pb.size = Vector3(0.18, 2.2, 0.18); pole.mesh = pb; pole.material_override = ash
 		pole.position = Vector3(q.x, 1.1, q.y); pole.rotation.z = 0.3; n.add_child(pole)
@@ -677,6 +679,9 @@ func act(s0, a: String, arg) -> void:
 
 
 # ================================================================ the houses of the other kingdoms (roomStamp, roomBuild)
+## Who lives in each kingdom house and what they say (HOUSEN by house index after the keep: house name, look, role).
+## Since task 59 (package D) the houses are walk-in (RealmWorld.lay_kingdom): the residents live in them (Roads.town_crowd,
+## keys home:<realm>:<i>) and HOUSEL's lines are their greetings. The [G] swap rooms are gone.
 
 const HOUSEN := [["Inn", "bard", "the Innkeeper"], ["Weaver's Home", "villager", "the Weaver"], ["Hunter's Lodge", "villager", "the Hunter"], ["Healer's House", "robe", "the Healer"], ["Miller's Home", "villager", "the Miller"], ["Old Cottage", "robe", "the Elder"]]
 const HOUSEL := {"Inn": ["Rooms are cheap and the stew is hot. The stew is also mostly turnip.", "Travellers come through all day. I hear everything, sooner or later."],
@@ -685,104 +690,8 @@ const HOUSEL := {"Inn": ["Rooms are cheap and the stew is hot. The stew is also 
 	"Healer's House": ["Sit, if you're bleeding. Stand, if you're not.", "Most of what I do is tell people to drink water and sleep."],
 	"Miller's Home": ["The wheel turns whether I'm there or not. I like to be there.", "Flour gets everywhere. Everywhere."],
 	"Old Cottage": ["I remember when these walls were new. They were not much better then.", "Sit with me a while. The young never do."]}
-var room_node: Node3D = null
-var room_res: Array = []
-
-
-## the doors of every kingdom's houses and its keep, outside
-func house_doors() -> Array:
-	var L: Array = []
-	for id in Realms.K:
-		var k: Dictionary = Realms.K[id]
-		if k.get("home", false) or not k.has("houses"): continue
-		for i in k.houses.size():
-			var h: Array = k.houses[i]
-			var keep: bool = h[4] == "keep"
-			var dir: String = "s" if keep else h[4]
-			var c := Vector2(h[0] + h[2] / 2.0, h[1] + h[3] / 2.0)
-			var nv: Vector2 = {"s": Vector2(0, 1), "n": Vector2(0, -1), "e": Vector2(1, 0), "w": Vector2(-1, 0)}[dir]
-			var half: float = float(h[3] if dir in ["s", "n"] else h[2]) / 2.0
-			var dp: Vector2 = c + nv * (half + 0.6)
-			L.append({"realm": id, "i": i, "x": dp.x, "z": dp.y, "nx": nv.x, "nz": nv.y, "keep": keep, "name": ("the great hall of " + k.name) if keep else HOUSEN[(i - 1) % HOUSEN.size()][0]})
-	return L
-
-
-func near_house():
-	if not g.in_wild or g.in_cave: return null
-	var p = g.player
-	for d in house_doors():
-		if Vector2(d.x - p.x, d.z - p.z).length() < 1.6: return d
-	return null
-
-
-func enter_house(d: Dictionary) -> void:
-	var k: Dictionary = Realms.K[d.realm]
-	g._clear()
-	if g.in_wild: g.leave_wild()
-	g.in_cave = true
-	g.cave = {"room": "%s:%d" % [d.realm, d.i], "x": d.x + d.nx * 0.6 - 0.5, "z": d.z + d.nz * 0.6 - 7.5, "bk": Wild.land_at(d.x, d.z)}
-	g.sky.enable(false)
-	var env: Environment = g.env
-	env.background_color = Color("#140e0a"); env.fog_light_color = Color("#140e0a"); env.ambient_light_color = Color("#d8c0a0"); env.ambient_light_energy = 0.7
-	env.fog_depth_begin = 8.0; env.fog_depth_end = 30.0
-	var W := 9; var D := 8
-	g.dun.WH = 3.0
-	g.dun.custom(14, Rect2i(2, 2, W, D), [], Vector2i(6, 2 + D))
-	g.dun.build({"n": d.name, "wall": "#b8a888", "floor": "#7a5a3a", "ceil": "#5a3a22", "fog": "#140e0a", "hemi": "#d8c0a0", "bodies": []})
-	g.player.x = 6.5; g.player.z = 2.0 + D - 1.2; g.player.yaw = 0.0; g.player.pitch = 0.0; g.player.jy = 0.0; g.player.vy = 0.0
-	room_node = Node3D.new(); add_child(room_node)
-	var box := func(sz: Vector3, at: Vector3, c: String) -> void:
-		var mi := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = sz; mi.mesh = bm
-		var m := StandardMaterial3D.new(); m.albedo_color = Color(c); mi.material_override = m; mi.position = at; room_node.add_child(mi)
-	var cx := 2.0 + W / 2.0
-	room_res = []
-	if d.keep:
-		box.call(Vector3(2.6, 0.05, D - 1.0), Vector3(cx, 0.03, 2.0 + D / 2.0), "#8a1a22")
-		box.call(Vector3(1.6, 1.2, 0.9), Vector3(cx, 0.6, 2.8), "#d4a030"); box.call(Vector3(1.8, 0.25, 1.1), Vector3(cx, 1.25, 2.8), "#8a1a22")
-		for sd in [-1.0, 1.0]: box.call(Vector3(0.3, 2.6, 0.3), Vector3(cx + sd * 3.0, 1.3, 2.5), k.wall)
-		_resident(k.ruler + "'s steward", "noble", Vector2(cx + 1.6, 4.0), ["%s holds court in the plaza. The hall is for feasts and for bad news." % k.ruler, "Welcome to %s. Please don't touch the throne." % k.name])
-	else:
-		var H: Array = HOUSEN[(int(d.i) - 1) % HOUSEN.size()]
-		box.call(Vector3(1.1, 0.45, 2.0), Vector3(2.8, 0.22, 3.3), "#6a4a2a"); box.call(Vector3(1.0, 0.12, 1.4), Vector3(2.8, 0.5, 3.5), "#a83a3a")   # a bed
-		box.call(Vector3(1.4, 0.75, 0.9), Vector3(2.0 + W - 1.4, 0.38, 2.0 + D / 2.0), "#6a4a2a")   # a table
-		box.call(Vector3(0.5, 0.45, 0.5), Vector3(2.0 + W - 2.5, 0.22, 2.0 + D / 2.0), "#6a4a2a")
-		box.call(Vector3(0.8, 1.5, 0.5), Vector3(2.0 + W - 0.5, 0.75, 2.5), "#5a3a22")   # a cupboard
-		var lamp := OmniLight3D.new(); lamp.light_color = Color("#ffc080"); lamp.light_energy = 1.0; lamp.omni_range = 9.0; lamp.position = Vector3(cx, 2.4, 2.0 + D / 2.0); room_node.add_child(lamp)
-		var who: String = Talk.p(["Ada", "Bren", "Cosma", "Dunstan", "Edda", "Fulk", "Gisla", "Hobb"]) + ", " + H[2]
-		_resident(who, H[1], Vector2(cx + 0.6, 2.0 + D / 2.0 - 0.4), HOUSEL[H[0]])
-	var lamp2 := OmniLight3D.new(); lamp2.light_color = Color("#ffc080"); lamp2.light_energy = 0.7; lamp2.omni_range = 12.0; lamp2.position = Vector3(cx, 2.6, 4.0); room_node.add_child(lamp2)
-	g.say("You go into %s in %s." % [d.name, k.name], Color("#e8dcc0")); Sfx.play("stairs", -10.0)
-
-
-func _resident(name: String, kind: String, at: Vector2, lines: Array) -> void:
-	var f := Folk.make(kind, "", "", 1.0, hash(name), name)
-	f.position = Vector3(at.x, 0, at.y); f.player_ref = g.player; room_node.add_child(f)
-	Signs.tag(f, name, Vector3(0, 2.15, 0))
-	room_res.append({"name": name, "x": at.x, "z": at.y, "lines": lines, "i": 0})
-
-
-func room_title() -> String:
-	var pr: PackedStringArray = str(g.cave.get("room", ":")).split(":")
-	var k: Dictionary = Realms.K.get(pr[0], {})
-	var i := int(pr[1]) if pr.size() > 1 else 0
-	if k.is_empty(): return "A house"
-	return ("The great hall of " + k.name) if i == 0 else ("%s, %s" % [HOUSEN[(i - 1) % HOUSEN.size()][0], k.name])
-
-
-func near_resident():
-	if not g.in_cave or not g.cave.has("room"): return null
-	for r in room_res:
-		if Vector2(r.x - g.player.x, r.z - g.player.z).length() < 2.0: return r
-	return null
-
-
-func talk_resident(r: Dictionary) -> void:
-	g.say("%s: \"%s\"" % [r.name, r.lines[int(r.i) % r.lines.size()]], Color("#e8dcc0")); r.i = int(r.i) + 1
-
-
-func room_clear() -> void:
-	if room_node != null and is_instance_valid(room_node): room_node.queue_free()
-	room_node = null; room_res = []
+## the ruler's steward in the great hall (formatted with the ruler's name, then the kingdom's)
+const STEWARDL := ["{r} holds court in the plaza. The hall is for feasts and for bad news.", "Welcome to {k}. Please don't touch the throne."]
 
 
 # ================================================================ the tick
@@ -808,7 +717,6 @@ func tick(dt: float) -> void:
 	gate_tick(dt)
 	animals_tick(dt)
 	camp_tick(dt)
-	if room_node != null and not (g.in_cave and g.cave.has("room")): room_clear()
 	comp_tick(dt)
 
 
