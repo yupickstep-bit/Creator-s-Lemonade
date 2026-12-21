@@ -63,14 +63,93 @@ func _label(par: Node3D, t: String, p: Vector3, c: Color, px := 0.006) -> void:
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED; l.position = p; par.add_child(l)
 
 
-func _folk(par: Node3D, kind: String, c: String, acc: String, at: Vector3, s := 1.0, who := "") -> Folk:
-	var f := Folk.make(kind, c, acc, s, hash(str(at)), who)
+func _folk(par: Node3D, kind: String, c: String, acc: String, at: Vector3, s := 1.0, who := "", seed := 0) -> Folk:
+	var f := Folk.make(kind, c, acc, s, seed if seed != 0 else hash(str(at)), who)
 	f.position = at; f.player_ref = g.player
 	par.add_child(f)
 	return f
 
 
 # ---------------------------------------------------------------- towns (townBuild, houseTrim, stallMesh)
+
+## Walk-in towns (task 59, package C): every house of a road town, every market shop and every claimable home is a
+## thin-walled Interiors house you walk into through a hinged door. Laid out once in Realms._layout (lay_town /
+## lay_market: plans stamped into the wild's collision), kept here by owner, never as keys on Realms.towns (layouttest).
+static var plans := {}   # town id / "m:<kingdom>" -> [Interiors plan] (a town's in Realms.TOWNH order)
+
+
+static func _rd() -> Dictionary:
+	return Interiors.data().get("roads", {})
+
+
+## one house's plan options from data/homes_roads.json (town: by TOWNH index; market)
+static func _house_o(e: Dictionary, id: String) -> Dictionary:
+	var o := {"t": float(_rd().get("wall_t", 0.3)), "set": str(e.get("set", "road_home")), "gap": float(e.get("gap", 1.2)), "seed": hash(id)}
+	if e.has("beds"): o.beds = int(e.beds)
+	return o
+
+
+## a road town's seven houses (Realms._towns, under its mutex): floors and thin walls into the wild
+static func lay_town(T: Dictionary) -> void:
+	var E: Array = _rd().get("town", [])
+	var L: Array = []
+	for hi in Realms.TOWNH.size():
+		var h: Array = Realms.TOWNH[hi]
+		var id := "%s:%d" % [T.id, hi]
+		var P := Interiors.plan(id, float(T.x) + float(h[0]), float(T.z) + float(h[1]), float(h[2]), float(h[3]), str(h[4]), _house_o(E[hi] if hi < E.size() else {}, id))
+		Interiors.stamp_wild(P)
+		L.append(P)
+	plans[T.id] = L
+
+
+## a kingdom's market row (Realms._layout): four shops outside its south gate
+static func lay_market(k: Dictionary) -> void:
+	var L: Array = []
+	for i in Realms.MARKETH.size():
+		var M: Array = Realms.MARKETH[i]
+		var id := "m:%s:%d" % [k.id, i]
+		var P := Interiors.plan(id, float(k.x) + float(M[1]), float(k.z) + float(M[2]), float(M[3]), float(M[4]), str(M[5]), _house_o(_rd().get("market", {}), id))
+		Interiors.stamp_wild(P)
+		_clear_front(P, 3)
+		L.append(P)
+	plans["m:" + str(k.id)] = L
+
+
+## the ground in front of a house's door cleared to grass (no tree on the doorstep), `depth` tiles out
+static func _clear_front(P: Dictionary, depth: int) -> void:
+	var nv: Vector2 = P.nv; var u: Vector2 = P.u
+	var half: float = float(P.span) / 2.0 + 0.5
+	var seen := {}
+	for k in range(1, depth + 1):
+		var a := -half
+		while a <= half:
+			var q: Vector2 = (P.door as Vector2) + nv * (float(P.t) / 2.0 + k - 0.5) + u * a
+			var c := Vector2i(floori(q.x), floori(q.y))
+			if not seen.has(c): seen[c] = true; Realms._op(c.x, c.y, Realms.T_GRASS)
+			a += 0.5
+
+
+## a point a metres across a plan's room and k in from its doorway's inner face (Interiors' frame, turned with the house)
+static func at_in(P: Dictionary, a: float, k: float) -> Vector2:
+	return (P.door as Vector2) - (P.nv as Vector2) * (k + float(P.t) / 2.0) + (P.u as Vector2) * a
+
+
+## where a shop's keeper stands (behind the counter, facing the door) and where you stand to deal (in front of it)
+static func keeper_spots(P: Dictionary) -> Dictionary:
+	var R := _rd()
+	for it: Dictionary in P.items:
+		if str(it.k) != "counter": continue
+		var hz: float = (it.size as Vector3).z / 2.0
+		return {"keeper": at_in(P, float(it.a), float(it.kk) + hz + float(R.get("keeper_back", 0.5))), "you": at_in(P, float(it.a), float(it.kk) - hz - float(R.get("customer_off", 0.55)))}
+	return {"keeper": at_in(P, 0.0, float(P.DP) * 0.7), "you": at_in(P, 0.0, float(P.DP) * 0.35)}
+
+
+## the room inside a plan's walls, for a station's "room" (WorkRooms.inside); the houses here are never turned
+static func room_rect(P: Dictionary) -> Rect2:
+	var r: Rect2 = P.rect
+	var t: float = P.t
+	return Rect2(r.position.x + t, r.position.y + t, r.size.x - 2.0 * t, r.size.y - 2.0 * t)
+
 
 func town_at(x: float, z: float, r := 16.0):
 	for T in Realms.towns:
@@ -88,25 +167,25 @@ func build_town(T: Dictionary) -> void:
 	var roofc := Color("#8a3a22") if home else Color(K.roof)
 	var x: float = T.x; var z: float = T.z
 	var y0 := Wild.gy(x, z)
-	var doors: Array = []
 	var inn := {"sk": "inn", "bk": T.bk, "k": T.k, "id": T.id + ":inn", "name": "The %s %s" % [INNA[abs(hash(T.id)) % 6], INNB[abs(hash(T.id + "b")) % 6]]}
-	for hi in Realms.TOWNH.size():
-		var h: Array = Realms.TOWNH[hi]
-		if not Realms.TOWNW.has(hi):
-			doors.append(_house(n, {"x": x + h[0], "z": z + h[1], "w": h[2], "d": h[3], "door": h[4], "sign": h[5]}, wallc, roofc, y0))
-			continue
-		# the inn and the shops are walk-in houses: the keeper works inside (owner, 21 Dec 2026)
+	var E: Array = _rd().get("town", [])
+	var L: Array = plans.get(T.id, [])
+	for hi in L.size():
+		var P: Dictionary = L[hi]
+		var e: Dictionary = E[hi] if hi < E.size() else {}
+		var H := Interiors.shell(n, P, y0, {"wall": wallc, "roof": roofc, "iron": bool(e.get("iron", false))})
+		Interiors.add(T.id, H)
+		if not Realms.TOWNW.has(hi): continue
+		# the inn and the shops: the keeper works behind the counter inside (owner, 21 Dec 2026)
 		var sk: String = Realms.TOWNW[hi]
 		if sk == "gem" and abs(hash(T.id)) % 2 == 1: sk = "arms"
 		if sk == "inn":
-			var R := WorkRooms.build(n, x + h[0], z + h[1], h[2], h[3], y0, {"door": h[4], "wall": wallc, "roof": roofc, "lamp": true, "sign": inn.name, "sc": Color("#ffb060"), "kind": "counter"})
-			var q: Vector3 = R.keepers[0]
-			var f := _folk(n, "villager", "#7a4a2a", "#e8c070", q, 1.0, "innkeeper"); f.rotation.y = R.face
-			stations.append({"key": "inn", "n": inn.name, "x": R.spots[0].x, "z": R.spots[0].y, "shop": inn, "town": T.id, "room": R.room})
-			doors.append({"x": R.door.x, "z": R.door.y})
+			_sign(n, P, y0, inn.name, Color("#ffb060"))
+			var S := keeper_spots(P)
+			var f := _folk(n, "villager", "#7a4a2a", "#e8c070", _v3(S.keeper, y0), 1.0, "innkeeper"); f.rotation.y = float(P.yaw)
+			stations.append({"key": "inn", "n": inn.name, "x": (S.you as Vector2).x, "z": (S.you as Vector2).y, "shop": inn, "town": T.id, "room": room_rect(P)})
 		else:
-			doors.append(_shop(n, T, K, sk, x + h[0], z + h[1], h[2], h[3], h[4], y0, T.id + ":" + sk))
-	T.doors = doors   # where the villagers go home at night (crowd_for)
+			_shop(n, T, K, sk, P, y0, T.id + ":" + sk)
 	# the well, lamp posts, the town's name
 	# (sized to its one solid tile, so nothing walks through its stones)
 	var well := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = 0.56; cm.bottom_radius = 0.6; cm.height = 0.9; well.mesh = cm
@@ -120,37 +199,42 @@ func build_town(T: Dictionary) -> void:
 		_box(n, Vector3(0.3, 0.3, 0.3), Vector3(x + q.x, y0 + 2.45, z + q.y), _m("lamp", Color("#ffd070"), Color("#c08020")))
 
 
-## a house with a stone footing, timber posts and beams, shutters, flower boxes, a lantern and a chimney (houseTrim)
-func _house(n: Node3D, o: Dictionary, wallc: Color, roofc: Color, y0: float) -> Dictionary:
-	var B := HouseKit.build(n, o.x, o.z, o.w, o.d, y0, {"door": o.door, "wall": wallc, "roof": roofc})
-	var fx: float = B.fx; var fz: float = B.fz; var nv: Vector2 = B.nv
-	if o.sign != "": _label(n, o.sign, Vector3(fx + nv.x * 0.8, y0 + 2.75, fz + nv.y * 0.8), Color("#ffb060"), 0.006)
-	return {"x": fx + nv.x * 0.8, "z": fz + nv.y * 0.8}
+static func _v3(q: Vector2, y: float) -> Vector3: return Vector3(q.x, y, q.y)
 
 
-## a shop you walk into, its keeper at the counter inside (was a stall in the square, stallMesh; owner, 21 Dec 2026)
-func _shop(n: Node3D, T, K: Dictionary, sk: String, x: float, z: float, w: float, d: float, side: String, y0: float, id: String) -> Dictionary:
+## the trade's name on a board hung out over a house's doorway
+func _sign(n: Node3D, P: Dictionary, y0: float, text: String, c: Color) -> void:
+	var nv: Vector2 = P.nv
+	var bp: Vector2 = (P.door as Vector2) + nv * (float(P.t) / 2.0 + 0.55)
+	Signs.board(n, text, Vector3(bp.x, y0 + 2.55, bp.y), 0.0 if str(P.side) in ["n", "s"] else PI / 2.0, c, minf(2.2, float(P.span) - 0.6), 0.42)
+
+
+## a shop you walk into, its keeper behind the counter inside (was a stall in the square, stallMesh; owner, 21 Dec 2026)
+func _shop(n: Node3D, T, K: Dictionary, sk: String, P: Dictionary, y0: float, id: String) -> void:
 	var k: Dictionary = SHOPK[sk]
-	var home: bool = K.get("home", false)
-	var o := {"door": side, "wall": Color("#d8cbb0") if home else Color(K.wall).lightened(0.6), "roof": Color("#8a3a22") if home else Color(K.roof),
-		"lamp": true, "sign": k.n, "sc": Color(k.c).lerp(Color("#f0d08a"), 0.3), "kind": "counter"}
-	var R := WorkRooms.build(n, x, z, w, d, y0, o)
-	var f := _folk(n, k.folk, ["#5a4a2a", "#3a6a3a", "#2a3a6a", "#6a2a2a"][abs(hash(id)) % 4], "#e0c890", R.keepers[0], 1.0, str(k.n).to_lower().replace(" ", "_"))
-	f.rotation.y = R.face
+	_sign(n, P, y0, k.n, Color(k.c).lerp(Color("#f0d08a"), 0.3))
+	var S := keeper_spots(P)
+	var f := _folk(n, k.folk, ["#5a4a2a", "#3a6a3a", "#2a3a6a", "#6a2a2a"][abs(hash(id)) % 4], "#e0c890", _v3(S.keeper, y0), 1.0, str(k.n).to_lower().replace(" ", "_"))
+	f.rotation.y = float(P.yaw)
 	var tn: String = T.name if T is Dictionary and T.has("name") and not T.has("dun") else K.name
-	stations.append({"key": "tshop", "n": k.n + " of " + tn, "x": R.spots[0].x, "z": R.spots[0].y, "room": R.room, "shop": {"sk": sk, "bk": K.bk if T == null else T.bk, "k": K.id, "id": id, "name": k.n + " of " + tn}, "town": T.id if T is Dictionary and T.has("id") and not T.has("dun") else "m:" + K.id})
-	return {"x": R.door.x, "z": R.door.y}
+	stations.append({"key": "tshop", "n": k.n + " of " + tn, "x": (S.you as Vector2).x, "z": (S.you as Vector2).y, "room": room_rect(P), "shop": {"sk": sk, "bk": K.bk if T == null else T.bk, "k": K.id, "id": id, "name": k.n + " of " + tn}, "town": T.id if T is Dictionary and T.has("id") and not T.has("dun") else "m:" + K.id})
 
 
-## the market outside a kingdom's south gate (realmMarket): a row of shops now, not stalls (Realms.MARKETH)
+## the market outside a kingdom's south gate (realmMarket): a row of walk-in shops now, not stalls (Realms.MARKETH)
 func build_market(id: String) -> void:
 	var K: Dictionary = Realms.K[id]
 	var n := Node3D.new(); n.name = "market_" + id; add_child(n)
 	built["m:" + id] = n
 	ArchKit.style_now = id
-	for M in Realms.MARKETH:
-		var cx: float = K.x + M[1] + M[3] / 2.0; var cz: float = K.z + M[2] + M[4] / 2.0
-		_shop(n, null, K, M[0], K.x + M[1], K.z + M[2], M[3], M[4], M[5], Wild.gy(cx, cz), id + ":" + M[0])
+	var L: Array = plans.get("m:" + id, [])
+	var wallc := Color(K.wall).lightened(0.6); var roofc := Color(K.roof)
+	for i in L.size():
+		var P: Dictionary = L[i]
+		var c: Vector2 = (P.rect as Rect2).get_center()
+		var y0 := Wild.gy(c.x, c.y)
+		var H := Interiors.shell(n, P, y0, {"wall": wallc, "roof": roofc, "foot_h": 0.45 if i % 2 == 0 else 0.41})
+		Interiors.add("m:" + id, H)
+		_shop(n, null, K, str(Realms.MARKETH[i][0]), P, y0, id + ":" + str(Realms.MARKETH[i][0]))
 	ArchKit.style_now = ""
 	var z: float = K.z + 28.0
 	_label(n, K.name.to_upper() + " MARKET", Vector3(K.x + 0.5, 3.4, z - 4.5), Color("#f6cf4e"), 0.008)
@@ -160,6 +244,8 @@ func unbuild(id: String) -> void:
 	if built.has(id): built[id].queue_free(); built.erase(id)
 	stations = stations.filter(func(s): return s.town != id)
 	if crowds.has(id): crowds.erase(id)
+	Interiors.drop(id)
+	Interiors.forget_streets(id)
 
 
 func near_station():
@@ -281,6 +367,7 @@ func _spot(c: Vector2, r: float):
 	for t in 30:
 		var a := randf() * TAU; var d := randf() * r
 		var x := c.x + cos(a) * d; var z := c.y + sin(a) * d
+		if g.wild.tile(floori(x), floori(z)) == Wild.T_HFLOOR: continue   # not inside a house
 		if not g.wild.is_wall(x, z) and not g.wild.is_wall(x + 0.3, z) and not g.wild.is_wall(x, z + 0.3) and not g.wild.is_wall(x - 0.3, z) and not g.wild.is_wall(x, z - 0.3) and not g.wild.in_water(x, z): return Vector2(x, z)
 	return null
 
@@ -300,6 +387,200 @@ func crowd_for(id: String, c: Vector2, r: float, n: int, doors, par: Node3D) -> 
 	crowds[id] = {"list": list, "c": c, "r": r}
 
 
+## the hour of the day (0..24), as People.hour
+func _hour() -> float:
+	return fmod((g.sky.tod if g.sky else 0.25) * 24.0 + 6.0, 24.0)
+
+
+## a road town's townsfolk (task 59): the twelve of its crowd, each with a stable key (tv:<town>:<i>), a name from its
+## land's pool and, for most, a home (data/homes_roads.json "live": TOWNH house -> crowd indices; travellers lodge at the
+## inn). By day they walk the square; from the evening they go home along the streets (Interiors.street_path, then
+## route through the door), sit and eat, then sleep in their beds until morning, and can be talked to all the while.
+## The two guards keep watch by the lamps at night.
+func town_crowd(T: Dictionary) -> void:
+	var R := _rd()
+	var Hs: Array = Interiors.houses.get(T.id, [])
+	var live: Dictionary = R.get("live", {})
+	var watch: Dictionary = R.get("watch", {})
+	var NM: Dictionary = R.get("names", {})
+	var names: Dictionary = NM.get(str(T.bk), NM.get("plains", {}))
+	var c := Vector2(T.x, T.z)
+	var night := Interiors.home_time(_hour())
+	var list: Array = []
+	var used := {}
+	var par: Node3D = built[T.id]
+	for i in int(R.get("crowd", 12)):
+		var key := "tv:%s:%d" % [T.id, i]
+		var kid := i % 7 == 6
+		var kind: String = CROWDK[i % CROWDK.size()]
+		var sex := "m" if (absi(hash(key)) / 7) % 2 == 0 else "f"
+		var pool: Array = names.get(sex, ["Tam"])
+		var ni: int = absi(hash(key + "n")) % pool.size()
+		for t in pool.size():
+			if not used.has(pool[(ni + t) % pool.size()]): ni = (ni + t) % pool.size(); break
+		var nm: String = str(pool[ni]); used[nm] = true
+		var hi := -1; var ri := 0
+		for hk in live:
+			var A: Array = live[hk]
+			for j in A.size():
+				if int(A[j]) == i: hi = int(hk); ri = j
+		var job := "a villager of %s" % T.name
+		if kid: job = "a child of %s" % T.name
+		elif kind == "guard": job = "a guard of %s" % T.name
+		elif kind == "merchant": job = "a travelling merchant, lodging at the inn"
+		elif kind == "robe": job = "a travelling scholar, lodging at the inn"
+		var v := {"x": T.x, "z": T.z, "ry": 0.0, "key": key, "name": nm, "vis": true, "asleep": false, "i": i, "hi": hi, "ri": ri, "kid": kid,
+			"mode": "out", "path": [], "w": randf() * 3.0, "tx": T.x, "tz": T.z, "pose": "", "watch": watch.get(str(i), []),
+			"extra": {"job": job, "g": sex, "age": "child" if kid else "adult"}}
+		var H = Hs[hi] if hi >= 0 and hi < Hs.size() else null
+		if H != null and night:   # a crowd made at night starts at home
+			var sp := Interiors.night_spot(H, ri, _hour())
+			v.x = (sp.at as Vector2).x; v.z = (sp.at as Vector2).y; v.mode = "in"
+		else:
+			var q = _spot(c, 13.0)
+			if q == null: q = c + Vector2(2.0 + i * 0.4, 2.0)
+			v.x = q.x; v.z = q.y; v.tx = q.x; v.tz = q.y
+		var f := _folk(par, kind, CROWDC[i % CROWDC.size()], "", Vector3(v.x, _floor_y(T, v.x, v.z), v.z), 0.7 if kid else 1.0, sex, hash(key))   # the same face every visit
+		v.node = f
+		list.append(v)
+		if H != null: (H.res as Array).append(v)
+		elif not Hs.is_empty(): (Hs[0].res as Array).append(v)   # the guards: talkable through the inn's list (no home)
+	crowds[T.id] = {"list": list, "c": c, "r": 13.0, "town": T}
+
+
+## the floor under a point in a town: a house's planks, or the ground
+func _floor_y(T: Dictionary, x: float, z: float) -> float:
+	for H: Dictionary in Interiors.houses.get(T.id, []):
+		if Interiors.hit_point((H.P as Dictionary).foot, x, z, 0.0): return float(H.y0) + 0.06
+	return Wild.gy(x, z)
+
+
+## a resident's pose at home: "" (standing, walking), "work", "sit_eat"/"sit_chair" (seated: the rider's seat for now),
+## "sleep_bed" (lying in bed, still). The clips sit_chair, sit_eat and sleep_bed are named by Interiors but not made yet.
+func _pose(v: Dictionary, clip: String) -> void:
+	if str(v.get("pose", "")) == clip: return
+	v.pose = clip
+	var f: Folk = v.node
+	f.still = false
+	f.sit = clip in ["sit_eat", "sit_chair"]
+	f.activity = "work" if clip == "work" else ""
+	f.rotation = Vector3(0.0, f.rotation.y, 0.0)
+	v.asleep = clip == "sleep_bed"
+	if v.asleep:
+		if f.anim != null and f.anim.has_animation("idle"): f.anim.play("idle", 0.0)
+		f.still = true
+
+
+## place a resident's body for their pose (after _pose); ry: the spot's yaw
+func _place(T: Dictionary, v: Dictionary, H: Dictionary, ry: float) -> void:
+	var f: Folk = v.node
+	var y := _floor_y(T, v.x, v.z)
+	var R := _rd()
+	match str(v.pose):
+		"sleep_bed":   # on their back, head to the bed's head (the yaw runs foot to head)
+			var hd := Vector2(sin(ry), cos(ry))
+			var half := 0.86 * f.scale.y * Folk.folk_k()
+			f.position = Vector3(v.x - hd.x * half, float(H.y0) + float(R.get("bed_y", 0.62)), v.z - hd.y * half)
+			f.rotation = Vector3(-PI / 2.0, ry + PI, 0.0)
+			return
+		"sit_eat", "sit_chair":
+			f.position = Vector3(v.x, y + float(R.get("sit_y", -0.12)), v.z)
+		_:
+			f.position = Vector3(v.x, y, v.z)
+	f.rotation.y = ry
+
+
+## a seat's yaw: toward the table it is set at
+static func _seat_yaw(H: Dictionary, ri: int, fallback: float) -> float:
+	var S: Array = (H.P as Dictionary).seats
+	if S.is_empty(): return fallback
+	var s: Dictionary = S[ri % S.size()]
+	if not s.has("face"): return float(s.ry)
+	var d: Vector2 = (s.face as Vector2) - (s.at as Vector2)
+	return atan2(d.x, d.y)
+
+
+func _town_folk(C: Dictionary, dt: float) -> void:
+	var T: Dictionary = C.town
+	var p = g.player
+	var hr := _hour()
+	var night := Interiors.home_time(hr)
+	var Hs: Array = Interiors.houses.get(T.id, [])
+	var R := _rd()
+	var area := Rect2i(int(T.x) - 27, int(T.z) - 27, 55, 55)
+	var hide_r: float = float(R.get("indoor_hide", 40.0))
+	for v: Dictionary in C.list:
+		var f: Folk = v.node
+		if not is_instance_valid(f): continue
+		var spd: float = float(R.get("kid_speed", 1.1)) if v.kid else float(R.get("walk_speed", 1.3))
+		var H = Hs[int(v.hi)] if int(v.hi) >= 0 and int(v.hi) < Hs.size() else null
+		var here := Vector2(v.x, v.z)
+		var ry: float = float(v.ry)
+		var indoors := false
+		if H != null and night:
+			indoors = true
+			match str(v.mode):
+				"out", "leaving":
+					_pose(v, "")
+					var sp: Dictionary = Interiors.night_spot(H, int(v.ri), hr)
+					if Interiors.hit_point((H.P as Dictionary).room, v.x, v.z, 0.0): v.path = [sp.at]
+					else:
+						var L: Array = Interiors.street_path(g.wild, here, (H.P as Dictionary).out, area, str(T.id))
+						L.append_array(Interiors.route(H, sp.at, true).slice(1))
+						v.path = L
+					v.mode = "going"
+					indoors = false
+				"going":
+					indoors = Interiors.hit_point((H.P as Dictionary).room, v.x, v.z, 0.0)
+					if Interiors.walk(v, dt, spd): v.mode = "in"
+					ry = float(v.ry)
+				"in":
+					var sp2: Dictionary = Interiors.night_spot(H, int(v.ri), hr)
+					if here.distance_to(sp2.at) > 0.05:
+						_pose(v, "")
+						if (v.path as Array).is_empty(): v.path = [sp2.at]
+						Interiors.walk(v, dt, spd * 0.8)
+						ry = float(v.ry)
+					else:
+						v.path = []
+						_pose(v, str(sp2.clip))
+						ry = _seat_yaw(H, int(v.ri), float(sp2.ry)) if str(sp2.clip).begins_with("sit") else float(sp2.ry)
+		elif H != null and str(v.mode) != "out":   # morning: back out through the door
+			if str(v.mode) != "leaving":
+				_pose(v, "")
+				v.path = Interiors.route(H, here, false).slice(1) if Interiors.hit_point((H.P as Dictionary).room, v.x, v.z, 0.0) else []
+				v.mode = "leaving"
+			if Interiors.walk(v, dt, spd): v.mode = "out"; v.w = 0.0; v.tx = v.x; v.tz = v.z
+			ry = float(v.ry)
+			indoors = Interiors.hit_point((H.P as Dictionary).room, v.x, v.z, 0.0)
+		elif night and not (v.watch as Array).is_empty():   # a guard's watch by a lamp, facing the square
+			var w: Array = v.watch
+			var post := Vector2(T.x + float(w[0]), T.z + float(w[1]))
+			var tgt := post + (Vector2(T.x, T.z) - post).normalized() * 0.8
+			if here.distance_to(tgt) > 0.1:
+				v.path = [tgt]; Interiors.walk(v, dt, spd); ry = float(v.ry)
+			else:
+				var dv := Vector2(T.x, T.z) - here; ry = atan2(dv.x, dv.y)
+		else:   # the day: about the square
+			if not str(v.pose).is_empty(): _pose(v, "")
+			v.w = float(v.w) - dt
+			if float(v.w) <= 0.0:
+				v.w = 3.0 + randf() * 6.0
+				var q = _spot(C.c, C.r)
+				if q != null: v.tx = q.x; v.tz = q.y
+			var d := Vector2(float(v.tx) - v.x, float(v.tz) - v.z)
+			if d.length() > 0.2:
+				var st := d.normalized() * spd * dt
+				if not g.wild.collide(v.x + st.x, v.z + st.y, 0.25): v.x += st.x; v.z += st.y
+				else: v.w = 0.0
+				ry = lerp_angle(ry, atan2(d.x, d.y), minf(1.0, dt * 6.0))
+		v.ry = ry
+		v.vis = not (indoors and Vector2(v.x - p.x, v.z - p.z).length() > hide_r)
+		f.visible = v.vis
+		if H != null: _place(T, v, H, ry)
+		else: f.position = Vector3(v.x, _floor_y(T, v.x, v.z), v.z); f.rotation.y = ry
+
+
 func _crowds(dt: float) -> void:
 	var p = g.player
 	var tod: float = g.sky.tod
@@ -316,10 +597,11 @@ func _crowds(dt: float) -> void:
 				if is_instance_valid(v.node): v.node.queue_free()
 			crowds.erase(cid)
 	for T in Realms.towns:
-		if built.has(T.id) and not crowds.has(T.id) and Vector2(T.x - p.x, T.z - p.z).length() < 90.0:
-			crowd_for(T.id, Vector2(T.x, T.z), 13.0, 12, T.get("doors"), built[T.id])
+		if built.has(T.id) and not crowds.has(T.id) and Vector2(T.x - p.x, T.z - p.z).length() < 90.0: town_crowd(T)
 	for id in crowds:
 		var C: Dictionary = crowds[id]
+		if C.has("town"):
+			_town_folk(C, dt); continue
 		for v in C.list:
 			if not is_instance_valid(v.node): continue
 			var h = v.home

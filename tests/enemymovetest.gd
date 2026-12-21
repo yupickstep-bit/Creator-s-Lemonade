@@ -71,7 +71,9 @@ func overhangs(n: Node, where: String, bad: Array, built := false) -> int:
 		var out := false; var on := false; var free_c := Vector2i(-1, -1)
 		for j in range(floori(ab.position.z + TOL), floori(ab.end.z - TOL) + 1):
 			for i in range(floori(ab.position.x + TOL), floori(ab.end.x - TOL) + 1):
-				if not g.dun.is_wall(i + 0.5, j + 0.5):
+				# the middle of the piece's own footprint on this tile (a thin wall fills only part of one)
+				var sx := (maxf(i, ab.position.x) + minf(i + 1, ab.end.x)) / 2.0; var sz := (maxf(j, ab.position.z) + minf(j + 1, ab.end.z)) / 2.0
+				if not g.dun.is_wall(sx, sz):
 					if not out: free_c = Vector2i(i, j)
 					out = true
 				else: on = true

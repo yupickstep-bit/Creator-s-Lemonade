@@ -70,8 +70,10 @@ static var homes: Array = []   # {id, bk, x, z, name}: a house you can claim
 static var towns: Array = []   # {id, bk, k, x, z, name}: the towns around the kingdoms (scripts/roads.gd)
 const TOWNN := {"plains": ["Millbrook", "Ashford", "Greenhollow", "Oakmere"], "forest": ["Fernwick", "Mossdale", "Briarholt"], "frost": ["Icemere", "Snowvale", "Rimeford"],
 	"hell": ["Emberfall", "Cinderhollow", "Ashpit"], "divine": ["Halo's Rest", "Brightwater", "Dawnmere"], "desert": ["Dunewell", "Mirage Rest", "Saltwind"]}
-## a town's houses, as offsets from its well: dx, dz, w, d, door side, sign (townBuild)
-const TOWNH := [[-12, -14, 8, 6, "s", "INN"], [3, -13, 6, 5, "s", ""], [-14, -2, 5, 6, "e", ""], [10, -3, 5, 6, "w", ""], [-11, 8, 6, 5, "n", ""], [4, 8, 6, 5, "n", ""], [13, 9, 5, 5, "w", ""]]
+## a town's houses, as offsets from its well: dx, dz, w, d, door side, sign (townBuild). Walk-in houses with thin walls
+## (task 59, package C), grown outward from the old ones so the well, square, lamps and road head stay put: the inn,
+## the three shops (TOWNW) and three homes (Roads.lay_town; who lives where: data/homes_roads.json)
+const TOWNH := [[-14, -15, 10, 7, "s", "INN"], [3, -14, 7, 6, "s", ""], [-15, -3, 6, 7, "e", ""], [10, -4, 6, 7, "w", ""], [-12, 8, 7, 6, "n", ""], [4, 8, 7, 6, "n", ""], [13, 9, 6, 6, "w", ""]]
 ## the shops of a town's square, and of the market row outside every kingdom's south gate
 const TOWNSHOPS := [["trink", -4.5, -3.5], ["alch", 4.5, -3.5], ["gem", 0.0, 4.2]]
 const MARKET := [["trink", -10.0], ["alch", -5.0], ["gem", 5.5], ["arms", 10.5]]
@@ -80,7 +82,7 @@ const MARKET := [["trink", -10.0], ["alch", -5.0], ["gem", 5.5], ["arms", 10.5]]
 ## the kingdom's middle; they replace the stalls of MARKET) and each kingdom's Guild office and Material Trader
 ## (dx, dz, w, d, door from its corner x0, z0). All are open houses (HouseKit.open_cells): walls T_HOUSE, room T_HFLOOR.
 const TOWNW := {0: "inn", 1: "trink", 2: "alch", 3: "gem"}
-const MARKETH := [["trink", -13, 26, 5, 5, "n"], ["alch", -7, 26, 5, 5, "n"], ["gem", 3, 26, 5, 5, "n"], ["arms", 9, 26, 5, 5, "n"]]
+const MARKETH := [["trink", -14, 26, 5.8, 6, "n"], ["alch", -7.8, 26, 5.8, 6, "n"], ["gem", 3, 26, 5.8, 6, "n"], ["arms", 9.2, 26, 5.8, 6, "n"]]   # walk-in, thin walls (Roads.lay_market); pairs 0.4 m apart
 const KWORKS := {"guild": [13, 27, 7, 5, "e"], "mtrade": [25, 25, 7, 5, "w"]}
 const T_MOUND := 20
 const T_HWALL := 21
@@ -158,7 +160,7 @@ static func _layout() -> void:
 	for id in K:
 		var k: Dictionary = K[id]
 		if k.get("home", false): continue
-		for M in MARKETH: _open_ops(k.x + M[1], k.z + M[2], M[3], M[4], M[5])   # its market shops (were open stalls)
+		Roads.lay_market(k)   # its market shops (were open stalls): thin-walled walk-in houses
 	# the roads: out of Aldmoor's gate to every kingdom, and from each kingdom to its dungeon
 	var G := Vector2(KX - 1, KZ + 22); var A := Vector2(KX - 84, KZ + 22)
 	var NW := Vector2(KX - 84, KZ - 70); var SW := Vector2(KX - 84, KZ + 106)
@@ -392,7 +394,7 @@ static func _places() -> void:
 				var x := x0 + int(rng.randf() * spn); var z := z0 + int(rng.randf() * spn)
 				if Wild.land_of_block(x >> 2, z >> 2) != li or Wild.land_of_block((x + 10) >> 2, (z + 10) >> 2) != li or not far.call(x, z, 90.0) or Vector2(x - WC, z - WC).length() < 300.0: continue
 				homes.append({"id": "hm%d" % homes.size(), "bk": bk, "x": x, "z": z, "name": HOMEN[bk] + ("" if hc == 0 else " " + ["", "II", "III"][hc])})
-				_clear(x + 5, z + 5, 10); _home_ops(x, z); spots.append([x + 5, z + 5, 12.0, 26.0]); hc += 1
+				_clear(x + 5, z + 5, 10); _home_ops(x, z, homes[-1].id); spots.append([x + 5, z + 5, 12.0, 26.0]); hc += 1
 	# the great forges: one in each of their lands, far from everything else
 	forges = []
 	for site in Forge.SITE:
@@ -435,15 +437,11 @@ static func _towns() -> Array:
 			var x := int(cx + cos(a) * r); var z := int(cz + sin(a) * r)
 			if Wild.land_of_block(x >> 2, z >> 2) != li or not far.call(x, z, 70.0): continue
 			towns.append({"id": "tw%d" % towns.size(), "x": x, "z": z, "bk": k.bk, "k": R.id, "name": names[c % names.size()]})
-			_clear(x, z, 21)
+			_clear(x, z, 25)
 			for dz in range(-5, 6):
 				for dx in range(-5, 6):
 					if dx * dx + dz * dz <= 26: _op(x + dx, z + dz, T_PLAZA)
-			for hi in TOWNH.size():
-				var h: Array = TOWNH[hi]
-				if TOWNW.has(hi): _open_ops(x + h[0], z + h[1], h[2], h[3], h[4]); continue   # a walk-in shop
-				for j in h[3]:
-					for i in h[2]: _op(x + h[0] + i, z + h[1] + j, T_HOUSE)
+			Roads.lay_town(towns[-1])   # its seven walk-in houses: floors and thin walls
 			_op(x, z, T_HOUSE)   # the well
 			spots.append([x, z, 24.0, 50.0])
 			var gt: Vector2 = Vector2(KX - 40, KZ + 22) if home else _kgate(k, x, z)
@@ -504,15 +502,16 @@ static func _ruin_ops(x: int, z: int) -> void:
 		for dx in range(-2, 3): _op(x + dx, z + dz, T_PLAZA)
 
 
-## a 10×10 house with a door in the south wall and a path up to it (homeOps)
-static func _home_ops(x: int, z: int) -> void:
+## a 10×10 plot with a door in the south wall and a path up to it (homeOps). The house is a thin-walled walk-in one
+## (task 59, Places.lay_home) round the same 8×8 room; the old wall ring is a paved footing round it.
+static func _home_ops(x: int, z: int, id: String) -> void:
 	for j in 10:
 		for i in 10:
 			var edge := i == 0 or j == 0 or i == 9 or j == 9
-			var door := j == 9 and (i == 4 or i == 5)
-			_op(x + i, z + j, T_HWALL if edge and not door else T_HFLOOR)
+			_op(x + i, z + j, T_PLAZA if edge else T_HFLOOR)
 	for i in [4, 5]:
 		for j in range(10, 13): _op(x + i, z + j, T_PATH)
+	Places.lay_home(id, x, z)
 
 
 static func _clear(cx: int, cz: int, r: int) -> void:

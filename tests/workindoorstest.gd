@@ -26,7 +26,9 @@ func path(from: Vector2, to: Vector2, r := 90) -> Array:
 			var nb: Vector2i = c + dv
 			if prev.has(nb) or absi(nb.x - a.x) > r or absi(nb.y - a.y) > r: continue
 			# on the real collision: a body's width at the tile's middle, and nothing thin between the two tiles (Interiors)
-			if g.dun.collide(nb.x + 0.5, nb.y + 0.5, 0.2) or g.dun.seg_wall(c.x + 0.5, c.y + 0.5, nb.x + 0.5, nb.y + 0.5): continue
+			# (the goal's own tile is never walked to its middle: the last leg goes straight to the spot, which in a thin-walled
+			# room may stand nearer a counter than a tile's half)
+			if (nb != b and g.dun.collide(nb.x + 0.5, nb.y + 0.5, 0.2)) or g.dun.seg_wall(c.x + 0.5, c.y + 0.5, nb.x + 0.5, nb.y + 0.5): continue
 			prev[nb] = c; q.append(nb)
 	if not prev.has(b): return []
 	var L: Array = []; var c2: Vector2i = b

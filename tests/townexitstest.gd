@@ -70,8 +70,12 @@ func stay(secs: float) -> void:
 	for i in ceili(secs / 0.05): g.town.tick(0.05)
 
 
-## the free cells on the edge of a shop's house (its doorway), from its room
+## the free cells on the edge of a shop's house (its doorway), from its room; a thin-walled walk-in house's doorway
+## from its plan (Interiors)
 func doorways(room: Rect2) -> Array:
+	for H: Dictionary in Interiors.all():
+		var P: Dictionary = H.P
+		if Interiors.hit_point(P.room, room.get_center().x, room.get_center().y, 0.0): return [P.door]
 	var h := room.grow(1.0)
 	var L: Array = []
 	for j in range(floori(h.position.y), floori(h.end.y)):

@@ -1,0 +1,62 @@
+{
+	"_": "Road towns, market rows and claimable homes walk-in (package C; scripts/roads.gd, places.gd). Merged into data/homes.json by Interiors.data(). town: one entry per Realms.TOWNH house (set, door gap, beds); market: the kingdoms' market shops; home: a claimable house. Folk: who lives where (crowd index -> TOWNH house), guards' watch, names by land.",
+	"sets": {
+		"road_inn": {"beds": 4, "items": [
+			{"k": "counter", "wall": "mid", "f": 0.9, "kf": 0.42},
+			{"k": "hearth", "wall": "back", "f": 0.95},
+			{"k": "table", "wall": "mid", "f": 0.15, "kf": 0.35},
+			{"k": "bench", "by": "table", "n": 2},
+			{"k": "barrel", "wall": "front", "f": 0.02},
+			{"k": "barrel", "wall": "front", "f": 0.98},
+			{"k": "rug", "wall": "mid", "f": 0.5, "kf": 0.2}
+		]},
+		"road_shop": {"beds": 1, "items": [
+			{"k": "counter", "wall": "mid", "f": 0.5, "kf": 0.58},
+			{"k": "shelf", "wall": "back", "f": 0.5},
+			{"k": "cupboard", "wall": "right", "f": 0.25},
+			{"k": "chest", "wall": "left", "f": 0.15},
+			{"k": "barrel", "wall": "front", "f": 0.05}
+		]},
+		"road_home": {"beds": 2, "items": [
+			{"k": "hearth", "wall": "back", "f": 0.9, "work": true},
+			{"k": "table", "wall": "mid", "f": 0.5, "kf": 0.5},
+			{"k": "chair", "by": "table", "n": 2},
+			{"k": "chest", "wall": "left", "f": 0.3},
+			{"k": "cupboard", "wall": "right", "f": 0.3},
+			{"k": "barrel", "wall": "front", "f": 0.05},
+			{"k": "rug", "wall": "mid", "f": 0.5, "kf": 0.22}
+		]}
+	},
+	"roads": {
+		"wall_t": 0.3,
+		"town": [
+			{"set": "road_inn", "gap": 1.8, "iron": true},
+			{"set": "road_shop"},
+			{"set": "road_shop"},
+			{"set": "road_shop"},
+			{"set": "road_home", "beds": 3},
+			{"set": "road_home", "beds": 2},
+			{"set": "road_home", "beds": 1}
+		],
+		"market": {"set": "road_shop"},
+		"home": {"set": "bare", "gap": 1.8, "inset": 0.7},
+		"keeper_back": 0.5,
+		"customer_off": 0.55,
+		"live": {"4": [0, 1, 6], "5": [4, 7], "6": [10], "0": [2, 3, 8, 9]},
+		"watch": {"5": [-6.0, 6.0], "11": [6.0, -7.0]},
+		"crowd": 12,
+		"walk_speed": 1.3,
+		"kid_speed": 1.1,
+		"indoor_hide": 40.0,
+		"sit_y": -0.12,
+		"bed_y": 0.62,
+		"names": {
+			"plains": {"m": ["Tobin", "Haldric", "Wenric", "Godric", "Perrin", "Garrow", "Edwin", "Rafe", "Alfric", "Barnaby", "Cuthbert", "Wystan"], "f": ["Mabel", "Elsbeth", "Maudie", "Hester", "Juniper", "Tilda", "Agnet", "Cerys", "Marjory", "Hilary", "Prudence", "Winifred"]},
+			"forest": {"m": ["Fenwic", "Alder", "Thistle", "Larch", "Ashby", "Lorne", "Thane", "Rowell", "Bracken", "Hawthorn", "Oakley", "Sedge"], "f": ["Briony", "Hazel", "Sorrel", "Linnet", "Fennel", "Ivy", "Moira", "Willa", "Primula", "Laurel", "Saffron", "Tansey"]},
+			"frost": {"m": ["Ulfar", "Bjarn", "Torvik", "Hakon", "Eirik", "Sten", "Rurik", "Grim", "Arngrim", "Finnvar", "Leif", "Olver"], "f": ["Sigrun", "Gudrun", "Asta", "Ingrid", "Solveig", "Ylva", "Thora", "Runa", "Dagny", "Freydis", "Ragna", "Svala"]},
+			"hell": {"m": ["Kael", "Varek", "Dross", "Morn", "Sarn", "Brakk", "Ostin", "Krell", "Corvax", "Drace", "Grell", "Murk"], "f": ["Ashra", "Kessa", "Myrr", "Brazza", "Venna", "Cindra", "Rhiss", "Tova", "Ashlin", "Pyra", "Scoria", "Zinnia"]},
+			"divine": {"m": ["Aurin", "Celan", "Lucan", "Seris", "Halven", "Oswin", "Davian", "Elric", "Benedic", "Clement", "Gideon", "Lucius"], "f": ["Liora", "Seraine", "Amara", "Celia", "Elowyn", "Aveline", "Lumina", "Rhea", "Aurelle", "Benedetta", "Clarine", "Solenne"]},
+			"desert": {"m": ["Tarek", "Hamad", "Sefu", "Idris", "Kasim", "Rami", "Faris", "Nabil", "Bashir", "Jalil", "Omari", "Salim"], "f": ["Samira", "Layla", "Nadira", "Zara", "Imani", "Farah", "Amira", "Suri", "Dalia", "Hana", "Rania", "Yasmin"]}
+		}
+	}
+}

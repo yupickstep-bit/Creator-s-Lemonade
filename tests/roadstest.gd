@@ -36,7 +36,8 @@ func _ready() -> void:
 	await frames(4)
 	check(RD.built.has(t0.id) and RD.stations.filter(func(s): return s.town == t0.id).size() == 4, "coming near %s builds it: an inn and three shops" % t0.name)
 	# the well, a house, and the walk-in inn: its walls and counter solid, the floor by its door open (keepers work indoors)
-	check(g.wild.is_wall(t0.x + 0.5, t0.z + 0.5) and g.wild.is_wall(t0.x - 11 + 1, t0.z + 8 + 1) and g.wild.is_wall(t0.x - 12 + 0.5, t0.z - 14 + 0.5) and not g.wild.is_wall(t0.x - 12 + 3.5, t0.z - 14 + 4.5) and g.wild.is_wall(t0.x - 12 + 3.5, t0.z - 14 + 2.5), "its well and houses are solid")
+	# (walk-in houses with thin walls since task 59: the inn's back wall and home A's west wall solid, its doorway and floor open)
+	check(g.wild.is_wall(t0.x + 0.5, t0.z + 0.5) and g.wild.is_wall(t0.x - 9, t0.z - 14.85) and g.wild.is_wall(t0.x - 11.85, t0.z + 11) and g.wild.is_wall(t0.x - 7.5, t0.z - 8.15) and not g.wild.is_wall(t0.x - 9, t0.z - 8.15) and not g.wild.is_wall(t0.x - 9, t0.z - 9.0), "its well and houses are solid, their doorways open")
 	check(RD.town_at(p.x, p.z) == t0, "the HUD knows you're in %s" % t0.name)
 	# crowds
 	g.sky.tod = 0.2
@@ -45,7 +46,7 @@ func _ready() -> void:
 	g.sky.tod = 0.8
 	await frames(2)
 	var v0 = RD.crowds[t0.id].list[0]
-	check(v0.home != null and Vector2(v0.tx, v0.tz).distance_to(Vector2(v0.home.x, v0.home.z)) < 0.1, "at night they head home")
+	check(int(v0.hi) == 4 and str(v0.mode) in ["going", "in"] and not (v0.path as Array).is_empty(), "at night they head home (%s, %s)" % [v0.mode, v0.name])
 	g.sky.tod = 0.2
 	# shops
 	var tr = RD.stations.filter(func(s): return s.town == t0.id and s.shop.sk == "trink")[0]

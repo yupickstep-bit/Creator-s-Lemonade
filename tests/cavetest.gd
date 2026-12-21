@@ -53,7 +53,7 @@ func _ready() -> void:
 	check(not g.pickups.any(func(q): return q.get("ruin", "") == r.id and q.kind == "chest"), "it stays empty for a while")
 	# a house
 	var h: Dictionary = Realms.homes.filter(func(q): return q.bk == "plains")[0]
-	check(W.is_wall(h.x + 0.5, h.z + 0.5) and not W.is_wall(h.x + 4.5, h.z + 9.5) and not W.is_wall(h.x + 5.5, h.z + 5.5), "a house with a door")
+	check(W.is_wall(h.x + 0.85, h.z + 0.85) and not W.is_wall(h.x + 4.5, h.z + 9.5) and not W.is_wall(h.x + 5.5, h.z + 5.5), "a house with a door")
 	p.x = h.x + 5.0; p.z = h.z + 10.8
 	for i in 5: await get_tree().process_frame
 	check(PL.near_station() != null and PL.near_station().key == "hclaim", "you can claim it")

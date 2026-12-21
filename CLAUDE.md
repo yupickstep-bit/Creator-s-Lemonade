@@ -343,7 +343,7 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   offers them from inside. Aldmoor: the six shop houses plus `Town.WORKS` (Weaponsmith with Brandt, Stable, Wand Shop with
   the magic anvil, Guild office, Armorer facing the castle forecourt, Ilsabet's map room); coins inside the Treasury (`PILE_C`). Road towns: the inn
   and three shops (`Realms.TOWNW`); kingdoms: Guild and Material Trader (`Realms.KWORKS`) and the market shops
-  (`Realms.MARKETH`, were stalls); their tiles are stamped T_HOUSE walls / T_HFLOOR rooms, counters T_HWALL (`Realms._open_ops`,
+  (`Realms.MARKETH`, were stalls; road towns and market rows are thin-walled Interiors houses since package C, below); the rest are stamped T_HOUSE walls / T_HFLOOR rooms, counters T_HWALL (`Realms._open_ops`,
   `WorkRooms.solid_of`: the same cells `build` draws furniture on). Shelves stay within 0.25 of the back wall (`--enemymovetest`). Outside on
   purpose: King Aldric and the kingdom rulers (they hold court in the plaza), Aldmoor's Material Trader (Market Row),
   strollers, guards, story folk. `--workindoorstest` walks to each and opens it.
@@ -365,6 +365,18 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   someone in bed gets `Talk.woke`'s greeting). `wall_t` defaults to 1.0 everywhere, so nothing changes until an area opts in.
   `enter_wild` frees you from a wall (`free_spot`, 4 m). `--interiorstest`; pictures `--interiorshots`. Clips
   `sit_chair`/`sit_eat`/`sleep_bed` and modelled furniture (`home_props.py`) are not made yet: `night_spot` names the clips.
+- Road towns, market rows and claimable homes walk-in (task 59, package C; numbers and sets in `data/homes_roads.json`):
+  every road-town house (`Realms.TOWNH`, grown outward: inn 10x7 with a double iron door, three shops, homes A/B/C), every
+  kingdom market shop (`Realms.MARKETH`, 5.8x6 in two pairs 0.4 m apart) and every claimable home is a 0.3 m thin-walled
+  Interiors house. Laid out in `Realms._layout` (`Roads.lay_town`/`lay_market`, `Places.lay_home`) and kept in
+  `Roads.plans`/`Places.plans`, never as keys on `Realms.towns` (`--layouttest`); market doorsteps are cleared of trees.
+  Shops and the inn: keeper behind the counter (`Roads.keeper_spots`), station in front of it, `room` the inside
+  (`Roads.room_rect`); no more counter tiles (`Realms.counters`) in road towns. Claimable homes keep their 8x8 room (walls'
+  inner faces on the old ring; the ring is paved) and every station; the old cone roof is a HouseKit roof. Townsfolk
+  (`Roads.town_crowd`/`_town_folk`): 12 with keys `tv:<town>:<i>`, faces from the key, names per land, homes (`live`),
+  guards on watch (`watch`); evenings home by `Interiors.street_path` + `route`, seated (the rider's seat), asleep in bed
+  lying still (no sit/sleep clips yet), talkable through `Interiors.talkers`; the kingdoms' crowds are unchanged.
+  Shopkeepers work all night (shops stay open). `--roadhomestest`; pictures `--roadhomeshots`.
 - Signs, not floating text (owner): `scripts/signs.gd` — `Signs.board` (a wooden board, carved lettering on both faces:
   shop signs, stall boards, door plaques, coach posts) and `Signs.tag` (a small name over a person or a thing).
 - Monster weapons and shots (owner): `scripts/monster_gear.gd` (`MonsterGear`), `data/monster_gear.json`, models from

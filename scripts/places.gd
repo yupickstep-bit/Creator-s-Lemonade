@@ -79,11 +79,14 @@ func _near(key: String, at: Vector2, make: Callable) -> void:
 	if not built.has(key) and d < 150.0: make.call()
 	elif built.has(key) and d > 220.0:
 		built[key].queue_free(); built.erase(key)
+		Interiors.drop(key)
 		stations = stations.filter(func(s): return s.get("bkey", "") != key)
 
 
 func clear() -> void:
-	for k in built: built[k].queue_free()
+	for k in built:
+		built[k].queue_free()
+		Interiors.drop(k)
 	built.clear(); stations.clear()
 	for id in ruin_on.keys():
 		for e in g.enemies.duplicate():
@@ -146,22 +149,36 @@ func ruin_opened(id: String) -> void:
 	g.prog.ruins[id] = Time.get_unix_time_from_system()
 
 
-## a house: roof, bed, chest, table, lamp and its sign (homeMesh)
+## a claimable house's walk-in plan (task 59, package C; Realms._home_ops under its mutex): thin walls round the old
+## 8×8 room (inner faces where the old wall ring's were, so the chest, bed, table, trophies and rack keep their places)
+## and a double door in the south wall's old two-tile gap. Kept here by "h:<id>", never on Realms.homes.
+static var plans := {}
+
+
+static func lay_home(id: String, x: int, z: int) -> void:
+	var R: Dictionary = (Interiors.data().get("roads", {}) as Dictionary).get("home", {})
+	var t: float = float((Interiors.data().get("roads", {}) as Dictionary).get("wall_t", 0.3))
+	var e: float = float(R.get("inset", 0.7))   # 1.0 - t: the wall's inner face on the old ring's
+	var P := Interiors.plan("h:" + id, x + e, z + e, 10.0 - 2.0 * e, 10.0 - 2.0 * e, "s", {"t": t, "gap": float(R.get("gap", 1.8)), "set": str(R.get("set", "bare")), "seed": hash(id)})
+	Interiors.stamp_wild(P)
+	plans["h:" + id] = P
+
+
+## a house: its walk-in shell, bed, chest, table and its sign (homeMesh)
 func _build_home(h: Dictionary) -> void:
 	var key = "h:" + h.id
 	var n := Node3D.new(); n.position = Vector3(h.x, 0, h.z); add_child(n); built[key] = n
-	var roof := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = 0.0; cm.bottom_radius = 7.6; cm.height = 3.2; cm.radial_segments = 4
-	roof.mesh = cm; roof.material_override = _m(Color(HROOF.get(h.bk, "#9a3a2a")), false, "roof"); roof.rotation.y = PI / 4.0; roof.position = Vector3(5, 4.8, 5); n.add_child(roof)
-	var ceil := _box(n, Vector3(10, 0.15, 10), Vector3(5, 3.25, 5), _m(Color("#5a3a22")))
-	ceil.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var P: Dictionary = plans.get(key, {})
+	if not P.is_empty():   # the shell is drawn in world space under the house's node (which sits at the plot's corner)
+		var sh := Node3D.new(); sh.name = "shell"; sh.position = Vector3(-h.x, 0, -h.z); n.add_child(sh)
+		var H := Interiors.shell(sh, P, 0.0, {"roof": Color(HROOF.get(h.bk, "#9a3a2a")), "wall": Color("#d8cbb0"), "iron": true})
+		Interiors.add(key, H)
 	var wood := _m(Color("#6a4a2a")); var gold := _m(Color("#d4a030"))
 	_box(n, Vector3(1.1, 0.6, 0.7), Vector3(5, 0.3, 1.6), wood)           # the chest
 	_box(n, Vector3(1.15, 0.12, 0.75), Vector3(5, 0.66, 1.6), gold)
 	_box(n, Vector3(2.2, 0.4, 1.2), Vector3(2.2, 0.2, 2.2), _m(Color("#8a2a2a")))  # the bed
 	_box(n, Vector3(0.6, 0.3, 1.0), Vector3(1.4, 0.45, 2.2), _m(Color("#e8e0d0")))
 	_box(n, Vector3(1.4, 0.7, 0.8), Vector3(7.6, 0.35, 1.5), wood)          # a table
-	for sx in [3.9, 6.1]: _box(n, Vector3(0.25, 3.0, 0.25), Vector3(sx, 1.5, 9.5), wood)
-	var lamp := OmniLight3D.new(); lamp.light_color = Color("#ffc080"); lamp.light_energy = 0.9; lamp.omni_range = 9.0; lamp.position = Vector3(5, 2.6, 5); n.add_child(lamp)
 	var sign := _label(n, "", Vector3(5, 3.9, 10.3), Color.WHITE, 0.0045)
 	sign.name = "Sign"
 	_sign(h)
