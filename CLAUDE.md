@@ -448,6 +448,17 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   Big fat corner towers are back (`AldmoorMap.TOWER_R` 3.2, `tower_cells`: the whole square round each is solid).
   Save keys and station keys are unchanged (`door:castle`/`hall`/`house`/`lemon` stations are gone: you walk in).
   `--aldmoormaptest`; pictures `--townshots`.
+- Lower Aldmoor walk-in (task 59, package B; sets and numbers in `data/homes_aldmoor.json` "low" and `low_*` sets): the
+  ten `Aldmoor.LOW_HOUSES` keep their footprints and are 0.3 m thin-walled Interiors houses, doors facing the road. Laid
+  out with the world (`Realms._layout` -> `Aldmoor.low_lay`, before the roads: floors stamped over the trees, walls and
+  furniture in `Interiors.wild`, doorsteps cleared, the ground laid flat round each house through `Realms.level_lat`, a
+  "no hills here" lattice that is not a road), so you, monsters and animals all meet the walls; `low_collide` is gone.
+  Drawn within 110 m (`low_build`, owner "low"; `low_origin()` = `low_at`). Old Maren keeps the Gatehouse Rest (house 0:
+  bar, tables, three beds, sign) from behind her bar, Sister Pell has the shrine house (3: altar, a pallet), Corwen stands
+  by his cart by day and sleeps in house 5, and the other seven households are named by trade only (`titles`, keys
+  `low:<i>`; the three named keep `n:<name>`). Cottages have straw pallets (`Interiors.plan` takes a set's `bed_k`; the
+  `pallet` part). Everyone is at work at home by day, at table in the evening, asleep from 21:30 (`low_tick`, talkable
+  through `Interiors.talkers`). `--aldmoortest` (walls from both sides, monsters, doors, day and night); pictures `--lowershots`.
 - Wild ruins and landmarks walk-in (task 59, package E; numbers and sets in `data/homes_wild.json` "struct"): towers
   (`kit` "tower", round or square; the leaning clock stays solid), fort keeps and barracks, library halls, vaults, the
   hollow tree, the grave chamber and the four legendary places (sea fort, observatory, giant's tomb, colossus) have a

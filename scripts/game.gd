@@ -483,7 +483,7 @@ func wild_tick(dt: float) -> void:
 	var near_low: bool = not Wild.deep and Vector2(player.x - LA.x + 30.0, player.z - LA.y).length() < 110.0
 	if near_low and low.is_empty(): low = Aldmoor.low_build(self, wild)
 	elif not near_low and not low.is_empty(): low_clear()
-	if not low.is_empty(): Aldmoor.low_collide(player, low.boxes)
+	if not low.is_empty(): Aldmoor.low_tick(self, dt)   # its walls are stamped in the wild (Aldmoor.low_lay): no pushing out
 	wild_lv_t -= dt
 	if wild_lv_t <= 0.0:
 		wild_lv_t = 0.5
@@ -2757,8 +2757,6 @@ func talk_target():
 				"mtrade": L.append({"x": s.x, "z": s.z, "key": "mtrade:" + s.realm, "name": "the Material Trader of " + rn, "extra": {"job": "a material trader"}})
 		for s in shattered.stations:
 			if s.key == "prince": L.append({"x": s.x, "z": s.z, "key": "n:" + str(s.n), "name": str(s.n), "extra": {"job": "a prince of the Shattered Plains", "g": "m", "who": {"sty": "courtly", "noRom": true}}})
-		if not low.is_empty():
-			for f in low.folk: L.append(f)
 		for s in roads.stations:
 			L.append({"x": s.x, "z": s.z, "key": "shop:" + s.shop.id, "name": ("the innkeeper of " + s.n) if s.key == "inn" else ("the " + s.n), "extra": {"job": "the innkeeper at " + s.n if s.key == "inn" else "a shopkeeper, the " + s.n}})
 		for sp in transport.spots:
@@ -2773,6 +2771,7 @@ func talk_target():
 
 func low_clear() -> void:
 	if not low.is_empty() and is_instance_valid(low.node): low.node.queue_free()
+	if not low.is_empty(): Interiors.drop("low")
 	low = {}
 
 

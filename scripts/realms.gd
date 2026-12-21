@@ -59,6 +59,7 @@ static var K := {}            # id -> kingdom (with x, z, x0, z0, dun)
 static var stamps := {}       # chunk key -> PackedInt32Array of [tile index, value] pairs
 static var counters := {}     # Vector2i -> true: house-wall tiles that are a shop's counter (solid, but WorkRooms draws them, not the wild)
 static var road_lat := {}     # lattice key -> distance (tiles) to the nearest road
+static var level_lat := {}    # lattice key -> how much of the hills is left (0: flat): ground laid flat round a settlement's houses (Aldmoor.low_lay); not a road
 static var TITANS: Array = []  # the 18 Titans, each with its arena's x, z
 static var lairs: Array = []   # the four great bosses of the plains: {type, x, z}
 static var spots: Array = []   # every place that flattens the land: [x, z, r0, r1]
@@ -157,6 +158,8 @@ static func _layout() -> void:
 		var k: Dictionary = K[id]
 		if k.get("home", false): continue
 		Roads.lay_market(k)   # its market shops (were open stalls): thin-walled walk-in houses
+	# Lower Aldmoor's ten walk-in houses (task 59, package B): floors and thin walls, doorsteps cleared (the road wins)
+	Aldmoor.low_lay()
 	# the roads: out of Aldmoor's gate to every kingdom, and from each kingdom to its dungeon
 	var G := Vector2(KX - 1, KZ + 22); var A := Vector2(KX - 84, KZ + 22)
 	var NW := Vector2(KX - 84, KZ - 70); var SW := Vector2(KX - 84, KZ + 106)
@@ -557,7 +560,7 @@ static func flat(x: float, z: float, ix: int, iz: int) -> float:
 		if abs(dx) > sp[3] or abs(dz) > sp[3]: continue
 		f = min(f, smoothstep(sp[2], sp[3], sqrt(dx * dx + dz * dz)))
 	var d: float = road_lat.get(ckey(ix, iz), 999.0)
-	return min(f, smoothstep(4.0, 16.0, d))
+	return minf(minf(f, smoothstep(4.0, 16.0, d)), float(level_lat.get(ckey(ix, iz), 1.0)))
 
 
 # ---------------------------------------------------------------- the kingdoms grow (port of realmD, realmGain, realmTick)

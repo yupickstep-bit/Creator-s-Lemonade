@@ -397,45 +397,210 @@ static func in_ward(g, x: float, z: float) -> bool:
 	return x > KX - 44 and x < KX + 46 and z > KZ - 40 and z < KZ + 46
 
 
-static func low_at(g) -> Vector2:
-	return Vector2(g.wild.gate.x - 17.5, g.wild.gate.y - 0.5)
+static func low_at(_g = null) -> Vector2:
+	return low_origin()
 
 
-## Lower Aldmoor's houses and people, built when you come near (orqLow)
-static func low_build(g, par: Node3D) -> Dictionary:
-	var L := low_at(g)
-	var n := Node3D.new(); par.add_child(n)
-	var boxes: Array = []
+## Lower Aldmoor's corner (its houses are offsets from it): 17.5 west of the West Gate (Wild.gate), on whole tiles. Static,
+## so the world's layout can stamp the houses before any Wild exists.
+static func low_origin() -> Vector2:
+	return Vector2(float(Realms.KX) - 16.0, float(Realms.KZ) + 22.0)
+
+
+## Lower Aldmoor walk-in (task 59, package B): the ten LOW_HOUSES as thin-walled Interiors houses, their plans laid once
+## with the world (Realms._layout -> low_lay): floors and walls stamped into the wild, so trees clear, and you, monsters and
+## animals all meet the walls and walk in through the doors. Data: data/homes_aldmoor.json "low".
+static var low_plans: Array = []
+
+
+static func _low_d() -> Dictionary:
+	return Interiors.data().get("low", {})
+
+
+## lay out and stamp the ten houses (Realms._layout, under its mutex; before the roads, so the road wins over the
+## cleared doorsteps). The footprints never move: LOW_HOUSES and the doors (south for the row north of the road).
+static func low_lay() -> void:
+	var D := _low_d()
+	var SE: Array = D.get("sets", [])
+	var L := low_origin()
+	var out: Array = []
 	for i in LOW_HOUSES.size():
 		var h: Array = LOW_HOUSES[i]
-		var ht := 2.8 + (i % 3) * 0.3
-		var cx: float = L.x + h[0] + h[2] / 2.0; var cz: float = L.y + h[1] + h[3] / 2.0
-		var gy := Wild.gy(cx, cz)
+		var id := "low:%d" % i
+		var o := {"t": float(D.get("wall_t", 0.3)), "gap": float(D.get("gap", 1.2)), "set": str(SE[i]) if i < SE.size() else "low_cottage",
+			"seed": hash(id), "ceil": _low_h(i)}
+		var P := Interiors.plan(id, L.x + float(h[0]), L.y + float(h[1]), float(h[2]), float(h[3]), "s" if int(h[1]) < 0 else "n", o)
+		Interiors.stamp_wild(P)
+		Roads._clear_front(P, int(D.get("clear_front", 2)))
+		_low_level(P.rect, float(D.get("flat_r0", 3.0)), float(D.get("flat_r1", 12.0)))
+		out.append(P)
+	low_plans = out
+
+
+## lay the ground flat under a house and round it (Realms.level_lat: the hills fade back in from r0 to r1 metres out),
+## so its floor, doorstep and the ground inside agree (the walls are thin now: you walk on the ground indoors)
+static func _low_level(r: Rect2, r0: float, r1: float) -> void:
+	var LT: float = float(Wild.LAT)
+	for iz in range(floori((r.position.y - r1) / LT), ceili((r.end.y + r1) / LT) + 1):
+		for ix in range(floori((r.position.x - r1) / LT), ceili((r.end.x + r1) / LT) + 1):
+			var q := Vector2(ix * LT, iz * LT)
+			var dx := maxf(maxf(r.position.x - q.x, q.x - r.end.x), 0.0); var dz := maxf(maxf(r.position.y - q.y, q.y - r.end.y), 0.0)
+			var k := Realms.ckey(ix, iz)
+			Realms.level_lat[k] = minf(float(Realms.level_lat.get(k, 1.0)), smoothstep(r0, r1, Vector2(dx, dz).length()))
+
+
+## a house's wall height (the poor end: no two alike)
+static func _low_h(i: int) -> float:
+	return 2.8 + (i % 3) * 0.3
+
+
+## Lower Aldmoor's houses and people, built when you come near (orqLow). The houses are walk-in shells (owner "low" in
+## Interiors: doors swing, dressing by distance); everyone who lives here is a resident of a house (H.res), so
+## Interiors.talkers finds them. Returns {node, houses: [H], folk: [resident]}
+static func low_build(g, par: Node3D) -> Dictionary:
+	Realms.ensure()   # the plans are laid with the world (low_lay)
+	var L := low_at(g)
+	var n := Node3D.new(); n.name = "lower_aldmoor"; par.add_child(n)
+	var Hs: Array = []
+	for i in LOW_HOUSES.size():
+		var P: Dictionary = low_plans[i]
+		var c: Vector2 = (P.rect as Rect2).get_center()
+		var y0 := Wild.gy(c.x, c.y)
 		# the poor end of town: weathered plaster, patched roofs (thatch on every other house), no two quite alike
-		var o := {"h": ht, "door": "s" if h[1] < 0 else "n", "wall": Color("#c8bca4") if i % 2 == 0 else Color("#b8ae9a"), "lamp": i % 3 == 0}
+		var o := {"h": _low_h(i), "wall": Color("#c8bca4") if i % 2 == 0 else Color("#b8ae9a"), "lamp": i % 3 == 0}
 		if i % 2 == 1: o.roof_key = "world/thatch"; o.roof_tint = Color("#b8a888")
 		else: o.roof = Color("#8a3a22")
-		HouseKit.build(n, L.x + h[0], L.y + h[1], h[2], h[3], gy, o)
-		boxes.append(Rect2(L.x + h[0], L.y + h[1], h[2], h[3]))
+		var H := Interiors.shell(n, P, y0, o)
+		Interiors.add("low", H)
+		Hs.append(H)
+	var D := _low_d()
+	var P0: Dictionary = low_plans[int(D.get("maren", 0))]
+	var bp: Vector2 = (P0.door as Vector2) + (P0.nv as Vector2) * (float(P0.t) / 2.0 + 0.55)
+	Signs.board(n, "The Gatehouse Rest", Vector3(bp.x, (Hs[int(D.get("maren", 0))] as Dictionary).y0 + 2.45, bp.y), 0.0, Color("#e8c890"), 2.2, 0.42)
 	var lab := Label3D.new(); lab.text = "Lower Aldmoor"; lab.modulate = Color("#f6cf4e"); lab.outline_size = 12; lab.font_size = 64; lab.pixel_size = 0.005
 	lab.billboard = BaseMaterial3D.BILLBOARD_ENABLED; lab.position = Vector3(L.x + 2.0, Wild.gy(L.x, L.y) + 3.2, L.y - 3.0); n.add_child(lab)
+	# who lives where: Old Maren, Sister Pell, Corwen (by his cart by day), and seven households by their trade
 	var folk: Array = []
-	for q in LOW_FOLK:
-		var x: float = L.x + q[2]; var z: float = L.y + q[3]
-		var f := Folk.make("villager" if q[0] != "Sister Pell" else "robe", q[4], "", 1.0, hash(q[0]), q[0]); f.position = Vector3(x, Wild.gy(x, z), z); f.player_ref = g.player; n.add_child(f)
-		folk.append({"x": x, "z": z, "key": "n:" + q[0], "name": q[0], "extra": {"job": "someone " + q[1], "g": q[5]}, "lines": q[6]})
-	return {"node": n, "boxes": boxes, "folk": folk}
+	var who: Array = [[int(D.get("maren", 0)), LOW_FOLK[0]], [int(D.get("corwen", 5)), LOW_FOLK[1]], [int(D.get("pell", 3)), LOW_FOLK[2]]]
+	for T: Array in D.get("titles", []): who.append([int(T[0]), T])
+	var hr := fmod((g.sky.tod if g.sky else 0.25) * 24.0 + 6.0, 24.0)
+	for w: Array in who:
+		var hi: int = w[0]
+		if hi < 0 or hi >= Hs.size(): continue
+		var H: Dictionary = Hs[hi]
+		var q: Array = w[1]
+		var v: Dictionary
+		if q.size() > 4:   # one of LOW_FOLK: [name, job, dx, dz, colour, g, lines]
+			v = {"key": "n:" + str(q[0]), "name": str(q[0]), "extra": {"job": "someone " + str(q[1]), "g": str(q[5]), "who": {"lines": q[6]}},
+				"look": str(q[4]), "kind": "robe" if str(q[0]) == "Sister Pell" else "villager", "seed": hash(q[0]), "fid": str(q[0])}
+			if str(q[0]).begins_with("Corwen"): v.yard = Vector2(L.x + float(q[2]), L.y + float(q[3]))
+		else:   # a household named by its trade: [house, title, g, colour]
+			v = {"key": "low:%d" % hi, "name": str(q[1]), "extra": {"job": str(q[1]).replace("the ", "a ") + " of Lower Aldmoor", "g": str(q[2])},
+				"look": str(q[3]), "kind": "villager", "seed": hash("low:%d" % hi), "fid": ""}
+		v.merge({"x": 0.0, "z": 0.0, "ry": 0.0, "vis": true, "asleep": false, "hi": hi, "ri": 0, "path": [], "pose": "", "spot": Vector2.INF})
+		if hi == int(D.get("maren", 0)):   # behind her bar
+			for it: Dictionary in (H.P as Dictionary).items:
+				if str(it.k) == "counter": v.work = {"at": Roads.keeper_spots(H.P).keeper, "ry": float((H.P as Dictionary).yaw)}
+		var sp := _low_spot(v, H, hr)
+		v.x = (sp.at as Vector2).x; v.z = (sp.at as Vector2).y; v.spot = sp.at
+		var f := Folk.make(str(v.kind), str(v.look), "", 1.0, int(v.seed), str(v.fid))
+		f.player_ref = g.player; n.add_child(f)
+		v.node = f
+		_low_pose(v, str(sp.clip))
+		_low_place(v, H, float(sp.ry))
+		(H.res as Array).append(v)
+		folk.append(v)
+	return {"node": n, "houses": Hs, "folk": folk}
 
 
-## the houses are solid (orqLowCollide)
-static func low_collide(p, boxes: Array) -> void:
-	if p.jy > 6.0: return
-	for B in boxes:
-		var x0: float = B.position.x - 0.35; var x1: float = B.end.x + 0.35; var z0: float = B.position.y - 0.35; var z1: float = B.end.y + 0.35
-		if p.x > x0 and p.x < x1 and p.z > z0 and p.z < z1:
-			var dl: float = p.x - x0; var dr: float = x1 - p.x; var du: float = p.z - z0; var dd: float = z1 - p.z
-			var m := minf(minf(dl, dr), minf(du, dd))
-			if m == dl: p.x = x0
-			elif m == dr: p.x = x1
-			elif m == du: p.z = z0
-			else: p.z = z1
+## where a resident of Lower Aldmoor is at hour hr: Corwen by his cart by day; everyone else at home, at work inside by
+## day (Maren behind her bar, Pell at her altar, the rest by their hearth), at table in the evening, in bed at night.
+## {at, ry, clip}
+static func _low_spot(v: Dictionary, H: Dictionary, hr: float) -> Dictionary:
+	if v.has("yard") and not Interiors.home_time(hr):
+		var y: Vector2 = v.yard
+		var dv: Vector2 = Vector2((H.P as Dictionary).door) - y
+		return {"at": y, "ry": atan2(dv.x, dv.y), "clip": ""}
+	if not Interiors.home_time(hr):
+		var w: Dictionary = v.get("work", Interiors.resident(H, int(v.ri)).work)
+		return {"at": w.at, "ry": float(w.ry), "clip": "work"}
+	return Interiors.night_spot(H, int(v.ri), hr)
+
+
+## once a frame while Lower Aldmoor is built (Game.wild_tick): everyone heads for where the hour wants them, walking
+## in and out through their door; folk indoors far from you are hidden
+static func low_tick(g, dt: float) -> void:
+	if g.low.is_empty(): return
+	var D := _low_d()
+	var hr := fmod((g.sky.tod if g.sky else 0.25) * 24.0 + 6.0, 24.0)
+	var me := Vector2(g.player.x, g.player.z)
+	var spd: float = float(D.get("walk_speed", 1.2))
+	for v: Dictionary in g.low.folk:
+		var f = v.node
+		if not is_instance_valid(f): continue
+		var H: Dictionary = g.low.houses[int(v.hi)]
+		var P: Dictionary = H.P
+		var sp := _low_spot(v, H, hr)
+		var here := Vector2(float(v.x), float(v.z))
+		if (sp.at as Vector2) != (v.spot as Vector2):   # the hour moved them on: a new way there
+			v.spot = sp.at
+			var inside_now: bool = Interiors.hit_point(P.room, here.x, here.y, 0.0)
+			var inside_then: bool = Interiors.hit_point(P.room, (sp.at as Vector2).x, (sp.at as Vector2).y, 0.0)
+			if inside_now == inside_then: v.path = [sp.at]
+			elif inside_then: v.path = Interiors.route(H, sp.at, true)
+			else: v.path = Interiors.route(H, here, false).slice(1) + [sp.at]
+			_low_pose(v, "")
+		var ry: float = float(sp.ry)
+		if not (v.path as Array).is_empty():
+			Interiors.walk(v, dt, spd)
+			ry = float(v.ry)
+			if (v.path as Array).is_empty(): _low_pose(v, str(sp.clip)); ry = float(sp.ry)
+		elif str(v.pose) == "" and str(sp.clip) != "": _low_pose(v, str(sp.clip))
+		if str(v.pose).begins_with("sit"):
+			var S: Array = P.seats
+			if not S.is_empty() and (S[0] as Dictionary).has("face"):
+				var dv: Vector2 = Vector2((S[int(v.ri) % S.size()] as Dictionary).get("face", sp.at)) - Vector2(v.x, v.z)
+				if dv.length() > 0.01: ry = atan2(dv.x, dv.y)
+		v.ry = ry
+		var indoors: bool = Interiors.hit_point(P.foot, float(v.x), float(v.z), 0.0)
+		v.vis = not (indoors and me.distance_to(Vector2(float(v.x), float(v.z))) > float(D.get("indoor_hide", 40.0)))
+		f.visible = v.vis
+		_low_place(v, H, ry)
+
+
+## a resident's pose: "" (standing, walking), "work", "sit_eat"/"sit_chair" (seated), "sleep_bed" (lying still)
+static func _low_pose(v: Dictionary, clip: String) -> void:
+	if str(v.get("pose", "")) == clip and clip != "": return
+	v.pose = clip
+	var f: Folk = v.node
+	f.still = false
+	f.sit = clip in ["sit_eat", "sit_chair"]
+	f.activity = "work" if clip == "work" else ""
+	f.rotation = Vector3(0.0, f.rotation.y, 0.0)
+	v.asleep = clip == "sleep_bed"
+	if v.asleep:
+		if f.anim != null and f.anim.has_animation("idle"): f.anim.play("idle", 0.0)
+		f.still = true
+
+
+## put a resident's body where they are: on the house's floor indoors (lying on their bed or pallet asleep), else on the ground
+static func _low_place(v: Dictionary, H: Dictionary, ry: float) -> void:
+	var f: Folk = v.node
+	var P: Dictionary = H.P
+	var D := _low_d()
+	var y: float = float(H.y0) + 0.06 if Interiors.hit_point(P.foot, float(v.x), float(v.z), 0.0) else Wild.gy(float(v.x), float(v.z))
+	match str(v.pose):
+		"sleep_bed":   # on their back, head to the bed's head (the yaw runs foot to head)
+			var bh := 0.55
+			for it: Dictionary in P.items:
+				if str(it.k) in ["bed", "pallet"]: bh = (it.size as Vector3).y; break
+			var hd := Vector2(sin(ry), cos(ry))
+			var half := 0.86 * f.scale.y * Folk.folk_k()
+			f.position = Vector3(float(v.x) - hd.x * half, float(H.y0) + bh + float(D.get("lie_up", 0.07)), float(v.z) - hd.y * half)
+			f.rotation = Vector3(-PI / 2.0, ry + PI, 0.0)
+			return
+		"sit_eat", "sit_chair":
+			f.position = Vector3(float(v.x), y + float(D.get("sit_y", -0.12)), float(v.z))
+		_:
+			f.position = Vector3(float(v.x), y, float(v.z))
+	f.rotation.y = ry

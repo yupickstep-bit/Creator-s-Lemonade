@@ -191,7 +191,8 @@ static func plan(id: String, x: float, z: float, w: float, d: float, side: Strin
 		return Vector3(float(A[0]), float(A[1]), float(A[2]))
 	# beds first: heads to the back wall, then along the side walls
 	var nb: int = int(o.get("beds", SET.get("beds", 0)))
-	var bs: Vector3 = size_of.call("bed")
+	var bed_k: String = str(o.get("bed_k", SET.get("bed_k", "bed")))   # "pallet": a straw pallet on the floor (Lower Aldmoor)
+	var bs: Vector3 = size_of.call(bed_k)
 	var cand: Array = []   # [a, k]: heads to the back wall, a row along it, then down both side walls
 	var ba := -S / 2.0 + bs.x / 2.0 + 0.05
 	while ba <= S / 2.0 - bs.x / 2.0 - 0.05 + 0.001: cand.append([ba * flip, DP - bs.z / 2.0 - 0.03]); ba += bs.x + 0.3
@@ -201,7 +202,7 @@ static func plan(id: String, x: float, z: float, w: float, d: float, side: Strin
 		bk -= bs.z + 0.3
 	for cnd: Array in cand:
 		if beds.size() >= nb: break
-		var it: Dictionary = put.call("bed", float(cnd[0]), float(cnd[1]), 0, bs, {})
+		var it: Dictionary = put.call(bed_k, float(cnd[0]), float(cnd[1]), 0, bs, {})
 		if it.is_empty(): continue
 		# lying with the head at the wall end: the body's yaw points from the foot to the head
 		beds.append({"at": it.at, "ry": float(it.ry) + PI, "i": items.size() - 1})
@@ -456,6 +457,10 @@ static func parts(kind: String, sz: Vector3, tn: int) -> Array:
 			P.append([Vector3(sz.x * 0.8, 0.12, sz.z * 0.8), Vector3(0, sz.y - 0.14, 0), "stone"])
 			P.append([Vector3(sz.x * 0.72, 0.1, sz.z * 0.72), Vector3(0, sz.y - 0.03, 0), "stone"])
 			P.append([Vector3(0.05, 0.22, 0.05), Vector3(sz.x * 0.28, sz.y + 0.12, 0), "dark"])
+		"pallet":   # straw stuffed in sacking on the floor, a rough blanket over the foot
+			P.append([Vector3(sz.x, sz.y - 0.04, sz.z), Vector3(0, (sz.y - 0.04) / 2.0, 0), "straw"])
+			P.append([Vector3(sz.x - 0.06, 0.04, sz.z * 0.55), Vector3(0, sz.y - 0.02, sz.z * 0.2), "wool"])
+			P.append([Vector3(sz.x * 0.55, 0.08, 0.32), Vector3(0, sz.y + 0.02, -sz.z / 2.0 + 0.24), "cloth"])
 		"bedroll":
 			P.append([Vector3(sz.x, 0.08, sz.z), Vector3(0, 0.04, 0), "wool"])
 			P.append([Vector3(sz.x - 0.1, 0.1, 0.35), Vector3(0, 0.1, -sz.z / 2.0 + 0.25), "cloth"])

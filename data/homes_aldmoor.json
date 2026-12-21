@@ -5,7 +5,8 @@
 		"rack": {"size": [1.2, 1.5, 0.3], "tier": "light"},
 		"loom": {"size": [1.2, 1.4, 0.8], "tier": "light"},
 		"tub": {"size": [0.9, 0.6, 0.9], "tier": "light"},
-		"stones": {"size": [1.0, 0.7, 0.7], "tier": "light"}
+		"stones": {"size": [1.0, 0.7, 0.7], "tier": "light"},
+		"pallet": {"size": [0.9, 0.25, 1.9], "tier": "potato"}
 	},
 	"sets": {
 		"cottage": {"beds": 1, "items": [
@@ -57,10 +58,54 @@
 			{"k": "shelf", "wall": "right", "f": 0.5},
 			{"k": "chest", "wall": "front", "f": 0.9}
 		]},
+		"low_rest": {"beds": 3, "items": [
+			{"k": "counter", "wall": "front", "f": 0.97, "work": true},
+			{"k": "table", "wall": "left", "f": 0.3},
+			{"k": "bench", "by": "table", "n": 2},
+			{"k": "hearth", "wall": "right", "f": 0.3},
+			{"k": "barrel", "wall": "front", "f": 0.05}
+		]},
+		"low_shrine": {"beds": 1, "bed_k": "pallet", "items": [
+			{"k": "altar", "wall": "left", "f": 0.45, "work": true},
+			{"k": "bench", "wall": "mid", "f": 0.5, "kf": 0.45},
+			{"k": "hearth", "wall": "back", "f": 0.2},
+			{"k": "shelf", "wall": "right", "f": 0.3}
+		]},
+		"low_cottage": {"beds": 2, "bed_k": "pallet", "items": [
+			{"k": "hearth", "wall": "back", "f": 0.5, "work": true},
+			{"k": "table", "wall": "left", "f": 0.3},
+			{"k": "stool", "by": "table", "n": 2},
+			{"k": "barrel", "wall": "front", "f": 0.1}
+		]},
 		"guard": {"beds": 1, "items": [
 			{"k": "rack", "wall": "left", "f": 0.3, "work": true},
 			{"k": "stool", "wall": "front", "f": 0.85},
 			{"k": "chest", "wall": "right", "f": 0.3}
 		]}
+	},
+	"low": {
+		"_": "Lower Aldmoor (package B; scripts/aldmoor.gd low_lay / low_build / low_tick): its ten houses (Aldmoor.LOW_HOUSES, same footprints) as 0.3 m thin-walled walk-in houses. sets: one per house. Old Maren keeps the Gatehouse Rest (house 0), Sister Pell the shrine house (3), Corwen sleeps in house 5 and spends the day by his cart; the seven other households are named by their trade only (titles: house, name, g, look).",
+		"wall_t": 0.3,
+		"gap": 1.2,
+		"sets": ["low_rest", "low_cottage", "low_cottage", "low_shrine", "low_cottage", "low_cottage", "low_cottage", "low_cottage", "low_cottage", "low_cottage"],
+		"maren": 0,
+		"pell": 3,
+		"corwen": 5,
+		"titles": [
+			[1, "the washerwoman", "f", "#8a7a6a"],
+			[2, "the cottar", "m", "#6a5a3a"],
+			[4, "the basket-weaver", "f", "#9a7a4a"],
+			[6, "the day-labourer", "m", "#5a4a3a"],
+			[7, "the hawker", "m", "#7a5a5a"],
+			[8, "the wool-carder", "f", "#a89a86"],
+			[9, "the ditcher", "m", "#4a4a3a"]
+		],
+		"clear_front": 2,
+		"flat_r0": 3.0,
+		"flat_r1": 12.0,
+		"walk_speed": 1.2,
+		"indoor_hide": 40.0,
+		"sit_y": -0.12,
+		"lie_up": 0.07
 	}
 }
