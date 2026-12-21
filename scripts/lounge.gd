@@ -145,17 +145,14 @@ func _process(dt: float) -> void:
 
 func _txt(p: Vector2, s: String, size: int, c: Color, center := false) -> void:
 	if center: p.x -= UIFont.at(size).get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x / 2.0
+	UIKit.note(self, p, s, size)
 	UIFont.text(self, p, s, size, c, 4, 0.7)
 
 
 func _btn(r: Rect2, label: String, act: String, arg = null, on := true, hot := false, fill := Color(0, 0, 0, 0)) -> void:
 	var i := buttons.size()
 	buttons.append({"rect": r, "act": act, "arg": arg, "on": on})
-	var base := (Color("#6a4a12") if hot else Color("#2a2230")) if on else Color("#1a1620")
-	if fill.a > 0.0: base = fill
-	draw_rect(r, base.lightened(0.15) if hover == i and on else base)
-	draw_rect(r, Color("#ffcf6a") if hot else Color("#5a4f66"), false, 1.5 if not hot else 2.5)
-	if label != "": _txt(r.get_center() + Vector2(0, 5), label, 13, Color.WHITE if on else Color("#6a6474"), true)
+	UIKit.button(self, r, label, on, hot, hover == i and on, 13, Color(0, 0, 0, 0), fill)
 
 
 func _draw() -> void:
@@ -164,7 +161,7 @@ func _draw() -> void:
 	var V := size
 	draw_texture_rect(vp.get_texture(), Rect2(Vector2.ZERO, V), false)
 	var P := Rect2(40, 40, 440, V.y - 80)
-	draw_rect(P, Color(0.16, 0.11, 0.13, 0.93)); draw_rect(P, Color("#c8a060"), false, 2.0)
+	UIKit.panel(self, P)
 	var x := P.position.x + 24; var y := P.position.y + 38
 	_txt(Vector2(x, y), "Lefisha's Lounge", 26, Color("#ffcf6a"))
 	_txt(Vector2(x, y + 24), "Make a new character (%d/%d)" % [Chars.list.size() + 1, Chars.MAX], 13, Color("#a8a2b4"))
@@ -230,7 +227,7 @@ func _draw() -> void:
 func _draw_shape(V: Vector2) -> void:
 	var W := 320.0
 	var P := Rect2(maxf(V.x - W - 40, 488.0), 40, W, 106.0 + 3 * 32.0 + Chars.SHAPE.size() * 34.0 + 48.0)
-	draw_rect(P, Color(0.16, 0.11, 0.13, 0.93)); draw_rect(P, Color("#c8a060"), false, 2.0)
+	UIKit.panel(self, P)
 	var x := P.position.x + 20; var y := P.position.y + 34
 	_txt(Vector2(x, y), "Your body", 22, Color("#ffcf6a"))
 	_txt(Vector2(x, y + 20), "Looks only. It changes nothing about how you fight.", 12, Color("#a8a2b4"))

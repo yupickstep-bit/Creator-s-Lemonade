@@ -31,11 +31,34 @@ func _draw_mini() -> void:
 	_M = self
 
 
+## _w: the widest the text may be. 0 on centred text means the screen less a margin. Wider text breaks into lines
+## going down (task #30: the controls help and long death lines no longer run off the screen).
 func _txt(p: Vector2, s: String, size: int, c: Color, align := HORIZONTAL_ALIGNMENT_LEFT, _w := -1.0) -> void:
 	var tw := UIFont.at(size).get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	var mw := _w if _w > 0.0 else (self.size.x - 40.0 if _w == 0.0 and align == HORIZONTAL_ALIGNMENT_CENTER else -1.0)
+	if mw > 0.0 and tw > mw:
+		for ln in UIKit.wrap_lines(s, mw, size):
+			_txt(p, ln, size, c, align, -1.0); p.y += size + UIKit.n("font", "line_gap", 5)
+		return
 	if align == HORIZONTAL_ALIGNMENT_CENTER: p.x -= tw / 2.0
 	elif align == HORIZONTAL_ALIGNMENT_RIGHT: p.x -= tw
 	UIFont.text(self, p, s, size, c, 5, 0.85)
+
+
+## the widest a plated HUD line may be (ui_look.json pad.hud_w), so messages stay clear of the minimap
+func _pw() -> float:
+	return minf(self.size.x - 60.0, UIKit.n("pad", "hud_w", 820))
+
+
+## centred HUD text on a smoky plate (the [G] prompts, messages, the boss's name), so it reads over any scene
+## Returns the plate's height.
+func _ptxt(p: Vector2, s: String, size: int, c: Color, align := HORIZONTAL_ALIGNMENT_CENTER, _w := 0.0) -> float:
+	var mw := _pw()
+	var L := UIKit.wrap_lines(s, mw, size) if UIKit.measure(s, size) > mw else PackedStringArray([s])
+	UIKit.plate(self, p.x, p.y, L, size, c.a)
+	for ln in L:
+		_txt(p, ln, size, c, align, -1.0); p.y += size + UIKit.n("font", "line_gap", 5)
+	return UIKit.plate_rect(p.x, 0.0, L, size).size.y
 
 
 ## lettering on the minimap's layer
@@ -63,57 +86,57 @@ func _draw() -> void:
 	if Settings.val("crosshair"): _cross(c)
 	var st = g.town.near_station() if g.in_town else null
 	if g.world2 and g.world2.near_house() != null:
-		_txt(c + Vector2(0, 48), "[G] go into " + g.world2.near_house().name, 18, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+		_ptxt(c + Vector2(0, 48), "[G] go into " + g.world2.near_house().name, 18, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
 	elif g.world2 and g.world2.near_resident() != null:
-		_txt(c + Vector2(0, 48), "[G] talk to " + g.world2.near_resident().name, 18, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+		_ptxt(c + Vector2(0, 48), "[G] talk to " + g.world2.near_resident().name, 18, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
 	elif g.spec and g.spec.near_station() != null and st == null:
-		_txt(c + Vector2(0, 48), "[G] " + g.spec.near_station().n, 18, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+		_ptxt(c + Vector2(0, 48), "[G] " + g.spec.near_station().n, 18, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
 	elif g.in_wild and Vector2(g.player.x - g.wild.gate.x, g.player.z - g.wild.gate.y).length() < 2.4:
-		_txt(c + Vector2(0, 48), "[G] enter Aldmoor", 18, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+		_ptxt(c + Vector2(0, 48), "[G] enter Aldmoor", 18, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
 	elif g.in_wild and g.transport.near_s != null:
-		_txt(c + Vector2(0, 48), "[G] " + g.transport.near_s.label, 18, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+		_ptxt(c + Vector2(0, 48), "[G] " + g.transport.near_s.label, 18, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
 	elif g.in_wild and g.gates and g.gates.near_gate != null:
 		var gq: Dictionary = g.gates.near_gate
-		_txt(c + Vector2(0, 48), "[G] look into the Rank %s gate" % gq.shown, 18, Color(g.gates.rank_info(gq.shown).get("colour", "#ffffff")), HORIZONTAL_ALIGNMENT_CENTER, 0)
+		_ptxt(c + Vector2(0, 48), "[G] look into the Rank %s gate" % gq.shown, 18, Color(g.gates.rank_info(gq.shown).get("colour", "#ffffff")), HORIZONTAL_ALIGNMENT_CENTER, 0)
 	elif g.in_wild and g.mounts.near_w != null and not g.mounts.riding():
 		var nw: Dictionary = g.mounts.near_w
-		_txt(c + Vector2(0, 48), "[G] leap on the %s and tame it" % Mounts.SP[nw.c.sp].n, 18, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+		_ptxt(c + Vector2(0, 48), "[G] leap on the %s and tame it" % Mounts.SP[nw.c.sp].n, 18, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
 		_txt(c + Vector2(0, 68), nw.c.name, 13, Color(Mounts.RAR_C[Mounts.rar(nw.c.sp)]), HORIZONTAL_ALIGNMENT_CENTER, 0)
 	elif (g.in_wild or (g.in_cave and (g.cave.has("st") or g.cave.has("realm")))) and g.structs.near_station() != null:
-		_txt(c + Vector2(0, 48), "[G] " + g.structs.near_station().n, 18, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+		_ptxt(c + Vector2(0, 48), "[G] " + g.structs.near_station().n, 18, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
 	elif g.in_wild and g.roads.near_station() != null:
 		var rs2 = g.roads.near_station()
-		_txt(c + Vector2(0, 48), "[G] " + ("rest at " if rs2.key == "inn" else "shop at the ") + rs2.n, 18, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+		_ptxt(c + Vector2(0, 48), "[G] " + ("rest at " if rs2.key == "inn" else "shop at the ") + rs2.n, 18, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
 	elif g.in_wild and g.wyrm.anelse_near() != null:
-		_txt(c + Vector2(0, 48), "[G] " + g.wyrm.anelse_near().n, 18, Color("#fff4d0"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+		_ptxt(c + Vector2(0, 48), "[G] " + g.wyrm.anelse_near().n, 18, Color("#fff4d0"), HORIZONTAL_ALIGNMENT_CENTER, 0)
 	elif g.in_wild and g.base.near_station() != null:
-		_txt(c + Vector2(0, 48), "[G] " + g.base.near_station().n, 18, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+		_ptxt(c + Vector2(0, 48), "[G] " + g.base.near_station().n, 18, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
 	elif g.in_wild and g.orrin.near_station() != null:
-		_txt(c + Vector2(0, 48), "[G] " + g.orrin.near_station().n, 18, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+		_ptxt(c + Vector2(0, 48), "[G] " + g.orrin.near_station().n, 18, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
 	elif g.in_wild and g.story.near_station() != null:
-		_txt(c + Vector2(0, 48), "[G] " + g.story.near_station().n, 18, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+		_ptxt(c + Vector2(0, 48), "[G] " + g.story.near_station().n, 18, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
 	elif g.in_wild and g.king.lamp_near() != null:
-		_txt(c + Vector2(0, 48), "[G] rub the lamp", 18, Color("#9ac8ff"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+		_ptxt(c + Vector2(0, 48), "[G] rub the lamp", 18, Color("#9ac8ff"), HORIZONTAL_ALIGNMENT_CENTER, 0)
 	elif g.in_wild and g.wyrm.tame_near() != null:
-		_txt(c + Vector2(0, 48), "[G] " + g.wyrm.tame_near().n, 18, Color("#ffe8a0"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+		_ptxt(c + Vector2(0, 48), "[G] " + g.wyrm.tame_near().n, 18, Color("#ffe8a0"), HORIZONTAL_ALIGNMENT_CENTER, 0)
 	elif g.in_wild and g.vast.near_station() != null:
-		_txt(c + Vector2(0, 48), "[G] " + g.vast.near_station().n, 18, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+		_ptxt(c + Vector2(0, 48), "[G] " + g.vast.near_station().n, 18, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
 	elif g.in_wild and g.places.near_station() != null:
-		_txt(c + Vector2(0, 48), "[G] " + g.places.prompt(g.places.near_station()), 18, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+		_ptxt(c + Vector2(0, 48), "[G] " + g.places.prompt(g.places.near_station()), 18, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
 	elif g.in_wild and g.shattered.near_ladder() != null:
-		_txt(c + Vector2(0, 48), "[G] climb " + ("down into the chasm" if g.shattered.near_ladder().down else "up the ladder"), 18, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+		_ptxt(c + Vector2(0, 48), "[G] climb " + ("down into the chasm" if g.shattered.near_ladder().down else "up the ladder"), 18, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
 	elif g.in_wild and g.shattered.near_station() != null:
-		_txt(c + Vector2(0, 48), "[G] speak with " + g.shattered.near_station().n, 18, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+		_ptxt(c + Vector2(0, 48), "[G] speak with " + g.shattered.near_station().n, 18, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
 	elif g.in_wild and g.realm_world.near_station() != null:
 		var rs = g.realm_world.near_station()
-		_txt(c + Vector2(0, 48), "[G] " + ("speak with " if rs.key == "ruler" else "") + rs.n, 18, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+		_ptxt(c + Vector2(0, 48), "[G] " + ("speak with " if rs.key == "ruler" else "") + rs.n, 18, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
 	elif st != null:
-		_txt(c + Vector2(0, 48), "[G] " + ("talk to " if st.key == "person" else ("go into " if st.key.begins_with("door:") else ("leave by " if st.key == "exit" else ""))) + st.n, 18, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+		_ptxt(c + Vector2(0, 48), "[G] " + ("talk to " if st.key == "person" else ("go into " if st.key.begins_with("door:") else ("leave by " if st.key == "exit" else ""))) + st.n, 18, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
 	elif g.extras.near_crack:
-		_txt(c + Vector2(0, 48), "[G] break the cracked wall", 18, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+		_ptxt(c + Vector2(0, 48), "[G] break the cracked wall", 18, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
 	elif near != null:
 		var what: String = {"chest": "open the chest", "vault": "open the Vault", "elevator": "ride the elevator", "dforge": "forge at the Ancient Dwarven Forge", "ore": "mine the seam of " + str(near.get("n", "ore"))}.get(near.kind, "")
-		_txt(c + Vector2(0, 48), "[G] " + what, 18, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+		_ptxt(c + Vector2(0, 48), "[G] " + what, 18, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
 	# someone you're looking for
 	var tp = g.people.track_pos() if g.people else null
 	if tp != null:
@@ -185,7 +208,7 @@ func _draw() -> void:
 		var w: Dictionary = p.weapons[i]
 		var has_en: bool = not w.get("ench", []).is_empty()
 		var r := Rect2(V.x - 408 + i * 202, V.y - (78 if has_en else 64), 196, 58 if has_en else 44)
-		draw_rect(r, Color(0, 0, 0, 0.55))
+		UIKit.well(self, r, 0.8)
 		draw_rect(r, Color(DB.RC[w.rar]) if i == p.cur else Color(1, 1, 1, 0.15), false, 2.0 if i == p.cur else 1.0)
 		_txt(r.position + Vector2(8, 18), DB.full_name(w), 14, _rc(w.rar))
 		_txt(r.position + Vector2(8, 36), "%s · %d dmg%s" % [DB.PATS[w.pat].n, roundi(p.w_dmg(w)), (" · %d gem%s" % [w.sock.size(), "s" if w.sock.size() > 1 else ""]) if not w.sock.is_empty() else ""], 13, Color("#c9c4d4"))
@@ -202,9 +225,9 @@ func _draw() -> void:
 	if g.guard != null and is_instance_valid(g.guard) and g.boss_fight:
 		var e = g.guard
 		var bb := Rect2(V.x / 2 - 260, 34, 520, 16)
+		_ptxt(Vector2(V.x / 2, 28), e.m.name, 20, Color("#ffdf6b"))   # the name's plate first, so the bar sits on top of it
 		draw_rect(bb, Color(0, 0, 0, 0.65))
 		draw_rect(Rect2(bb.position + Vector2(2, 2), Vector2((bb.size.x - 4) * clamp(e.hp / e.max_hp, 0.0, 1.0), 12)), Color("#c22a3a"))
-		_txt(Vector2(V.x / 2, 28), e.m.name, 20, Color("#ffdf6b"), HORIZONTAL_ALIGNMENT_CENTER, 0)
 		if g.gates:   # a gate master's bar is notched where its next phases begin
 			for ph in g.gates.phase_marks():
 				draw_rect(Rect2(bb.position.x + 2 + (bb.size.x - 4) * float(ph) - 1, bb.position.y, 2, bb.size.y), Color("#ffdf6b"))
@@ -217,8 +240,7 @@ func _draw() -> void:
 	var y := 160.0
 	for m in g.msgs:
 		var col: Color = m.c; col.a = clamp(m.life, 0.0, 1.0)
-		_txt(Vector2(V.x / 2, y), m.t, 18, col, HORIZONTAL_ALIGNMENT_CENTER, 0)
-		y += 26
+		y += _ptxt(Vector2(V.x / 2, y), m.t, 18, col) + 2.0   # the next message starts below this one's plate
 	if g.in_wild and g.realm_world.army_left > 0:
 		_txt(Vector2(V.x / 2, 118), ("The horde: %d left" if g.realm_world.fight.get("kind", "") == "titan" else "Goblins left: %d") % g.realm_world.army_left, 20, Color("#ffb070"), HORIZONTAL_ALIGNMENT_CENTER, 0)
 	if g.in_wild and g.gates and not g.gates.brk_near.is_empty():
@@ -349,7 +371,7 @@ func _gear_row(V: Vector2, p) -> void:
 	for i in slots.size():
 		var it = slots[i]
 		var r := Rect2(x0 + i * 30, V.y - 118, 26, 26)
-		draw_rect(r, Color(0, 0, 0, 0.55))
+		UIKit.well(self, r, 0.8)
 		if it == null:
 			draw_rect(r, Color(1, 1, 1, 0.12), false, 1.0); continue
 		draw_rect(r.grow(-3), _rc(it.rar).darkened(0.35))
@@ -361,8 +383,7 @@ func _gear_row(V: Vector2, p) -> void:
 
 func _char_panel(V: Vector2, p) -> void:
 	var R := Rect2(V.x / 2 - 430, 90, 860, V.y - 230)
-	draw_rect(R, Color(0.03, 0.02, 0.05, 0.9))
-	draw_rect(R, Color("#f6cf4e"), false, 1.5)
+	UIKit.panel(self, R)
 	var x := R.position.x + 20; var y := R.position.y + 32
 	_txt(Vector2(x, y), "Character", 24, Color("#f6cf4e"))
 	y += 30
@@ -545,7 +566,7 @@ func _spell_bar(V: Vector2, y0: float, p) -> void:
 	for i in n:
 		var r := Rect2(x + i * (bw + 5), y, bw, bh)
 		var gm = w.sock[i] if i < w.sock.size() else null
-		draw_rect(r, Color(0.055, 0.04, 0.03, 0.8))
+		UIKit.well(self, r, 0.8)
 		draw_rect(r, Color(Wands.RGEM[gm.sk][1]) if gm != null else Color("#3e3124"), false, 2.0)
 		_txt(r.position + Vector2(4, 12), str(i + 1), 11, Color("#ffcf6a"))
 		if gm != null:

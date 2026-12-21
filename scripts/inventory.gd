@@ -256,6 +256,7 @@ func _unhandled_key_input(e: InputEvent) -> void:
 
 func _txt(p: Vector2, s: String, size: int, c: Color, center := false) -> void:
 	if center: p.x -= UIFont.at(size).get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x / 2.0
+	UIKit.note(self, p, s, size)
 	UIFont.text(self, p, s, size, c, 4, 0.8)
 
 
@@ -268,10 +269,10 @@ func _icon(it: Dictionary, r: Rect2) -> void:
 
 
 func _slot(src: String, i: int, r: Rect2, label := "") -> void:
-	slots.append({"src": src, "i": i, "rect": r})
+	slots.append({"src": src, "i": i, "rect": UIKit.to_screen(self, r)})   # its click area where it really lands
 	var it = _item_at(src, i)
 	var is_held: bool = held != null and held.src == src and held.i == i
-	draw_rect(r, Color(0.09, 0.07, 0.06, 0.95))
+	UIKit.well(self, r, 0.95)
 	if it != null:
 		draw_rect(r.grow(-2), _rc(it.rar).darkened(0.72))
 		_icon(it, r)
@@ -290,22 +291,23 @@ func _draw() -> void:
 	var V := size
 	draw_rect(Rect2(Vector2.ZERO, V), Color(0, 0, 0, 0.55))
 	var R := Rect2(40, 40, V.x - 80, V.y - 80)
-	draw_rect(R, C_BG); draw_rect(R, C_GOLD, false, 1.5)
+	UIKit.panel(self, R)
 	var x0 := R.position.x + 24; var y0 := R.position.y + 36
 	_txt(Vector2(x0, y0), "Inventory", 24, C_GOLD)
 	# the Level Up page (the original's E menu tab)
 	var K := Skills.sk(g)
 	lv_btn = Rect2(R.end.x - 250, R.position.y + 10, 230, 34)
-	draw_rect(lv_btn, Color("#1f3a1a") if int(K.pts) > 0 else Color("#2a2420")); draw_rect(lv_btn, Color("#7de07d") if int(K.pts) > 0 else C_GOLD, false, 1.5)
-	_txt(lv_btn.position + Vector2(12, 23), "Level Up · Lv %d%s" % [K.L, (" · %d pts" % K.pts) if int(K.pts) > 0 else ""], 15, Color("#7de07d") if int(K.pts) > 0 else C_GOLD)
+	UIKit.button(self, lv_btn, "Level Up · Lv %d%s" % [K.L, (" · %d pts" % K.pts) if int(K.pts) > 0 else ""], true, int(K.pts) > 0, false, 15, Color("#7de07d") if int(K.pts) > 0 else C_GOLD)
 	mv_btn = Rect2(lv_btn.position.x - 150, lv_btn.position.y, 140, 34)
-	draw_rect(mv_btn, Color("#1a2a3a")); draw_rect(mv_btn, Color("#a8d8ff"), false, 1.5)
-	_txt(mv_btn.position + Vector2(14, 23), "Movement", 15, Color("#a8d8ff"))
+	UIKit.button(self, mv_btn, "Movement", true, false, false, 15, Color("#a8d8ff"))
 	pp_btn = Rect2(mv_btn.position.x - 120, mv_btn.position.y, 110, 34)
-	draw_rect(pp_btn, Color("#3a1a2a")); draw_rect(pp_btn, Color("#ff9ad8"), false, 1.5)
-	_txt(pp_btn.position + Vector2(18, 23), "People", 15, Color("#ff9ad8"))
-	_txt(Vector2(x0 + 140, y0), "Click to pick up and place · right-click to wear, hold or put away · X drops · E or Esc closes", 13, Color("#a8a2b4"))
+	UIKit.button(self, pp_btn, "People", true, false, false, 15, Color("#ff9ad8"))
+	# the help sits after the heading and before the buttons, on two lines if it must
+	var hx := x0 + UIKit.measure("Inventory", 24) + 16
+	var HL := UIKit.wrap_lines("Click to pick up and place · right-click to wear, hold or put away · X drops · E or Esc closes", pp_btn.position.x - hx - 12, 13)
+	for k in mini(HL.size(), 2): _txt(Vector2(hx, y0 - (8 if HL.size() > 1 else 0) + k * 16), HL[k], 13, Color("#a8a2b4"))
 	p.ensure_hot()
+	UIKit.shrink_begin(self, R)   # on a small screen the page is drawn smaller so it stays inside the panel
 	# hands: the right holds the chosen hotbar slot, the left a second weapon (or your shield)
 	var hy := y0 + 30
 	_txt(Vector2(x0, hy), "Hands", 17, C_GOLD)
@@ -345,9 +347,9 @@ func _draw() -> void:
 	for id in p.mats:
 		var m: Dictionary = g.craft.MATI[id]
 		var mr := Rect2(x0 + (k2 % 12) * 32, py + 8 + (k2 / 12) * 32, 28, 28)
-		draw_rect(mr, Color(0.09, 0.07, 0.06, 0.95)); draw_texture_rect(g.craft.icon_tex(m), mr.grow(-2), false); draw_rect(mr, _rc(m.rar), false, 1.5)
+		UIKit.well(self, mr, 0.95); draw_texture_rect(g.craft.icon_tex(m), mr.grow(-2), false); draw_rect(mr, _rc(m.rar), false, 1.5)
 		_txt(mr.end - Vector2(14, 2), str(p.mats[id]), 10, Color.WHITE)
-		if mr.has_point(get_local_mouse_position()): _txt(Vector2(x0, py + 82), "%s (%s %s)" % [m.n, DB.RN[mini(m.rar, 9)], m.role], 12, _rc(m.rar))
+		if mr.has_point(UIKit.unscale(self, get_local_mouse_position())): _txt(Vector2(x0, py + 82), "%s (%s %s)" % [m.n, DB.RN[mini(m.rar, 9)], m.role], 12, _rc(m.rar))
 		k2 += 1
 		if k2 >= 24: break
 	if p.mats.is_empty(): _txt(Vector2(x0, py + 22), "Empty. Materials drop from monsters and chests.", 12, Color("#8a8494"))
@@ -369,10 +371,11 @@ func _draw() -> void:
 	# details of the hovered (or held) item
 	var show = hover if hover != null and _item_at(hover.src, hover.i) != null else held
 	var dx := R.position.x + R.size.x - 300; var dy := y0 + 34
-	draw_rect(Rect2(dx - 12, dy - 20, 296, R.size.y - 100), Color(1, 1, 1, 0.03))
+	UIKit.panel(self, Rect2(dx - 12, dy - 20, DETAIL_STRIP, R.size.y - 100), "inset", false, 0.7)   # the detail strip: a sunken well
 	if show != null:
 		var it = _item_at(show.src, show.i)
 		if it != null: _details(it, dx, dy)
+	UIKit.shrink_end(self, R)
 	if held != null:
 		var it2 = _item_at(held.src, held.i)
 		if it2 != null:
@@ -381,6 +384,9 @@ func _draw() -> void:
 			draw_rect(hr, Color(0, 0, 0, 0.6)); _icon(it2, hr); draw_rect(hr, _rc(it2.rar), false, 2.0)
 	if msg_t > 0.0: _txt(Vector2(R.get_center().x, R.end.y - 18), msg, 16, Color("#ffcf8a"), true)
 
+
+const DETAIL_STRIP := 296.0   # the detail strip's width; its text starts 12 in from its left edge
+const DETAIL_W := DETAIL_STRIP - 28.0   # the width item details wrap to: 12 in on the left, 16 clear on the right
 
 func _details(it: Dictionary, x: float, y: float) -> void:
 	var p = g.player
@@ -436,4 +442,4 @@ func _details(it: Dictionary, x: float, y: float) -> void:
 
 
 func _line(t: String, c := Color("#e8e2cf")) -> void:
-	_txt(Vector2(_dx, _dy), t, 13, c); _dy += 18
+	for ln in UIKit.wrap_lines(t, DETAIL_W, 13): _txt(Vector2(_dx, _dy), ln, 13, c); _dy += 18

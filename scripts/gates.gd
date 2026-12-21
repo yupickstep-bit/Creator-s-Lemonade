@@ -1235,6 +1235,8 @@ func draw_card(h, V: Vector2) -> void:
 	var L := card_lines(card, stats(card), D.get("rooms", []).size() if not D.is_empty() else int(card.get("rooms", 0)), card.get("been", []).size())
 	var a := clampf(card_t, 0.0, 1.0)
 	var w := 560.0; var y0: float = V.y * 0.56   # below the message feed, above your bars
+	for i in L.size(): w = maxf(w, UIKit.measure(str(L[i][0]), 19 if i == 0 else 16) + 48.0)   # wide enough for its lines
+	w = minf(w, V.x - 40.0)
 	var rk := str(card.get("shown", card.get("rank", "E")))
 	if ResourceLoader.exists(GateUI.DIR + "gate_card_%s.png" % rk):   # the pack's plate: header strip in the rank's colour, parchment under it
 		var hh := 70.0 + (L.size() - 1) * 22.0 + 40.0
@@ -1247,8 +1249,9 @@ func draw_card(h, V: Vector2) -> void:
 			var ink := Color(L[i][1]).darkened(0.72); ink.a = a   # dark ink on parchment
 			h._txt(Vector2(V.x / 2, top + 70.0 + i * 22.0), L[i][0], 15, ink, HORIZONTAL_ALIGNMENT_CENTER, 0)
 		return
-	h.draw_rect(Rect2(V.x / 2 - w / 2, y0, w, 22.0 + L.size() * 24.0), Color(0.03, 0.02, 0.05, 0.78 * a))
-	h.draw_rect(Rect2(V.x / 2 - w / 2, y0, w, 22.0 + L.size() * 24.0), Color(Color(L[0][1]), 0.8 * a), false, 1.5)
+	var cr := Rect2(V.x / 2 - w / 2, y0, w, 22.0 + L.size() * 24.0)
+	UIKit.panel(h, cr, "plate", false, a * float(UIKit.C().get("plate_alpha", 0.85)))   # the game's smoky plate (task #30)
+	h.draw_rect(cr.grow(-3.0), Color(Color(L[0][1]), 0.45 * a), false, 1.0)   # a thin line in the rank's colour
 	for i in L.size():
 		var c: Color = L[i][1]; c.a = a
 		h._txt(Vector2(V.x / 2, y0 + 28.0 + i * 24.0), L[i][0], 19 if i == 0 else 16, c, HORIZONTAL_ALIGNMENT_CENTER, 0)

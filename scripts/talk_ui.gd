@@ -34,6 +34,7 @@ var chips: HFlowContainer
 var giftbox: HFlowContainer
 var box: PanelContainer
 var intro_box: PanelContainer
+const INTRO_EXTRA := 110.0   # the intro box's frame padding and Next button, above the page's own height
 var intro_txt: RichTextLabel
 var intro_pages: Array = []
 var intro_i := 0
@@ -46,8 +47,11 @@ func _ready() -> void:
 	visible = false
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var sb := StyleBoxFlat.new(); sb.bg_color = Color("#1a120cf0"); sb.border_color = Color("#6a5232"); sb.set_border_width_all(2); sb.set_corner_radius_all(8)
-	sb.content_margin_left = 12; sb.content_margin_right = 12; sb.content_margin_top = 10; sb.content_margin_bottom = 10
+	var sb: StyleBox = UIKit.style("wood")   # the game's dark oak frame (task #30); a flat box if the art is missing
+	if sb == null:
+		var fb := StyleBoxFlat.new(); fb.bg_color = Color("#1a120cf0"); fb.border_color = Color("#6a5232"); fb.set_border_width_all(2); fb.set_corner_radius_all(8)
+		fb.content_margin_left = 12; fb.content_margin_right = 12; fb.content_margin_top = 10; fb.content_margin_bottom = 10
+		sb = fb
 	# the chat window, bottom right
 	box = PanelContainer.new(); box.add_theme_stylebox_override("panel", sb)
 	box.anchor_left = 1.0; box.anchor_right = 1.0; box.anchor_top = 1.0; box.anchor_bottom = 1.0
@@ -68,12 +72,25 @@ func _ready() -> void:
 	# the introduction pages, in the middle
 	intro_box = PanelContainer.new(); intro_box.add_theme_stylebox_override("panel", sb)
 	intro_box.anchor_left = 0.5; intro_box.anchor_right = 0.5; intro_box.anchor_top = 0.5; intro_box.anchor_bottom = 0.5
-	intro_box.offset_left = -300; intro_box.offset_right = 300; intro_box.offset_top = -130; intro_box.offset_bottom = 130
+	# the box grows from the middle to fit its page (task #30): as wide as before, as tall as the words
+	intro_box.offset_left = -300; intro_box.offset_right = 300; intro_box.offset_top = -40; intro_box.offset_bottom = 40
+	intro_box.grow_horizontal = Control.GROW_DIRECTION_BOTH; intro_box.grow_vertical = Control.GROW_DIRECTION_BOTH
 	add_child(intro_box); intro_box.visible = false
 	var iv := VBoxContainer.new(); intro_box.add_child(iv)
-	intro_txt = RichTextLabel.new(); intro_txt.bbcode_enabled = true; intro_txt.size_flags_vertical = Control.SIZE_EXPAND_FILL; intro_txt.add_theme_font_size_override("normal_font_size", 17)
+	intro_txt = RichTextLabel.new(); intro_txt.bbcode_enabled = true; intro_txt.fit_content = true; intro_txt.scroll_active = false; intro_txt.add_theme_font_size_override("normal_font_size", 17)
+	intro_txt.custom_minimum_size = Vector2(552, 60)
 	iv.add_child(intro_txt)
 	var nb := Button.new(); nb.text = "Next"; nb.pressed.connect(intro_next); iv.add_child(nb)
+
+
+## shrink the intro box back round a shorter page (it only ever grows by itself); a page too tall for the screen
+## keeps the box inside it and scrolls instead
+func _fit_intro() -> void:
+	var cap := get_viewport_rect().size.y - 80.0 - INTRO_EXTRA   # the most the page itself may take
+	var tall := intro_txt.get_content_height() > cap
+	intro_txt.fit_content = not tall; intro_txt.scroll_active = tall
+	intro_txt.custom_minimum_size = Vector2(552, cap if tall else 60.0)
+	intro_box.offset_left = -300; intro_box.offset_right = 300; intro_box.offset_top = -40; intro_box.offset_bottom = 40
 
 
 func busy() -> bool: return visible
@@ -133,6 +150,7 @@ func pages(title: String, L: Array, then: Callable) -> void:
 func _intro_draw(title := "") -> void:
 	if title != "": intro_box.set_meta("title", title)
 	intro_txt.text = "[color=#ffcf9a][font_size=24]%s[/font_size][/color]\n\n%s\n\n[color=#8a7a66][font_size=12]%d of %d  ·  Enter for more[/font_size][/color]" % [intro_box.get_meta("title"), intro_pages[intro_i], intro_i + 1, intro_pages.size()]
+	_fit_intro.call_deferred()
 
 
 func intro_next() -> void:

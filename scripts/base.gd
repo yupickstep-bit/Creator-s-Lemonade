@@ -1099,7 +1099,7 @@ func draw_hud(h, V: Vector2) -> void:
 	if on:
 		var D: Array = PIECE[pick]
 		var t1 := "%s%s · %s" % ["" if D[1] == "s" else TIERN[tier] + " ", D[0], cost_txt(cost(pick, tier, at.x, at.y)) if at.x >= 0 else ""]
-		h.draw_rect(Rect2(c.x - 330, V.y - 170, 660, 62), Color(0.04, 0.08, 0.19, 0.8))
+		UIKit.panel(h, Rect2(c.x - 330, V.y - 170, 660, 62), "plate", false, float(UIKit.C().get("plate_alpha", 0.85)))   # the game's smoky plate (task #30)
 		h._txt(Vector2(c.x, V.y - 150), t1, 15, Color("#ffcf6a"), HORIZONTAL_ALIGNMENT_CENTER, 0)
 		h._txt(Vector2(c.x, V.y - 132), why if why != "" else "Click to place", 14, Color("#ff8a7a") if why != "" else Color("#8aff9a"), HORIZONTAL_ALIGNMENT_CENTER, 0)
 		h._txt(Vector2(c.x, V.y - 114), "R rotate · [ ] piece · T tier · hold right click: take down · G door · B or Esc: leave", 11, Color("#a8b8d0"), HORIZONTAL_ALIGNMENT_CENTER, 0)

@@ -12,6 +12,7 @@ var respec_sure := false
 var tears_sure := false
 var buttons: Array = []
 var hover := -1
+var fit_h := {}   # a fitted window's content height last frame, per mode (UIKit.fit_rect)
 var sel = null           # {"src", "i"} of the picked item
 var msg := ""
 var msg_c := Color("#ffcf8a")
@@ -149,27 +150,20 @@ func say(t: String, c := Color("#ffcf8a")) -> void:
 
 func _txt(p: Vector2, s: String, size: int, c: Color, center := false) -> void:
 	if center: p.x -= UIFont.at(size).get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x / 2.0
+	UIKit.note(self, p, s, size)
 	UIFont.text(self, p, s, size, c, 4, 0.8)
 
 
 func _wrap(p: Vector2, s: String, size: int, c: Color, w: float) -> float:
-	var words := s.split(" "); var line := ""; var y := p.y
-	for wd in words:
-		var t := (line + " " + wd).strip_edges()
-		if UIFont.at(size).get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > w:
-			_txt(Vector2(p.x, y), line, size, c); y += size + 5; line = wd
-		else: line = t
-	if line != "": _txt(Vector2(p.x, y), line, size, c); y += size + 5
+	var y := p.y
+	for ln in UIKit.wrap_lines(s, w, size): _txt(Vector2(p.x, y), ln, size, c); y += size + 5
 	return y
 
 
 func _btn(r: Rect2, label: String, act: String, arg = null, on := true, hot := false) -> void:
 	var i := buttons.size()
 	buttons.append({"rect": r, "act": act, "arg": arg, "on": on})
-	var base := (Color("#6a4a12") if hot else Color("#2a2230")) if on else Color("#1a1620")
-	draw_rect(r, base.lightened(0.15) if hover == i and on else base)
-	draw_rect(r, (Color("#f6cf4e") if hot else Color("#5a4f66")) if on else Color("#2e2836"), false, 1.5)
-	_txt(r.get_center() + Vector2(0, 5), label, 14, Color.WHITE if on else Color("#6a6474"), true)
+	UIKit.button(self, r, label, on, hot, hover == i and on, 14)
 
 
 func _draw() -> void:
@@ -178,10 +172,14 @@ func _draw() -> void:
 	var V := size
 	draw_rect(Rect2(Vector2.ZERO, V), Color(0, 0, 0, 0.5))
 	var R := Rect2(40, 40, V.x - 80, V.y - 80)
-	draw_rect(R, Color(0.03, 0.02, 0.05, 0.99)); draw_rect(R, Color("#f6cf4e"), false, 1.5)
+	var fit := UIKit.is_fit(mode)
+	if fit: R = UIKit.fit_rect(mode, V, fit_h.get(mode, 0.0))   # a small window: as tall as what it showed last frame
+	UIKit.panel(self, R)
 	var x := R.position.x + 24; var y := R.position.y + 36
 	var p = g.player
 	_txt(Vector2(R.end.x - 24 - font.get_string_size("%d coins" % p.coins, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x, y), "%d coins" % p.coins, 18, Color("#f6cf4e"))
+	if fit: UIKit.begin(self); UIKit.unshrink(self)
+	else: UIKit.shrink_begin(self, R)   # a page too big for a small screen is drawn smaller to stay inside its panel
 	match mode:
 		"shop": _draw_shop(R, x, y)
 		"enchant": _draw_enchant(R, x, y)
@@ -222,8 +220,25 @@ func _draw() -> void:
 		"rxrest": _draw_rxrest(R, x, y)
 		"rxtrade": _draw_rxtrade(R, x, y)
 		"inn": _draw_inn(R, x, y)
+	if fit:   # remember how tall this window's content was; _process redraws every frame, so the box fits on the next
+		var E := UIKit.end(self)
+		var h := E.end.y - R.position.y if E.has_area() else 0.0
+		if absf(h - float(fit_h.get(mode, 0.0))) > 0.5: fit_h[mode] = h
+	else: UIKit.shrink_end(self, R)
 	if msg != "": _txt(Vector2(R.get_center().x, R.end.y - 18), msg, 16, msg_c, true)
 	_txt(Vector2(R.position.x + 24, R.end.y - 18), "Esc to leave", 12, Color(1, 1, 1, 0.4))
+
+
+## a heading that fits the room left of the coins in the corner: smaller, then cut, if it must
+func _head(R: Rect2, x: float, y: float, s: String, size: int, c: Color) -> void:
+	var room := R.end.x - 24.0 - UIKit.measure("%d coins" % g.player.coins, 18) - 16.0 - x
+	var z := UIKit.fit_size(s, room, size, 16)
+	_txt(Vector2(x, y), UIKit.cut(s, room, z), z, c)
+
+
+## how wide a full-width line of text in a menu may run
+func _wrap_w(R: Rect2) -> float:
+	return minf(1000.0, R.size.x - 60)
 
 
 ## your items on the right, to pick one
@@ -261,7 +276,7 @@ func _desc(it: Dictionary, x: float, y: float) -> float:
 func _draw_shop(R: Rect2, x: float, y: float) -> void:
 	var p = g.player
 	_txt(Vector2(x, y), "Merchant", 24, Color("#f6cf4e"))
-	_txt(Vector2(x + 130, y), '"Coins for wares, friend. I can reforge your gear too."', 14, Color("#c9c4d4"))
+	_txt(Vector2(x + maxf(130.0, UIKit.measure("Merchant", 24) + 16), y), '"Coins for wares, friend. I can reforge your gear too."', 14, Color("#c9c4d4"))
 	y += 30
 	for t in [["buy", "Buy"], ["sell", "Sell"], ["reforge", "Reforge"]]:
 		_btn(Rect2(x + ["buy", "sell", "reforge"].find(t[0]) * 110, y, 100, 30), t[1], "tab", t[0], true, tab == t[0])
@@ -383,7 +398,7 @@ func _draw_grace(R: Rect2, x: float, y: float) -> void:
 	var bar := Rect2(x, y + 14, 760, 12)
 	draw_rect(bar, Color("#120d09")); draw_rect(bar, Color("#3e3124"), false, 2.0)
 	draw_rect(Rect2(bar.position, Vector2(bar.size.x * min(1.0, float(K.xp) / need), bar.size.y)), Color("#5ad04a"))
-	y = _wrap(Vector2(x, y + 44), "%d / %d EXP to level %d · kill monsters to earn EXP (stronger monsters give much more) · each level gives %d skill points · every skill goes up to %d" % [K.xp, need, int(K.L) + 1, Skills.PTS, Skills.MAXSK], 12, Color("#c9c4d4"), 1000)
+	y = _wrap(Vector2(x, y + 44), "%d / %d EXP to level %d · kill monsters to earn EXP (stronger monsters give much more) · each level gives %d skill points · every skill goes up to %d" % [K.xp, need, int(K.L) + 1, Skills.PTS, Skills.MAXSK], 12, Color("#c9c4d4"), _wrap_w(R))
 	y += 8
 	var k := 0
 	for a in Skills.RSK:
@@ -400,7 +415,7 @@ func _draw_grace(R: Rect2, x: float, y: float) -> void:
 			q += 1
 		k += 1
 	y += ceili(Skills.RSK.size() / 2.0) * 50 + 6
-	y = _wrap(Vector2(x, y), "Starting out: 100 health, 100 stamina, 100 mana, 2 health back per second and no critical hits. Spell weapons (staves, tomes, rods, beams, auras...) use mana and grow with Intelligence, never Strength; other weapons use a little stamina and grow with Strength.", 12, Color("#a8a2b4"), 1000)
+	y = _wrap(Vector2(x, y), "Starting out: 100 health, 100 stamina, 100 mana, 2 health back per second and no critical hits. Spell weapons (staves, tomes, rods, beams, auras...) use mana and grow with Intelligence, never Strength; other weapons use a little stamina and grow with Strength.", 12, Color("#a8a2b4"), _wrap_w(R))
 	var rc := Skills.respec_cost(g)
 	_btn(Rect2(x, y + 8, 380, 30), ("Click again: unlearn everything for %d coins" if respec_sure else "Unlearn all skills (%d coins)") % rc, "respec", null, p.coins >= rc)
 
@@ -454,11 +469,13 @@ func _draw_stairs(R: Rect2, x: float, y: float) -> void:
 func _gui_input(e: InputEvent) -> void:
 	if e is InputEventMouseMotion:
 		hover = -1
+		var mp := UIKit.unscale(self, e.position)
 		for i in buttons.size():
-			if buttons[i].rect.has_point(e.position): hover = i
+			if buttons[i].rect.has_point(mp): hover = i
 	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+		var mp := UIKit.unscale(self, e.position)
 		for b in buttons:
-			if b.rect.has_point(e.position):
+			if b.rect.has_point(mp):
 				if b.on: act(b.act, b.arg)
 				accept_event(); return
 
@@ -690,7 +707,7 @@ func _draw_wands(R: Rect2, x: float, y: float) -> void:
 	y += 22
 	match tab:
 		"wands":
-			y = _wrap(Vector2(x, y), "Wands sold here come with gems already set, up to Epic. Rarer gems must be found. The stock changes every hour. Hold a wand and press 1 to 5 to cast its spells.", 13, Color("#a8a2b4"), 1000)
+			y = _wrap(Vector2(x, y), "Wands sold here come with gems already set, up to Epic. Rarer gems must be found. The stock changes every hour. Hold a wand and press 1 to 5 to cast its spells.", 13, Color("#a8a2b4"), _wrap_w(R))
 			var L := Wands.stock(g)
 			for i in L.size():
 				var o: Dictionary = L[i]; var w: Dictionary = o.w
@@ -706,7 +723,7 @@ func _draw_wands(R: Rect2, x: float, y: float) -> void:
 				var c := roundi(o.p * pm)
 				_btn(Rect2(r.position.x + 66, r.end.y - 34, 240, 28), "Buy for %d coins" % c, "wbuy", i, p.coins >= c, true)
 		"gems":
-			y = _wrap(Vector2(x, y), "Each gemstone teaches one spell. Common and Uncommon gems teach the first, Rare and Epic the second, Legendary and rarer the strongest.", 13, Color("#a8a2b4"), 1000)
+			y = _wrap(Vector2(x, y), "Each gemstone teaches one spell. Common and Uncommon gems teach the first, Rare and Epic the second, Legendary and rarer the strongest.", 13, Color("#a8a2b4"), _wrap_w(R))
 			var k := 0
 			for sk in Wands.RGEM:
 				if sk == "earthshape": continue   # found only as loot
@@ -720,7 +737,7 @@ func _draw_wands(R: Rect2, x: float, y: float) -> void:
 					_btn(Rect2(r.position.x + 58 + rr * 118, r.position.y + 28, 112, 26), "%s %dk" % [DB.RN[rr], roundi(c2 / 1000.0)], "wgem", [sk, rr], p.coins >= c2)
 				k += 1
 		"anvil":
-			y = _wrap(Vector2(x, y), "Choose a wand, then set gems into its slots or take them out. Slot 1 casts with key 1, slot 2 with key 2, and so on.", 13, Color("#a8a2b4"), 1000)
+			y = _wrap(Vector2(x, y), "Choose a wand, then set gems into its slots or take them out. Slot 1 casts with key 1, slot 2 with key 2, and so on.", 13, Color("#a8a2b4"), _wrap_w(R))
 			var ws := Wands.my_wands(p)
 			if ws.is_empty():
 				_txt(Vector2(x, y + 20), "You have no wands. Buy one or craft one.", 16, Color("#c9c4d4")); return
@@ -732,17 +749,19 @@ func _draw_wands(R: Rect2, x: float, y: float) -> void:
 				_btn(Rect2(bx, y + 4, bw, 28), lab, "wsel", i, true, i == wsel); bx += bw + 6
 			var w: Dictionary = ws[wsel]
 			y += 44
+			var kst := minf(166.0, (R.size.x - 38.0) / maxf(1.0, Wands.slots(w)))   # the keys share the width on a narrow screen
 			for i in Wands.slots(w):
-				var r := Rect2(x + i * 166, y, 156, 150)
+				var r := Rect2(x + i * kst, y, kst - 10.0, 150)
+				var kc := r.size.x / 2.0
 				draw_rect(r, Color(1, 1, 1, 0.05)); draw_rect(r, Color("#3e3124"), false, 1.0)
-				_txt(r.position + Vector2(78, 18), "Key %d" % (i + 1), 13, Color("#ffcf6a"), true)
+				_txt(r.position + Vector2(kc, 18), "Key %d" % (i + 1), 13, Color("#ffcf6a"), true)
 				if i < w.sock.size():
 					var gm: Dictionary = w.sock[i]
-					ItemDraw.icon(self, gm, Rect2(r.position + Vector2(54, 26), Vector2(48, 48)))
-					_txt(r.position + Vector2(78, 92), Wands.spell_of(gm)[0], 14, Color(Wands.RGEM[gm.sk][1]), true)
-					_txt(r.position + Vector2(78, 108), gm.name, 11, Color("#a8a2b4"), true)
-					_btn(Rect2(r.position.x + 28, r.end.y - 32, 100, 24), "Take out", "wout", i)
-				else: _txt(r.position + Vector2(78, 80), "empty", 13, Color("#6a6474"), true)
+					ItemDraw.icon(self, gm, Rect2(r.position + Vector2(kc - 24, 26), Vector2(48, 48)))
+					_txt(r.position + Vector2(kc, 92), UIKit.cut(Wands.spell_of(gm)[0], r.size.x - 8, 14), 14, Color(Wands.RGEM[gm.sk][1]), true)
+					_txt(r.position + Vector2(kc, 108), UIKit.cut(gm.name, r.size.x - 8, 11), 11, Color("#a8a2b4"), true)
+					_btn(Rect2(r.position.x + kc - 50, r.end.y - 32, 100, 24), "Take out", "wout", i)
+				else: _txt(r.position + Vector2(kc, 80), "empty", 13, Color("#6a6474"), true)
 			y += 170
 			_txt(Vector2(x, y), "Your gems", 16, Color("#ffd870"))
 			var gx := x; var gy := y + 10; var n := 0
@@ -756,7 +775,7 @@ func _draw_wands(R: Rect2, x: float, y: float) -> void:
 				if n % 5 == 0: gx = x; gy += 46
 			if n == 0: _txt(Vector2(x, gy + 22), "No gems in your pack.", 13, Color("#8a8494"))
 		"craft":
-			y = _wrap(Vector2(x, y), "A wand needs 3 wand-wood and 1 spell core of the same rarity, and coins. Wood and cores drop from monsters everywhere (more often the rarer ones from stronger monsters).", 13, Color("#a8a2b4"), 1000)
+			y = _wrap(Vector2(x, y), "A wand needs 3 wand-wood and 1 spell core of the same rarity, and coins. Wood and cores drop from monsters everywhere (more often the rarer ones from stronger monsters).", 13, Color("#a8a2b4"), _wrap_w(R))
 			for r in 8:
 				var wid := "arcana.wwood.%d" % r; var cid := "arcana.wcore.%d" % r
 				var hw: int = p.mats.get(wid, 0); var hc: int = p.mats.get(cid, 0)
@@ -823,29 +842,30 @@ func _draw_smith(R: Rect2, x: float, y: float) -> void:
 	var tx := x + 260
 	for T in [["sbuy", "Buy"], ["srep", "Repair"], ["sfg", "Use the forge"]]:
 		_btn(Rect2(tx, y - 24, 140, 30), T[1], "tab", T[0], true, tab == T[0]); tx += 148
-	y = _wrap(Vector2(x, y + 24), "%s: \"%s\"" % [D.keeper, D.hi], 14, Color("#c9a878"), 1000)
+	y = _wrap(Vector2(x, y + 24), "%s: \"%s\"" % [D.keeper, D.hi], 14, Color("#c9a878"), _wrap_w(R))
 	match tab:
 		"sbuy":
-			y = _wrap(Vector2(x, y + 4), "Everything here was forged in this workshop from real materials. New stock every day, and better stock as your own Smithing grows.", 12, Color("#a8a2b4"), 1000)
+			y = _wrap(Vector2(x, y + 4), "Everything here was forged in this workshop from real materials. New stock every day, and better stock as your own Smithing grows.", 12, Color("#a8a2b4"), _wrap_w(R))
 			var L := Forge.shop_stock(g, mode)
+			var cw := minf(360.0, (R.size.x - 68.0) / 3.0)   # three cards a row, narrower on a small screen
 			for i in L.size():
 				var o: Dictionary = L[i]; var it: Dictionary = o.it
-				var r := Rect2(x + (i % 3) * 370, y + 8 + (i / 3) * 132, 360, 124)
+				var r := Rect2(x + (i % 3) * (cw + 10.0), y + 8 + (i / 3) * 132, cw, 124)
 				draw_rect(r, Color(1, 1, 1, 0.02 if o.sold else 0.05))
 				ItemDraw.icon(self, it, Rect2(r.position + Vector2(8, 8), Vector2(48, 48)))
-				_txt(r.position + Vector2(64, 24), DB.full_name(it), 15, ItemDraw.rc(it.rar))
-				_txt(r.position + Vector2(64, 42), "%s · %s" % [DB.RN[mini(9, it.rar)], it.forged.grade], 12, Color("#a8a2b4"))
+				_txt(r.position + Vector2(64, 24), UIKit.cut(DB.full_name(it), cw - 72, 15), 15, ItemDraw.rc(it.rar))
+				_txt(r.position + Vector2(64, 42), UIKit.cut("%s · %s" % [DB.RN[mini(9, it.rar)], it.forged.grade], cw - 72, 12), 12, Color("#a8a2b4"))
 				var line: String
 				if it.cat == "atk": line = "%d damage · %s%s" % [roundi(it.dmg), DB.PATS[it.pat].n, (" · " + " and ".join(it.elems)) if not it.elems.is_empty() else ""]
 				else: line = " · ".join(it.s.keys().map(func(k): return ("%s %+d%%" % [Player.STAT_NAMES.get(k, k), roundi(it.s[k] * 100)]) if k in Player.PCT else ("%s %+.1f" % [Player.STAT_NAMES.get(k, k), it.s[k]])))
-				_txt(r.position + Vector2(64, 62), line, 12, Color("#c9c4d4"))
+				_txt(r.position + Vector2(64, 62), UIKit.cut(line, cw - 72, 12), 12, Color("#c9c4d4"))
 				_txt(r.position + Vector2(64, 80), "Durability %d" % it.durMax, 11, Color("#a8a2b4"))
 				if o.sold: _txt(r.position + Vector2(64, 108), "Sold", 13, Color("#8a8494"))
 				else:
 					var c := roundi(o.p * Wands.price_mul(g))
-					_btn(Rect2(r.position.x + 64, r.end.y - 34, 200, 28), "Buy for %d coins" % c, "sbuyit", i, p.coins >= c, true)
+					_btn(Rect2(r.position.x + 64, r.end.y - 34, minf(200.0, cw - 72), 28), "Buy for %d coins" % c, "sbuyit", i, p.coins >= c, true)
 		"srep":
-			y = _wrap(Vector2(x, y + 4), "%s mends forged %s for coins, no materials needed. Doing it yourself at a forge is cheaper." % [D.keeper, "armor and shields" if mode == "armorer" else "weapons"], 12, Color("#a8a2b4"), 1000)
+			y = _wrap(Vector2(x, y + 4), "%s mends forged %s for coins, no materials needed. Doing it yourself at a forge is cheaper." % [D.keeper, "armor and shields" if mode == "armorer" else "weapons"], 12, Color("#a8a2b4"), _wrap_w(R))
 			var L2: Array = Forge.all_items(p).filter(func(it): return it.has("forged") and it.has("durMax") and float(it.dur) < float(it.durMax) - 0.5 and ((it.cat == "arm") == (mode == "armorer")))
 			if L2.is_empty(): _txt(Vector2(x, y + 30), "Nothing of yours needs mending.", 14, Color("#8a8494"))
 			for i in L2.size():
@@ -858,7 +878,7 @@ func _draw_smith(R: Rect2, x: float, y: float) -> void:
 				var c2 := Forge.shop_repair_cost(g, it2)
 				_btn(Rect2(r2.end.x - 220, r2.position.y + 10, 210, 30), "Repair for %d coins" % c2, "srep", it2, p.coins >= c2, true)
 		"sfg":
-			_wrap(Vector2(x, y + 10), "%s lets anyone use the workshop forge. Bring your own materials." % D.keeper, 14, Color("#c9c4d4"), 1000)
+			_wrap(Vector2(x, y + 10), "%s lets anyone use the workshop forge. Bring your own materials." % D.keeper, 14, Color("#c9c4d4"), _wrap_w(R))
 			_btn(Rect2(x, y + 40, 200, 34), "Use the forge", "sforge", null, true, true)
 
 
@@ -969,7 +989,7 @@ func _stable_act(a: String, arg: String) -> void:
 func _draw_stable(R: Rect2, x: float, y: float) -> void:
 	var M = g.mounts; var C: Dictionary = M.rhc()
 	_txt(Vector2(x, y), "The Stablemaster (Wenna)", 26, Color("#ffcf9a"))
-	_txt(Vector2(x + 340, y), "Tame creatures out in the world by riding them; keep them here. V calls your mount.", 13, Color("#a8a2b4"))
+	_txt(Vector2(x + maxf(340.0, UIKit.measure("The Stablemaster (Wenna)", 26) + 16), y), "Tame creatures out in the world by riding them; keep them here. V calls your mount.", 13, Color("#a8a2b4"))
 	y += 30
 	var tx := x
 	for t in [["horse", "Horse Stable"], ["beast", "Beast Stable"], ["pen", "Breeding pen"], ["pets", "Pets"]]:
@@ -1415,7 +1435,7 @@ func _draw_jexp(R: Rect2, x: float, y: float) -> void:
 	for i in L.size():
 		var q: Dictionary = L[i]
 		var r := Rect2(x + (i % 2) * (cw + 8), y + (i / 2) * 110, cw, 102)
-		draw_rect(r, Color(0.08, 0.07, 0.06, 0.95))
+		UIKit.well(self, r, 0.95)
 		_txt(r.position + Vector2(12, 20), q.title, 15, Color("#7de07d") if q.s == "done" else Color("#e8d8b0"))
 		_wrap(r.position + Vector2(12, 38), q.desc, 11, Color("#c9c4d4"), cw - 24)
 		var mn: String = (" · 2 " + g.craft.MATI[q.rw.mat].n) if str(q.rw.mat) != "" and g.craft.MATI.has(q.rw.mat) else ""
@@ -1451,7 +1471,7 @@ func _draw_jrealm(R: Rect2, x: float, y: float) -> void:
 		var k: String = keys[i]; var L: Dictionary = Lands.L(k)
 		var seen: bool = g.exped.been(k) if k in Lands.SURFACE else int(RD.get(k, 0)) > 0
 		var r := Rect2(x + (i % 3) * (cw + 8), y + (i / 3) * 52, cw, 46)
-		draw_rect(r, Color(0.08, 0.07, 0.06, 0.95))
+		UIKit.well(self, r, 0.95)
 		_txt(r.position + Vector2(10, 18), L.n if seen else "???", 13, Color("#e8d8b0") if seen else Color("#8a8a90"))
 		var sub: String = ("Danger %d+" % int(L.lv) if k in Lands.SURFACE else "Deepest: %d · danger %d+" % [int(RD.get(k, 0)), int(L.lv)]) if seen else ("Somewhere past the old edge of the map." if k in Lands.SURFACE else "Not on any map.")
 		_txt(r.position + Vector2(10, 36), sub, 11, Color("#a89a86"))
@@ -1463,7 +1483,7 @@ func _draw_jrealm(R: Rect2, x: float, y: float) -> void:
 	for i in lk.size():
 		var k2: String = lk[i]; var LG: Dictionary = Lands.leg(k2); var e: Dictionary = D.get(k2, {})
 		var r2 := Rect2(x + (i % 3) * (cw + 8), y + (i / 3) * 52, cw, 46)
-		draw_rect(r2, Color(0.08, 0.07, 0.06, 0.95))
+		UIKit.well(self, r2, 0.95)
 		_txt(r2.position + Vector2(10, 18), LG.n if e.get("ex", false) else ("Marked on your map" if not e.is_empty() else "???"), 13, Color("#ffd860") if e.get("ex", false) else Color("#8a8a90"))
 		var sb: String = ("Blueprint found" if B.has(k2) else ("Guardian defeated" if e.get("guard", false) else "Not yet conquered")) if e.get("ex", false) else "In " + Wild.WNAME[LG.land]
 		_txt(r2.position + Vector2(10, 36), sb, 11, Color("#a89a86"))
@@ -1496,7 +1516,7 @@ func _draw_cart(R: Rect2, x: float, y: float) -> void:
 
 func _draw_offer(R: Rect2, x: float, y: float, cart: bool) -> void:
 	var q: Dictionary = g.exped.offer
-	draw_rect(Rect2(x, y, R.size.x - 48, 120), Color(0.08, 0.07, 0.06, 0.95))
+	UIKit.well(self, Rect2(x, y, R.size.x - 48, 120), 0.95)
 	if q.is_empty():
 		_wrap(Vector2(x + 12, y + 24), "\"Nothing new for you right now. Come back after you've seen more of the world.\"", 14, Color("#c9c4d4"), R.size.x - 80); return
 	_txt(Vector2(x + 12, y + 22), q.title, 16, Color("#e8d8b0"))
@@ -1517,7 +1537,7 @@ func _draw_rxrest(R: Rect2, x: float, y: float) -> void:
 	var p = Structs.by.get(rx_place)
 	if p == null: return
 	var E = g.exped; var D: Dictionary = E.restore_def(p); var r: Dictionary = E.rr().get(p.id, {})
-	_txt(Vector2(x, y), "Restore " + p.name, 24, Color("#e8d8b0"))
+	_head(R, x, y, "Restore " + p.name, 24, Color("#e8d8b0"))
 	y += 26
 	_txt(Vector2(x, y), "Restored, it would become %s." % Expeditions.SVC[D.svc], 14, Color("#c9c4d4"))
 	y += 28
@@ -1534,7 +1554,7 @@ func _draw_rxrest(R: Rect2, x: float, y: float) -> void:
 func _draw_rxtrade(R: Rect2, x: float, y: float) -> void:
 	var p = Structs.by.get(rx_place)
 	if p == null: return
-	_txt(Vector2(x, y), "%s: trading post" % p.name, 24, Color("#e8d8b0"))
+	_head(R, x, y, "%s: trading post" % p.name, 24, Color("#e8d8b0"))
 	_txt(Vector2(x, y + 22), "Local goods, new every day.", 13, Color("#a89a86"))
 	y += 44
 	var st: Array = g.exped.trade_stock(p)
@@ -1549,7 +1569,7 @@ func _draw_places(R: Rect2, x: float, y: float) -> void:
 	var L: Array = D.keys().filter(func(id): return Structs.by.has(id)).map(func(id): return Structs.by[id])
 	var nex: int = L.filter(func(p): return D[p.id].get("ex", false)).size()
 	_txt(Vector2(x, y), "Discovery Journal", 26, Color("#e8d8b0"))
-	_txt(Vector2(x + 260, y), "%d places found · %d explored" % [L.size(), nex], 14, Color("#a89a86"))
+	_txt(Vector2(x + maxf(260.0, UIKit.measure("Discovery Journal", 26) + 16), y), "%d places found · %d explored" % [L.size(), nex], 14, Color("#a89a86"))
 	y += 20
 	var tabs: Array = [["all", "Everything"]]
 	for k in Structs.CAT: tabs.append([k, Structs.CAT[k][0]])
@@ -1568,7 +1588,7 @@ func _draw_places(R: Rect2, x: float, y: float) -> void:
 	for i in mini(show.size(), rows * 3):
 		var p: Dictionary = show[i]; var e: Dictionary = D[p.id]; var TT: Dictionary = Structs.T[p.t]; var ex: bool = e.get("ex", false)
 		var r := Rect2(x + (i % 3) * (cw + 8), y + (i / 3) * (ch + 8), cw, ch)
-		draw_rect(r, Color(0.08, 0.07, 0.06, 0.95)); draw_rect(Rect2(r.position, Vector2(4, ch)), Color(Structs.CAT[TT.cat][1]) if ex else Color("#5a5a60"))
+		UIKit.well(self, r, 0.95); draw_rect(Rect2(r.position, Vector2(4, ch)), Color(Structs.CAT[TT.cat][1]) if ex else Color("#5a5a60"))
 		_txt(r.position + Vector2(12, 18), p.name if ex else "Unknown landmark", 14, Color(Structs.CAT[TT.cat][1]) if ex else Color("#9a9aa0"))
 		_txt(r.position + Vector2(12, 34), ("%s · %s · " % [Structs.CAT[TT.cat][0], Structs.COND[p.cond].n] if ex else "") + Wild.WNAME.get(p.land, p.land), 11, Color("#a89a86"))
 		_txt(r.position + Vector2(12, 48), Structs.dir_txt(p.x, p.z), 11, Color("#a89a86"))

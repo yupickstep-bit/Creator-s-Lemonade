@@ -78,6 +78,13 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   a break (`GateTear`), map markers. `scripts/gate/gate_tex.gd` is the project's copy on purpose (two fixes).
 - Lettering: `scripts/ui_font.gd` (`UIFont`): Cinzel for sizes 20+, Alegreya Sans Bold below (SIL OFL, licences in
   `assets/fonts/`); every UI `_txt` helper draws through `UIFont.text`.
+- UI look and fit (task #30): `scripts/ui_kit.gd` (`UIKit`, numbers in `data/ui_look.json`) draws every menu's panels
+  (`panel`: wood, inset, parchment, plate), buttons (`button`, never changes the rect), slots (`well`) and HUD plates,
+  and measures, wraps, shrinks or cuts text to fit (`wrap_lines`, `fit_size`, `cut`). Frames are
+  `assets/ui/frame/` from `tools/art_kit/scripts/ui_frame_art.py`; `UIKit.theme()` dresses Godot's own windows.
+  Never change a shared frame in place (use `UIKit.tinted`): it makes every themed window lay out again each frame.
+  Full-screen menus too big for a small screen are drawn smaller (`shrink_begin/end`; map clicks with `unscale` or
+  store `to_screen` rects). `--uifittest` checks text against panel edges at 1280x800 and 1024x640; `--menushots`.
 - Houses: every town house is `HouseKit.build` (`scripts/house_kit.gd`): footing, timber-plaster walls, a two-slope
   tiled roof (`roof_for` picks clay / slate / violet from the kingdom's roof colour, or pass `roof_key`), door, shuttered
   windows, chimney. Used by `aldmoor.gd` (Lower Aldmoor), `town.gd`, `roads.gd`, `realm_world.gd`. Dressing only: no

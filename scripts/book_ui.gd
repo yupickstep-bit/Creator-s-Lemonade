@@ -48,27 +48,19 @@ func _unhandled_input(e: InputEvent) -> void:
 
 func _txt(p: Vector2, s: String, size: int, c: Color, center := false) -> void:
 	if center: p.x -= UIFont.at(size).get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x / 2.0
+	UIKit.note(self, p, s, size)
 	UIFont.text(self, p, s, size, c, 4, 0.8)
 
 
 func _wrap(p: Vector2, s: String, w: float, size: int, c: Color) -> float:
-	var line := ""
-	for word in s.split(" "):
-		var t := word if line == "" else line + " " + word
-		if UIFont.at(size).get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > w and line != "":
-			_txt(p, line, size, c); p.y += size + 4; line = word
-		else: line = t
-	if line != "": _txt(p, line, size, c); p.y += size + 4
+	for ln in UIKit.wrap_lines(s, w, size): _txt(p, ln, size, c); p.y += size + 4
 	return p.y
 
 
 func _btn(r: Rect2, label: String, act: String, arg = null, on := true, hot := false) -> void:
 	var i := buttons.size()
 	buttons.append({"rect": r, "act": act, "arg": arg, "on": on})
-	var base := (Color("#6a4a12") if hot else Color("#2a2230")) if on else Color("#1a1620")
-	draw_rect(r, base.lightened(0.15) if hover == i and on else base)
-	draw_rect(r, (Color("#f6cf4e") if hot else Color("#5a4f66")) if on else Color("#2e2836"), false, 1.5)
-	if label != "": _txt(r.get_center() + Vector2(0, 5), label, 13, Color.WHITE if on else Color("#6a6474"), true)
+	UIKit.button(self, r, label, on, hot, hover == i and on, 13)
 
 
 func _draw() -> void:
@@ -77,7 +69,7 @@ func _draw() -> void:
 	var V := size
 	draw_rect(Rect2(Vector2.ZERO, V), Color(0, 0, 0, 0.5))
 	var R := Rect2(30, 30, V.x - 60, V.y - 60)
-	draw_rect(R, Color(0.03, 0.02, 0.05, 0.99)); draw_rect(R, Color("#f6cf4e"), false, 1.5)
+	UIKit.panel(self, R)
 	var x := R.position.x + 20; var y := R.position.y + 20
 	var tabs := [["guild", "Adventurers' Guild"], ["journal", "Journal"], ["ach", "Achievements"], ["beasts", "Bestiary"], ["gates", "Gates"]]
 	var tw: float = minf(190.0, (R.size.x - 240.0) / tabs.size())   # five tabs still leave room for your coins on a narrow screen
@@ -197,7 +189,7 @@ func _draw_beasts(x: float, y: float, R: Rect2) -> void:
 		var r := Rect2(x + (i % cols) * (cs + 4), y0 + (i / cols) * (cs + 4), cs, cs)
 		if r.position.y < y - 4 or r.end.y > R.end.y - 24: continue
 		var known: bool = cx.has(int(m.no))
-		draw_rect(r, Color(0.09, 0.07, 0.06, 0.95))
+		UIKit.well(self, r, 0.95)
 		draw_texture_rect(Tex.monster(m), r.grow(-3), false, Color.WHITE if known else Color(0, 0, 0, 0.5))
 		draw_rect(r, Color("#f6cf4e") if bsel == i else Color(1, 1, 1, 0.15), false, 2.0 if bsel == i else 1.0)
 		buttons.append({"rect": r, "act": "beast", "arg": i, "on": true})

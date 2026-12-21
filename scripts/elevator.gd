@@ -35,6 +35,7 @@ func _unhandled_input(e: InputEvent) -> void:
 
 func _txt(p: Vector2, s: String, size: int, c: Color, center := false) -> void:
 	if center: p.x -= UIFont.at(size).get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x / 2.0
+	UIKit.note(self, p, s, size)
 	UIFont.text(self, p, s, size, c, 4, 0.8)
 
 
@@ -44,24 +45,24 @@ func _draw() -> void:
 	var V := size
 	var top: int = max(g.best_floor, Saves.load_prog(g.slot).get("best", 0)) if g.slot > 0 else g.best_floor
 	var rows := int(ceil(top / 10.0))
-	var R := Rect2(V.x / 2 - 300, V.y / 2 - 90 - rows * 22, 600, 150 + rows * 44)
+	var bw := 600.0   # the box's width; its description wraps 20 in from each side
+	var about := UIKit.wrap_lines("Go straight to any floor you have reached. You keep everything you carry. Orange numbers are boss floors.", bw - 40.0, 13)
+	var extra := (about.size() - 1) * 18.0   # the description wraps on a narrow box: the floors move down under it
+	var R := Rect2(V.x / 2 - bw / 2.0, V.y / 2 - 90 - rows * 22 - extra / 2.0, bw, 150 + rows * 44 + extra)
 	draw_rect(Rect2(Vector2.ZERO, V), Color(0, 0, 0, 0.5))
-	draw_rect(R, Color(0.04, 0.03, 0.06, 0.95)); draw_rect(R, Color("#f6cf4e"), false, 1.5)
+	UIKit.panel(self, R)
 	_txt(R.position + Vector2(20, 34), "The Elevator", 24, Color("#f6cf4e"))
-	_txt(R.position + Vector2(190, 34), "you are on floor %d" % g.floor_n, 15, Color("#a8a2b4"))
-	_txt(R.position + Vector2(20, 60), "Go straight to any floor you have reached. You keep everything you carry. Orange numbers are boss floors.", 13, Color("#c9c4d4"))
+	_txt(R.position + Vector2(28 + UIKit.measure("The Elevator", 24), 34), "you are on floor %d" % g.floor_n, 15, Color("#a8a2b4"))
+	for k in about.size(): _txt(R.position + Vector2(20, 60 + k * 18), about[k], 13, Color("#c9c4d4"))
 	var up := Rect2(R.end.x - 230, R.position.y + 16, 210, 32)
 	buttons.append({"rect": up, "f": -1})
-	draw_rect(up, Color("#3a2f20") if hover == 0 else Color("#6a4a12")); draw_rect(up, Color("#f6cf4e"), false, 1.5)
-	_txt(up.get_center() + Vector2(0, 5), "Ride up to Aldmoor", 15, Color.WHITE, true)
+	UIKit.button(self, up, "Ride up to Aldmoor", true, true, hover == 0, 15)
 	for f in range(1, top + 1):
 		var i := f - 1
-		var r := Rect2(R.position.x + 20 + (i % 10) * 56, R.position.y + 80 + (i / 10) * 44, 50, 36)
+		var r := Rect2(R.position.x + 20 + (i % 10) * 56, R.position.y + 80 + extra + (i / 10) * 44, 50, 36)
 		var here: bool = f == g.floor_n
 		buttons.append({"rect": r, "f": f})
-		draw_rect(r, Color("#3a2f20") if hover == buttons.size() - 1 and not here else Color("#1e1828"))
-		draw_rect(r, Color("#f6cf4e") if here else Color("#5a4f66"), false, 1.5)
-		_txt(r.get_center() + Vector2(0, 6), str(f), 15, Color("#ffb347") if f % 5 == 0 else (Color("#8a8494") if here else Color.WHITE), true)
+		UIKit.button(self, r, str(f), true, here, hover == buttons.size() - 1 and not here, 15, Color("#ffb347") if f % 5 == 0 else (Color("#8a8494") if here else Color(0, 0, 0, 0)))
 	_txt(Vector2(R.get_center().x, R.end.y - 14), "Esc to close", 12, Color(1, 1, 1, 0.4), true)
 
 

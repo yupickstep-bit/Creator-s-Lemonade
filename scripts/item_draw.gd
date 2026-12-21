@@ -58,7 +58,7 @@ static func return_sockets(ci: CanvasItem, it: Dictionary, r: Rect2) -> void:
 
 ## a slot: dark square, the item's picture, a rarity border
 static func slot(ci: CanvasItem, it, r: Rect2, selected := false, hovered := false) -> void:
-	ci.draw_rect(r, Color(0.09, 0.07, 0.06, 0.95))
+	UIKit.well(ci, r, 0.95)
 	if it != null:
 		var col: Color = rc(it.rar) if it.get("cat", "") != "potion" else Color("#d33a3a")
 		ci.draw_rect(r.grow(-2), col.darkened(0.72))

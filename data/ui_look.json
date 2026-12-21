@@ -1,0 +1,24 @@
+{
+	"_note": "UI boxes that fit their text and the game (task #30). Read by scripts/ui_kit.gd (UIKit). Art: tools/art_kit/scripts/ui_frame_art.py -> assets/ui/frame/.",
+	"pad": {"panel": 24, "inset": 12, "button_x": 10, "button_y": 6, "tooltip": 10, "plate_x": 14, "plate_y": 7, "edge": 6, "foot": 28, "hud_w": 820},
+	"font": {"button": 14, "button_min": 11, "line_gap": 5, "body": 16},
+	"tex": {
+		"wood": {"file": "panel_wood.png", "m": 20},
+		"inset": {"file": "panel_inset.png", "m": 10},
+		"parchment": {"file": "parchment.png", "m": 16},
+		"plate": {"file": "plate.png", "m": 16},
+		"button": {"file": "button.png", "m": 8},
+		"button_hover": {"file": "button_hover.png", "m": 8},
+		"button_hot": {"file": "button_hot.png", "m": 8},
+		"button_off": {"file": "button_off.png", "m": 8}
+	},
+	"fallback": {"wood": "#1a130e", "wood_edge": "#6a4e30", "inset": "#0e0b09", "inset_edge": "#3a2c1e", "parchment": "#3a2c1e", "parchment_edge": "#5a3a1a",
+		"plate": "#140e0a", "plate_edge": "#4a3622", "button": "#2e2216", "button_hover": "#46341f", "button_hot": "#5a3a14", "button_off": "#1c1916",
+		"button_edge": "#5a4630", "button_hot_edge": "#f0b04a", "button_off_edge": "#2a2622"},
+	"text": {"button": "#efe3c8", "button_off": "#6e665c", "button_hot": "#fff0c8"},
+	"plate_alpha": 0.85,
+	"fit_modes": {"dreamask": [760, 0], "rxask": [760, 0], "rxrest": [760, 0], "rxtrade": [640, 0]},
+	"fit_min": [420, 200],
+	"fit_pad_bottom": 56,
+	"fit_scale_min": 0.7
+}

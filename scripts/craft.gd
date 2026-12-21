@@ -361,20 +361,18 @@ func say(t: String, c := Color("#ffcf8a")) -> void:
 
 func _txt(p: Vector2, s: String, size: int, c: Color, center := false) -> void:
 	if center: p.x -= UIFont.at(size).get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x / 2.0
+	UIKit.note(self, p, s, size)
 	UIFont.text(self, p, s, size, c, 4, 0.8)
 
 
 func _btn(r: Rect2, label: String, act: String, arg = null, on := true, hot := false, col := Color.WHITE) -> void:
 	var i := buttons.size()
 	buttons.append({"rect": r, "act": act, "arg": arg, "on": on})
-	var base := (Color("#6a4a12") if hot else Color("#2a2230")) if on else Color("#1a1620")
-	draw_rect(r, base.lightened(0.15) if hover == i and on else base)
-	draw_rect(r, (Color("#f6cf4e") if hot else Color("#5a4f66")) if on else Color("#2e2836"), false, 1.5)
-	if label != "": _txt(r.get_center() + Vector2(0, 5), label, 13, col if on else Color("#6a6474"), true)
+	UIKit.button(self, r, label, on, hot, hover == i and on, 13, col if col != Color.WHITE else Color(0, 0, 0, 0))
 
 
 func mat_icon(m: Dictionary, r: Rect2) -> void:
-	draw_rect(r, Color(0.09, 0.07, 0.06, 0.95))
+	UIKit.well(self, r, 0.95)
 	draw_texture_rect(icon_tex(m), r.grow(-r.size.x * 0.08), false)
 	draw_rect(r, Color(DB.RC[mini(m.rar, 9)]), false, 1.5)
 
@@ -429,7 +427,7 @@ func _draw() -> void:
 	var V := size
 	draw_rect(Rect2(Vector2.ZERO, V), Color(0, 0, 0, 0.5))
 	var R := Rect2(30, 30, V.x - 60, V.y - 60)
-	draw_rect(R, Color(0.03, 0.02, 0.05, 0.99)); draw_rect(R, Color("#f6cf4e"), false, 1.5)
+	UIKit.panel(self, R)
 	var x := R.position.x + 20; var y := R.position.y + 32
 	var p = g.player
 	var ct := "%d coins · Pouch %d/%d · Smithing %d" % [p.coins, pouch_used(), POUCHMAX, smith_level()]
@@ -469,7 +467,7 @@ func _draw_trade(R: Rect2, x: float, y: float) -> void:
 ## the Guide: how crafting works and every material, land by land (port of guideUI); the wheel scrolls
 func _draw_guide(R: Rect2, x: float, y: float) -> void:
 	_txt(Vector2(x, y), "Guide: materials and crafting", 24, Color("#e8c070"))
-	_btn(Rect2(x + 380, y - 22, 140, 28), "Back to the table", "mode", "craft")
+	_btn(Rect2(x + maxf(380.0, UIKit.measure("Guide: materials and crafting", 24) + 14), y - 22, 140, 28), "Back to the table", "mode", "craft")
 	var intro := ["A Head decides what the weapon shoots, a Guard adds movement and an element, a Grip is required, and Charms add effects.",
 		"Mix up to 3 materials into one part: it gets everything each gives, the best rarity of them, and +1 power per extra material.",
 		"The weapon's rarity is the weakest of head, guard and grip. Rarer weapons hold more charms, movements and effects.",
@@ -508,7 +506,7 @@ func _floors_of(b: String) -> String:
 func _draw_craft(R: Rect2, x: float, y: float) -> void:
 	var p = g.player
 	_txt(Vector2(x, y), "Crafting Table", 24, Color("#e8c070"))
-	_btn(Rect2(x + 200, y - 22, 90, 28), "Guide", "mode", "guide")
+	_btn(Rect2(x + maxf(200.0, UIKit.measure("Crafting Table", 24) + 14), y - 22, 90, 28), "Guide", "mode", "guide")
 	y += 16
 	for i in PSTEPS.size():
 		var s: String = PSTEPS[i]

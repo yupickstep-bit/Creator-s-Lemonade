@@ -405,8 +405,11 @@ static func mat_icon(shape: String, c: Color) -> Texture2D:
 
 static var _panel_sb: StyleBoxTexture
 
-## the original's carved stone menu backing, tiled and darkened so text stays easy to read
+## the menus' backing: the painted dark oak and iron frame every drawn menu wears (task #30, UIKit "wood");
+## the original's carved stone tile only if that art is missing
 static func panel_box() -> StyleBox:
+	var wood := UIKit.style("wood")
+	if wood != null: return wood
 	if _panel_sb == null:
 		var t := tex("ui/panel")
 		if t == null: return null

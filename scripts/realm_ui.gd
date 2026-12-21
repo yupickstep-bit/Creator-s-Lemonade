@@ -41,16 +41,14 @@ func _unhandled_input(e: InputEvent) -> void:
 
 func _txt(p: Vector2, s: String, size: int, c: Color, center := false) -> void:
 	if center: p.x -= UIFont.at(size).get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x / 2.0
+	UIKit.note(self, p, s, size)
 	UIFont.text(self, p, s, size, c, 4, 0.8)
 
 
 func _btn(r: Rect2, label: String, act: String, on := true, hot := false) -> void:
 	var i := buttons.size()
 	buttons.append({"rect": r, "act": act, "on": on})
-	var base := (Color("#6a4a12") if hot else Color("#2a2230")) if on else Color("#1a1620")
-	draw_rect(r, base.lightened(0.15) if hover == i and on else base)
-	draw_rect(r, (Color("#f6cf4e") if hot else Color("#5a4f66")) if on else Color("#2e2836"), false, 1.5)
-	_txt(r.get_center() + Vector2(0, 5), label, 13, Color.WHITE if on else Color("#6a6474"), true)
+	UIKit.button(self, r, label, on, hot, hover == i and on, 13)
 
 
 func donate_amount() -> int:
@@ -58,13 +56,7 @@ func donate_amount() -> int:
 
 
 func _wrap(p: Vector2, s: String, w: float, size: int, c: Color) -> float:
-	var line := ""
-	for word in s.split(" "):
-		var t := word if line == "" else line + " " + word
-		if UIFont.at(size).get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > w and line != "":
-			_txt(p, line, size, c); p.y += size + 4; line = word
-		else: line = t
-	if line != "": _txt(p, line, size, c); p.y += size + 4
+	for ln in UIKit.wrap_lines(s, w, size): _txt(p, ln, size, c); p.y += size + 4
 	return p.y
 
 
@@ -74,7 +66,7 @@ func _draw() -> void:
 	var V := size
 	draw_rect(Rect2(Vector2.ZERO, V), Color(0, 0, 0, 0.5))
 	var R := Rect2(30, 30, V.x - 60, V.y - 60)
-	draw_rect(R, Color(0.03, 0.02, 0.05, 0.99)); draw_rect(R, Color("#f6cf4e"), false, 1.5)
+	UIKit.panel(self, R)
 	var k: Dictionary = Realms.K[realm]
 	var RD := Realms.rd(g); var D := Realms.rk(g, realm)
 	var x := R.position.x + 20; var y := R.position.y + 34
@@ -112,7 +104,7 @@ func _draw() -> void:
 	y += 34
 	# the five kingdoms
 	_txt(Vector2(x, y), "The kingdoms", 16, Color("#f6cf4e")); y += 6
-	y = _wrap(Vector2(x, y + 16), "Every kingdom grows by itself, all the time, even while you are away. The one you pledge to grows faster and gets double from your tasks, donations and victories, and each of its levels after the first gives you +1% damage and +3 max health.", 560, 12, Color("#a8a2b4"))
+	y = _wrap(Vector2(x, y + 16), "Every kingdom grows by itself, all the time, even while you are away. The one you pledge to grows faster and gets double from your tasks, donations and victories, and each of its levels after the first gives you +1% damage and +3 max health.", minf(560.0, R.size.x * 0.58 - 40.0), 12, Color("#a8a2b4"))
 	for id in Realms.K:
 		var kk: Dictionary = Realms.K[id]
 		_txt(Vector2(x, y + 12), "%s%s" % [kk.name, "  ★" if RD.pledge == id else ""], 14, Color(Realms.RCOL[id]))
@@ -129,10 +121,10 @@ func _draw() -> void:
 		var ab: PackedStringArray = kk2.split("|"); var W: Dictionary = DP.war[kk2]
 		ay = _wrap(Vector2(ax, ay), "War: %s vs %s, because %s. Score %d–%d." % [Realms.K[ab[0]].name, Realms.K[ab[1]].name, W.why, int(W.sc.get(ab[0], 0)), int(W.sc.get(ab[1], 0))], R.end.x - ax - 20, 13, Color("#ff6a5a"))
 	var ids: Array = Realms.K.keys()
-	var cw := 64.0
+	var cw := minf(64.0, (R.end.x - 20.0 - ax - 90.0) / maxf(1.0, ids.size()))   # the columns share the room to the panel's edge
 	ay += 8
 	for i in ids.size():
-		_txt(Vector2(ax + 90 + i * cw, ay), String(Realms.K[ids[i]].name).substr(0, 6), 12, Color(Realms.RCOL[ids[i]]))
+		_txt(Vector2(ax + 90 + i * cw, ay), UIKit.cut(String(Realms.K[ids[i]].name).substr(0, 6), cw - 4.0, 12), 12, Color(Realms.RCOL[ids[i]]))
 	ay += 18
 	for a in ids:
 		_txt(Vector2(ax, ay), String(Realms.K[a].name).substr(0, 10), 12, Color(Realms.RCOL[a]))

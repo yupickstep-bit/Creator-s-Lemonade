@@ -72,6 +72,18 @@ static func apply(g) -> void:
 	m.set_shader_parameter("on", on)
 	for n in [g.hud, g.inv, g.stations, g.book, g.settings_ui, g.talk_ui, g.forge_ui, g.craft, g.elev_ui, g.realm_ui, g.net_ui, g.lounge, g.title]:
 		if n != null and is_instance_valid(n): _put(n, m)
+	# Godot's own controls (talk, settings, multiplayer, admin, loading screen) wear the game's look too (task #30)
+	var T := UIKit.theme()
+	for n in [g.talk_ui, g.settings_ui, g.net_ui, g.final.lay if g.final != null else null]:
+		if n != null and is_instance_valid(n): _dress(n, T)
+
+
+## the game's theme on every top control under n, and the heading face on big labels
+static func _dress(n: Node, T: Theme) -> void:
+	if n is Control and n.theme != T and not (n.get_parent() is Control and n.get_parent().theme == T): n.theme = T
+	if n is Label and n.has_theme_font_size_override("font_size") and n.get_theme_font_size("font_size") >= UIFont.TITLE_FROM and not n.has_theme_font_override("font"):
+		n.add_theme_font_override("font", UIFont.title())
+	for c in n.get_children(): _dress(c, T)
 
 
 static func _put(n: Node, m: Material) -> void:

@@ -34,16 +34,14 @@ func _process(_dt: float) -> void:
 
 func _txt(p: Vector2, s: String, size: int, c: Color, center := false) -> void:
 	if center: p.x -= UIFont.at(size).get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x / 2.0
+	UIKit.note(self, p, s, size)
 	UIFont.text(self, p, s, size, c, 6, 0.85)
 
 
 func _button(r: Rect2, label: String, act: String, n := 0, hot := false) -> void:
 	var i := buttons.size()
 	buttons.append({"rect": r, "act": act, "n": n})
-	var base := Color("#6a4a12") if hot else Color("#2a2230")
-	draw_rect(r, base.lightened(0.15) if hover == i else base)
-	draw_rect(r, Color("#f6cf4e") if hot else Color("#5a4f66"), false, 1.5)
-	_txt(r.get_center() + Vector2(0, 6), label, 16, Color.WHITE, true)
+	UIKit.button(self, r, label, true, hot, hover == i, 16)
 
 
 func _draw() -> void:
@@ -65,7 +63,7 @@ func _draw() -> void:
 	var w := 660.0; var x0 := V.x / 2 - w / 2; var y := 268.0
 	for n in range(1, Saves.NSLOT + 1):
 		var r := Rect2(x0, y, w, 58)
-		draw_rect(r, Color(0.05, 0.04, 0.07, 0.88)); draw_rect(r, Color("#3a3046"), false, 1.0)
+		UIKit.panel(self, r, "inset")
 		var has: bool = Saves.load_run(n) != null
 		_txt(Vector2(x0 + 18, y + 26), "Save %d" % n, 18, Color("#f6cf4e"))
 		_txt(Vector2(x0 + 18, y + 47), Saves.describe(n), 14, Color("#c9c4d4") if has else Color("#7a7484"))
@@ -85,6 +83,7 @@ func _draw() -> void:
 	else:
 		_button(Rect2(bx - 20, y, 160, 38), "Settings", "settings")
 		_button(Rect2(bx + 160, y, 160, 38), "Quit", "quit")
+	UIKit.untrack(self)   # the message and the footer sit on the backdrop, below the last row's panel
 	if msg != "": _txt(Vector2(V.x / 2, y + 70), msg, 16, Color("#9fe4ff"), true)
 	_txt(Vector2(V.x / 2, V.y - 24), "Old Electron saves: run tools/export_electron_save.js, then press Import here.", 13, Color(1, 1, 1, 0.4), true)
 
@@ -97,7 +96,8 @@ func _draw_chars(V: Vector2) -> void:
 	y += 44
 	for c in Chars.list:
 		var r := Rect2(x0, y, w, 52)
-		draw_rect(r, Color(0.05, 0.04, 0.07, 0.9)); draw_rect(r, Color("#ffcf6a") if int(c.id) == Chars.cur else Color("#3a3046"), false, 1.5)
+		UIKit.panel(self, r, "inset")
+		if int(c.id) == Chars.cur: draw_rect(r.grow(-3), Color("#ffcf6a"), false, 1.5)   # the one you play
 		_txt(Vector2(x0 + 16, y + 24), c.name, 18, Color("#8a7a6a") if c.dead else Color("#ffcf6a"))
 		var sub: String = ("fallen " + str(c.get("diedWhere", ""))) if c.dead else ("%s · age %d" % [Chars.STAGE[Chars.stage(float(c.age))], floori(float(c.age))])
 		if c.hard: sub += " · Hardcore"

@@ -30,7 +30,7 @@ func _ready() -> void:
 
 
 func open(site := "") -> void:
-	if F.is_empty(): F = Forge.new_state()
+	if F.is_empty() or not F.has("step"): F = Forge.new_state()   # (Forge can set F.site before the forge was ever opened)
 	F.site = site
 	page = "forge"; msg = ""; made = null
 	Forge.stat(g, "open", 1); Forge.examine(g)
@@ -118,26 +118,20 @@ func preview(r: Rect2, E: Dictionary, B: Dictionary) -> void:
 
 func _txt(p: Vector2, s: String, size: int, c: Color, center := false) -> void:
 	if center: p.x -= UIFont.at(size).get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x / 2.0
+	UIKit.note(self, p, s, size)
 	UIFont.text(self, p, s, size, c, 4, 0.8)
 
 
 func _wrap(p: Vector2, s: String, size: int, c: Color, w: float) -> float:
-	var line := ""; var y := p.y
-	for wd in s.split(" "):
-		var t := (line + " " + wd).strip_edges()
-		if UIFont.at(size).get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > w: _txt(Vector2(p.x, y), line, size, c); y += size + 5; line = wd
-		else: line = t
-	if line != "": _txt(Vector2(p.x, y), line, size, c); y += size + 5
+	var y := p.y
+	for ln in UIKit.wrap_lines(s, w, size): _txt(Vector2(p.x, y), ln, size, c); y += size + 5
 	return y
 
 
 func _btn(r: Rect2, label: String, act: String, arg = null, on := true, hot := false, col := Color.WHITE) -> void:
 	var i := buttons.size()
-	buttons.append({"rect": r, "act": act, "arg": arg, "on": on})
-	var base := (Color("#6a4a12") if hot else Color("#2a2230")) if on else Color("#1a1620")
-	draw_rect(r, base.lightened(0.15) if hover == i and on else base)
-	draw_rect(r, (Color("#f6cf4e") if hot else Color("#5a4f66")) if on else Color("#2e2836"), false, 1.5)
-	_txt(r.get_center() + Vector2(0, 5), label, 13, col if on else Color("#6a6474"), true)
+	buttons.append({"rect": UIKit.to_screen(self, r), "act": act, "arg": arg, "on": on})   # its click area where it really lands
+	UIKit.button(self, r, label, on, hot, hover == i and on, 13, col if col != Color.WHITE else Color(0, 0, 0, 0))
 
 
 func _bar(p: Vector2, w: float, v: float, c: Color) -> void:
@@ -152,7 +146,7 @@ func _draw() -> void:
 	var V := size
 	draw_rect(Rect2(Vector2.ZERO, V), Color(0, 0, 0, 0.6))
 	var R := Rect2(30, 30, V.x - 60, V.y - 60)
-	draw_rect(R, Color(0.06, 0.035, 0.025, 0.98)); draw_rect(R, Color("#d8a870"), false, 1.5)
+	UIKit.panel(self, R)
 	var x := R.position.x + 20; var y := R.position.y + 34
 	var p = g.player
 	var site: String = F.get("site", "")
@@ -164,12 +158,18 @@ func _draw() -> void:
 		bx -= bw + 6
 		_btn(Rect2(bx, y - 22, bw, 30), T[0], T[1], T[2], true, T[1] == "page" and page == T[2])
 	y += 40
+	# a page too big for a small screen is drawn smaller to stay inside the panel (not the forge page: it places the
+	# name box and the model's view as real windows)
+	var shrink: bool = page in ["repair", "journal", "specs", "lessons"]
+	if shrink: UIKit.shrink_begin(self, R)
 	match page:
 		"repair": _draw_repair(R, x, y)
 		"journal": _draw_journal(R, x, y)
 		"specs": _draw_specs(R, x, y)
 		"lessons": _draw_lessons(R, x, y)
 		_: _draw_forge(R, x, y)
+	if shrink: UIKit.shrink_end(self, R)
+	else: UIKit.unshrink(self)
 	if msg != "": _txt(Vector2(R.get_center().x, R.end.y - 14), msg, 15, msg_c, true)
 	_txt(Vector2(R.position.x + 20, R.end.y - 14), "Esc to leave", 12, Color(1, 1, 1, 0.4))
 
@@ -606,11 +606,12 @@ func _draw_specs(R: Rect2, x: float, y: float) -> void:
 	_wrap(Vector2(x, y + 4), "A smith can master a craft: the first at Smithing 10, a second at Smithing 25. You have chosen %d of %d (Smithing %d).%s" % [mine.size(), sl, Forge.smith(g), " You can change your mind for 500 coins." if not mine.is_empty() else ""], 14, Color("#c9c4d4"), R.size.x - 60)
 	var k := 0
 	for sk in Forge.SPEC:
-		var r := Rect2(x + (k % 3) * 400, y + 40 + (k / 3) * 150, 390, 140)
+		var cw := minf(390.0, (R.size.x - 60.0) / 3.0)   # three cards a row, narrower on a small screen
+		var r := Rect2(x + (k % 3) * (cw + 10.0), y + 40 + (k / 3) * 150, cw, 140)
 		var has: bool = sk in mine
 		draw_rect(r, Color(1, 1, 1, 0.05)); draw_rect(r, Color("#ffd860") if has else Color("#3e3124"), false, 2.0 if has else 1.0)
 		_txt(r.position + Vector2(12, 24), Forge.SPEC[sk][0], 18, Color("#ffd860") if has else Color("#efe6d6"))
-		_wrap(r.position + Vector2(12, 46), Forge.SPEC[sk][1], 12, Color("#a8a2b4"), 366)
+		_wrap(r.position + Vector2(12, 46), Forge.SPEC[sk][1], 12, Color("#a8a2b4"), cw - 24)
 		if has: _txt(r.position + Vector2(12, 128), "Your craft", 14, Color("#7de07d"))
 		else: _btn(Rect2(r.position.x + 12, r.end.y - 36, 120, 28), "Choose", "spec", sk, mine.size() < sl, true)
 		k += 1
