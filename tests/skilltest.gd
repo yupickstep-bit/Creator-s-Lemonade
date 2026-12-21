@@ -129,6 +129,7 @@ func _ready() -> void:
 	var cdn: float = p.w_cd(gs)
 	p.try_fire(g, 0, true)
 	check(absf(p.wcd[0] - cdn * 1.75) < 0.01 and absf(p.stam - (100.0 - Skills.stam_cost(gs.pat, true))) < 0.01 and p.hvy_t > 0.0, "a heavy attack: slower, costs 2.4× the stamina")
+	if not p.strike.is_empty(): p.land_strike(g)   # melee damage lands at the strike frame of the swing
 	check(g.shake_t > 0.3, "and shakes the ground")
 	var wh := gs.duplicate(); wh.heavy = true
 	check(absf(p.w_dmg(wh) / p.w_dmg(gs) - 1.75) < 0.01, "and lands 1.75× as hard")

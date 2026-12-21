@@ -116,7 +116,7 @@ func _moves() -> void:
 			var n := 0
 			for t in [0.25, 0.4, 0.5, 0.64, 0.85]:
 				var o := FPMoves.sample(m, t)
-				g.vm_test = {"rp": st.rp + o.rp, "rr": st.rr + o.rr, "lp": st.lp + o.lp, "lr": st.lr + o.lr, "lv": true}
+				g.vm_test = {"rp": st.rp + o.rp, "rr": st.rr + o.rr, "lp": st.lp + o.lp, "lr": st.lr + o.lr, "rq": o.rq, "lq": o.lq, "lv": true}
 				await _wait(2)
 				await _shot("mv_%s_%s_%d" % [pat, m, n]); n += 1
 	g.vm_test = {}
@@ -187,17 +187,25 @@ func _sheets() -> void:
 		g.vm_test = {}
 		tiles.append(row0)
 		if g.vm_parts.has("shield"): print("shield bounds ", ItemArt.bounds(g.vm_parts.shield.get_child(0)), " scale ", g.vm_parts.shield.get_child(0).scale)
+		var play := OS.get_environment("FP_PLAY") != ""
+		var dummy = _dummy() if play else null
 		for m in ids:
 			var row: Array = []
 			var left: bool = m in lefts
 			for t in TS:
-				var o := FPMoves.sample(m, t)
-				g.vm_test = {"rp": st.rp + o.rp, "rr": st.rr + o.rr, "lp": st.lp + o.lp, "lr": st.lr + o.lr, "t": t}
-				if left: g.vm_test["lv"] = true
 				lab.text = "%s  %s  t %.2f" % [pat, m, t]
+				if play:   # the real code plays the blow up to t (the streak too), then the world is held still for the picture
+					await _play_to(wp, m, t)
+					row.append(await _grab(tw))
+					Engine.time_scale = 1.0
+					continue
+				var o := FPMoves.sample(m, t)
+				g.vm_test = {"rp": st.rp + o.rp, "rr": st.rr + o.rr, "lp": st.lp + o.lp, "lr": st.lr + o.lr, "rq": o.rq, "lq": o.lq, "t": t}
+				if left: g.vm_test["lv"] = true
 				await _wait(2)
 				row.append(await _grab(tw))
 			tiles.append(row)
+		if dummy != null and is_instance_valid(dummy): g.enemies.erase(dummy); dummy.queue_free()
 		g.vm_test = {}
 		var n := 0
 		for r0 in range(0, tiles.size(), rows_per):
@@ -218,6 +226,50 @@ func _sheets() -> void:
 				if it is Dictionary and str(it.get("it", {}).get("name", "")) == "Kite Shield": p.sack.erase(it)
 			p.sync_hands()
 	lab.queue_free()
+
+
+## FP_PLAY=1 with FP_SHEET: each moment is played through the real code from the start of the blow (its real length,
+## the blade streak drawn from its real path), with a foe standing where you strike. Light blows by their place in the
+## combo, the heavy by hvy_t, a second weapon's by swing_off; bare left punches are not played.
+func _play_to(pat: String, m: String, t: float) -> void:
+	var p = g.player
+	var S := FPMoves.set_for(pat, g.VM_FAM.get(pat, "sword"))
+	var fm: FPMoves = g.fp_moves
+	var heavy: bool = m == str(S.get("heavy", ""))
+	var L: Array = S.get("light", [])
+	var off: bool = (S.get("left", []) as Array).has(m) and not L.has(m) and not heavy
+	Engine.time_scale = 1.0
+	p.swing = 0.0; p.lswing = 0.0; p.hvy_t = 0.0; p.swing_off = false; p.strike = {}
+	for i in 30: g._update_view_model(1.0 / 60.0); g._trail_tick(1.0 / 60.0)
+	var w: Dictionary = p.weapons[p.cur]
+	var tm := FPMoves.timing(w, heavy, p.w_cd(w) * (1.75 if heavy else 1.0))
+	var len: float = tm.x if tm.x > 0.0 else 0.25
+	if heavy: p.hvy_t = 0.5
+	elif off: fm.combo_l = maxi(0, (S.left as Array).find(m)); p.swing_off = true
+	else: fm.combo = maxi(0, L.find(m)); fm.since = 0.0
+	fm.last_sw = 0.0
+	p.swing = len
+	var dt := 1.0 / 120.0
+	var el := 0.0
+	while el < t * len - 0.0001:
+		var st := minf(dt, t * len - el)
+		g._update_view_model(st); g._trail_tick(st)
+		p.swing = maxf(0.0, p.swing - st); p.hvy_t = maxf(0.0, p.hvy_t - st)
+		el += st
+	g._update_view_model(0.0001); g._trail_tick(0.0001)
+	Engine.time_scale = 0.0
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+
+## a foe to strike at in the pictures: standing still 1.5 m ahead, a little below the middle of the view
+func _dummy():
+	var p = g.player
+	var L: Array = DB.MONS.filter(func(mm): return str(mm.get("body", "")) in ["knight", "orc", "goblin", "cultist"] and not mm.get("boss", false))
+	if L.is_empty(): return null
+	var e = g.spawn(L[0], p.x - sin(p.yaw) * 1.6, p.z - cos(p.yaw) * 1.6)
+	e.dormant = true; e.hp = 1e7; e.max_hp = 1e7; e.cd = 999.0
+	return e
 
 
 ## FP_TRACE=1 (or a list of patterns): no pictures, numbers. Every move of every set is played through the real

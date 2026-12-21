@@ -26,6 +26,7 @@ var kick := Vector2.ZERO   # the camera's kick: pitch, roll (radians)
 var hurts: Array = []      # where blows came from: [{a: angle, t}]
 var src_player := false    # set while your own attack is landing (Game.player_fire, your shots)
 var swing_mul := 1.0       # this swing's damage: clean strike or winded (set by Player.try_fire)
+var swing_dir := 0.0       # which way the melee blow landing now sweeps (-1 right to left, 1 left to right; Player.land_strike)
 var riposte := false       # the blow landing now is a riposte
 var last_e: WeakRef = null # the foe you last struck, and when, so its death can count as your kill
 var last_t := 0
@@ -137,8 +138,10 @@ func on_hit(e, d: float, w: Dictionary, crit: bool) -> void:
 	else: st = num("hitstop.ranged", 0.0)
 	stop(st)
 	if melee or heavy or crit:
-		var kk := num("kick.heavy", 0.014) if heavy or big else num("kick.hit", 0.004)
-		kick_cam(-kk, kk * (0.6 if randf() < 0.5 else -0.6) if heavy else 0.0)
+		var kk := num("kick.heavy", 0.014) if heavy or big else num("kick.melee" if melee and src_player else "kick.hit", 0.004)
+		# the view is jolted the way the blade was going (a cut from the right rolls it left), else a random side
+		var side: float = swing_dir if melee and src_player and swing_dir != 0.0 else (0.0 if not heavy else (1.0 if randf() < 0.5 else -1.0))
+		kick_cam(-kk, kk * num("kick.roll", 0.6) * side)
 	mark_t = num("marker.time", 0.16); mark_c = Color("#ffd34d") if crit or riposte else Color.WHITE
 	if riposte: g.pop_text(e, "RIPOSTE", Color("#9fe0ff"))
 	if heavy: rumble("heavy")

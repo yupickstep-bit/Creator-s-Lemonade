@@ -75,7 +75,7 @@ func _ready() -> void:
 	var held := {}
 	for t in [0.26, 0.63]:
 		var o := FPMoves.sample("slash_r2l", t)
-		g.vm_test = {"rp": st0.rp + o.rp, "rr": st0.rr + o.rr, "lp": st0.lp + o.lp, "lr": st0.lr + o.lr, "mv": "slash_r2l", "t": t}
+		g.vm_test = {"rp": st0.rp + o.rp, "rr": st0.rr + o.rr, "lp": st0.lp + o.lp, "lr": st0.lr + o.lr, "rq": o.rq, "lq": o.lq, "mv": "slash_r2l", "t": t}
 		await frames(3)
 		held[t] = M.dbg.duplicate()
 	g.vm_test = {}
@@ -102,7 +102,7 @@ func _ready() -> void:
 		for m in ids:
 			for t in ([0.0] if m == "" else [0.0, 0.26, 0.4, 0.5, 0.63, 0.8, 1.0]):
 				var o := FPMoves.zero() if m == "" else FPMoves.sample(m, t)
-				g.vm_test = {"rp": st.rp + o.rp, "rr": st.rr + o.rr, "lp": st.lp + o.lp, "lr": st.lr + o.lr, "lv": true, "mv": m, "t": t}
+				g.vm_test = {"rp": st.rp + o.rp, "rr": st.rr + o.rr, "lp": st.lp + o.lp, "lr": st.lr + o.lr, "rq": o.rq, "lq": o.lq, "lv": true, "mv": m, "t": t}
 				await frames(2)
 				var dd: Dictionary = M.dbg
 				for s in ["R", "L"]:

@@ -72,6 +72,8 @@ var dfb := 0.0            # how much of a turned shot goes back at its shooter
 var wcd := [0.0, 0.0]
 var swing := 0.0
 var lswing := 0.0   # the empty left hand's punch (its own timer, so the right hand's animation is untouched)
+var swing_len := 0.25    # how long the blow now on the swing timer lasts (seconds)
+var strike := {}          # a melee blow on its way: it lands when the swing reaches its contact (see land_strike)
 var swing_off := false   # looks only: the swing now playing is the weapon in your OTHER hand (the right button with two weapons), so the left arm swings it
 var _lfist = null
 var rdy := [0.0, 0.0]     # how long each hand's weapon has been ready (a clean strike times its click to this)
@@ -194,9 +196,12 @@ func tick(dt: float, g) -> void:
 		if roll_t >= 0.44: roll_t = -1.0
 	inv = max(0.0, inv - dt)
 	# while a blow lands (hit-stop) the swing runs fast to its contact pose and holds there, so the blade bites
+	# (a held melee blow lands at its own contact, so its hit-stop simply holds the blade there)
 	var vk: float = g.feel.vm_k() if g.feel else 1.0
-	swing = max(0.0, swing - dt * (vk if swing <= 0.125 else maxf(1.0, 4.0 * float(vk < 1.0))))
+	if strike.is_empty(): swing = max(0.0, swing - dt * (vk if swing <= swing_len * 0.5 else maxf(1.0, 4.0 * float(vk < 1.0))))
+	else: swing = max(0.0, swing - dt * vk)
 	lswing = max(0.0, lswing - dt * (vk if lswing <= 0.125 else maxf(1.0, 4.0 * float(vk < 1.0))))
+	if not strike.is_empty() and swing <= float(strike.at): land_strike(g)
 	# attacks
 	for i in 2:
 		wcd[i] -= dt
@@ -273,6 +278,8 @@ func try_fire(g, i: int, heavy := false) -> void:
 	var pat: String = w.get("pat", "slash")
 	# spells cost mana and make your magic grow; everything else costs stamina (rStamCost, rManaCost)
 	var paid := 0.0
+	var mul := 1.0
+	var clean := false
 	if g != null and g.prog is Dictionary and pat != "orbit":
 		if Skills.magic(pat):
 			var c := Skills.mana_cost(g, pat)
@@ -287,26 +294,50 @@ func try_fire(g, i: int, heavy := false) -> void:
 			paid = 4.0 if w.get("fist", false) else Skills.stam_cost(pat, heavy)
 			# combat feel: a clean strike (clicked as the weapon came ready, not held) costs less and bites
 			# harder; with little stamina left your blows are weaker
-			var mul := 1.0
 			if g.feel:
 				if clean_buf > 0.0 and rdy[i] <= CombatFeel.num("stamina.clean_window", 0.2):
 					paid *= CombatFeel.num("stamina.clean_cost", 0.6); mul *= CombatFeel.num("stamina.clean_dmg", 1.1)
-					clean_buf = 0.0; g.feel.clean_t = 0.15
+					clean_buf = 0.0; clean = true
 				elif stam < stam_max() * CombatFeel.num("stamina.winded_share", 0.2):
 					mul *= CombatFeel.num("stamina.winded_dmg", 0.85)
-				g.feel.swing_mul = mul
 			st_use(paid)
+	if not strike.is_empty(): land_strike(g)   # a blow still on its way lands before the next one starts
 	wcd[i] = w_cd(w) * (1.75 if heavy else 1.0)
 	rdy[i] = 0.0
-	if w.get("left", false): lswing = 0.25
-	else: swing = 0.25; swing_off = weapons.size() > 1 and i != cur
+	if heavy: hvy_t = 0.5
+	var wf: Dictionary = w
 	if heavy:
-		hvy_t = 0.5
-		var w2 := w.duplicate(); w2.heavy = true; w2._src = w
-		g.player_fire(w2)
-		g.heavy_fx(w)
-	else: g.player_fire(w)
+		wf = w.duplicate(); wf.heavy = true; wf._src = w
+	# a melee blow is held until the blade reaches its target (data/fp_moves.json: the set's len, contact at tune.hit):
+	# the click starts the wind-up, and the damage, hit-stop and sparks come at the strike. The swing never lasts longer
+	# than the cooldown, so blows per second are as before
+	var tm := FPMoves.timing(w, heavy, wcd[i])
+	if w.get("left", false): lswing = 0.25
+	else:
+		swing = tm.x if tm.x > 0.0 else 0.25; swing_len = swing; swing_off = weapons.size() > 1 and i != cur
+	if tm.x > 0.0 and not w.get("left", false):
+		strike = {"w": wf, "src": w, "heavy": heavy, "mul": mul, "clean": clean, "at": tm.x * (1.0 - tm.y)}
+		return
+	if g.feel:
+		g.feel.swing_mul = mul
+		if clean: g.feel.clean_t = 0.15
+	g.player_fire(wf)
+	if heavy: g.heavy_fx(w)
 	if g.feel: g.feel.swing_mul = 1.0
+
+
+## the held melee blow reaches its target: it lands now (damage, hit-stop, sparks; a heavy one shakes the ground)
+func land_strike(g) -> void:
+	var s := strike
+	strike = {}
+	if s.is_empty() or g == null: return
+	if g.feel:
+		g.feel.swing_mul = float(s.mul)
+		if s.clean: g.feel.clean_t = 0.15
+		g.feel.swing_dir = g.fp_moves.dir_now() if g.fp_moves != null else 0.0
+	g.player_fire(s.w)
+	if s.heavy: g.heavy_fx(s.src)
+	if g.feel: g.feel.swing_mul = 1.0; g.feel.swing_dir = 0.0
 
 
 func stam_max() -> float: return float(st.get("stam", 100.0))

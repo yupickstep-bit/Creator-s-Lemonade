@@ -923,6 +923,7 @@ func _process(dt: float) -> void:
 	else:
 		player.cam.h_offset = 0.0; player.cam.v_offset = 0.0
 	_update_view_model(dt)
+	_trail_tick(dt)
 	if tactics: tactics.tick(wdt)
 	for e in enemies: e.tick(wdt, self)
 	_tick_pshots(dt)
@@ -1124,8 +1125,8 @@ func _player_fire(w: Dictionary) -> void:
 					if tactics and tactics.evade_melee(e, aa, sure): continue   # it read the blow and stepped out of it
 					hit(e, d, w)
 					if pat == "hammer" and not feel: e.kb += Vector2(cos(aa), sin(aa)) * 0.6 * CombatFeel.num("react.knock.decay", 9.0)   # (the feel pushes it smoothly)
-			if pat == "fist": fx_punch(aa, R, c, -1.0 if w.get("left", false) else 1.0)   # a fist: a burst where the knuckles land, not a slash
-			else: fx_arc(aa, R, half, c)
+			# a fist: a burst where the knuckles land. Blades draw their own streak as they move (_trail_tick), not here
+			if pat == "fist": fx_punch(aa, R, c, -1.0 if w.get("left", false) else 1.0)
 		myth.prism(w, d)   # Prismpaw's star-cats
 		if w.has("sb"): blades.on_swing(w, d)   # Bladewind, a living blade's forms
 		if pat == "hammer": fx_ring(Vector3(player.x + cos(a0) * 1.2, 0.05, player.z + sin(a0) * 1.2), 1.2, c)
@@ -2288,22 +2289,6 @@ func fx_ring(at: Vector3, R: float, c: Color) -> void:
 	fx.append({"node": mi, "t": 0.0, "T": 0.35, "kind": "ring", "R": R})
 
 
-func fx_arc(a: float, R: float, half: float, c: Color) -> void:
-	var im := ImmediateMesh.new()
-	im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
-	for i in 13:
-		var aa := a - half + 2.0 * half * i / 12.0
-		var lift := sin(float(i) / 12.0 * PI) * 0.12
-		im.surface_add_vertex(Vector3(cos(aa) * R * 0.86, lift, sin(aa) * R * 0.86))
-		im.surface_add_vertex(Vector3(cos(aa) * R, lift + 0.02, sin(aa) * R))
-	im.surface_end()
-	var mi := MeshInstance3D.new(); mi.mesh = im
-	var col := c; col.a = 0.35
-	mi.material_override = _fade_mat(col)
-	mi.position = Vector3(player.x, Player.EYE + player.jy - 0.25 + Wild.gy(player.x, player.z), player.z); add_child(mi)
-	fx.append({"node": mi, "t": 0.0, "T": 0.18, "kind": "fade"})
-
-
 ## a punch: a small ring of pushed air where the knuckles land, in front of the fist that threw it (side 1 right,
 ## -1 left). The owner found the long slash streak wrong for a fist (20 Dec 2026).
 func fx_punch(a: float, R: float, c: Color, side: float) -> void:
@@ -2488,6 +2473,11 @@ func _make_view_model() -> void:
 		fl.rotation.z = i * TAU / 3.0; fl.position += fl.basis * Vector3(0, 0.012, 0)
 	fp_arms = FPArms.new(); fp_arms.name = "FPArms"; view_model.add_child(fp_arms)
 	_vm_look = ""; _vm_dress()
+	# the streaks your blades leave (scripts/blade_trail.gd): each hand's in first person, and one in the world for
+	# third person
+	for sd in ["R", "L"]:
+		var tr := BladeTrail.new(); tr.name = "Trail" + sd; view_model.add_child(tr); vm_trail[sd] = tr
+	tp_trail = BladeTrail.new(); tp_trail.name = "TPTrail"; tp_trail.top_level = true; tp_trail.smooth = true; add_child(tp_trail)
 
 
 ## the original's real weapon model (hand.js) in place of the block one, sized and placed like it
@@ -2599,8 +2589,9 @@ func _update_view_model(dt: float) -> void:
 	vm_left = "shield" if vm_parts.has("shield") else ("blade" if vm_parts.has("left") else ("bow" if fam == "bow" else ("cast" if fam == "staff" else ("on" if HD.has("L_on") else ""))))
 	var st := FPMoves.stance(fam, vm_left if vm_left in ["shield", "blade", "on"] else "")
 	var mv: Dictionary = fp_moves.tick(dt, str(w.pat), fam)
-	rh.position = st.rp + mv.rp + bob; rh.rotation = st.rr + mv.rr
-	lh.position = st.lp + mv.lp + bob; lh.rotation = st.lr + mv.lr
+	vm_st = st; vm_bob = bob
+	rh.position = st.rp + mv.rp + bob; rh.basis = FPMoves.grip_basis(st.rr + mv.rr, mv.rq)
+	lh.position = st.lp + mv.lp + bob; lh.basis = FPMoves.grip_basis(st.lr + mv.lr, mv.lq)
 	var punching: bool = player.lswing > 0.0 or (fp_moves.cur_l != "" and not fp_moves.l_swing) or (fp_moves.rec_l > 0.0 and vm_left == "")
 	lh.visible = vm_left != "" or fam == "fist" or punching
 	vm_parts.light.light_energy = 0.0
@@ -2609,8 +2600,9 @@ func _update_view_model(dt: float) -> void:
 		vm_parts.orb.scale = Vector3.ONE * (1.0 + gl * 0.6 + sin(time * 6.0) * 0.06)
 		vm_parts.light.light_energy = 0.2 + gl * 0.8
 	if not vm_test.is_empty():   # picture tests (tests/fpshots.gd) hold the grips still
-		rh.position = vm_test.get("rp", rh.position); rh.rotation = vm_test.get("rr", rh.rotation)
-		lh.position = vm_test.get("lp", lh.position); lh.rotation = vm_test.get("lr", lh.rotation)
+		rh.position = vm_test.get("rp", rh.position); lh.position = vm_test.get("lp", lh.position)
+		if vm_test.has("rr"): rh.basis = FPMoves.grip_basis(vm_test.rr, vm_test.get("rq", Quaternion.IDENTITY))
+		if vm_test.has("lr"): lh.basis = FPMoves.grip_basis(vm_test.lr, vm_test.get("lq", Quaternion.IDENTITY))
 		if vm_test.has("lv"): lh.visible = vm_test.lv
 	# a hammer's or spear's shaft carries the left hand: it sits on the weapon wherever the right hand takes it (it
 	# used to float beside it), unless it is busy punching
@@ -2647,6 +2639,102 @@ func _update_view_model(dt: float) -> void:
 		fp_arms.shape.L = "open" if vm_left == "cast" else ("punch" if vm_left == "" or punching else "fist")
 		fp_arms.hold.R = vm_hold.R; fp_arms.hold.L = vm_hold.L
 		fp_arms.pose(rh, lh, true, lh.visible, dt)
+
+
+## the blade streaks (scripts/blade_trail.gd; the owner, 21 Dec 2026). First person: while a melee move plays, the
+## striking part of the weapon in each hand is placed where the move had it at several moments between the last frame
+## and this one (FPMoves.right_at/left_at, corrected onto where the arm really put the grip this frame), so the
+## ribbon follows the blade's true path however fast it moves. Third person: the weapon in your body's hand, once a
+## frame, bent smooth. A trail ages with the swing (slowed in a hit-stop) and fades in a tenth of a second.
+var vm_trail := {}             # "R"/"L" -> BladeTrail under the view model
+var tp_trail: BladeTrail = null
+var vm_st := {}                # this frame's stance and bob (the trail rebuilds poses between frames with them)
+var vm_bob := Vector3.ZERO
+var _blade_key := ""
+var _blade := {}               # "R"/"L" -> [inner, outer]: the striking part in its grip's frame
+var _tr := {"R": {"mv": "", "t": 0.0, "b": Vector3.ZERO}, "L": {"mv": "", "t": 0.0, "b": Vector3.ZERO}, "tp": {"b": Vector3.ZERO, "on": false}}
+
+
+## the striking part of what a grip node holds, in that node's frame: [inner, outer] along its longest reach
+## (data/combat_feel.json trail.from: where along it the streak starts)
+func _blade_in(holder: Node3D) -> Array:
+	if holder == null or not is_instance_valid(holder): return []
+	var b: AABB = holder.transform * ItemArt.bounds(holder)
+	var best := -1.0; var tip := Vector3.ZERO
+	for ax in 3:
+		for far in [b.position[ax], b.end[ax]]:
+			if absf(far) > best:
+				best = absf(far); tip = b.get_center(); tip[ax] = far
+	if best < 0.15: return []
+	var f := BladeTrail.num("from_hammer" if vm_fam == "hammer" else "from", 0.78)
+	return [tip * f, tip]
+
+
+func _trail_tick(dt: float) -> void:
+	if vm_trail.is_empty() or player.weapons.is_empty(): return
+	var vk: float = feel.vm_k() if feel else 1.0
+	var w: Dictionary = player.weapons[player.cur]
+	if vm_key + vm_left != _blade_key:   # the weapons changed: find their striking parts again
+		_blade_key = vm_key + vm_left; _blade = {}
+		var real: Node3D = vm_parts.get("real") if vm_parts.has("real") else null
+		if real == null and vm_parts.W.has(vm_fam) and (vm_parts.W[vm_fam] as Node3D).visible: real = vm_parts.W[vm_fam]
+		var bR := _blade_in(real)
+		if not bR.is_empty(): _blade.R = bR
+		var bL := _blade_in(vm_parts.get("left") if vm_parts.has("left") and vm_left == "blade" else null)   # a shield leaves no streak
+		if not bL.is_empty(): _blade.L = bL
+		var c := Color(BladeTrail.num("r", 0.86), BladeTrail.num("g", 0.84), BladeTrail.num("b", 0.8))
+		if not (w.get("elems", []) as Array).is_empty(): c = c.lerp(w_color(w), BladeTrail.num("tint", 0.35))
+		for sd in vm_trail: (vm_trail[sd] as BladeTrail).col = c
+		tp_trail.col = c
+	var melee: bool = Final.REACH.has(str(w.get("pat", ""))) and str(w.get("pat", "")) != "fist"
+	var fm := fp_moves
+	for sd in ["R", "L"]:
+		var tr: BladeTrail = vm_trail[sd]
+		var S: Dictionary = _tr[sd]
+		var mvid: String = "" if fm == null else (fm.cur if sd == "R" else (fm.cur_l if fm.l_swing else ""))
+		var t_now: float = 0.0 if fm == null else (fm.t_r if sd == "R" else fm.t_l)
+		var go: bool = melee and _blade.has(sd) and mvid != "" and not tp.on and vm_st.has("rp")
+		if go and mvid == str(S.mv) and t_now >= float(S.t):
+			var node: Node3D = vm_parts.rh if sd == "R" else vm_parts.lh
+			var C: Transform3D = node.transform * _pose_tf(sd, t_now).affine_inverse()   # where the arm really put the grip
+			var n := clampi(ceili((t_now - float(S.t)) / BladeTrail.num("step", 0.006)), 1, 24)
+			var B: Array = _blade[sd]
+			var t0: float = float(S.t)
+			for i in range(1, n + 1):
+				var ts := lerpf(t0, t_now, float(i) / n)
+				var T: Transform3D = C * _pose_tf(sd, ts)
+				var a: Vector3 = T * (B[0] as Vector3); var b: Vector3 = T * (B[1] as Vector3)
+				var v: float = (b - (S.b as Vector3)).length() / maxf(0.0001, dt / n)
+				tr.push(a, b, BladeTrail.strength(v), dt * vk * (1.0 - float(i) / n))
+				S.b = b
+		elif go:   # a new blow: start from here
+			var T0: Transform3D = (vm_parts.rh if sd == "R" else vm_parts.lh).transform
+			S.b = T0 * (_blade[sd][1] as Vector3)
+		S.mv = mvid if go else ""
+		S.t = t_now
+		tr.tick(dt * vk)
+	# third person: the weapon in your body's hand
+	var TS: Dictionary = _tr.tp
+	var M = tp.moves if tp and tp.on else null
+	var gR = M.grips.get("R") if M != null else null
+	if M != null and melee and _blade.has("R") and gR is Node3D and is_instance_valid(gR) and str(M.mv) != "":
+		var T: Transform3D = (gR as Node3D).global_transform
+		var a: Vector3 = T * (_blade.R[0] as Vector3); var b: Vector3 = T * (_blade.R[1] as Vector3)
+		var v: float = (b - (TS.b as Vector3)).length() / maxf(0.0001, dt) if TS.on else 0.0
+		tp_trail.push(a, b, BladeTrail.strength(v))
+		TS.b = b; TS.on = true
+	else:
+		TS.on = false
+	tp_trail.tick(dt * vk)
+
+
+## a grip's place in the view model at move time t, as _update_view_model would set it (stance, move, live layers, bob)
+func _pose_tf(sd: String, t: float) -> Transform3D:
+	var o: Dictionary = fp_moves.right_at(t) if sd == "R" else fp_moves.left_at(t)
+	var L: Dictionary = fp_moves.live
+	if sd == "R":
+		return Transform3D(FPMoves.grip_basis(vm_st.rr + o.rr + L.get("rr", Vector3.ZERO), o.rq), vm_st.rp + o.rp + L.get("rp", Vector3.ZERO) + vm_bob)
+	return Transform3D(FPMoves.grip_basis(vm_st.lr + o.lr + L.get("lr", Vector3.ZERO), o.lq), vm_st.lp + o.lp + L.get("lp", Vector3.ZERO) + vm_bob)
 
 
 ## who you could talk to right now (the nearest person within reach): {key, name, extra, x, z}

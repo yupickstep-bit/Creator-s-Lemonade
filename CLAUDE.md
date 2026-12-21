@@ -153,7 +153,8 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   hit-stop (small stops can't chain, `hitstop.min_gap`), camera kick, foe reactions (knockback, tilt, poise and stagger;
   heavy blows always stagger ordinary foes, not elites/bosses), material hit sounds, wind-ups with tells (`tell`, ground
   marks for slams via `hz`, crouch before pounces/charges; any stun or freeze cancels a wind-up through `cancel_n`),
-  perfect dodge slow-mo and riposte, clean strikes (click within `stamina.early` of ready). Settings `hitstop`, `rumble`.
+  perfect dodge slow-mo and riposte, clean strikes (click within `stamina.early` of ready). Hit-stops were lengthened for weight (light 0.045 s, heavy 0.09) and
+  the player's melee has its own kick (`kick.melee`, rolled by `kick.roll`). Settings `hitstop`, `rumble`.
   Sfx builds its newer sounds a frame at a time after start (`_lazy`). `--feeltest`.
 - Smart fighting (owner, task 44, "smart but fair"): `scripts/tactics.gd` (`Tactics`, `g.tactics`), every number in
   `data/tactics.json` (rows per body or `body.gear`; no row = no part). Foes may read your swing (`evade_melee`, called in
@@ -229,7 +230,7 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   swimmers. Look numbers: `water.json` `look`. Maps (normals, foam, caustics): `tools/art_kit/scripts/b2d_sky.py water`.
   Pictures: `--worldshots` spots `lake_shore`, `lake_low`, `sea_swim`, `sea_coast`. No rivers or fountain exist in the game.
 - Your hands: an empty left hand punches (RMB; `Player.hand(1)`/`left_free`, timer `lswing`); fists draw `fx_punch`, not
-  the slash arc. First-person arms are your real body mesh (`scripts/fp_arms.gd`, `data/fp_arms.json`). The rig's claw hand is
+  the blade streak. First-person arms are your real body mesh (`scripts/fp_arms.gd`, `data/fp_arms.json`). The rig's claw hand is
   shrunk away (`rig_hand`) under modelled hands (`assets/models/fp/{fist,punch,open,pinch}_{R,L}.glb` from
   `tools/art_kit/scripts/fp_fist.py`: separate three-jointed fingers, thumb, knuckles and nails joined but never melted
   together, creases darkened in the vertex colour, which `_fit_mesh` multiplies into the skin tint): `fist` wraps a grip
@@ -283,6 +284,22 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   hand (`weapon_k`). The legs keep the clip; the layer fades back after `guard_s` (weapons stay carried, `carry`). The
   old single clip still plays for the box body and in the saddle (`rider_attack_r`). Nothing writes gameplay timers.
   `--tpmovetest`; pictures `--tpshots` (`TP_MOVES=<pat>`, `TP_MOVE=<move>`, `TP_T=`; `TP_SHEET=1|<patterns>` for contact sheets).
+  Weapon swings rework (owner, 21 Dec 2026, "the weapon slicing animations need a fix"): every melee kind's light, combo and
+  heavy moves (slash_*, whip_*, dag_*, ham_*) are written as poses in `fp_moves.py` `posed()`: where the fist is and which
+  way the weapon points; the turn round the handle follows the forearm (`grip_frame`) and is stored as a quaternion `q`/`lq`
+  (after the stance's Euler turn; `FPMoves.grip_basis`), played with Godot's spherical cubic (Euler keys hit gimbal lock
+  when a blade points ahead). A key's `s` scales its slope (0 = a dead stop: the cocked hold and the coil). Phases: guard,
+  lift, cocked, coil, a fast strike whose blade crosses the screen's middle at contact (`hit` 0.36, heavies `hit_heavy` 0.42),
+  follow-through, stop, recovery. Sets carry `len`/`len_heavy` (the swing's length in seconds, capped by the weapon's
+  cooldown: `FPMoves.timing`); `FPMoves` reads the swing's length from the timer (`sw_len`). Melee damage, hit-stop and sparks
+  land at the strike frame: `Player.try_fire` keeps the blow in `Player.strike` and `Player.land_strike` fires it when the
+  timer reaches `len * (1 - hit)` (sword 0.20 s light / 0.42 s heavy, dagger 0.12/0.25, whip 0.22/0.38, hammer 0.38/0.63;
+  the cooldown and so the DPS are unchanged). The camera kick rolls with the cut (`CombatFeel.swing_dir`, move `dir`).
+  The streak is `BladeTrail` (`scripts/blade_trail.gd`): a thin ribbon over the blade's outer part from its real positions
+  (`Game._trail_tick` samples the poses between frames in first person, the body's hand in third), as strong as the tip is
+  fast, gone in `trail.life` (0.11 s); numbers `combat_feel.json` `trail`. The old flat arc (`fx_arc`) is gone; fists keep
+  `fx_punch`; a shield leaves no streak. `python3 tools/anim_kit/fp_moves.py --check` prints contact distance from the middle,
+  tip speeds and wrist bends; `FP_PLAY=1` with `FP_SHEET` plays each tile through the real timer with a foe standing ahead.
 - Townsfolk motion (task #45): lively folk (a `Folk` with `player_ref`, not your body, statues or `make_dressed`) run
   `scripts/people/folk_motion.gd` (`FolkMotion`: role and work picks, blends, speed-matched walks, eased turns, greetings,
   talk, work loops with tools in hand) and `folk_layers.gd` (`FolkLayers`, a SkeletonModifier3D: breathing, head look-at,

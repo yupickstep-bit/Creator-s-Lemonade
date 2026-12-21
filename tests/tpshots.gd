@@ -173,7 +173,7 @@ func _grab(tw: int) -> Image:
 
 func _hold(m: String, t: float, st: Dictionary, lv := true) -> void:
 	var o := FPMoves.sample(m, t)
-	g.vm_test = {"rp": st.rp + o.rp, "rr": st.rr + o.rr, "lp": st.lp + o.lp, "lr": st.lr + o.lr, "mv": m, "t": t}
+	g.vm_test = {"rp": st.rp + o.rp, "rr": st.rr + o.rr, "lp": st.lp + o.lp, "lr": st.lr + o.lr, "rq": o.rq, "lq": o.lq, "mv": m, "t": t}
 	if lv: g.vm_test["lv"] = true
 
 
