@@ -4,9 +4,14 @@ extends Node3D
 ## The body PeopleKit builds for your third-person self, in your own skin, sleeves, gloves and armour, cut down to
 ## its two arms (every triangle whose corners all belong to an arm bone) and posed every frame by two-bone IK, so
 ## each hand holds its grip: the view model's rh and lh nodes, which the attack moves animate (scripts/fp_moves.gd).
-## The rig's own hand (one bone for four fingers: a claw) shrinks away under modelled hands (fist, open, bow-string
-## pinch; tools/art_kit/scripts/fp_fist.py) and a weapon's grip runs through the fist. The IK and the hands are static
-## (rig_of, solve, add_hands, grip_now) so your third-person body uses them too (scripts/tp_moves.gd).
+## The rig's own hand (one bone for four fingers: a claw) shrinks away under modelled hands (fist round a grip, bare
+## punch fist, open, bow-string pinch; tools/art_kit/scripts/fp_fist.py) and a weapon's grip runs through the fist.
+## An arm never locks out straight (the owner played it, 21 Dec 2026: "the hand animations are messed up"; a far
+## grip stretched the arm into a pole): past `follow_from` of its length the shoulder goes with the hand, like a real
+## reach (`follow`), and the last of the reach is eased (`reach_soft`..`reach_max`). The elbow leans toward where the
+## hand points (`pole_hand`), a hand coming into or out of use is raised and lowered (`use_s`), not popped. The IK
+## and the hands are static (rig_of, solve, add_hands, grip_now) so your third-person body uses them too
+## (scripts/tp_moves.gd).
 ## build() returns false where the pack body or its mesh data is missing (a headless run keeps no mesh data), and
 ## the old drawn arms stay then. Numbers: data/fp_arms.json.
 
@@ -19,7 +24,8 @@ static var _mesh_cache := {}
 static var _hand_mats := {}   # mesh cache key -> [[mesh name, material]] of surfaces the hand wears (skin, gloves)
 const FIST := {"R": "res://assets/models/fp/fist_R.glb", "L": "res://assets/models/fp/fist_L.glb"}
 const HANDS := {"fist": FIST, "open": {"R": "res://assets/models/fp/open_R.glb", "L": "res://assets/models/fp/open_L.glb"},
-	"pinch": {"R": "res://assets/models/fp/pinch_R.glb", "L": "res://assets/models/fp/pinch_L.glb"}}
+	"pinch": {"R": "res://assets/models/fp/pinch_R.glb", "L": "res://assets/models/fp/pinch_L.glb"},
+	"punch": {"R": "res://assets/models/fp/punch_R.glb", "L": "res://assets/models/fp/punch_L.glb"}}
 const FIST_KNUCKLE := 0.088   # the fist model's wrist-to-knuckle length (tools/art_kit/scripts/fp_fist.py)
 
 var body: Node3D = null
@@ -31,7 +37,12 @@ var rest_q := {}        # bone index -> its rest rotation
 var len_a := {}         # "R"/"L" -> upper arm length, skeleton space
 var len_b := {}         # forearm length
 var curl := {"R": 1.0, "L": 1.0}   # 1 a closed fist, 0 an open hand (casting, a bow's string hand at rest)
-var shape := {"R": "", "L": ""}    # a hand shape that overrides the curl: "fist", "open", "pinch" (a bow's string hand)
+var shape := {"R": "", "L": ""}    # a hand shape that overrides the curl: "fist", "punch", "open", "pinch" (a bow's string hand)
+var hold := {"R": Transform3D(), "L": Transform3D()}   # the hand against its grip node (a spear's shaft runs across the node's own grip)
+var use_w := {"R": 1.0, "L": 0.0}  # 0 hanging out of view .. 1 on its grip, eased
+var reach := {"R": 0.0, "L": 0.0}  # how far each arm is stretched this frame, 0..1 of its length (tests)
+var went := {"R": Vector3.ZERO, "L": Vector3.ZERO}   # how far each shoulder went with its hand (skeleton space; tests)
+var fell := {"R": 0.0, "L": 0.0}   # how far short of its grip each hand fell (skeleton space; tests)
 var rig := {}           # the arms' bones and modelled hands (rig_of, add_hands)
 ## the rig has one bone for all four fingers, which only bends them into a claw: a closed hand shows a modelled fist
 ## on the hand bone instead (the rig's fingers fold away under it); an open hand shows the rig's own fingers
@@ -68,6 +79,51 @@ static func vec(k: String, def: Vector3) -> Vector3:
 
 static func vec_of(a, def: Vector3) -> Vector3:
 	return Vector3(float(a[0]), float(a[1]), float(a[2])) if a is Array and a.size() >= 3 else def
+
+
+## a hand's place against its grip node, from data (holds.<family>.R / L_on): {"pos": [x, y, z], "x": [..], "y": [..]
+## (the hand grip's own x and y axes in the node's frame; z = x cross y), "roll": degrees about the channel (y)}
+static func hold_of(h) -> Transform3D:
+	if not (h is Dictionary): return Transform3D()
+	var b := Basis()
+	if h.get("x") is Array and h.get("y") is Array:
+		var x := vec_of(h.x, Vector3.RIGHT).normalized(); var y := vec_of(h.y, Vector3.UP).normalized()
+		b = Basis(x, y, x.cross(y).normalized()).orthonormalized()
+	if h.has("roll"): b = b * Basis(Vector3.UP, deg_to_rad(float(h.roll)))
+	return Transform3D(b, vec_of(h.get("pos"), Vector3.ZERO))
+
+
+## the left hand's place on a long weapon (holds.<family>.L_on) for a right grip at rg (the view model's frame): at
+## its `pos`, or slid back along the shaft toward the right hand (`slide`: the nearest it comes, along `axis`) as far
+## as it takes to stay within `on_reach` arm lengths of its shoulder sh. A thrust slides the shaft through the leading
+## hand; the hand does not chase it out of reach.
+static func on_shaft(h, rg: Transform3D, sh: Vector3) -> Transform3D:
+	var T := hold_of(h)
+	if not (h is Dictionary) or not h.has("slide"): return T
+	var far := T.origin; var near := vec_of(h.slide, far)
+	var lim: float = num("on_reach", 1.0) * num("arm_len", 0.66)
+	if (rg * far - sh).length() <= lim: return T
+	# walk back toward the right hand until it is in reach
+	for i in 8:
+		var k := (i + 1) / 8.0
+		T.origin = far.lerp(near, k)
+		if (rg * T.origin - sh).length() <= lim: break
+	# and settle between the last two steps, so it glides
+	var lo := T.origin; var hi := far.lerp(near, maxf(0.0, (T.origin - far).length() / maxf(0.0001, (near - far).length()) - 0.125))
+	for i in 6:
+		var m := (lo + hi) * 0.5
+		if (rg * m - sh).length() <= lim: lo = m
+		else: hi = m
+	T.origin = lo
+	return T
+
+
+## where a shoulder sits at rest in the view model's frame
+func shoulder_vm(s: String) -> Vector3:
+	if not ok or skel == null: return vec("shoulder", Vector3(0, -0.34, 0.02))
+	var par := get_parent() as Node3D
+	var g0: Vector3 = skel.global_transform * skel.get_bone_global_rest(rig.bi["upper_arm." + s]).origin
+	return par.global_transform.affine_inverse() * g0 if par != null else g0
 
 
 ## what a people body's hands wear, for the modelled hands: [material, fit] (fit as add_hands takes it). Gloves or
@@ -209,12 +265,14 @@ func _add_fists() -> void:
 ## the bones of a people body's arms and their rest: {} when a bone is missing. Shared by your first-person arms and
 ## your third-person body (scripts/tp_moves.gd)
 static func rig_of(sk: Skeleton3D) -> Dictionary:
-	var R := {"skel": sk, "bi": {}, "rest_q": {}, "len_a": {}, "len_b": {}, "roots": {}, "models": {}, "msc": {}, "shape": {}}
+	var R := {"skel": sk, "bi": {}, "rest_q": {}, "rest_s": {}, "len_a": {}, "len_b": {}, "roots": {}, "models": {}, "msc": {}, "shape": {}, "clav": {}}
 	for s in ["L", "R"]:
+		R.clav[s] = sk.find_bone("clavicle." + s)   # -1 where a rig has none: the upper arm itself is carried then
 		for n in ARMB:
 			var i := sk.find_bone(n + "." + s)
 			if i < 0: return {}
 			R.bi[n + "." + s] = i; R.rest_q[i] = sk.get_bone_rest(i).basis.get_rotation_quaternion()
+			R.rest_s[i] = sk.get_bone_pose_scale(i)   # as the body was built (thicker or thinner arms)
 		R.len_a[s] = sk.get_bone_rest(R.bi["forearm." + s]).origin.length()
 		R.len_b[s] = sk.get_bone_rest(R.bi["hand." + s]).origin.length()
 		R.msc[s] = sk.get_bone_rest(R.bi["fingers." + s]).origin.length() / FIST_KNUCKLE * num("fist_scale", 1.0)
@@ -267,9 +325,13 @@ static func hand_frame(R: Dictionary, s: String) -> Transform3D:
 	return Transform3D(Basis(gh.basis.get_rotation_quaternion()) * fix_of(s).inverse(), gh.origin)
 
 
-## the grip as the hand really holds it now (skeleton space): where the weapon goes
+## the grip as the hand really holds it now (skeleton space): where the weapon goes. The hand may sit a little
+## turned on the handle (solve eases the wrist; R.adj): the weapon keeps its own turn
 static func grip_now(R: Dictionary, s: String) -> Transform3D:
-	return hand_frame(R, s) * grip_in_hand(R, s)
+	var hf := hand_frame(R, s)
+	var gi := grip_in_hand(R, s)
+	var adj: Basis = R.get("adj", {}).get(s, Basis())
+	return Transform3D(hf.basis * adj.inverse() * gi.basis, hf * gi.origin)
 
 
 ## move the modelled hand onto the hand bone and show the right shape: "fist", "open", "pinch" ("" picks by curl)
@@ -288,43 +350,127 @@ static func show_hand(R: Dictionary, s: String, cl: float, shape: String) -> voi
 	sk.set_bone_pose_scale(R.bi["fingers." + s], Vector3.ONE * 0.05); sk.set_bone_pose_scale(R.bi["thumb." + s], Vector3.ONE * 0.05)
 
 
-## two-bone IK on one arm, all in skeleton space: the shoulder stays, the elbow bends toward the pole, the modelled hand
-## takes the grip's turn with its channel on the grip. Returns how far short the hand fell (0 when it reached)
+## how far an arm really stretches for a wrist d away (both in arm lengths): as asked up to `reach_soft`, then eased
+## toward `reach_max`, which it never passes, so the elbow never locks out straight
+static func soft_reach(d: float) -> float:
+	var k := num("reach_soft", 0.9); var m := maxf(k + 0.001, num("reach_max", 0.975))
+	if d <= k: return d
+	return k + (m - k) * (1.0 - exp(-(d - k) / (m - k)))
+
+
+## the wrist a grip asks for (skeleton space): the grip, less the way from the wrist to the fist's channel
+static func wrist_of(R: Dictionary, s: String, G: Transform3D) -> Vector3:
+	var F := Basis(G.basis.orthonormalized() * GRIP_TO_HAND).orthonormalized()
+	return G.origin - F * grip_in_hand(R, s).origin
+
+
+## how far the shoulder goes with the hand (skeleton space) when the wrist is asked to W from a shoulder at S: nothing
+## inside `follow_from` of the arm's length, then most of the rest (`follow_k`), up to `follow_max` arm lengths. A real
+## reach: the shoulder comes forward and the elbow stays bent.
+static func follow(R: Dictionary, s: String, S: Vector3, W: Vector3) -> Vector3:
+	var L: float = float(R.len_a[s]) + float(R.len_b[s])
+	var d := W - S
+	var dl := d.length()
+	var from := L * num("follow_from", 0.8)
+	if dl <= from or dl < 0.0001: return Vector3.ZERO
+	var mx := L * num("follow_max", 0.5)
+	return d / dl * (mx * (1.0 - exp(-(dl - from) * num("follow_k", 0.9) / mx)))
+
+
+## how far a hand may turn on what it holds to spare the wrist (degrees): round the handle (a round shaft lets the hand
+## sit anywhere round it; a blade's edge keeps it nearly where it is) and slanted across the palm. Set per weapon
+## family by the game (data holds.<family>.roll / slant, else wrist_roll / wrist_slant); shared by both views.
+static var wrist_free := {"R": Vector2(25, 26), "L": Vector2(25, 26)}
+
+
+## the hand's frame eased toward the forearm's line f: rolled round the handle (its z) and slanted across the palm
+## (round its x), each no further than allowed. A wrist bent double is what this spares.
+static func ease_wrist(F: Basis, f: Vector3, s: String) -> Basis:
+	var lim: Vector2 = wrist_free.get(s, Vector2(25, 26))
+	var o := F
+	var p := f - o.z * f.dot(o.z)   # round the handle
+	if lim.x > 0.0 and p.length() > 0.05:
+		var a := clampf(atan2(o.x.dot(p) * -1.0, o.y.dot(p)), -deg_to_rad(lim.x), deg_to_rad(lim.x)) * smoothstep(0.05, 0.4, p.length())
+		o = Basis(o.z, a) * o
+	p = f - o.x * f.dot(o.x)        # across the palm
+	if lim.y > 0.0 and p.length() > 0.05:
+		var b := clampf(atan2(o.z.dot(p), o.y.dot(p)), -deg_to_rad(lim.y), deg_to_rad(lim.y)) * smoothstep(0.05, 0.4, p.length())
+		o = Basis(o.x, b) * o
+	return o.orthonormalized()
+
+
+## two-bone IK on one arm, all in skeleton space: the shoulder stays, the elbow bends toward the pole (leaning toward
+## where the hand points, so the wrist is not wrung), the modelled hand takes the grip's turn with its channel on the
+## grip, eased a little round the handle toward the forearm's line (ease_wrist). The arm never locks straight
+## (soft_reach). Returns how far short the hand fell (0 when it reached)
 static func solve(R: Dictionary, s: String, G: Transform3D, pole_dir: Vector3, cl: float, shape: String) -> float:
 	var sk: Skeleton3D = R.skel
-	var F := Basis(G.basis.orthonormalized() * GRIP_TO_HAND).orthonormalized()
-	var hb: Basis = (F * fix_of(s)).orthonormalized()
+	var F0 := Basis(G.basis.orthonormalized() * GRIP_TO_HAND).orthonormalized()
+	var F := F0
 	var gi := grip_in_hand(R, s)
-	var W: Vector3 = G.origin - F * gi.origin
 	var ua: int = R.bi["upper_arm." + s]; var fa: int = R.bi["forearm." + s]; var ha: int = R.bi["hand." + s]
+	# the arm's bones keep the size and the joints they were built with (your body's shape), every frame
+	for bn in [ua, fa]: sk.set_bone_pose_scale(bn, R.rest_s[bn])
+	for bn in [fa, ha]: sk.set_bone_pose_position(bn, sk.get_bone_rest(bn).origin)
 	var gu := sk.get_bone_global_pose(ua)
 	var S := gu.origin
 	var a: float = R.len_a[s]; var b: float = R.len_b[s]
-	var d := W - S
-	var dl0 := d.length()
-	if dl0 < 0.0001: return 0.0
-	var dn := d / dl0
-	var dl := clampf(dl0, absf(a - b) + 0.002, (a + b) * 0.998)
-	var ca := clampf((a * a + dl * dl - b * b) / (2.0 * a * dl), -1.0, 1.0)
-	var pd := pole_dir - dn * pole_dir.dot(dn)
-	if pd.length() < 0.0001: pd = dn.cross(Vector3.RIGHT)
-	pd = pd.normalized()
-	var E := S + dn * (ca * a) + pd * (sqrt(maxf(0.0, 1.0 - ca * ca)) * a)
-	var Wc := S + dn * dl
-	gu.basis = _aim(gu.basis, (E - S).normalized())
-	sk.set_bone_global_pose(ua, gu)
-	var gf := sk.get_bone_global_pose(fa)
-	gf.basis = _aim(gf.basis, (Wc - E).normalized())
+	var E := S; var Wc := S; var dl0 := 0.0; var dl := 0.0
+	for pass_i in 3:
+		var W: Vector3 = G.origin - F * gi.origin
+		var d := W - S
+		dl0 = d.length()
+		if dl0 < 0.0001: return 0.0
+		var dn := d / dl0
+		dl = clampf(soft_reach(dl0 / (a + b)) * (a + b), absf(a - b) + 0.002, (a + b) * 0.998)
+		var ca := clampf((a * a + dl * dl - b * b) / (2.0 * a * dl), -1.0, 1.0)
+		var pd := pole_dir - dn * pole_dir.dot(dn)
+		if pd.length() < 0.0001: pd = dn.cross(Vector3.RIGHT)
+		pd = pd.normalized()
+		# the forearm wants to run the way the hand points (wrist to knuckles): lean the elbow toward where that puts it
+		var ph: Vector3 = -(F.y)
+		ph -= dn * ph.dot(dn)
+		var kh := num("pole_hand", 0.35)
+		if kh > 0.0 and ph.length() > 0.05:
+			var mixd := pd * (1.0 - kh) + ph.normalized() * (kh * minf(1.0, ph.length() * 1.5))
+			if mixd.length() > 0.2: pd = mixd.normalized()
+		# the elbow swings round no faster than `pole_rate` allows (R.pole_k, set by whoever knows the frame's length):
+		# where the hand passes close under the shoulder the elbow's place is touchy and would whip round in a frame
+		var pk: float = float(R.get("pole_k", 1.0))
+		var pp = R.get("pole_prev", {}).get(s)
+		if pk < 1.0 and pp is Vector3:
+			var sm: Vector3 = (pp as Vector3).lerp(pd, pk)
+			sm -= dn * sm.dot(dn)
+			if sm.length() > 0.05: pd = sm.normalized()
+		if pass_i == 2:
+			if not R.has("pole_prev"): R["pole_prev"] = {}
+			R.pole_prev[s] = pd
+		E = S + dn * (ca * a) + pd * (sqrt(maxf(0.0, 1.0 - ca * ca)) * a)
+		Wc = S + dn * dl
+		if pass_i < 2: F = ease_wrist(F0, (Wc - E).normalized(), s)
+	if not R.has("adj"): R["adj"] = {}
+	R.adj[s] = F0.inverse() * F
+	var hb: Basis = (F * fix_of(s)).orthonormalized()
+	# Only ever the bones' TURNS are written (set_grot). Writing whole global poses back (as this did) re-derived each
+	# bone's scale from last frame's matrices every frame, and the rounding fed on itself: after a minute of play the
+	# forearm was twice as long and half as thick, and still growing. That was the "arm like a rubber pole".
+	set_grot(sk, ua, _aim(gu.basis.orthonormalized(), (E - S).normalized()))
+	var fb := _aim(sk.get_bone_global_pose(fa).basis.orthonormalized(), (Wc - E).normalized())
 	# some of the wrist's turn goes into the forearm, so the wrist doesn't wring like a cloth
-	var rel := (gf.basis.orthonormalized().inverse() * hb).get_rotation_quaternion()
+	var rel := (fb.inverse() * hb).get_rotation_quaternion()
 	var tw := Quaternion(0.0, rel.y, 0.0, rel.w).normalized()
-	gf.basis = gf.basis * Basis(Quaternion.IDENTITY.slerp(tw, num("forearm_twist", 0.5)))
-	sk.set_bone_global_pose(fa, gf)
-	var gh := sk.get_bone_global_pose(ha)
-	gh.basis = Basis(hb.get_rotation_quaternion()).scaled(gh.basis.get_scale())
-	sk.set_bone_global_pose(ha, gh)
+	fb = fb * Basis(Quaternion.IDENTITY.slerp(tw, num("forearm_twist", 0.5)))
+	set_grot(sk, fa, fb)
+	set_grot(sk, ha, hb)
 	show_hand(R, s, cl, shape)
 	return absf(dl0 - dl)
+
+
+## turn bone i to this rotation in skeleton space, leaving its scale and its place alone (see solve)
+static func set_grot(sk: Skeleton3D, i: int, rot: Basis) -> void:
+	var par := sk.get_bone_parent(i)
+	var pb := sk.get_bone_global_pose(par).basis.orthonormalized() if par >= 0 else Basis()
+	sk.set_bone_pose_rotation(i, (pb.inverse() * rot.orthonormalized()).get_rotation_quaternion())
 
 
 ## a plain material in the colour the hand wears: its texture averaged where the hand's vertices sit on it
@@ -357,7 +503,13 @@ static func _fit_mesh(mi: MeshInstance3D, sc: float, reg: float, col: Color) -> 
 		var A := src.surface_get_arrays(s)
 		var V: PackedVector3Array = A[Mesh.ARRAY_VERTEX]
 		var U := PackedVector2Array(); var U2 := PackedVector2Array(); var C := PackedColorArray()
-		for v in V: var r := v * sc; U.append(Vector2(r.x, r.y)); U2.append(Vector2(r.z, reg)); C.append(col)
+		# the model's own vertex colour darkens the creases between the fingers (the skin tone is multiplied by it)
+		var C0 = A[Mesh.ARRAY_COLOR]
+		var has_c: bool = C0 is PackedColorArray and (C0 as PackedColorArray).size() == V.size()
+		for i in V.size():
+			var r := V[i] * sc; U.append(Vector2(r.x, r.y)); U2.append(Vector2(r.z, reg))
+			var k: float = (C0 as PackedColorArray)[i].r if has_c else 1.0
+			C.append(Color(col.r * k, col.g * k, col.b * k, col.a))
 		A[Mesh.ARRAY_TEX_UV] = U; A[Mesh.ARRAY_TEX_UV2] = U2; A[Mesh.ARRAY_COLOR] = C
 		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, A)
 	mi.mesh = out
@@ -436,23 +588,47 @@ func _arms_only(m: MeshInstance3D):
 	return am
 
 
-## pose both arms: each hand to its grip (a view-model node). A hand that isn't in use hangs down out of view. The grip
-## node then moves to where the hand really holds it (only different when the grip is out of reach), so the weapon
-## it carries never leaves the hand.
-func pose(rh: Node3D, lh: Node3D, use_r: bool, use_l: bool) -> void:
+## pose both arms: each hand to its grip (a view-model node, times `hold`). A hand that isn't in use hangs down out of
+## view, and is raised or lowered over `use_s` when that changes. A far grip takes the shoulder with it (follow). The
+## grip node then moves to where the hand really holds it (only different when the grip is still out of reach), so the
+## weapon it carries never leaves the hand.
+func pose(rh: Node3D, lh: Node3D, use_r: bool, use_l: bool, dt := 0.016) -> void:
 	if not ok or skel == null: return
 	for i in rig.rest_q: skel.set_bone_pose_rotation(i, rig.rest_q[i])
 	var sinv := skel.global_transform.affine_inverse()
+	rig["pole_k"] = 1.0 - exp(-dt * num("pole_rate", 30.0))
 	for s in ["R", "L"]:
 		var n: Node3D = rh if s == "R" else lh
 		var use: bool = use_r if s == "R" else use_l
-		var gg: Transform3D = n.global_transform if use else global_transform * Transform3D(Basis(), Vector3(0.3 if s == "R" else -0.3, -0.85, 0.1))
+		use_w[s] = move_toward(float(use_w[s]), 1.0 if use else 0.0, dt / maxf(0.01, num("use_s", 0.16)))
+		var k := smoothstep(0.0, 1.0, float(use_w[s]))
+		var hang := global_transform * Transform3D(Basis(Vector3.RIGHT, 0.9), Vector3(0.3 if s == "R" else -0.3, -0.85, 0.1))
+		var grip: Transform3D = n.global_transform * (hold[s] as Transform3D)
+		grip.basis = grip.basis.orthonormalized()
+		var gg: Transform3D = grip if k >= 0.999 else (hang if k <= 0.001 else hang.interpolate_with(grip, k))
+		var G := sinv * gg
+		# the shoulder goes with a far hand: the whole arm is carried from its collar bone (rigid: nothing stretches)
+		var cb: int = rig.clav.get(s, -1)
+		var ub: int = rig.bi["upper_arm." + s]
+		var mv: int = cb if cb >= 0 else ub
+		skel.set_bone_pose_position(mv, skel.get_bone_rest(mv).origin)
+		if cb >= 0: skel.set_bone_pose_rotation(cb, skel.get_bone_rest(cb).basis.get_rotation_quaternion())
+		var S := skel.get_bone_global_pose(ub).origin
+		var W := wrist_of(rig, s, G)
+		var off := follow(rig, s, S, W)
+		went[s] = off
+		if off.length() > 0.00001:
+			var par := skel.get_bone_parent(mv)
+			var pb := skel.get_bone_global_pose(par).basis if par >= 0 else Basis()
+			skel.set_bone_pose_position(mv, skel.get_bone_rest(mv).origin + pb.inverse() * off)
 		var pl := vec("pole", Vector3(0.75, -1.0, 0.35))
 		if s == "L": pl.x = -pl.x
-		var short := solve(rig, s, sinv * gg, (sinv.basis * (global_transform.basis * pl)).normalized(), curl[s], str(shape.get(s, "")))
-		if use and short > 0.0005:
+		var short := solve(rig, s, G, (sinv.basis * (global_transform.basis * pl)).normalized(), curl[s], str(shape.get(s, "")))
+		fell[s] = short if use else 0.0
+		reach[s] = (skel.get_bone_global_pose(rig.bi["hand." + s]).origin - skel.get_bone_global_pose(ub).origin).length() / (float(rig.len_a[s]) + float(rig.len_b[s]))
+		if use and k >= 0.999 and short > 0.0005:
 			var t := skel.global_transform * grip_now(rig, s)
-			n.global_transform = Transform3D(t.basis.orthonormalized(), t.origin)
+			n.global_transform = Transform3D(t.basis.orthonormalized(), t.origin) * (hold[s] as Transform3D).affine_inverse()
 
 
 ## turn a bone's frame so its +Y (along the bone) points along dir, by the shortest turn (keeps its roll and size)

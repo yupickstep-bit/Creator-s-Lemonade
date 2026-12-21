@@ -2,7 +2,11 @@ extends Node
 ## Pictures of your own arms in first person (scripts/fp_arms.gd) next to your third-person body, idle and mid-blow,
 ## with fists and every weapon kind (FP_ONLY=<kind> for one) and a shield. FP_CAL=1 adds a grid of hand_fix turns (the
 ## rig's forearm twist against the modelled hand; the hand itself is always the model, so the default 0 is right).
-##   SHOTS_DIR=/tmp/x xvfb-run -a -s "-screen 0 1280x800x24" godot --path . --rendering-driver opengl3 --resolution 1280x800 -- --fpshots
+##   SHOTS_DIR=/tmp/x xvfb-run -a -s "-screen 0 1280x800x24" godot --path . --rendering-driver vulkan --resolution 1280x800 -- --fpshots
+## (Vulkan is the game's own renderer, Forward+; software Vulkan is slow, so a contact sheet can use --resolution 800x500.)
+## FP_SHEET=1|<patterns>: contact sheets, every move of a weapon kind tiled (see _sheets). FP_TRACE=1|<patterns>: numbers,
+## every move played through the real code and the arm measured (see _trace). FP_DRIFT=1: the right arm's bone sizes
+## after 500, 1000 ... posings (they must not change: they used to creep until the forearm was a pole).
 var g
 var out := ""
 
@@ -29,6 +33,26 @@ func _ready() -> void:
 	p.yaw = 0.0; p.pitch = -0.05
 	await _wait(30)
 	print("fp arms ok: ", g.fp_arms != null and g.fp_arms.ok)
+	if OS.get_environment("FP_DRIFT") != "":
+		var A0: FPArms = g.fp_arms
+		for round in 6:
+			var sk0 := A0.skel
+			var line := ""
+			for n in ["clavicle.R", "upper_arm.R", "forearm.R", "hand.R"]:
+				var i := sk0.find_bone(n)
+				line += "%s pos %.4f sc %s | " % [n, sk0.get_bone_pose_position(i).length(), sk0.get_bone_pose_scale(i)]
+			print("drift ", round * 500, ": ", line)
+			for i in 500: g._update_view_model(0.016)
+		get_tree().quit()
+		return
+	if OS.get_environment("FP_TRACE") != "":
+		await _trace()
+		get_tree().quit()
+		return
+	if OS.get_environment("FP_SHEET") != "":
+		await _sheets()
+		get_tree().quit()
+		return
 	if OS.get_environment("FP_MOVES") != "":
 		await _moves()
 		get_tree().quit()
@@ -96,6 +120,217 @@ func _moves() -> void:
 				await _wait(2)
 				await _shot("mv_%s_%s_%d" % [pat, m, n]); n += 1
 	g.vm_test = {}
+
+
+## FP_SHEET=1 (or a list of patterns: fist,slash,hammer,spear,bow,bolt ...; "shield" and "dual" are a sword with a
+## shield and two blades): one contact sheet per weapon kind, sheet_<pattern>[_n].png: the stance, then every move of
+## the set at five moments through the blow, tiled (a row per move), each tile labelled. FP_MOVE=<part of a name>
+## keeps only those moves, FP_T=0.3,0.5 picks the moments, FP_TILE=640 the tile width, FP_ROWS=3 the rows per sheet,
+## FP_NOLEFT=1 leaves out the bare left punches, FP_ONE=1 the looking-down and looking-up stances.
+func _sheets() -> void:
+	if g.hud: g.hud.visible = false
+	var only := OS.get_environment("FP_SHEET")
+	var mv_only := OS.get_environment("FP_MOVE")
+	var TS: Array = [0.26, 0.4, 0.5, 0.63, 0.82]
+	if OS.get_environment("FP_T") != "":
+		TS = []
+		for t in OS.get_environment("FP_T").split(","): TS.append(float(t))
+	var tw := int(OS.get_environment("FP_TILE")) if OS.get_environment("FP_TILE") != "" else 400
+	var rows_per := int(OS.get_environment("FP_ROWS")) if OS.get_environment("FP_ROWS") != "" else 3
+	var lay := CanvasLayer.new(); lay.layer = 120; add_child(lay)
+	var lab := Label.new(); lab.position = Vector2(16, 10); lab.add_theme_font_size_override("font_size", int(44.0 * get_viewport().get_visible_rect().size.x / 1280.0))
+	lab.add_theme_color_override("font_color", Color.WHITE); lab.add_theme_color_override("font_outline_color", Color.BLACK)
+	lab.add_theme_constant_override("outline_size", 10); lay.add_child(lab)
+	var S: Dictionary = FPMoves.D().sets
+	var pats: Array = S.keys() + ["shield", "dual"]
+	var p = g.player
+	for pat in pats:
+		if pat in ["sword", "axe", "staff"]: continue
+		if only != "1" and not pat in only.split(","): continue
+		var wp: String = "slash" if pat in ["shield", "dual"] else pat
+		var w := {} if wp == "fist" else _weapon(wp)
+		if wp != "fist" and w.is_empty(): print("no weapon for ", pat); continue
+		for i in p.hot.size(): p.hot[i] = null
+		p.hot[p.hsel] = null if wp == "fist" else w
+		if pat == "shield":
+			p.wear({"cat": "arm", "bases": ["kshield"], "name": "Kite Shield", "rar": 0, "elems": [], "traits": [], "ench": [], "sock": []})
+		p.lhand = _weapon("dagger") if pat == "dual" else null
+		p.sync_hands()
+		g.vm_test = {}
+		await _wait(6)
+		var fam: String = g.VM_FAM.get(wp, "sword")
+		var st := FPMoves.stance(fam, g.vm_left if g.vm_left in ["shield", "blade", "on"] else "")
+		var ids: Array = []
+		var lefts: Array = S[wp].get("left", []) if pat == "dual" else (FPMoves.D().sets.fist.left if g.player.left_free() else [])
+		if OS.get_environment("FP_NOLEFT") != "" and pat != "dual": lefts = []   # the bare left punches are the same with every weapon
+		for m in S[wp].get("light", []) + [S[wp].get("heavy", "")] + lefts:
+			if m != "" and not m in ids and (mv_only == "" or _any_in(mv_only, m)): ids.append(m)
+		var tiles: Array = []   # rows of images
+		# the stance as the game shows it, and looking down and up at it
+		var row0: Array = []
+		for pv in ([-0.05] if OS.get_environment("FP_ONE") != "" else [-0.05, -0.5, 0.35]):
+			p.pitch = pv
+			lab.text = "%s  stance  pitch %.2f" % [pat, pv]
+			await _wait(3)
+			row0.append(await _grab(tw))
+		p.pitch = -0.05
+		# FP_LROT / FP_RROT="x,y,z;x,y,z": the stance with the left / right grip turned these ways instead (for tuning a hold)
+		for side in ["l", "r"]:
+			var cal := OS.get_environment("FP_LROT" if side == "l" else "FP_RROT")
+			for part in cal.split(";", false):
+				var v := part.split(",")
+				var rot := Vector3(float(v[0]), float(v[1]), float(v[2]))
+				g.vm_test = {"rp": st.rp, "rr": rot if side == "r" else st.rr, "lp": st.lp, "lr": rot if side == "l" else st.lr, "t": 0.0}
+				lab.text = "%s  %s rot %s" % [pat, side, part]
+				await _wait(3)
+				row0.append(await _grab(tw))
+		g.vm_test = {}
+		tiles.append(row0)
+		if g.vm_parts.has("shield"): print("shield bounds ", ItemArt.bounds(g.vm_parts.shield.get_child(0)), " scale ", g.vm_parts.shield.get_child(0).scale)
+		for m in ids:
+			var row: Array = []
+			var left: bool = m in lefts
+			for t in TS:
+				var o := FPMoves.sample(m, t)
+				g.vm_test = {"rp": st.rp + o.rp, "rr": st.rr + o.rr, "lp": st.lp + o.lp, "lr": st.lr + o.lr, "t": t}
+				if left: g.vm_test["lv"] = true
+				lab.text = "%s  %s  t %.2f" % [pat, m, t]
+				await _wait(2)
+				row.append(await _grab(tw))
+			tiles.append(row)
+		g.vm_test = {}
+		var n := 0
+		for r0 in range(0, tiles.size(), rows_per):
+			var part: Array = tiles.slice(r0, r0 + rows_per)
+			var cols := 0
+			for r in part: cols = maxi(cols, (r as Array).size())
+			var th: int = (part[0][0] as Image).get_height()
+			var sheet := Image.create(tw * cols, th * part.size(), false, Image.FORMAT_RGB8)
+			for ri in part.size():
+				for ci in (part[ri] as Array).size():
+					var im: Image = part[ri][ci]
+					sheet.blit_rect(im, Rect2i(0, 0, tw, th), Vector2i(ci * tw, ri * th))
+			var nm := "sheet_%s%s" % [pat, "" if tiles.size() <= rows_per else "_%d" % n]
+			sheet.save_png(out.path_join(nm + ".png")); print("shot " + nm)
+			n += 1
+		if pat == "shield":
+			for it in p.sack.duplicate():
+				if it is Dictionary and str(it.get("it", {}).get("name", "")) == "Kite Shield": p.sack.erase(it)
+			p.sync_hands()
+	lab.queue_free()
+
+
+## FP_TRACE=1 (or a list of patterns): no pictures, numbers. Every move of every set is played through the real
+## view-model code at 240 steps a second (blow, then the ease home; then again cut short by the next blow), and each
+## step's arm is measured: how far it is stretched (never a locked-out pole), the elbow's angle, the wrist's bend,
+## how far the hand fell short of its grip, and how far the elbow and hand jump between two steps (a pop). Prints one
+## line per move and the worst of each; ends FPTRACE OK or FAILED.
+func _trace() -> void:
+	var only := OS.get_environment("FP_TRACE")
+	var p = g.player
+	var A: FPArms = g.fp_arms
+	var S: Dictionary = FPMoves.D().sets
+	var bad := 0
+	var worst := {"reach": 0.0, "elbow": 0.0, "wrist": 0.0, "pop": 0.0, "fell": 0.0}
+	var fine := 4   # steps per 60th of a second: a real jump stays as big however fine the steps; a fast swing shrinks
+	var dt := 1.0 / (60.0 * fine)
+	for pat in S.keys() + ["shield", "dual"]:
+		if pat in ["sword", "axe", "staff"]: continue
+		if only != "1" and not pat in only.split(","): continue
+		var wp: String = "slash" if pat in ["shield", "dual"] else pat
+		var w := {} if wp == "fist" else _weapon(wp)
+		if wp != "fist" and w.is_empty(): continue
+		for i in p.hot.size(): p.hot[i] = null
+		p.hot[p.hsel] = null if wp == "fist" else w
+		if pat == "shield":
+			p.wear({"cat": "arm", "bases": ["kshield"], "name": "Kite Shield", "rar": 0, "elems": [], "traits": [], "ench": [], "sock": []})
+		p.lhand = _weapon("dagger") if pat == "dual" else null
+		p.sync_hands()
+		g.vm_test = {}
+		await _wait(4)
+		var fm: FPMoves = g.fp_moves
+		var L: Array = S[wp].get("light", [])
+		var plays: Array = []   # [name, kind, index]
+		for i in L.size(): plays.append([L[i], "light", i])
+		if S[wp].has("heavy"): plays.append([S[wp].heavy, "heavy", 0])
+		if pat == "dual":
+			for i in (S[wp].get("left", []) as Array).size(): plays.append([S[wp].left[i], "off", i])
+		elif p.left_free():
+			for m in FPMoves.D().sets.fist.left: plays.append([m, "punch", 0])
+		for cut in [false, true]:   # the whole blow and its ease home; then the same blow cut short by the next one
+			for pl in plays:
+				p.swing = 0.0; p.lswing = 0.0; p.hvy_t = 0.0; p.swing_off = false
+				for i in 40: g._update_view_model(1.0 / 60.0)   # at rest
+				var mx := {"reach": 0.0, "elbow": 0.0, "wrist": 0.0, "pop": 0.0, "fell": 0.0}
+				var prev := {}
+				var steps := (15 + 24 if not cut else 9 + 15 + 24) * fine
+				for i in steps:
+					var start: bool = i == 0 or (cut and i == 9 * fine)
+					if start:
+						match str(pl[1]):
+							"light": fm.combo = int(pl[2]); fm.since = 0.0; p.swing = 0.25
+							"heavy": p.hvy_t = 0.5; p.swing = 0.25
+							"off": fm.combo_l = int(pl[2]); p.swing_off = true; p.swing = 0.25
+							"punch": p.lswing = 0.25
+						if str(pl[1]) != "punch": fm.last_sw = 0.0
+						else: fm.last_lsw = 0.0
+					g._update_view_model(dt)
+					if start and str(pl[1]) == "punch": fm.cur_l = str(pl[0])
+					p.swing = maxf(0.0, p.swing - dt); p.lswing = maxf(0.0, p.lswing - dt); p.hvy_t = maxf(0.0, p.hvy_t - dt)
+					var now := _arm_now(A)
+					for sd in ["R", "L"]:
+						if not now.has(sd): continue
+						var q: Dictionary = now[sd]
+						mx.reach = maxf(mx.reach, q.reach); mx.elbow = maxf(mx.elbow, q.elbow); mx.wrist = maxf(mx.wrist, q.wrist); mx.fell = maxf(mx.fell, q.fell)
+						if prev.has(sd) and i > 0:
+							# a pop: the elbow moving much further in one step than the hand did
+							var de: float = (q.e - prev[sd].e).length(); var dh: float = (q.h - prev[sd].h).length()
+							mx.pop = maxf(mx.pop, de - dh * 1.5)
+					prev = now
+				var okm: bool = mx.reach <= 0.985 and mx.elbow <= 165.0 and mx.wrist <= 92.0 and mx.pop <= 0.03 and mx.fell <= 0.06
+				if not okm: bad += 1
+				print("%s %-8s %-13s%s reach %.2f elbow %3.0f wrist %3.0f pop %.3f fell %.3f" % ["ok  " if okm else "BAD ", pat, pl[0], " cut" if cut else "    ", mx.reach, mx.elbow, mx.wrist, mx.pop, mx.fell])
+				for k in worst: worst[k] = maxf(worst[k], mx[k])
+		if pat == "shield":
+			for it in p.sack.duplicate():
+				if it is Dictionary and str(it.get("it", {}).get("name", "")) == "Kite Shield": p.sack.erase(it)
+			p.sync_hands()
+	print("worst: ", worst)
+	print("FPTRACE ", "OK" if bad == 0 else "FAILED", " (%d bad)" % bad)
+
+
+## each arm in use as it is posed now, in the view's frame: elbow e, hand h, stretch, elbow angle (180 = a straight
+## pole), wrist bend (degrees between the forearm and the hand), how far the hand fell short of its grip
+func _arm_now(A: FPArms) -> Dictionary:
+	var o := {}
+	if A == null or not A.ok: return o
+	var sk := A.skel
+	var X: Transform3D = g.view_model.global_transform.affine_inverse() * sk.global_transform
+	for sd in ["R", "L"]:
+		if float(A.use_w[sd]) < 0.999: continue
+		var s := sk.get_bone_global_pose(A.rig.bi["upper_arm." + sd]).origin
+		var e := sk.get_bone_global_pose(A.rig.bi["forearm." + sd]).origin
+		var hT := sk.get_bone_global_pose(A.rig.bi["hand." + sd])
+		var h := hT.origin
+		var hy: Vector3 = FPArms.hand_frame(A.rig, sd).basis.y.normalized()
+		o[sd] = {"e": X * e, "h": X * h, "reach": float(A.reach[sd]), "elbow": rad_to_deg((s - e).angle_to(h - e)),
+			"wrist": rad_to_deg((h - e).angle_to(hy)), "fell": float(A.fell[sd]) * X.basis.get_scale().x}
+	return o
+
+
+func _any_in(parts: String, m: String) -> bool:
+	for q in parts.split(",", false):
+		if q in m: return true
+	return false
+
+
+## the screen as a small picture
+func _grab(tw: int) -> Image:
+	await RenderingServer.frame_post_draw
+	var im: Image = get_viewport().get_texture().get_image()
+	im.convert(Image.FORMAT_RGB8)
+	im.resize(tw, int(tw * im.get_height() / float(im.get_width())), Image.INTERPOLATE_LANCZOS)
+	return im
 
 
 ## a weapon of this attack pattern

@@ -269,10 +269,28 @@ static func view_model(g, w: Dictionary, fam: String) -> bool:
 				(gi as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			var sh_hold := Node3D.new(); sh_hold.name = "PackShield"
 			sh_hold.add_child(sm)
-			var k2 := fit(sm, view_length("shield"))
+			var k2 := fit(sm, float(FPArms.D().get("shield", {}).get("size", view_length("shield"))))
 			sm.position = -bounds(sm).get_center() * k2
-			sh_hold.position = Vector3(-0.2, -0.06, 0.04)   # on the forearm, low at the left edge, edge-on enough to see past
-			sh_hold.rotation = Vector3(-0.15, 1.25, 0.1)
+			# strapped to the left forearm: before the back of the hand, its face forward in the shield guard
+			# (data/fp_arms.json "shield", fp_moves.json stance "shield"); it used to float a hand's width off the fist
+			var SD: Dictionary = FPArms.D().get("shield", {})
+			sh_hold.position = FPArms.vec_of(SD.get("pos"), Vector3(-0.075, -0.03, 0.13))
+			var sr := FPArms.vec_of(SD.get("rot"), Vector3(0, -90, 0))
+			sh_hold.rotation = Vector3(deg_to_rad(sr.x), deg_to_rad(sr.y), deg_to_rad(sr.z))
+			# its inner face, the side you see: boards and an arm strap. The model's own back is bare polished metal, which
+			# reads as a pane of glass from behind. (The outer face points along the holder's +z, away from the hand.)
+			var bb := bounds(sm)
+			var board := MeshInstance3D.new(); var bm := BoxMesh.new()
+			bm.size = Vector3(bb.size.x * k2 * 0.8, bb.size.y * k2 * 0.55, 0.008)
+			board.mesh = bm; board.material_override = Art.surface("wood", Color("#6a4a30"), 0.6)
+			board.position = sm.position + Vector3(bb.get_center().x * k2, (bb.get_center().y + bb.size.y * 0.12) * k2, bb.position.z * k2 - 0.006)
+			board.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; sh_hold.add_child(board)
+			var strap := MeshInstance3D.new(); var sb := BoxMesh.new()
+			sb.size = Vector3(bb.size.x * k2 * 0.62, 0.026, 0.012)
+			var lm := StandardMaterial3D.new(); lm.albedo_color = Color("#2e2016"); lm.roughness = 0.85
+			strap.mesh = sb; strap.material_override = lm
+			strap.position = board.position + Vector3(0, -bb.size.y * k2 * 0.06, -0.008)
+			strap.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; sh_hold.add_child(strap)
 			vp.lh.add_child(sh_hold)
 			vp.shield = sh_hold
 	return true

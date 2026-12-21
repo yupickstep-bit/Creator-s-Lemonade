@@ -9,8 +9,8 @@
 		0.02
 	],
 	"grip_in_hand": [
-		0.014,
-		0.083,
+		0.0185,
+		0.077,
 		0.0
 	],
 	"_grip_note": "where a weapon's grip runs through the modelled fist, in the hand model's own frame (tools/art_kit/scripts/fp_fist.py GRIP); the left hand mirrors x. Replaces the old 'palm' distance.",
@@ -36,5 +36,153 @@
 	"fist_at": 0.7,
 	"_fist_note": "the modelled hands (assets/models/fp/fist_*, open_*, pinch_*.glb) sit on the hand bone at fist_scale; curl >= fist_at picks the fist when no shape is set; hand_fix turns the rig's hand bone against the modelled hand (degrees)",
 	"rig_hand": 0.2,
-	"_rig_hand_note": "the rig's own hand (one bone for all four fingers: a claw) is shrunk to this inside the modelled hand"
+	"_rig_hand_note": "the rig's own hand (one bone for all four fingers: a claw) is shrunk to this inside the modelled hand",
+	"reach_soft": 0.9,
+	"reach_max": 0.975,
+	"_reach_note": "an arm stretches as asked up to reach_soft of its length, then eases toward reach_max and never passes it, so the elbow never locks out into a straight pole",
+	"follow_from": 0.8,
+	"follow_k": 0.9,
+	"follow_max": 0.5,
+	"_follow_note": "first person: past follow_from of the arm's length the shoulder goes with the hand (follow_k of the extra, up to follow_max arm lengths), like a real reach",
+	"pole_hand": 0.2,
+	"_pole_note": "pole: where the elbows point (down, out and a little back). pole_hand leans the elbow toward where the hand points, so the wrist isn't wrung on a turned blade; pole_rate: how fast the elbow may swing round to a new place (per second; higher follows quicker)",
+	"use_s": 0.16,
+	"_use_note": "seconds to raise a hand into use or lower it out of view (the left hand when it punches, picks up a shield or a second weapon)",
+	"holds": {
+		"_note": "how each hand sits on a weapon family's grip node (scripts/fp_arms.gd hold_of). R: the right hand against the node that carries the weapon (a spear's shaft runs along the node's -z, so the fist's channel is turned onto it). L_on: the left hand's place on the weapon, in the right node's frame (the shaft carries it). pos metres; x, y the hand grip's axes in the node's frame; roll degrees about the shaft. slide: the nearest the left hand comes to the right one, sliding back along the shaft to stay in reach (on_reach arm lengths of arm_len metres from its shoulder). wrist: [roll, slant] degrees each hand may turn on the handle to spare the wrist (default wrist_roll, wrist_slant).",
+		"hammer": {
+			"L_on": {
+				"pos": [
+					0,
+					0.17,
+					0
+				],
+				"roll": -35,
+				"slide": [
+					0,
+					0.085,
+					0
+				]
+			},
+			"wrist": {
+				"R": [
+					55,
+					40
+				],
+				"L": [
+					70,
+					40
+				]
+			}
+		},
+		"spear": {
+			"R": {
+				"pos": [
+					0,
+					0.02,
+					0.04
+				],
+				"x": [
+					0,
+					-1,
+					0
+				],
+				"y": [
+					0,
+					0,
+					-1
+				],
+				"roll": 0
+			},
+			"L_on": {
+				"pos": [
+					0,
+					0.02,
+					-0.28
+				],
+				"x": [
+					0,
+					1,
+					0
+				],
+				"y": [
+					0,
+					0,
+					-1
+				],
+				"roll": 0,
+				"slide": [
+					0,
+					0.02,
+					-0.07
+				]
+			},
+			"wrist": {
+				"R": [
+					80,
+					40
+				],
+				"L": [
+					80,
+					40
+				]
+			}
+		},
+		"staff": {
+			"wrist": {
+				"R": [
+					55,
+					40
+				],
+				"L": [
+					0,
+					0
+				]
+			}
+		},
+		"bow": {
+			"wrist": {
+				"R": [
+					15,
+					15
+				],
+				"L": [
+					15,
+					15
+				]
+			}
+		}
+	},
+	"arrow_nock": [
+		0,
+		0.02,
+		-0.02
+	],
+	"arrow_rest": [
+		0.03,
+		0.05,
+		0
+	],
+	"arrow_len": 0.72,
+	"shield": {
+		"_note": "a worn shield against the left grip node (scripts/items/item_art.gd): in front of the back of the hand, centred over the forearm, face forward; size: its longest side in the view (metres)",
+		"pos": [
+			-0.075,
+			-0.03,
+			0.13
+		],
+		"rot": [
+			0,
+			-90,
+			0
+		],
+		"size": 0.46
+	},
+	"wrist_roll": 25,
+	"wrist_slant": 45,
+	"_wrist_note": "a hand may turn this far (degrees) round its handle and slanted across the palm, toward the forearm's line, so the wrist is not bent double; holds.<family>.wrist sets it per hand",
+	"on_reach": 1.2,
+	"arm_len": 0.66,
+	"pole_rate": 30,
+	"_on_note": "a left hand on a shaft stays within on_reach arm lengths (arm_len metres, the view's scale) of its shoulder: the arm's own reach plus what the shoulder gives"
 }

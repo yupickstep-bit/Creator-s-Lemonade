@@ -2475,6 +2475,17 @@ func _make_view_model() -> void:
 		_vm_box(bow, Vector3(0.03, 0.16, 0.03), Vector3(0, t * 0.15, -0.02 - (1.0 - t * t) * 0.06), vm_mat).rotation.x = t * 0.5
 	_vm_box(bow, Vector3(0.006, 0.6, 0.006), Vector3(0, 0, 0.04), _mat(Color("#b8ae98")))
 	var light := OmniLight3D.new(); light.light_energy = 0.0; light.omni_range = 2.5; light.position = Vector3(0.3, 0.2, -0.6); view_model.add_child(light); vm_parts.light = light
+	# the arrow on the string: nocked in the string hand, lying over the bow hand, gone while it flies
+	var arrow := Node3D.new(); arrow.visible = false; view_model.add_child(arrow); vm_parts.arrow = arrow
+	var shaft := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = 0.0045; cm.bottom_radius = 0.0045; cm.height = 1.0; cm.radial_segments = 6; cm.rings = 1
+	shaft.mesh = cm; shaft.material_override = wood; shaft.rotation.x = PI / 2.0; shaft.position.z = -0.5
+	shaft.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; arrow.add_child(shaft); vm_parts.arrow_shaft = shaft
+	var head := MeshInstance3D.new(); var hm := CylinderMesh.new(); hm.top_radius = 0.0; hm.bottom_radius = 0.011; hm.height = 0.05; hm.radial_segments = 4; hm.rings = 1
+	head.mesh = hm; head.material_override = vm_mat; head.rotation.x = -PI / 2.0
+	head.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; arrow.add_child(head); vm_parts.arrow_head = head
+	for i in 3:
+		var fl := _vm_box(arrow, Vector3(0.001, 0.022, 0.07), Vector3(0, 0, -0.06), _mat(Color("#d8d2c0")))
+		fl.rotation.z = i * TAU / 3.0; fl.position += fl.basis * Vector3(0, 0.012, 0)
 	fp_arms = FPArms.new(); fp_arms.name = "FPArms"; view_model.add_child(fp_arms)
 	_vm_look = ""; _vm_dress()
 
@@ -2482,9 +2493,31 @@ func _make_view_model() -> void:
 ## the original's real weapon model (hand.js) in place of the block one, sized and placed like it
 const VM_LEN := {"sword": 0.66, "dagger": 0.34, "axe": 0.6, "hammer": 0.64, "staff": 0.82, "spear": 1.3, "bow": 0.74}
 
+## the weapon in your other hand (two weapons): its model in the left fist. It used to be missing: an empty fist
+func _vm_left(w2) -> void:
+	if vm_parts.has("left") and is_instance_valid(vm_parts.left): vm_parts.left.queue_free()
+	vm_parts.erase("left")
+	if not (w2 is Dictionary): return
+	var holder := Node3D.new(); holder.name = "LeftWeapon"
+	var n: Node3D = ItemArt.model(w2) if not (w2.get("art") is Array) else null
+	var fam2: String = VM_FAM.get(str(w2.get("pat", "")), "sword")
+	if n != null:
+		for gi in n.find_children("*", "GeometryInstance3D", true, false): (gi as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		holder.add_child(n)
+		var b := ItemArt.bounds(n)
+		n.scale = Vector3.ONE * (ItemArt.view_length(str(n.get_meta("held", "any"))) / maxf(0.01, maxf(b.size.x, maxf(b.size.y, b.size.z))))
+		n.position = Vector3(0, -0.01, 0)
+	else:   # no model for it: a plain blade
+		_vm_box(holder, Vector3(0.03, 0.12, 0.03), Vector3(0, 0.01, 0), Art.surface("wood", Color("#8a6a4a"), 0.5))
+		_vm_box(holder, Vector3(0.022, 0.26 if fam2 == "dagger" else 0.42, 0.05), Vector3(0, 0.2 if fam2 == "dagger" else 0.28, 0), vm_mat)
+	(vm_parts.lh as Node3D).add_child(holder)
+	vm_parts.left = holder
+
+
 func _vm_real(w: Dictionary, fam: String) -> void:
 	if vm_parts.has("shield") and is_instance_valid(vm_parts.shield): vm_parts.shield.queue_free()
 	vm_parts.erase("shield"); vm_parts.orb.visible = true
+	_vm_left(player.weapons[1 - player.cur] if player.weapons.size() > 1 and fam != "fist" else null)
 	if fam == "fist":   # bare hands: no weapon at all
 		if vm_parts.has("real") and is_instance_valid(vm_parts.real): vm_parts.real.queue_free()
 		vm_parts.erase("real")
@@ -2496,7 +2529,13 @@ func _vm_real(w: Dictionary, fam: String) -> void:
 	for c in vm_parts.W.staff.get_children(): c.visible = true
 	vm_parts.orb.position = Vector3(0, 0.55, 0)
 	if w.get("art") is Array: return     # a crafted weapon keeps the shape you drew
-	if ItemArt.view_model(self, w, fam): return   # the art pack's model (Batch 5); else the original's below
+	if ItemArt.view_model(self, w, fam):   # the art pack's model (Batch 5); else the original's below
+		# a ring or a star (a chakram, a throwing star) is held by its rim, not worn round the fist
+		if str(w.get("pat", "")) == "shuriken" and vm_parts.has("real") and (vm_parts.real as Node3D).get_child_count() > 0:
+			var rb := ItemArt.bounds(vm_parts.real)
+			if rb.size.x > rb.size.y * 0.7 and rb.size.y > rb.size.x * 0.7 and absf(rb.get_center().y) < rb.size.y * 0.25:
+				((vm_parts.real as Node3D).get_child(0) as Node3D).position.y += rb.size.y * 0.5 - 0.02
+		return
 	var kind := Art.weapon_kind(w)
 	var mesh := Art.weapon_mesh(w, kind)
 	if mesh == null: return
@@ -2526,13 +2565,21 @@ func _vm_real(w: Dictionary, fam: String) -> void:
 		vm_parts.orb.position = Vector3(0, -0.08 + L, 0)
 
 
+## what the left hand is doing, for its guard and its shape: "shield", "blade" (a second weapon), "on" (on the shaft
+## of a hammer or spear), "bow", "cast" (a staff's open hand), "" (bare)
+var vm_left := ""
+var vm_hold := {"R": Transform3D(), "L": Transform3D()}   # each hand against its grip node (FPArms.hold_of; third person reads it too)
+
+
 func _update_view_model(dt: float) -> void:
 	if Engine.get_process_frames() % 30 == 0: _vm_dress()   # your gear may have changed
 	if player.weapons.is_empty(): return
 	var w: Dictionary = player.weapons[player.cur]
 	var fam: String = VM_FAM.get(w.pat, "sword")
 	vm_fam = fam
-	var key: String = w.name + fam
+	var w2 = player.weapons[1 - player.cur] if player.weapons.size() > 1 else null
+	var sh = player.shield()
+	var key: String = w.name + fam + "|" + (str(w2.name) if w2 is Dictionary else "") + "|" + (str(sh.get("name", "s")) if sh is Dictionary else "")
 	if key != vm_key:
 		vm_key = key
 		var c := Color(DB.RC[w.rar]).lerp(w_color(w), 0.5)
@@ -2547,11 +2594,15 @@ func _update_view_model(dt: float) -> void:
 	if fp_moves == null: fp_moves = FPMoves.new(); fp_moves.g = self
 	var bob := Vector3(sin(player.bobt * 0.5) * 0.01, abs(cos(player.bobt * 0.5)) * 0.012, 0)
 	var rh: Node3D = vm_parts.rh; var lh: Node3D = vm_parts.lh
-	var st := FPMoves.stance(fam)
+	# what the left hand has: a shield, a second weapon, a place on a long shaft, the bow, a spell, or nothing
+	var HD: Dictionary = FPArms.D().get("holds", {}).get(fam, {})
+	vm_left = "shield" if vm_parts.has("shield") else ("blade" if vm_parts.has("left") else ("bow" if fam == "bow" else ("cast" if fam == "staff" else ("on" if HD.has("L_on") else ""))))
+	var st := FPMoves.stance(fam, vm_left if vm_left in ["shield", "blade", "on"] else "")
 	var mv: Dictionary = fp_moves.tick(dt, str(w.pat), fam)
 	rh.position = st.rp + mv.rp + bob; rh.rotation = st.rr + mv.rr
 	lh.position = st.lp + mv.lp + bob; lh.rotation = st.lr + mv.lr
-	lh.visible = fam == "bow" or fam == "staff" or fam == "fist" or fam == "hammer" or fam == "spear" or player.weapons.size() > 1 or vm_parts.has("shield") or player.lswing > 0.0 or fp_moves.rec_l > 0.0
+	var punching: bool = player.lswing > 0.0 or (fp_moves.cur_l != "" and not fp_moves.l_swing) or (fp_moves.rec_l > 0.0 and vm_left == "")
+	lh.visible = vm_left != "" or fam == "fist" or punching
 	vm_parts.light.light_energy = 0.0
 	if fam == "staff":
 		var gl: float = clampf(float(mv.g), 0.0, 1.2)
@@ -2561,12 +2612,41 @@ func _update_view_model(dt: float) -> void:
 		rh.position = vm_test.get("rp", rh.position); rh.rotation = vm_test.get("rr", rh.rotation)
 		lh.position = vm_test.get("lp", lh.position); lh.rotation = vm_test.get("lr", lh.rotation)
 		if vm_test.has("lv"): lh.visible = vm_test.lv
+	# a hammer's or spear's shaft carries the left hand: it sits on the weapon wherever the right hand takes it (it
+	# used to float beside it), unless it is busy punching
+	vm_hold.R = FPArms.hold_of(HD.get("R"))
+	vm_hold.L = Transform3D()
+	if vm_left == "on" and not punching: lh.transform = rh.transform * FPArms.on_shaft(HD.get("L_on"), rh.transform, fp_arms.shoulder_vm("L") if fp_arms != null and fp_arms.ok else FPArms.vec("shoulder", Vector3(0, -0.34, 0.02)) + Vector3(-0.22, 0, 0))
+	elif punching and vm_left in ["bow", "cast"]: lh.position = st.lp + mv.lp * 0.45 + bob   # a hand that holds something only shoves
+	# how far each hand may turn on what it holds to spare the wrist (a round shaft: freely; a blade: a little)
+	var WF: Dictionary = HD.get("wrist", {})
+	for sd in ["R", "L"]:
+		var wv = WF.get(sd)
+		FPArms.wrist_free[sd] = Vector2(float(wv[0]), float(wv[1])) if wv is Array and wv.size() >= 2 else Vector2(FPArms.num("wrist_roll", 25.0), FPArms.num("wrist_slant", 26.0))
+	if punching and vm_left == "": FPArms.wrist_free.L = Vector2(FPArms.num("wrist_roll", 25.0), FPArms.num("wrist_slant", 26.0))
+	# the arrow: from the string hand over the bow hand, until it is loosed (then again once the hands are home)
+	var arrow: Node3D = vm_parts.arrow
+	var mt: float = float(vm_test.get("t", -1.0)) if not vm_test.is_empty() else (fp_moves.t_r if fp_moves.cur != "" else -1.0)
+	arrow.visible = fam == "bow" and (mt < 0.5 or mt >= 1.0) and fp_moves.rec <= 0.0
+	if arrow.visible:
+		var nock: Vector3 = rh.transform * FPArms.vec_of(FPArms.D().get("arrow_nock"), Vector3(0, 0.02, -0.02))
+		var rest: Vector3 = lh.transform * FPArms.vec_of(FPArms.D().get("arrow_rest"), Vector3(0.03, 0.05, 0))
+		var dir := rest - nock
+		if dir.length() > 0.05:
+			arrow.position = nock
+			arrow.basis = Basis.looking_at(dir.normalized(), Vector3.UP)
+			var al := maxf(FPArms.num("arrow_len", 0.72), dir.length() + 0.1)
+			(vm_parts.arrow_shaft as Node3D).scale = Vector3(1, al, 1); (vm_parts.arrow_shaft as Node3D).position.z = -al / 2.0
+			(vm_parts.arrow_head as Node3D).position.z = -al - 0.02
 	if fp_arms != null and fp_arms.ok:   # your real arms reach for the grips
 		fp_arms.curl.R = 0.65 if fam == "bow" else 1.0
 		fp_arms.curl.L = 0.2 if fam == "staff" else 1.0
-		fp_arms.shape.R = "pinch" if fam == "bow" else "fist"   # a bow's string hand; staff L opens to cast
-		fp_arms.shape.L = "open" if fam == "staff" else "fist"
-		fp_arms.pose(rh, lh, true, lh.visible)
+		# hand shapes: a bow's string hand hooks the string, a staff's left hand opens to cast, bare
+		# fists are tight punch fists, a hand on a grip wraps it
+		fp_arms.shape.R = "pinch" if fam == "bow" else ("punch" if fam == "fist" else "fist")
+		fp_arms.shape.L = "open" if vm_left == "cast" else ("punch" if vm_left == "" or punching else "fist")
+		fp_arms.hold.R = vm_hold.R; fp_arms.hold.L = vm_hold.L
+		fp_arms.pose(rh, lh, true, lh.visible, dt)
 
 
 ## who you could talk to right now (the nearest person within reach): {key, name, extra, x, z}

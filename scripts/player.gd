@@ -72,6 +72,7 @@ var dfb := 0.0            # how much of a turned shot goes back at its shooter
 var wcd := [0.0, 0.0]
 var swing := 0.0
 var lswing := 0.0   # the empty left hand's punch (its own timer, so the right hand's animation is untouched)
+var swing_off := false   # looks only: the swing now playing is the weapon in your OTHER hand (the right button with two weapons), so the left arm swings it
 var _lfist = null
 var rdy := [0.0, 0.0]     # how long each hand's weapon has been ready (a clean strike times its click to this)
 var clean_buf := 0.0      # a fresh click a moment before the weapon is ready still counts as on time
@@ -298,7 +299,7 @@ func try_fire(g, i: int, heavy := false) -> void:
 	wcd[i] = w_cd(w) * (1.75 if heavy else 1.0)
 	rdy[i] = 0.0
 	if w.get("left", false): lswing = 0.25
-	else: swing = 0.25
+	else: swing = 0.25; swing_off = weapons.size() > 1 and i != cur
 	if heavy:
 		hvy_t = 0.5
 		var w2 := w.duplicate(); w2.heavy = true; w2._src = w

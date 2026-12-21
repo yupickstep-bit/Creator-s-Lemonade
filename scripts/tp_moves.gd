@@ -165,7 +165,7 @@ func _process_modification_with_delta(dt: float) -> void:
 	for s in ["R", "L"]:
 		if s == "L" and wl <= 0.001: continue
 		var n: Node3D = vmrh if s == "R" else vmlh
-		var gs := map_grip(n.transform)
+		var gs := map_grip(n.transform * _hold(s))
 		gs = Transform3D(pitch_rot, mid_rest - pitch_rot * mid_rest) * gs
 		gs = Q * gs
 		var pv := pole_vm
@@ -191,17 +191,24 @@ func _hands_only() -> void:
 	for s in ["R", "L"]:
 		if hands_ok: FPArms.show_hand(R, s, 1.0, _shape(s))
 		if grips.has(s):
-			(grips[s] as Node3D).transform = FPArms.grip_now(R, s).scaled_local(Vector3.ONE * _wscale())
+			(grips[s] as Node3D).transform = (FPArms.grip_now(R, s) * _hold(s).affine_inverse()).scaled_local(Vector3.ONE * _wscale())
 			dbg["weapon_" + s] = (grips[s] as Node3D).position; dbg["hand_grip_" + s] = FPArms.grip_now(R, s).origin
+
+
+## the hand against its grip node (a spear's shaft runs across the node's own grip; Game.vm_hold)
+func _hold(s: String) -> Transform3D:
+	var H = g.get("vm_hold")
+	return H[s] if H is Dictionary and H.get(s) is Transform3D else Transform3D()
 
 
 func _shape(s: String) -> String:
 	if s == "R":
 		if fam == "bow": return "pinch"
-		return "fist" if fam != "fist" or w > 0.5 else "open"
+		if fam == "fist": return "punch" if w > 0.5 else "open"
+		return "fist"
 	if fam == "staff": return "open"
-	if fam == "bow" or fam == "hammer" or fam == "spear": return "fist"
-	return "fist" if wl > 0.5 else "open"
+	if str(g.get("vm_left")) in ["shield", "blade", "on", "bow"]: return "fist"
+	return "punch" if wl > 0.5 else "open"
 
 
 func _folk() -> Folk:
@@ -220,7 +227,7 @@ func _body(fm, p, dt: float) -> PackedFloat32Array:
 	if fm == null: return o
 	var cur: String = str(fm.cur)
 	if cur != "":
-		var t: float = 1.0 - minf(1.0, float(p.swing) / 0.25)
+		var t: float = float(fm.t_r)
 		if cur != mv: b_from = b_now.duplicate() if mv != "" or _any(b_now) else PackedFloat32Array([0, 0, 0, 0, 0, 0]); mv = cur
 		o = _at(cur, t)
 		var bl := 1.0 - smoothstep(0.0, FPMoves.num("blend_in", 0.3), t)
@@ -233,7 +240,7 @@ func _body(fm, p, dt: float) -> PackedFloat32Array:
 	else: mv = ""
 	var cl: String = str(fm.cur_l)
 	if cl != "":
-		var tl: float = 1.0 - minf(1.0, float(p.lswing) / 0.25)
+		var tl: float = float(fm.t_l)
 		var ol := _at(cl, tl)
 		for c in 6: o[c] += ol[c] * 0.8
 	b_now = o
@@ -259,13 +266,17 @@ static func _lerp6(a: PackedFloat32Array, b: PackedFloat32Array, k: float) -> Pa
 	return o
 
 
-## turn a bone by rot (skeleton space, about its own origin) and shift it by off, leaving its children to follow
+## turn a bone by rot (skeleton space, about its own origin) and shift it by off, leaving its children to follow.
+## Only its turn and its place are written, never its scale (FPArms.set_grot: writing whole global poses back made the
+## scale creep, frame after frame)
 func _turn(i: int, rot: Basis, off: Vector3) -> void:
 	var sk: Skeleton3D = R.skel
 	var gp := sk.get_bone_global_pose(i)
-	gp.basis = rot * gp.basis
-	gp.origin += off
-	sk.set_bone_global_pose(i, gp)
+	if off != Vector3.ZERO:
+		var par := sk.get_bone_parent(i)
+		var pt := sk.get_bone_global_pose(par) if par >= 0 else Transform3D()
+		sk.set_bone_pose_position(i, pt.affine_inverse() * (gp.origin + off))
+	FPArms.set_grot(sk, i, rot * gp.basis.orthonormalized())
 
 
 ## two-bone leg IK: thigh and shin bend so the foot lands where ft says, the knee forward, the foot keeps its turn
@@ -286,14 +297,9 @@ func _leg(s: String, ft: Transform3D) -> void:
 	if pd.length() < 0.0001: return
 	pd = pd.normalized()
 	var K := gt.origin + dn * (ca * a) + pd * (sqrt(maxf(0.0, 1.0 - ca * ca)) * a)
-	gt.basis = FPArms._aim(gt.basis, (K - gt.origin).normalized())
-	sk.set_bone_global_pose(th, gt)
-	var gs := sk.get_bone_global_pose(sh)
-	gs.basis = FPArms._aim(gs.basis, (gt.origin + dn * dl - K).normalized())
-	sk.set_bone_global_pose(sh, gs)
-	var gf := sk.get_bone_global_pose(fo)
-	gf.basis = ft.basis
-	sk.set_bone_global_pose(fo, gf)
+	FPArms.set_grot(sk, th, FPArms._aim(gt.basis.orthonormalized(), (K - gt.origin).normalized()))
+	FPArms.set_grot(sk, sh, FPArms._aim(sk.get_bone_global_pose(sh).basis.orthonormalized(), (gt.origin + dn * dl - K).normalized()))
+	FPArms.set_grot(sk, fo, ft.basis)
 
 
 func _wscale() -> float:

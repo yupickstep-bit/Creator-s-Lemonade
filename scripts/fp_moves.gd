@@ -14,8 +14,12 @@ static var _D := {}
 
 var g
 var cur := ""          # the move playing on the right hand ("" none)
-var cur_l := ""        # the left hand's punch
+var cur_l := ""        # the left hand's move: a bare punch, or the weapon it holds striking
+var l_swing := false   # the left hand's move runs on the swing timer (an off-hand weapon), not the bare punch's own
 var combo := 0         # which light attack of the set comes next
+var combo_l := 0       # and which of the left hand's
+var t_r := 0.0         # where each hand is in its move, 0..1 (third person reads these)
+var t_l := 0.0
 var since := 99.0      # seconds since the last light attack ended
 var last_sw := 0.0
 var last_lsw := 0.0
@@ -55,12 +59,20 @@ static func set_for(pat: String, fam: String) -> Dictionary:
 	return S.get(pat, S.get(fam, S.get("sword", {})))
 
 
-## the family's stance: where the grips rest when nothing is happening
-static func stance(fam: String) -> Dictionary:
+## the family's stance: where the grips rest when nothing is happening. `left` names what the left hand holds
+## ("shield", "blade": the stance's "shield" / "blade" entries, lp and lr only) or that it is on the weapon's shaft
+## ("on": the stance "<family>_on", rp and rr only), when that asks for its own guard
+static func stance(fam: String, left := "") -> Dictionary:
 	var S: Dictionary = D().get("stance", {})
 	var s: Dictionary = S.get(fam, S.get("sword", {}))
-	return {"rp": v3(s.get("rp"), Vector3(0.34, -0.33, -0.6)), "rr": v3(s.get("rr"), Vector3(-0.3, 0.2, -0.2)),
+	var o := {"rp": v3(s.get("rp"), Vector3(0.34, -0.33, -0.6)), "rr": v3(s.get("rr"), Vector3(-0.3, 0.2, -0.2)),
 		"lp": v3(s.get("lp"), Vector3(-0.34, -0.37, -0.6)), "lr": v3(s.get("lr"), Vector3(-0.2, -0.1, 0.15))}
+	if left == "on":   # both hands on a shaft: the family's two-handed guard, nearer the middle (stance "<family>_on")
+		var t: Dictionary = S.get(fam + "_on", {})
+		o.rp = v3(t.get("rp"), o.rp); o.rr = v3(t.get("rr"), o.rr)
+	elif left != "" and S.has(left):
+		o.lp = v3(S[left].get("lp"), o.lp); o.lr = v3(S[left].get("lr"), o.lr)
+	return o
 
 
 ## a move's pose offset at t (0..1): {rp, rr, lp, lr, g}
@@ -164,27 +176,39 @@ func tick(dt: float, pat: String, fam: String) -> Dictionary:
 	var S := set_for(pat, fam)
 	var sw: float = minf(1.0, p.swing / 0.25)
 	var lsw: float = minf(1.0, p.lswing / 0.25)
-	# a blow starts: the swing timer jumps up
+	# a blow starts: the swing timer jumps up. The weapon in your left hand (the right button with two weapons,
+	# Player.swing_off) swings the LEFT hand; it used to swing the right one
 	if p.swing > last_sw + 0.04:
-		from = held if rec > 0.0 or cur != "" else zero()
-		if cur != "": from = _now_r
-		if p.hvy_t > 0.3 and S.has("heavy"): cur = str(S.heavy)
+		var off_hand: bool = bool(p.get("swing_off"))
+		p.set("swing_off", false)   # read once: the wands and relics that set the swing timer themselves are right-hand blows
+		if off_hand:
+			var LW: Array = S.get("left", D().get("sets", {}).get("sword", {}).get("left", []))
+			from_l = _now_l if cur_l != "" else (held_l if rec_l > 0.0 else zero())
+			cur_l = str(LW[combo_l % LW.size()]) if not LW.is_empty() else ""
+			combo_l += 1; l_swing = true; rec_l = 0.0
+			if cur != "": held = _now_r; rec = 1.0; cur = ""; since = 0.0   # the right hand's blow is cut short: it eases home
 		else:
-			var L: Array = S.get("light", [])
-			if since > num("combo_gap", 0.55): combo = 0
-			cur = str(L[combo % L.size()]) if not L.is_empty() else ""
-			combo += 1
-		rec = 0.0
+			from = held if rec > 0.0 or cur != "" else zero()
+			if cur != "": from = _now_r
+			if p.hvy_t > 0.3 and S.has("heavy"): cur = str(S.heavy)
+			else:
+				var L: Array = S.get("light", [])
+				if since > num("combo_gap", 0.55): combo = 0
+				cur = str(L[combo % L.size()]) if not L.is_empty() else ""
+				combo += 1
+			rec = 0.0
+			if cur_l != "" and l_swing: held_l = _now_l; rec_l = 1.0; cur_l = ""
 	last_sw = p.swing
-	if p.lswing > last_lsw + 0.04:
-		var LL: Array = S.get("left", D().get("sets", {}).get("fist", {}).get("left", []))
+	if p.lswing > last_lsw + 0.04:   # the empty left hand punches (always a fist's punch, whatever the right hand holds)
+		var LL: Array = D().get("sets", {}).get("fist", {}).get("left", [])
 		from_l = _now_l if cur_l != "" else (held_l if rec_l > 0.0 else zero())
 		cur_l = str(LL[int(Time.get_ticks_msec() / 997) % LL.size()]) if not LL.is_empty() else ""
-		rec_l = 0.0
+		rec_l = 0.0; l_swing = false
 	last_lsw = p.lswing
 	var o := zero()
 	if cur != "":
 		var t := 1.0 - sw
+		t_r = t
 		o = sample(cur, t)
 		var bl := 1.0 - smoothstep(0.0, num("blend_in", 0.3), t)
 		if bl > 0.0 and not from.is_empty(): o = _mix(o, from, bl)
@@ -196,13 +220,14 @@ func tick(dt: float, pat: String, fam: String) -> Dictionary:
 		o = _mix(zero(), held, smoothstep(0.0, 1.0, rec))
 	since += dt
 	if cur_l != "":
-		var tl := 1.0 - lsw
+		var tl := 1.0 - (sw if l_swing else lsw)
+		t_l = tl
 		var ol := sample(cur_l, tl)
 		var bll := 1.0 - smoothstep(0.0, num("blend_in", 0.3), tl)
 		if bll > 0.0 and not from_l.is_empty(): ol = _mix(ol, from_l, bll)
 		_now_l = ol
 		o.lp += ol.lp; o.lr += ol.lr
-		if lsw <= 0.0: held_l = ol; rec_l = 1.0; cur_l = ""
+		if tl >= 1.0: held_l = ol; rec_l = 1.0; cur_l = ""
 	elif rec_l > 0.0:
 		rec_l = maxf(0.0, rec_l - dt / num("settle", 0.22))
 		var hl := _mix(zero(), held_l, smoothstep(0.0, 1.0, rec_l))

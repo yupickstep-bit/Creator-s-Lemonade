@@ -228,21 +228,39 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   swimmers. Look numbers: `water.json` `look`. Maps (normals, foam, caustics): `tools/art_kit/scripts/b2d_sky.py water`.
   Pictures: `--worldshots` spots `lake_shore`, `lake_low`, `sea_swim`, `sea_coast`. No rivers or fountain exist in the game.
 - Your hands: an empty left hand punches (RMB; `Player.hand(1)`/`left_free`, timer `lswing`); fists draw `fx_punch`, not
-  the slash arc. First-person arms are your real body mesh (`scripts/fp_arms.gd`, `data/fp_arms.json`, pictures
-  `--fpshots` for every weapon kind, `FP_ONLY=<kind>`). The rig's claw hand is shrunk away (`rig_hand`) under modelled
-  hands (`assets/models/fp/{fist,open,pinch}_{R,L}.glb` from `tools/art_kit/scripts/fp_fist.py`; shape set per family in
-  `Game._update_view_model`: bow string hand `pinch`, staff's casting hand `open`); the weapon's grip runs through the
-  fist's channel (`grip_in_hand`, must match the script's `GRIP`), and when a grip is out of reach the grip node moves to
-  the hand, so the weapon never leaves it (`FPArms.pose`). IK, rig lookup and hands are static (`rig_of`, `solve`,
-  `add_hands`, `grip_now`) and shared with third person. Bone names (`upper_arm/forearm/hand/fingers/thumb.L/R`, `hips`,
-  `spine`, `chest`, `neck`, `head`, `thigh/shin/foot`) are depended on. The fists wear the hand's own material (`material_override`, which PeopleKit dresses:
-  skin tone or gloves; gloves/gauntlets win, then bare skin), not the model file's plain colour (that made them white);
-  `FP_LOG=1` prints which. `_flat_of` is only the fallback for a plain material. `--fpshots` takes `FP_SKIN=#4a2c1c` and
-  `FP_GLOVES=1` to show the arms follow `gear_look()`.
+  the slash arc. First-person arms are your real body mesh (`scripts/fp_arms.gd`, `data/fp_arms.json`). The rig's claw hand is
+  shrunk away (`rig_hand`) under modelled hands (`assets/models/fp/{fist,punch,open,pinch}_{R,L}.glb` from
+  `tools/art_kit/scripts/fp_fist.py`: separate three-jointed fingers, thumb, knuckles and nails joined but never melted
+  together, creases darkened in the vertex colour, which `_fit_mesh` multiplies into the skin tint): `fist` wraps a grip
+  (channel at `grip_in_hand`, must match the script's `GRIP`), `punch` is the bare fist, `open` casts, `pinch` hooks a bow
+  string (`Game._update_view_model` picks; `Game.vm_left` says what the left hand has: shield, blade, on, bow, cast).
+  Arm rules (owner played it, 21 Dec 2026, "hand animations are messed up"), all in `FPArms`: (1) only bone TURNS are ever
+  written (`set_grot`; scale and joints are reset from `rest_s`/rest each solve). Writing whole global poses back made the
+  forearm's scale creep every frame until the arm was a long thin pole after a minute of play; `TPMoves._turn`/`_leg` use
+  `set_grot` too. (2) An arm never locks straight: `soft_reach` (`reach_soft`..`reach_max`), and in first person a far grip
+  takes the shoulder with it (`follow`, the collar bone carries the whole arm). (3) The elbow leans toward where the hand
+  points (`pole_hand`) and may only swing round at `pole_rate`. (4) The hand may roll round its handle and slant across the
+  palm toward the forearm's line (`ease_wrist`, `FPArms.wrist_free` per family from `holds.<family>.wrist`; `R.adj` keeps the
+  weapon's own turn in `grip_now`). (5) A hand coming into or out of use is raised/lowered over `use_s`. (6) `holds`
+  (`hold_of`, `Game.vm_hold`, read by third person too): a spear's fist is turned onto its shaft, and a hammer's or spear's
+  shaft carries the left hand (`L_on`; `on_shaft` slides it back along the shaft to stay in reach). A shield sits before the
+  left hand in its own guard (`fp_arms.json` `shield`, stance `shield`), a second weapon shows in the left fist (`_vm_left`,
+  stance `blade`) and its blows swing the LEFT arm (`Player.swing_off`, looks only), a bow has a nocked arrow
+  (`vm_parts.arrow`). IK, rig lookup and hands are static (`rig_of`, `solve`, `add_hands`, `grip_now`) and shared with third
+  person. Bone names (`clavicle/upper_arm/forearm/hand/fingers/thumb.L/R`, `hips`, `spine`, `chest`, `neck`, `head`,
+  `thigh/shin/foot`) are depended on. The fists wear the hand's own material (`material_override`, which PeopleKit dresses:
+  skin tone or gloves; gloves/gauntlets win, then bare skin); `FP_LOG=1` prints which. Pictures (use Vulkan: Forward+ is what
+  the game runs): `--fpshots` (`FP_ONLY=<kind>`, `FP_SKIN=#4a2c1c`, `FP_GLOVES=1`); `FP_SHEET=1|<patterns>` tiles every move
+  of a weapon kind into contact sheets (`FP_T`, `FP_MOVE`, `FP_TILE`, `FP_NOLEFT`, `FP_ONE`, `FP_LROT`/`FP_RROT` to tune a
+  hold; "shield" and "dual" are patterns too); `FP_TRACE=1` plays every move through the real view-model code at 240 steps a
+  second and prints stretch, elbow, wrist bend, pops and shortfall per move (`FPTRACE OK`). `--fpmovetest` checks the IK
+  headless (no creep after 3000 poses, never straight). `FolkLayers._rot_global` still writes whole poses (townsfolk; not
+  changed here).
 - People skin regions: the glTF import stores every V as 1 - v, so `character.gdshader` reads the region/zone code as
   `1 - UV2.y` (before, all bare skin took the lip tint, the chosen skin tone hardly showed, and tuck/hide never worked).
-  `UV.y` (rest height: texture placement and the clothes' wear) is still the flipped value; left as it was. Pictures here use
-  the Compatibility renderer (no Vulkan), where light skin reads near white in full sun; the game itself runs Forward+.
+  `UV.y` (rest height: texture placement and the clothes' wear) is still the flipped value; left as it was. Older pictures used
+  the Compatibility renderer, where light skin reads near white in full sun; the game itself runs Forward+, and software
+  Vulkan now works here (`--rendering-driver vulkan` under xvfb; slow, so use a small `--resolution` for contact sheets).
 - Weapon reach arc (`Final._arc_tick`; `Final.REACH` is also the melee table `Game._player_fire` hits with): only while an
   awake foe is near or just after a melee swing, faded in and out; never swimming, riding, in a boat/coach or with a page
   open; it lies on the ground point by point and is rebuilt only when you move or turn. Numbers (bands, fades, foe range)
@@ -253,7 +271,9 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   the gold in `data/start.json` (5,000). Music defaults to 20% (`musicV2` moves an untouched old 35% once).
 - Attack moves (owner, 20 Dec 2026): first-person swings are keyframed poses in `data/fp_moves.json` (built by
   `tools/anim_kit/fp_moves.py`), played by `scripts/fp_moves.gd` (`FPMoves`: Hermite curves, combos, heavy moves, live
-  layers). `--fpmovetest`; pictures `FP_MOVES=<pat> --fpshots`. Third person plays the same moves
+  layers; `t_r`/`t_l` say where each hand is in its move; the left hand's move is a bare punch on `lswing` or an off-hand
+  weapon's blow on `swing`, `l_swing`). Keep one-handed thrusts within about 0.3 m forward (the arm's reach; `FP_TRACE`
+  shows `fell`). `--fpmovetest`; pictures `FP_SHEET=<pat> --fpshots`. Third person plays the same moves
   (`scripts/tp_moves.gd`, `TPMoves`, a SkeletonModifier3D on your third-person body, put on by `ThirdP` as `tp.moves`;
   numbers `data/tp_moves.json`): the view model's grips are mapped onto your shoulders (`map_grip`, its own `shoulder`
   so the guard sits at the chest) and reached with FPArms' IK; each key's body channel `b` = [hips yaw, chest yaw, lean,
@@ -261,7 +281,7 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   and chest, steps the lead foot in with leg IK, keeps the head on target. A copy of the view model's weapon sits in the
   hand (`weapon_k`). The legs keep the clip; the layer fades back after `guard_s` (weapons stay carried, `carry`). The
   old single clip still plays for the box body and in the saddle (`rider_attack_r`). Nothing writes gameplay timers.
-  `--tpmovetest`; pictures `--tpshots` (`TP_MOVES=<pat>`, `TP_MOVE=<move>`, `TP_T=`).
+  `--tpmovetest`; pictures `--tpshots` (`TP_MOVES=<pat>`, `TP_MOVE=<move>`, `TP_T=`; `TP_SHEET=1|<patterns>` for contact sheets).
 - Townsfolk motion (task #45): lively folk (a `Folk` with `player_ref`, not your body, statues or `make_dressed`) run
   `scripts/people/folk_motion.gd` (`FolkMotion`: role and work picks, blends, speed-matched walks, eased turns, greetings,
   talk, work loops with tools in hand) and `folk_layers.gd` (`FolkLayers`, a SkeletonModifier3D: breathing, head look-at,
