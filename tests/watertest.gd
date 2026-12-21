@@ -29,6 +29,9 @@ func _ready() -> void:
 	await get_tree().process_frame
 	Saves.delete_slot(5)
 	g.new_game(5)
+	# the wild's monsters (a Bog Slime by the plains lake) can kill a fresh character mid-test and send you home;
+	# this test is about the water, so you can't be hurt here (Creative mode changes nothing else)
+	g.myth.set_creative(true)
 	var p = g.player; var W: Wild = g.wild
 	var WY := Wild.wt("surface_y", -0.08)
 	var S_ON := Wild.wt("swim_on", 0.42); var S_OFF := Wild.wt("swim_off", 0.36)

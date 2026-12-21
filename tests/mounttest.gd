@@ -13,13 +13,13 @@ func frames(n: int) -> void:
 	for i in n: await get_tree().process_frame
 
 
-## somewhere with 14 tiles of open, dry ground ahead (yaw 0 = toward -z)
+## somewhere with 14 tiles of open, dry ground ahead (yaw 0 = toward -z) and 6 behind (room for the third-person camera at DIST_RIDE)
 func open_spot(p) -> bool:
 	for r in range(0, 120, 3):
 		for a in 16:
 			var x: float = p.x + cos(a / 16.0 * TAU) * r; var z: float = p.z + sin(a / 16.0 * TAU) * r
 			var ok := true
-			for t in range(-2, 15):
+			for t in range(-6, 15):
 				for dx in [-1.0, 0.0, 1.0]:
 					if g.wild.is_wall(x + dx, z - t) or g.wild.in_water(x + dx, z - t): ok = false; break
 				if not ok: break
@@ -28,12 +28,14 @@ func open_spot(p) -> bool:
 	return false
 
 
+## run forward for n frames; hands back the speed (metres per second of game time, so a slow frame under load
+## counts the same for walking and riding)
 func run_fwd(p, n: int) -> float:
-	var z0: float = p.z
+	var z0: float = p.z; var t0: float = g.time
 	p.pad_move = Vector2(1, 0)
 	await frames(n)
 	p.pad_move = Vector2.ZERO
-	return z0 - p.z
+	return (z0 - p.z) / maxf(0.001, g.time - t0)
 
 
 func _ready() -> void:
@@ -94,7 +96,7 @@ func _ready() -> void:
 	check(M.riding() and M.ride.w.mine and not M.taming(), "V calls your mount and you ride it")
 	await frames(2)
 	var rd: float = await run_fwd(p, 30)
-	check(rd > walk * 1.3, "riding covers more ground (%.1f vs %.1f walking)" % [rd, walk])
+	check(rd > walk * 1.3, "riding covers more ground (%.1f vs %.1f m/s walking)" % [rd, walk])
 	var b0: float = float(C.horse[0].get("bond", 0.0))
 	check(b0 > 0.0, "riding grows your bond (%.5f)" % b0)
 	C.horse[0].bond = 1.0
@@ -142,7 +144,9 @@ func _ready() -> void:
 	await frames(20)
 	check(p.hp > p.max_hp * 0.5 and p.burn == 0.0, "a unicorn heals you and cures burning")
 	M.dismount(true); await frames(2)
-	# dragon breath
+	# dragon breath. From here a live foe (and the wild's own) stays near you for seconds and can kill a fresh
+	# character, which sends you home and clears the ride; nothing below is about your health, so you can't be hurt
+	g.myth.set_creative(true)
 	C.act = C.beast[2].id
 	M.call_mount(); await frames(1)
 	var m: Dictionary = DB.MONS.filter(func(x): return not x.get("boss", false))[0]
@@ -179,7 +183,9 @@ func _ready() -> void:
 	check(g.pets.buy("wolf").begins_with("A Wolf") and g.pets.pet().kind == "wolf" and int(g.pets.pet().lvl) == 1, "swap to a Wolf")
 	await frames(3)
 	check(g.pets.kind == "wolf" and not g.pets.R.is_empty(), "the wolf trots beside you")
-	# third person
+	# third person: back on open ground (the fights above move you about; a wall or tree behind you pulls the camera in)
+	check(open_spot(p), "open ground for the camera")
+	await frames(2)
 	var was: bool = g.tp.on
 	if g.tp.on: g.tp.toggle()
 	g.tp.toggle()

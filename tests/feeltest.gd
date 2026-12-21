@@ -18,6 +18,13 @@ func wait(s: float) -> void:
 	await get_tree().create_timer(s).timeout
 
 
+## wait s seconds of the game's clock (a slow headless frame counts as at most 0.05 s of it), at most 3 s for real
+func wait_game(s: float) -> void:
+	var t0: float = g.time; var r0 := Time.get_ticks_msec()
+	while g.time - t0 < s and Time.get_ticks_msec() - r0 < 3000:
+		await get_tree().process_frame
+
+
 ## a monster of this body near you, on open ground
 func foe(body: String, dist: float):
 	var p = g.player
@@ -116,7 +123,9 @@ func _ready() -> void:
 		await frames(1)
 		if s.tell > 0.0: break
 	check(s.tell > 0.0 and s.tell_k != "" and g.eshots.size() == n0, "a monster's attack starts with a warning (its swing and a glint): nothing flies yet")
-	await wait(0.5)
+	for i in 20:   # the tell runs on the game's clock: wait up to 2 s for it, not a fixed 0.5 s
+		await wait(0.1)
+		if g.eshots.size() > n0 or s.tell_k == "": break
 	check(g.eshots.size() > n0 or s.tell_k == "", "then it lands")
 	s.cd = 0.001; s.tell = 0.0
 	for i in 30:
@@ -124,7 +133,7 @@ func _ready() -> void:
 		if s.tell > 0.0: break
 	g.feel.stagger(s, 0.6)
 	var n1: int = g.eshots.size()
-	await wait(0.5)
+	await wait_game(0.5)
 	check(g.eshots.size() <= n1, "staggering a monster mid-warning loses it its attack")
 	clear_foes()
 	# a pounce crouches first
@@ -146,7 +155,9 @@ func _ready() -> void:
 	var hzs: Array = g.hazards.filter(func(h): return h.has("slam"))
 	check(hzs.size() == 1 and hzs[0].has("gm") and gl.hold_t > 0.0, "a slam puts a ground mark down first that fills from the middle, and the monster holds still")
 	check(is_equal_approx(p.hp, hp0), "and nothing hurts yet")
-	await wait(0.9)
+	for i in 20:   # the mark fills in game time (0.62 s); a slow headless frame (the foe's model loading) counts as
+		await wait(0.1)   # only 0.05 s of it, so wait up to 2 s for the mark to finish rather than a fixed 0.9 s
+		if g.hazards.filter(func(h): return h.has("slam")).is_empty(): break
 	check(p.hp < hp0 - 1.0, "when the mark is full the slam lands (%.0f -> %.0f)" % [hp0, p.hp])
 	for q0 in g.eshots.duplicate():   # (the first slam's flying shards)
 		q0.mesh.queue_free(); g.eshots.erase(q0)
