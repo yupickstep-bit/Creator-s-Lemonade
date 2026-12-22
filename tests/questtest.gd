@@ -67,6 +67,7 @@ func _ready() -> void:
 	p.max_hp = 1e7; p.hp = p.max_hp
 	p.x = bq.x + 10.5; p.z = bq.z + 0.5
 	while g.dun.is_wall(p.x, p.z): p.x += 1.0
+	Q.t_bounty = 0.0   # (looked for once a second, and 80 quick frames are less)
 	for i in 80: await get_tree().process_frame
 	var bt: Array = g.enemies.filter(func(e): return e.get_meta("bounty", "") == bq.id)
 	check(bt.size() == 1 and bt[0].m.name == bq.nm, "the wanted one appears: %s" % bq.nm)
@@ -88,6 +89,7 @@ func _ready() -> void:
 	check(Q.jr().has("page0") and Q.jr().has("page1"), "torn pages")
 	# achievements
 	g.life.kills = 120
+	Q.t_ach = 0.0
 	for i in 80: await get_tree().process_frame
 	check(Q.ach().has("first") and Q.ach().has("slay100"), "First Blood and Slayer unlocked")
 	# the bestiary
