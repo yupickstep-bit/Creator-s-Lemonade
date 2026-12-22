@@ -588,6 +588,13 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   the next chunks' tiles, so roads join at the borders; a land's `tint` colours its grass only. What a caller raises behind a
   gate wears that gate's look (`Game._summon_look`). `--watertest`'s "view moves smoothly" depends on the frame rate: on a busy
   machine run it with `--fixed-fps 60`.
+- Play-test round 2 fixes (22 Dec 2026, `--playfix3test`): foes keep `Enemy.near` from you (their own radius, plus your
+  horse's body while you ride: `_tune` `touch.ride`), so stop distance, touch, leap and roll all use it, not `cr`. Mines
+  keep `mines.gap` apart. A shot with `wave` is one piece of a slash: `MonsterGear.wave`/`wave_fit` widen the pieces so
+  they stay one curved band. Behind a gate a void blow ignores half your armour (`foes.json` `blows.void_def`,
+  `Gates.void_def`), and burn and poison follow what got through; elsewhere void still ignores it all. A dropped sack is
+  `grave_sack.glb` (`grave_sack.py`). A save made at home wakes you at home. HUD text widths are remembered
+  (`UIKit.measure`), and a button with no room isn't drawn. The title only prebuilds bodies without a model.
 - `mega_models.py` must export materials ("EXPORT"): without slot names every giant fell back to plain stone (`--megatest`
   checks the names).
 - Not built (owner to decide): a separate Hunter rank,

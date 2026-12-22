@@ -22,6 +22,7 @@
 		"A": {"mods": [2, 3], "boss_hp": 1.7, "boss_cap": [27, 2.6], "phases": [0.5], "adds": 3, "minions": {"every_s": 12, "n": 2, "max": 8}, "reward_chests": 3},
 		"S": {"mods": [2, 3], "boss_hp": 2.4, "boss_cap": [30, 2.8], "phases": [0.66, 0.33], "adds": 4, "minions": {"every_s": 10, "n": 3, "max": 10}, "reward_chests": 3}
 	},
+	"blows": {"_note": "void_def: the share of your armour a void blow still meets behind a gate (it met none, so a rank S void master took 80% of full health with each touch while a frost one took 7%). Above 0 it also makes burning and poison there come from what your armour let through.", "void_def": 0.5},
 	"enrage": {"_note": "each new phase: the master hits harder and moves faster", "dmg": 1.25, "spd": 1.15},
 	"banner_s": 4.0
 }

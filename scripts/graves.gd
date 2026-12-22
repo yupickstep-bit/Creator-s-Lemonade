@@ -147,10 +147,10 @@ void fragment() {
 static var _beam_sh: Shader = null
 func _sack() -> Node3D:
 	var n := Node3D.new()
-	# a tied burlap sack, leaning a little (the porters' own: assets/models/people/tools)
-	var bag := PropKit.make("sack", Color("#b05cff"), FolkMotion.TOOLS)
+	# a full burlap sack, slumped and tied at the neck (tools/art_kit/scripts/grave_sack.py)
+	var bag := PropKit.make("grave_sack")
 	if bag != null:
-		bag.scale = Vector3.ONE * 1.3; bag.position.y = 0.4; bag.rotation = Vector3(0.12, 0.6, 0.1)
+		bag.rotation.y = 0.6
 		n.add_child(bag)
 	var bm := CylinderMesh.new(); bm.top_radius = 0.3; bm.bottom_radius = 0.12; bm.height = 60.0; bm.radial_segments = 10; bm.cap_top = false; bm.cap_bottom = false
 	var beam := MeshInstance3D.new(); beam.mesh = bm; beam.position.y = 30.75
@@ -158,9 +158,9 @@ func _sack() -> Node3D:
 	var bmat := ShaderMaterial.new(); bmat.shader = _beam_sh
 	beam.material_override = bmat; beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	n.add_child(beam)
-	var glow := MonsterGear.glow("orb", Color("#8fd8ff")); glow.position.y = 1.05
+	var glow := MonsterGear.glow("orb", Color("#8fd8ff")); glow.position.y = 1.25
 	n.add_child(glow); n.set_meta("glow", glow)
-	var l := OmniLight3D.new(); l.light_color = Color("#9ae8ff"); l.light_energy = 0.8; l.omni_range = 3.0; l.position.y = 0.8
+	var l := OmniLight3D.new(); l.light_color = Color("#9ae8ff"); l.light_energy = 0.5; l.omni_range = 3.5; l.position.y = 1.7   # (nearer, it bleached the cloth white)
 	n.add_child(l)
 	return n
 

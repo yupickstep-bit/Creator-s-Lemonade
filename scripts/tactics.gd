@@ -330,7 +330,7 @@ func _to(e: Enemy, pt: Vector2, _d: float) -> Vector3:
 	var u := to / L
 	# styles that keep a distance or circle you get a far 'target', so they walk to the point, not round it
 	if _keep(e) >= 0.0 or e.ai in (D().get("slots", {}).get("skip_ai", []) as Array): return Vector3(num("far_d", 10.0), u.x, u.y)
-	return Vector3(L + e.cr + 0.25, u.x, u.y)
+	return Vector3(L + e.near + 0.25, u.x, u.y)
 
 
 func _try_retreat(e: Enemy, d: float) -> void:

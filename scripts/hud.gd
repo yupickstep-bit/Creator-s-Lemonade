@@ -37,7 +37,7 @@ func _draw_mini() -> void:
 ## _w: the widest the text may be. 0 on centred text means the screen less a margin. Wider text breaks into lines
 ## going down (task #30: the controls help and long death lines no longer run off the screen).
 func _txt(p: Vector2, s: String, size: int, c: Color, align := HORIZONTAL_ALIGNMENT_LEFT, _w := -1.0) -> void:
-	var tw := UIFont.at(size).get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	var tw := UIKit.measure(s, size)
 	var mw := _w if _w > 0.0 else (self.size.x - 40.0 if _w == 0.0 and align == HORIZONTAL_ALIGNMENT_CENTER else -1.0)
 	if mw > 0.0 and tw > mw:
 		for ln in UIKit.wrap_lines(s, mw, size):

@@ -48,8 +48,17 @@ static func col(group: String, k: String, def := "#000000") -> Color:
 
 # ---------------------------------------------------------------- measuring
 
+## how wide a text is. Remembered: Godot's font keeps only its last 64 strings and measures the rest anew, and wrapping a
+## message asks for every growing piece of it every frame, which cost more than the rest of the game while one showed
+static var _wide := {}   # size -> {text: width}
 static func measure(s: String, size: int) -> float:
-	return UIFont.at(size).get_string_size(s, L, -1, size).x
+	var W: Dictionary = _wide.get_or_add(size, {})
+	var w = W.get(s)
+	if w == null:
+		if W.size() > 4000: W.clear()
+		w = UIFont.at(size).get_string_size(s, L, -1, size).x
+		W[s] = w
+	return w
 
 
 ## the lines a text breaks into at width w (words wider than w are split too; "\n" starts a new line)
@@ -162,6 +171,7 @@ static func untrack(ci: CanvasItem) -> void:
 ## Too long a label shrinks to font.button_min; still too long, it takes two lines when the button is tall enough,
 ## else it is cut with "…".
 static func button(ci: CanvasItem, r: Rect2, label: String, on := true, hot := false, hover := false, size := -1, tc := Color(0, 0, 0, 0), fill := Color(0, 0, 0, 0)) -> void:
+	if r.size.x <= 0.0 or r.size.y <= 0.0: return   # a panel too small for it leaves it no room at all
 	var kind := "button_off" if not on else ("button_hot" if hot else ("button_hover" if hover else "button"))
 	if fill.a > 0.0:   # a colour swatch: its own fill, the plank's edge
 		ci.draw_rect(r, fill.lightened(0.15) if hover and on else fill)

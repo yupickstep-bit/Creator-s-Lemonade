@@ -212,7 +212,7 @@ func _ready() -> void:
 	p.stam = p.stam_max(); p.exh = false; p.wcd[1] = 0.0; p.swing = 0.0
 	p.try_fire(g, 1)
 	check(p.lswing > 0.0 and p.swing == 0.0 and p.wcd[1] > 0.0, "the right button: a punch with the left hand (its own timer; the right hand doesn't move)")
-	await frames(2)
+	p.land_strike(g)   # (when it lands is --playfix2test's; one slow frame here outlived the 0.2 s burst)
 	check(lf.hp < lhp0, "and it lands (%.0f -> %.0f)" % [lhp0, lf.hp])
 	check(g.fx.any(func(f): return f.kind == "punch") and not g.fx.any(func(f): return f.kind == "fade" and f.node.mesh is ImmediateMesh and f.T == 0.18), "a punch shows a burst of air, not a long slash")
 	var one: Dictionary = {}

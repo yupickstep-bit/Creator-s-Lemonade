@@ -631,7 +631,7 @@ func _posts_tick() -> void:
 			P.node.queue_free(); P.node = null; P.cm = null; _spots_drop(P)
 		if d < 12.0 and not T.seen.has("post:" + P.id):
 			T.seen["post:" + P.id] = P.n
-			g.say("Coach post found: %s. Coaches from here reach every post you have visited." % P.n, Color("#ffd27a"))
+			g.say("Coach post found: %s. Coaches from here reach every post you have visited." % P.n, Color("#ffd27a"), true)
 	for D in _dports():
 		var d2 := Vector2(D.x - p.x, D.z - p.z).length()
 		if d2 < 150.0 and D.node == null:

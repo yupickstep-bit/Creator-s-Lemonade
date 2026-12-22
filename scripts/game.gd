@@ -217,12 +217,12 @@ func _ready() -> void:
 func to_title() -> void:
 	in_title = true; slot = 0; over = false; hard_fallen = false
 	if gates: gates.reset()
-	if prebuild.is_empty() and not Puff._meshes.has("slime"):
-		# one example monster per body shape (plain and crowned), so all shapes get built ahead of play
+	if prebuild.is_empty():
+		# one example monster per body shape (plain and crowned) that has no model of its own, built ahead of play
 		var seen := {}
 		for m in DB.MONS + DB.BOSSES:
 			var k: String = m.body + ("_crown" if (m.get("elder", false) or m.get("boss", false)) else "")
-			if not seen.has(k): seen[k] = true; prebuild.append([k, m])
+			if not seen.has(k) and EnemyLook.resolve(m) == "": seen[k] = true; prebuild.append([k, m])
 	new_run(false)
 	for e in enemies: e.dormant = true
 	title.open()
@@ -290,7 +290,7 @@ func continue_game(n: int) -> void:
 		enter_wild(Vector2(float(sv.get("wx", 0.0)), float(sv.get("wz", 0.0))))
 		say("Welcome back to the wild.", Color("#9fd8ff"))
 	elif sv.get("town", false):
-		enter_town(false)
+		enter_town(false, false, true)   # beside your bed if you have a house here, as its deed says
 		say("Welcome back to Aldmoor.", Color("#9fd8ff"))
 	else:
 		start_floor()
@@ -1663,6 +1663,7 @@ func e_proj(e: Enemy, pos: Vector3, vel: Vector3, o: Dictionary = {}):
 	var mesh: Node3D = null
 	if o.get("cloud", false): mesh = MonsterGear.spore_cloud(1.0, c)
 	elif tx != "": mesh = MonsterGear.shot("boulder" if tx == "rock" and float(o.get("sz", 1.0)) >= 2.0 else tx, 1.0)
+	if o.has("wave"): mesh = MonsterGear.wave(c)
 	if mesh == null:
 		mesh = MonsterGear.glow("flame" if tx in ["flame", "ember"] else "orb", c)
 	mesh.scale = Vector3.ONE * sz
@@ -1672,6 +1673,7 @@ func e_proj(e: Enemy, pos: Vector3, vel: Vector3, o: Dictionary = {}):
 	q.merge(o, true)
 	q.d = e.dmg * float(e.M.get("out", 1.0) if e.M else 1.0) * float(o.get("dm", 1.0))
 	if e.M and e.M.get("null", false): q.el = ""
+	if q.has("wave"): q.r0 = e.cr; MonsterGear.wave_fit(q)
 	if q.home is bool: q.home = 1.6 if q.home else 0.0
 	eshots.append(q)
 	return q
@@ -1853,10 +1855,12 @@ func attack(e: Enemy, k: String) -> void:
 			if e.m.boss: pop_text(e, "BOULDER", Color("#c0b8a0"))
 		"slash":
 			var n := e.eN(7)
-			for j in n: e_dir(e, aim_e(e, (j - (n - 1) / 2.0) * 0.07), 6.2, {"dm": 0.8, "sz": 0.7})
+			for j in n:   # side by side they are one curved wave of light (MonsterGear.wave), lower at its ends
+				var t := (j - (n - 1) / 2.0) / maxf(1.0, n / 2.0)
+				e_dir(e, aim_e(e, (j - (n - 1) / 2.0) * 0.07), 6.2, {"dm": 0.8, "wave": 0.07, "wh": 1.0 - 0.75 * t * t})
 		"dagger": goblin_attack(e)
 		"mine":
-			if e.mines < e.eN(3):
+			if e.mines < e.eN(3) and not hazards.any(func(h): return h.kind == "mine" and Vector2(h.x - e.x, h.z - e.z).length() < float((DB.mt("mines", {}) as Dictionary).get("gap", 2.0))):   # never one on another: a step set the whole heap off
 				e.mines += 1
 				hz({"kind": "mine", "x": e.x, "z": e.z, "R": 0.9, "life": 25.0, "dmg": e.dmg * 2.2, "el": e.m.el, "src": e, "c": "#ffd84a"})
 			e_dir(e, aim_e(e), 5.0, {"dm": 0.6})
@@ -2057,6 +2061,7 @@ func _tick_eshots(dt: float) -> void:
 		if q.get("flame", false):
 			var k := maxf(0.0, 1.0 - 2.2 * dt); q.vel *= k; q.mesh.scale *= 1.0 + 1.4 * dt
 			q.mesh.transparency = clampf(q.age / maxf(0.01, q.age + q.l), 0.0, 1.0)   # it thins as it spreads
+		if q.has("wave"): MonsterGear.wave_fit(q)
 		if q.has("grow"):
 			var g0: float = q.gs; q.gs = g0 + q.grow * dt; q.mesh.scale *= q.gs / g0
 		if q.has("av"):

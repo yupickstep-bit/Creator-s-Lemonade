@@ -1,0 +1,127 @@
+extends Node
+## Play-test round 2 (22 Dec 2026): a gnome's mines lie apart, monsters keep off your horse, a lord's slash is one wave,
+## void and burning meet your armour behind a gate, a save made at home wakes you at home, the sack is a sack, text is
+## measured once, and what the world lane's walks found (roads, rails, stairs).
+## Run: -- --playfix3test
+var g
+var fails := 0
+
+func check(ok: bool, what: String) -> void:
+	print(("PASS " if ok else "FAIL ") + what)
+	if not ok: fails += 1
+
+
+func frames(n: int) -> void:
+	for i in n: await get_tree().process_frame
+
+
+func mon(body: String) -> Dictionary:
+	for m in DB.MONS:
+		if m.body == body and not m.get("boss", false) and not m.get("elder", false) and str(m.get("el", "")) == "": return m
+	return {}
+
+
+func clear_foes() -> void:
+	for e in g.enemies.duplicate(): g.enemies.erase(e); e.queue_free()
+	for q in g.pshots + g.eshots: q.mesh.queue_free()
+	for h in g.hazards: h.mesh.queue_free()
+	g.pshots.clear(); g.eshots.clear(); g.hazards.clear()
+
+
+## an open round room round you on this Depths floor
+func arena() -> void:
+	var p = g.player; var D = g.dun; var c := int(D.N / 2)
+	for j in range(c - 12, c + 13):
+		for i in range(c - 12, c + 13):
+			if Vector2(i - c, j - c).length() <= 12.0: D.map[j * D.N + i] = 0; D.door_at.erase(j * D.N + i)
+	p.x = c + 0.5; p.z = c + 0.5
+
+
+func hurt(dmg: float, el: String, secs := 0.0) -> float:   # what one blow takes, with its burning or poison
+	var p = g.player
+	p.max_hp = 1000.0; p.hp = 1000.0; p.burn = 0.0; p.pT = 0.0; p.pd = 0.0; p.inv = 0.0; p.dash_t = -1.0
+	p.hurt_by(dmg, el)
+	var t := 0.0
+	while t < secs:
+		if p.burn > 0.0: p.burn -= 0.05; p.hp -= p.bd * 0.05
+		if p.pT > 0.0: p.pT -= 0.05; p.hp -= p.pd * 0.05
+		t += 0.05
+	return 1000.0 - p.hp
+
+
+func _ready() -> void:
+	g = get_parent()
+	await frames(1)
+	check(g.prebuild.all(func(j): return EnemyLook.resolve(j[1]) == ""), "the title screen builds old monster shapes only for bodies without a model (%d)" % g.prebuild.size())
+	# ---- text is measured once
+	for s in ["The gates of Aldmoor stay shut.", "+12 EXP"]:
+		for z in [13, 24]: check(is_equal_approx(UIKit.measure(s, z), UIFont.at(z).get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, z).x) and UIKit._wide[z].has(s), "'%s' at %d is as wide as the font says, and remembered" % [s, z])
+	Saves.delete_slot(5); g.new_game(5); g.talk_ui.no_intros = true
+	await frames(3)
+	var p = g.player
+	UIKit.begin(g.hud); UIKit._ext[g.hud.get_instance_id()] = [true, Rect2(0, 0, 10, 10)]
+	UIKit.button(g.hud, Rect2(5, 5, -40, 28), "no room")
+	check(UIKit.end(g.hud) == Rect2(0, 0, 10, 10), "a button with no room is not drawn")
+	# ---- a gnome's mines lie apart
+	g.floor_n = 1; g.leave_town(1); await frames(2)
+	clear_foes(); arena(); await frames(1)
+	var gn = g.spawn(mon("gnome"), p.x + 5.0, p.z); gn.dormant = false; gn.cd = 1e6
+	for i in 4: g.attack(gn, "mine")
+	var mines: Array = g.hazards.filter(func(h): return h.kind == "mine")
+	check(mines.size() == 1 and gn.mines == 1, "a gnome that stands still lays one mine, not a heap (%d)" % mines.size())
+	gn.x += 2.1; g.attack(gn, "mine")
+	check(g.hazards.filter(func(h): return h.kind == "mine").size() == 2, "and another once it has moved on")
+	clear_foes()
+	# ---- a lord's slash is one curved wave
+	var lord = g.spawn(DB.make_guardian(1), p.x + 6.0, p.z); lord.dormant = false; lord.cd = 1e6
+	g.attack(lord, "slash")
+	g._tick_eshots(0.4)
+	var W: Array = g.eshots
+	var gap := 0.0
+	for i in W.size() - 1: gap = maxf(gap, W[i].pos.distance_to(W[i + 1].pos) / W[i].mesh.scale.x)
+	check(W.size() >= 7 and W.all(func(q): return q.has("wave") and q.mesh.mesh is QuadMesh) and gap < 1.05, "a lord's slash is %d pieces that touch (%.2f of a piece apart)" % [W.size(), gap])
+	check(W[0].mesh.scale.y < W[W.size() / 2].mesh.scale.y * 0.6, "lower at its ends")
+	clear_foes()
+	# ---- void, burning and poison behind a gate
+	p.st.def = 1000.0
+	var out_void := hurt(500.0, "void"); var out_ice := hurt(500.0, "frost")
+	g.gates.inside = {"theme": "bone_ossuary"}
+	var in_void := hurt(500.0, "void"); var in_ice := hurt(500.0, "frost"); var in_fire := hurt(500.0, "fire", 4.0); var in_pois := hurt(500.0, "poison", 5.0)
+	g.gates.inside = {}
+	check(out_void == 500.0 and is_equal_approx(out_ice, in_ice), "outside a gate a void blow still ignores armour, and a frost one is the same in both (%.0f)" % in_ice)
+	check(in_void < 500.0 * 0.2 and in_void > in_ice * 1.3, "behind a gate a void blow meets half of it: %.0f (frost %.0f)" % [in_void, in_ice])
+	check(in_fire < in_ice * 2.0 and in_pois < in_ice * 2.5, "and burning (%.0f) and poison (%.0f) follow what got through" % [in_fire, in_pois])
+	p.recompute(); p.hp = p.max_hp; p.burn = 0.0; p.pT = 0.0
+	# ---- your sack
+	var S: Node3D = g.graves._sack()
+	var cloth := S.find_children("*", "MeshInstance3D", true, false).filter(func(m): return m.mesh is ArrayMesh)
+	check(not cloth.is_empty() and cloth[0].get_aabb().size.y > 0.5 and cloth[0].get_aabb().position.y > -0.02, "your sack stands on the ground, tied at the neck")
+	S.free()
+	# ---- out of the West Gate: the news waits at the side
+	g.enter_town(false); g.enter_wild(); await frames(2)
+	g.gates._spawn_t = 0.0
+	for i in 40: g.gates.tick(0.1); g.transport.tick(0.1)
+	var mid: Array = g.msgs.filter(func(m): return not bool(m.get("feed", false)))
+	check(mid.size() <= 2 and not mid.any(func(m): return str(m.t).contains("tears open") or str(m.t).contains("Coach post")), "walking out of town puts %d lines in the middle" % mid.size())
+	# ---- monsters keep off your horse
+	p.x = Wild.KX - 95.0; p.z = Wild.KZ + 24.0; p.coins = 100000; g.mounts.build_stable("horse")
+	var horse := Mounts.roll("horse"); g.mounts.rhc().horse.append(horse); g.mounts.rhc().act = horse.id
+	g.mounts.call_mount(); await frames(3)
+	clear_foes()
+	for body in ["goblin", "rat"]:
+		var e = g.spawn(mon(body), p.x + 3.0, p.z); e.dormant = false; e.aggro = true; e.hp = 1e6; e.max_hp = 1e6
+		var least := 9.0; var near_n := 0
+		for i in 200:
+			e.tick(0.03, g); p.inv = 0.0; p.hp = p.max_hp
+			var d := Vector2(e.x - p.x, e.z - p.z).length()
+			least = minf(least, d)
+			if d < float(Final.REACH.fist[0]) + e.cr: near_n += 1
+		check(g.mounts.riding() and least > e.cr + 0.85 and near_n > 60, "a %s stops %.2f m off a rider, still in reach of your fists (%d of 200)" % [body, least, near_n])
+		clear_foes()
+	g.mounts.dismount(true); await frames(2)
+	# ---- a save made at home wakes you at home
+	Aldmoor.rh(g).tier = 2; g.enter_town(false); g.save_now()
+	g.to_title(); g.continue_game(5); await frames(2)
+	check(g.in_town and g.town.room_at(p.x, p.z) == "house", "a save made with a house of your own wakes you in it")
+	print("PLAYFIX3TEST %s (%d failed)" % ["OK" if fails == 0 else "FAILED", fails])
+	get_tree().quit(0 if fails == 0 else 1)

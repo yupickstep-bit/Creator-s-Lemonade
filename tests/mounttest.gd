@@ -61,6 +61,7 @@ func _ready() -> void:
 	check(st_ok, "the Stablemaster stands in Aldmoor")
 	# out in the world: a horse to tame
 	g.enter_wild(); await frames(4)
+	p.x -= 40.0   # well off the West Gate: a ride that strays through it is back in town, and the wild's foes are gone
 	check(open_spot(p), "found open ground")
 	await frames(2)
 	var w: Dictionary = M.spawn_near("horse", 1.6)

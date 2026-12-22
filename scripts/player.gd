@@ -200,7 +200,8 @@ func tick(dt: float, g) -> void:
 	var vk: float = g.feel.vm_k() if g.feel else 1.0
 	if strike.is_empty(): swing = max(0.0, swing - dt * (vk if swing <= swing_len * 0.5 else maxf(1.0, 4.0 * float(vk < 1.0))))
 	else: swing = max(0.0, swing - dt * vk)
-	lswing = max(0.0, lswing - dt * (vk if lswing <= 0.125 else maxf(1.0, 4.0 * float(vk < 1.0))))
+	var lheld: bool = not strike.is_empty() and strike.left   # (a left punch thrown as the right one bit ran 4x and hit at once)
+	lswing = max(0.0, lswing - dt * (vk if lheld or lswing <= 0.125 else maxf(1.0, 4.0 * float(vk < 1.0))))
 	if not strike.is_empty() and (lswing if strike.left else swing) <= float(strike.at): land_strike(g)
 	# attacks
 	for i in 2:
@@ -445,7 +446,10 @@ func hurt_by(dmg: float, el: String, src = null) -> void:
 		for e in g_ref.enemies:
 			if not e.dormant and Vector2(e.x - x, e.z - z).length() < 1.8: g_ref.hit(e, rd, g_ref.ABIT, true)
 		g_ref.fx_ring(Vector3(x, 0.05, z), 1.8, Color("#c0a080"))
-	var lost: float = dmg * (1.3 if el == "shock" else 1.0) * (1.0 if el == "void" else 100.0 / (100.0 + float(st.get("def", 0.0))))
+	var vd: float = g_ref.gates.void_def() if g_ref and g_ref.gates else 0.0   # over 0 only behind a gate
+	var thru: float = 100.0 / (100.0 + float(st.get("def", 0.0)) * (vd if el == "void" else 1.0))   # what your armour lets past
+	var lost: float = dmg * (1.3 if el == "shock" else 1.0) * thru
+	if vd > 0.0: dmg *= thru   # there, burning and poison come from what got through, not from the whole blow
 	hp -= lost
 	if g_ref and lost > 0.0: Forge.armor_hurt(g_ref, lost)   # forged armor wears as you are hurt
 	if has_src and float(st.get("thorns", 0.0)) > 0.0: src.hp -= st.thorns

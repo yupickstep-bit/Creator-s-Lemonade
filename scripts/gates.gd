@@ -161,7 +161,7 @@ func _mix_spawn(p) -> Dictionary:
 	var Q := merge(a, b)
 	if Q.is_empty():
 		S().list.erase(b); return {}
-	g.say("A second gate tears open beside a Rank %s gate, and the two run together: %s." % [a.shown, theme_name(Q)], Color(rank_info(Q.shown).get("colour", "#ffffff")))
+	g.say("A second gate tears open beside a Rank %s gate, and the two run together: %s." % [a.shown, theme_name(Q)], Color(rank_info(Q.shown).get("colour", "#ffffff")), true)
 	return Q
 
 
@@ -302,7 +302,7 @@ func tick(dt: float) -> void:
 				var Q := make_gate(s.x, s.y)
 				G.first_done = true
 				if Vector2(s.x - g.player.x, s.y - g.player.z).length() < 200.0:
-					g.say("A Rank %s gate tears open nearby." % Q.shown, Color(rank_info(Q.shown).get("colour", "#ffffff")))
+					g.say("A Rank %s gate tears open nearby." % Q.shown, Color(rank_info(Q.shown).get("colour", "#ffffff")), true)   # at the side: walking out of town put five lines on the screen at once
 		_spawn_t = float(SP.get("interval_s", 300.0))
 	# build or put away portals by distance, and find the one you stand at
 	near_gate = null
@@ -522,6 +522,11 @@ static var _FO := {}
 static func foes() -> Dictionary:
 	if _FO.is_empty(): _FO = load_json("res://data/gates/foes.json")
 	return _FO
+
+
+## how much of your armour a void blow still meets behind a gate (foes.json blows; 0 out in the world: none of it)
+func void_def() -> float:
+	return 0.0 if inside.is_empty() else float(foes().get("blows", {}).get("void_def", 0.0))
 
 
 ## what each room holds. Its own dice from the gate's seed, so the same gate always fills the same way; anything

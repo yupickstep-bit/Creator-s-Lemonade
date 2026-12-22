@@ -171,6 +171,7 @@ static func churn(n: Node3D, t: float) -> void:
 
 static var _soft := {}   # "kind|colour" -> its material (a soft picture that always faces you)
 static var _quad: QuadMesh
+static var _band: QuadMesh
 
 
 ## a shot with no solid thing to it: a soft glow that fades out at its edge ("orb": a hot middle in its colour's haze;
@@ -212,6 +213,37 @@ static func _orb_tex(c: Color, puff: bool) -> Texture2D:
 	t.gradient = gr; t.width = 64; t.height = 64
 	t.fill = GradientTexture2D.FILL_RADIAL; t.fill_from = Vector2(0.5, 0.5); t.fill_to = Vector2(1.0, 0.5)
 	return t
+
+
+## one piece of a slash's wave: an upright band of light, white in its middle, across the way it flies. The pieces of
+## one slash widen as they spread (wave_fit), so they stay one unbroken curve (they were a row of round fireballs)
+static func wave(c: Color) -> MeshInstance3D:
+	var k := "wave|" + c.to_html(false)
+	if not _soft.has(k):
+		var gr := Gradient.new()
+		gr.offsets = PackedFloat32Array([0.0, 0.3, 0.44, 0.5, 0.56, 0.7, 1.0])
+		var hot := c.lerp(Color.WHITE, 0.75)
+		gr.colors = PackedColorArray([Color(c, 0.0), Color(c, 0.22), Color(c, 0.8), hot, Color(c, 0.8), Color(c, 0.22), Color(c, 0.0)])
+		var t := GradientTexture2D.new()
+		t.gradient = gr; t.width = 4; t.height = 64; t.fill_from = Vector2.ZERO; t.fill_to = Vector2(0.0, 1.0)
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED; m.texture_repeat = false
+		var b := tune("soft_tune", "hot", 1.4)
+		m.albedo_color = Color(b, b, b); m.albedo_texture = t
+		_soft[k] = m
+	if _band == null: _band = QuadMesh.new(); _band.size = Vector2.ONE
+	var mi := MeshInstance3D.new()
+	mi.mesh = _band; mi.material_override = _soft[k]
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mi
+
+
+## a wave's piece q (Game.eshots) as wide as its share of the curve at this distance; `wave` = its angle, `wh` = its height
+static func wave_fit(q: Dictionary) -> void:
+	var r: float = float(q.r0) + Vector2(q.vel.x, q.vel.z).length() * float(q.age)
+	q.mesh.rotation.y = atan2(q.vel.x, q.vel.z)
+	q.mesh.scale = Vector3(r * float(q.wave) * 1.04, tune("soft_tune", "wave_h", 0.7) * float(q.wh), 1.0)
 
 
 ## a ragged puff of fire: yellow-white inside, orange, then dark red wisps that thin to nothing

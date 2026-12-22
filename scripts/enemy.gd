@@ -132,6 +132,7 @@ var sp_hit_cd := 0.0
 var sp_disabled := false
 var sp_t := 0.5
 var kids := 0
+var near := 0.3        # how close its middle may come to yours: its own radius, and your horse's body while you ride
 var vol_t := -9.0      # when a shot of its last volley first hit you (Game.volley_k)
 var portal: MeshInstance3D
 var spawned_by = null      # weakref to the spawner that let this one out
@@ -437,6 +438,7 @@ func tick(dt: float, g) -> void:
 	var ux := dx / d; var uz := dz / d
 	var chl: float = 1.0 - 0.12 * stk.slow.n if stk.has("slow") else 1.0
 	var held: bool = frzT > 0.0 or M.get("stun", false)
+	near = cr + (float((DB.mt("touch", {}) as Dictionary).get("ride", 0.0)) if g.mounts != null and g.mounts.riding() else 0.0)
 	var sp: float = spd * (0.5 if slow > 0.0 else 1.0) * chl * M.mv * dt * (0.0 if held or M.get("root", false) else 1.0)
 	bob = 0.0
 	t_move -= dt
@@ -469,16 +471,16 @@ func tick(dt: float, g) -> void:
 				g.shake(0.12)
 			else:
 				rollT = 0.0; stunT = 0.9
-		if d < cr + 0.5 and g.feel and g.feel.dodged(self): pass   # rolled through it
-		elif d < cr + 0.5 and p.inv <= 0.0:
+		if d < near + 0.5 and g.feel and g.feel.dodged(self): pass   # rolled through it
+		elif d < near + 0.5 and p.inv <= 0.0:
 			p.hurt_by(dmg * 1.6, m.el); p.inv = 0.7; rollT = 0.0; stunT = 0.5
 	elif leapT > 0.0:
 		leapT -= dt
 		var lv := DB.mv("leap_v", 9.0)
 		g.dun.move(self, ldx * lv * dt, ldz * lv * dt, wr)
 		bob = sin(clamp(leapT / 0.4, 0.0, 1.0) * PI) * 0.4
-		if d < cr + 0.5 and not lmiss and g.feel and g.feel.dodged(self): lmiss = true   # it sails past you
-		elif d < cr + 0.5 and not lmiss and p.inv <= 0.0:
+		if d < near + 0.5 and not lmiss and g.feel and g.feel.dodged(self): lmiss = true   # it sails past you
+		elif d < near + 0.5 and not lmiss and p.inv <= 0.0:
 			p.hurt_by(dmg * 1.4, m.el if m.el != "" else "poison"); p.inv = 0.6; leapT = 0.0
 	elif chW > 0.0:
 		chW -= dt
@@ -487,7 +489,7 @@ func tick(dt: float, g) -> void:
 		chargeT -= dt
 		var cv := DB.mv("charge_v", 8.5)
 		g.dun.move(self, cdx * cv * dt, cdz * cv * dt, wr)
-		if d < cr + 0.55 and not chit:
+		if d < near + 0.55 and not chit:
 			chit = true
 			if not (g.feel and g.feel.dodged(self)): p.hurt_by(dmg * 2.2, m.el); g.shake(0.45)
 	else:
@@ -509,12 +511,12 @@ func tick(dt: float, g) -> void:
 			g.e_proj(self, Vector3(x + cos(a) * cr, y, z + sin(a) * cr), Vector3(cos(a) * 7.5, (Player.EYE - 0.3 - y) / 4.0 * 7.5, sin(a) * 7.5),
 				{"flame": true, "l": 0.6, "el": "fire", "tx": "flame", "sz": 1.1, "dm": 0.3})
 	# touching you hurts for the close-in fighters
-	if ai in ["hop", "swoop", "chase", "juke", "scurry", "skitter", "phase", "charger"] and not under and not aq_on and d < cr + 0.45 and p.inv <= 0.0 and not busy and not held and not M.get("noAct", false) and not no_token and dodge_t <= 0.0:
+	if ai in ["hop", "swoop", "chase", "juke", "scurry", "skitter", "phase", "charger"] and not under and not aq_on and d < near + 0.45 and p.inv <= 0.0 and not busy and not held and not M.get("noAct", false) and not no_token and dodge_t <= 0.0:
 		p.hurt_by(dmg * touch_k * M.out, el_now(), self); p.inv = float((DB.mt("touch", {}) as Dictionary).get("every", 0.9))
 		if ai == "swoop": back = 0.9
 		else: kb += Vector2(-ux, -uz) * 0.8 * CombatFeel.num("react.knock.decay", 9.0)   # a shove back, carried by the knockback
 	# keep a body's width from you
-	var gap: float = 0.4 + cr
+	var gap: float = 0.4 + near
 	var nd := Vector2(p.x - x, p.z - z).length()
 	if nd < gap and chargeT <= 0.0 and rollT <= 0.0:
 		var nx: float = (p.x - x) / maxf(nd, 0.001); var nz: float = (p.z - z) / maxf(nd, 0.001)
@@ -576,7 +578,7 @@ func _move(dt: float, g, d: float, ux: float, uz: float, sp: float, t: float) ->
 	match ai:
 		"hop":
 			var hop: float = fmod(t * 1.3 + ph, 1.0)
-			if hop < 0.5 and d > cr + 0.25:
+			if hop < 0.5 and d > near + 0.25:
 				var air := sin(hop / 0.5 * PI)
 				var hk := DB.mv("hop_k", 2.4)
 				mx = ux * hk * air * sp; mz = uz * hk * air * sp; bob = air * 0.3
@@ -620,12 +622,12 @@ func _move(dt: float, g, d: float, ux: float, uz: float, sp: float, t: float) ->
 					var R: float = 1.9 * m["s"] / 1.5 + 0.6
 					g.fx_ring(Vector3(x, 0.05, z), R, Color("#d9b38c")); g.shake(0.3)
 					if d < R and g.player.jy < 0.35: g.player.hurt_by(dmg * 1.8, m.el)
-			elif d < 1.5 + cr: wind = 0.75; g.pop_text(self, "!", Color("#ffd84a"))
+			elif d < 1.5 + near: wind = 0.75; g.pop_text(self, "!", Color("#ffd84a"))
 			else: mx = ux * sp; mz = uz * sp
 		"burrow":
 			wT -= dt
 			if wst == "up":
-				if d > cr + 0.25: mx = ux * sp; mz = uz * sp
+				if d > near + 0.25: mx = ux * sp; mz = uz * sp
 				if wT <= 0.0: wst = "under"; under = true; wT = 3.5; g.fx_ring(Vector3(x, 0.05, z), 0.8, Color("#a08060"))
 			elif wst == "under":
 				var uk := DB.mv("under_k", 1.4)
@@ -641,7 +643,7 @@ func _move(dt: float, g, d: float, ux: float, uz: float, sp: float, t: float) ->
 			elif wst == "rise" and wT <= 0.0:
 				wst = "up"; under = false; wT = 2.6; cd = min(cd, 0.7)
 		_:  # chase, charger, phase, roll, skirmish
-			if d > cr + 0.25: mx = ux * sp; mz = uz * sp
+			if d > near + 0.25: mx = ux * sp; mz = uz * sp
 	# nothing runs you down faster than you sprint (monster_speed.json move_cap); dashes with a wind-up are separate
 	var cap := DB.mv("move_cap", 99.0) * dt * float(M.get("mv", 1.0))
 	var ml := Vector2(mx, mz).length()
