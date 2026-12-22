@@ -75,8 +75,8 @@ static func build(par: Node3D, x: float, z: float, w: float, d: float, y0: float
 	var sboxes: Array = solid_boxes(P, kind, ks, str(o.get("trade", ""))) if wt < 1.0 else []
 	var keepers: Array = []; var spots: Array = []
 	for a in ks:
-		var q := pos(P, float(a), kback)
-		keepers.append(Vector3(q.x, y0, q.y))
+		var q := pos(P, float(a), kback - (0.3 if kcount >= 0.0 and kind != "stairs" else 0.0))   # at the counter, hands on it
+		keepers.append(Vector3(q.x, y0 + 0.06, q.y))   # on the floor boards
 		spots.append(pos(P, float(a), 0.0))
 	var face: float = atan2(nv.x, nv.y)   # looking out through the doorway
 	var ry: float = P.ry

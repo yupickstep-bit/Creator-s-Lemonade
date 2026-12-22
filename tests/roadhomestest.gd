@@ -168,6 +168,14 @@ func _ready() -> void:
 			if Interiors.hit_point((H.P as Dictionary).foot, v.x, v.z, 0.0): indoors = true
 		if not indoors and str(v.mode) == "out" and not bool(v.asleep): outs += 1
 	check(outs == F.size(), "at 09:00 they are all out in the square (%d of %d)" % [outs, F.size()])
+	# you arrive on top of someone: they step aside, and nobody wanders into your face after that
+	p.x = float(F[0].x); p.z = float(F[0].z)
+	for i in 30: RD._crowds(0.05)
+	var gap0 := Vector2(F[0].x - p.x, F[0].z - p.z).length(); var closest := 9.0
+	for i in 1200:
+		RD._crowds(0.05)
+		for v in F: closest = minf(closest, Vector2(v.x - p.x, v.z - p.z).length())
+	check(gap0 > Roads.YOUR_ROOM and closest > 1.0, "whoever you arrive on top of steps aside, and nobody walks into you (%.2f m, then never nearer than %.2f)" % [gap0, closest])
 	# ---------------------------------------------------------------- a kingdom's market row
 	var kid := ""
 	for id in Realms.K:

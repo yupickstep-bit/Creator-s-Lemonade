@@ -10,7 +10,8 @@
 		"once_in": 0.3,
 		"once_out": 0.4,
 		"attack_in": 0.08,
-		"work": 0.5
+		"work": 0.5,
+		"sit": 0.5
 	},
 	"motion": {
 		"_doc": "vs: ground speed smoothed at vs_k per s. Walks the moment it moves, stops when vs < stop_v for stop_t s. Runs (run_clip) above mid=(walk_v+run_v)/2 x size x (1 +- run_hyst). Walk/run clips play at vs / (clip's walk_v x size), held in speed_k, eased at speed_ease per s. Other clips play at 1 +- spread (each person their own), so a crowd is never in step. walk_v: ground metres per second the body's own walk and run cover at speed 1 and size 1 (measured by --folkanimtest); this project's walks carry theirs in folk_clips.json walk_v.",
@@ -73,7 +74,7 @@
 		"r": 10.0
 	},
 	"idle": {
-		"_doc": "Standing: every gap s a variation plays (one-shot, or a loop held for its time), counted from when the last one ends (first_gap for the first); a new standing loop is picked every loop_t s. greet_f_chance: how often a woman adds the role's greet_f pool. gesture_chance: a talker's chance of a gesture every chat_gap s; work_once_chance: a worker's chance of a break every work_gap s. fight_t: seconds after a swing that a body still counts as fighting (no greetings, chat, fidgets or turn steps; it stands in fight_loop and turns at turn.fight_k/fight_max; the head doesn't look at you).",
+		"_doc": "Standing: every gap s a variation plays (one-shot, or a loop held for its time), counted from when the last one ends (first_gap for the first); a new standing loop is picked every loop_t s. greet_f_chance: how often a woman adds the role's greet_f pool. gesture_chance: a talker's chance of a gesture every chat_gap s; work_once_chance: a worker's chance of a break every work_gap s. fight_t: seconds after a swing that a body still counts as fighting (no greetings, chat, fidgets or turn steps; it stands in fight_loop and turns at turn.fight_k/fight_max; the head doesn't look at you). eat_t, sit_t: how long someone at a table eats and then only sits.",
 		"gap": [
 			4.0,
 			11.0
@@ -101,7 +102,15 @@
 		"gesture_chance": 0.45,
 		"work_once_chance": 0.3,
 		"fight_t": 6.0,
-		"fight_loop": "idle"
+		"fight_loop": "idle",
+		"eat_t": [
+			12.0,
+			26.0
+		],
+		"sit_t": [
+			5.0,
+			12.0
+		]
 	},
 	"roles": {
 		"_doc": "Pools per role. loops: standing loops; once: one-shot variations ('clip:seconds' holds a loop for that long); greet: when you come close; walk: walking clip; talk: loops while talking; gesture: one-shots between. folk/ clips are this project's, the rest the body's own.",
@@ -265,7 +274,6 @@
 		"work": {
 			"once": [
 				"folk/idle_sigh",
-				"folk/idle_stretch",
 				"folk/idle_look"
 			]
 		}
@@ -287,7 +295,7 @@
 		"beggar"
 	],
 	"work": {
-		"_doc": "A worker's loop: the longest word of these found in its job (look id, keeper job, or Aldmoor's job text), else its work spot (spots), else 'any'.",
+		"_doc": "A worker's loop: the longest word of these found in its job (look id, keeper job, or Aldmoor's job text), else its work spot (spots), else 'any'. A list: one of them for each person.",
 		"weaponsmith": "work_smith",
 		"armorer": "work_smith",
 		"smith": "work_smith",
@@ -296,13 +304,36 @@
 		"baker": "work_knead",
 		"potter": "work_knead",
 		"midwife": "work_knead",
-		"shopkeeper": "work_count",
-		"merchant": "work_count",
-		"trader": "work_count",
-		"jeweller": "work_count",
-		"merchantwife": "work_count",
+		"shopkeeper": [
+			"work_count",
+			"work_counter",
+			"work_counter"
+		],
+		"merchant": [
+			"work_count",
+			"work_counter",
+			"work_counter"
+		],
+		"trader": [
+			"work_count",
+			"work_counter",
+			"work_counter"
+		],
+		"jeweller": [
+			"work_count",
+			"work_counter",
+			"work_counter"
+		],
+		"merchantwife": [
+			"work_count",
+			"work_counter",
+			"work_counter"
+		],
 		"gambler": "work_count",
-		"banker": "work_write",
+		"banker": [
+			"work_write",
+			"work_counter"
+		],
 		"taxman": "work_write",
 		"clerk": "work_write",
 		"scribe": "work_write",
@@ -327,10 +358,16 @@
 		"apothecary": "work_stir",
 		"candlemaker": "work_stir",
 		"enchanter": "work_stir",
-		"barmaid": "work_wipe",
+		"barmaid": [
+			"work_wipe",
+			"work_counter"
+		],
 		"fishmonger": "work_wipe",
 		"tavern": "work_wipe",
-		"innkeeper": "work_pour",
+		"innkeeper": [
+			"work_pour",
+			"work_counter"
+		],
 		"fisherman": "work_mend",
 		"ropemaker": "work_mend",
 		"sailor": "work_mend",
@@ -362,7 +399,10 @@
 		"glassblower": "work_tend",
 		"spots": {
 			"smithy": "work_smith",
-			"market": "work_count",
+			"market": [
+				"work_count",
+				"work_counter"
+			],
 			"chapel": "work_pray",
 			"tavern": "work_wipe",
 			"hall": "work_hammer_light",
@@ -375,293 +415,329 @@
 		"_doc": "Tools in the hand while their clip plays (assets/models/people/tools, made by tools/art_kit/scripts/folk_tools.py). pos (m) and rot (deg) in the right hand bone's frame (+Y to the knuckles, the palm faces about -X, the thumb is on -Z); the left hand mirrors it. A gripped handle (the tool's +Z) runs along the knuckle line with its head on the thumb side: rot [0, 131, 0], pos in the curled fingers. prop goes in the right hand, prop2 in the left, unless hand says otherwise.",
 		"hammer": {
 			"pos": [
-				-0.017,
-				0.1,
-				-0.02
+				0.026,
+				0.098,
+				-0.019
 			],
 			"rot": [
-				0,
-				131,
-				0
+				-0.0,
+				-54.0,
+				90.0
 			]
 		},
 		"mallet": {
 			"pos": [
-				-0.017,
-				0.1,
-				-0.02
+				0.026,
+				0.098,
+				-0.019
 			],
 			"rot": [
-				0,
-				131,
-				0
+				-0.0,
+				-54.0,
+				90.0
 			]
 		},
 		"tongs": {
 			"pos": [
-				-0.017,
-				0.1,
-				-0.02
+				0.026,
+				0.098,
+				-0.019
 			],
 			"rot": [
-				0,
-				131,
-				0
+				-0.0,
+				-54.0,
+				90.0
 			]
 		},
 		"broom": {
 			"pos": [
-				-0.017,
-				0.1,
-				-0.02
+				0.026,
+				0.098,
+				-0.019
 			],
 			"rot": [
-				0,
-				131,
-				0
+				-0.0,
+				-54.0,
+				90.0
 			]
 		},
 		"axe": {
 			"pos": [
-				-0.017,
-				0.1,
-				-0.02
+				0.026,
+				0.098,
+				-0.019
 			],
 			"rot": [
-				0,
-				131,
-				0
+				-0.0,
+				-54.0,
+				90.0
 			]
 		},
 		"shovel": {
 			"pos": [
-				-0.017,
-				0.1,
-				-0.02
+				0.026,
+				0.098,
+				-0.019
 			],
 			"rot": [
-				0,
-				131,
-				0
+				-0.0,
+				126.0,
+				90.0
 			]
 		},
 		"saw": {
 			"pos": [
-				-0.017,
-				0.1,
-				-0.02
+				0.026,
+				0.098,
+				-0.019
 			],
 			"rot": [
-				0,
-				131,
-				0
+				-0.0,
+				-54.0,
+				90.0
 			]
 		},
 		"ladle": {
 			"pos": [
-				-0.017,
-				0.1,
-				-0.02
+				0.026,
+				0.098,
+				-0.019
 			],
 			"rot": [
-				0,
-				131,
-				0
+				-0.0,
+				126.0,
+				90.0
 			]
 		},
 		"quill": {
 			"pos": [
-				-0.017,
-				0.1,
-				-0.02
+				0.02,
+				0.15,
+				-0.058
 			],
 			"rot": [
-				0,
-				131,
-				0
+				-0.0,
+				12.4,
+				106.0
 			]
 		},
 		"needle": {
 			"pos": [
-				-0.017,
-				0.1,
-				-0.02
+				0.02,
+				0.15,
+				-0.058
 			],
 			"rot": [
-				0,
-				131,
-				0
+				-0.0,
+				12.4,
+				106.0
 			]
 		},
 		"brush": {
 			"pos": [
-				-0.017,
-				0.1,
-				-0.02
+				0.032,
+				0.11,
+				-0.024
 			],
 			"rot": [
-				0,
-				131,
-				0
+				-90.0,
+				126.0,
+				0.0
 			]
 		},
 		"rag": {
 			"pos": [
-				0.0,
-				0.08,
-				0.04
+				0.024,
+				0.12,
+				-0.018
 			],
 			"rot": [
-				0,
-				0,
-				0
+				0.0,
+				36.0,
+				90.0
 			]
 		},
 		"jug": {
 			"pos": [
-				0.0,
-				0.07,
-				0.05
+				0.026,
+				0.098,
+				-0.019
 			],
 			"rot": [
-				0,
-				0,
-				0
+				-0.0,
+				-54.0,
+				90.0
 			]
 		},
 		"bell": {
 			"pos": [
-				-0.017,
-				0.1,
-				-0.02
+				0.026,
+				0.098,
+				-0.019
 			],
 			"rot": [
-				0,
-				131,
-				0
+				-0.0,
+				-54.0,
+				90.0
 			]
 		},
 		"lamp_pole": {
 			"pos": [
-				-0.017,
-				0.1,
-				-0.02
+				0.026,
+				0.098,
+				-0.019
 			],
 			"rot": [
-				0,
-				131,
-				0
+				-0.0,
+				-54.0,
+				90.0
 			]
 		},
 		"purse": {
 			"pos": [
-				0.0,
-				0.08,
-				0.04
+				0.008,
+				0.098,
+				-0.043
 			],
 			"rot": [
-				0,
-				0,
-				0
+				-0.0,
+				-54.0,
+				90.0
 			]
 		},
 		"ledger": {
 			"pos": [
-				0.0,
-				0.08,
-				0.05
+				0.028,
+				0.06,
+				-0.021
 			],
 			"rot": [
-				0,
-				0,
-				0
+				-0.0,
+				-144.0,
+				90.0
 			]
 		},
 		"book": {
 			"pos": [
-				0.0,
-				0.08,
-				0.05
+				0.04,
+				0.1,
+				-0.004
 			],
 			"rot": [
-				0,
-				0,
-				0
+				90.0,
+				126.0,
+				0.0
 			]
 		},
 		"basket": {
 			"pos": [
-				0.0,
-				0.08,
-				0.0
+				0.032,
+				-0.09,
+				0.044
 			],
 			"rot": [
-				0,
-				0,
-				0
+				-90.0,
+				36.0,
+				0.0
 			]
 		},
 		"lute": {
 			"pos": [
-				0.0,
-				0.08,
-				0.05
+				0.028,
+				0.075,
+				-0.021
 			],
 			"rot": [
-				0,
-				0,
-				0
+				57.8,
+				130.4,
+				-80.9
 			]
 		},
 		"net": {
 			"pos": [
-				0.0,
-				0.08,
-				0.04
+				0.02,
+				0.098,
+				-0.027
 			],
 			"rot": [
-				0,
-				0,
-				0
+				-0.0,
+				-54.0,
+				90.0
 			]
 		},
 		"cloth": {
 			"pos": [
-				0.0,
-				0.08,
-				0.04
+				0.024,
+				0.1,
+				-0.018
 			],
 			"rot": [
-				0,
-				0,
-				0
+				-90.0,
+				-54.0,
+				0.0
 			]
 		},
 		"sack": {
 			"pos": [
-				0.0,
-				0.08,
-				0.08
+				0.161,
+				0.098,
+				0.167
 			],
 			"rot": [
-				0,
-				0,
-				0
+				-0.0,
+				-54.0,
+				90.0
 			],
 			"hand": "R"
 		},
 		"crate": {
 			"pos": [
-				0.15,
-				0.05,
-				0.0
+				0.206,
+				0.07,
+				-0.1
 			],
 			"rot": [
-				0,
-				0,
-				0
+				-90.0,
+				36.0,
+				0.0
 			],
 			"hand": "R"
+		},
+		"cup": {
+			"pos": [
+				0.042,
+				0.098,
+				-0.031
+			],
+			"rot": [
+				-0.0,
+				-54.0,
+				90.0
+			]
+		},
+		"spoon": {
+			"pos": [
+				0.02,
+				0.098,
+				-0.027
+			],
+			"rot": [
+				-90.0,
+				36.0,
+				0.0
+			]
+		},
+		"spear": {
+			"pos": [
+				0.42,
+				0.098,
+				0.523
+			],
+			"rot": [
+				-90.0,
+				36.0,
+				0.0
+			]
 		}
 	}
 }

@@ -247,6 +247,18 @@ def cloth():           # a length of cloth being sewn
     done(P, "cloth")
 
 
+def cup():             # a turned wooden cup, held round its middle
+    reset(); P = [cyl(0.034, 0.1, (0, 0, 0.005), "wood", v=14, r2=0.04), torus(0.039, 0.004, (0, 0, 0.055), "darkwood"), torus(0.035, 0.003, (0, 0, -0.03), "darkwood")]
+    P.append(cyl(0.035, 0.003, (0, 0, 0.056), "darkwood", v=14))        # what is in it, near the brim
+    done(P, "cup")
+
+
+def spoon():           # a wooden spoon
+    reset(); P = [handle(0.15, 0.0055, "wood", -0.04, 41)]
+    b = ball(0.024, (0, 0, 0.125), "wood", 2, (0.8, 0.3, 1.25)); P.append(b)
+    done(P, "spoon")
+
+
 def sack():            # a full grain sack (carried on the shoulder or in the arms)
     reset(); o = rough(ball(0.2, (0, 0, -0.05), "canvas", 2, (1.0, 0.75, 1.4)), 0.02, 28)
     P = [o, cyl(0.05, 0.06, (0, 0, 0.24), "canvas", v=8, r2=0.02), torus(0.04, 0.006, (0, 0, 0.22), "cloth")]
@@ -265,8 +277,10 @@ def crate():           # a slatted crate
 
 
 ALL = [hammer, mallet, tongs, broom, axe, shovel, saw, ladle, quill, needle, bell, lamp_pole, brush, rag, jug, purse, ledger,
-       book, basket, lute, net, cloth, sack, crate]
-for f in ALL: f()
+       book, basket, lute, net, cloth, cup, spoon, sack, crate]
+ONLY = ARGS[2].split(",") if len(ARGS) > 2 else []    # just these, by name
+for f in ALL:
+    if not ONLY or f.__name__ in ONLY: f()
 # a contact sheet to check them by eye (workbench, material colours)
 reset()
 files = sorted(x for x in os.listdir(OUT) if x.endswith(".glb"))

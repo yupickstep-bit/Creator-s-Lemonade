@@ -182,7 +182,8 @@ static func house(n: Node3D, H: Dictionary, st: Dictionary) -> void:
 	var trim := smat(st, "trim")
 	# quoins up every corner of a stone-dressed house
 	if stone and str(st.quoins) != "":
-		var qs := Vector3(1, h / 3.0, 1)
+		var qt := minf(1.0, (float(H.get("wall_t", 1.0)) - 0.012) / 0.33) if H.hollow else 1.0   # a corner stone is 33 cm deep: kept inside a thin wall, not out in the room
+		var qs := Vector3(qt, h / 3.0, qt)
 		for c in [[x, z, 0.0], [x + w, z, -PI / 2.0], [x + w, z + d, PI], [x, z + d, PI / 2.0]]:
 			piece(n, "quoin", st, xf(Vector3(c[0], y0, c[1]), c[2], qs))
 	# a cornice along both eaves under the roof

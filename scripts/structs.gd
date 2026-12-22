@@ -1639,11 +1639,11 @@ func _homes(p: Dictionary, K: Kit, B: Dictionary) -> void:
 			var lv := DoorKit.leaf(root, Vector3(dl.x, 0.0, dl.y), float(P.ry0), float(P.gap), {"box": tn == 0, "h": 2.0, "t": 0.07})
 			var H := Interiors.record(P, root, 0.0, [DoorKit.hinged(P.door, P.nv, lv)])
 			Interiors.add(owner, H)
-			B.homes.append({"out": P.out, "door": P.door, "in": P["in"], "beds": P.beds, "H": H, "bed_y": 0.62})
+			B.homes.append({"out": P.out, "door": P.door, "in": P["in"], "beds": P.beds, "H": H, "bed_y": HomeKit.MATTRESS.bed})
 		elif h.has("tent"):
 			var beds: Array = []
 			for b: Dictionary in h.beds: beds.append({"at": world_of(p, b.at), "ry": float(b.ry) + float(p.rot)})
-			B.homes.append({"out": world_of(p, h.out), "door": world_of(p, h.door), "in": world_of(p, h["in"]), "beds": beds, "bed_y": 0.36 if str(T[p.t].kit) == "fort" else 0.18})
+			B.homes.append({"out": world_of(p, h.out), "door": world_of(p, h.door), "in": world_of(p, h["in"]), "beds": beds, "bed_y": 0.36 if str(T[p.t].kit) == "fort" else 0.12})
 	if not K.lived: return
 	for L: Dictionary in K.leaves:
 		var at := world_of(p, L.at); var yaw: float = float(L.yaw) + float(p.rot)
@@ -1702,7 +1702,7 @@ func _folk_home(B: Dictionary, f: Dictionary, dt: float, hr: float, night: bool,
 				if Vector2(f.x, f.z).distance_to(sp2.at) > 0.05:
 					_pose(f, ""); f.path = [sp2.at]; Interiors.walk(f, dt, spd * 0.8)
 				else:
-					_pose(f, str(sp2.clip)); f.ry = float(sp2.ry)
+					_pose(f, str(sp2.clip), str(h.H.id) if h.has("H") else ""); f.ry = float(sp2.ry)
 	elif mode != "out":
 		if mode != "leaving":
 			_pose(f, "")
@@ -1713,30 +1713,19 @@ func _folk_home(B: Dictionary, f: Dictionary, dt: float, hr: float, night: bool,
 	else: return false
 	var fn: Folk = f.node
 	match str(f.pose):
-		"sleep_bed":   # on their back, head to the bed's head (the yaw runs foot to head)
-			var hd := Vector2(sin(float(f.ry)), cos(float(f.ry)))
-			var half := 0.86 * fn.scale.y * Folk.folk_k()
-			fn.position = Vector3(float(f.x) - hd.x * half, float(h.get("bed_y", 0.62)), float(f.z) - hd.y * half)
-			fn.rotation = Vector3(-PI / 2.0, float(f.ry) + PI, 0.0)
-		"sit_eat", "sit_chair":
-			fn.position = Vector3(f.x, Wild.gy(f.x, f.z) - 0.12, f.z); fn.rotation.y = float(f.ry)
+		"sleep_bed":
+			fn.lie(Vector3(f.x, float(h.bed_y), f.z), float(f.ry))
 		_:
 			fn.position = Vector3(f.x, Wild.gy(f.x, f.z), f.z); fn.rotation.y = float(f.ry)
 	return true
 
 
 ## a resident's pose at home: "" (standing, walking), "work" (at the altar), sitting, or lying still in bed
-func _pose(f: Dictionary, clip: String) -> void:
+func _pose(f: Dictionary, clip: String, home := "") -> void:
 	if str(f.get("pose", "")) == clip: return
 	f.pose = clip
 	var n: Folk = f.node
-	n.still = false
-	n.sit = clip.begins_with("sit")
-	n.activity = "work" if clip == "work" else ""
-	n.rotation = Vector3(0.0, n.rotation.y, 0.0)
-	if clip == "sleep_bed":
-		if n.anim != null and n.anim.has_animation("idle"): n.anim.play("idle", 0.0)
-		n.still = true
+	n.home_pose(clip, home)
 
 
 func unbuild(id: String) -> void:

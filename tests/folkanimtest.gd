@@ -209,6 +209,52 @@ func _ready() -> void:
 	await get_tree().process_frame; await get_tree().process_frame
 	check(not me._live() and not st._live() and not nob._live() and me.motion == null and nob.motion == null, "your body, a statue and a body with no one to watch get no lively code")
 	check(_sk(me).find_children("*", "FolkLayers", true, false).is_empty() and _sk(nob).find_children("*", "FolkLayers", true, false).is_empty(), "and no layers")
+	# --- no one stands about or works with both hands up at the shoulders (but to greet the sun, reach up or swing)
+	var hs := _body("villager", 1.0, 52, "m"); var hk := _sk(hs)
+	var UP := ["work_chop", "work_lamp", "work_dig", "work_stack", "idle_stretch", "guard_yawn"]
+	var highs: Array = []
+	for n: String in names:
+		if not (n.begins_with("work_") or n.begins_with("idle_") or n.begins_with("guard_") or n.begins_with("sit_")) or n in UP: continue
+		hs.anim.play("folk/" + n, 0.0)
+		var up := 0; var ln := hs.anim.get_animation("folk/" + n).length
+		for i in 24:
+			hs.anim.seek(ln * i / 24.0, true)
+			var sh := hk.get_bone_global_pose(hk.find_bone("upper_arm.L")).origin.y
+			if minf(hk.get_bone_global_pose(hk.find_bone("hand.L")).origin.y, hk.get_bone_global_pose(hk.find_bone("hand.R")).origin.y) > sh - 0.12: up += 1
+		if up > 4: highs.append("%s (%d of 24)" % [n, up])
+	check(highs.is_empty(), "no work, idle or guard clip keeps both hands at shoulder height (%s)" % [highs])
+	check(not FolkMotion.arr("roles.work.once").has("folk/idle_stretch"), "and nobody stretches, arms up, behind a counter")
+	# --- at home: seated on the chair, and asleep in a nightshirt under a blanket
+	var hm := _body("villager", 1.0, 53, "f")
+	hm.home_pose("sit_eat")
+	var ate := false; var sat := false
+	for i in 3600:
+		_step(hm, 1.0 / 30.0); ate = ate or hm.motion.cur == "folk/sit_eat"; sat = sat or hm.motion.cur == "folk/sit_chair"
+	var hip: float = _sk(hm).global_transform.origin.y + _sk(hm).get_bone_global_pose(_sk(hm).find_bone("hips")).origin.y * hm.model.global_transform.basis.get_scale().y
+	check(ate and sat and not hm.sit, "at the table they eat, and sit between bites")
+	check(hip > Folk.SEAT + 0.02 and hip < Folk.SEAT + 0.2, "hips on a seat %.2f m high (%.2f)" % [Folk.SEAT, hip])
+	hm.home_pose("sleep_bed", "home:test"); hm.lie(Vector3(3, 0.5, 4), 0.7)
+	check(hm.still and hm.visible and not hm.model.visible and hm.abed != null, "asleep: still, the day clothes put away")
+	var ap := hm.abed.find_child("AnimationPlayer", true, false) as AnimationPlayer; ap.advance(0.1)
+	var bs := hm.abed.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	var hw: Vector3 = bs.global_transform * bs.get_bone_global_pose(bs.find_bone("head")).origin
+	var up_bed := Vector3(sin(0.7), 0, cos(0.7))
+	check(str(ap.current_animation).contains("sleep_") and (hw - Vector3(3, 0.5, 4)).dot(up_bed) > 0.5 and hw.y > 0.5 and hw.y < 0.8, "lying down (%s), the head on the pillow (%.2f m up the bed, %.2f m over it)" % [ap.current_animation, (hw - Vector3(3, 0.5, 4)).dot(up_bed), hw.y - 0.5])
+	var bl := hm.abed.get_node("Blanket") as MeshInstance3D; var bb := bl.mesh.get_aabb()
+	check(bb.size.y > 0.2 and bb.size.y < 0.8 and bl.get_surface_override_material(0) != null and bl.get_surface_override_material(1) != null, "under a blanket that follows the body (%.2f m high)" % bb.size.y)
+	hm.home_pose("")
+	check(hm.abed == null and hm.model.visible and not hm.still, "and up again in the morning")
+	# --- a guard's spear stands upright in the hand, whatever plays
+	var sg := _body("guard", 1.0, 54); var sl = null
+	for i in 3: _step(sg)
+	sl = _sk(sg).get_node_or_null("FolkLayers"); sl.force = true
+	var tilt := 0.0
+	for c in ["idle", "folk/guard_stand", "folk/guard_scan", "folk/walk_march", "walk"]:
+		sg.anim.play(c, 0.0); sg._clip = c
+		for i in 8:
+			sg.anim.advance(0.1); await get_tree().process_frame
+			tilt = maxf(tilt, rad_to_deg(sl.shaft.angle_to(Vector3.UP)))
+	check(sg.spear != null and tilt < 25.0, "a guard's spear stays upright, standing and walking (%.0f degrees off at most)" % tilt)
 	# --- look-at: the head turns toward you when you're near and in front, and back when you go
 	var lp := Who.new()
 	var lk := Folk.make("villager", "", "", 1.0, 51); lk.player_ref = lp; lk.position = Vector3(0, 0, 0); add_child(lk)

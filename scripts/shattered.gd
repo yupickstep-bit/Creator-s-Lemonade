@@ -195,42 +195,18 @@ static func lay_pavilion(id: String, x: float, z: float, w: float, d: float, sid
 	return P
 
 
-## draw a pavilion (or what's left of one after a fire): cloth walls from its plan, a ridge roof, the front poles.
-## Returns its house record (Interiors dresses the furniture inside while you're near).
-static func draw_pavilion(par: Node3D, P: Dictionary, y0: float, cloth: Material, wood: Material, burnt := false) -> Dictionary:
-	var pv: Vector2 = P.pivot
+## draw a pavilion (or what's left of one after a fire): Pavilion's cloth, poles and ropes, standing on the plan's solid
+## walls; trim: the valance's and pennants' cloth. Returns its house record (Interiors dresses the furniture inside while
+## you're near).
+static func draw_pavilion(par: Node3D, P: Dictionary, y0: float, cloth: Material, wood: Material, burnt := false, trim: Material = null) -> Dictionary:
+	var pv: Vector2 = P.pivot; var nv: Vector2 = P.nv
 	var root := Node3D.new(); root.name = "pavilion"; par.add_child(root)
 	root.position = Vector3(pv.x, y0, pv.y) - par.position   # par stands in its parent's frame, which is the world's
-	var wh := 0.9 if burnt else 2.2
-	var bm := BoxMesh.new()
-	for b: PackedFloat32Array in P.walls:
-		var mi := MeshInstance3D.new(); var m := BoxMesh.new(); m.size = Vector3(b[2] * 2.0, wh, b[3] * 2.0)
-		mi.mesh = m; mi.material_override = cloth
-		mi.position = Vector3(b[0] - pv.x, wh / 2.0, b[1] - pv.y); mi.rotation.y = atan2(-b[5], b[4]); root.add_child(mi)
-	if burnt: return Interiors.record(P, root, y0)
-	var r: Rect2 = P.rect
-	var along_x: bool = str(P.side) in ["n", "s"]   # the ridge runs from the open front to the back
-	var half := (r.size.x if along_x else r.size.y) / 2.0 + 0.25
-	var run := (r.size.y if along_x else r.size.x) + 0.3
-	var rise := 1.2
-	var sl := sqrt(half * half + rise * rise)
-	var tilt := atan2(rise, half)
-	for sd: float in [-1.0, 1.0]:
-		var mi := MeshInstance3D.new(); var m := BoxMesh.new(); m.size = Vector3(sl, 0.05, run) if along_x else Vector3(run, 0.05, sl)
-		mi.mesh = m; mi.material_override = cloth
-		if along_x:
-			mi.position = Vector3(sd * half / 2.0, wh + rise / 2.0, 0.0); mi.rotation.z = -sd * tilt
-		else:
-			mi.position = Vector3(0.0, wh + rise / 2.0, sd * half / 2.0); mi.rotation.x = sd * tilt
-		root.add_child(mi)
-	# the ridge pole and the two poles holding up the open front
-	var rp := MeshInstance3D.new(); bm.size = Vector3(0.12, 0.12, run) if along_x else Vector3(run, 0.12, 0.12); rp.mesh = bm.duplicate(); rp.material_override = wood
-	rp.position = Vector3(0, wh + rise, 0); root.add_child(rp)
-	var u: Vector2 = P.u; var dr: Vector2 = (P.door as Vector2) - pv
-	for sd2: float in [-1.0, 1.0]:
-		var q: Vector2 = dr + u * sd2 * (float(P.span) / 2.0 - 0.1)
-		var pl := MeshInstance3D.new(); var pm := BoxMesh.new(); pm.size = Vector3(0.12, wh + rise * 0.15, 0.12); pl.mesh = pm; pl.material_override = wood
-		pl.position = Vector3(q.x, (wh + rise * 0.15) / 2.0, q.y); root.add_child(pl)
+	var turn := Node3D.new(); turn.rotation.y = atan2(nv.x, nv.y); root.add_child(turn)   # Pavilion's front (+z) to the open side
+	var mats := {"cloth": cloth, "trim": trim if trim != null else cloth, "wood": wood, "rope": Art.cloth("burlap", Color("#a08a5a"))}
+	var M := Pavilion.meshes(P, burnt)
+	for k: String in M:
+		var mi := MeshInstance3D.new(); mi.name = k; mi.mesh = M[k]; mi.material_override = mats[k]; turn.add_child(mi)
 	return Interiors.record(P, root, y0)
 
 
@@ -268,7 +244,7 @@ func build(C: Dictionary) -> void:
 	# the prince's great tent: an open-fronted pavilion you walk into (package D)
 	var P: Dictionary = plans.get("c:" + str(C.id), {})
 	if not P.is_empty():
-		var H := draw_pavilion(n, P, 0.0, tent, wood)
+		var H := draw_pavilion(n, P, 0.0, tent, wood, false, pale)
 		Interiors.add("c:" + str(C.id), H)
 	for pp in [Vector2(-4, -4), Vector2(4, -4), Vector2(-4, 4), Vector2(4, 4), Vector2(0, 18), Vector2(0, -18), Vector2(18, 0), Vector2(-18, 0)]:
 		var pole := MeshInstance3D.new(); var pb := BoxMesh.new(); pb.size = Vector3(0.18, 4.2, 0.18); pole.mesh = pb; pole.material_override = wood; pole.position = Vector3(pp.x, 2.1, pp.y); n.add_child(pole)

@@ -158,12 +158,28 @@ static func dress(t) -> void:
 		var cv: MeshInstance3D = t._box(Vector3(1.45, 0.08, 1.1), Vector3(st[0], 1.95, st[1]), t._mat(Color(st[2]))); cv.rotation.x = 0.12
 		for i in 3: t._box(Vector3(0.28, 0.2, 0.28), Vector3(st[0] - 0.45 + i * 0.45, 0.96, st[1]), t._mat([Color("#c86a3a"), Color("#7a9a4a"), Color("#d8c070")][i]))
 		g.dun.map[int(st[1]) * t.N + int(st[0])] = 1
-	# training dummies in the Adventurers' Hall's yard
-	for q: Vector2 in AldmoorMap.DUMMIES:
-		t._box(Vector3(0.12, 1.5, 0.12), Vector3(q.x, 0.75, q.y), wood)
-		t._box(Vector3(0.9, 0.12, 0.12), Vector3(q.x, 1.15, q.y), wood)
-		t._box(Vector3(0.42, 0.6, 0.36), Vector3(q.x, 0.95, q.y), t._mat(Color("#c8b070")))
-		g.dun.map[floori(q.y) * t.N + floori(q.x)] = 1
+	# training dummies in the Adventurers' Hall's yard, and the bailey's drill yard
+	dress_yard(t, AldmoorMap.DUMMIES.map(func(q: Vector2): return ["dummy", q.x, q.y, 0.0]) + AldmoorMap.YARD)
+	t._box(Vector3(AldmoorMap.SAND.size.x, 0.1, AldmoorMap.SAND.size.y), Vector3(AldmoorMap.SAND.get_center().x, -0.02, AldmoorMap.SAND.get_center().y), ArchKit.mat("world/sand", Color("#cbb892"))).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var W: Rect2i = AldmoorMap.WAGON_TILES
+	for j in range(W.position.y, W.end.y):
+		for i in range(W.position.x, W.end.x): t.g.dun.map[j * t.N + i] = 1
+	var wg := PropKit.make("wagon_v2")
+	if wg != null: wg.position = Vector3(AldmoorMap.WAGON.x, 0.0, AldmoorMap.WAGON.y); wg.rotation.y = PI; t.add_child(wg)
+	for x: float in [60.0, 65.2, 69.8, 75.0]: Town.banner(t, Vector3(x, 3.6, AldmoorMap.BAILEY_S - 0.05), PI, Vector2(1.1, 2.4))
+
+
+## furniture out of doors: each piece on the ground, the tiles it stands over solid. L: [kind, x, z, yaw]
+static func dress_yard(t, L: Array) -> void:
+	var I: Dictionary = Interiors.data().items; var F: Array = []
+	for q: Array in L:
+		var s := Vector3(I[q[0]].size[0], I[q[0]].size[1], I[q[0]].size[2])
+		F.append({"k": q[0], "size": s, "xf": Transform3D(Basis(Vector3.UP, float(q[3])), Vector3(q[1], -HomeKit.FLOOR, q[2]))})
+		if q[0] in ["dummy", "barrel"]: t.g.dun.map[floori(q[2]) * t.N + floori(q[1])] = 1; continue
+		var along: bool = absf(sin(float(q[3]))) < 0.5   # across the x tiles, or turned to the z ones
+		for i in range(floori(q[1] - (s.x if along else 0.0) * 0.4), floori(q[1] + (s.x if along else 0.0) * 0.4) + 1):
+			for j in range(floori(q[2] - (0.0 if along else s.x) * 0.4), floori(q[2] + (0.0 if along else s.x) * 0.4) + 1): t.g.dun.map[j * t.N + i] = 1
+	Interiors.furniture(t, F, {"seed": 11})
 
 
 ## which of the town's walls a door stands in: "n", "s", "e" or "w"
@@ -522,7 +538,7 @@ static func low_build(g, par: Node3D) -> Dictionary:
 		var f := Folk.make(str(v.kind), str(v.look), "", 1.0, int(v.seed), str(v.fid))
 		f.player_ref = g.player; n.add_child(f)
 		v.node = f
-		_low_pose(v, str(sp.clip))
+		_low_pose(v, str(sp.clip), H)
 		_low_place(v, H, float(sp.ry))
 		(H.res as Array).append(v)
 		folk.append(v)
@@ -570,13 +586,8 @@ static func low_tick(g, dt: float) -> void:
 		if not (v.path as Array).is_empty():
 			Interiors.walk(v, dt, spd)
 			ry = float(v.ry)
-			if (v.path as Array).is_empty(): _low_pose(v, str(sp.clip)); ry = float(sp.ry)
-		elif str(v.pose) == "" and str(sp.clip) != "": _low_pose(v, str(sp.clip))
-		if str(v.pose).begins_with("sit"):
-			var S: Array = P.seats
-			if not S.is_empty() and (S[0] as Dictionary).has("face"):
-				var dv: Vector2 = Vector2((S[int(v.ri) % S.size()] as Dictionary).get("face", sp.at)) - Vector2(v.x, v.z)
-				if dv.length() > 0.01: ry = atan2(dv.x, dv.y)
+			if (v.path as Array).is_empty(): _low_pose(v, str(sp.clip), H); ry = float(sp.ry)
+		elif str(v.pose) == "" and str(sp.clip) != "": _low_pose(v, str(sp.clip), H)
 		v.ry = ry
 		var indoors: bool = Interiors.hit_point(P.foot, float(v.x), float(v.z), 0.0)
 		v.vis = not (indoors and me.distance_to(Vector2(float(v.x), float(v.z))) > float(D.get("indoor_hide", 40.0)))
@@ -584,39 +595,25 @@ static func low_tick(g, dt: float) -> void:
 		_low_place(v, H, ry)
 
 
-## a resident's pose: "" (standing, walking), "work", "sit_eat"/"sit_chair" (seated), "sleep_bed" (lying still)
-static func _low_pose(v: Dictionary, clip: String) -> void:
+## a resident's pose (Folk.home_pose)
+static func _low_pose(v: Dictionary, clip: String, H := {}) -> void:
 	if str(v.get("pose", "")) == clip and clip != "": return
 	v.pose = clip
 	var f: Folk = v.node
-	f.still = false
-	f.sit = clip in ["sit_eat", "sit_chair"]
-	f.activity = "work" if clip == "work" else ""
-	f.rotation = Vector3(0.0, f.rotation.y, 0.0)
+	f.home_pose(clip, "" if H.is_empty() else str(H.id))
 	v.asleep = clip == "sleep_bed"
-	if v.asleep:
-		if f.anim != null and f.anim.has_animation("idle"): f.anim.play("idle", 0.0)
-		f.still = true
 
 
 ## put a resident's body where they are: on the house's floor indoors (lying on their bed or pallet asleep), else on the ground
 static func _low_place(v: Dictionary, H: Dictionary, ry: float) -> void:
 	var f: Folk = v.node
 	var P: Dictionary = H.P
-	var D := _low_d()
 	var y: float = float(H.y0) + 0.06 if Interiors.hit_point(P.foot, float(v.x), float(v.z), 0.0) else Wild.gy(float(v.x), float(v.z))
-	match str(v.pose):
-		"sleep_bed":   # on their back, head to the bed's head (the yaw runs foot to head)
-			var bh := 0.55
-			for it: Dictionary in P.items:
-				if str(it.k) in ["bed", "pallet"]: bh = (it.size as Vector3).y; break
-			var hd := Vector2(sin(ry), cos(ry))
-			var half := 0.86 * f.scale.y * Folk.folk_k()
-			f.position = Vector3(float(v.x) - hd.x * half, float(H.y0) + bh + float(D.get("lie_up", 0.07)), float(v.z) - hd.y * half)
-			f.rotation = Vector3(-PI / 2.0, ry + PI, 0.0)
-			return
-		"sit_eat", "sit_chair":
-			f.position = Vector3(float(v.x), y + float(D.get("sit_y", -0.12)), float(v.z))
-		_:
-			f.position = Vector3(float(v.x), y, float(v.z))
+	if str(v.pose) == "sleep_bed":
+		var bk := "bed"
+		for it: Dictionary in P.items:
+			if str(it.k) in Interiors.BEDS: bk = str(it.k); break
+		f.lie(Vector3(float(v.x), float(H.y0) + HomeKit.MATTRESS[bk], float(v.z)), ry)
+		return
+	f.position = Vector3(float(v.x), y, float(v.z))
 	f.rotation.y = ry

@@ -24,6 +24,9 @@ const HELD := "res://assets/models/items/held/%s.glb"
 const ANIM_LOD := preload("res://scripts/quality/distance_anim_lod.gd")
 const LOOPED := ["idle", "walk", "run", "sneak", "talk", "rider_idle", "rider_gallop"]
 const MAIN_WEAR := ["robe_divine", "robe", "dress", "gambeson", "tunic", "tunic_sleeveless", "jerkin", "shirt", "shirt_short"]
+const SEAT := 0.31        # how high a chair's, stool's or bench's seat is over the floor (homes.json items, lowered by their hk)
+const PILLOW := 0.71      # from a bed's middle to the middle of its pillow
+const SLEEPS := ["sleep_back", "sleep_side", "sleep_curl"]
 const TRIM_WEAR := ["cloak", "sash", "hood", "cap", "belt", "scarf"]
 ## forged armour (bases "f<arm>_<class>") -> its worn model, by blueprint id, else by its class
 const FORGED := {"cap": "f_leathercap", "coif": "f_mailcoif", "phelm": "f_platehelm", "ghelm": "f_greathelm", "wardenhelm": "f_wardenhelm", "ashcrown": "f_burnedcrown",
@@ -38,6 +41,8 @@ static var _box_cache := {}
 static var _mat_cache := {}
 static var use_pack := true       ## false: everyone gets the old box body (tests, or if the pack is missing)
 static var _T := {}               ## data/folk_looks.json
+static var _sleep_d := {}         ## data/folk_sleep.json: how a body lies in each sleeping clip
+static var _covers := {}          ## clip + sex -> the blanket's mesh over that sleeper
 
 var parts := {}           # pivot name -> Node3D (the old box body only)
 var model: Node3D = null  # the art pack's person, or null while the box body stands in
@@ -54,6 +59,9 @@ var talk_cd := 0.0
 var player_ref = null     # something with x and z, to wave at and look toward
 var look := true
 var sit := false            # in the saddle (third person while riding)
+var rest := ""              # at home (home_pose): "", "work", "sit_chair", "sit_eat", "sleep_bed"
+var abed: Node3D = null     # the sleeper in a nightshirt under a blanket, drawn instead of `model` while in bed
+var spear: Node3D = null    # a guard's spear, in the hand: carried upright by FolkLayers
 var _clip := ""
 var _atk_clip := "attack_slash"
 # lively townsfolk (scripts/people/folk_motion.gd, data/folk_anims.json): anyone with someone to watch, not a statue,
@@ -555,9 +563,101 @@ func _hold(what: String) -> void:
 	var w: Node3D = load(path).instantiate()
 	at.add_child(w)
 	# the hand bone's +Y runs to the fingertips, the weapon's +Y to its tip: a sword hangs point-down at the side,
-	# a spear is held upright with its butt by the feet
+	# a spear is held upright with its butt by the feet (FolkLayers turns it in the hand of a body with the lively code)
 	w.position = Vector3(0.0, 0.08, 0.02)
-	if what == "spear": w.rotation_degrees = Vector3(180, 0, 0)
+	if what == "spear": w.rotation_degrees = Vector3(180, 0, 0); spear = w
+
+
+# ---------------------------------------------------------------- at home: seated at a table, or asleep in bed
+
+## what a resident does at home: "" (standing, walking), "work", "sit_chair"/"sit_eat" (on a seat), "sleep_bed" (asleep:
+## then place the body with lie(), not by its position). house: whose blanket it is (Interiors' id)
+func home_pose(clip: String, house := "") -> void:
+	if rest == clip: return
+	if abed != null: abed.queue_free(); abed = null
+	if model != null: model.visible = true
+	if anim != null and rest == "sleep_bed": anim.play()
+	rest = clip; still = false
+	if motion != null: motion.base = ""
+	activity = "work" if clip == "work" else ""
+	rotation = Vector3(0.0, rotation.y, 0.0)
+	sit = clip.begins_with("sit") and not _live()   # the plain clip code has only the rider's seat
+	if clip == "sleep_bed":
+		still = true
+		if model != null: _to_bed(HomeKit.wool_of(hash(house)))
+
+
+## lie on a mattress: `at` its middle, at the height of its top; ry turns from the bed's foot to its head
+func lie(at: Vector3, ry: float) -> void:
+	if abed != null or model != null: position = at; rotation = Vector3(0.0, ry + PI, 0.0); return
+	var hd := Vector2(sin(ry), cos(ry)) * 0.86 * scale.y   # the old box body: laid flat on its back
+	position = at + Vector3(-hd.x, 0.1, -hd.y); rotation = Vector3(-PI / 2.0, ry + PI, 0.0)
+
+
+## the same person in a nightshirt, eyes shut, in one of the sleeping clips, under a blanket that fits how they lie
+func _to_bed(wool: Color) -> void:
+	if _sleep_d.is_empty():
+		var fl := FileAccess.open("res://data/folk_sleep.json", FileAccess.READ)
+		_sleep_d = JSON.parse_string(fl.get_as_text()) if fl != null else {"clips": {}}
+	var sex := str(model.get_meta("sex", "male"))
+	var clip: String = SLEEPS[hash(get_instance_id()) % SLEEPS.size()]
+	var S: Dictionary = _sleep_d.clips.get(clip, {}).get(sex, {})
+	if S.is_empty() or not FolkMotion.on(): return
+	var L: Dictionary = (model.get_meta("look") as Dictionary).duplicate(true)
+	L.parts = (L.get("parts", []) as Array).filter(func(p): return str(p.part).get_slice("_", 0) in ["hair", "beard", "moustache"])
+	if not L.parts.any(func(p): return str(p.part).begins_with("hair")): L.parts.append({"part": "hair_short", "tint": str(L.get("hair_colour", "#2a1a10"))})   # they wore a hood or a cap
+	L.parts.append({"part": "shirt", "tint": "#cfc6b0"})
+	L.armour = {}; L.erase("aura")
+	var m: Node3D = _kit().build_look(L)
+	var ap := m.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	var sks := m.find_children("*", "Skeleton3D", true, false)
+	if ap == null or sks.is_empty(): m.free(); return
+	model.visible = false
+	anim.pause()
+	abed = Node3D.new(); abed.name = "Abed"; add_child(abed)
+	var k := m.scale.y; var hd: Array = S.head
+	# the standing body tipped back: its head to -Z and on the pillow, its back on the mattress (the node's own height)
+	abed.position.z = -PILLOW / scale.y
+	m.rotation.x = -PI / 2.0
+	m.position = Vector3(-k * float(hd[0]), -k * float(S.under), k * float(hd[1]))
+	abed.add_child(m)
+	for key in ["blink_L", "blink_R"]: _kit().set_key(m, key, 1.0)
+	FolkClips.attach(ap, sks[0], sex)
+	ap.play("folk/" + clip)
+	var vis := VisibleOnScreenNotifier3D.new(); vis.aabb = AABB(Vector3(-0.7, 0.0, -0.3), Vector3(1.4, 0.8, 2.4)); abed.add_child(vis)
+	var lod := ANIM_LOD.new(); lod.mixer = ap; lod.body = self; lod.on_screen = vis; abed.add_child(lod)
+	var c := MeshInstance3D.new(); c.name = "Blanket"; c.mesh = _cover(clip, sex, S, float(hd[1]))
+	c.set_surface_override_material(0, HomeKit.mat("wool", wool)); c.set_surface_override_material(1, HomeKit.mat("cloth", wool))
+	c.position.y = 0.012; c.scale = Vector3.ONE * k; abed.add_child(c)
+	var t := ap.get_animation("folk/" + clip).length / 2.0   # it rises and falls with the chest
+	var fat := k * (1.0 + 0.25 * float((L.get("keys", {}) as Dictionary).get("build_heavy", 0.0)))
+	c.scale.y = fat
+	var tw := c.create_tween().set_loops().set_trans(Tween.TRANS_SINE)
+	tw.tween_property(c, "scale:y", fat * 1.05, t); tw.tween_property(c, "scale:y", fat, t)
+
+
+## the blanket over a sleeping clip: the measured heights (folk_sleep.json) as a sheet, seen from both sides, and the
+## linen turned down over its top edge
+static func _cover(clip: String, sex: String, S: Dictionary, head_u: float) -> ArrayMesh:
+	if _covers.has(clip + sex): return _covers[clip + sex]
+	var D := _sleep_d; var nx := int(D.nx); var nu := int(D.nu); var H: Array = S.h
+	var out := ArrayMesh.new()
+	for part: Array in [[0, nu - 1, 0.0], [0, 2, 0.007]]:   # rows, and how far over the blanket
+		var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var rows: int = part[1] - part[0] + 1
+		for side in 2:
+			for i in rows:
+				for j in nx:
+					var v := Vector2(lerpf(-float(D.w), float(D.w), j / float(nx - 1)), head_u - lerpf(float(D.top), float(D.foot), i / float(nu - 1)))
+					st.set_color(Color.WHITE); st.set_uv(v); st.set_smooth_group(side)
+					st.add_vertex(Vector3(v.x, float(H[i * nx + j]) + float(part[2]) * (1.0 if side == 0 else -1.6) - side * 0.008, v.y - (float(part[2]) if i == 0 else 0.0)))
+			for i in rows - 1:
+				for j in nx - 1:
+					var a := side * rows * nx + i * nx + j
+					for q: int in ([a, a + 1, a + nx, a + 1, a + nx + 1, a + nx] if side == 0 else [a, a + nx, a + 1, a + 1, a + nx, a + nx + 1]): st.add_index(q)
+		st.generate_normals(); st.generate_tangents(); st.commit(out)
+	_covers[clip + sex] = out
+	return out
 
 
 ## a wordless word or two, from where this person stands (SoundBank: greet, talk, laugh, think, bye, work)

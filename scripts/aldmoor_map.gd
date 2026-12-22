@@ -61,6 +61,15 @@ const CURTAIN_ARCH := [39, 41]
 const BAILEY_S := 50                         # the bailey's south wall, x 53..76
 const FORECOURT := Rect2(57.0, 30.0, 16.0, 7.0)
 const BRAZIERS := [Vector2(61.5, 31.5), Vector2(68.5, 31.5)]
+## the bailey's south yard, where the castle guard drills (Aldmoor.dress_yard): a patch of sand with dummies and archery
+## butts, arms along the south wall, and by the curtain wall a wagon being loaded. [furniture kind, x, z, yaw (0: its front
+## to the south)]; every piece's own tiles are solid, clear of the ways from the arch to the keep's doors
+const SAND := Rect2(64.0, 43.0, 12.96, 5.6)
+const YARD := [["dummy", 66.5, 46.5, PI], ["dummy", 69.5, 46.5, PI], ["dummy", 72.5, 46.5, PI], ["butt", 76.3, 43.9, -PI / 2.0], ["butt", 76.3, 45.6, -PI / 2.0],
+	["wrack", 67.0, 49.75, PI], ["armstand", 68.45, 49.6, PI], ["bench", 71.0, 49.72, PI], ["wrack", 74.0, 49.75, PI], ["barrel", 75.5, 49.55, 0.4],
+	["hay", 57.0, 49.55, PI], ["hay", 57.95, 49.6, 0.1], ["barrel", 58.8, 49.6, 0.0], ["barrel", 59.45, 49.6, 1.1], ["crates", 60.4, 49.65, PI], ["sacks", 61.5, 49.65, PI]]
+const WAGON := Vector2(55.0, 47.3)           # its pole to the north
+const WAGON_TILES := Rect2i(54, 44, 2, 6)    # the wagon, its pole and the corner behind it
 ## the Adventurers' Hall: a stone hall, its door north onto its yard
 const HALL := {"r": [56, 54, 18, 22], "door": "n", "ceil": 6.0}
 ## your house: the plot (the house grows from the doorway in the middle of its north side), tiers in Aldmoor.TIERS

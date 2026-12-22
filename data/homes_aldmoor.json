@@ -136,9 +136,7 @@
 		"flat_r0": 3.0,
 		"flat_r1": 12.0,
 		"walk_speed": 1.2,
-		"indoor_hide": 40.0,
-		"sit_y": -0.12,
-		"lie_up": 0.07
+		"indoor_hide": 40.0
 	},
 	"house": {
 		"_": "Your house, by tier (Aldmoor.house_plan): what it comes with, [kind, metres from the bed's side wall, metres from the back wall, front (0 to the door, 1 away from the bed's side, 2 to the back, 3 to the bed's side), extras]. Kept clear of the bed and of the six places where what you buy goes",

@@ -580,11 +580,12 @@ func dress_inside(t, r: Rect2, H: float, P: Dictionary = {}) -> void:
 	var cx := x0 + W / 2.0
 	# the counter across the room, with a gap at the right end for Tansy
 	var cz := z0 + 3.0
-	bx.call(Vector3(W - 3.0, 1.0, 0.7), x0 + (W - 3.0) / 2.0 + 0.5, 0.5, cz + 0.35, wood)
-	bx.call(Vector3(W - 2.8, 0.06, 0.82), x0 + (W - 3.0) / 2.0 + 0.5, 1.03, cz + 0.35, dark)
+	bx.call(Vector3(W - 3.0, 0.8, 0.7), x0 + (W - 3.0) / 2.0 + 0.5, 0.4, cz + 0.35, wood)
+	bx.call(Vector3(W - 2.8, 0.06, 0.82), x0 + (W - 3.0) / 2.0 + 0.5, 0.83, cz + 0.35, dark)
 	for x in range(int(x0), int(x0 + W) - 2): solid.call(x + 0.5, cz + 0.5)
-	for i in 7:   # bottles on the counter
-		at.call(_bottle(potion_col(i)), x0 + 1.4 + i * 0.55, 1.06, cz + 0.3)
+	for i in 7:   # bottles on the counter, none before Tansy's face
+		var bqx := x0 + 1.4 + i * 0.55
+		if absf(bqx - (cx - 0.5)) > 0.6: at.call(_bottle(potion_col(i)), bqx, 0.86, cz + 0.3)
 	# shelves of bottles on the back wall
 	for row in 3:
 		bx.call(Vector3(W - 2.0, 0.06, 0.4), cx, 0.9 + row * 0.6, z0 + 0.25, dark)
@@ -606,7 +607,7 @@ func dress_inside(t, r: Rect2, H: float, P: Dictionary = {}) -> void:
 	var SH: Dictionary = shop()
 	var face := PI   # everyone inside faces the door (north)
 	# Tansy Vell behind the counter
-	var tq: Vector2 = F.call(Vector2(cx - 0.5, z0 + 1.9))
+	var tq: Vector2 = F.call(Vector2(cx - 0.5, z0 + 2.55))   # hands on the counter
 	var tansy := _folk(t, "merchant", "#c8a040", "#f0d890", str(SH.get("keeper", "Tansy Vell")) + ":f", tq, "lemon")
 	tansy.rotation.y = face
 	var ts: Vector2 = F.call(Vector2(cx - 0.5, cz + 1.2))

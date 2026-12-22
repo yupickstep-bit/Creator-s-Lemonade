@@ -136,7 +136,7 @@
 			{"set": "road_home", "beds": 1}
 		],
 				"home": {"set": "bare", "gap": 1.8, "inset": 0.7},
-		"keeper_back": 0.5,
+		"keeper_back": 0.36,
 		"customer_off": 0.55,
 		"live": {"4": [0, 1, 6], "5": [4, 7], "6": [10], "0": [2, 3, 8, 9]},
 		"watch": {"5": [-6.0, 6.0], "11": [6.0, -7.0]},
@@ -144,8 +144,6 @@
 		"walk_speed": 1.3,
 		"kid_speed": 1.1,
 		"indoor_hide": 40.0,
-		"sit_y": -0.12,
-		"bed_y": 0.62,
 		"names": {
 			"plains": {"m": ["Tobin", "Haldric", "Wenric", "Godric", "Perrin", "Garrow", "Edwin", "Rafe", "Alfric", "Barnaby", "Cuthbert", "Wystan"], "f": ["Mabel", "Elsbeth", "Maudie", "Hester", "Juniper", "Tilda", "Agnet", "Cerys", "Marjory", "Hilary", "Prudence", "Winifred"]},
 			"forest": {"m": ["Fenwic", "Alder", "Thistle", "Larch", "Ashby", "Lorne", "Thane", "Rowell", "Bracken", "Hawthorn", "Oakley", "Sedge"], "f": ["Briony", "Hazel", "Sorrel", "Linnet", "Fennel", "Ivy", "Moira", "Willa", "Primula", "Laurel", "Saffron", "Tansey"]},

@@ -793,6 +793,36 @@ def hay(v=0):
         for i in range(34): a = m.r.uniform(-0.45, 0.45) * w; b = m.r.uniform(-0.24, 0.24); z = m.r.choice((-1, 1)) * (D / 2 - 0.05); m.rod((a, b, z), (a + m.r.uniform(-0.08, 0.08), b + m.r.uniform(-0.05, 0.05), z * 1.14), 0.004, "straw", 3)
     m.at(); return m
 
+def dummy(v=0):   # a straw training dummy on a post, much hit
+    m = M(160)
+    for ry in (0.0, math.pi / 2): m.box((0.86, 0.09, 0.11), (0, 0.045, 0), "dark", 0.012, None, (0, ry, 0))
+    m.rod((0, 0.04, 0), (0, 1.5, 0), 0.05, "wood", 9); m.rod((-0.52, 1.13, 0.01), (0.52, 1.13, 0.01), 0.036, "wood", 8)
+    for a in range(4): t = a * math.pi / 2; m.rod((math.cos(t) * 0.3, 0.07, math.sin(t) * 0.3), (math.cos(t) * 0.05, 0.42, math.sin(t) * 0.05), 0.026, "dark", 6)
+    m.lathe([(0.05, 0.56), (0.15, 0.6), (0.185, 0.76), (0.17, 0.9), (0.215, 1.08), (0.2, 1.2), (0.08, 1.26)], (0, 0, 0), "straw", 16, (1.0, 0.9, 0.72), squash=0.8)
+    m.lathe([(0.07, 1.27), (0.115, 1.33), (0.125, 1.43), (0.09, 1.54), (0.0, 1.57)], (0, 0, 0), "straw", 14, (0.92, 0.8, 0.62), squash=0.95)
+    for y, r in ((0.66, 0.172), (0.92, 0.18), (1.255, 0.085)): m.lathe([(r, y - 0.014), (r + 0.012, y), (r, y + 0.014)], (0, 0, 0), "leather", 16, (0.9, 0.8, 0.6), squash=0.84)
+    for sx in (-1, 1):   # straw stuffed sleeves, tied at the cuff
+        m.lathe([(0.055, 0.0), (0.075, 0.1), (0.07, 0.24), (0.045, 0.28)], (sx * 0.17, 1.13, 0.01), "straw", 10, (0.9, 0.8, 0.62), (0, 0, -sx * math.pi / 2))
+        for i in range(12): m.rod((sx * 0.45, 1.13 + m.r.uniform(-0.03, 0.03), m.r.uniform(-0.03, 0.03)), (sx * 0.56, 1.13 + m.r.uniform(-0.09, 0.07), m.r.uniform(-0.08, 0.08)), 0.005, "straw", 3)
+    for i in range(26): a = m.r.uniform(0, 6.28); m.rod((math.cos(a) * 0.09, 0.6, math.sin(a) * 0.08), (math.cos(a) * 0.17, m.r.uniform(0.42, 0.5), math.sin(a) * 0.15), 0.006, "straw", 3)
+    for r, c, d in ((0.12, WHITE, 0.0), (0.08, RED, 0.006), (0.035, WHITE, 0.012)): m.lathe([(r, 0), (r * 0.98, 0.012), (0, 0.016)], (0, 0.98, 0.142 + d), "paint", 16, c, (math.pi / 2, 0, 0))
+    for y, x, t in ((1.1, -0.05, 0.5), (0.86, 0.06, -0.6), (0.78, -0.04, 0.3)): m.box((0.17, 0.012, 0.01), (x, y, 0.16), "leather", 0, (0.35, 0.28, 0.2), (0, 0, t))   # where blades have been
+    shield(m, (-0.42, 1.0, 0.075), 0.2, BLUE)
+    return m
+
+def butt(v=0):   # an archery butt: a coil of straw on a frame, arrows in it
+    m = M(162); cy = 0.98; lean = -0.12
+    for sx in (-1, 1): m.rod((sx * 0.42, 0, 0.12), (sx * 0.12, 1.62, -0.12), 0.032, "wood", 8)
+    m.rod((0, 0, -0.62), (0, 1.55, -0.13), 0.03, "wood", 8); m.rod((-0.36, 0.36, 0.09), (0.36, 0.36, 0.09), 0.028, "dark", 8)
+    m.at((0, cy, 0.04), (lean, 0, 0))
+    m.lathe([(0.52, -0.09), (0.56, -0.03), (0.56, 0.05), (0.5, 0.09), (0, 0.095)], (0, 0, 0), "straw", 26, (1, 0.9, 0.7), (math.pi / 2, 0, 0))
+    for r in (0.5, 0.42, 0.34, 0.26, 0.18, 0.1): m.lathe([(r + 0.034, 0.088), (r, 0.106), (r - 0.034, 0.088)], (0, 0, 0), "straw", 24, (0.95 - 0.1 * (int(r * 100) % 3), 0.85, 0.62), (math.pi / 2, 0, 0), cap=False)
+    for r, c, d in ((0.4, WHITE, 0.0), (0.3, BLUE, 0.004), (0.2, RED, 0.008), (0.09, GOLDC, 0.012)): m.lathe([(r, 0.1 + d), (r * 0.98, 0.108 + d), (0, 0.109 + d)], (0, 0, 0), "paint", 24, c, (math.pi / 2, 0, 0))
+    for x, y, a, b in ((0.05, 0.06, 0.05, 0.1), (-0.17, -0.1, -0.08, 0.04), (0.22, -0.2, 0.1, -0.05)):
+        t = Vector((x + a * 0.6, y + b * 0.6, 0.72)); q = Vector((x, y, 0.08)); m.rod(q, t, 0.007, "wood", 5)
+        for k in range(3): e = k * 2.09; o = Vector((math.cos(e), math.sin(e), 0)) * 0.03; m.add([t, t + o, t + o - Vector((0, 0, 0.1)), t - Vector((0, 0, 0.14))], [(0, 1, 2, 3), (3, 2, 1, 0)], "paint", WHITE)
+    m.at(); return m
+
 def leaves(m, x, y, z, h, n, col, r=0.16):
     for i in range(n):
         a = i * 2.4 + m.r.uniform(-0.3, 0.3); l = h * m.r.uniform(0.7, 1.0); w = l * 0.16; d = Vector((math.cos(a), 0, math.sin(a))); s = Vector((-d.z, 0, d.x))
@@ -1007,6 +1037,7 @@ KIT = [("bed", bed(0)), ("bed2", bed(1)), ("bed3", bed(2)), ("pallet", pallet())
        ("cupboard", cupboard()), ("barrel", barrel()), ("counter", counter(0)), ("counter2", counter(1)), ("counter3", counter(2)), ("workbench", workbench()), ("throne", throne()), ("brazier", brazier()), ("banner", banner()),
        ("rug", rug(0)), ("rug2", rug(1)), ("rug3", rug(2)), ("rug_big", rug(0, 4.8, 3.6, 66, 50, 1.9)), ("carpet", carpet()), ("loom", loom()), ("rack", rack()), ("sacks", sacks()), ("quern", quern()), ("altar", altar()), ("tub", tub()), ("stones", cutstones()),
        ("screen", screen(0)), ("screen2", screen(1)), ("curtain", curtain()), ("wrack", wrack()), ("armstand", armstand()), ("crates", crates()), ("gemcase", gemcase()), ("cauldron", cauldron()), ("nightstand", nightstand()), ("washstand", washstand()), ("forge", forge()), ("anvil", anvil()), ("hay", hay()), ("planter", planter()), ("plant", plant())]
+KIT += [("dummy", dummy()), ("butt", butt())]   # the castle's training yard
 KIT += [("goods_" + k, goods(k, 300 + i)) for i, k in enumerate(["general", "food", "home", "potion", "herbs", "trinket", "gem", "arms", "armour", "arcane", "wands", "books", "maps", "cloth", "coin", "tack"])]
 KIT += [("top_" + k, top(k, 400 + i)) for i, k in enumerate(["meal", "candle", "feast", "map", "general", "potion", "trinket", "gem", "arms", "armour", "arcane", "cards", "books", "coin", "wands", "smith", "herbs", "inn", "food"])]
 

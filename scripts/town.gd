@@ -629,7 +629,7 @@ func _keeper(s: Dictionary, counter := true) -> Node3D:
 	var looks := {"shop": "shopkeeper", "enchant": "enchanter", "gamble": "gambler", "bank": "banker", "trophies": "veteran_m", "stairs": "gate_guard", "king": "king_aldmoor",
 		"mtrade": "material_trader", "guild": "guild_master", "wshop": "wand_maker:f", "wsmith": "weaponsmith", "armorer": "armorer:m", "stable": "stablemaster:f"}
 	var root := Folk.make(kinds.get(s.key, "villager"), s.folk[0], s.folk[1], 1.05, hash(s.key), looks.get(s.key, ""))
-	root.position = Vector3(s.x, 0.0, s.z); root.player_ref = g.player
+	root.position = Vector3(s.x, 0.0 if counter else 0.06, s.z); root.player_ref = g.player   # indoors: on the floor boards
 	root.activity = "work"; root.work_hint = str(s.key)   # busy at the counter with their trade (folk_anims.json work)
 	add_child(root)
 	if not counter: return root   # a shop's room has its own counter (WorkRooms)
@@ -687,7 +687,7 @@ func _anvil(x: float, z: float, spot := Vector2.INF, room_r = null) -> void:
 ## Master Brandt, the old smith, beside the forge: his apprenticeship
 func _brandt(x: float, z: float, spot: Vector2, room_r: Rect2) -> void:
 	var b := Folk.make("merchant", "#3a2a1a", "#d8b080", 1.08, 77, "master_brandt")
-	b.position = Vector3(x, 0.0, z); b.player_ref = g.player
+	b.position = Vector3(x, 0.06, z); b.player_ref = g.player
 	b.activity = "work"; b.work_hint = "wsmith"
 	add_child(b)
 	Signs.tag(self, "Master Brandt", Vector3(x, 2.2 * Folk.folk_k(), z), Color("#ffb060"))

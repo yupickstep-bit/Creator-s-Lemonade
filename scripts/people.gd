@@ -170,28 +170,23 @@ static func bed_time(hr: float) -> bool:
 	return hr >= float(S.get("bed", 21.5)) or hr < float(S.get("wake", 6.5))
 
 
-## lie down in bed: on the mattress, head to the bed's head end, still (no clip lies down yet: the body is laid flat)
+## lie down in bed: on the mattress, head on the pillow, under the blanket (Folk.home_pose, Folk.lie)
 func _sleep(f: Dictionary) -> void:
 	if (f.home as Dictionary).is_empty(): return
 	f.asleep = true
 	var b: Dictionary = f.home.bed
 	var ry: float = float(b.ry)
-	var hd := Vector2(sin(ry), cos(ry))   # from the foot of the bed to its head
-	var ft: Vector2 = (b.at as Vector2) - hd * 0.85
 	f.x = (b.at as Vector2).x; f.z = (b.at as Vector2).y
 	var n: Folk = f.node
-	n.rotation = Vector3(-PI / 2.0, ry + PI, 0.0)
-	n.position = Vector3(ft.x, 0.62, ft.y)
-	n.activity = ""; n.look = false; n.still = true
-	if n.model != null: n.model.rotation.y = 0.0
+	n.home_pose("sleep_bed", str(f.home.id))
+	n.lie(Vector3(f.x, HomeKit.MATTRESS.bed, f.z), ry)
 
 
 ## get up: stand beside the bed
 func _wake(f: Dictionary) -> void:
 	f.asleep = false
 	var n: Folk = f.node
-	n.rotation = Vector3(0.0, n.rotation.y, 0.0)
-	n.look = true; n.still = false
+	n.home_pose("")
 	if not (f.home as Dictionary).is_empty():
 		var b: Dictionary = f.home.bed
 		var ry: float = float(b.ry)

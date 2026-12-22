@@ -400,7 +400,7 @@ static func plan(id: String, x: float, z: float, w: float, d: float, side: Strin
 			if e.has("work"):   # someone works at it: in front of it, or behind it (a bar's keeper)
 				var fwd := Vector2(sin(float(it.ry)), cos(float(it.ry)))
 				var back: bool = str(e.work) == "behind"
-				work.append({"at": (it.at as Vector2) + fwd * ((-sz.z / 2.0 - 0.5) if back else (sz.z / 2.0 + 0.55)), "ry": float(it.ry) + (0.0 if back else PI)})
+				work.append({"at": (it.at as Vector2) + fwd * ((-sz.z / 2.0 - 0.36) if back else (sz.z / 2.0 + (0.55 if kind == "hearth" else 0.42))), "ry": float(it.ry) + (0.0 if back else PI)})
 			break
 	P.items = items; P.seats = seats; P.beds = beds; P.work = work
 	if work.is_empty(): work.append({"at": wpt.call(loc.call(0.0, DP * 0.5)), "ry": P.yaw + PI})
@@ -570,6 +570,10 @@ static func parts(kind: String, sz: Vector3, tn: int) -> Array:
 		"barrel":
 			P.append([Vector3(sz.x, sz.y, sz.z), Vector3(0, sz.y / 2.0, 0), "wood"])
 			for hy in [0.15, sz.y - 0.15]: P.append([Vector3(sz.x + 0.02, 0.05, sz.z + 0.02), Vector3(0, hy, 0), "iron"])
+		"dummy", "butt":   # out in the castle's yard
+			P.append([Vector3(0.1, sz.y, 0.1), Vector3(0, sz.y / 2.0, -0.05), "wood"])
+			P.append([Vector3(1.0, 0.1, 0.1), Vector3(0, sz.y * 0.72, 0), "wood"])
+			P.append([Vector3(0.4, 0.65, 0.34) if kind == "dummy" else Vector3(1.0, 1.0, 0.18), Vector3(0, sz.y * 0.6, 0.05), "straw" if kind == "dummy" else "cloth"])
 		"counter", "workbench":
 			P.append([Vector3(sz.x, sz.y - 0.06, sz.z), Vector3(0, (sz.y - 0.06) / 2.0, 0), "dark" if kind == "counter" else "wood"])
 			P.append([Vector3(sz.x + 0.08, 0.06, sz.z + 0.08), Vector3(0, sz.y - 0.03, 0), "wood"])
@@ -646,7 +650,7 @@ static func furniture(par: Node3D, L: Array, o: Dictionary = {}) -> void:
 			if not st.has(key):
 				var s := SurfaceTool.new(); s.begin(Mesh.PRIMITIVE_TRIANGLES); st[key] = s
 			bm.size = p[0]
-			(st[key] as SurfaceTool).append_from(bm, 0, (it.xf as Transform3D) * Transform3D(Basis(), p[1]))
+			(st[key] as SurfaceTool).append_from(bm, 0, (it.xf as Transform3D) * Transform3D(Basis.from_scale(Vector3(1.0, HomeKit.hk(str(it.k)), 1.0)), Vector3.ZERO) * Transform3D(Basis(), p[1]))
 	for key in st:
 		var mi := MeshInstance3D.new(); mi.mesh = (st[key] as SurfaceTool).commit(); mi.material_override = _fmat(key); mi.name = "fur_" + key
 		if tn <= 1: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -802,8 +806,11 @@ static func resident(H: Dictionary, i: int, who: Dictionary = {}) -> Dictionary:
 	var P: Dictionary = H.P
 	var key: String = str(who.get("key", "%s:%d" % [P.id, i]))
 	var beds: Array = P.beds; var seats: Array = P.seats; var work: Array = P.work
+	var bed: Dictionary = beds[i % beds.size()].duplicate() if not beds.is_empty() else {"at": P["in"], "ry": P.yaw + PI}
+	if not beds.is_empty() and i >= beds.size():   # more folk than beds: two to a bed, side by side
+		bed.at = (bed.at as Vector2) + Vector2(cos(float(bed.ry)), -sin(float(bed.ry))) * (0.27 if (i / beds.size()) % 2 == 1 else -0.27)
 	return {"key": key, "name": str(who.get("name", "")), "seed": hash(key), "i": i,
-		"bed": beds[i % beds.size()] if not beds.is_empty() else {"at": P["in"], "ry": P.yaw + PI},
+		"bed": bed,
 		"seat": seats[i % seats.size()] if not seats.is_empty() else {},
 		"work": who.get("work", work[i % work.size()])}
 
@@ -815,7 +822,9 @@ static func night_spot(H: Dictionary, i: int, hr: float) -> Dictionary:
 	var R := resident(H, i)
 	var bed_h: float = float(S.get("bed", 21.5)); var wake: float = float(S.get("wake", 6.5))
 	if hr >= bed_h or hr < wake: return {"at": R.bed.at, "ry": R.bed.ry, "clip": "sleep_bed"}
-	if not (R.seat as Dictionary).is_empty(): return {"at": R.seat.at, "ry": R.seat.ry, "clip": "sit_eat" if hr >= float(S.get("home", 19.0)) else "sit_chair"}
+	if not (R.seat as Dictionary).is_empty():   # turned to the table it is set at
+		var d: Vector2 = (R.seat.get("face", R.seat.at) as Vector2) - (R.seat.at as Vector2)
+		return {"at": R.seat.at, "ry": atan2(d.x, d.y) if d != Vector2.ZERO else float(R.seat.ry), "clip": "sit_eat" if hr >= float(S.get("home", 19.0)) else "sit_chair"}
 	return {"at": R.work.at, "ry": R.work.ry, "clip": "work"}
 
 

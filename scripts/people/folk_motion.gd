@@ -135,8 +135,11 @@ func pick_role() -> String:
 func pick_work() -> String:
 	var W: Dictionary = data().get("work", {})
 	var m := _match(W.keys().filter(func(k): return not (str(k) in ["spots", "any"])))
-	var best := str(W[m]) if m != "" else ""
-	if best == "": best = str(W.get("spots", {}).get(f.work_at, ""))
+	var e = W[m] if m != "" else ""   # one loop, or a list to take one from
+	var best := str(e[rng.randi() % e.size()]) if e is Array else str(e)
+	if best == "":
+		e = W.get("spots", {}).get(f.work_at, "")
+		best = str(e[rng.randi() % e.size()]) if e is Array else str(e)
 	if best == "":   # no trade found: guards, nobles and soldiers just stand; anyone else keeps busy
 		if role in ["guard", "noble", "soldier"]: return "none"
 		best = str(W.get("any", "work_tend"))
@@ -208,6 +211,8 @@ func tick(dt: float, sp: float, near: float) -> void:
 		want = f._clip_for_attack(); blend = num("blend.attack_in", 0.08); once = ""
 	elif f.sit:
 		want = "rider_gallop" if f.walk > 0.3 else "rider_idle"
+	elif f.rest.begins_with("sit"):
+		once = ""; want = _seated(near); blend = num("blend.sit", 0.5)
 	elif walk_t > 0.0:
 		once = ""
 		var rc := str(M.get("run_clip", "run"))
@@ -234,7 +239,8 @@ func tick(dt: float, sp: float, near: float) -> void:
 		if once != "" and want != once and cur == once: blend = maxf(blend, num("blend.once_out", 0.4))
 		play(want, blend, want == once)
 	A.speed_scale = lerpf(A.speed_scale, spd, 1.0 - exp(-dt * float(M.get("speed_ease", 6.0))))
-	f.model.position.y = -0.36 * f.model.scale.y if f.sit else 0.0
+	# seated: the clips put the seat 0.35 m up in a body of size 1, the furniture's is Folk.SEAT over the floor
+	f.model.position.y = -0.36 * f.model.scale.y if f.sit else Folk.SEAT / ks - 0.35 * f.model.scale.y if f.rest.begins_with("sit") else 0.0
 
 
 ## ground metres per second a walk or run clip covers at speed 1 and size 1: folk_anims.json motion.walk_v (measured
@@ -243,6 +249,14 @@ static func walk_v(c: String) -> float:
 	var V: Dictionary = data().get("motion", {}).get("walk_v", {})
 	if V.has(c): return float(V[c])
 	return float(FolkClips.data().get("walk_v", {}).get(c.trim_prefix("folk/"), 1.26))
+
+
+## at a table: eating between pauses; hands in the lap when that is all they do, or while you stand by
+func _seated(near: float) -> String:
+	if base_t <= 0.0 or not base.begins_with("folk/sit_"):
+		base = "folk/sit_eat" if f.rest == "sit_eat" and base != "folk/sit_eat" else "folk/sit_chair"
+		base_t = rnd("idle.eat_t" if base == "folk/sit_eat" else "idle.sit_t", 6.0, 20.0)
+	return "folk/sit_chair" if near < num("idle.talk_r", 2.2) else base
 
 
 ## standing: a greeting, a one-shot, talking, working or a standing loop
@@ -302,7 +316,7 @@ func _turn(dt: float) -> void:
 	if yaw == INF: yaw = want
 	var d := wrapf(want - yaw, -PI, PI)
 	var fight := f.fight_t > 0.0
-	if absf(d) > num("turn.step", 1.0) and walk_t <= 0.0 and once == "" and f.atk_t <= 0.0 and not f.sit and not fight:
+	if absf(d) > num("turn.step", 1.0) and walk_t <= 0.0 and once == "" and f.atk_t <= 0.0 and not f.sit and not f.rest.begins_with("sit") and not fight:
 		play_once("folk/turn_l" if d > 0.0 else "folk/turn_r")
 	var k := num("turn.fight_k" if fight else "turn.k", 7.0); var mx := num("turn.fight_max" if fight else "turn.max", 4.2)
 	var step := clampf(d * (1.0 - exp(-dt * k)), -mx * dt, mx * dt)

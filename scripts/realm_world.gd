@@ -201,7 +201,7 @@ func build(id: String) -> void:
 		Interiors.add("k:" + id, Interiors.shell(n, TP, 0.0, {"wall": pl, "roof": Color(k.roof)}))
 		_door_sign(n, TP, "Material Trader", Color("#e0c070"))
 		var TS := Roads.keeper_spots(TP)
-		var tq := Vector3((TS.keeper as Vector2).x, 0.0, (TS.keeper as Vector2).y)
+		var tq := Vector3((TS.keeper as Vector2).x, 0.06, (TS.keeper as Vector2).y)
 		var tr := _folk(n, "merchant", "#5a4a2a", "#d8c89a", tq, 1.0)
 		if tr is Folk: (tr as Folk).activity = "work"; (tr as Folk).work_hint = "trader"
 		tr.rotation.y = float(TS.ry)
@@ -212,7 +212,7 @@ func build(id: String) -> void:
 		Interiors.add("k:" + id, Interiors.shell(n, GP, 0.0, {"wall": pl, "roof": Color(k.roof)}))
 		_door_sign(n, GP, "Adventurers' Guild", Color("#9fd0ff"))
 		var GS := Roads.keeper_spots(GP)
-		var gq := Vector3((GS.keeper as Vector2).x, 0.0, (GS.keeper as Vector2).y)
+		var gq := Vector3((GS.keeper as Vector2).x, 0.06, (GS.keeper as Vector2).y)
 		var gm := _folk(n, "knight", "#2a4a6a", "#e0c070", gq, 1.0)
 		gm.rotation.y = float(GS.ry)
 		guards.append({"node": gm, "x": gq.x, "z": gq.z, "realm": id})

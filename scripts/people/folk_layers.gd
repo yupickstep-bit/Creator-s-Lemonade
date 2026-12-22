@@ -3,6 +3,7 @@ extends SkeletonModifier3D
 ## Live layers on a lively townsperson's skeleton, on top of whatever clip plays (numbers in data/folk_anims.json):
 ## - look-at: neck and head turn toward you when you're near and not behind them, within limits, eased in and out
 ## - breathing: the chest rises and the shoulders lift a little, faster while walking
+## - a guard's spear: upright in the fist under every clip (guard_stand's arm), along the fingers only to strike
 ## - blinking now and then while you're near (PeopleKit.blink)
 ## A SkeletonModifier3D runs after the clips each frame and its change is undone before the next, so nothing builds
 ## up, even when DistanceAnimLOD only advances the clips every few frames. Off screen or far away it does nothing.
@@ -20,6 +21,10 @@ var _vis: VisibleOnScreenNotifier3D = null
 
 
 var _rng := RandomNumberGenerator.new()
+var _grip := {}                ## bone -> how guard_stand turns it: the arm that carries the spear
+var _striking := true
+var shaft := Vector3.UP        ## where the spear points, skeleton space (tests)
+var _loose := Transform3D()    ## the spear in a striking hand
 
 
 func _ready() -> void:
@@ -31,6 +36,12 @@ func _ready() -> void:
 			if c is VisibleOnScreenNotifier3D: _vis = c
 	_rng.seed = get_instance_id()   # its own dice: the global ones feed world and dungeon building
 	_blink_t = _rng.randf_range(1.0, 5.0)
+	if folk != null and folk.spear != null and folk.anim.has_animation("folk/guard_stand"):
+		_loose = folk.spear.transform
+		var a := folk.anim.get_animation("folk/guard_stand"); var pre := str(folk.anim.get_node(folk.anim.root_node).get_path_to(sk))
+		for n in ["clavicle.R", "upper_arm.R", "forearm.R", "hand.R", "fingers.R", "thumb.R"]:
+			var t := a.find_track(NodePath(pre + ":" + n), Animation.TYPE_ROTATION_3D)
+			if t >= 0: _grip[sk.find_bone(n)] = a.track_get_key_value(t, 0)
 
 
 func _process_modification_with_delta(dt: float) -> void:
@@ -38,12 +49,26 @@ func _process_modification_with_delta(dt: float) -> void:
 	if sk == null or folk == null or _b.is_empty() or not folk.lively: return
 	if not force:
 		if _vis != null and not _vis.is_on_screen(): return
+	_carry(sk)
+	if not force:
 		var cam := get_viewport().get_camera_3d() if get_viewport() != null else null
 		if cam != null and cam.global_position.distance_to(folk.global_position) > FolkMotion.num("look.far", 30.0): return
 	dt = clampf(dt, 0.0, 0.1)
 	_breathe(sk, dt)
 	_look(sk, dt)
 	_blink(dt)
+
+
+func _carry(sk: Skeleton3D) -> void:
+	if _grip.is_empty() or not is_instance_valid(folk.spear): return
+	var strike := folk.fight_t > 0.0 or folk.atk_t > 0.0
+	if strike != _striking:
+		_striking = strike
+		var P: Dictionary = FolkMotion.data().props.spear
+		folk.spear.transform = _loose if strike else Transform3D(Basis.from_euler(Vector3(P.rot[0], P.rot[1], P.rot[2]) * PI / 180.0), Vector3(P.pos[0], P.pos[1], P.pos[2]))
+	if not (strike or folk._clip.begins_with("folk/guard_") or folk._clip == "folk/walk_march"):   # these hold it themselves
+		for b: int in _grip: sk.set_bone_pose_rotation(b, _grip[b])
+	shaft = (sk.get_bone_global_pose(sk.find_bone("hand.R")).basis * folk.spear.basis * Vector3.UP).normalized()
 
 
 func _rot_global(sk: Skeleton3D, b: int, q: Quaternion) -> void:
@@ -84,7 +109,7 @@ func _look(sk: Skeleton3D, dt: float) -> void:
 	if T != null:
 		var d: Vector3 = T - hp
 		var flat := Vector2(d.x, d.z)
-		if flat.length() < FolkMotion.num("look.r", 6.0) and flat.length() > 0.05 and d.normalized().z > FolkMotion.num("look.front", -0.35) and folk.atk_t <= 0.0 and folk.fight_t <= 0.0 and not folk.sit:
+		if flat.length() < FolkMotion.num("look.r", 6.0) and flat.length() > 0.05 and d.normalized().z > FolkMotion.num("look.front", -0.35) and folk.atk_t <= 0.0 and folk.fight_t <= 0.0 and not folk.sit and folk._clip != "folk/sit_eat":
 			want = 1.0
 			var ylim := FolkMotion.num("look.yaw", 1.15)
 			goal = Vector2(clampf(atan2(d.x, d.z), -ylim, ylim),

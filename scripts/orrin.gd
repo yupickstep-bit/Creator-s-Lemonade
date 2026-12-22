@@ -608,7 +608,7 @@ func _sites(p) -> void:
 			var tn := MeshInstance3D.new(); tn.mesh = C(3.2, 0, 3.6, 6); tn.material_override = cv; tn.position = Vector3(float(q[0]), 1.8, float(q[1])); n.add_child(tn)
 			Shattered.tent_flap(n, Vector3(float(q[0]), 0.0, float(q[1])), 3.2, 3.6, 6, 0.0, (Vector2(68, 4) - Vector2(float(q[0]), float(q[1]))).normalized(), dark, roll)
 		if not camp_plan.is_empty():   # Halewyn's tent: an open-fronted pavilion you walk into
-			var H := Shattered.draw_pavilion(n, camp_plan, n.position.y, cv, wd)
+			var H := Shattered.draw_pavilion(n, camp_plan, n.position.y, Art.cloth("linen", Color("#c8bca0")), wd, false, fl)
 			Interiors.add("c:halewyn", H)
 		var fire := MeshInstance3D.new(); fire.mesh = C(0.28, 0, 0.6, 6); var fm := StandardMaterial3D.new(); fm.albedo_color = Color("#ffa040"); fm.emission_enabled = true; fm.emission = Color("#ff8020"); fire.material_override = fm
 		fire.position = Vector3(68, 0.35, 4); n.add_child(fire)

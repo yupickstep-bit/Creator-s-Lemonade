@@ -325,7 +325,7 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
 - Townsfolk motion (task #45): lively folk (a `Folk` with `player_ref`, not your body, statues or `make_dressed`) run
   `scripts/people/folk_motion.gd` (`FolkMotion`: role and work picks, blends, speed-matched walks, eased turns, greetings,
   talk, work loops with tools in hand) and `folk_layers.gd` (`FolkLayers`, a SkeletonModifier3D: breathing, head look-at,
-  blinks). Numbers and role pools in `data/folk_anims.json` (`on: false` = the old code). 83 clips (plus 2 axis checks) are data
+  blinks). Numbers and role pools in `data/folk_anims.json` (`on: false` = the old code). 89 clips (plus 2 axis checks) are data
   (`data/folk_clips.json` from `tools/anim_kit/folk_clips.py`, built into an AnimationLibrary "folk" by `FolkClips`;
   attach it before the first play: adding a library to a playing player crashes 4.5.1). Fingers curl with -x; bent
   forearms are turned in (`ADDUCT`). Tools: `tools/art_kit/scripts/folk_tools.py` -> `assets/models/people/tools/`, placed
@@ -333,6 +333,14 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   sets `fight_t` (allies: no greetings/chat/fidgets, quick turns, no look-at for `idle.fight_t` s); `Folk.lively_ok = false`
   keeps a body on the plain code. Jobs match `work` keys as whole words (substring only inside look ids). `--folkanimtest`;
   pictures `--folkanimshots` (`FOLK_CLIPS=<part>`, `FOLK_CLOSE=1`, `FOLK_AT`).
+- People at home (22 Dec 2026): `Folk.home_pose(clip, house_id)` is the one way to seat or lay someone ("" up, `work`,
+  `sit_chair`, `sit_eat` with spoon or cup, `sleep_bed`), `Folk.lie(at, ry)` puts them on a mattress (`HomeKit.MATTRESS` heights).
+  Seats, tables and counters are drawn lower (`hk` in homes.json items) because the folk are 1.4 m tall; `Folk.SEAT` matches.
+  Sleepers (`SLEEPS`: back, side, curled) are a second body in a nightshirt, eyes shut, under a blanket in the house's own wool that
+  fits how they lie: `data/folk_sleep.json`, measured by `tools/anim_kit/folk_sleep.py`; run it after `folk_clips.py` if a sleep clip
+  changes. Keepers use `work_counter` (palms on the counter) among their work; a guard's spear stays upright (`FolkLayers._carry`).
+  `--folkanimtest` holds hands below the shoulders, seats, sleepers and the spear; pictures `PEOPLE_SHOTS=<names> --peopleshots`
+  (sleepers, tables, keepers, the pavilion, Sandhaven's market row, the bailey).
 - Our own props (`scripts/prop_kit.gd` `PropKit.make(id)`, models from `tools/art_kit/scripts/props_v2.py` in
   `assets/models/props/`): chests (lid opens), the Vault, the magic anvil, coach/wagon/caravan (`wheel_*` nodes spin),
   waystones (the settlement portals became waystones: same ids `s_<post>`, old saves renamed for display only), the West
@@ -353,7 +361,8 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
 - Castle forecourt (owner: "make the castle area bigger because I walked out and im glitched in buildings"):
   `AldmoorMap.FORECOURT` (x 57-72, z 30-36) is kept clear in front of the keep's doors: paving, a landing, two braziers
   (`BRAZIERS`, the only solid tiles in it); the bailey runs on south to its wall (`BAILEY_S`) and out west through the
-  curtain wall's arch (`CURTAIN_ARCH`). `Town.go_out` (the Old Kings' Hall) -> `stand_free`: free ground facing away
+  curtain wall's arch (`CURTAIN_ARCH`). Its south end is the guard's drill yard (`AldmoorMap.SAND`/`YARD`/`WAGON`, drawn and made
+  solid by `Aldmoor.dress_yard`: sand, dummies, archery butts, arms, a wagon and stores along the walls). `Town.go_out` (the Old Kings' Hall) -> `stand_free`: free ground facing away
   from the door. `--townexitstest` holds all of it (a new game in the Great Hall and out, the Old Kings' Hall both ways
   without a key, walking in and out of every building, waking at home, the Depths, the West Gate, a road town and a
   kingdom: stand free, walk 3 m).
@@ -415,8 +424,8 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   anyone near, dressing by distance and the tier cap every 0.5 s, `g.room`, `Sky.under_roof`, riders turned back at
   doorways), and `resident`/`night_spot`/`home_time`/`route`/`street_path`/`walk`/`talkers` (Game.talk_target; waking
   someone in bed gets `Talk.woke`'s greeting). `wall_t` defaults to 1.0 everywhere, so nothing changes until an area opts in.
-  `enter_wild` frees you from a wall (`free_spot`, 4 m). `--interiorstest`; pictures `--interiorshots`. Clips
-  `sit_chair`/`sit_eat`/`sleep_bed` are not made yet: `night_spot` names them.
+  `enter_wild` frees you from a wall (`free_spot`, 4 m). `--interiorstest`; pictures `--interiorshots`. `night_spot`
+  names the clip (see People at home).
 - Furniture (22 Dec 2026, rooms that look real and differ): `scripts/home_kit.gd` (`HomeKit`) draws
   rooms from `assets/models/props/home_kit.glb` (`tools/art_kit/scripts/home_props.py`: one mesh per piece named for its kind in
   `homes.json` items, other looks `bed2`, `bed3`, the goods of a trade on a shelf `goods_<trade>`, things on a table `top_<what>`;
@@ -439,8 +448,9 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   (`Roads.room_rect`); no more counter tiles (`Realms.counters`) in road towns. Claimable homes keep their 8x8 room (walls'
   inner faces on the old ring; the ring is paved) and every station; the old cone roof is a HouseKit roof. Townsfolk
   (`Roads.town_crowd`/`_town_folk`): 12 with keys `tv:<town>:<i>`, faces from the key, names per land, homes (`live`),
-  guards on watch (`watch`); evenings home by `Interiors.street_path` + `route`, seated (the rider's seat), asleep in bed
-  lying still (no sit/sleep clips yet), talkable through `Interiors.talkers`; the kingdoms' crowds use the same code (package D).
+  guards on watch (`watch`); evenings home by `Interiors.street_path` + `route`, seated at table, asleep in bed
+  (People at home), talkable through `Interiors.talkers`; the kingdoms' crowds use the same code (package D).
+  Whoever wanders the streets keeps `Roads.YOUR_ROOM` from you (`_make_room`: they step aside if you arrive on top of them).
   Shopkeepers work all night (shops stay open). `--roadhomestest`; pictures `--roadhomeshots`.
 - Kingdom towns and camps walk-in (task 59, package D; numbers, footprints and sets in `data/homes_kingdoms.json`): in every
   kingdom the keep is a stone great hall (12x8, 0.5 m walls, 4 m ceiling, double iron door: throne, braziers, banners, long
@@ -456,7 +466,7 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   inn) and three guards keep the hall. The ruler's dais is 2 m further out (`kingdoms.ruler`, north street from z0 + 15),
   `RealmWorld.safe` reaches z0 + 58. Big round corner towers are back (owner: `kingdoms.towers` r 2.4, h 9.5,
   `RealmWorld.tower_at`/`tower_cells`: every tile round each one's foot is solid T_HOUSE except the wall's own). Camps: each
-  Shattered warcamp's great tent is an open-fronted pavilion (`Shattered.lay_camp`/`lay_pavilion`/`draw_pavilion`, map table,
+  Shattered warcamp's great tent is an open-fronted pavilion (`Shattered.lay_camp`/`lay_pavilion`/`draw_pavilion`, cloth, poles and ropes from `scripts/pavilion.gd`, map table,
   cot; burnt to low walls in a fallen camp) and its small tents are solid with a flap open on a bedroll (`tent_flap`; ten: the two the pavilion stands on are left out, `Shattered.tents`); at the
   Measurers' camp Halewyn's tent is a pavilion and the other three are solid (`Orrin.lay_camp`). New furniture kinds
   (throne, brazier, longtable, carpet, banner, loom, rack, sacks, quern, maptable, bedroll) are drawn by `Interiors.parts`.

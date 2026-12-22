@@ -17,6 +17,8 @@ const SLOTS := {"wood": ["world/planks", Color(1.3, 1.12, 0.94), 0.5], "dark": [
 const WOOLS := [Color("#7a2f26"), Color("#2f4a72"), Color("#3f5c34"), Color("#8a6a2c"), Color("#5a3560"), Color("#6b4a34")]   # blankets, curtains
 const LOOKS := 3        # at most this many looks of one piece
 const FLOOR := 0.055    # a house's floor boards stand 6 cm over its ground: legs stand on them
+## how high the top of a mattress is over a house's ground: whoever sleeps lies there (Folk.lie)
+const MATTRESS := {"bed": 0.53, "pallet": 0.29, "bedroll": 0.12}
 ## where a piece burns: [height, size of the flame, forward]
 const FIRES := {"hearth": [[0.36, 0.55, 0.05, -0.09], [0.31, 0.42, 0.08, 0.13]], "brazier": [[1.2, 0.5, 0.0, 0.0]], "cauldron": [[0.18, 0.3, 0.0, 0.0]], "forge": [[1.08, 0.36, 0.0, 0.0]]}
 
@@ -77,6 +79,17 @@ static func look(k: String, seed_n: int) -> String:
 	return k if i == 0 else k + str(i + 1)
 
 
+## the colour of a house's blankets and curtains (furnish's own choice for the same seed)
+static func wool_of(seed_n: int) -> Color:
+	return WOOLS[pick(seed_n, "wool", WOOLS.size())]
+
+
+## how much lower a piece stands than its model: seats, tables and counters fit the townsfolk (homes.json items hk; they are
+## about 1.4 m tall), whatever the piece's own size says
+static func hk(k: String) -> float:
+	return float(((Interiors.data().get("items", {}) as Dictionary).get(k, {}) as Dictionary).get("hk", 1.0))
+
+
 ## one of n for this house and this thing (its own dice)
 static func pick(seed_n: int, what: String, n: int) -> int:
 	var R := RandomNumberGenerator.new(); R.seed = hash([seed_n, what])
@@ -108,7 +121,8 @@ static func pieces(it: Dictionary, seed_n: int, ceil_h: float) -> Array:
 	var k: String = str(it.k)
 	var sz: Vector3 = it.size
 	var A: Array = ((Interiors.data().get("items", {}) as Dictionary).get(k, {}) as Dictionary).get("size", [sz.x, sz.y, sz.z])
-	var s := Vector3(sz.x / float(A[0]), 1.0, sz.z / float(A[2]) if float(A[2]) > 0.0 else 1.0)
+	var h := hk(k)
+	var s := Vector3(sz.x / float(A[0]), h, sz.z / float(A[2]) if float(A[2]) > 0.0 else 1.0)
 	var y := 0.0 if k in ["rug", "carpet", "banner"] else FLOOR
 	var out: Array = []
 	if not _m.has(k): return out
@@ -123,7 +137,7 @@ static func pieces(it: Dictionary, seed_n: int, ceil_h: float) -> Array:
 		out.append(["flue", Transform3D(Basis.from_scale(Vector3(1, ceil_h - sz.y - y, 1)), Vector3(0, y + sz.y, 0))])
 	if k == "shelf": out.append(["goods_" + str(it.get("goods", "home")), Transform3D(Basis.from_scale(s), Vector3(0, y, 0))])
 	var top: String = str(it.get("top", {"table": ["meal", "candle", "food"][pick(seed_n, "top", 3)], "longtable": "feast", "maptable": "map"}.get(k, "")))
-	if top != "": out.append(["top_" + top, Transform3D(Basis(), Vector3(0, y + sz.y, 0))])
+	if top != "": out.append(["top_" + top, Transform3D(Basis(), Vector3(0, y + sz.y * h, 0))])
 	return out.filter(func(p): return _m.has(p[0]))
 
 
@@ -146,7 +160,7 @@ static func furnish(par: Node3D, items: Array, o: Dictionary = {}) -> void:
 		for F: Array in FIRES.get(str(it.k), []):
 			var fl := Dungeon.flame(float(F[1]), fposmod(seed_n * 0.37 + fi * 5.3, 16.0)); fi += 1
 			fl.position = xf * Vector3(float(F[3]), FLOOR + float(F[0]), float(F[2])); par.add_child(fl)
-	var wool: Color = WOOLS[pick(seed_n, "wool", WOOLS.size())]
+	var wool := wool_of(seed_n)
 	for slot: String in st:
 		var mi := MeshInstance3D.new(); mi.mesh = (st[slot] as SurfaceTool).commit(); mi.material_override = mat(slot, o.get("wool", wool)); mi.name = "fur_" + slot
 		if not bool(o.get("shadow", true)) or slot in ["ember", "glow"]: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

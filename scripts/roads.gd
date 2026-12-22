@@ -152,7 +152,7 @@ static func keeper_spots(P: Dictionary) -> Dictionary:
 		if str(it.k) != "counter": continue
 		var hz: float = (it.size as Vector3).z / 2.0
 		var fwd := Vector2(sin(float(it.ry)), cos(float(it.ry)))   # the counter's front, toward the customer
-		return {"keeper": (it.at as Vector2) - fwd * (hz + float(R.get("keeper_back", 0.5))), "you": (it.at as Vector2) + fwd * (hz + float(R.get("customer_off", 0.55))), "ry": float(it.ry)}
+		return {"keeper": (it.at as Vector2) - fwd * (hz + float(R.get("keeper_back", 0.36))), "you": (it.at as Vector2) + fwd * (hz + float(R.get("customer_off", 0.55))), "ry": float(it.ry)}
 	return {"keeper": at_in(P, 0.0, float(P.DP) * 0.7), "you": at_in(P, 0.0, float(P.DP) * 0.35), "ry": float(P.yaw)}
 
 
@@ -193,7 +193,7 @@ func build_town(T: Dictionary) -> void:
 		if sk == "inn":
 			_sign(n, P, y0, inn.name, Color("#ffb060"))
 			var S := keeper_spots(P)
-			var f := _folk(n, "villager", "#7a4a2a", "#e8c070", _v3(S.keeper, y0), 1.0, "innkeeper"); f.rotation.y = float(S.ry)
+			var f := _folk(n, "villager", "#7a4a2a", "#e8c070", _v3(S.keeper, y0 + 0.06), 1.0, "innkeeper"); f.rotation.y = float(S.ry); f.activity = "work"
 			stations.append({"key": "inn", "n": inn.name, "x": (S.you as Vector2).x, "z": (S.you as Vector2).y, "shop": inn, "town": T.id, "room": room_rect(P)})
 		else:
 			_shop(n, T, K, sk, P, y0, T.id + ":" + sk)
@@ -225,8 +225,8 @@ func _shop(n: Node3D, T, K: Dictionary, sk: String, P: Dictionary, y0: float, id
 	var k: Dictionary = SHOPK[sk]
 	_sign(n, P, y0, k.n, Color(k.c).lerp(Color("#f0d08a"), 0.3))
 	var S := keeper_spots(P)
-	var f := _folk(n, k.folk, ["#5a4a2a", "#3a6a3a", "#2a3a6a", "#6a2a2a"][abs(hash(id)) % 4], "#e0c890", _v3(S.keeper, y0), 1.0, str(k.n).to_lower().replace(" ", "_"))
-	f.rotation.y = float(S.ry)
+	var f := _folk(n, k.folk, ["#5a4a2a", "#3a6a3a", "#2a3a6a", "#6a2a2a"][abs(hash(id)) % 4], "#e0c890", _v3(S.keeper, y0 + 0.06), 1.0, str(k.n).to_lower().replace(" ", "_"))
+	f.rotation.y = float(S.ry); f.activity = "work"; f.work_hint = "shopkeeper"
 	var tn: String = T.name if T is Dictionary and T.has("name") and not T.has("dun") else K.name
 	stations.append({"key": "tshop", "n": k.n + " of " + tn, "x": (S.you as Vector2).x, "z": (S.you as Vector2).y, "room": room_rect(P), "shop": {"sk": sk, "bk": K.bk if T == null else T.bk, "k": K.id, "id": id, "name": k.n + " of " + tn}, "town": T.id if T is Dictionary and T.has("id") and not T.has("dun") else "m:" + K.id})
 
@@ -374,13 +374,35 @@ static func stats(g, st: Dictionary) -> void:
 
 # ---------------------------------------------------------------- crowds (crowdFor, crowdTick)
 
+const YOUR_ROOM := 1.2     # the street folk keep this far from you
+
 func _spot(c: Vector2, r: float):
 	for t in 30:
 		var a := randf() * TAU; var d := randf() * r
-		var x := c.x + cos(a) * d; var z := c.y + sin(a) * d
-		if g.wild.tile(floori(x), floori(z)) == Wild.T_HFLOOR: continue   # not inside a house
-		if not g.wild.is_wall(x, z) and not g.wild.is_wall(x + 0.3, z) and not g.wild.is_wall(x, z + 0.3) and not g.wild.is_wall(x - 0.3, z) and not g.wild.is_wall(x, z - 0.3) and not g.wild.in_water(x, z): return Vector2(x, z)
+		var q := c + Vector2(cos(a), sin(a)) * d
+		if _open(q) and q.distance_to(Vector2(g.player.x, g.player.z)) > YOUR_ROOM * 2.0: return q
 	return null
+
+
+## open street: not inside a house, a body's width clear of every wall, dry
+func _open(q: Vector2) -> bool:
+	if g.wild.tile(floori(q.x), floori(q.y)) == Wild.T_HFLOOR: return false
+	for o: Vector2 in [Vector2.ZERO, Vector2(0.3, 0), Vector2(0, 0.3), Vector2(-0.3, 0), Vector2(0, -0.3)]:
+		if g.wild.is_wall(q.x + o.x, q.y + o.y): return false
+	return not g.wild.in_water(q.x, q.y)
+
+
+## someone wandering the streets (x, z, tx, tz, w) makes room: steps aside if you have come to stand on them, and turns
+## off rather than walk into your face
+func _make_room(v: Dictionary) -> void:
+	var p := Vector2(g.player.x, g.player.z); var off := Vector2(v.x, v.z) - p; var to := Vector2(float(v.tx), float(v.tz)) - p
+	if off.length() >= YOUR_ROOM + 0.3: return
+	if off.length() < YOUR_ROOM and to.length() < YOUR_ROOM * 1.4:
+		var a: float = off.angle() if off.length() > 0.05 else float(int(v.get("i", 0)))
+		for t: float in [0.0, 0.7, -0.7, 1.4, -1.4, 2.2, -2.2, PI]:
+			var q := p + Vector2.from_angle(a + t) * YOUR_ROOM * 1.7
+			if _open(q): v.tx = q.x; v.tz = q.y; v.w = 3.0 + randf() * 3.0; return
+	elif (to - off).dot(off) < 0.0 and Geometry2D.get_closest_point_to_segment(Vector2.ZERO, off, to).length() < YOUR_ROOM: v.w = 0.0
 
 
 const CROWDK := ["villager", "villager", "merchant", "robe", "villager", "guard"]
@@ -532,49 +554,24 @@ func _floor_y(T: Dictionary, x: float, z: float) -> float:
 	return Wild.gy(x, z)
 
 
-## a resident's pose at home: "" (standing, walking), "work", "sit_eat"/"sit_chair" (seated: the rider's seat for now),
-## "sleep_bed" (lying in bed, still). The clips sit_chair, sit_eat and sleep_bed are named by Interiors but not made yet.
-func _pose(v: Dictionary, clip: String) -> void:
+## a resident's pose at home (Folk.home_pose)
+func _pose(v: Dictionary, clip: String, H := {}) -> void:
 	if str(v.get("pose", "")) == clip: return
 	v.pose = clip
 	var f: Folk = v.node
-	f.still = false
-	f.sit = clip in ["sit_eat", "sit_chair"]
-	f.activity = "work" if clip == "work" else ""
-	f.rotation = Vector3(0.0, f.rotation.y, 0.0)
+	f.home_pose(clip, "" if H.is_empty() else str(H.id))
 	v.asleep = clip == "sleep_bed"
-	if v.asleep:
-		if f.anim != null and f.anim.has_animation("idle"): f.anim.play("idle", 0.0)
-		f.still = true
 
 
 ## place a resident's body for their pose (after _pose); ry: the spot's yaw
 func _place(T: Dictionary, v: Dictionary, H: Dictionary, ry: float) -> void:
 	var f: Folk = v.node
 	var y := _floor_y(T, v.x, v.z)
-	var R := _rd()
-	match str(v.pose):
-		"sleep_bed":   # on their back, head to the bed's head (the yaw runs foot to head)
-			var hd := Vector2(sin(ry), cos(ry))
-			var half := 0.86 * f.scale.y * Folk.folk_k()
-			f.position = Vector3(v.x - hd.x * half, float(H.y0) + float(R.get("bed_y", 0.62)), v.z - hd.y * half)
-			f.rotation = Vector3(-PI / 2.0, ry + PI, 0.0)
-			return
-		"sit_eat", "sit_chair":
-			f.position = Vector3(v.x, y + float(R.get("sit_y", -0.12)), v.z)
-		_:
-			f.position = Vector3(v.x, y, v.z)
+	if str(v.pose) == "sleep_bed":
+		f.lie(Vector3(v.x, float(H.y0) + HomeKit.MATTRESS.bed, v.z), ry)
+		return
+	f.position = Vector3(v.x, y, v.z)
 	f.rotation.y = ry
-
-
-## a seat's yaw: toward the table it is set at
-static func _seat_yaw(H: Dictionary, ri: int, fallback: float) -> float:
-	var S: Array = (H.P as Dictionary).seats
-	if S.is_empty(): return fallback
-	var s: Dictionary = S[ri % S.size()]
-	if not s.has("face"): return float(s.ry)
-	var d: Vector2 = (s.face as Vector2) - (s.at as Vector2)
-	return atan2(d.x, d.y)
 
 
 func _town_folk(C: Dictionary, dt: float) -> void:
@@ -621,8 +618,8 @@ func _town_folk(C: Dictionary, dt: float) -> void:
 					else:
 						v.path = []
 						if v.has("post"): v.asleep = false
-						_pose(v, str(sp2.clip))
-						ry = _seat_yaw(H, int(v.ri), float(sp2.ry)) if str(sp2.clip).begins_with("sit") else float(sp2.ry)
+						_pose(v, str(sp2.clip), H)
+						ry = float(sp2.ry)
 		elif H != null and str(v.mode) != "out":   # morning: back out through the door
 			if str(v.mode) != "leaving":
 				_pose(v, "")
@@ -647,6 +644,7 @@ func _town_folk(C: Dictionary, dt: float) -> void:
 				v.w = 3.0 + randf() * 6.0
 				var q = _spot(C.c, C.r)
 				if q != null: v.tx = q.x; v.tz = q.y
+			_make_room(v)
 			var d := Vector2(float(v.tx) - v.x, float(v.tz) - v.z)
 			if d.length() > 0.2:
 				var st := d.normalized() * spd * dt
@@ -696,6 +694,7 @@ func _crowds(dt: float) -> void:
 					v.w = 3.0 + randf() * 6.0
 					var q = _spot(C.c, 6.0 if eve else C.r)
 					if q != null: v.tx = q.x; v.tz = q.y
+				_make_room(v)
 			var d := Vector2(v.tx - v.x, v.tz - v.z)
 			if d.length() > 0.2:
 				var st := d.normalized() * (1.1 if v.kid else 1.3) * dt
