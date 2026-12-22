@@ -455,7 +455,7 @@ static func streets(n: Node3D, k: Dictionary, st: Dictionary) -> void:
 	var kerb := smat(st, "trim")
 	var gut := mat("world/iron", Color(0.25, 0.24, 0.24))
 	# runs: [from, to, fixed, along_x]
-	var runs := [[x0 + 1.0, cxm - pr, czm, true], [cxm + pr, x0 + 43.0, czm, true], [cxm + pr, z0 + 43.0, cxm, false], [z0 + 15.0, cxm - pr, cxm, false]]   # the north street starts past the ruler's dais (z0 + 12.5..14.5)
+	var runs := [[x0 + 1.0, cxm - pr, czm, true], [cxm + pr, x0 + 43.0, czm, true], [cxm + pr, z0 + 43.0, cxm, false], [z0 + float((RealmWorld.kd().get("ruler", {}) as Dictionary).get("dais_z", 13.5)) + 1.5, cxm - pr, cxm, false]]   # the north street starts past the ruler's dais
 	var rx: Array = []; var kx: Array = []; var gx: Array = []
 	for r in runs:
 		var a: float = r[0]; var b: float = r[1]; var f: float = r[2]; var ax: bool = r[3]

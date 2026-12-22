@@ -356,6 +356,7 @@ func warn_tick() -> void:
 	if not g.in_wild or g.in_cave: last_land = ""; return
 	var b := Wild.land_at(g.player.x, g.player.z)
 	if b == last_land: return
+	if SafeZone.near(g, g.player.x, g.player.z): return   # no warning in a town's quiet ground; it comes when you step out
 	last_land = b
 	if b == "" or b == "sea" or warned.has(b): return
 	var lv := int(Skills.sk(g).get("L", 1)); var dz := roundi(Wild.level_at(g.player.x, g.player.z))
@@ -456,7 +457,7 @@ func animals_spawn() -> void:
 		var herd := 3 if k == "hen" else (2 if k in ["goat", "sheep", "pig"] else 1)
 		for i in herd:
 			var x := h.x + R.randf_range(-2.0, 2.0); var z := h.y + R.randf_range(-2.0, 2.0)
-			if g.dun.is_wall(x, z): continue
+			if not _an_ok(x, z): continue
 			var node := Node3D.new(); g.town.add_child(node)
 			var pk := PackBeast.make("town:" + k)   # the art-pack animal; the old block one if it has none
 			if pk != null: pk.auto = false; pk.rotation.y = PI; node.add_child(pk)   # these face -Z, pack models +Z
@@ -471,6 +472,11 @@ func animals_spawn() -> void:
 			n += 1
 
 
+## a town animal may stand here: not in a wall, not in any building (they kept wandering in through the doorways)
+func _an_ok(x: float, z: float) -> bool:
+	return not g.dun.is_wall(x, z) and g.town.room_at(x, z) == ""
+
+
 func animals_tick(dt: float) -> void:
 	if not g.in_town or g.town.inside != "":
 		return
@@ -482,16 +488,16 @@ func animals_tick(dt: float) -> void:
 			a.t = 2.0 + randf() * 5.0
 			var ang := randf() * TAU; var r := randf() * (4.0 if a.k in ["cat", "dog"] else 2.6)
 			var tx: float = a.hx + cos(ang) * r; var tz: float = a.hz + sin(ang) * r
-			if not g.dun.is_wall(tx, tz): a.tx = tx; a.tz = tz
+			if _an_ok(tx, tz): a.tx = tx; a.tz = tz
 		# cats keep away from you; dogs come to say hello
 		var dp := Vector2(a.x - p.x, a.z - p.z)
 		if a.k == "cat" and dp.length() < 2.0: a.tx = a.x + dp.normalized().x * 2.5; a.tz = a.z + dp.normalized().y * 2.5
-		if a.k == "dog" and dp.length() < 6.0 and dp.length() > 1.4: a.tx = p.x; a.tz = p.z
+		if a.k == "dog" and dp.length() < 6.0 and dp.length() > 1.4 and _an_ok(p.x, p.z): a.tx = p.x; a.tz = p.z
 		var v := Vector2(a.tx - a.x, a.tz - a.z)
 		var sp: float = {"hen": 0.8, "rooster": 0.8, "cat": 1.4, "dog": 2.2, "horse": 1.0, "cow": 0.5}.get(a.k, 0.7)
 		if v.length() > 0.15:
 			var m := v.normalized() * minf(v.length(), sp * dt)
-			if not g.dun.is_wall(a.x + m.x, a.z + m.y): a.x += m.x; a.z += m.y
+			if _an_ok(a.x + m.x, a.z + m.y): a.x += m.x; a.z += m.y
 			a.node.rotation.y = lerp_angle(a.node.rotation.y, atan2(-m.x, -m.y), minf(1.0, dt * 6.0))
 			if a.get("pk") != null: a.pk.speed = sp; a.pk.state = ""; a.node.position = Vector3(a.x, 0, a.z)
 			else: a.node.position = Vector3(a.x, absf(sin(a.ph * 9.0)) * 0.03, a.z)

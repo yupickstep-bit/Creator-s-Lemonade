@@ -76,7 +76,23 @@ func _ready() -> void:
 	check(L.rooms.filter(func(r): return r.kind != "secret").size() == int(Q.rooms), "with the number of rooms its page promised (%d)" % int(Q.rooms))
 	var r0 = g.dun.room_at(p.x, p.z)
 	check(r0 != null and r0.kind == "start", "you arrive in the start room")
-	check(Vector2(p.x - (L.exit.cx + 0.5), p.z - (L.exit.cz + 0.5)).length() < 3.0, "with the way out right behind you")
+	var S0: Dictionary = L.rooms[0]
+	var ex := Vector2i(int(L.exit.cx), int(L.exit.cz))
+	var lane := false; var rock := false
+	for d in GateGen.DIRS:
+		var nb: Vector2i = ex + d
+		var inr: bool = nb.x >= int(S0.x) and nb.x < int(S0.x) + int(S0.w) and nb.y >= int(S0.z) and nb.y < int(S0.z) + int(S0.h)
+		if g.dun.map[nb.y * g.dun.N + nb.x] != 0: rock = true
+		elif not inr: lane = true
+	check(int(Q.gen) >= 4 and g.dun.room_at(ex.x + 0.5, ex.y + 0.5) == r0 and rock and not lane and ex.x != int(S0.cx) and ex.y != int(S0.cz), "the way out stands against the start room's wall, off every corridor (P3#4)")
+	var dd := GateGen.door_dir(L)
+	check(Vector2(-sin(p.yaw), -cos(p.yaw)).dot(Vector2(dd)) > 0.99, "and you face the room's door, not a wall")
+	# a step or a roll through the way out doesn't take you out; standing in it a moment does
+	p.x = ex.x + 0.5; p.z = ex.y + 0.5
+	GT.inside_tick(0.1)
+	check(g.in_cave, "a step into the way out doesn't throw you out")
+	p.x = S0.cx + 0.5; p.z = S0.cz + 0.5
+	GT.inside_tick(0.1)
 	check(g.floor_n == int(Q.lv), "monsters are the gate's level (%d)" % int(Q.lv))
 	var boss: Array = g.enemies.filter(func(e): return e.has_meta("gboss"))
 	check(boss.size() == 1 and boss[0].dormant and g.dun.room_at(boss[0].x, boss[0].z).kind == "boss", "its master waits, asleep, in the master's hall")
@@ -100,7 +116,10 @@ func _ready() -> void:
 	check(("c%d_0" % tr.i) in Q.opened, "an opened chest is remembered too")
 	# leave and come back
 	p.x = L.exit.cx + 0.5; p.z = L.exit.cz + 0.5
-	await frames(4)
+	await frames(2)
+	check(g.in_cave, "the way out waits a moment")
+	GT.inside_tick(1.0)
+	await frames(3)
 	check(g.in_wild and not g.in_cave, "the way out takes you back to the wild")
 	check(Vector2(p.x - stood.x, p.z - stood.y).length() < 0.6, "where you stood")
 	check(Q.state == "open" and GT.open_gates().has(Q), "the gate stays open")
@@ -124,6 +143,7 @@ func _ready() -> void:
 	await frames(5)
 	var RL: Dictionary = GT.D
 	p.x = RL.exit.cx + 0.5; p.z = RL.exit.cz + 0.5
+	GT.inside_tick(1.0)
 	await frames(4)
 	check(g.in_cave, "a red gate won't let you out while its master lives")
 	var caves0 := int(g.life.get("caves", 0))
@@ -136,6 +156,7 @@ func _ready() -> void:
 	check(int(g.life.get("caves", 0)) == caves0 + 1, "a gate clear counts toward Spelunker")
 	check(not RQ.get("first_clear", "") == "", "the first clear is recorded")
 	p.x = GT.exits[1].x + 0.5; p.z = GT.exits[1].y + 0.5
+	GT.inside_tick(1.0)
 	await frames(4)
 	check(g.in_wild, "the master's way out takes you home")
 	check(RQ.state == "cleared" and not GT.open_gates().has(RQ), "and the cleared gate is gone from the wild")

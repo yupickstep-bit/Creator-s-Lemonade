@@ -30,16 +30,18 @@ const WORKS := {
 	"guild": {"r": [18, 11, 9, 8], "door": "s"},
 	"cart": {"r": [41, 8, 9, 6], "door": "n"},
 }
-## the homes (homes_aldmoor.json sets): footprint, door, the set, how many beds, who lives there (People fids), its name
+## the homes (homes_aldmoor.json sets): footprint, door, the set, how many beds, who lives there (People fids), its name.
+## Every door has 2.2 m of open street in front of it (P1#15: the chapel house's opened on the Enchanter's back wall, so it
+## faces the east lane; Odo's is a metre narrower so his door has the lane by the Adventurers' Hall)
 const HOMES := {
 	"fenn": {"r": [7, 22, 6, 7], "door": "n", "set": "cottage", "beds": 1, "who": ["fenn"], "n": "Fenn's cottage"},
 	"bram": {"r": [14, 22, 7, 7], "door": "n", "set": "shared", "beds": 2, "who": ["bram", "garrick"], "n": "Bram and Garrick's house"},
 	"isolde": {"r": [22, 22, 6, 7], "door": "n", "set": "seamstress", "beds": 1, "who": ["isolde"], "n": "Isolde's house"},
 	"tavern": {"r": [7, 52, 12, 8], "door": "s", "set": "tavern", "beds": 3, "who": ["rosa", "jory"], "n": "Rosa's tavern"},
 	"hilde": {"r": [20, 52, 8, 8], "door": "s", "set": "shared", "beds": 2, "who": ["hilde", "nell"], "n": "Hilde and Old Nell's house"},
-	"chapel": {"r": [41, 15, 9, 5], "door": "s", "set": "chapel", "beds": 2, "who": ["maelis", "greta"], "n": "the chapel house"},
+	"chapel": {"r": [41, 15, 9, 5], "door": "e", "set": "chapel", "beds": 2, "who": ["maelis", "greta"], "n": "the chapel house"},
 	"aldo": {"r": [48, 62, 6, 7], "door": "n", "set": "mason", "beds": 1, "who": ["aldo"], "n": "Aldo's house"},
-	"odo": {"r": [48, 70, 6, 7], "door": "e", "set": "cottage", "beds": 1, "who": ["odo"], "n": "Odo's house"},
+	"odo": {"r": [48, 70, 5, 7], "door": "e", "set": "cottage", "beds": 1, "who": ["odo"], "n": "Odo's house"},
 	"guard": {"r": [3, 30, 3, 5], "door": "s", "set": "guard", "beds": 1, "who": ["corwin"], "n": "the guard post"},
 }
 ## Wren, the apprentice, sleeps on a cot in the Weaponsmith's (its centre, and which way his head lies)
@@ -91,8 +93,9 @@ const LAMPS := [Vector2(6.6, 38.3), Vector2(17.0, 38.3), Vector2(28.4, 38.3), Ve
 const PEOPLE := {"fountain": Vector2(30.2, 60.5), "market": Vector2(20.5, 6.5), "castle": Vector2(58.5, 40.5), "smithy": Vector2(11.5, 38.9),
 	"chapel": Vector2(35.5, 44.4), "tavern": Vector2(13.0, 54.5), "tower": Vector2(45.5, 30.9), "hall": Vector2(22.5, 19.9), "gate": Vector2(6.5, 40.5),
 	"store": Vector2(34.5, 30.9), "wand": Vector2(22.5, 42.1), "trader": Vector2(38.5, 6.6)}
-## the town's animals' haunts (World2.animals_spawn)
-const ANIMALS := [Vector2(28.5, 55.0), Vector2(10.5, 60.5), Vector2(60.5, 43.5), Vector2(25.5, 40.5), Vector2(55.0, 66.5), Vector2(16.5, 60.5)]
+## the town's animals' haunts (World2.animals_spawn): open street, 2 m clear of every house (P1#14: three stood on a
+## house wall or by the tavern's door, and the goats and deer wandered indoors)
+const ANIMALS := [Vector2(24.5, 8.5), Vector2(45.5, 47.5), Vector2(60.5, 43.5), Vector2(25.5, 40.5), Vector2(52.5, 57.0), Vector2(70.5, 40.5)]
 ## the big round towers on the town wall's corners (ArchKit.aldmoor): centre, radius, height. Every tile they stand over
 ## is solid (tower_cells), so nothing walks into one.
 const TOWER_R := 3.2

@@ -56,6 +56,21 @@ func _ready() -> void:
 	check(elites.all(func(e): return GT.foes().modifiers[e.get_meta("mods")[0]].name in e.m.name), "named for them (%s)" % (elites[0].m.name if not elites.is_empty() else "-"))
 	var B: Array = g.enemies.filter(func(e): return e.has_meta("gboss"))
 	check(B.size() == 1 and B[0].m.name == "The Sporemother" and B[0].look != null and B[0].look.id == "boss_rootmother", "its master is the Sporemother, in her own model")
+	var rfb := Gates.ref_mon(T, int(B[0].get_meta("lv")))
+	check(B[0].max_hp <= rfb.x * float(FR.boss_cap[0]) + 0.5 and B[0].max_hp >= rfb.x * 8.0 and B[0].dmg <= rfb.y * float(FR.boss_cap[1]) + 0.01, "the master is held to %sx an ordinary monster's health and %sx its blows (P3#17: %.0f HP = %.1fx, %.1f a blow = %.1fx)" % [str(FR.boss_cap[0]), str(FR.boss_cap[1]), B[0].max_hp, B[0].max_hp / rfb.x, B[0].dmg, B[0].dmg / rfb.y])
+	if not elites.is_empty():   # P3#7: the marks sit just above the model's real head, shrink up close and fade out inside 4 m
+		var el0 = elites[0]
+		var hd: Node3D = el0.get_node_or_null(EliteMarks.HOLDER)
+		var top: float = float(el0.look.half_h) * 2.0 * float(GT.foes().elite.size) if el0.look else -1.0
+		var ehp := Vector3(el0.x, 0.0, el0.z)
+		EliteMarks.tick(el0, ehp + Vector3(0.0, 1.3, 1.5), 6.0, 4.0)
+		var near_ok: bool = hd != null and not hd.visible
+		EliteMarks.tick(el0, ehp + Vector3(0.0, 1.3, 3.0), 6.0, 4.0)
+		var mid_s: float = hd.scale.x if hd else 0.0
+		EliteMarks.tick(el0, ehp + Vector3(0.0, 1.3, 12.0), 6.0, 4.0)
+		check(hd != null and absf(hd.position.y - (top + 0.35)) < 0.01 and near_ok and mid_s < 0.6 and hd.visible and hd.scale.x == 1.0, "an elite's marks sit on its real head (%.2f m), hide up close, stay small at 3 m (x%.2f)" % [top, mid_s])
+	var ecap := float(GT.foes().elite.dmg_cap)
+	check(elites.all(func(e): return e.dmg <= Gates.ref_mon(T, int(e.get_meta("lv"))).y * ecap + 0.01), "elites hit at most %sx an ordinary monster of their level" % str(ecap))
 	var snap: Array = g.enemies.map(func(e): return [e.m.name, snapped(e.x, 0.01), snapped(e.z, 0.01)])
 	GT.leave(); await frames(3)
 	GT.enter(Q); await frames(3)
@@ -91,6 +106,8 @@ func _ready() -> void:
 		GT.enter(QR); await frames(3)
 		var bs: Enemy = g.enemies.filter(func(e): return e.has_meta("gboss"))[0]
 		var FRk: Dictionary = GT.foes().by_rank[rk]
+		var rfk := Gates.ref_mon(GT.theme_info("ember_foundry"), int(bs.get_meta("lv")))
+		check(bs.max_hp <= rfk.x * float(FRk.boss_cap[0]) + 0.5 and bs.dmg <= rfk.y * float(FRk.boss_cap[1]) + 0.01, "rank %s: Kaldrek has %.0f HP (%.1fx an ordinary monster) and %.1f a blow (%.1fx)" % [rk, bs.max_hp, bs.max_hp / rfk.x, bs.dmg, bs.dmg / rfk.y])
 		GT.debug_to_boss(); bs.dormant = false; bs.aggro = true
 		bs.set_meta("gmin_t", 0.0)
 		await frames(3)

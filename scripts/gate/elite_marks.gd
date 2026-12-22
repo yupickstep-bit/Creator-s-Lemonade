@@ -52,6 +52,20 @@ static func attach(monster: Node3D, mods: Array, head_height := 0.0, aura := tru
 		_aura(monster, colour(str(mods[0])))
 	return holder
 
+## every frame while it's in view (Gates.inside_tick): the marks never grow bigger on screen than they look at `cap_d`
+## metres, and fade out inside `fade_d`, so a short elite close up doesn't cover the crosshair with them (P3#7)
+static func tick(monster: Node3D, cam: Vector3, cap_d := 6.0, fade_d := 4.0) -> void:
+	var h := monster.get_node_or_null(HOLDER) as Node3D
+	if h == null:
+		return
+	var d := cam.distance_to(h.global_position)
+	h.scale = Vector3.ONE * clampf(d / cap_d, 0.2, 1.0)
+	var a := clampf((d - fade_d * 0.5) / (fade_d * 0.5), 0.0, 1.0)
+	h.visible = a > 0.01
+	for s in h.get_children():
+		if s is Sprite3D:
+			(s as Sprite3D).modulate.a = a
+
 static func clear(monster: Node3D) -> void:
 	var old := monster.get_node_or_null(HOLDER)
 	if old:

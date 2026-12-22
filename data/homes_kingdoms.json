@@ -86,7 +86,7 @@
 	"kingdoms": {
 		"wall_t": 0.3,
 		"house": [
-			{"rect": [16, 2, 12, 8], "door": "s", "set": "k_hall", "gap": 1.8, "t": 0.5, "ceil": 4.0, "iron": true},
+			{"rect": [16, 5, 12, 8], "door": "s", "set": "k_hall", "gap": 1.8, "t": 0.5, "ceil": 4.0, "iron": true},
 			{"rect": [3, 12, 9, 8], "door": "e", "set": "k_inn", "gap": 1.8},
 			{"rect": [33, 13, 8, 7], "door": "w", "set": "k_weaver"},
 			{"rect": [3, 29, 7, 7], "door": "e", "set": "k_hunter"},
@@ -102,7 +102,7 @@
 		"posts": {"5": [-1.6, 0.9], "11": [1.6, 0.9], "17": [4.6, 0.9]},
 		"steward": 1.2,
 		"named": ["Ada", "Bren", "Cosma", "Dunstan", "Edda", "Fulk", "Gisla", "Hobb", "Wynn", "Osric", "Merel", "Tamsin"],
-		"ruler": {"dais_z": 13.5, "z": 13.2, "station_z": 14.6},
+		"ruler": {"dais_z": 16.5, "z": 16.2, "station_z": 17.6},
 		"safe": [-10, 58],
 		"towers": {"r": 2.4, "h": 9.5}
 	},

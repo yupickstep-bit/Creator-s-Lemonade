@@ -269,6 +269,8 @@ static func dress(g, q: Dictionary, L: Dictionary, SC: Dictionary) -> void:
 	for r in L.rooms:
 		for d in [Vector2i.ZERO, Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]: keep[Vector2i(r.cx, r.cz) + d] = true
 	keep[ex] = true; keep[ex + Vector2i(0, 1)] = true
+	if int(q.get("gen", 0)) >= 4:   # the way out stands against any wall now (GateGen.way_out): keep its ground clear all round
+		for d in GateGen.DIRS: keep[ex + d] = true
 	var SE: Dictionary = L.get("secret", {})
 	for z in N:
 		for x in N:

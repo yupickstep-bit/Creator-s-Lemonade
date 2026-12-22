@@ -94,6 +94,12 @@ func _ready() -> void:
 		if not reach(R, d - nv * 0.7): bad.append(str(RM.id) + " inside its door")
 	check(bad.is_empty() and nd >= 25, "every building's doorway, outside and in, is reached from the gate (%d doors; %s)" % [nd, bad])
 	bad = []
+	for RM: Dictionary in T.rooms:
+		if (RM.door as Vector2) == Vector2.INF: continue
+		var dq: Vector2 = (RM.door as Vector2) + (RM.nv as Vector2) * 2.2
+		if g.dun.collide(dq.x, dq.y, 0.25) or blocked(RM.door as Vector2, dq): bad.append(str(RM.id))
+	check(bad.is_empty(), "every front door has 2.2 m of open ground before it, no blank wall (P1#15; %s)" % [bad])
+	bad = []
 	for s in T.stations:   # near enough to use it (Town.near_station: 2.2 m), nothing between
 		if s.key == "gate": continue
 		var ok_s := false

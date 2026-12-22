@@ -164,7 +164,7 @@ func build(id: String) -> void:
 			var r: Rect2 = P.rect
 			_label(n, (k.name + " Keep").to_upper(), Vector3(r.get_center().x, 5.2, r.end.y + 0.3), Color("#f6cf4e"), 0.005)
 	# towers either side of the keep, with lit tops
-	for t in [Vector2(k.x - 7.5, z0 + 4.5), Vector2(k.x + 7.5, z0 + 4.5)]:
+	for t in [Vector2(k.x - 7.5, z0 + 7.5), Vector2(k.x + 7.5, z0 + 7.5)]:
 		ArchKit.tower(n, Vector3(t.x, 0, t.y), 1.5, 7.5, ast, true)   # on its 3x3 solid tiles
 		var l := OmniLight3D.new(); l.light_color = Color("#ffc070"); l.light_energy = 0.8; l.omni_range = 6.0; l.position = Vector3(t.x, 8.3, t.y); n.add_child(l)
 	# gates: an arch over each gap, a guard either side, the kingdom's name above

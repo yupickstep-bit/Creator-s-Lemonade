@@ -40,6 +40,7 @@ func _ready() -> void:
 	await frames(3)
 	Settings.S.gateBreaks = true
 	var BK: Dictionary = GT.R["break"]
+	BK.defend.on = false   # the first breaks stand by Aldmoor's West Gate: no militia there until the town part below
 	var none := {"red": false, "double": false, "mismatch": false}
 	var Q := GT.debug_spawn("D", "rootwarren", none)
 	await frames(3)
@@ -126,6 +127,48 @@ func _ready() -> void:
 	await frames(3)
 	check(Q5.state == "gone", "left alone, a break scatters after %d minutes" % int(float(BK.fade_s) / 60.0))
 	check(g.floor_n == f0 or g.floor_n == Wild.level_at(p.x, p.z), "the wild's own monster level is left alone")
+	# P3#16: a break beside a road town: its militia come out and fight; quelling it brings thanks, the town's purse, a
+	# Chronicle deed and a while of lower prices there
+	BK.defend.on = true
+	var TW: Dictionary = Realms.towns[0]
+	var ZB: Rect2 = SafeZone.zones(g).filter(func(z): return z.id == "town:" + str(TW.id))[0].rect
+	p.x = ZB.end.x + 14.0; p.z = ZB.get_center().y
+	g.wild.stream(p.x, p.z, true)
+	await frames(4)
+	var Q6 := GT.debug_spawn("E", "rootwarren", none)
+	Q6.x = ZB.end.x + 24.0; Q6.z = ZB.get_center().y
+	GT.S().t = float(Q6.t1) + 1.0
+	await frames(2)
+	check(Q6.state == "broken" and str(GT.town_of(Q6).get("id", "")) == "town:" + str(TW.id), "a break tears open beside %s" % TW.name)
+	for i in 900:
+		if not mine(Q6).is_empty() and g.roads.allies.any(func(a): return str(a.get("mil", "")) == Q6.id): break
+		await frames(1)
+	var mil: Array = g.roads.allies.filter(func(a): return str(a.get("mil", "")) == Q6.id)
+	check(mil.size() == int(BK.defend.militia) and mil.all(func(a): return SafeZone._dist(SafeZone.zones(g).filter(func(z): return z.id == "town:" + str(TW.id))[0], a.x, a.z) < 8.0), "its militia come out to the town's edge to meet it (%d)" % mil.size())
+	var mon = mine(Q6)[0]
+	var mh0: float = mon.hp
+	mon.x = mil[0].x + 1.0; mon.z = mil[0].z; mon.dormant = false
+	for i in 40: g.roads._allies(0.1)
+	check(not is_instance_valid(mon) or mon.hp < mh0, "and they fight the break's monsters (%.0f -> %.0f)" % [mh0, mon.hp if is_instance_valid(mon) else 0.0])
+	var c0: int = g.player.coins
+	var guard6 := 0
+	while Q6.state == "broken" and guard6 < 400:
+		guard6 += 1
+		for e in mine(Q6): g.hit(e, 1.0e12, {"name": "ability"}, true)
+		await get_tree().create_timer(float(BK.spawn_every_s) + 0.05).timeout
+		await frames(2)
+	check(Q6.state == "quelled" and g.player.coins - c0 >= int(BK.defend.purse.E) and g.msgs.any(func(m): return str(m.t).begins_with("A guard of " + str(TW.name))), "quelled: a guard of %s thanks you and pays the town's purse (+%d)" % [TW.name, g.player.coins - c0])
+	g.chron.check()
+	check(g.story.C("tdefend") >= 1.0 and g.chron.C().deeds.has("tdefend"), "and it goes in your Chronicle")
+	p.x = ZB.get_center().x; p.z = ZB.get_center().y + 0.5
+	var df: float = Roads.thanks_f(g)
+	p.x += 400.0
+	check(absf(df - (1.0 - float(BK.defend.disc))) < 0.001 and Roads.thanks_f(g) == 1.0, "its shops are %d%% cheaper for you for a while, there only" % roundi(float(BK.defend.disc) * 100.0))
+	GT.S().t = float(GT.S().thanks["town:" + str(TW.id)]) + 1.0
+	p.x -= 400.0
+	check(Roads.thanks_f(g) == 1.0, "then the discount runs out")
+	g.roads._allies(0.1)
+	check(not g.roads.allies.any(func(a): return str(a.get("mil", "")) == Q6.id), "and the militia go home")
 	Saves.delete_slot(4)
 	print("GATEBREAKTEST OK (0 failed)" if fails == 0 else "GATEBREAKTEST FAILED (%d failed)" % fails)
 	get_tree().quit()

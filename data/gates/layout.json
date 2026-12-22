@@ -19,6 +19,7 @@
 		"S": {"treasure": [3, 3], "mining": [2, 2], "pack": [4, 6]}
 	},
 	"rest_heal_per_s": 0.08,
+	"exit_hold": 0.6,
 	"looks": {
 		"_note": "fog and ambient light colours per theme (TUNE); walls, floors and ceilings use the gate pack's textures",
 		"drowned_crypt": {"fog": "#060b0c", "hemi": "#5a7a78"},

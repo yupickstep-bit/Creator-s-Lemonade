@@ -321,7 +321,8 @@ static func gen_data(ci: int, cj: int) -> Dictionary:
 			var B: Dictionary = WBIO[LANDK[li]]
 			var sd: int = B.seed
 			var w := fbm(BI / 22.0, BJ / 22.0, sd)
-			if w < B.wet: fill.call(T_LAVA if B.get("lava", false) else T_WATER); continue
+			var lava: bool = B.get("lava", false)
+			if w < B.wet and not (lava and Realms.dry.has(Realms.ckey(BI, BJ))): fill.call(T_LAVA if lava else T_WATER); continue
 			fill.call(T_GRASS)
 			var t := fbm(BI / 11.0 + 40.0, BJ / 11.0, sd + 1); var r := fbm(BI / 15.0, BJ / 15.0 + 70.0, sd + 2); var f := vnoise(BI / 6.0, BJ / 6.0, sd + 3)
 			if f > 0.74:

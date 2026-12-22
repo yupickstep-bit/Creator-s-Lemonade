@@ -82,6 +82,14 @@ func _ready() -> void:
 	var L: Array = Roads.plans.get(T.id, [])
 	check(L.size() == 7 and (Interiors.houses.get(T.id, []) as Array).size() == 7, "its seven houses are walk-in houses (%d plans, %d drawn)" % [L.size(), (Interiors.houses.get(T.id, []) as Array).size()])
 	check(not T.has("doors") and not T.has("houses"), "no new keys on the town's own record (layouttest hashes it)")
+	var blank: Array = []   # every road town's front doors have 2.2 m of open ground before them (P2#15: house 6 faced house 5's wall)
+	for T2: Dictionary in Realms.towns:
+		var L2: Array = Roads.plans.get(T2.id, [])
+		for hi2 in L2.size():
+			var P2: Dictionary = L2[hi2]
+			var dq: Vector2 = (P2.door as Vector2) + (P2.nv as Vector2) * 2.2
+			if g.wild.collide(dq.x, dq.y, 0.25): blank.append("%s %d" % [T2.name, hi2])
+	check(blank.is_empty(), "every road-town door opens on 2.2 m of open ground (%d towns; %s)" % [Realms.towns.size(), blank])
 	var TS: Array = RD.stations.filter(func(s): return s.get("town", "") == T.id)
 	for hi in L.size():
 		var P: Dictionary = L[hi]

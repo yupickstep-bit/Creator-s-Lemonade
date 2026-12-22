@@ -66,8 +66,18 @@ func _ready() -> void:
 		for i in 4:
 			if not found and Wild.LANDK[Wild.LGRID[j][i]] == far_land:
 				p.x = Wild.LOFS + (i + 0.5) * Wild.WB; p.z = Wild.LOFS + (j + 0.5) * Wild.WB; found = true
+	# P3#9: not inside a town's quiet ground; it comes when you step out of it
+	var ZF: Array = SafeZone.zones(g).filter(func(z): return z.has("rect") and Wild.land_at((z.rect as Rect2).get_center().x, (z.rect as Rect2).get_center().y) == far_land)
+	check(not ZF.is_empty(), "%s has a town" % far_land)
+	p.x = ZF[0].rect.get_center().x; p.z = ZF[0].rect.get_center().y
 	W.last_land = ""; W.warn_tick()
-	check(W.warned.has(far_land), "crossing into %s: a danger warning" % far_land)
+	check(not W.warned.has(far_land), "no danger warning inside %s" % ZF[0].id)
+	var cx: float = p.x
+	for k in 60:
+		p.x = cx + 20.0 + k * 10.0
+		if not SafeZone.near(g, p.x, p.z) and Wild.land_at(p.x, p.z) == far_land: break
+	W.warn_tick()
+	check(W.warned.has(far_land), "crossing into %s: a danger warning once you step out of town" % far_land)
 	# seeded rain
 	var d := 0
 	while W.rain_plan(d) == null and d < 400: d += 1
@@ -88,6 +98,13 @@ func _ready() -> void:
 	var a0: Vector2 = Vector2(W.animals[0].x, W.animals[0].z)
 	for i in 120: W.animals_tick(0.1)
 	check(W.animals.any(func(a): return Vector2(a.x, a.z).distance_to(Vector2(a.hx, a.hz)) < 6.0), "they wander near home")
+	var indoors: Array = W.animals.filter(func(a): return g.town.room_at(a.x, a.z) != "" or g.dun.is_wall(a.x, a.z)).map(func(a): return "%s %.1f,%.1f" % [a.k, a.x, a.z])
+	var hb: Array = AldmoorMap.ANIMALS.filter(func(h: Vector2):
+		for k in 16:
+			var q: Vector2 = h + Vector2.from_angle(k * TAU / 16.0) * 2.0
+			if g.town.room_at(q.x, q.y) != "" or g.dun.is_wall(q.x, q.y): return true
+		return false)
+	check(indoors.is_empty() and hb.is_empty(), "no animal stands in a house or a wall, and every haunt is open street 2 m round (P1#14; %s %s)" % [indoors, hb])
 	# a warcamp falls
 	g.enter_wild(); await frames(3)
 	var C: Dictionary = Realms.camps[0]

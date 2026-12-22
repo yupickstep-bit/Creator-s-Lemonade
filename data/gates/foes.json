@@ -12,14 +12,15 @@
 		"regenerating": {"name": "Regenerating", "regen": 0.025},
 		"explosive": {"name": "Explosive", "explode": [2.6, 1.6]}
 	},
-	"elite": {"size": 1.2, "hp": 1.5, "colour": "#ffb030"},
+	"elite": {"size": 1.2, "hp": 1.5, "colour": "#ffb030", "dmg_cap": 1.6, "mark_cap_m": 6.0, "mark_fade_m": 4.0, "_cap": "dmg_cap: an elite's blows (with Brutal) are at most this times an ordinary monster of the gate at its level"},
 	"by_rank": {
-		"E": {"mods": [1, 1], "boss_hp": 0.5, "phases": [], "adds": 0, "minions": null, "reward_chests": 1},
-		"D": {"mods": [1, 1], "boss_hp": 0.8, "phases": [], "adds": 0, "minions": null, "reward_chests": 1},
-		"C": {"mods": [1, 2], "boss_hp": 1.0, "phases": [], "adds": 0, "minions": null, "reward_chests": 2},
-		"B": {"mods": [1, 2], "boss_hp": 1.3, "phases": [], "adds": 0, "minions": {"every_s": 14, "n": 2, "max": 6}, "reward_chests": 2},
-		"A": {"mods": [2, 3], "boss_hp": 1.7, "phases": [0.5], "adds": 3, "minions": {"every_s": 12, "n": 2, "max": 8}, "reward_chests": 3},
-		"S": {"mods": [2, 3], "boss_hp": 2.4, "phases": [0.66, 0.33], "adds": 4, "minions": {"every_s": 10, "n": 3, "max": 10}, "reward_chests": 3}
+		"_cap": "boss_cap: [health, damage] a master may have at most, as multiples of an ordinary monster of the gate's theme at the master's level (Gates.ref_mon); the boss base is an end-game boss, so without it masters had 100-300x a monster's health (P3#17). Phases carry the fight's length.",
+		"E": {"mods": [1, 1], "boss_hp": 0.5, "boss_cap": [15, 2.0], "phases": [], "adds": 0, "minions": null, "reward_chests": 1},
+		"D": {"mods": [1, 1], "boss_hp": 0.8, "boss_cap": [18, 2.0], "phases": [], "adds": 0, "minions": null, "reward_chests": 1},
+		"C": {"mods": [1, 2], "boss_hp": 1.0, "boss_cap": [21, 2.2], "phases": [0.5], "adds": 0, "minions": null, "reward_chests": 2},
+		"B": {"mods": [1, 2], "boss_hp": 1.3, "boss_cap": [24, 2.4], "phases": [0.5], "adds": 0, "minions": {"every_s": 14, "n": 2, "max": 6}, "reward_chests": 2},
+		"A": {"mods": [2, 3], "boss_hp": 1.7, "boss_cap": [27, 2.6], "phases": [0.5], "adds": 3, "minions": {"every_s": 12, "n": 2, "max": 8}, "reward_chests": 3},
+		"S": {"mods": [2, 3], "boss_hp": 2.4, "boss_cap": [30, 2.8], "phases": [0.66, 0.33], "adds": 4, "minions": {"every_s": 10, "n": 3, "max": 10}, "reward_chests": 3}
 	},
 	"enrage": {"_note": "each new phase: the master hits harder and moves faster", "dmg": 1.25, "spd": 1.15},
 	"banner_s": 4.0

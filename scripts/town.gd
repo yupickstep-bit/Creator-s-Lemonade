@@ -24,7 +24,7 @@ const ROOMK := {"shop": "counter", "enchant": "desk", "gamble": "table", "bank":
 ## the keepers who had open stalls in the plaza, each in a building of their own (owner, 21 Dec 2026: "I dont want them
 ## standing outside"): the room kind, keepers' places across the room (AldmoorMap.WORKS has the house and door)
 const WORKS := [
-	{"key": "wsmith", "n": "Weaponsmith (Hagen)", "kind": "smith", "at": [0.5, -1.5], "c": "#ffb060", "roof": "#5a2a1a", "folk": ["#4a3a2a", "#c8a070"]},
+	{"key": "wsmith", "n": "Weaponsmith (Hagen)", "kind": "smith", "at": [1.5, -2.0], "c": "#ffb060", "roof": "#5a2a1a", "folk": ["#4a3a2a", "#c8a070"]},
 	{"key": "stable", "n": "Stablemaster (Wenna)", "kind": "stable", "at": [0.0], "c": "#d8b070", "roof": "#5a3a1a", "folk": ["#5a4a2a", "#e0c890"]},
 	{"key": "wshop", "n": "Wand Shop (Orsolya)", "kind": "wand", "at": [0.0], "c": "#c890ff", "roof": "#3a2a5a", "folk": ["#3a2a5a", "#e0d0f8"]},
 	{"key": "guild", "n": "Adventurers' Guild", "kind": "desk", "at": [0.0], "c": "#7ac0ff", "roof": "#2a3a5a", "folk": ["#2a4a6a", "#e0c070"]},
@@ -317,8 +317,8 @@ func _work(s: Dictionary) -> void:
 			_brandt(bk.x, bk.z, R.spots[1], R.room)
 		"wshop":   # the magic anvil on the counter row, beside Orsolya
 			var Pw: Dictionary = R.plan
-			var aq := WorkRooms.pos(Pw, -1.0, 1.0)
-			var asp := WorkRooms.pos(Pw, -1.0, 0.0)
+			var aq := WorkRooms.pos(Pw, 3.0, 2.0)   # 3 m along (on one tile) and a row in: at Orsolya's spot G is hers, not the anvil's (P1#13)
+			var asp := WorkRooms.pos(Pw, 3.0, 1.0)
 			_anvil(aq.x, aq.y, asp, R.room)
 
 
@@ -708,11 +708,21 @@ func _doors_tick(dt: float) -> void:
 
 ## the station you're standing at, if any
 func near_station():
-	var best = null; var bd := 2.2
+	var p = g.player
+	var f := Vector2(-sin(p.yaw), -cos(p.yaw))
+	var best = null; var bs := INF
 	for s in stations:
-		if not WorkRooms.inside(s, g.player.x, g.player.z): continue   # a keeper indoors serves you inside their shop
-		var d := Vector2(s.x - g.player.x, s.z - g.player.z).length()
-		if d < bd: bd = d; best = s
+		if not WorkRooms.inside(s, p.x, p.z): continue   # a keeper indoors serves you inside their shop
+		var d := Vector2(s.x - p.x, s.z - p.z).length()
+		if d >= 2.2: continue
+		# within reach, the one you look at wins (P1#13: at Brandt, G offered Hagen beside him; at Orsolya, the magic anvil)
+		var at := Vector2(s.x, s.z)
+		var nd = s.get("node")
+		if nd is Node3D and is_instance_valid(nd) and (nd as Node3D).is_inside_tree(): at = Vector2((nd as Node3D).global_position.x, (nd as Node3D).global_position.z)
+		var v := at - Vector2(p.x, p.z)
+		var a := 0.5 if v.length() < 0.3 else f.dot(v.normalized())   # standing on a thing's own spot: neither ahead nor behind
+		var sc := 0.1 * d - a
+		if sc < bs: bs = sc; best = s
 	return best
 
 

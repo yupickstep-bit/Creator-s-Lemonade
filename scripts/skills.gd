@@ -196,7 +196,7 @@ static func stam_cost(pat: String, heavy := false) -> float:
 
 ## prices go down with Charisma (rChaF)
 static func cha_f(g) -> float:
-	return (1.0 - skill(g, "cha") * 0.0015) * Chronicle.price_f(g)   # renown: what Aldmoor thinks of you (chronicle.gd)
+	return (1.0 - skill(g, "cha") * 0.0015) * Chronicle.price_f(g) * Roads.thanks_f(g)   # renown (chronicle.gd); a town you kept a gate break from (roads.gd)
 
 
 # ---------------------------------------------------------------- magic that grows (#67)

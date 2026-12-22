@@ -24,10 +24,13 @@ var inside: Dictionary = {}     # the gate you're inside, or {}
 var D: Dictionary = {}          # its layout (GateGen.layout)
 var exits: Array = []           # cells (Vector2i) that take you back out
 var _exit_cd := 0.0
+var _hold := 0.0               # how long you've stood in a way out (layout.json exit_hold: a step or a roll through doesn't take you out)
+var _hold_said := false
 
 const DATA_R := "res://data/gates/ranks.json"
 const DATA_T := "res://data/gates/themes.json"
-const GEN := 3   # stamped on new gates: how their dungeon is built. Gates from before a change keep their old build.
+const GEN := 4   # stamped on new gates: how their dungeon is built. Gates from before a change keep their old build.
+# 4: the way out stands against the start room's back wall, off every corridor (GateGen.way_out)
 
 
 func _ready() -> void:
@@ -484,15 +487,18 @@ func enter(q: Dictionary) -> void:
 		GateScape.biome(B, SC, q, g.dun, g.quality)
 		if not L.secret.is_empty(): B.plain_cell = Vector2i(int(L.secret.x), int(L.secret.z))
 	g.dun.build(B)
+	g.dun.stairs = {"cx": -1, "cz": -1, "x": -1, "z": -1, "w": 1, "h": 1, "big": false}   # the way out is ours (inside_tick: a short hold), not the game's stairs, which go on the moment you touch them
 	# rock drawn fatter than its tiles: monsters keep a little further off it (movement only)
 	var WP: Dictionary = GateScape.data().get("wall_pad", {})
 	Enemy.set_walls(false, 0.0 if SC.is_empty() else float(WP.get(str(SC.get("style", "")), 0.0)))
 	if not SC.is_empty(): GateScape.dress(g, q, L, SC)
 	var S0: Dictionary = L.rooms[0]
+	var dd := GateGen.door_dir(L)
 	g.player.x = S0.cx + 0.5; g.player.z = S0.cz + 0.5; g.player.pitch = 0.0
-	g.player.yaw = PI   # facing into the dungeon, the way out at your back
+	g.player.yaw = atan2(-float(dd.x), -float(dd.y))   # facing the start room's door, into the dungeon
 	exits = [Vector2i(L.exit.cx, L.exit.cz)]
-	_portal_at(Vector2i(L.exit.cx, L.exit.cz), q, 0.0)
+	_hold = 0.0; _hold_said = false
+	_portal_at(exits[0], q, 0.0)
 	_fill(q, L)
 	g.say("You step through into %s. The way back is the gate behind you%s." % [B.n if SC.is_empty() else "%s, in %s" % [B.n, SC.get("name", "a strange place")], ", but a red gate holds until its master falls" if q.red else ""], Color(rank_info(q.shown).get("colour", "#e8d8b0")))
 	g.play_music("scary_2_crypt")
@@ -557,7 +563,8 @@ func _fill(q: Dictionary, L: Dictionary) -> void:
 					var hlv := clampi(int(q.lv) + int(HB.get("level_bonus", 3)), int(el[0]), int(el[1]))
 					var he = _mon(q, "hid", hm, c + Vector2(0.0, 1.2), hlv)
 					if he != null:
-						var hk := float(FR.get("boss_hp", 1.0)) * float(HB.get("hp", 0.7))
+						master_cap(he, q, hlv)
+						var hk := float(HB.get("hp", 0.7))
 						he.hp *= hk; he.max_hp *= hk; he.set_meta("ghid", true)
 						if he.look and he.look.model: EchoMaster.ghost(he.look.model, EchoMaster.TINTS.get(str(he.look.id), Color("#a8dcff")))   # the master's own shape, pale and see-through
 			"mining":
@@ -577,18 +584,16 @@ func _fill(q: Dictionary, L: Dictionary) -> void:
 				var blv := clampi(int(q.lv) + int(FO.get("boss_level_bonus", 2)) + floori(int(r.get("depth", 0)) * float(FO.get("level_per_depth", 0.6))), int(el[0]), int(el[1]))
 				var e = _mon(q, "boss", boss_def(q.theme), Vector2(r.cx + 0.5, r.cz + 0.5), blv)
 				if e != null:
-					var k := float(FR.get("boss_hp", 1.0))
-					e.hp *= k; e.max_hp *= k
+					master_cap(e, q, blv)
 					e.dormant = true; e.set_meta("gboss", true); e.set_meta("gph", 0); e.set_meta("gmin_t", 3.0); g.guard = e
 				if is_mix(q):   # a mixed gate: the second theme's master stands at the first's side; both must fall
 					var e2 = _mon(q, "boss2", boss_def(str(q.theme2)), Vector2(r.cx + 0.5 + float(R.get("mix", {}).get("twin_gap", 2.0)), r.cz + 0.5), blv)
-					var tk := float(R.get("mix", {}).get("twin_hp", 0.65))
+					if e2 != null: master_cap(e2, q, blv, str(q.theme2))
+					var tk := float(R.get("mix", {}).get("twin_hp", 0.65)); var tdk := float(R.get("mix", {}).get("twin_dmg", 1.0))
 					for b in [e, e2]:
 						if b == null: continue
-						b.hp *= tk; b.max_hp *= tk
+						b.hp *= tk; b.max_hp *= tk; b.dmg *= tdk   # two at once: each a little less
 					if e2 != null:
-						var k2 := float(FR.get("boss_hp", 1.0))
-						e2.hp *= k2; e2.max_hp *= k2
 						e2.dormant = true; e2.set_meta("gboss", true); e2.set_meta("gtwin", true); e2.set_meta("gph", 0); e2.set_meta("gmin_t", 6.0)
 						if g.guard == null or not is_instance_valid(g.guard) or g.guard.hp <= 0.0 or e == null: g.guard = e2
 	g.floor_n = int(q.lv)
@@ -600,6 +605,33 @@ func _fill(q: Dictionary, L: Dictionary) -> void:
 		else:
 			g.extras.secret = {"cx": int(SC.x), "cz": int(SC.z), "nx": int(SC.nx), "nz": int(SC.nz), "sx": 0, "sz": 0, "open": false}
 			g.extras.secret_stuff(false)
+
+
+## a master's health and blows: the rank's boss_hp on its boss base, held to boss_cap [health, damage] times an ordinary
+## monster of the gate at its level (P3#17: the base is an end-game boss, so masters had 100-300x a monster's health and
+## hit like it; the length of the fight is its phases' job, not a wall of health)
+func master_cap(e, q: Dictionary, lv: int, theme := "") -> void:
+	var FR: Dictionary = foes().get("by_rank", {}).get(str(q.rank), {})
+	var k := float(FR.get("boss_hp", 1.0))
+	e.hp *= k; e.max_hp *= k
+	var BC: Array = FR.get("boss_cap", [])
+	if BC.size() < 2: return
+	var rf := ref_mon(theme_info(theme if theme != "" else str(q.theme)), lv)
+	e.max_hp = minf(e.max_hp, rf.x * float(BC[0])); e.hp = minf(e.hp, e.max_hp)
+	e.dmg = minf(e.dmg, rf.y * float(BC[1]))
+
+
+## an ordinary monster of this theme at this level: Vector2(health, damage), the mean of what _pick_mon draws from
+static func ref_mon(T: Dictionary, lv: int) -> Vector2:
+	var hp := 0.0; var dm := 0.0; var n := 0
+	for body in T.get("enemies", []):
+		var pool: Array = DB.MONS.filter(func(m): return not m.boss and m.body == body and not m.get("elder", false) and m.minF <= maxi(lv, 1))
+		if pool.is_empty(): pool = DB.MONS.filter(func(m): return not m.boss and m.body == body and not m.get("elder", false))
+		pool.sort_custom(func(a, b): return int(a.minF) > int(b.minF))
+		for m in pool.slice(0, mini(3, pool.size())):
+			hp += float(m.hp); dm += float(m.dmg); n += 1
+	if n == 0: return Vector2(60.0, 6.0) * Vector2(DB.diff(lv), DB.diffd(lv))
+	return Vector2(hp / n * DB.diff(lv), dm / n * DB.diffd(lv))
 
 
 ## one of the theme's kinds of monster for a room of this level (an elder now and then from rank A up)
@@ -655,11 +687,15 @@ func make_elite(e, mods: Array) -> void:
 		if M.has("regen"): e.set_meta("regen", float(M.regen))
 		if M.has("explode"): e.set_meta("explode", M.explode)
 	e.m.name = "%s %s" % [" ".join(names), e.m.name]
+	if EL.has("dmg_cap") and not inside.is_empty():   # held to dmg_cap times an ordinary monster of the gate at its level (P3#17)
+		e.dmg = minf(e.dmg, ref_mon(theme_info(str(inside.theme)), int(e.get_meta("lv", inside.get("lv", 1)))).y * float(EL.dmg_cap))
 	var sz := float(EL.get("size", 1.2))
 	e.cr *= sz
 	if e.body_mesh: e.body_mesh.scale *= sz
 	if e.look: e.look.alpha_eyes()
-	EliteMarks.attach(e, mods, float(e.m.get("s", 1.0)) * 0.5 * sz, false)   # the marks above its head (no aura: the hit flash uses that layer)
+	# the marks just above its head: the model's real height (EnemyLook.half_h, now scaled by sz), not a guess from its size
+	var hh: float = float(e.look.half_h) * 2.0 * sz if e.look and float(e.look.half_h) > 0.0 else float(e.m.get("s", 1.0)) * 0.5 * sz
+	EliteMarks.attach(e, mods, hh, false)   # no aura: the hit flash uses that layer
 
 
 ## a theme's master: its own name (which picks its model in data/enemy_models.json) on the fighting style of an
@@ -698,7 +734,9 @@ func _cell_in(r: Dictionary, dice: RandomNumberGenerator) -> Vector2:
 
 ## the gate's layout, from its seed and its landscape
 func _layout(q: Dictionary) -> Dictionary:
-	return GateGen.layout(int(q.seed), str(q.rank), rank_info(q.rank), int(q.get("rooms", 0)), _hidden_room(q), GateScape.shape(GateScape.scene(q)))
+	var L := GateGen.layout(int(q.seed), str(q.rank), rank_info(q.rank), int(q.get("rooms", 0)), _hidden_room(q), GateScape.shape(GateScape.scene(q)))
+	if L.get("ok", false) and int(q.get("gen", 0)) >= 4: L.exit = GateGen.way_out(L)
+	return L
 
 
 func _mon(q: Dictionary, key: String, m: Dictionary, c: Vector2, lv: int):
@@ -715,6 +753,10 @@ func _portal_at(c: Vector2i, q: Dictionary, wait: float) -> void:
 	var PO: Dictionary = R.get("portal", {})
 	if Quality.p("texture_tier") != "potato": m.set_shader_parameter("intensity", float(PO.get("intensity_by", {}).get("red" if q.red else q.shown, PO.get("intensity", 3.0))))
 	var n := Node3D.new(); n.position = Vector3(c.x + 0.5, 0.0, c.y + 0.5)
+	for d: Vector2i in GateGen.DIRS:   # its face toward the room, its back to the rock beside it
+		var b: Vector2i = c + d
+		if not D.is_empty() and b.x >= 0 and b.y >= 0 and b.x < int(D.N) and b.y < int(D.N) and g.dun.map[b.y * int(D.N) + b.x] != 0:
+			n.rotation.y = atan2(-float(d.x), -float(d.y)); break
 	for k in 2:
 		var mi := MeshInstance3D.new(); var qm := QuadMesh.new(); qm.size = Vector2(1.6, 2.3); mi.mesh = qm
 		mi.material_override = m; mi.position.y = 1.2; mi.rotation.y = PI * k
@@ -737,13 +779,24 @@ func inside_tick(dt: float) -> void:
 	if r != null and r.has("i"):   # rooms you've set foot in (the HUD's room count)
 		if not (inside.get("been") is Array): inside.been = []
 		if not int(r.i) in inside.been.map(func(v): return int(v)): inside.been.append(int(r.i))
-	# elites that heal, and the master's phases and minions
+	# elites that heal, and the master's phases and minions; elite marks kept small and out of your face up close
+	var cam: Camera3D = g.get_viewport().get_camera_3d()
 	for e in g.enemies:
+		if cam and e.has_meta("elite") and is_instance_valid(e): EliteMarks.tick(e, cam.global_position, float(foes().get("elite", {}).get("mark_cap_m", 6.0)), float(foes().get("elite", {}).get("mark_fade_m", 4.0)))
 		if e.has_meta("regen") and e.hp > 0.0 and e.aggro:
 			e.hp = minf(e.max_hp, e.hp + e.max_hp * float(e.get_meta("regen")) * dt)
 		if e.has_meta("gboss") and e.hp > 0.0 and not e.dormant: _boss_tick(e, dt)
-	var at := Vector2i(int(p.x), int(p.z))
-	if exits.size() > 1 and at == exits[1]: leave()
+	# a way out takes you only once you've stood in it a moment (a step or a roll through it doesn't)
+	var on := exits.find(Vector2i(int(p.x), int(p.z)))
+	_hold = _hold + dt if on >= 0 else 0.0
+	if on < 0: return
+	if not _hold_said:
+		_hold_said = true
+		g.say("The way out: stand in it a moment to step through.", Color("#e8d8b0"))
+	if _hold < float(layout_data().get("exit_hold", 0.6)): return
+	_hold = 0.0
+	if on == 0: at_exit()
+	else: leave()
 
 
 ## the master's fight by rank: minions now and then (B up), new phases at health marks (A: one, S: two), each with
@@ -1261,6 +1314,7 @@ func _break_tick(dt: float) -> void:
 			tear.position = Vector3(q.x, Wild.gy(q.x, q.z), q.z); add_child(tear); tears[q.id] = tear
 		if d > float(BK.get("near", 70.0)): continue
 		if _brk_t <= 0.0 and alive.size() < mini(int(BK.get("alive", 8)), int(q.get("brk_left", 0))): _break_spawn(q, BK)
+		if _brk_t <= 0.0 and not alive.is_empty() and not town_of(q).is_empty(): g.roads.muster(q, town_of(q), alive)   # its guards come out
 	if _brk_t <= 0.0: _brk_t = float(BK.get("spawn_every_s", 0.4))
 
 
@@ -1298,6 +1352,39 @@ func reset() -> void:
 	inside = {}; D = {}; exits = []; card = {}; card_t = 0.0; banner_t = 0.0; brk_near = {}; near_gate = null; ui = {}
 
 
+## the settlement a broken gate tore open beside (SafeZone, within break.defend.r of its edge), or {}. Only breaks
+## that happen there: monsters never march on a town (owner's call, not built).
+var _brk_town := {}
+func town_of(q: Dictionary) -> Dictionary:
+	var id := str(q.get("id", ""))
+	if not _brk_town.has(id):
+		var DF: Dictionary = R.get("break", {}).get("defend", {})
+		_brk_town[id] = SafeZone.at(g, float(q.x), float(q.z), float(DF.get("r", 35.0)) - SafeZone.pad()) if DF.get("on", true) else {}
+	return _brk_town[id]
+
+
+## is this break still loose (its monsters about)? The militia go home once it isn't
+func break_live(id: String) -> bool:
+	var q = _by_id(id)
+	return q != null and q.state == "broken" and g.enemies.any(func(e): return str(e.get_meta("gbreak", "")) == id)
+
+
+## the last of a break beside a settlement fell: its guard thanks you, the town's purse, a deed for your Chronicle
+## (story counter `tdefend`, the deed in data/chronicle.json), and a while of lower prices there (prog.gate.thanks)
+func _defended(q: Dictionary, Z: Dictionary) -> void:
+	var DF: Dictionary = R.get("break", {}).get("defend", {})
+	var nm := Roads.zone_name(Z)
+	var purse := roundi(float((DF.get("purse", {}) as Dictionary).get(str(q.rank), 0)))
+	g.player.coins += purse
+	g.story.add("tdefend")
+	if not (S().get("thanks") is Dictionary): S().thanks = {}
+	S().thanks[str(Z.id)] = float(S().t) + float(DF.get("disc_s", 1800.0))
+	var L: Array = DF.get("lines", ["You kept the tear from our doors. {town} won't forget it."])
+	var ln := str(L[_dice(q, "thanks").randi() % L.size()]).replace("{town}", nm)
+	g.say("A guard of %s: \"%s\"" % [nm, ln], Color("#e8d8b0"))
+	g.say("%s's purse: %d coins, and %d%% off in its shops for a while." % [nm, purse, roundi(float(DF.get("disc", 0.1)) * 100.0)], Color("#f6cf4e"))
+
+
 ## one of a break's monsters died; the last one seals the tear and pays the reward where it fell
 func break_kill(e) -> void:
 	var q = _by_id(str(e.get_meta("gbreak", "")))
@@ -1317,6 +1404,7 @@ func break_kill(e) -> void:
 	_pay(B, e.x, e.z, "break", q)
 	g.say("The last of them falls. The Rank %s break is quelled." % q.rank, Color("#f6cf4e"))
 	show_banner("BREAK QUELLED", Color(rank_info(q.rank).get("colour", "#f6cf4e")))
+	if not town_of(q).is_empty(): _defended(q, town_of(q))
 	Sfx.play("stairs")
 	if brk_near.get("id", "") == q.id: brk_near = {}
 	g.save_now()

@@ -59,6 +59,7 @@ static var K := {}            # id -> kingdom (with x, z, x0, z0, dun)
 static var stamps := {}       # chunk key -> PackedInt32Array of [tile index, value] pairs
 static var counters := {}     # Vector2i -> true: house-wall tiles that are a shop's counter (solid, but WorkRooms draws them, not the wild)
 static var road_lat := {}     # lattice key -> distance (tiles) to the nearest road
+static var dry := {}          # 4 m block key (Wild.GB) -> true: no lava pool here (along every road and outside every kingdom gate)
 static var level_lat := {}    # lattice key -> how much of the hills is left (0: flat): ground laid flat round a settlement's houses (Aldmoor.low_lay); not a road
 static var TITANS: Array = []  # the 18 Titans, each with its arena's x, z
 static var lairs: Array = []   # the four great bosses of the plains: {type, x, z}
@@ -74,7 +75,7 @@ const TOWNN := {"plains": ["Millbrook", "Ashford", "Greenhollow", "Oakmere"], "f
 ## a town's houses, as offsets from its well: dx, dz, w, d, door side, sign (townBuild). Walk-in houses with thin walls
 ## (task 59, package C), grown outward from the old ones so the well, square, lamps and road head stay put: the inn,
 ## the three shops (TOWNW) and three homes (Roads.lay_town; who lives where: data/homes_roads.json)
-const TOWNH := [[-14, -15, 10, 7, "s", "INN"], [3, -14, 7, 6, "s", ""], [-15, -3, 6, 7, "e", ""], [10, -4, 6, 7, "w", ""], [-12, 8, 7, 6, "n", ""], [4, 8, 7, 6, "n", ""], [13, 9, 6, 6, "w", ""]]
+const TOWNH := [[-14, -15, 10, 7, "s", "INN"], [3, -14, 7, 6, "s", ""], [-15, -3, 6, 7, "e", ""], [10, -4, 6, 7, "w", ""], [-12, 8, 7, 6, "n", ""], [4, 8, 7, 6, "n", ""], [13, 9, 6, 6, "n", ""]]   # house 6's door faces the square (P2#15: west, it opened on house 5's wall 2 m off)
 ## the shops of a town's square, and of the market row outside every kingdom's south gate
 const TOWNSHOPS := [["trink", -4.5, -3.5], ["alch", 4.5, -3.5], ["gem", 0.0, 4.2]]
 const MARKET := [["trink", -10.0], ["alch", -5.0], ["gem", 5.5], ["arms", 10.5]]
@@ -137,7 +138,7 @@ static func _layout() -> void:
 				var edge := i == 0 or j == 0 or i == 43 or j == 43
 				var gap: bool = abs(i - 22) <= 1 or abs(j - 22) <= 1
 				_op(x0 + i, z0 + j, T_WALL if edge and not gap else T_PLAZA)
-		for t in [Vector2i(k.x - 9, z0 + 3), Vector2i(k.x + 6, z0 + 3)]:
+		for t in [Vector2i(k.x - 9, z0 + 6), Vector2i(k.x + 6, z0 + 6)]:   # the towers either side of the great hall (RealmWorld.build), 4 m in from the north wall
 			for j in 3:
 				for i in 3: _op(t.x + i, t.y + j, T_HOUSE)
 		_op(k.x - 7, k.z + 3, T_HOUSE); _op(k.x - 6, k.z + 3, T_HOUSE)   # the crafting table (RealmWorld.build): monsters go round it
@@ -145,6 +146,8 @@ static func _layout() -> void:
 		# package D; RealmWorld.lay_kingdom; footprints and sets in data/homes_kingdoms.json, KWORKS for the two works)
 		RealmWorld.lay_kingdom(k)
 		for c: Vector2i in RealmWorld.tower_cells(k): _op(c.x, c.y, T_HOUSE)   # the big corner towers stand on solid ground
+		for gc: Vector2 in [Vector2(k.x, k.z - 23), Vector2(k.x, k.z + 23), Vector2(k.x - 23, k.z), Vector2(k.x + 23, k.z)]:
+			_dry(gc + (gc - Vector2(k.x, k.z)).normalized() * 8.0, 14.0)   # each gate opens onto firm ground, never lava
 		_dun_plan(k)
 		spots.append([k.x, k.z, 40.0, 90.0]); spots.append([k.dun.x, k.dun.z, 45.0, 90.0])
 	_giants()
@@ -202,6 +205,7 @@ static func _road(P: Array) -> void:
 			x += cos(a); z += sin(a)
 			for dz in [-1, 0, 1]:
 				for dx in [-1, 0, 1]: _op(roundi(x) + dx, roundi(z) + dz, T_PATH, false)
+			if n % 2 == 0: _dry(Vector2(x, z), 4.0)   # a road never runs into a lava pool (roads skip lava tiles)
 			if n % 3 == 0:
 				var lx := roundi(x / 4.0); var lz := roundi(z / 4.0)
 				for j in range(-3, 4):
@@ -209,6 +213,12 @@ static func _road(P: Array) -> void:
 						var lk := ckey(lx + i2, lz + j)
 						var d := Vector2((lx + i2) * 4 - x, (lz + j) * 4 - z).length()
 						if d < road_lat.get(lk, 999.0): road_lat[lk] = d
+
+
+## mark the 4 m blocks within r of p as dry: Wild.gen_data lays no lava pool on them
+static func _dry(p: Vector2, r: float) -> void:
+	for bj in range(floori((p.y - r) / 4.0), floori((p.y + r) / 4.0) + 1):
+		for bi in range(floori((p.x - r) / 4.0), floori((p.x + r) / 4.0) + 1): dry[ckey(bi, bj)] = true
 
 
 ## a dungeon: a roofed maze of rooms, its door facing its kingdom, its master in the farthest room (port of dunPlan)

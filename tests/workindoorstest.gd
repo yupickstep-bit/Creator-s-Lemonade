@@ -88,6 +88,9 @@ func one(s: Dictionary, from: Vector2, near: Callable, use: Callable, label: Str
 		var np: Vector3 = node.global_position if node.is_inside_tree() else node.position
 		check(r.grow(0.05).has_point(Vector2(np.x, np.z)), "%s stands inside (%.1f, %.1f)" % [label, np.x, np.z])
 	check(walk(from, Vector2(s.x, s.z)), "%s: walked in through the door to the counter" % label)
+	if node is Node3D and is_instance_valid(node) and node.is_inside_tree():   # you look at who you want (Town.near_station picks what you face)
+		var lv: Vector3 = (node as Node3D).global_position - Vector3(g.player.x, 0.0, g.player.z)
+		if Vector2(lv.x, lv.z).length() > 0.3: g.player.yaw = atan2(-lv.x, -lv.z)
 	var n = near.call()
 	check(n != null and n.key == s.key, "%s is offered from inside (%s)" % [label, str(n.key) if n != null else "nothing"])
 	close_all()
@@ -116,6 +119,32 @@ func _ready() -> void:
 		check(L.size() == 1, "Aldmoor has %s" % k)
 		if L.is_empty(): continue
 		await one(L[0], from, func(): return g.town.near_station(), func(s): g._station_go(s), "Aldmoor " + k)
+	# P1#13: two keepers side by side in one room: G offers the one you look at, wherever in reach you stand
+	for pair in [["brandt", "wsmith"], ["wshop", "manvil"]]:
+		var SA: Dictionary = g.town.stations.filter(func(s): return s.key == pair[0])[0]
+		var SB: Dictionary = g.town.stations.filter(func(s): return s.key == pair[1] and g.town.room_at(s.x, s.z) != "hall")[0]
+		var picks: Array = []
+		var mid := Vector2((SA.x + SB.x) / 2.0, (SA.z + SB.z) / 2.0)
+		for at: Vector2 in [Vector2(SA.x, SA.z), Vector2(SB.x, SB.z), mid]:
+			p.x = at.x; p.z = at.y
+			for want_s: Dictionary in [SA, SB]:
+				if Vector2(want_s.x - p.x, want_s.z - p.z).length() >= 2.2: continue   # out of its reach: it isn't offered at all
+				var lv: Vector3 = (want_s.node as Node3D).global_position - Vector3(p.x, 0.0, p.z)
+				p.yaw = atan2(-lv.x, -lv.z)
+				var got = g.town.near_station()
+				picks.append("%s->%s" % [want_s.key, got.key if got != null else "none"])
+		check(picks.all(func(t): return t.split("->")[0] == t.split("->")[1]), "%s and %s: G offers the one you look at, at either one's counter or between them (%s)" % [pair[0], pair[1], picks])
+	# the Old Kings' Hall: each crown, the Chronicle and the great chest, stood at and looked at, is the one offered
+	g.town.go_inside("kings")
+	await frames(2)
+	var kpicks: Array = []
+	for ks in g.town.stations.filter(func(s): return str(s.key).begins_with("gk:crown:") or s.key in ["gk:book:chron", "gk:final"]):
+		p.x = ks.x; p.z = ks.z; p.yaw = 0.0   # facing north, at the shelf
+		var kg = g.town.near_station()
+		if kg == null or kg.key != ks.key: kpicks.append("%s->%s" % [ks.key, kg.key if kg != null else "none"])
+	check(kpicks.is_empty(), "in the Old Kings' Hall each crown, the Chronicle and the great chest offer themselves (P1#13; %s)" % [kpicks])
+	g.town.go_out()
+	await frames(2)
 	var outside: Array = g.town.stations.filter(func(s): return s.has("node") and s.node is Folk and not s.has("room")).map(func(s): return s.key)
 	check(outside.all(func(k): return k in ["king", "mtrade", "person"] or str(k).begins_with("gk:") or str(k).begins_with("sty:")), "only the King on his dais and the Material Trader in Market Row work outside (%s)" % [outside])
 	# a road town: the inn and its three shops

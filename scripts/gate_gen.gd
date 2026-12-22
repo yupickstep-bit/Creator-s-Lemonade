@@ -169,6 +169,38 @@ static func _try(s: int, rank: String, ri: Dictionary, L: Dictionary, want_rooms
 		"secret": secret, "count": count, "main": main_len, "organic": not shape.is_empty()}
 
 
+## the way out for gates from Gates.GEN 4: an open tile against the start room's wall on the side away from its main
+## door, off the room's middle row and column (every corridor leaves along those) and beside no corridor, so the
+## portal never stands in a doorway or in your path. Older gates keep `exit` from layout().
+static func way_out(D: Dictionary) -> Dictionary:
+	var S0: Dictionary = D.rooms[0]
+	var N: int = D.N; var map: PackedByteArray = D.map
+	var dd := door_dir(D)
+	var back := Vector2(-dd.x, -dd.y); var side := Vector2(-back.y, back.x)
+	var best: Dictionary = D.exit; var bs := -INF
+	for z in range(int(S0.z), int(S0.z) + int(S0.h)):
+		for x in range(int(S0.x), int(S0.x) + int(S0.w)):
+			if map[z * N + x] != 0 or x == int(S0.cx) or z == int(S0.cz): continue
+			var rock := false; var lane := false
+			for d in DIRS:
+				var n: Vector2i = Vector2i(x, z) + d
+				var inr: bool = n.x >= int(S0.x) and n.x < int(S0.x) + int(S0.w) and n.y >= int(S0.z) and n.y < int(S0.z) + int(S0.h)
+				if map[n.y * N + n.x] != 0: rock = true
+				elif not inr: lane = true
+			if not rock or lane: continue
+			var rel := Vector2(x - int(S0.cx), z - int(S0.cz))
+			var sc := rel.dot(back) * 2.0 - absf(rel.dot(side))   # far toward the back wall, near its middle
+			if sc > bs: bs = sc; best = {"cx": x, "cz": z, "x": x, "z": z, "w": 1, "h": 1, "big": false}
+	return best
+
+
+## which way the start room's main door lies (the corridor to room 1), as a grid step
+static func door_dir(D: Dictionary) -> Vector2i:
+	if D.rooms.size() < 2: return Vector2i(0, 1)
+	var a: Array = D.rooms[0].cell; var b: Array = D.rooms[1].cell
+	return Vector2i(signi(int(b[0]) - int(a[0])), signi(int(b[1]) - int(a[1])))
+
+
 ## natural ground instead of masonry: corridors fray wider here and there, and every room is rounded off into a
 ## rough blob. The room's middle row and column stay open, so every corridor (they leave along those) still joins,
 ## and the way out by the back wall stays clear. Its own dice, so the room graph is the one the seed always gives.

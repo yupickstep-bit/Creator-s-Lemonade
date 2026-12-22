@@ -810,6 +810,14 @@
 			"g": [
 				"You found the Creator's page! My grandmother made me promise to try a cup before she dies."
 			]
+		},
+		{
+			"id": "tdefend",
+			"ch": "blade",
+			"k": "tdefend",
+			"n": 1,
+			"fame": 3,
+			"t": "A gate broke open beside a town, and you stood at its edge until the last thing out of the tear had fallen. Its guards remember your face."
 		}
 	],
 	"tiers": [

@@ -639,7 +639,8 @@ func _town_folk(C: Dictionary, dt: float) -> void:
 			var d := Vector2(float(v.tx) - v.x, float(v.tz) - v.z)
 			if d.length() > 0.2:
 				var st := d.normalized() * spd * dt
-				if not g.wild.collide(v.x + st.x, v.z + st.y, 0.25): v.x += st.x; v.z += st.y
+				# about the square only: a straight line to a spot could run in at a doorway and stick at the far wall
+				if not g.wild.collide(v.x + st.x, v.z + st.y, 0.25) and g.wild.tile(floori(v.x + st.x), floori(v.z + st.y)) != Wild.T_HFLOOR: v.x += st.x; v.z += st.y
 				else: v.w = 0.0
 				ry = lerp_angle(ry, atan2(d.x, d.y), minf(1.0, dt * 6.0))
 		v.ry = ry
@@ -704,6 +705,64 @@ func ally(col: String, kind: String, x: float, z: float, war := "", wagon = null
 	return a
 
 
+## a gate break beside a settlement (Gates.town_of): its guards and militia come out to the edge facing the tear and
+## fight what comes near (P3#16: ten guards stood by while its monsters walked into Greenhollow). Numbers: ranks.json
+## break.defend. They go home when the break is quelled or put away.
+func muster(q: Dictionary, Z: Dictionary, alive: Array) -> void:
+	var DF: Dictionary = g.gates.R.get("break", {}).get("defend", {})
+	var id := str(q.id)
+	var have := allies.filter(func(a): return str(a.get("mil", "")) == id).size()
+	var want := int(DF.get("militia", 4))
+	if have >= want: return
+	var tear := Vector2(float(q.x), float(q.z))
+	var rc: Rect2 = Z.rect
+	var edge := Vector2(clampf(tear.x, rc.position.x, rc.end.x), clampf(tear.y, rc.position.y, rc.end.y))
+	if float(Z.r) > 0.0: edge += (tear - edge).normalized() * float(Z.r)
+	var out := (tear - edge).normalized() if tear.distance_to(edge) > 0.1 else Vector2(1, 0)
+	var lv := int(q.get("lv", 1))
+	var sd := Vector2(-out.y, out.x)
+	for i in range(have, want):
+		var pt := edge + out * 3.0 + sd * (float(i) - (want - 1) / 2.0) * 1.6
+		for t in 6:
+			if not g.wild.is_wall(pt.x, pt.y) and not g.wild.in_water(pt.x, pt.y): break
+			pt += out * 1.0
+		var a := ally("#6a5a3a", "bow" if i % 2 == 1 else "spear", pt.x, pt.y)
+		a.mil = id; a.goal = pt
+		a.hp = 120.0 + lv * 8.0; a.max = a.hp
+		a.dm = (10.0 + lv * 1.6) / (10.0 + g.floor_n * 1.6)   # they fight at the break's level, not the land's
+	if have == 0: g.say("%s's guards come out to meet the tear." % zone_name(Z), Color("#e8d8b0"))
+
+
+## a settlement's name, from its SafeZone id
+static func zone_name(Z: Dictionary) -> String:
+	var id := str(Z.get("id", ""))
+	var pr := id.split(":")
+	match pr[0]:
+		"town":
+			for T in Realms.towns:
+				if str(T.id) == id.substr(5): return str(T.name)
+		"king":
+			if Realms.K.has(id.substr(5)): return str(Realms.K[id.substr(5)].name)
+		"village":
+			var P = Structs.by.get(id.substr(8))
+			if P is Dictionary: return str(P.get("name", "the village"))
+			return "the village"
+		"aldmoor": return "Aldmoor"
+		"lower": return "Lower Aldmoor"
+		"post": return "the coach post"
+	return "the town"
+
+
+## the thanks of a settlement you kept a break from (Gates._defended): its shops' price factor while you are there
+static func thanks_f(g) -> float:
+	if g == null or g.get("gates") == null or not g.in_wild or not (g.prog is Dictionary): return 1.0
+	var G = g.prog.get("gate")
+	if not (G is Dictionary) or not (G.get("thanks") is Dictionary) or (G.thanks as Dictionary).is_empty(): return 1.0
+	var Z := SafeZone.at(g, g.player.x, g.player.z, 0.0)
+	if Z.is_empty() or float(G.thanks.get(str(Z.id), -1.0)) < float(G.get("t", 0.0)): return 1.0
+	return 1.0 - float(g.gates.R.get("break", {}).get("defend", {}).get("disc", 0.1))
+
+
 func _foe_of(a: Dictionary, e) -> bool:
 	if a.war != "": return e.get_meta("warK", "") == a.war
 	return e.has_meta("wgt") or e.has_meta("wild") or e.has_meta("gbreak")   # guards fight a gate break's monsters too
@@ -711,6 +770,7 @@ func _foe_of(a: Dictionary, e) -> bool:
 
 func _allies(dt: float) -> void:
 	for a in allies.duplicate():
+		if a.has("mil") and not g.gates.break_live(str(a.mil)) and is_instance_valid(a.node): a.node.queue_free(); allies.erase(a); continue   # the militia go home
 		if a.hp <= 0.0 or not is_instance_valid(a.node):
 			if is_instance_valid(a.node): g.fx_ring(Vector3(a.x, 0.05, a.z), 0.8, Color("#8a8a8a")); a.node.queue_free()
 			allies.erase(a); continue

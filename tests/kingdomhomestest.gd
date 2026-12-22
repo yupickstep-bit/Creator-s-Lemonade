@@ -119,7 +119,7 @@ func _ready() -> void:
 	# the ruler's dais, 2 m out from the great hall's doors
 	var rs = RW.stations.filter(func(s): return s.realm == kid and s.key == "ruler")[0]
 	var KP: Dictionary = L[0]
-	check(absf(float(rs.z) - (z0 + 14.6)) < 0.01 and float(rs.z) - (KP.out as Vector2).y > 3.0 and not W.is_wall((KP.out as Vector2).x, (KP.out as Vector2).y), "the ruler holds court 2 m further out, clear of the hall's doors")
+	check(absf(float(rs.z) - (z0 + float((RealmWorld.kd().ruler as Dictionary).station_z))) < 0.01 and float(rs.z) - (KP.out as Vector2).y > 3.0 and not W.is_wall((KP.out as Vector2).x, (KP.out as Vector2).y), "the ruler holds court 2 m further out, clear of the hall's doors")
 	# the big corner towers on solid ground
 	var tr := RealmWorld.tower_r()
 	var tok := tr >= 2.0
@@ -131,6 +131,34 @@ func _ready() -> void:
 		var outq := c - inw * tr
 		if not W.is_wall(outq.x, outq.y): tok = false
 	check(tok, "four big corner towers (radius %.1f), the ground round each solid inside and out" % tr)
+	# every gate of every kingdom: firm ground outside (no lava), and a way through from 6 m out to the ruler's dais (P2#10:
+	# the north gate opened on the great hall's back wall, and Cindergate's on a lava field)
+	var shut: Array = []
+	for id2 in Realms.K:
+		var K2: Dictionary = Realms.K[id2]
+		if K2.get("home", false): continue
+		var bx0: int = int(K2.x0) - 12; var bz0: int = int(K2.z0) - 12
+		var goal := Vector2(float(K2.x) + 0.5, float(K2.z0) + float((RealmWorld.kd().ruler as Dictionary).station_z) + 1.0)
+		for gc: Vector2 in [Vector2(K2.x, K2.z - 23), Vector2(K2.x, K2.z + 23), Vector2(K2.x - 23, K2.z), Vector2(K2.x + 23, K2.z)]:
+			var outw: Vector2 = (gc - Vector2(K2.x, K2.z)).normalized()
+			var lava := 0
+			for k2 in range(1, 13):
+				for sd2 in [-1, 0, 1]:
+					var q2: Vector2 = gc + outw * k2 + Vector2(-outw.y, outw.x) * sd2
+					if W.tile(floori(q2.x), floori(q2.y)) == Wild.T_LAVA: lava += 1
+			var st2: Vector2 = gc + outw * 6.0
+			var a2 := Vector2i(floori(st2.x), floori(st2.y))
+			var seen2 := {a2: true}; var q3: Array = [a2]; var got := false
+			while not q3.is_empty() and not got:
+				var c3: Vector2i = q3.pop_front()
+				if Vector2(c3.x + 0.5, c3.y + 0.5).distance_to(goal) < 1.6: got = true
+				for dv in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+					var nb: Vector2i = c3 + dv
+					if seen2.has(nb) or nb.x < bx0 or nb.y < bz0 or nb.x > bx0 + 68 or nb.y > bz0 + 68: continue
+					if W.collide(nb.x + 0.5, nb.y + 0.5, 0.3) or W.tile(nb.x, nb.y) == Wild.T_LAVA: continue
+					seen2[nb] = true; q3.append(nb)
+			if lava > 0 or not got: shut.append("%s %s (lava %d, through %s)" % [id2, outw, lava, got])
+	check(shut.is_empty(), "every kingdom gate opens on firm ground and leads to the ruler's dais (%s)" % [shut])
 	# ---------------------------------------------------------------- its people
 	var C: Dictionary = RD.crowds.get("k:" + kid, {})
 	var F: Array = C.get("list", [])
