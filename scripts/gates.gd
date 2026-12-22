@@ -482,7 +482,9 @@ func enter(q: Dictionary) -> void:
 	g.player.jy = 0.0; g.player.vy = 0.0; g.stairs_sealed = false
 	g.dun.WH = 2.6
 	g.dun.load_layout(L)
-	if SC.is_empty(): g.dun.compute_doors()   # natural ground has no doorways
+	if SC.is_empty():
+		g.dun.compute_doors()   # natural ground has no doorways
+		if g.quality != "potato" and layout_data().get("vaults", {}).has(q.theme): B.vault = layout_data().vaults[q.theme]   # what is over your head (GateVault)
 	else:
 		GateScape.biome(B, SC, q, g.dun, g.quality)
 		if not L.secret.is_empty(): B.plain_cell = Vector2i(int(L.secret.x), int(L.secret.z))

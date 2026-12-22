@@ -20,6 +20,14 @@
 	},
 	"rest_heal_per_s": 0.08,
 	"exit_hold": 0.6,
+	"vaults": {"_doc": "the roof over a built gate's rooms (scripts/gate/gate_vault.gd; looks only). kind: groin (cross vault), barrel (one long arch) or beams (iron girders under a raised roof). bay: metres from arch to arch. rise: how far the crown stands over the walls in a 6 m room. point: 0 = a round arch, more = pointed. rib: [wide, deep]. web: 'wall' lays the vault in the wall's own stone (else the theme's ceiling). rib_set, rib_tint: what the ribs are made of (else the wall's stone). TUNE",
+		"drowned_crypt": {"kind": "groin", "bay": 3.4, "rise": 1.25, "point": 0.35, "rib": [0.24, 0.14], "web": "wall", "rib_set": "world/crypt_wall", "rib_tint": "#8a9a90"},
+		"ember_foundry": {"kind": "beams", "bay": 2.4, "rise": 0.6, "rib": [0.24, 0.3], "web": "wall", "rib_set": "world/rusted_iron", "rib_tint": "#8a7a70"},
+		"rimefrost_hollow": {"kind": "groin", "bay": 3.6, "rise": 1.1, "point": 0.0, "rib": [0.26, 0.13], "rib_set": "world/ice", "rib_tint": "#dfeaf2"},
+		"rootwarren": {"kind": "barrel", "bay": 2.0, "rise": 0.95, "point": 0.0, "rib": [0.2, 0.16], "rib_set": "world/old_timber", "rib_tint": "#a08a68"},
+		"bone_ossuary": {"kind": "barrel", "bay": 1.15, "rise": 1.1, "point": 0.25, "rib": [0.16, 0.16], "rib_set": "people/bone", "rib_tint": "#d8ccb0"},
+		"riftbreach": {"kind": "groin", "bay": 3.4, "rise": 1.35, "point": 0.7, "rib": [0.2, 0.18]}
+	},
 	"looks": {
 		"_note": "fog and ambient light colours per theme (TUNE); walls, floors and ceilings use the gate pack's textures",
 		"drowned_crypt": {"fog": "#060b0c", "hemi": "#5a7a78"},

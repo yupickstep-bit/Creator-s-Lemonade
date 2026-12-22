@@ -360,36 +360,34 @@ func build(biome: Dictionary) -> void:
 		if not wall_cells.is_empty():
 			var pb := BoxMesh.new(); pb.size = Vector3(1, WH, 1)
 			wall_mm = _multi(pb, wmat, wall_cells, WH / 2.0)
-	elif biome.has("wall_h"):   # natural rock: every block its own height (the same every time, from the gate's seed)
+	elif biome.has("rock_face"):   # natural rock: one unbroken face round the open ground; only the secret's cracked wall is a block on its own
+		RockFace.raise(self, biome)
+		var under := PlaneMesh.new(); under.size = Vector2(1, 1)   # the ground runs on under the rock's foot
+		_multi(under, biome.floor_mat, wall_cells.filter(func(c): return c != plain), 0.0)
+		if plain.x >= 0:
+			var sh := (cell_h(plain.x, plain.y, int(biome.get("seed", 0)), float(biome.wall_h[0]), float(biome.wall_h[1])) if open_top else WH) + 0.15
+			var sb := BoxMesh.new(); sb.size = Vector3(1, sh, 1)
+			var smi := MeshInstance3D.new(); smi.mesh = sb; smi.material_override = wmat
+			smi.position = Vector3(plain.x + 0.5, sh / 2.0, plain.y + 0.5); add_child(smi)
+			wall_own[plain.y * N + plain.x] = smi
+	elif biome.has("wall_h"):   # the same in plain blocks (Potato): each its own height (the same every time, from the gate's seed)
 		var hr: Array = biome.wall_h
-		var rock: Mesh = biome.get("wall_mesh")   # a modelled block of cliff (footprint 1.3, y 0..1); none = plain blocks
-		var ub: Mesh = rock
-		if ub == null: ub = BoxMesh.new(); ub.size = Vector3.ONE
+		var ub := BoxMesh.new(); ub.size = Vector3.ONE
 		wall_mm = _multi(ub, wmat, wall_cells, 0.0)
 		for k in wall_cells.size():
 			var h := cell_h(wall_cells[k].x, wall_cells[k].y, int(biome.get("seed", 0)), float(hr[0]), float(hr[1]))
 			if wall_cells[k] == plain:
-				if rock == null:
-					wall_mm.set_instance_transform(k, Transform3D(Basis().scaled(Vector3(1, h, 1)), Vector3(plain.x + 0.5, h / 2.0, plain.y + 0.5)))
-				else:   # the model isn't square: this one stays a true block of the same rock, drawn on its own
-					wall_mm.set_instance_transform(k, Transform3D(Basis().scaled(Vector3(0.001, 0.001, 0.001)), Vector3(plain.x + 0.5, -10, plain.y + 0.5)))
-					var sb := BoxMesh.new(); sb.size = Vector3(1, h + 0.15, 1)
-					var smi := MeshInstance3D.new(); smi.mesh = sb; smi.material_override = wmat
-					smi.position = Vector3(plain.x + 0.5, (h + 0.15) / 2.0, plain.y + 0.5); add_child(smi)
-					wall_own[plain.y * N + plain.x] = smi
+				wall_mm.set_instance_transform(k, Transform3D(Basis().scaled(Vector3(1, h, 1)), Vector3(plain.x + 0.5, h / 2.0, plain.y + 0.5)))
 				continue
 			# each block a little fat, turned and leaning, so the rock face isn't a ruled grid
 			var j := hash(Vector3i(wall_cells[k].x, wall_cells[k].y, int(biome.get("seed", 0)) + 7))
 			var j1 := float(j & 0xFF) / 255.0; var j2 := float((j >> 8) & 0xFF) / 255.0; var j3 := float((j >> 16) & 0xFF) / 255.0
-			if rock != null:   # the model is already craggy and a little fat: any quarter turn, a small lean, its foot in the ground
-				var rb := Basis.from_euler(Vector3((j1 - 0.5) * 0.1, float(j % 4) * PI / 2.0 + (j2 - 0.5) * 0.3, (j3 - 0.5) * 0.1)).scaled(Vector3(0.92 + j3 * 0.14, h + 0.3, 0.92 + j1 * 0.14))
-				wall_mm.set_instance_transform(k, Transform3D(rb, Vector3(wall_cells[k].x + 0.5, -0.15, wall_cells[k].y + 0.5))); continue
 			var bs := Basis.from_euler(Vector3((j1 - 0.5) * 0.14, (j2 - 0.5) * 0.5, (j3 - 0.5) * 0.14)).scaled(Vector3(1.12 + j3 * 0.2, h + 0.3, 1.12 + j1 * 0.2))
 			wall_mm.set_instance_transform(k, Transform3D(bs, Vector3(wall_cells[k].x + 0.5, h / 2.0 - 0.1, wall_cells[k].y + 0.5)))
 	else:
 		var box := BoxMesh.new(); box.size = Vector3(1, WH, 1)
 		wall_mm = _multi(box, wmat, wall_cells, WH / 2.0)
-		trim_at = ArchKit.dungeon(self, wall_cells, wmat, not bool(biome.get("no_ceil", false)))   # built walls get stonework (architecture pass)
+		trim_at = ArchKit.dungeon(self, wall_cells, wmat, not bool(biome.get("no_ceil", false)), not biome.has("vault"))   # built walls get stonework (architecture pass)
 	if wall_mm: for k in wall_cells.size(): wall_idx[wall_cells[k].y * N + wall_cells[k].x] = k
 
 	var fmat: Material = biome.floor_mat if biome.has("floor_mat") else Art.surface("dfloor", tint(Color(biome.floor)), 0.5)
@@ -403,7 +401,8 @@ func build(biome: Dictionary) -> void:
 	floor_mat = fmat
 
 	roofed = not open_top
-	if not open_top:
+	if biome.has("vault"): GateVault.raise(self, biome)   # a built gate: vaulted rooms, flat corridors
+	elif not open_top:
 		var cmat: Material = biome.ceil_mat if biome.has("ceil_mat") else Art.surface("dceil", tint(Color(biome.ceil)) * 0.8, 0.35)
 		var cp := PlaneMesh.new(); cp.size = Vector2(N, N); cp.flip_faces = true
 		var ce := MeshInstance3D.new(); ce.mesh = cp; ce.material_override = cmat

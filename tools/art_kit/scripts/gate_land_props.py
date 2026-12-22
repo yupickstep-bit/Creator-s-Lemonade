@@ -1,8 +1,6 @@
 """Gate landscape props, built in Blender (made in the game's own workspace, Dec 2026):
    blender -b --python tools/art_kit/scripts/gate_land_props.py -- <out_dir>
 Writes <out_dir>/<name>.glb for the natural gate landscapes (scripts/gate/gate_scape.gd):
-  cliff_a          one block of natural rock wall: 1.3 x 1.3 footprint, y 0..1 (the game stretches it to the wall's height)
-  cliff_a_low      the same block, coarser, for Low quality
   stalagmite_a/b   cave floor spikes, about 0.9 m and 1.4 m
   mushroom_a       one tall cap mushroom (materials: stem, cap; the cap glows in the scene's colour)
   mushroom_cluster three of them, different sizes
@@ -54,32 +52,6 @@ def export(name, objs):
     bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
     bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, name + ".glb"), export_format="GLB", use_selection=True, export_yup=True, export_apply=True)
     print("wrote", name, len(o.data.polygons), "faces")
-
-
-def cliff(name, seed, cuts=4):
-    """a block of cliff: a subdivided box pushed about by noise, flat underneath, craggy on top. Blender Z is up."""
-    bm = bmesh.new()
-    bmesh.ops.create_cube(bm, size=1.0)
-    bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=cuts, use_grid_fill=True)
-    for v in bm.verts:
-        p = v.co.copy()                       # -0.5..0.5
-        z01 = p.z + 0.5
-        n = fbm(p * 2.2, seed)
-        ledge = noise.cell(Vector((p.x * 1.5, p.y * 1.5, z01 * 3.0 + seed))) * 0.16      # stepped strata
-        side = Vector((p.x, p.y, 0.0))
-        if side.length > 0.01:
-            out = side.normalized() * (0.24 * n + ledge + 0.08 * math.sin(z01 * 9.0 + seed) + 0.1 * fbm(p * 5.0, seed + 9))   # deep, broken faces so a row of them reads as one rock
-            v.co.x = p.x * 1.3 + out.x; v.co.y = p.y * 1.3 + out.y
-        v.co.z = z01 + (0.08 * abs(n) + 0.04 * ledge if z01 > 0.99 else 0.0)   # the top only ever rises: a cave's roof always meets it
-        if z01 < 0.01: v.co.z = 0.0
-    # fit it to what the game expects: 1.3 m across at its widest, its lowest top edge at 1.0
-    xs = [v.co.x for v in bm.verts]; ys = [v.co.y for v in bm.verts]
-    cx = (max(xs) + min(xs)) / 2.0; cy = (max(ys) + min(ys)) / 2.0
-    k = 1.3 / max(max(xs) - min(xs), max(ys) - min(ys))
-    top = min(v.co.z for v in bm.verts if v.co.z > 0.95)
-    for v in bm.verts:
-        v.co.x = (v.co.x - cx) * k; v.co.y = (v.co.y - cy) * k; v.co.z /= top
-    return obj_from(bm, name, ("rock",), smooth=False)
 
 
 def spike(name, seed, h, r, down=False):
@@ -165,8 +137,6 @@ def blocks(name, seed):
 
 
 JOBS = [
-    ("cliff_a", lambda: [cliff("cliff_a", 1.3)]),
-    ("cliff_a_low", lambda: [cliff("cliff_a_low", 1.3, 2)]),   # the same rock, coarser: for Low quality (a wall is ~1500 of them)
     ("stalagmite_a", lambda: [spike("stalagmite_a", 2.0, 0.9, 0.2)]),
     ("stalagmite_b", lambda: [spike("stalagmite_b", 5.0, 1.4, 0.26)]),
     ("mushroom_a", lambda: mushroom("mushroom_a", 3, 0.55, 0.26, lean=0.12)),

@@ -68,9 +68,14 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   `plain_cell`. `GateScape.dress` sets sky, fog, light, props and motes; `restore` gives the environment back
   (leave, death, title). Scene ids are save data: add scenes, never rename or remove them. `--gatelandtest`;
   pictures `--gatelandshots`. The project's own models (`assets/models/gate/land`, made by
-  `tools/art_kit/scripts/gate_land_props.py`): `cliff_a` is every natural rock wall (`wall_model`; `cliff_a_low` at Medium, potato keeps
-  blocks; the secret's cracked wall stays a square block, `Dungeon.wall_own`), `islet_a/b` the floating rocks, and each scene's `land` list places stalagmites, hanging stalactites (caves),
+  `tools/art_kit/scripts/gate_land_props.py`): `islet_a/b` the floating rocks, and each scene's `land` list places stalagmites, hanging stalactites (caves),
   glowing mushrooms and ruins (`GateScape._land_props`, own dice). Models wear the scene's surfaces (`land_dressed`).
+  Natural rock walls are one unbroken face (`scripts/gate/rock_face.gd` `RockFace`, numbers in landscapes.json `rock`): the line round the
+  open tiles is traced (`loops`), softened a little and raised in cracked, stepped bands; tiles and collision are unchanged. Potato
+  keeps blocks (`Dungeon.wall_mm`); the secret's cracked wall is still a square block (`Dungeon.wall_own`).
+- What is over your head in a built gate: `scripts/gate/gate_vault.gd` (`GateVault`, numbers per theme in `data/gates/layout.json`
+  `vaults`): each room has its own cross vault, long arch or iron girders springing from the cornice and rising above `Dungeon.WH`
+  (nothing hangs lower than the old flat ceiling); corridors stay flat, Potato too. Looks only: shots and the camera still go by WH.
 - Art pack 13 (done; guide `docs/Gate_Monsters_Pack.md`): each theme's monsters wear the pack's `gm_<theme>_<kind>` models
   and names inside gates and at breaks (`themes.json` `models`, `Gates.gate_look`; stats unchanged), elite marks
   (`EliteMarks`), master enrage glow, painted clear banner and card (`GateBanner`, `GateUI`), the hidden master as a
@@ -111,6 +116,7 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   stone/crack/flesh as they wake), Anelse and the nest spikes (`Wyrm._build`), the Chained King, his pillars and crags
   (`King`), Orrin's wonders, Striders, skywhales, Stonebacks (`Orrin._mega_build`). Same sizes, pivots and part names, so
   animation, pushes, collision, hitboxes and fights are unchanged; a missing file or `on: false` brings back the old build.
+  A glow map must be multiplied (`emission_operator`): added to white emission it lights the whole surface (the floor-10 Colossus's white arm).
   Titans, the Leviathan and gate masters already wear pack models. `--megatest`.
 - Hints for new players (owner, 21 Dec 2026): `scripts/hints.gd` (`Hints`, `g.hints`), text and numbers in `data/hints.json`.
   A one-line tip ("Tip: ...", wood plate low in the middle, drawn by `hud.gd` via `Hints.draw`) the first time each thing
@@ -360,6 +366,9 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   nodes: `Transport.MODELS` (coach, your wagon, the trading caravan, the Old Line's `minecart_v2`) and the kingdoms' trade
   wagons (`Roads.wagon_mesh`: `caravan_v2` turned to +X, canvas tinted in the realm colour via `PropKit.make(..., tints)`,
   two oxen, wheels roll in `_wagon_step`, hit flash is a `material_overlay`). The old box builds stay only as fallbacks.
+  Teams are harnessed (`scripts/harness.gd` `Harness.rig(cart, team)`, numbers in `data/transport.json` `coach.harness`): collars or an ox
+  yoke on the necks, traces to the swingletrees, reins from the bit to the driver's rail, redrawn as the animals move. It ties
+  named spots in the models (`tug_*`, `rein_*`, `pole_tip`); a `flame_*` spot in any PropKit model burns with the game's flame.
   A coachmaster stands at every coach post (`Transport._coachmaster`: Folk look `coachmaster`, per-post aliases
   `coachmaster_<post>` in `folk_looks.json`, `Signs.tag`, turns to you in `_cm_tick`); the post's prompt and talk
   (`post:<id>`) sit on him. Old Line halts (`Transport._halt`): `rail_turntable` (switch lever) with a cart on it, the

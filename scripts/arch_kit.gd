@@ -247,8 +247,8 @@ static func window(n: Node3D, pos: Vector3, ry: float, st: Dictionary) -> void:
 
 ## skirting where every wall meets the floor, a cornice where it meets the ceiling, arches over the doorways,
 ## pilasters in the room corners and ribs across the bigger rooms. Pieces wear the floor's own wall material, so
-## they read as the same stone. Returns cell index -> [[MultiMesh, instance]] so a broken wall can take its trim.
-static func dungeon(dun: Dungeon, wall_cells: Array, wmat: Material, roofed: bool) -> Dictionary:
+## they read as the same stone. ribs false: the place has a vault of its own (GateVault). Returns cell index -> [[MultiMesh, instance]] so a broken wall can take its trim.
+static func dungeon(dun: Dungeon, wall_cells: Array, wmat: Material, roofed: bool, ribs := true) -> Dictionary:
 	var own := {}
 	var DD: Dictionary = data().get("dungeon", {})
 	var N: int = dun.N; var WH: float = dun.WH
@@ -316,7 +316,7 @@ static func dungeon(dun: Dungeon, wall_cells: Array, wmat: Material, roofed: boo
 			bx2.append(xf(p + Vector3(0, 0.12, 0), 0.0, Vector3(pw + 0.12, 0.24, pw + 0.12)))
 			if roofed: cx2.append(xf(p + Vector3(0, WH - 0.34, 0), 0.0, Vector3(pw + 0.14, 0.12, pw + 0.14)))
 		multi(dun, box_mesh(Vector3.ONE), bx2 + cx2, wmat)
-		if on("ribs") and roofed:
+		if ribs and on("ribs") and roofed:
 			var every: int = int(DD.get("rib_every", 3)); var mr: int = int(DD.get("rib_min_room", 6))
 			var rx: Array = []
 			for r in dun.rooms:

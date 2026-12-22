@@ -205,9 +205,7 @@ static func biome(B: Dictionary, SC: Dictionary, q: Dictionary, dun, quality := 
 	B.floor_mat = _mat(str(SC.get("floor", "world/gravel")), Color(SC.get("floor_tint", "#ffffff")))
 	B.fog = SC.get("fog", B.fog); B.hemi = SC.get("ambient", B.hemi)
 	var wh: Array = SC.get("wall_h", [2.6, 3.2])
-	if quality != "potato":   # the weakest machines keep plain blocks; Medium ("light") gets the coarser rock
-		var cm := land_mesh(str(data().get("wall_model", "cliff_a")) + ("_low" if quality == "light" else ""))
-		if cm != null: B.wall_mesh = cm
+	if quality != "potato" and style != "dimension": B.rock_face = int(data().get("rock", {}).get("per_m", {}).get(quality, 3))   # one rock face (RockFace); the weakest machines keep plain blocks
 	match style:
 		"cave":
 			B.wall_h = wh
@@ -314,11 +312,10 @@ static func dress(g, q: Dictionary, L: Dictionary, SC: Dictionary) -> void:
 	_land_props(dun, q, L, SC, ground, edge, style)
 	var wh: Array = SC.get("wall_h", [2.6, 3.2])
 	if style == "outdoor":
-		var rocky: bool = dun.wall_mm != null and not (dun.wall_mm.mesh is BoxMesh)
 		for e in rim:   # trees along the clifftop, leaning over the valley
 			var c: Vector2i = e[0]
 			var h := Dungeon.cell_h(c.x, c.y, int(q.seed), float(wh[0]), float(wh[1]))
-			roll.call(SC.get("rim", []), Vector3(c.x + 0.5, h + (0.1 if rocky else -0.1), c.y + 0.5), 1.0, true)   # the modelled rock's top is h + 0.15 at its lowest
+			roll.call(SC.get("rim", []), Vector3(c.x + 0.5, h, c.y + 0.5), 1.0, true)   # roots in the turf
 	elif style == "dimension":
 		_islets(dun, q, L, SC, rim, dice, roll, g.quality == "potato")
 	for key in bag:
@@ -334,6 +331,7 @@ static func dress(g, q: Dictionary, L: Dictionary, SC: Dictionary) -> void:
 			if col: mm.set_instance_color(i, items[i][1])
 		var mi := MultiMeshInstance3D.new(); mi.multimesh = mm
 		if P[2] != "": mi.material_override = _glow(Color(P[2]))
+		elif P[0].begins_with("rock") or P[0].begins_with("boulder"): mi.material_override = _mat(str(SC.get("wall", "world/cave_rock")), Color(SC.get("wall_tint", "#ffffff")))   # fallen from the walls round it
 		if P[0].begins_with("grass") or P[0].begins_with("pebbles"): mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		dun.add_child(mi)
 	# light where there is no sun to speak of: one glow in every room

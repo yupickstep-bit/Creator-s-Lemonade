@@ -162,6 +162,25 @@ func _ready() -> void:
 	check(RQ.state == "cleared" and not GT.open_gates().has(RQ), "and the cleared gate is gone from the wild")
 	await frames(3)
 	check(not GT.built.has(RQ.id), "its portal too")
+	# overhead: every theme's rooms have a vault of their own, over every tile, hanging no lower than the old flat ceiling
+	for th in Gates.layout_data().vaults:
+		if str(th).begins_with("_"): continue
+		var VQ := GT.debug_spawn("D", str(th), {"red": false, "double": false, "mismatch": false, "scape": ""})
+		GT.enter(VQ); await frames(2)
+		var top := 0.0; var low := 99.0; var roofed := 0
+		for c in g.dun.get_children():
+			if c.is_queued_for_deletion(): continue
+			if c.is_in_group("gate_vault"):
+				var bb: AABB = c.mesh.get_aabb(); top = maxf(top, bb.end.y); low = minf(low, bb.position.y)
+			elif c is MultiMeshInstance3D and c.multimesh.mesh is PlaneMesh and c.multimesh.mesh.flip_faces: roofed += c.multimesh.instance_count
+		var ground := 0
+		for z in g.dun.N:
+			for x in g.dun.N:
+				if g.dun.wall_raw(x, z): continue
+				ground += 1
+				if GT.D.rooms.any(func(r): return x >= r.x and x < r.x + r.w and z >= r.z and z < r.z + r.h): roofed += 1
+		check(top > g.dun.WH + 0.5 and low > g.dun.WH - 0.2 and roofed == ground, "%s: vaulted rooms (%.1f m at the crown, nothing under %.1f m), %d of %d tiles roofed" % [th, top, low, roofed, ground])
+		GT.leave(); await frames(2)
 	Saves.delete_slot(4)
 	print("GATEDUNGEONTEST OK (0 failed)" if fails == 0 else "GATEDUNGEONTEST FAILED (%d failed)" % fails)
 	get_tree().quit()

@@ -14,6 +14,40 @@ func check(ok: bool, what: String) -> void:
 func frames(n: int) -> void:
 	for i in n: await get_tree().process_frame
 
+## the rock is one face (RockFace): a closed line round every open tile's edge, and never far out over ground you can walk
+func _rock(L: Dictionary, id: String) -> void:
+	var dun = g.dun
+	var N: int = dun.N
+	var plain := Vector2i(int(L.secret.x), int(L.secret.z)) if not L.secret.is_empty() else Vector2i(-1, -1)
+	var want := 0
+	for z in N:
+		for x in N:
+			for d in GateGen.DIRS:
+				var a: bool = not dun.wall_raw(x, z) or Vector2i(x, z) == plain; var b: bool = not dun.wall_raw(x + d.x, z + d.y) or Vector2i(x, z) + d == plain
+				if a and not b: want += 1
+	var got := 0; var shut := true
+	for line in RockFace.loops(dun.map, N, plain):
+		got += line.size()
+		var e: Array = line.back()
+		shut = shut and e[0] + Vector2i(-e[1].y, e[1].x) * 2 == line[0][0]
+	check(got == want and shut, "%s: the rock runs unbroken round all %d edges of the open ground" % [id, want])
+	var n := 0; var out := 0
+	for c in dun.get_children():
+		if not c.is_in_group("rock_face") or c.is_queued_for_deletion(): continue
+		for v in c.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+			n += 1
+			if v.y > 0.0 and v.y < 1.2 and not dun.collide(v.x, v.z, 0.25): out += 1
+	check(n > want * 10 and out == 0 and dun.wall_mm == null, "%s: one rock face (%d points), none of it standing out over open ground (%d)" % [id, n, out])
+	var tri := 0; var folded := 0   # the turf over the brow: a fold is a fin against the sky
+	for c in dun.get_children():
+		if not c.is_in_group("rock_hill") or c.is_queued_for_deletion(): continue
+		var F: PackedVector3Array = c.mesh.get_faces()
+		for i in range(0, F.size(), 3):
+			tri += 1
+			if (F[i + 2] - F[i]).cross(F[i + 1] - F[i]).normalized().y < 0.05: folded += 1
+	check((tri == 0) == dun.roofed and folded <= tri * 0.04, "%s: the hill over the brow lies flat (%d of %d folded)" % [id, folded, tri])
+
+
 func _ready() -> void:
 	g = get_parent()
 	await get_tree().process_frame
@@ -43,7 +77,7 @@ func _ready() -> void:
 	check(cover, "every theme has a cave, an open-air and a dimension scene (the Riftbreach has no open air)")
 	# the project's own landscape models: all there, and every scene's props name one of them
 	var lm_ok := true
-	for nm in ["cliff_a", "cliff_a_low", "stalagmite_a", "stalagmite_b", "mushroom_a", "mushroom_cluster", "islet_a", "islet_b", "ruin_pillar", "ruin_block"]:
+	for nm in ["stalagmite_a", "stalagmite_b", "mushroom_a", "mushroom_cluster", "islet_a", "islet_b", "ruin_pillar", "ruin_block"]:
 		if GateScape.land_mesh(nm) == null: lm_ok = false; print("  model missing: ", nm)
 	var props_ok := true
 	for s in scenes:
@@ -179,9 +213,8 @@ func _ready() -> void:
 		check(mons >= 3 and stuck == 0 and chests >= 1, "%s: %d monsters and %d chests, all on open ground" % [id, mons, chests])
 		check(not g.dun.is_wall(p.x, p.z) and not g.dun.is_wall(GT.exits[0].x + 0.5, GT.exits[0].y + 0.5), "%s: you and the way out stand on open ground" % id)
 		check(GT.title().contains(str(SC.name).capitalize()), "%s: the HUD names the place (%s)" % [id, GT.title()])
-		var wm: MultiMesh = g.dun.wall_mm
 		if st != "dimension":
-			check(wm != null and wm.mesh == GateScape.land_mesh("cliff_a" + ("_low" if g.quality == "light" else "")), "%s: its walls are the modelled cliff rock" % id)
+			_rock(L, id)
 		var own := 0
 		for ch in g.dun.get_children():
 			if ch is MultiMeshInstance3D and ch.multimesh.mesh != null and ch.multimesh.mesh.get_surface_count() > 0:
