@@ -1,0 +1,17 @@
+{
+ "_about": "Getting about (scripts/transport.gd): the Old Line's rules and the coach's road route. Visual and travel only; nothing here is saved.",
+ "rail": {
+  "_rules": "A line runs between two neighbouring halts only if it keeps settle_clear_m off every settlement, village and ruin, and over the hills a line no steeper than max_grade_deg would never stand more than lift_m above the ground (P2#7, P2#8). Heights are the world's own lattice (Wild.lat_raw), sampled every sample_m.",
+  "settle_clear_m": 4.0,
+  "max_grade_deg": 14.0,
+  "lift_m": 3.0,
+  "sample_m": 4.0,
+  "lay_per_tick": 3
+ },
+ "coach": {
+  "_rules": "Coaches follow the roads (Realms.routes), and the streets between a road's end and the post; within mend_m of a settlement or ruin, where the road's middle crosses a house floor, wall or standing stone, they go round by the street.",
+  "mend_m": 40.0,
+  "seat": {"coach": [0.75, 2.25], "wagon": [0.95, 2.0]},
+  "_seat": "where the rider sits on the driver's box, per vehicle: [metres ahead of the middle, eye height above the ground] (P2#18: in the cabin you saw its roof and panels)"
+ }
+}

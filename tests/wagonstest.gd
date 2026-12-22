@@ -121,7 +121,8 @@ func _ready() -> void:
 				if s == null: continue
 				var nb := 0
 				for d in [[1, 0], [0, 1], [-1, 0], [0, -1]]:
-					if mv.site_at("rail", si + d[0], sj + d[1]) != null: nb += 1
+					var o1 = mv.site_at("rail", si + d[0], sj + d[1])
+					if o1 != null and TR.link_ok(s, o1): nb += 1   # lines that run (P2#7, P2#8)
 				if nb >= 2: found = s
 		if found != null: break
 	check(found != null, "found an Old Line halt with two lines or more")
@@ -137,6 +138,15 @@ func _ready() -> void:
 		check(cart != null and str(cart.get_meta("model", "")) == "minecart_v2", "a mine cart (our model) stands on the turntable")
 		var lab: Array = hl.find_children("*", "Label3D", true, false) if hl != null else []
 		check(lab.any(func(l): return l.text == str(A.rail.n)), "the halt's name is on a board under the shelter")
+		# its track is laid as the ground under it is made (P2#8): make all that ground here, then let it be laid
+		for Q in TR.track_q:
+			var a0: Vector2 = Vector2(Q[1], Q[2]) + Q[4] * (Transport.TRACK_R0 + int(Q[5]) * float(Q[7]))
+			for k in 5:
+				var q: Vector2 = a0 + Q[4] * (int(Q[6]) * float(Q[7]) * k / 4.0)
+				Wild._shape(g.wild.get_data(floori(q.x) / Wild.CH, floori(q.y) / Wild.CH))
+		for i in 200:
+			if TR.track_q.is_empty(): break
+			TR._track_tick()
 		var mms: Array = n.get_children().filter(func(c): return c is MultiMeshInstance3D)
 		var track := PropKit.baked_mesh("rail_track"); var tres := PropKit.baked_mesh("rail_trestle")
 		var cnt := 0
@@ -147,7 +157,7 @@ func _ready() -> void:
 		var want := 0.0
 		for d in [[1, 0], [0, 1], [-1, 0], [0, -1]]:
 			var o2 = mv.site_at("rail", found.si + d[0], found.sj + d[1])
-			if o2 != null: want += (minf(Vector2(o2.x - found.x, o2.z - found.z).length() / 2.0, 170.0) - Transport.TRACK_R0) / Transport.TRACK_LEN
+			if o2 != null and TR.link_ok(found, o2): want += (minf(Vector2(o2.x - found.x, o2.z - found.z).length() / 2.0, 170.0) - Transport.TRACK_R0) / Transport.TRACK_LEN
 		check(all_ours and absi(cnt - roundi(want)) <= 4, "every line is laid with our track to halfway (%d lengths, %d expected)" % [cnt, roundi(want)])
 		# the pieces lie on the ground and follow the line
 		var on_ground := true
@@ -162,7 +172,7 @@ func _ready() -> void:
 		var lines: Array = []
 		for d in [[1, 0], [0, 1], [-1, 0], [0, -1]]:
 			var o3 = mv.site_at("rail", found.si + d[0], found.sj + d[1])
-			if o3 != null: lines.append(Vector2(o3.x - found.x, o3.z - found.z))
+			if o3 != null and TR.link_ok(found, o3): lines.append(Vector2(o3.x - found.x, o3.z - found.z))
 		var clear: float = TR._halt_clear(Vector2(hl.position.x, hl.position.z), hl.rotation.y - PI, lines) if hl != null else -1.0
 		check(clear > 0.0, "the platform stands clear of every line (%.2f m)" % clear)
 		# riding a cart: our cart, wheels turning

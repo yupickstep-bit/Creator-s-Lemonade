@@ -51,6 +51,10 @@ func _ready() -> void:
 		g.structs.back(); await frames(2)
 		g.structs.enter(found.id, 0); await frames(2)
 		check(g.extras.secret != null and g.extras.secret.open, "come back: the wall is still open, the treasure still taken")
+		var st: Dictionary = g.dun.stairs
+		var dS := Vector2(p.x - (st.cx + 0.5), p.z - (st.cz + 0.5)).length()
+		var ahead := Vector2(p.x - sin(p.yaw) * 1.0, p.z - cos(p.yaw) * 1.0)
+		check(g.in_cave and dS > 1.0 and dS < 3.0 and not g.dun.is_wall(ahead.x, ahead.y), "P3#19: you arrive beside the stair back up, facing into the room (%.1f m off it)" % dS)
 		g.structs.back(); await frames(2)
 	# a sky ring course
 	var M = p.mv

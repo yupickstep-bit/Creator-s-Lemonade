@@ -116,6 +116,16 @@ func _ready() -> void:
 	for k in AldmoorMap.PEOPLE:
 		if not reach(R, AldmoorMap.PEOPLE[k]): bad.append(k)
 	check(bad.is_empty(), "every townsfolk spot is reached from the gate (%s)" % [bad])
+	var gp: Vector2 = AldmoorMap.PEOPLE.gate
+	check(absf(gp.y - g.town.gate_at.y) > 2.5 and reach(R, gp), "P3#20: the guards' spot by the West Gate is to one side of its way (%.1f, %.1f)" % [gp.x, gp.y])
+	# P3#20: waking in the plaza you face open ground, not a wall at arm's length
+	var sp: Vector2 = AldmoorMap.SPOT.spawn
+	var yw: float = T.open_yaw(sp)
+	var fw := Vector2(-sin(yw), -cos(yw))
+	check(range(1, 7).all(func(k): return not g.dun.is_wall(sp.x + fw.x * k * 0.5, sp.y + fw.y * k * 0.5)), "you wake in the plaza facing 3 m of open ground")
+	# P1#17: a pedestal for every named boss in the Hall of Trophies, inside its room
+	var trr: Rect2 = (T.rooms.filter(func(r): return r.id == "trophies")[0] as Dictionary).r
+	check(T.pedestals.size() == DB.BOSS_DEFS.size() and T.pedestals.all(func(q): return trr.has_point(Vector2(q.x, q.z)) and g.dun.is_wall(q.x, q.z)), "a pedestal for each of the %d named bosses in the Hall of Trophies" % DB.BOSS_DEFS.size())
 	# ---- each wall blocks beside its door, each doorway admits
 	var leaks: Array = []; var shut: Array = []
 	for RM: Dictionary in T.rooms:
@@ -187,6 +197,11 @@ func _ready() -> void:
 		T.tick(0.05); PE.tick(0.05)
 	var nodes1: Array = PE.list.map(func(f): return f.node)
 	check(ok and T.room == "" and nodes0 == nodes1 and nodes1.all(func(n): return is_instance_valid(n)) and T.stations.size() == st0, "walking out of the keep keeps the same %d townsfolk and %d stations" % [nodes1.size(), st0])
+	# a trophy you have won stands on its pedestal the next time you come home
+	g.prog["trophies"] = {"dragon": 1, "lich": 1}
+	g.enter_town(true); await frames(3)
+	var won: Array = g.town.pedestals.filter(func(q): return q.has).map(func(q): return q.body)
+	check(won.size() == 2 and "dragon" in won and "lich" in won, "the trophies you have won stand on their pedestals (%s)" % [won])
 	Saves.delete_slot(3)
 	print("ALDMOORMAPTEST %s (%d failed)" % ["OK" if fails == 0 else "FAILED", fails])
 	get_tree().quit()

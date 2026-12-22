@@ -125,6 +125,10 @@ func _ready() -> void:
 		and not tm.surface_get_material(0).get_shader_parameter("is_leaf") and tm.surface_get_material(1).get_shader_parameter("is_leaf")
 		and tm.surface_get_material(1).get_shader_parameter("albedo_tex") is Texture2D and tm.surface_get_material(1).get_shader_parameter("albedo_tex").get_image().has_mipmaps(),
 		"trees are the pack's oaks: bark trunks and leafy crowns that sway in the wind")
+	var tf: Mesh = g.wild.pack_meshes.get("p|grass_tuft_a|summer")
+	var nf := func(m: Material) -> float: return float(m.get_shader_parameter("near_fade")) if m.get_shader_parameter("near_fade") != null else 0.0
+	check(nf.call(tm.surface_get_material(1)) > 1.0 and nf.call(tm.surface_get_material(0)) == 0.0 and (tf == null or nf.call(tf.surface_get_material(0)) == 0.0),
+		"P2#6: a tree's leaves (not its trunk, nor the grass) thin out close to the camera")
 	check(g.wild.tree_vars.size() == Wild.LANDK.size() and not g.wild.tree_vars[3].is_empty() and str(g.wild.tree_vars[3][0][0]).contains("pine"), "Frostreach grows the pack's pines (%s)" % [g.wild.tree_vars[3].map(func(v): return v[0])])
 	check(g.sky.sky_mat.get_shader_parameter("has_moon"), "the moon is the original's painting")
 	Settings.S.quality = q0

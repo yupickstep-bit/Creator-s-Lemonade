@@ -81,6 +81,170 @@ func spot(x: float, z: float, R := 40) -> Vector2:
 func out() -> bool: return g.in_wild and not g.in_cave and not Wild.deep and g.realm_world.in_dun == ""
 
 
+static var _cfg := {}
+## the Old Line's rules and the coach's route (data/transport.json)
+static func cfg() -> Dictionary:
+	if _cfg.is_empty():
+		var f := FileAccess.open("res://data/transport.json", FileAccess.READ)
+		if f != null:
+			var d = JSON.parse_string(f.get_as_text())
+			if d is Dictionary: _cfg = d
+		if _cfg.is_empty(): _cfg = {"rail": {}, "coach": {}}
+	return _cfg
+
+
+static var _links := {}
+## whether the Old Line runs between two neighbouring halts (P2#7, P2#8: track crossed squares, shop floors, walls and
+## villages, and climbed near-vertical slopes): it keeps off every settlement, village and ruin, and over the hills a
+## gentle line would never stand more than lift_m above the ground. From the world's own lattice: no chunk is made.
+func link_ok(A: Dictionary, B: Dictionary) -> bool:
+	var key := "%s|%s" % ([A.key, B.key] if str(A.key) < str(B.key) else [B.key, A.key])
+	if _links.has(key): return _links[key]
+	var R: Dictionary = cfg().get("rail", {})
+	var a := Vector2(A.x, A.z); var b := Vector2(B.x, B.z)
+	var n := maxi(2, ceili(a.distance_to(b) / float(R.get("sample_m", 4.0))))
+	var clear := float(R.get("settle_clear_m", 4.0))
+	var ok := true
+	var hs := PackedFloat32Array(); hs.resize(n + 1)
+	for i in n + 1:
+		var q := a.lerp(b, float(i) / n)
+		if i > 0 and i < n and not SafeZone.at(g, q.x, q.y, clear - SafeZone.pad()).is_empty(): ok = false; break
+		var v := Wild.lat_raw(roundi(q.x / Wild.LAT), roundi(q.y / Wild.LAT))
+		hs[i] = v.x + v.y
+	if ok:   # every place of the world plan with walls (ruins, abandoned villages) the quiet ground leaves out
+		var TT: Dictionary = Structs.types()
+		for P in Structs.list:
+			var c := Vector2(float(P.x), float(P.z))
+			if c.distance_to(Geometry2D.get_closest_point_to_segment(c, a, b)) < float(TT.get(str(P.t), {}).get("r", 12.0)) + clear: ok = false; break
+	if ok: ok = lift(hs, a.distance_to(b) / n, tan(deg_to_rad(float(R.get("max_grade_deg", 14.0))))) <= float(R.get("lift_m", 3.0))
+	_links[key] = ok
+	return ok
+
+
+## how high (m) a line no steeper than grade must stand over ground heights hs (spaced step m) to never cut into it
+static func lift(hs: PackedFloat32Array, step: float, grade: float) -> float:
+	var y := hs.duplicate()
+	for i in range(1, y.size()): y[i] = maxf(y[i], y[i - 1] - grade * step)
+	for i in range(y.size() - 2, -1, -1): y[i] = maxf(y[i], y[i + 1] - grade * step)
+	var top := 0.0
+	for i in y.size(): top = maxf(top, y[i] - hs[i])
+	return top
+
+
+## a coach's way from post A to post B (P2#9: it drove a straight line through trees, walls and Lower Aldmoor's
+## houses): out of A's realm by its street to the road, along the roads to the junction west of Aldmoor and out along
+## B's road, then in by B's street; where the two roads run together it doesn't go back and forth
+func coach_route(A: Dictionary, B: Dictionary) -> Array:
+	Realms.ensure()
+	var la := _leg(A); var lb := _leg(B)
+	var k := 0
+	while k < mini(la.size(), lb.size()) and la[k].distance_to(lb[k]) < 1.0: k += 1
+	var pts: Array = []
+	for i in range(la.size() - 1, maxi(0, k - 1) - 1, -1): pts.append(la[i])
+	for i in range(k, lb.size()): pts.append(lb[i])
+	return _mend(pts).map(func(q: Vector2) -> Dictionary: return {"x": q.x, "z": q.y})
+
+
+## from the junction to a post: its realm's road, then from the road's end by the streets to the post
+func _leg(P: Dictionary) -> Array:
+	var r: PackedVector2Array = Realms.routes.get(str(P.id), PackedVector2Array())
+	var L: Array = []
+	if str(P.id) == "aldmoor":   # Aldmoor's road runs from its gate to the junction: walk it backwards
+		for i in range(r.size() - 1, -1, -1): L.append(r[i])
+	else:
+		for q in r: L.append(q)
+	if L.is_empty(): return [Vector2(P.x, P.z)]
+	var st := _street(L[-1], Vector2(P.x, P.z))
+	L.append_array(st if not st.is_empty() else [Vector2(P.x, P.z)])
+	return L
+
+
+func _blocked(q: Vector2) -> bool:
+	var i := floori(q.x); var j := floori(q.y)
+	return g.wild.tile_wall(i, j) or g.wild.tile(i, j) == Wild.T_HFLOOR or not g.wild.thin_at(i, j).is_empty()
+
+
+## by a settlement or a ruin, where the road's middle runs over a house floor or a wall (Lower Aldmoor's and the road
+## towns' houses stand on their road's edge, a ruin's stones on it), go round by the street. Only there is the ground
+## looked at, a metre at a time.
+func _mend(L: Array) -> Array:
+	var R := float(cfg().get("coach", {}).get("mend_m", 40.0))
+	var bb := Rect2(L[0], Vector2.ZERO)
+	for q in L: bb = bb.expand(q)
+	bb = bb.grow(R + 40.0)
+	var TT: Dictionary = Structs.types()
+	var ruins: Array = (Structs.list + Realms.ruins + Realms.caves + Realms.camps + Realms.lairs + Realms.TITANS + Realms.forges).filter(func(P): return bb.has_point(Vector2(float(P.x), float(P.z))))
+	var near := func(q: Vector2) -> bool:
+		if not SafeZone.at(g, q.x, q.y, R - SafeZone.pad()).is_empty(): return true
+		for P in ruins:
+			if q.distance_to(Vector2(float(P.x), float(P.z))) < float(TT.get(str(P.get("t", "")), {}).get("r", 12.0)) + R: return true
+		return false
+	var dense: Array = []
+	var was: bool = near.call(L[0])
+	for i in L.size() - 1:
+		var a: Vector2 = L[i]; var b: Vector2 = L[i + 1]
+		var nb: bool = near.call(b)
+		var m := maxi(1, ceili(a.distance_to(b))) if (was or nb) else 1
+		for k in m: dense.append(a.lerp(b, float(k) / m))
+		was = nb
+	dense.append(L[-1])
+	var out: Array = []
+	var i := 0
+	while i < dense.size():
+		if i == 0 or i == dense.size() - 1 or not near.call(dense[i]) or not _blocked(dense[i]): out.append(dense[i]); i += 1; continue
+		var j := i
+		while j < dense.size() - 1 and _blocked(dense[j]): j += 1
+		var st := _street(out[-1], dense[j])
+		if st.size() > 2: out.append_array(st.slice(1, st.size() - 1))
+		i = j
+	return out
+
+
+## a way through open ground from a to b (within 16 m of the box round them): a breadth-first walk that keeps off walls,
+## house floors and thin walls, trees and water, and first tries for a street wide enough for a coach; [] if none
+func _street(a: Vector2, b: Vector2) -> Array:
+	var box := Rect2(a, Vector2.ZERO).expand(b).grow(16.0)
+	var x0 := floori(box.position.x); var z0 := floori(box.position.y)
+	var w := ceili(box.size.x) + 1; var h := ceili(box.size.y) + 1
+	var open := PackedByteArray(); open.resize(w * h)
+	for j in h:
+		for i in w:
+			var t: int = g.wild.tile(x0 + i, z0 + j)
+			open[j * w + i] = 0 if g.wild.tile_wall(x0 + i, z0 + j) or t == Wild.T_HFLOOR or t == Wild.T_WATER or not g.wild.thin_at(x0 + i, z0 + j).is_empty() else 1
+	var s := Vector2i(clampi(floori(a.x) - x0, 0, w - 1), clampi(floori(a.y) - z0, 0, h - 1))
+	var e := Vector2i(clampi(floori(b.x) - x0, 0, w - 1), clampi(floori(b.y) - z0, 0, h - 1))
+	for wide in [true, false]:
+		var ok := func(c: Vector2i) -> bool:
+			if c.x < 0 or c.y < 0 or c.x >= w or c.y >= h: return false
+			if c == s or c == e: return true
+			if open[c.y * w + c.x] == 0: return false
+			if not wide: return true
+			for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				var q: Vector2i = c + d
+				if q.x < 0 or q.y < 0 or q.x >= w or q.y >= h or open[q.y * w + q.x] == 0: return false
+			return true
+		var from := PackedInt32Array(); from.resize(w * h); from.fill(-1)
+		from[s.y * w + s.x] = s.y * w + s.x
+		var fr: Array = [s]; var hd := 0
+		while hd < fr.size() and from[e.y * w + e.x] < 0:
+			var c: Vector2i = fr[hd]; hd += 1
+			for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(-1, 1), Vector2i(1, -1), Vector2i(-1, -1)]:
+				var q: Vector2i = c + d
+				if not ok.call(q) or from[q.y * w + q.x] >= 0: continue
+				if d.x != 0 and d.y != 0 and not (ok.call(Vector2i(c.x + d.x, c.y)) and ok.call(Vector2i(c.x, c.y + d.y))): continue   # no cutting a corner
+				from[q.y * w + q.x] = c.y * w + c.x; fr.append(q)
+		if from[e.y * w + e.x] < 0: continue
+		var path: Array = []
+		var k := e.y * w + e.x
+		while true:
+			path.push_front(Vector2(x0 + k % w + 0.5, z0 + k / w + 0.5))
+			if k == s.y * w + s.x: break
+			k = from[k]
+		path[0] = a; path[-1] = b
+		return path
+	return []
+
+
 # ---------------------------------------------------------------- meshes
 
 func _m(c: Color) -> StandardMaterial3D:
@@ -260,6 +424,7 @@ func tick(dt: float) -> void:
 		t = 1.0
 		_posts_tick(); _sites_tick(); _own_tick(); _parked_tick()
 	_caravan_tick(dt); _cm_tick(dt)
+	if not track_q.is_empty(): _track_tick()
 	# what G would use
 	near_s = null
 	if busy(): return
@@ -274,7 +439,7 @@ func clear() -> void:
 		if P.node != null: P.node.queue_free(); P.node = null
 		P.cm = null
 	for A in sites: A.node.queue_free()
-	sites = []; spots = []
+	sites = []; spots = []; track_q = []
 	if parked != null: parked.queue_free(); parked = null
 	if own_node != null: own_node.queue_free(); own_node = null
 	if not car.is_empty(): car.node.queue_free(); car = {}
@@ -399,7 +564,7 @@ func build_site(kind: String, s: Dictionary):
 			var lines: Array = []   # to each neighbouring halt
 			for nb in [[1, 0], [0, 1], [-1, 0], [0, -1]]:
 				var o2 = rail_at(s.si + nb[0], s.sj + nb[1])
-				if o2 != null and Vector2(o2.x - s.x, o2.z - s.z).length() > 4.0: lines.append(Vector2(o2.x - s.x, o2.z - s.z))
+				if o2 != null and Vector2(o2.x - s.x, o2.z - s.z).length() > 4.0 and link_ok(s, o2): lines.append(Vector2(o2.x - s.x, o2.z - s.z))
 			var at := _halt(n5, s.x, s.z, lines, Stn.n)
 			if at == Vector2.INF:   # the old build, if our models are missing
 				at = Vector2(0, 1.7)
@@ -474,25 +639,40 @@ func _halt_clear(c: Vector2, a: float, lines: Array) -> float:
 
 ## track from the turntable to halfway along a line: lengths of rail_track over the ground, pitched to its slope, and
 ## rail_trestle where it crosses water; drawn as MultiMeshes of TRACK_CHUNK lengths (so far ones cull and use their LOD)
+## The lengths are laid a chunk of TRACK_CHUNK at a time, once the ground under them is known (P2#8: far out the ground
+## wasn't made yet and read as height 0, so the track stood up like a pillar into the sky)
+var track_q: Array = []   # [node, x, z, y0, u, first length, lengths, step]
 func _lay_track(n: Node3D, x: float, z: float, y0: float, L: Vector2) -> void:
 	var u := L.normalized(); var run := minf(L.length() / 2.0, 170.0) - TRACK_R0
 	if run < 0.5: return
 	var cnt := maxi(1, roundi(run / TRACK_LEN)); var step := run / cnt
+	for i0 in range(0, cnt, TRACK_CHUNK): track_q.append([n, x, z, y0, u, i0, mini(TRACK_CHUNK, cnt - i0), step])
+
+
+func _ground_ready(q: Vector2) -> bool:
+	var D = g.wild.data.get(Wild.chunk_key(floori(q.x) / Wild.CH, floori(q.y) / Wild.CH))
+	return D != null and D.has("gh")
+
+
+## lay what track can be laid (a few chunks a frame)
+func _track_tick() -> void:
+	var left := int(cfg().get("rail", {}).get("lay_per_tick", 3))
+	var keep: Array = []
+	for Q in track_q:
+		var n = Q[0]
+		if not is_instance_valid(n) or not n.is_inside_tree(): continue   # the halt was taken down
+		var x: float = Q[1]; var z: float = Q[2]; var u: Vector2 = Q[4]; var step: float = Q[7]
+		var a := Vector2(x, z) + u * (TRACK_R0 + int(Q[5]) * step); var b := a + u * (int(Q[6]) * step)
+		if left <= 0 or not _ground_ready(a) or not _ground_ready(b) or not _ground_ready((a + b) / 2.0): keep.append(Q); continue
+		left -= 1
+		_lay_chunk(n, x, z, Q[3], u, Q[5], Q[6], step)
+	track_q = keep
+
+
+func _lay_chunk(n: Node3D, x: float, z: float, y0: float, u: Vector2, i0: int, cnt: int, step: float) -> void:
 	var yaw := atan2(u.x, u.y)
-	var xf: Array = [[], []]   # transforms for [track, trestle], filled and flushed a chunk at a time
-	var flush := func():
-		for k in 2:
-			if xf[k].is_empty(): continue
-			var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D
-			mm.mesh = PropKit.baked_mesh("rail_track" if k == 0 else "rail_trestle")
-			if mm.mesh == null: mm.mesh = PropKit.baked_mesh("rail_track")
-			mm.instance_count = xf[k].size()
-			for i in xf[k].size(): mm.set_instance_transform(i, xf[k][i])
-			var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.name = "track"
-			mi.visibility_range_end = 160.0; mi.visibility_range_end_margin = 10.0
-			n.add_child(mi)
-			xf[k] = []
-	for i in cnt:
+	var xf: Array = [[], []]   # transforms for [track, trestle]
+	for i in range(i0, i0 + cnt):
 		var r0 := TRACK_R0 + i * step; var r1 := r0 + step
 		var pa := Vector2(x, z) + u * r0; var pb := Vector2(x, z) + u * r1; var pm := (pa + pb) / 2.0
 		var wet: bool = g.wild.in_water(pm.x, pm.y)
@@ -500,8 +680,16 @@ func _lay_track(n: Node3D, x: float, z: float, y0: float, L: Vector2) -> void:
 		var pitch := atan2(yb - ya, step)
 		var b := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, -pitch) * Basis.from_scale(Vector3(1.0, 1.0, Vector2(step, yb - ya).length() / TRACK_LEN))
 		xf[1 if wet else 0].append(Transform3D(b, Vector3(pm.x - x, (ya + yb) / 2.0 - y0, pm.y - z)))
-		if (i + 1) % TRACK_CHUNK == 0: flush.call()
-	flush.call()
+	for k in 2:
+		if xf[k].is_empty(): continue
+		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = PropKit.baked_mesh("rail_track" if k == 0 else "rail_trestle")
+		if mm.mesh == null: mm.mesh = PropKit.baked_mesh("rail_track")
+		mm.instance_count = xf[k].size()
+		for i in xf[k].size(): mm.set_instance_transform(i, xf[k][i])
+		var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.name = "track"
+		mi.visibility_range_end = 160.0; mi.visibility_range_end_margin = 10.0
+		n.add_child(mi)
 
 
 func rail_at(si: int, sj: int):
@@ -599,6 +787,7 @@ func start_ride(o: Dictionary) -> void:
 	for i in range(1, o.pts.size()): tot += Vector2(o.pts[i].x - o.pts[i - 1].x, o.pts[i].z - o.pts[i - 1].z).length()
 	ride.tot = tot; ride.left = tot
 	ride.node = vmesh(o.kind); ride.node.position = Vector3(p.x, Wild.gy(p.x, p.z), p.z); add_child(ride.node)
+	ride.seat = cfg().get("coach", {}).get("seat", {}).get(o.kind, [0.0, -1.0])   # [how far ahead of the middle, eye height]
 	g.life.rides = int(g.life.get("rides", 0)) + 1
 	Sfx.play("stairs", -8.0, 0.8)
 
@@ -641,8 +830,9 @@ func _ride_tick(dt: float) -> void:
 	var yT: float = float(r.get("h", 0.0)) * minf(1.0, edge / 8.0)
 	r.y += (yT - r.y) * minf(1.0, dt * 3.0)
 	p.jy = maxf(0.06, r.y + 0.06); p.vy = 0.0
-	r.node.position = Vector3(p.x, Wild.gy(p.x, p.z) + r.y, p.z)
-	r.node.rotation.y = atan2(b2.x - a2.x, b2.z - a2.z)
+	r.node.rotation.y = lerp_angle(r.node.rotation.y, atan2(b2.x - a2.x, b2.z - a2.z), minf(1.0, dt * 6.0)) if r.t > dt else atan2(b2.x - a2.x, b2.z - a2.z)   # the road wanders: turn smoothly
+	var fwd := Vector2(sin(r.node.rotation.y), cos(r.node.rotation.y)) * float(r.get("seat", [0.0])[0])   # you sit on the driver's box
+	r.node.position = Vector3(p.x - fwd.x, Wild.gy(p.x - fwd.x, p.z - fwd.y) + r.y, p.z - fwd.y)
 	if r.get("wheels", false):
 		for w in r.node.get_meta("wheels"): w.rotation.x += r.v * dt * 1.6
 	r.left = float(r.tot) - done
@@ -661,6 +851,7 @@ func g_key() -> void:
 ## your seated eye in a boat, gondola or coach stays where it always was (data/stature.json), whatever your standing eye
 func cam_h() -> float:
 	if not boat.is_empty(): return Player._stat("boat_eye", 1.15) - Player.EYE
+	if not ride.is_empty() and float(ride.get("seat", [0.0, -1.0])[1]) > 0.0: return float(ride.seat[1]) - Player.EYE   # up on the driver's box (P2#18)
 	if not ride.is_empty(): return (Player._stat("gondola_eye", 0.9) if ride.kind == "gondola" else Player._stat("coach_eye", 1.55)) - Player.EYE
 	return 0.0
 
@@ -735,7 +926,17 @@ func port_to(x: float, z: float, msg: String) -> void:
 	g.wild.stream(x, z, true)
 	var c := spot(x, z, 30)
 	if c == Vector2.INF: g.say("The far side is blocked."); return
-	p.x = c.x; p.z = c.y; p.jy = 0.0; p.vy = 0.0
+	# step out beside the stone, facing the most open way (P2#16: at Frosthelm you stood nose-to-nose with a house wall)
+	var yw: float = p.yaw; var bo := -1.0
+	for i in 8:
+		var a := i * PI / 4.0
+		var f := Vector2(-sin(a), -cos(a))
+		var q := Vector2(x, z) - f * 1.8   # behind you, the stone
+		if not _free(q.x, q.y): continue
+		var o := 0.0
+		while o < 12.0 and _free(q.x + f.x * (o + 0.5), q.y + f.y * (o + 0.5)): o += 0.5
+		if o > bo: bo = o; yw = a; c = q
+	p.x = c.x; p.z = c.y; p.jy = 0.0; p.vy = 0.0; p.yaw = yw
 	g.wild.stream(p.x, p.z, true)
 	g.floor_n = Wild.level_at(p.x, p.z)
 	clear(); t = 0.0
@@ -816,7 +1017,7 @@ func act(a: String, arg) -> void:
 			var endf := func():
 				g.say("You roll into %s." % bn, Color("#ffd27a"))
 				if not S().seen.has("post:" + bid): S().seen["post:" + bid] = bn
-			start_ride({"kind": "wagon" if W != null else "coach", "pts": [{"x": g.player.x, "z": g.player.z}, {"x": A.x, "z": A.z}, {"x": B.x, "z": B.z}],
+			start_ride({"kind": "wagon" if W != null else "coach", "pts": [{"x": g.player.x, "z": g.player.z}] + coach_route(A, B),
 				"v": (14.0 + 2.0 * int(W.ax)) if W != null else 15.0, "wheels": true, "hop": true, "name": bn, "end": endf})
 		"trncargodone":
 			if T.cargo != null and T.cargo.to == arg:
@@ -874,7 +1075,7 @@ func act(a: String, arg) -> void:
 			var Stn: Dictionary = ui.o
 			var dd: PackedStringArray = str(arg).split(":")
 			var o2 = rail_at(Stn.si + int(dd[0]), Stn.sj + int(dd[1]))
-			if o2 == null: return
+			if o2 == null or not link_ok(Stn, o2): return
 			st.close()
 			var nm := name_of(o2.si, o2.sj, 13) + " Halt"; var okey: String = o2.key
 			var L: float = Vector2(o2.x - Stn.x, o2.z - Stn.z).length()
@@ -928,7 +1129,7 @@ func draw(st, R: Rect2, x: float, y: float) -> void:
 		"post":
 			var P: Dictionary = o
 			st._txt(Vector2(x, y), "%s coach post" % P.n, 26, Color("#ffcf9a"))
-			y = st._wrap(Vector2(x, y + 22), "The coach takes the road to any post you have already found. You ride the whole way and can look about. Press G to get down early.", 13, Color("#a8a2b4"), W) + 6
+			y = st._wrap(Vector2(x, y + 22), "The coach takes the roads to any post you have already found. You ride up on the driver's box the whole way and can look about. Press G to get down early.", 13, Color("#a8a2b4"), W) + 6
 			if T.cargo != null and T.cargo.to == P.id:
 				row.call(y); st._txt(Vector2(x + 10, y + 20), "Your cargo is for this post.", 14, Color("#7de07d"))
 				st._btn(Rect2(x + W - 260, y + 3, 250, 24), "Hand it over (%d coins)" % T.cargo.pay, "trncargodone", P.id, true, true); y += 36
@@ -972,13 +1173,17 @@ func draw(st, R: Rect2, x: float, y: float) -> void:
 			y = st._wrap(Vector2(x, y + 22), "You stand at %s. Portals open only onto other portals you have woken." % Q.n, 13, Color("#a8a2b4"), W) + 6
 			var L: Array = T.port.values().filter(func(q): return q.id != Q.id)
 			if T.own != null and Q.id != "own": L.append({"id": "own", "n": "Your portal stone", "t": "Your own portal", "d": "Set down by you.", "x": T.own.x, "z": T.own.z})
+			var short := L.size() > 8   # the window fits its rows (ui_look fit_modes): a long directory gets one line each
 			for q in L:
-				row.call(y, 40)
-				st._txt(Vector2(x + 10, y + 17), q.n + "   ", 15, Color.WHITE)
-				st._txt(Vector2(x + 10 + st.font.get_string_size(q.n + "   ", HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x, y + 17), q.t, 12, Color("#7de0ff"))
-				st._txt(Vector2(x + 10, y + 34), "%s %d paces %s." % [q.d, roundi(Vector2(q.x - Q.x, q.z - Q.z).length()), dir_name(q.x - Q.x, q.z - Q.z)], 12, Color("#a89a86"))
-				st._btn(Rect2(x + W - 160, y + 8, 150, 26), "Step through", "trnpgo", q.id)
-				y += 44
+				row.call(y, 30 if short else 40)
+				st._txt(Vector2(x + 10, y + 17 + (2 if short else 0)), q.n + "   ", 15, Color.WHITE)
+				var tx: float = x + 10 + st.font.get_string_size(q.n + "   ", HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+				if short: st._txt(Vector2(tx, y + 19), "%s  ·  %d paces %s" % [q.t, roundi(Vector2(q.x - Q.x, q.z - Q.z).length()), dir_name(q.x - Q.x, q.z - Q.z)], 12, Color("#7de0ff"))
+				else:
+					st._txt(Vector2(tx, y + 17), q.t, 12, Color("#7de0ff"))
+					st._txt(Vector2(x + 10, y + 34), "%s %d paces %s." % [q.d, roundi(Vector2(q.x - Q.x, q.z - Q.z).length()), dir_name(q.x - Q.x, q.z - Q.z)], 12, Color("#a89a86"))
+				st._btn(Rect2(x + W - 160, y + (2 if short else 8), 150, 26), "Step through", "trnpgo", q.id)
+				y += 34 if short else 44
 			if L.is_empty(): y = st._wrap(Vector2(x, y + 10), "No other portal is awake yet. Waystones stand by coach posts, dungeon portals by the great dungeons, and ancient ones out in the wilds.", 14, Color("#a8a2b4"), W)
 			y += 12
 			st._txt(Vector2(x, y + 14), ("Your portal stone stands %d paces %s. Move it from the Movement page." % [roundi(Vector2(T.own.x - Q.x, T.own.z - Q.z).length()), dir_name(T.own.x - Q.x, T.own.z - Q.z)]) if T.own != null else "You can set one portal stone of your own anywhere in the open world, from the Movement page (1500 coins).", 13, Color("#c8bca8"))
@@ -1022,7 +1227,7 @@ func draw(st, R: Rect2, x: float, y: float) -> void:
 			var anyr := false
 			for nb in [[1, 0, "East"], [0, 1, "South"], [-1, 0, "West"], [0, -1, "North"]]:
 				var o4 = rail_at(Stn.si + nb[0], Stn.sj + nb[1])
-				if o4 == null: continue
+				if o4 == null or not link_ok(Stn, o4): continue
 				anyr = true; row.call(y)
 				st._txt(Vector2(x + 10, y + 20), "%s line to %s  ·  %d paces%s" % [nb[2], name_of(o4.si, o4.sj, 13) + " Halt", roundi(Vector2(o4.x - Stn.x, o4.z - Stn.z).length()), "" if T.seen.has(o4.key) else "  ·  you have not been there"], 14, Color.WHITE)
 				st._btn(Rect2(x + W - 110, y + 3, 100, 24), "Ride", "trnrail", "%d:%d" % [nb[0], nb[1]]); y += 34

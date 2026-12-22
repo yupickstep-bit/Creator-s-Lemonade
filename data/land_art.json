@@ -42,5 +42,7 @@
   "log": [["log_dead", 0.6, 0.52], ["log_mossy", 0.4, 0.42]],
   "tuft": [["grass_tuft_a", 0.5, 0.62], ["grass_tuft_b", 0.35, 0.42], ["grass_tall", 0.15, 0.3]]
  },
- "tufts": {"low": 40.0, "medium": 60.0, "high": 90.0}
+ "tufts": {"low": 40.0, "medium": 60.0, "high": 90.0},
+ "leaf_near_m": 2.4,
+ "_leaf_near": "trees' leaves thin out (a screen-door fade) from leaf_near_m metres to a third of that from the camera, so a canopy at eye height never fills the first-person view"
 }

@@ -231,6 +231,17 @@ func _ready() -> void:
 		var want_c: float = 4.0 if i == 0 else 3.0
 		if absf(W.ceil_at(q.x, q.y) - want_c) > 0.01: cam_ok = false; print("  ceiling at %s: %.2f" % [P.id, W.ceil_at(q.x, q.y)])
 	check(cam_ok and W.ceil_at(K.x + 0.5, K.z + 3.0) > 90.0, "the third-person camera stays under each roof (great hall 4 m, houses 3 m) and the plaza is open sky")
+	# P2#16: every kingdom gate opens onto a clear way (no tree or rock in the 5 m before it for 18 m)
+	var blocked_ways: Array = []
+	for KK: Dictionary in Realms.K.values():
+		if KK.get("home", false): continue   # Aldmoor has its own West Gate (AldmoorMap)
+		for gc: Vector2 in [Vector2(KK.x, KK.z - 23), Vector2(KK.x, KK.z + 23), Vector2(KK.x - 23, KK.z), Vector2(KK.x + 23, KK.z)]:
+			var ov := (gc - Vector2(KK.x, KK.z)).normalized(); var sv := Vector2(-ov.y, ov.x)
+			for a in range(1, 19):
+				for b in range(-2, 3):
+					var q := gc + ov * a + sv * b
+					if g.wild.tile(floori(q.x), floori(q.y)) in [Wild.T_TREE, Wild.T_ROCK]: blocked_ways.append("%s %s" % [KK.id, ov])
+	check(blocked_ways.is_empty(), "no tree or rock stands in the way out of any kingdom gate (%s)" % [blocked_ways.slice(0, 6)])
 	# ---------------------------------------------------------------- camps
 	var CP: Dictionary = Realms.camps[0]
 	var PV: Dictionary = Shattered.plans.get("c:" + str(CP.id), {})
@@ -252,6 +263,13 @@ func _ready() -> void:
 			var tp := Vector2(float(CP.x) + 0.5 + q.x, float(CP.z) + 0.5 + q.z)
 			if (PV.rect as Rect2).grow(1.5).has_point(tp): tclear = false
 	check(TL.size() == 10 and tsolid == TL.size() and tclear, "its ten small tents are solid and none stands in the pavilion (%d of %d)" % [tsolid, TL.size()])
+	if not PV.is_empty():   # P2#16: the soldiers guarding it stand clear of the pavilion's cloth and the tents
+		var gin: Array = []
+		for k in 10:
+			var gq := Shattered.guard_at(k)
+			var gp := Vector2(float(CP.x) + 0.5 + gq.x, float(CP.z) + 0.5 + gq.y)
+			if (PV.rect as Rect2).grow(0.8).has_point(gp) or W.is_wall(gp.x, gp.y): gin.append(k)
+		check(gin.is_empty(), "the ten soldiers guarding the camp stand clear of the pavilion and the tents (%s)" % [gin])
 	check(not Orrin.camp_plan.is_empty(), "the Measurers' camp: Halewyn's tent is a pavilion")
 	var Hm := Orrin.mk("helm")
 	var OC: Dictionary = (Interiors.data().get("camps", {}) as Dictionary).get("orrin", {})

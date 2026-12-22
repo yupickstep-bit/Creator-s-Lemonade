@@ -20,6 +20,7 @@ uniform float alpha_cut : hint_range(0.0, 1.0) = 0.5;
 uniform float sway_amount = 0.35;                   // metres at the tips in a moderate wind
 uniform float flutter_amount = 0.06;
 uniform float backlight : hint_range(0.0, 1.0) = 0.35;
+uniform float near_fade = 0.0;                      // metres: leaves nearer the camera thin out (0 = off; trees only)
 
 void vertex() {
 	float sway = COLOR.r;
@@ -43,6 +44,11 @@ void vertex() {
 void fragment() {
 	vec4 a = texture(albedo_tex, UV * uv_scale);
 	if (is_leaf && a.a < alpha_cut) { discard; }
+	if (is_leaf && near_fade > 0.0) {
+		// a screen-door thinning close to the camera, so a canopy at eye height never fills the view (shadows keep it all)
+		float k = clamp((length(VERTEX) - near_fade * 0.35) / (near_fade * 0.65), 0.0, 1.0);
+		if (k < fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715))))) { discard; }
+	}
 	ALBEDO = a.rgb * tint;
 	if (low_quality) {
 		ROUGHNESS = 0.85;

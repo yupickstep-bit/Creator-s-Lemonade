@@ -776,7 +776,7 @@ func _setup_pack() -> void:
 		var B: Dictionary = WBIO.get(id if id != "sea" else "plains", WBIO.plains)
 		var LA := WorldArt.land(id)
 		var leaves: String = str(LA.get("leaves", "summer"))
-		tv.append(_pack_vars(WorldArt.variants(str(LA.get("trees", B.get("tree", "oak"))), leaves), leaves))
+		tv.append(_pack_vars(WorldArt.variants(str(LA.get("trees", B.get("tree", "oak"))), leaves), leaves, true))
 		var P := {}
 		for k in ["bush", "rock", "peb", "log", "tuft"]: P[k] = _pack_vars(WorldArt.variants(k, leaves, true), leaves)
 		pv.append(P)
@@ -790,13 +790,30 @@ func _setup_pack() -> void:
 	if wm != null: mats.water = wm
 
 
-func _pack_vars(vs: Array, leaves: String) -> Array:
+func _pack_vars(vs: Array, leaves: String, tree := false) -> Array:
 	var out: Array = []
 	for v in vs:
 		var key := "p|%s|%s" % [v[0], leaves]
-		pack_meshes[key] = WorldArt.model(v[0], leaves)
+		pack_meshes[key] = _near_faded(WorldArt.model(v[0], leaves)) if tree else WorldArt.model(v[0], leaves)
 		out.append([key, v[1], v[2], WorldArt.coloured(v[0])])
 	return out
+
+
+## a tree whose leaves thin out near the camera (P2#6: canopies hang at eye height, higher on a horse, and filled the
+## first-person view); its own copy of the leaf material, since grass tufts share the pack's
+var _faded := {}
+func _near_faded(m: Mesh) -> Mesh:
+	if m == null: return null
+	var o: ArrayMesh = m.duplicate()
+	for i in o.get_surface_count():
+		var sm := o.surface_get_material(i)
+		if not (sm is ShaderMaterial and bool((sm as ShaderMaterial).get_shader_parameter("is_leaf"))): continue
+		if not _faded.has(sm):
+			var fm: ShaderMaterial = sm.duplicate()
+			fm.set_shader_parameter("near_fade", float(WorldArt.cfg().get("leaf_near_m", 2.4)))
+			_faded[sm] = fm
+		o.surface_set_material(i, _faded[sm])
+	return o
 
 
 ## one merged tree per kind: blocky trunks and leaves with vertex colours (port of treeGeo)

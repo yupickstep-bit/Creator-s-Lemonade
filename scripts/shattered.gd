@@ -156,6 +156,24 @@ static func tents() -> Array[int]:
 	return out
 
 
+## where the k-th soldier guarding a camp stands (local to its middle): on the ring 8 m out, turned on past the pavilion
+## (and a step round it) and the small tents (P2#16: two of them stood half inside the pavilion's cloth)
+static func guard_at(k: int) -> Vector2:
+	var S: Dictionary = camp_d().get("shattered", {})
+	var pv: Array = S.get("pavilion", [-3.5, -13.0, 7.0, 6.0, "s"])
+	var r := Rect2(float(pv[0]), float(pv[1]), float(pv[2]), float(pv[3])).grow(1.2)
+	var a := k * 0.63
+	for j in 32:
+		var q := Vector2(cos(a), sin(a)) * 8.0
+		var ok := not r.has_point(q) and q.distance_to(Vector2(0, -6)) > 1.5   # nor on the prince
+		for t in tents():
+			var tq := tent_at(t)
+			if q.distance_to(Vector2(tq.x, tq.z)) < 2.4: ok = false
+		if ok: return q
+		a += 0.2
+	return Vector2(cos(k * 0.63), sin(k * 0.63)) * 8.0
+
+
 static func lay_camp(C: Dictionary) -> void:
 	var D := camp_d()
 	var S: Dictionary = D.get("shattered", {})
@@ -269,7 +287,9 @@ func build(C: Dictionary) -> void:
 	var st := camp_state(C.id)
 	var ns := mini(int(st.g), 10)
 	st.g = int(st.g) - ns
-	for k in ns: _ally(C, k % 3 == 0, C.x + 0.5 + cos(k * 0.63) * 8.0, C.z + 0.5 + sin(k * 0.63) * 8.0)
+	for k in ns:
+		var gq := guard_at(k)
+		_ally(C, k % 3 == 0, C.x + 0.5 + gq.x, C.z + 0.5 + gq.y)
 
 
 func unbuild(id: String) -> void:

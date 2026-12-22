@@ -114,7 +114,19 @@ func build_town() -> void:
 	g.vast.town_npcs(self)   # Old Brannoch and Pilgrim Ysolde remember the Vast (Part 39)
 	g.people.spawn()   # the townsfolk (they live in the homes) and Lefisha's shrine
 	var sp: Vector2 = AldmoorMap.SPOT.spawn
-	g.player.x = sp.x; g.player.z = sp.y; g.player.yaw = 0.0; g.player.pitch = 0.0
+	g.player.x = sp.x; g.player.z = sp.y; g.player.yaw = open_yaw(sp); g.player.pitch = 0.0
+
+
+## the way with the most open ground ahead of p (of eight), so you never wake facing a wall at arm's length (P3#20)
+func open_yaw(p: Vector2) -> float:
+	var best := 0.0; var bo := -1.0
+	for i in 8:
+		var yw := i * PI / 4.0
+		var f := Vector2(-sin(yw), -cos(yw))
+		var o := 0.0
+		while o < 10.0 and not g.dun.is_wall(p.x + f.x * (o + 0.5), p.y + f.y * (o + 0.5)): o += 0.5
+		if o > bo + 0.01: bo = o; best = yw
+	return best
 
 
 func clear_town() -> void:
@@ -281,6 +293,36 @@ func _house(s: Dictionary) -> void:
 	var node := _keeper({"key": s.key, "x": k.x, "z": k.z, "folk": s.folk}, false)
 	node.rotation.y = R.face
 	stations.append({"key": s.key, "n": s.n, "x": R.spots[0].x, "z": R.spots[0].y, "node": node, "room": R.room})
+	if s.key == "trophies": _pedestals(R.plan)
+
+
+## the Hall of Trophies: a pedestal for every named boss of the Depths along the side walls, its trophy on it once you
+## have won it (P1#17: the page said they stood on pedestals, and there were none)
+var pedestals: Array = []   # [{body, x, z, has}]
+func _pedestals(P: Dictionary) -> void:
+	pedestals = []
+	var T: Dictionary = g.prog.get("trophies", {})
+	var half: float = float(P.inner) / 2.0
+	var stone := _surf("castle", Color("#d8d0c0"), 0.45)
+	var gold := StandardMaterial3D.new(); gold.albedo_color = Color("#e0b040"); gold.metallic = 0.85; gold.roughness = 0.3
+	for i in DB.BOSS_DEFS.size():
+		var b: Dictionary = DB.BOSS_DEFS[i]
+		var q := WorkRooms.pos(P, (half - 0.5) * (-1.0 if i % 2 == 0 else 1.0), 1.0 + float(i / 2))
+		var c := Vector2(floorf(q.x) + 0.5, floorf(q.y) + 0.5)
+		_box(Vector3(0.6, 0.12, 0.6), Vector3(c.x, 0.06, c.y), stone)
+		_box(Vector3(0.44, 0.78, 0.44), Vector3(c.x, 0.51, c.y), stone)
+		_box(Vector3(0.56, 0.08, 0.56), Vector3(c.x, 0.94, c.y), stone)
+		g.dun.map[int(c.y) * N + int(c.x)] = 1
+		var has: bool = T.has(b.body)
+		if has:   # a gilded cup with the boss's colour in its bowl
+			var cup := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = 0.13; cm.bottom_radius = 0.06; cm.height = 0.22; cup.mesh = cm
+			cup.material_override = gold; cup.position = Vector3(c.x, 1.12, c.y); add_child(cup)
+			var stem := MeshInstance3D.new(); var sm := CylinderMesh.new(); sm.top_radius = 0.03; sm.bottom_radius = 0.09; sm.height = 0.1; stem.mesh = sm
+			stem.material_override = gold; stem.position = Vector3(c.x, 1.03, c.y); add_child(stem)
+			var gem := MeshInstance3D.new(); var gm := SphereMesh.new(); gm.radius = 0.08; gm.height = 0.16; gem.mesh = gm
+			var em := StandardMaterial3D.new(); em.albedo_color = Color(b.c); em.emission_enabled = true; em.emission = Color(b.c).lightened(0.2); em.emission_energy_multiplier = 1.4
+			gem.material_override = em; gem.position = Vector3(c.x, 1.24, c.y); add_child(gem)
+		pedestals.append({"body": b.body, "x": c.x, "z": c.y, "has": has})
 
 
 ## one of the stall keepers' new houses (WORKS): timber, thin walls
@@ -539,7 +581,11 @@ func rebuild_house() -> void:
 ## King Aldric on a dais in the plaza: the kingdoms, your pledge, royal tasks and the realm's affairs
 func _king(x: float, z: float) -> void:
 	_box(Vector3(3.0, 0.3, 2.2), Vector3(x, 0.15, z), _mat(Color("#a8a090"), Tex.wall(), true))
-	_box(Vector3(1.4, 2.4, 0.2), Vector3(x, 1.5, z + 0.9), _mat(Color("#6e1616")))
+	# behind him, the realm's banner hung from a timber frame (P1#16: it was a flat red slab)
+	var wood := _surf("wood", Color("#6a4a30"), 0.5)
+	for sx in [-0.8, 0.8]: _box(Vector3(0.12, 2.8, 0.12), Vector3(x + sx, 1.7, z + 0.95), wood)
+	_box(Vector3(1.86, 0.12, 0.14), Vector3(x, 3.06, z + 0.95), wood)
+	Town.banner(self, Vector3(x, 1.95, z + 0.95), 0.0, Vector2(1.3, 2.1))
 	var node := _keeper({"key": "king", "x": x, "z": z, "folk": ["#6e1616", "#f6cf4e"]})
 	node.position.y = 0.3
 	Signs.tag(self, "King Aldric", Vector3(x, 0.3 + 2.35 * Folk.folk_k(), z))   # over his head on the dais

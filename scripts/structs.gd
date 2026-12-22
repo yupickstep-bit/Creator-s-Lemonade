@@ -682,7 +682,9 @@ class Kit:
 		if R.randf() < dmg * 0.5 and not lived: return false   # a lived-in place keeps its roofs (the dice still roll)
 		for s: float in [-1.0, 1.0]:
 			var m := BoxMesh.new(); m.size = Vector3(w + 0.4, 0.18, Vector2(d / 2.0, h).length() + 0.25)
-			var inner := Transform3D(Basis(Vector3.RIGHT, s * atan2(h, d / 2.0)), Vector3(0, h / 2.0, -s * d / 4.0))
+			# each slope rises from its eave to the ridge over the middle (P3#22: the sign was turned, so the two slopes made
+			# a V with the eaves 2 m up, open to the sky over the walls and not meeting the gables)
+			var inner := Transform3D(Basis(Vector3.RIGHT, -s * atan2(h, d / 2.0)), Vector3(0, h / 2.0, -s * d / 4.0))
 			add(m, Transform3D(Basis(Vector3.UP, ry), Vector3(x, y, z)) * inner, c)
 		return true
 
@@ -1558,7 +1560,8 @@ func build(p: Dictionary) -> void:
 	p.cond = c0
 	var n := Node3D.new(); n.name = "rst_" + p.id; n.position = Vector3(p.x + 0.5, 0.0, p.z + 0.5); n.rotation.y = p.rot; add_child(n)
 	if _vmat == null:
-		_vmat = StandardMaterial3D.new(); _vmat.vertex_color_use_as_albedo = true; _vmat.vertex_color_is_srgb = true; _vmat.roughness = 0.92
+		# the towns' stone, tinted by each piece's own colour (P3#6: one flat vertex colour made every ruin a plain box)
+		_vmat = Art.surface_vc("castle", 0.35, 1.0).duplicate(); _vmat.vertex_color_is_srgb = true; _vmat.roughness = 0.92
 	if not K.V.is_empty():
 		var arr := []; arr.resize(Mesh.ARRAY_MAX)
 		arr[Mesh.ARRAY_VERTEX] = K.V; arr[Mesh.ARRAY_NORMAL] = K.N; arr[Mesh.ARRAY_COLOR] = K.CL; arr[Mesh.ARRAY_INDEX] = K.I
@@ -1844,7 +1847,8 @@ func see(p: Dictionary, d: float) -> void:
 	var TT: Dictionary = T[p.t]
 	if not D.has(p.id):
 		var e := mark(p.id); e.t = Time.get_unix_time_from_system(); e.day = int(g.sky.dayn)
-		g.say("Unknown landmark: something %s stands nearby. It is marked on your map." % CAT[TT.cat][0].to_lower(), Color("#e8d8b0"))
+		var cn: String = CAT[TT.cat][0].to_lower()
+		g.say("Unknown landmark: %s %s stands nearby. It is marked on your map." % ["an" if cn.left(1) in ["a", "e", "i", "o", "u"] else "a", cn], Color("#e8d8b0"))   # "an ancient ruin", "a settlement"
 		Sfx.play("coin", -10.0, 0.6)
 	if d < 22.0 and not known(p.id):
 		var e2 := mark(p.id); e2.ex = true; e2.exT = Time.get_unix_time_from_system()
@@ -1919,6 +1923,22 @@ func enter(id: String, fl := 0) -> void:
 	_floor()
 
 
+## you come down (or up) beside the way back, facing the most open way (P3#19: you arrived 20-30 m from it, facing a
+## wall): two tiles off the stair, never on it
+func _by_stair() -> void:
+	var st: Dictionary = g.dun.stairs
+	if not st.has("cx"): return
+	var D = g.dun; var bo := -1
+	for d: Vector2i in [Vector2i(0, 1), Vector2i(1, 0), Vector2i(0, -1), Vector2i(-1, 0)]:
+		var c := Vector2i(int(st.cx), int(st.cz)) + d * 2
+		if D.is_wall(st.cx + d.x + 0.5, st.cz + d.y + 0.5) or D.is_wall(c.x + 0.5, c.y + 0.5): continue
+		var o := 0
+		for k in range(1, 8):
+			if D.is_wall(c.x + d.x * k + 0.5, c.y + d.y * k + 0.5): break
+			o += 1
+		if o > bo: bo = o; g.player.x = c.x + 0.5; g.player.z = c.y + 0.5; g.player.yaw = atan2(-float(d.x), -float(d.y))
+
+
 func _floor() -> void:
 	for o in inside:
 		if o.has("node") and is_instance_valid(o.node): o.node.queue_free()
@@ -1949,6 +1969,7 @@ func _floor() -> void:
 		else: g.extras.secret_stuff()
 	var r0: Dictionary = g.dun.rooms[0]
 	g.player.x = r0.cx + 0.5; g.player.z = r0.cz + 0.5; g.player.pitch = 0.0; g.player.yaw = 0.0
+	_by_stair()
 	var rest: Array = g.dun.rooms.slice(1).filter(func(r): return r != g.dun.stairs)
 	var far: Array = rest.duplicate()
 	far.sort_custom(func(a, b): return Vector2(a.cx - r0.cx, a.cz - r0.cz).length() > Vector2(b.cx - r0.cx, b.cz - r0.cz).length())

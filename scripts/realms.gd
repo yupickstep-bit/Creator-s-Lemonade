@@ -59,6 +59,7 @@ static var K := {}            # id -> kingdom (with x, z, x0, z0, dun)
 static var stamps := {}       # chunk key -> PackedInt32Array of [tile index, value] pairs
 static var counters := {}     # Vector2i -> true: house-wall tiles that are a shop's counter (solid, but WorkRooms draws them, not the wild)
 static var road_lat := {}     # lattice key -> distance (tiles) to the nearest road
+static var routes := {}       # kingdom id -> PackedVector2Array: its road walked out from the junction west of Aldmoor to its gate ("aldmoor": Aldmoor's gate out to the junction); coaches follow them
 static var dry := {}          # 4 m block key (Wild.GB) -> true: no lava pool here (along every road and outside every kingdom gate)
 static var level_lat := {}    # lattice key -> how much of the hills is left (0: flat): ground laid flat round a settlement's houses (Aldmoor.low_lay); not a road
 static var TITANS: Array = []  # the 18 Titans, each with its arena's x, z
@@ -110,10 +111,10 @@ static func ensure() -> void:
 	mtx.unlock()
 
 
-static func _op(x: int, z: int, v: int, over := true) -> void:
+static func _op(x: int, z: int, v: int, over := true, clear := false) -> void:
 	var k := ckey(x / 32, z / 32)
 	var A: PackedInt32Array = stamps.get(k, PackedInt32Array())
-	A.append(((z % 32) * 32 + (x % 32)) | (0 if over else 1 << 20)); A.append(v)
+	A.append(((z % 32) * 32 + (x % 32)) | (1 << 21 if clear else (0 if over else 1 << 20))); A.append(v)
 	stamps[k] = A
 
 
@@ -148,6 +149,13 @@ static func _layout() -> void:
 		for c: Vector2i in RealmWorld.tower_cells(k): _op(c.x, c.y, T_HOUSE)   # the big corner towers stand on solid ground
 		for gc: Vector2 in [Vector2(k.x, k.z - 23), Vector2(k.x, k.z + 23), Vector2(k.x - 23, k.z), Vector2(k.x + 23, k.z)]:
 			_dry(gc + (gc - Vector2(k.x, k.z)).normalized() * 8.0, 14.0)   # each gate opens onto firm ground, never lava
+			# and onto a clear way: no tree or rock in the 5 m before it for 18 m (P2#16: a dead tree stood in Cindergate's
+			# south way, a crystal in Lumenspire's, Thornwood's opened into the trees)
+			var ov := (gc - Vector2(k.x, k.z)).normalized(); var sv := Vector2(-ov.y, ov.x)
+			for a in range(1, 19):
+				for b in range(-2, 3):
+					var q := gc + ov * a + sv * b
+					_op(floori(q.x), floori(q.y), T_GRASS, false, true)
 		_dun_plan(k)
 		spots.append([k.x, k.z, 40.0, 90.0]); spots.append([k.dun.x, k.dun.z, 45.0, 90.0])
 	_giants()
@@ -166,17 +174,17 @@ static func _layout() -> void:
 	# the roads: out of Aldmoor's gate to every kingdom, and from each kingdom to its dungeon
 	var G := Vector2(KX - 1, KZ + 22); var A := Vector2(KX - 84, KZ + 22)
 	var NW := Vector2(KX - 84, KZ - 70); var SW := Vector2(KX - 84, KZ + 106)
-	_road([G, A])
+	_road([G, A], "aldmoor")
 	for id in K:
 		var k: Dictionary = K[id]
 		if k.get("home", false): continue
 		var g := _kgate(k, WC, WC)
 		match id:
-			"thornwood": _road([A, g])
-			"frosthelm": _road([A, NW, Vector2(WC, WC - 140), g])
-			"cindergate": _road([A, SW, Vector2(WC, WC + 140), g])
-			"sandhaven": _road([A, SW, Vector2(WC + 140, WC + 140), Vector2(WC + 320, WC), Vector2(WC + 2160, WC + 60), g])
-			_: _road([A, SW, Vector2(WC + 140, WC + 140), Vector2(WC + 320, WC), g])
+			"thornwood": _road([A, g], id)
+			"frosthelm": _road([A, NW, Vector2(WC, WC - 140), g], id)
+			"cindergate": _road([A, SW, Vector2(WC, WC + 140), g], id)
+			"sandhaven": _road([A, SW, Vector2(WC + 140, WC + 140), Vector2(WC + 320, WC), Vector2(WC + 2160, WC + 60), g], id)
+			_: _road([A, SW, Vector2(WC + 140, WC + 140), Vector2(WC + 320, WC), g], id)
 		var D: Dictionary = k.dun
 		if USE_LEGACY_DUNGEONS: _road([_kgate(k, D.ex, D.ez), Vector2(D.ex, D.ez)])
 	for r in troads: _road(r)
@@ -195,7 +203,8 @@ static func _kgate(k: Dictionary, tx: float, tz: float) -> Vector2:
 
 
 ## one road: a wandering walk from point to point, 3 tiles wide (port of seg), and the hills flatten along it
-static func _road(P: Array) -> void:
+static func _road(P: Array, id := "") -> void:
+	var walk := PackedVector2Array([P[0]])   # the way it went, a point every 3 m (routes; id "" keeps none)
 	for i in P.size() - 1:
 		var x0: float = P[i].x; var z0: float = P[i].y; var x1: float = P[i + 1].x; var z1: float = P[i + 1].y
 		var x := x0; var z := z0; var n := 0
@@ -203,6 +212,7 @@ static func _road(P: Array) -> void:
 			n += 1
 			var a := atan2(z1 - z, x1 - x) + (Wild.vnoise(n / 30.0, x0 + z0, 4437) - 0.5) * 0.9
 			x += cos(a); z += sin(a)
+			if id != "" and n % 3 == 0: walk.append(Vector2(x, z))
 			for dz in [-1, 0, 1]:
 				for dx in [-1, 0, 1]: _op(roundi(x) + dx, roundi(z) + dz, T_PATH, false)
 			if n % 2 == 0: _dry(Vector2(x, z), 4.0)   # a road never runs into a lava pool (roads skip lava tiles)
@@ -213,6 +223,7 @@ static func _road(P: Array) -> void:
 						var lk := ckey(lx + i2, lz + j)
 						var d := Vector2((lx + i2) * 4 - x, (lz + j) * 4 - z).length()
 						if d < road_lat.get(lk, 999.0): road_lat[lk] = d
+	if id != "": walk.append(P[P.size() - 1]); routes[id] = walk
 
 
 ## mark the 4 m blocks within r of p as dry: Wild.gen_data lays no lava pool on them
@@ -555,6 +566,9 @@ static func stamp(ci: int, cj: int, tiles: PackedByteArray) -> void:
 	for n in range(0, A.size(), 2):
 		var raw: int = A[n]; var v: int = A[n + 1]
 		var i := raw & 0xFFFFF
+		if raw >> 21:   # clearing: only a tree or a rock gives way (the ways out of the kingdom gates)
+			if tiles[i] == 1 or tiles[i] == T_ROCK: tiles[i] = v
+			continue
 		if raw >> 20:   # a road: never over walls, plazas or dungeons; over water it's a bridge
 			var c := tiles[i]
 			if c in [T_WALL, T_PLAZA, T_DWALL, T_DFLOOR, T_HOUSE, T_RUIN, T_LAVA, T_MOUND, T_HWALL, T_HFLOOR, 15, 16]: continue

@@ -46,9 +46,23 @@ func _ready() -> void:
 	check(TR.busy() and TR.ride.kind == "coach" and p.coins == c0 - fare, "a coach to Thornwood (%d coins)" % fare)
 	await frames(10)
 	check(p.jy > 0.0 and TR.ride.left > 10.0, "you ride along the road (%d paces to go)" % roundi(TR.ride.left))
+	var seat: Array = Transport.cfg().coach.seat.coach
+	var ahead := Vector2(p.x - TR.ride.node.position.x, p.z - TR.ride.node.position.z).length()
+	check(absf(TR.cam_h() - (float(seat[1]) - Player.EYE)) < 0.01 and absf(ahead - float(seat[0])) < 0.05, "P2#18: you sit up on the driver's box, not inside the cabin (eye %.2f m, %.2f m ahead of the middle)" % [TR.cam_h() + Player.EYE, ahead])
 	var hp0: float = p.hp
 	TR.ride_end(true)
 	check(not TR.busy() and p.jy == 0.0, "and can get down early")
+	# P2#9: the coach takes the roads, round the houses, not a straight line through trees, walls and water
+	var t0 := Time.get_ticks_msec()
+	var rt: Array = TR.coach_route(home, thorn)
+	var rms := Time.get_ticks_msec() - t0
+	var off := 0; var Lr := 0.0
+	for i in range(1, rt.size()):
+		var a := Vector2(rt[i - 1].x, rt[i - 1].z); var b := Vector2(rt[i].x, rt[i].z); Lr += a.distance_to(b)
+		var q := (a + b) / 2.0
+		if TR._blocked(q) or g.wild.in_water(q.x, q.y): off += 1
+	check(rt.size() > 100 and Lr > Vector2(home.x - thorn.x, home.z - thorn.z).length() and off == 0 and Vector2(rt[-1].x - thorn.x, rt[-1].z - thorn.z).length() < 0.1,
+		"the coach takes the road to Thornwood: %d points, %.0f m, %d over walls, trees, house floors or water (worked out in %d ms)" % [rt.size(), Lr, off, rms])
 	# a short route all the way
 	var ended = [false]
 	TR.start_ride({"kind": "cart", "pts": [{"x": p.x, "z": p.z}, {"x": p.x, "z": p.z - 12.0}], "v": 18.0, "hop": true, "name": "test", "end": func(): ended[0] = true})
@@ -83,6 +97,13 @@ func _ready() -> void:
 	TR.act("trnpgo", "s_aldmoor")
 	await frames(2)
 	check(Vector2(p.x - SP.x, p.z - SP.z).length() < 30.0, "stepping through a woken portal takes you there (%.0f away)" % Vector2(p.x - SP.x, p.z - SP.z).length())
+	for post in TR._posts():   # P2#16: beside each waystone, facing open ground
+		var W2s = TR.post_portal(post)
+		TR.port_to(W2s.x, W2s.z, "")
+		var fw := Vector2(-sin(p.yaw), -cos(p.yaw))
+		var d2 := Vector2(p.x - W2s.x, p.z - W2s.z).length()
+		check(d2 > 1.0 and d2 < 3.0 and range(1, 7).all(func(k): return TR._free(p.x + fw.x * k * 0.5, p.z + fw.y * k * 0.5)), "  at %s's waystone you step out beside it, facing 3 m of open ground (%.1f m off)" % [post.n, d2])
+	TR.port_to(SP.x, SP.z, ""); await frames(2)   # back by Aldmoor's for what follows
 	TR.ui = {"kind": "portal", "o": {"id": "h_t", "n": "A half-buried arch", "t": "Hidden portal", "one": true, "tx": home.x - 40.0, "tz": home.z + 20.0, "d": ""}}
 	TR.act("trnpone", null)
 	await frames(2)
@@ -142,8 +163,13 @@ func _ready() -> void:
 	var lift = {"st": [{"x": p.x, "z": p.z, "n": "Testfall Foot"}, {"x": p.x + 30.0, "z": p.z, "n": "Testfall Head"}], "H": 7.8, "key": "lift:0:0"}
 	TR.ui = {"kind": "lift", "o": {"lift": lift, "li": 0}}
 	TR.act("trnlift", 1)
-	await frames(120)
-	check(TR.busy() and TR.ride.kind == "gondola" and p.jy > 1.0, "a cable lift carries you high over the land (%.1f up)" % p.jy)
+	var top := 0.0
+	for i in 240:   # however fast the frames run: the highest you rode
+		if not TR.busy() or TR.ride.kind != "gondola": break
+		top = maxf(top, p.jy)
+		if top > 1.0: break
+		await frames(1)
+	check(TR.busy() and TR.ride.kind == "gondola" and top > 1.0, "a cable lift carries you high over the land (%.1f up)" % top)
 	TR.ride_end(true)
 	# the Old Line
 	var rs = null
@@ -152,17 +178,35 @@ func _ready() -> void:
 			var s = p.mv.site_at("rail", floori(p.x / 300.0) + si, floori(p.z / 300.0) + sj)
 			if s != null:
 				for nb in [[1, 0], [0, 1], [-1, 0], [0, -1]]:
-					if TR.rail_at(s.si + nb[0], s.sj + nb[1]) != null: rs = s; break
+					var o = TR.rail_at(s.si + nb[0], s.sj + nb[1])
+					if o != null and TR.link_ok(s, o): rs = s; break
 			if rs != null: break
 		if rs != null: break
 	check(rs != null, "Old Line halts linked to their neighbours")
 	if rs != null:
 		var A = TR.build_site("rail", rs)
 		check(A != null and A.rail.n.ends_with("Halt"), "the halt: " + A.rail.n)
+		# P2#8: its track is laid as the ground under it is made, never at a guessed height; no piece stands up steeply
+		check(not TR.track_q.is_empty(), "its track waits for the ground under it (%d chunks of it)" % TR.track_q.size())
+		p.x = rs.x + 3.0; p.z = rs.z + 3.0
+		for i in 240:
+			g.wild.stream(p.x, p.z, i % 20 == 0); TR._track_tick()
+			if TR.track_q.is_empty(): break
+			await frames(1)
+		var laid := 0; var steep := 0.0
+		for mi in A.node.find_children("track", "MultiMeshInstance3D", true, false):
+			var mm: MultiMesh = (mi as MultiMeshInstance3D).multimesh
+			for i in mm.instance_count:
+				laid += 1; steep = maxf(steep, rad_to_deg(asin(clampf(mm.get_instance_transform(i).basis.z.normalized().y, -1.0, 1.0))))
+		check(laid > 10 and absf(steep) < 35.0, "laid as you come near: %d lengths, the steepest %.0f degrees" % [laid, steep])
+		check(Transport.lift(PackedFloat32Array([0, 0, 0, 0]), 4.0, 0.25) == 0.0 and Transport.lift(PackedFloat32Array([0, 0, 12, 0, 0]), 4.0, 0.25) > 3.0, "a line over a sharp hill would stand high over the ground: it isn't laid")
+		var TW: Dictionary = Realms.towns[0]
+		check(not TR.link_ok({"key": "t:a", "x": float(TW.x) - 70.0, "z": float(TW.z)}, {"key": "t:b", "x": float(TW.x) + 70.0, "z": float(TW.z)}), "P2#7: no line runs through %s" % TW.name)
 		TR.ui = {"kind": "rail", "o": A.rail}
 		g.stations.open("trn"); await frames(2); g.stations.close()
 		for nb in [[1, 0], [0, 1], [-1, 0], [0, -1]]:
-			if TR.rail_at(rs.si + nb[0], rs.sj + nb[1]) != null: TR.act("trnrail", "%d:%d" % nb); break
+			var o5 = TR.rail_at(rs.si + nb[0], rs.sj + nb[1])
+			if o5 != null and TR.link_ok(rs, o5): TR.act("trnrail", "%d:%d" % nb); break
 		check(TR.busy() and TR.ride.kind == "cart" and TR.ride.v == 18.0, "a cart down the line")
 		TR.ride_end(true)
 		TR.act("trncartup", null)

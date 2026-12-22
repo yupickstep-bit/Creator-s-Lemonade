@@ -89,9 +89,10 @@ const DUMMIES := [Vector2(59.5, 52.0), Vector2(70.5, 52.0)]   # in the Hall's ya
 const LAMPS := [Vector2(6.6, 38.3), Vector2(17.0, 38.3), Vector2(28.4, 38.3), Vector2(17.0, 42.7), Vector2(28.4, 42.7), Vector2(29.3, 30.3),
 	Vector2(52.6, 30.3), Vector2(29.3, 49.6), Vector2(52.6, 37.6), Vector2(10.5, 19.3), Vector2(28.6, 19.3), Vector2(39.5, 20.7),
 	Vector2(20.5, 59.3), Vector2(33.6, 59.3), Vector2(46.6, 59.3), Vector2(50.6, 8.5), Vector2(50.6, 20.5), Vector2(56.4, 52.5)]
-## where the townsfolk go (People.SPOT): outside the shops, in the plaza, inside Rosa's tavern
+## where the townsfolk go (People.SPOT): outside the shops, in the plaza, inside Rosa's tavern; the guards' "gate" to one
+## side of the West Gate, not in its way (P3#20: Corwin stood in the passage)
 const PEOPLE := {"fountain": Vector2(30.2, 60.5), "market": Vector2(20.5, 6.5), "castle": Vector2(58.5, 40.5), "smithy": Vector2(11.5, 38.9),
-	"chapel": Vector2(35.5, 44.4), "tavern": Vector2(13.0, 54.5), "tower": Vector2(45.5, 30.9), "hall": Vector2(22.5, 19.9), "gate": Vector2(6.5, 40.5),
+	"chapel": Vector2(35.5, 44.4), "tavern": Vector2(13.0, 54.5), "tower": Vector2(45.5, 30.9), "hall": Vector2(22.5, 19.9), "gate": Vector2(6.5, 44.0),
 	"store": Vector2(34.5, 30.9), "wand": Vector2(22.5, 42.1), "trader": Vector2(38.5, 6.6)}
 ## the town's animals' haunts (World2.animals_spawn): open street, 2 m clear of every house (P1#14: three stood on a
 ## house wall or by the tavern's door, and the goats and deer wandered indoors)
