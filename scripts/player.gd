@@ -201,7 +201,7 @@ func tick(dt: float, g) -> void:
 	if strike.is_empty(): swing = max(0.0, swing - dt * (vk if swing <= swing_len * 0.5 else maxf(1.0, 4.0 * float(vk < 1.0))))
 	else: swing = max(0.0, swing - dt * vk)
 	lswing = max(0.0, lswing - dt * (vk if lswing <= 0.125 else maxf(1.0, 4.0 * float(vk < 1.0))))
-	if not strike.is_empty() and swing <= float(strike.at): land_strike(g)
+	if not strike.is_empty() and (lswing if strike.left else swing) <= float(strike.at): land_strike(g)
 	# attacks
 	for i in 2:
 		wcd[i] -= dt
@@ -312,11 +312,12 @@ func try_fire(g, i: int, heavy := false) -> void:
 	# the click starts the wind-up, and the damage, hit-stop and sparks come at the strike. The swing never lasts longer
 	# than the cooldown, so blows per second are as before
 	var tm := FPMoves.timing(w, heavy, wcd[i])
-	if w.get("left", false): lswing = 0.25
+	var lf: bool = w.get("left", false)   # the bare left fist has its own timer
+	if lf: lswing = 0.25
 	else:
 		swing = tm.x if tm.x > 0.0 else 0.25; swing_len = swing; swing_off = weapons.size() > 1 and i != cur
-	if tm.x > 0.0 and not w.get("left", false):
-		strike = {"w": wf, "src": w, "heavy": heavy, "mul": mul, "clean": clean, "at": tm.x * (1.0 - tm.y)}
+	if tm.x > 0.0:
+		strike = {"w": wf, "src": w, "heavy": heavy, "mul": mul, "clean": clean, "left": lf, "at": tm.x * (1.0 - tm.y)}
 		return
 	if g.feel:
 		g.feel.swing_mul = mul
@@ -452,13 +453,14 @@ func hurt_by(dmg: float, el: String, src = null) -> void:
 	Sfx.play("hurt", -8.0)
 	if g_ref and g_ref.feel and lost > 0.0: g_ref.feel.on_hurt(lost, src)   # the camera is knocked, the HUD shows from where
 	match el:
-		"fire": burn = 2.5; bd = dmg * 0.25; burn0 = 2.5
+		"fire": bd = maxf(dmg * 0.25, bd if burn > 0.0 else 0.0); burn = 2.5; burn0 = 2.5   # (a volley's weak follow-ups don't put the fire out)
 		"frost": slow_t = 1.5; slow0 = 1.5
 		"poison": pT = 4.0; pd = min(pd + dmg * 0.12, dmg * 0.6)
 		"holy":
 			# holy shots heal the monsters around the one that fired
 			if src != null and is_instance_valid(src) and g_ref:
 				for e in g_ref.enemies:
+					if e.m.get("boss", false): continue   # never a master, lord or boss: their own holy summons healed them faster than you could hurt them
 					if Vector2(e.x - src.x, e.z - src.z).length() < 3.0 and not (e.M and e.M.get("noHeal", false)):
 						e.hp = min(e.max_hp, e.hp + e.max_hp * 0.08)
 

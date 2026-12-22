@@ -9,7 +9,7 @@
 		"armored": {"name": "Armored", "taken": 0.6},
 		"swift": {"name": "Swift", "spd": 1.3},
 		"brutal": {"name": "Brutal", "dmg": 1.4},
-		"regenerating": {"name": "Regenerating", "regen": 0.025},
+		"regenerating": {"name": "Regenerating", "regen": 0.012},
 		"explosive": {"name": "Explosive", "explode": [2.6, 1.6]}
 	},
 	"elite": {"size": 1.2, "hp": 1.5, "colour": "#ffb030", "dmg_cap": 1.6, "mark_cap_m": 6.0, "mark_fade_m": 4.0, "_cap": "dmg_cap: an elite's blows (with Brutal) are at most this times an ordinary monster of the gate at its level"},

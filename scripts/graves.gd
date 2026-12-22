@@ -42,9 +42,11 @@ func make(where: String) -> Dictionary:
 	var items: Array = []
 	for it in p.bag: items.append(it.duplicate(true))
 	p.ensure_hot()
-	for it in p.hot:
-		if it != null and not it.get("fist", false): items.append(it.duplicate(true))
-	if p.lhand != null and not p.lhand.get("fist", false) and not p.hot.has(p.lhand): items.append(p.lhand.duplicate(true))
+	var slots := {}   # where in your hands an item was: its place in items -> hotbar slot (-1 the left hand)
+	for j in p.hot.size():
+		var it = p.hot[j]
+		if it != null and not it.get("fist", false): slots[str(items.size())] = j; items.append(it.duplicate(true))
+	if p.lhand != null and not p.lhand.get("fist", false) and not p.hot.has(p.lhand): slots[str(items.size())] = -1; items.append(p.lhand.duplicate(true))
 	var mats: Dictionary = p.mats.duplicate(true)
 	var coins: int = p.coins
 	p.bag = []; p.hot = []; p.ensure_hot(); p.lhand = null; p.mats = {}; p.coins = 0
@@ -54,7 +56,7 @@ func make(where: String) -> Dictionary:
 	if g.in_cave and g.cave.has("x"):   # a cave's sack waits at its mouth, out in the wild
 		fr = "W"; x = g.cave.x + 0.5; z = g.cave.z + 7.5
 	var G := {"id": str(Time.get_ticks_usec()) + str(randi() % 1000), "t": now(), "fr": fr, "fl": g.floor_n, "x": x, "z": z,
-		"items": items, "mats": mats, "coins": coins, "where": where}
+		"items": items, "mats": mats, "coins": coins, "where": where, "slots": slots}
 	var L: Array = list().filter(func(o): return now() - float(o.t) < LIFE)
 	L.append(G)
 	g.prog.graves = L.slice(maxi(0, L.size() - MAX))
@@ -111,12 +113,18 @@ func tick(_dt: float) -> void:
 func _recover(G: Dictionary) -> void:
 	var p = g.player
 	var n := 0; var over := 0
-	for it in G.items:
-		var it2: Dictionary = Saves.fix_item(it)
-		if p.bag.size() < p.BAGMAX: p.bag.append(it2); n += 1
+	var slots: Dictionary = G.get("slots", {})   # (a sack from before this has none: all of it goes in the bag)
+	p.ensure_hot()
+	for i in G.items.size():
+		var it2: Dictionary = Saves.fix_item(G.items[i])
+		var j := int(slots.get(str(i), -9))
+		if j >= 0 and j < p.hot.size() and p.hot[j] == null: p.hot[j] = it2; n += 1   # back in the hotbar slot it came from
+		elif j == -1 and p.lhand == null: p.lhand = it2; n += 1
+		elif p.bag.size() < p.BAGMAX: p.bag.append(it2); n += 1
 		else: g.add_pickup("item", p.x, p.z, {"it": it2, "fresh": true}); over += 1
 	for k in G.mats: p.mats[k] = int(p.mats.get(k, 0)) + int(G.mats[k])
 	p.coins += int(G.coins)
+	p.sync_hands(); p.recompute()
 	g.say("You recover your belongings: %d item%s%s, and %d coins." % [n + over, "" if n + over == 1 else "s", " (%d on the ground, your pack is full)" % over if over > 0 else "", int(G.coins)], Color("#9ae8ff"))
 	Sfx.play("chest")
 	g.fx_ring(Vector3(p.x, 0.05, p.z), 1.4, Color("#9ae8ff"))
@@ -130,32 +138,22 @@ func _drop_mesh(id) -> void:
 
 func _sack() -> Node3D:
 	var n := Node3D.new()
-	var sm := SphereMesh.new(); sm.radius = 0.32; sm.height = 0.64; sm.radial_segments = 14; sm.rings = 10
-	var bag := MeshInstance3D.new(); bag.mesh = sm; bag.scale = Vector3(1, 0.8, 1); bag.position.y = 0.26
-	bag.material_override = _flat(Color("#6a4a2a"))
-	n.add_child(bag)
-	var cm := CylinderMesh.new(); cm.top_radius = 0.0; cm.bottom_radius = 0.12; cm.height = 0.22; cm.radial_segments = 8
-	var tie := MeshInstance3D.new(); tie.mesh = cm; tie.position.y = 0.58; tie.material_override = _flat(Color("#4a3018"))
-	n.add_child(tie)
+	# a tied burlap sack, leaning a little (the porters' own: assets/models/people/tools)
+	var bag := PropKit.make("sack", Color("#b05cff"), FolkMotion.TOOLS)
+	if bag != null:
+		bag.scale = Vector3.ONE * 1.3; bag.position.y = 0.4; bag.rotation = Vector3(0.12, 0.6, 0.1)
+		n.add_child(bag)
 	var bm := CylinderMesh.new(); bm.top_radius = 0.3; bm.bottom_radius = 0.12; bm.height = 60.0; bm.radial_segments = 10; bm.cap_top = false; bm.cap_bottom = false
 	var beam := MeshInstance3D.new(); beam.mesh = bm; beam.position.y = 30.75
 	var bmat := StandardMaterial3D.new(); bmat.albedo_color = Color(0.54, 0.85, 1.0, 0.28); bmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	bmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; bmat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD; bmat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	beam.material_override = bmat; beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	n.add_child(beam)
-	var gs := SphereMesh.new(); gs.radius = 0.22; gs.height = 0.44
-	var glow := MeshInstance3D.new(); glow.mesh = gs; glow.position.y = 0.95
-	var gm := StandardMaterial3D.new(); gm.albedo_color = Color(0.6, 0.9, 1.0, 0.3); gm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	gm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; gm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	glow.material_override = gm; glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var glow := MonsterGear.glow("orb", Color("#8fd8ff")); glow.position.y = 1.05
 	n.add_child(glow); n.set_meta("glow", glow)
 	var l := OmniLight3D.new(); l.light_color = Color("#9ae8ff"); l.light_energy = 0.8; l.omni_range = 3.0; l.position.y = 0.8
 	n.add_child(l)
 	return n
-
-
-static func _flat(c: Color) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new(); m.albedo_color = c; return m
 
 
 ## the quest tracker's lines: each grave, how long it has left, and how far (with an arrow angle) if it is here

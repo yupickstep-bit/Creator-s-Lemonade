@@ -525,6 +525,17 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   on `hud.mini_ci`, a layer the deep-blue theme leaves alone; `wild.minimap()` is no longer used, so a new wild tile
   type must be added to `Atlas.mini`'s match (unknown tiles show as grass). The world map is off the blue theme.
   `--mapatlastest`; pictures `--mapshots`.
+- Play-test round 1 fixes (22 Dec 2026, `--playfix2test`, pictures `--playfix2shots`): `monsters.json` `_tune` holds
+  `lords` (floors 1-4: how much of their health and damage), `volley` (`Game.volley_k`: the first shot of one attacker's
+  volley hurts in full, the rest a little), `arrive` (no monsters near where you come in on floors 1-2) and `summons`
+  (most a caller keeps, `Enemy.kids`). A holy shot no longer heals a boss, and bosses don't regenerate.
+  `prog.best` is the deepest floor you stood on and rises as you play; `Deep.cleared()` is how many are behind you
+  (`prog.cleared`): the Chronicle's floor deeds use it. A sack keeps `slots` and puts each thing back in the hand or
+  hotbar slot it came from. Shots: `MonsterGear.your_shot`/`glow`/`pool_tex` (thrown weapons fly as themselves, magic is
+  a soft glow; never a plain ball). Fists hit when the fist gets there (`FPMoves.timing`). Riding, your hands rest on
+  the reins (`rein_k`, `fp_arms.json` `reins`).
+- `mega_models.py` must export materials ("EXPORT"): without slot names every giant fell back to plain stone (`--megatest`
+  checks the names).
 - Not built (owner to decide): a separate Hunter rank,
   a Gate Forge recipe, the spec's six more themes (need art), monsters from breaks attacking towns.
 

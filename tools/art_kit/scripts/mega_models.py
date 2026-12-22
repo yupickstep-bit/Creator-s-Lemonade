@@ -190,7 +190,7 @@ def empty(name, pivot, parent=None, parent_pivot=(0, 0, 0)):
 def export(name):
 	bpy.ops.object.select_all(action="SELECT")
 	bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, name + ".glb"), export_format="GLB", use_selection=True, export_yup=True,
-		export_apply=True, export_normals=True, export_texcoords=False, export_materials="PLACEHOLDER")
+		export_apply=True, export_normals=True, export_texcoords=False, export_materials="EXPORT")   # "PLACEHOLDER" writes no slot names: every giant fell back to plain stone
 	t = sum(len(o.data.polygons) for o in bpy.data.objects if o.type == "MESH")
 	print("MEGA wrote %s: %d objects, ~%d faces" % (name, len(bpy.data.objects), t))
 

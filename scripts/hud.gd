@@ -201,7 +201,7 @@ func _draw() -> void:
 		_title("%s%s%s%s" % [where, "" if safe else "  ·  Danger %d" % g.floor_n, "  ·  swimming" if p.swim else "", g.roads.storm_hud()], Color("#ff9a7a") if g.roads.storm.ph != "none" else Color("#c9e4a0"))
 	else: _title("Floor %d  ·  %s" % [g.floor_n, DB.biome_of(g.floor_n).n], Color("#f3e6c8"))
 	var ly := 62.0 + _top
-	_txt(Vector2(24, ly), "%d coins   %d kills   %d potion%s [H]" % [p.coins, p.kills, p.potions, "" if p.potions == 1 else "s"], 18, Color("#f6cf4e"))
+	_txt(Vector2(24, ly), "%d coins   %d kill%s   %d potion%s [H]" % [p.coins, p.kills, "" if p.kills == 1 else "s", p.potions, "" if p.potions == 1 else "s"], 18, Color("#f6cf4e"))
 	if g.in_town or g.in_wild:
 		var wn: String = {"clear": "", "rain": " · rain", "snow": " · snow", "ash": " · falling ash", "dust": " · dust storm"}.get(g.sky.weather if g.sky.wx_k > 0.3 else "clear", "")
 		ly += 26.0; _txt(Vector2(24, ly), g.sky.clock_name() + wn, 16, Color("#c9c4d4"))
@@ -225,7 +225,7 @@ func _draw() -> void:
 		UIKit.well(self, r, 0.8)
 		draw_rect(r, Color(DB.RC[w.rar]) if i == p.cur else Color(1, 1, 1, 0.15), false, 2.0 if i == p.cur else 1.0)
 		_txt(r.position + Vector2(8, 18), DB.full_name(w), 14, _rc(w.rar))
-		_txt(r.position + Vector2(8, 36), "%s · %d dmg%s" % [DB.PATS[w.pat].n, roundi(p.w_dmg(w)), (" · %d gem%s" % [w.sock.size(), "s" if w.sock.size() > 1 else ""]) if not w.sock.is_empty() else ""], 13, Color("#c9c4d4"))
+		_txt(r.position + Vector2(8, 36), "%s · %d dmg%s" % [ItemArt.kind_name(w), roundi(p.w_dmg(w)), (" · %d gem%s" % [w.sock.size(), "s" if w.sock.size() > 1 else ""]) if not w.sock.is_empty() else ""], 13, Color("#c9c4d4"))
 		var ex := 8.0
 		for ek in w.get("ench", []):
 			var F: Dictionary = DB.FXD[ek]
@@ -286,7 +286,7 @@ func _draw() -> void:
 	elif g.over:
 		draw_rect(Rect2(Vector2.ZERO, V), Color(0.1, 0, 0, 0.6))
 		_txt(Vector2(V.x / 2, V.y / 2 - 20), "You fell on floor %d" % g.floor_n, 40, Color("#ff6a5a"), HORIZONTAL_ALIGNMENT_CENTER, 0)
-		_txt(Vector2(V.x / 2, V.y / 2 + 24), "%d kills · %d coins · Your Vault is safe · Press Enter for the title screen" % [p.kills, p.coins], 20, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 0)
+		_txt(Vector2(V.x / 2, V.y / 2 + 24), "%d kill%s · %d coins · Your Vault is safe · Press Enter for the title screen" % [p.kills, "" if p.kills == 1 else "s", p.coins], 20, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 0)
 
 
 ## where the centre lines go: [x of their middle, widest text]. Clear of the quest tracker's column and of the minimap;
@@ -466,7 +466,7 @@ func _char_panel(V: Vector2, p) -> void:
 		var line := DB.full_name(it)
 		var bits: Array = []
 		var mm := DB.mod_of(it)
-		for k in it.s: bits.append(("+%d%% " % roundi(float(it.s[k]) * 100) if k in p.PCT else "+%.0f " % float(it.s[k])) + p.STAT_NAMES[k])
+		for k in it.s: bits.append(("+%d%% " % roundi(float(it.s[k]) * 100) if k in p.PCT else "%+.*f " % [1 if k == "regen" else 0, float(it.s[k])]) + p.STAT_NAMES[k])
 		_txt(Vector2(gx, gy), line + "  · " + DB.IT.TRIBES[DB.tribe_of(it)].n, 14, _rc(it.rar)); gy += 17
 		_txt(Vector2(gx + 10, gy), ", ".join(bits) + ("" if mm.is_empty() else "  (%s %+d%%)" % [mm.n, roundi(float(mm.p) * 100)]), 12, Color("#a8a2b4")); gy += 20
 	# abilities

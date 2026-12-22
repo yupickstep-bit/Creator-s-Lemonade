@@ -254,18 +254,24 @@ func spark(at: Vector3, c: Color, n: int, v: float) -> void:
 
 
 func _make_sparks() -> void:
-	var qm := QuadMesh.new(); qm.size = Vector2(0.06, 0.06)
+	var qm := QuadMesh.new(); qm.size = Vector2(0.045, 0.045)   # small round drops and chips (they were flat pink squares)
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	mat.vertex_color_use_as_albedo = true
+	mat.vertex_color_use_as_albedo = true; mat.vertex_color_is_srgb = true
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	var gr := Gradient.new(); gr.offsets = PackedFloat32Array([0.0, 0.6, 1.0]); gr.colors = PackedColorArray([Color.WHITE, Color.WHITE, Color(1, 1, 1, 0)])
+	var dot := GradientTexture2D.new(); dot.gradient = gr; dot.width = 32; dot.height = 32
+	dot.fill = GradientTexture2D.FILL_RADIAL; dot.fill_from = Vector2(0.5, 0.5); dot.fill_to = Vector2(1.0, 0.5)
+	mat.albedo_texture = dot
+	var thin := Curve.new(); thin.add_point(Vector2(0.0, 1.0)); thin.add_point(Vector2(0.5, 0.8)); thin.add_point(Vector2(1.0, 0.0))
 	qm.material = mat
 	for i in 8:
 		var p := CPUParticles3D.new()
 		p.mesh = qm; p.one_shot = true; p.explosiveness = 1.0; p.emitting = false
 		p.lifetime = 0.35; p.local_coords = false
 		p.direction = Vector3(0, 1, 0); p.spread = 180.0; p.gravity = Vector3(0, -9.0, 0)
-		p.scale_amount_min = 0.6; p.scale_amount_max = 1.3
+		p.scale_amount_min = 0.4; p.scale_amount_max = 1.3; p.scale_amount_curve = thin
 		add_child(p)
 		_sparks.append(p)
 

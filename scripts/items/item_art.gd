@@ -163,6 +163,14 @@ static func held_kind(key: String, n: Node3D = null) -> String:
 	return "any"
 
 
+## what to call a weapon in a list: its attack's name, but a gun or a wand by what it is (both read "Staff")
+static func kind_name(w: Dictionary) -> String:
+	var n: String = DB.PATS[w.pat].n
+	if n != "Staff": return n
+	var key := key_for(w)
+	return "Gun" if is_gun(key) else ("Wand" if held_kind(key) == "wand" or str(w.get("name", "")).containsn("wand") else n)
+
+
 static func is_gun(key: String) -> bool:
 	var it := WeaponBuilder.item(key)
 	return it.get("rune_powered", false) or held_kind(key) in ["pistol", "blaster", "rifle", "shotgun", "cannon", "xbow"]

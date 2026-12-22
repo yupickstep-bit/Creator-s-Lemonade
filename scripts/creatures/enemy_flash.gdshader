@@ -8,6 +8,6 @@ instance uniform float flash = 0.0;
 
 void fragment() {
 	float tk = clamp(length(vec3(1.0) - tint.rgb) * 1.2, 0.0, 0.5);
-	ALBEDO = mix(tint.rgb, vec3(1.0), flash);
-	ALPHA = max(flash * 0.6, tk * 0.55);
+	ALBEDO = mix(tint.rgb, vec3(1.0, 0.9, 0.76), flash);
+	ALPHA = max(flash * 0.26, tk * 0.55);   // a warm blink: at 0.6 the whole monster was a white cut-out
 }

@@ -278,11 +278,11 @@ func _picker(R: Rect2, title: String, filter := "") -> void:
 func _desc(it: Dictionary, x: float, y: float) -> float:
 	_txt(Vector2(x, y), DB.full_name(it) if it.cat != "potion" else it.name, 17, ItemDraw.rc(it.rar)); y += 20
 	if it.cat == "atk":
-		_txt(Vector2(x, y), "%s · %d damage · %s" % [DB.PATS[it.pat].n, roundi(g.player.w_dmg(it)), DB.RN[mini(it.rar, 9)]], 13, Color("#c9c4d4")); y += 18
+		_txt(Vector2(x, y), "%s · %d damage · %s" % [ItemArt.kind_name(it), roundi(g.player.w_dmg(it)), DB.RN[mini(it.rar, 9)]], 13, Color("#c9c4d4")); y += 18
 		for k in it.get("ench", []): _txt(Vector2(x, y), "Enchant: " + DB.FXD[k].n, 13, Color(DB.FXD[k].c)); y += 18
 	elif it.cat in ["arm", "trk"]:
 		var bits: Array = []
-		for k in it.s: bits.append(("+%d%% " % roundi(float(it.s[k]) * 100) if k in Player.PCT else "+%.0f " % float(it.s[k])) + Player.STAT_NAMES[k])
+		for k in it.s: bits.append(("+%d%% " % roundi(float(it.s[k]) * 100) if k in Player.PCT else "%+.*f " % [1 if k == "regen" else 0, float(it.s[k])]) + Player.STAT_NAMES[k])
 		_txt(Vector2(x, y), ", ".join(bits), 13, Color("#c9c4d4")); y += 18
 	elif it.cat == "potion":
 		_txt(Vector2(x, y), "Heals 40% of your max HP (H to drink)", 13, Color("#c9c4d4")); y += 18
@@ -328,10 +328,10 @@ func _draw_shop(R: Rect2, x: float, y: float) -> void:
 
 func _short(it: Dictionary) -> String:
 	match it.cat:
-		"atk": return "%s · %d damage" % [DB.PATS[it.pat].n, roundi(g.player.w_dmg(it))]
+		"atk": return "%s · %d damage" % [ItemArt.kind_name(it), roundi(g.player.w_dmg(it))]
 		"arm", "trk":
 			var bits: Array = []
-			for k in it.s: bits.append(("+%d%% " % roundi(float(it.s[k]) * 100) if k in Player.PCT else "+%.0f " % float(it.s[k])) + Player.STAT_NAMES[k])
+			for k in it.s: bits.append(("+%d%% " % roundi(float(it.s[k]) * 100) if k in Player.PCT else "%+.*f " % [1 if k == "regen" else 0, float(it.s[k])]) + Player.STAT_NAMES[k])
 			return ", ".join(bits)
 		"shd": return "a gemstone: teaches %s when set into a wand at the Wand Shop's anvil" % Wands.spell_of(it)[0]
 		"potion": return "heals 40% of your max HP"
@@ -873,7 +873,7 @@ func _draw_smith(R: Rect2, x: float, y: float) -> void:
 				_txt(r.position + Vector2(64, 24), UIKit.cut(DB.full_name(it), cw - 72, 15), 15, ItemDraw.rc(it.rar))
 				_txt(r.position + Vector2(64, 42), UIKit.cut("%s · %s" % [DB.RN[mini(9, it.rar)], it.forged.grade], cw - 72, 12), 12, Color("#a8a2b4"))
 				var line: String
-				if it.cat == "atk": line = "%d damage · %s%s" % [roundi(it.dmg), DB.PATS[it.pat].n, (" · " + " and ".join(it.elems)) if not it.elems.is_empty() else ""]
+				if it.cat == "atk": line = "%d damage · %s%s" % [roundi(it.dmg), ItemArt.kind_name(it), (" · " + " and ".join(it.elems)) if not it.elems.is_empty() else ""]
 				else: line = " · ".join(it.s.keys().map(func(k): return ("%s %+d%%" % [Player.STAT_NAMES.get(k, k), roundi(it.s[k] * 100)]) if k in Player.PCT else ("%s %+.1f" % [Player.STAT_NAMES.get(k, k), it.s[k]])))
 				_txt(r.position + Vector2(64, 62), UIKit.cut(line, cw - 72, 12), 12, Color("#c9c4d4"))
 				_txt(r.position + Vector2(64, 80), "Durability %d" % it.durMax, 11, Color("#a8a2b4"))

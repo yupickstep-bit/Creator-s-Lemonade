@@ -53,7 +53,7 @@ func _ready() -> void:
 	var pr0: int = g.stations.price({"cat": "potion", "name": "Healing Potion", "rar": 1})
 	# ---- deeds
 	g.msgs.clear()
-	g.prog.best = 10
+	g.prog.best = 11   # floor 11 reached: ten cleared
 	Ch.check()
 	check(Ch.C().deeds.has("best1") and Ch.C().deeds.has("best5") and Ch.C().deeds.has("best10") and not Ch.C().deeds.has("best20"), "floors one, five and ten are written down")
 	check(g.msgs.any(func(m): return str(m.t).begins_with("The Chronicle:")), "and the Chronicle says so")

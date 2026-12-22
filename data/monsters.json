@@ -880,6 +880,10 @@
   "touch": {"k": 1.2, "every": 0.9, "bodies": {"slime": 0.25, "goblin": 0.75}},
   "acid": {"_": "a slime's acid lob: hit x dmg where it lands, then a pool of radius R for life seconds that bites pool x dmg every half second you stand in it (were 1.0, 0.45, 3.5 s: a new character standing by a floor-1 slime lost 16-19 a second)", "hit": 0.6, "pool": 0.12, "life": 3.0, "R": 0.65},
   "rate_k": {"slime": 1.3},
+  "lords": {"_": "the guardians of floors 1, 2, 3 ... (not the named bosses): health and damage times these, by floor; past the list, 1. Were 0.55 / 0.7 / 0.85 for both on floors 1-3: a starter character won 0 of 34 fights", "hp_k": [0.42, 0.52, 0.65, 0.8], "dmg_k": [0.5, 0.55, 0.6, 0.7]},
+  "volley": {"_": "one monster's shots that reach you within 'gap' seconds of each other are one blow: the first does full damage, the others 'rest' of theirs (a lord's fan put 13 full blows on you in one frame)", "gap": 0.25, "rest": 0.1},
+  "arrive": {"_": "on floors 1 to 'floors' no monster starts within 'clear' metres of where you come in (now and then one saw you as you stepped out of the lift)", "floors": 2, "clear": 12.0},
+  "summons": {"_": "how many of its own summons one monster may have alive at once", "max": 6},
   "stash": {"bodies": ["gnome"], "coins": 8.0, "per_lv": 3.0, "item_ch": 0.1, "text": "STASH!"}
  }
 }

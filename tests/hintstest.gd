@@ -88,6 +88,10 @@ func _ready() -> void:
 	await frames(4)
 	H.cur = ""; H.queue = []
 	H.look()
+	check(not H.queue.has("map"), "just outside the West Gate (the Outer Ward) it does not say you are in the wild yet")
+	p.x = Wild.KX - 60.0; p.z = Wild.KZ + 90.0
+	H.cur = ""; H.queue = []
+	H.look()
 	check(H.queue.has("map") or H.seen("map"), "the wild brings the map tip")
 	var m: Dictionary = DB.MONS.filter(func(x): return x.body == "rat" and x.el == "")[0]
 	var e: Enemy = g.spawn(m, p.x + 5.0, p.z)

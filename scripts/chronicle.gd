@@ -92,7 +92,7 @@ func _land_name(k: String) -> String:
 func val(k: String) -> float:
 	match k:
 		"start": return 1.0
-		"best": return float(g.prog.get("best", 0))
+		"best": return float(g.deep.cleared())   # floors cleared, not just reached
 		"lv": return float(Skills.sk(g).get("L", 1))
 		"kd": return 1.0 if g.story.kd_on() else 0.0
 		"vast":

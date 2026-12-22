@@ -398,7 +398,7 @@ func _details(it: Dictionary, x: float, y: float) -> void:
 	if it.has("myth") or it.has("sb"): line.call(str(it.get("desc", "")), Color("#40f0ff"))   # Mythical items (Part 45)
 	match it.cat:
 		"atk":
-			line.call("%s · %d damage · %.2fs" % [DB.PATS[it.pat].n, roundi(p.w_dmg(it)), p.w_cd(it)])
+			line.call("%s · %d damage · %.2fs" % [ItemArt.kind_name(it), roundi(p.w_dmg(it)), p.w_cd(it)])
 			for el in it.elems: line.call(DB.EL[el].n + ": " + DB.EL[el].d, Color(DB.EL[el].c))
 			for t in it.traits: line.call(DB.IT.TR[t], Color("#cfc0a0"))
 			var M := DB.mod_of(it)

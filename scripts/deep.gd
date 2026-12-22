@@ -169,8 +169,15 @@ func on_floor(f: int, best: int) -> void:
 	if maxi(f, best) > GATE: _cry()   # already past floor 10 (an older save): the King's word is owed
 
 
+## how many floors are behind you: every floor above the deepest you stood on, or a deeper one whose guardian you beat
+## (prog.best is only where you have been: a floor you just stepped onto is not cleared)
+func cleared() -> int:
+	return maxi(int(g.prog.get("best", 0)) - 1, int(g.prog.get("cleared", 0)))
+
+
 ## floor f's guardian fell (Game.kill): floor 10 is cleared once the Colossus falls, not when you arrive
 func on_cleared(f: int) -> void:
+	g.prog.cleared = maxi(int(g.prog.get("cleared", 0)), f)
 	if f >= GATE: _cry()
 
 

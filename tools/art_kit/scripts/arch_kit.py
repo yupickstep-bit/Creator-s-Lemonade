@@ -264,7 +264,7 @@ def dormer():
         r = bmesh.ops.create_cube(bm, size=1.0)
         for v in r["verts"]:
             v.co.x *= sl; v.co.y *= L + 0.2; v.co.z *= 0.07
-            v.co = Matrix.Rotation(-s * a, 3, "Y") @ v.co
+            v.co = Matrix.Rotation(s * a, 3, "Y") @ v.co   # down and out from the ridge (the other sign stood them up like an open V)
             v.co.x += cx; v.co.y += L / 2 - 0.12; v.co.z += cz
         M._take(list({f for v in r["verts"] for f in v.link_faces}), "roof")
     M.write("dormer")

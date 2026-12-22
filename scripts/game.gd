@@ -27,7 +27,6 @@ var over := false
 var msgs: Array = []
 var reveal_t := 0.0
 var near_pick = null
-var _ball: SphereMesh
 var _mats := {}
 var best_floor := 1
 var show_char := false
@@ -71,7 +70,6 @@ var flame_cd := 0.0
 
 func _ready() -> void:
 	randomize()
-	_ball = SphereMesh.new(); _ball.radius = 0.1; _ball.height = 0.2; _ball.radial_segments = 8; _ball.rings = 4
 	var we := WorldEnvironment.new()
 	env = Environment.new()
 	env.background_mode = Environment.BG_COLOR
@@ -378,7 +376,8 @@ func enter_wild(at := Vector2.INF) -> void:
 	msgs = []
 	dun = wild
 	Enemy.set_walls(true)
-	if at == Vector2.INF: at = Vector2(wild.gate.x - 3.0, wild.gate.y)
+	var by_gate := at == Vector2.INF   # on foot through the West Gate (not back from a far cave, a coach or a save)
+	if by_gate: at = Vector2(wild.gate.x - 3.0, wild.gate.y)
 	player.x = at.x; player.z = at.y; player.jy = 0.0; player.vy = 0.0; player.pitch = 0.0; player.yaw = PI / 2.0
 	env.fog_depth_begin = 30.0; env.fog_depth_end = 95.0
 	sky.enable(true)
@@ -387,7 +386,7 @@ func enter_wild(at := Vector2.INF) -> void:
 	floor_n = Wild.level_at(player.x, player.z)
 	Sfx.play("stairs")
 	play_music("dun1")
-	say("The wild lands. Aldmoor's gate is behind you: walk back through it to go home.", Color("#c9e4a0"))
+	if by_gate: say("The wild lands. Aldmoor's gate is behind you: walk back through it to go home.", Color("#c9e4a0"))
 	wild.free_spot(player, Player.RADIUS, false, 4.0)   # an old save's spot may now be inside a wall or a piece of furniture
 	save_now()
 
@@ -703,6 +702,9 @@ func start_floor() -> void:
 	extras.boss_room = boss_r
 	# a swarm room: spawners on its walls and a few fast monsters already out (port of the swarm room)
 	var swarm_r = fight[randi() % maxi(1, fight.size() - 1)] if fight.size() > 1 else null
+	var AR: Dictionary = DB.mt("arrive", {})
+	var clear_r: float = float(AR.get("clear", 0.0)) if floor_n <= int(AR.get("floors", 0)) else 0.0   # quiet ground where you come in, on the first floors
+	if swarm_r != null and dist0.call(swarm_r) < clear_r + 4.0: swarm_r = null
 	if swarm_r != null and not in_title:
 		fight.erase(swarm_r)
 		for k in 2 + (1 if floor_n >= 6 else 0): extras.add_spawner(swarm_r)
@@ -720,6 +722,9 @@ func start_floor() -> void:
 			var themed := src.filter(func(m): return m.body in bodies)
 			if not themed.is_empty(): src = themed
 		var c: Vector2 = dun.random_cell(fight.pick_random())
+		for tries in 12:
+			if Vector2(c.x - player.x, c.y - player.z).length() >= clear_r: break
+			c = dun.random_cell(fight.pick_random())
 		myth.alpha(spawn(src.pick_random(), c.x, c.y))
 	# the guardian waits in its hall; every 5th floor it's one of the 8 named bosses and the stairs stay sealed
 	var named: bool = floor_n % 5 == 0
@@ -732,9 +737,7 @@ func start_floor() -> void:
 		gm = DB.make_guardian(floor_n)
 	guard = spawn(gm, boss_r.cx + 0.5, boss_r.cz + 0.5)
 	guard.dormant = true
-	if floor_n <= 3 and not named:
-		var kq: float = [1.0, 0.55, 0.7, 0.85][floor_n]
-		guard.hp *= kq; guard.max_hp *= kq; guard.dmg *= kq
+	if not named: soften(guard, floor_n)
 	stairs_sealed = named
 	# chests
 	var nc := 1 + (1 if randf() < 0.35 else 0)
@@ -768,6 +771,7 @@ func _floor_done(_B: Dictionary) -> void:
 		play_music("dun2" if floor_n % 2 else "dun1")
 	if in_depths():
 		best_floor = max(best_floor, floor_n)
+		prog.best = max(int(prog.get("best", 0)), floor_n)   # (the tracker, the Chronicle, whispers and shops read it as you play)
 		life.maxFloor = max(int(life.get("maxFloor", 0)), floor_n)
 	save_now()
 
@@ -1015,6 +1019,7 @@ func _process(dt: float) -> void:
 ## (the original's death since graves came in). Worn gear, skills, the Vault and the Treasury stay with you.
 func die() -> void:
 	var where: String = "in Aldmoor" if in_town else ("in a cave of " + Wild.WNAME.get(cave.get("bk", ""), "the wild lands") if in_cave else ("in " + Wild.WNAME.get(Wild.land_at(player.x, player.z), "the wild lands") if in_wild else "on floor %d" % floor_n))
+	if in_cave and cave.has("st"): where = "in " + str((Structs.by.get(cave.st, {}) as Dictionary).get("name", "a ruin"))   # a tower, a ruin or a mine by its name
 	if in_cave and cave.has("gate") and gates and not gates.inside.is_empty():   # a gate is its own place; the sack waits at its mouth
 		where = "in a Rank %s gate (%s)" % [str(gates.inside.get("shown", "?")), gates.theme_name(gates.inside)]
 	var deep_death: bool = in_depths()
@@ -1116,8 +1121,9 @@ func _shot(w: Dictionary, off: float, spd: float, pc: int, life: float, r: float
 	if not AS.is_empty(): a += float(AS.da)
 	var L := sqrt(1.0 + vy * vy)
 	var vel := Vector3(cos(a) / L, vy / L, sin(a) / L) * spd
-	var mesh := MeshInstance3D.new(); mesh.mesh = _ball; mesh.material_override = _mat(w_color(w))
-	mesh.scale = Vector3.ONE * max(0.6, r * 8.0)
+	var mesh := MonsterGear.your_shot(w, w_color(w))   # an arrow, the thrown weapon itself, or a soft glow
+	if mesh is MeshInstance3D: mesh.scale = Vector3.ONE * maxf(0.6, r * 8.0) * (0.5 if mesh.has_meta("small") else 1.0)
+	MonsterGear.fly(mesh, vel, 0.0)
 	var pos := Vector3(player.x, Player.EYE + player.jy - 0.15, player.z) + vel * 0.045
 	mesh.position = pos + Vector3(0, Wild.gy(pos.x, pos.z), 0)
 	add_child(mesh)
@@ -1154,6 +1160,7 @@ func _player_fire(w: Dictionary) -> void:
 			if not e.dormant and Vector2(e.x - player.x, e.z - player.z).length() < 1.6 * area + e.cr: hit(e, d * 0.4, w)
 		fx_ring(Vector3(player.x, 0.1, player.z), 1.6 * area, c)
 	if melee.has(pat):
+		var near_e: Enemy = null   # the nearest foe the blow lands on (a punch puffs there)
 		var R: float = melee[pat][0] * area * float(w.get("slash_mul", 1.0)); var half: float = melee[pat][1]
 		for k in n:
 			var aa := a0 + k * PI
@@ -1163,10 +1170,11 @@ func _player_fire(w: Dictionary) -> void:
 				var da: float = abs(wrapf(atan2(e.z - player.z, e.x - player.x) - aa, -PI, PI))
 				if dd < R + e.cr and da < half and dun.los(player.x, player.z, e.x, e.z):
 					if tactics and tactics.evade_melee(e, aa, sure): continue   # it read the blow and stepped out of it
+					if near_e == null or dd < Vector2(near_e.x - player.x, near_e.z - player.z).length(): near_e = e
 					hit(e, d, w)
 					if pat == "hammer" and not feel: e.kb += Vector2(cos(aa), sin(aa)) * 0.6 * CombatFeel.num("react.knock.decay", 9.0)   # (the feel pushes it smoothly)
-			# a fist: a burst where the knuckles land. Blades draw their own streak as they move (_trail_tick), not here
-			if pat == "fist": fx_punch(aa, R, c, -1.0 if w.get("left", false) else 1.0)
+			# a fist: a puff where the knuckles land. Blades draw their own streak as they move (_trail_tick), not here
+			if pat == "fist": fx_punch(aa, R, -1.0 if w.get("left", false) else 1.0, near_e)
 		myth.prism(w, d)   # Prismpaw's star-cats
 		if w.has("sb"): blades.on_swing(w, d)   # Bladewind, a living blade's forms
 		if pat == "hammer": fx_ring(Vector3(player.x + cos(a0) * 1.2, 0.05, player.z + sin(a0) * 1.2), 1.2, c)
@@ -1342,6 +1350,7 @@ func _tick_pshots(dt: float) -> void:
 		var op: Vector3 = q.pos
 		q.pos = np
 		q.mesh.position = np + Vector3(0, Wild.gy(np.x, np.z), 0)
+		MonsterGear.fly(q.mesh, q.vel, dt)
 		var sg := Vector2(np.x - op.x, np.z - op.z)
 		for e in enemies:
 			if e.dormant or e in q.hs: continue
@@ -1357,7 +1366,7 @@ func _tick_pshots(dt: float) -> void:
 					q.split = false
 					for k in 3:
 						var sa := atan2(q.vel.z, q.vel.x) + (k - 1) * 0.6
-						var sm := MeshInstance3D.new(); sm.mesh = _ball; sm.material_override = q.mesh.material_override; sm.scale = q.mesh.scale * 0.6
+						var sm := MonsterGear.your_shot(q.w, w_color(q.w)); sm.scale = q.mesh.scale * 0.6
 						sm.position = np; add_child(sm)
 						pshots.append({"mesh": sm, "pos": np, "vel": Vector3(cos(sa), 0, sin(sa)) * 9.0, "d": q.d * 0.4, "w": q.w, "pc": 1, "l": 0.5, "r": q.r * 0.7, "hs": [e]})
 				if q.pc <= 0: q.l = 0.0; break
@@ -1434,7 +1443,8 @@ func hit(e: Enemy, d: float, w: Dictionary, no_chain := false) -> void:
 	# smaller, above and to the right of what you hit, so it never covers it (combat_feel.json numbers)
 	nsz = CombatFeel.num("numbers.font", 28.0) / 28.0 * (1.0 + (nsz - 1.0) * CombatFeel.num("numbers.big", 1.0))
 	var rt: Vector3 = player.cam.global_transform.basis.x; rt.y = 0.0
-	var nat := Vector3(e.x, e.eye_y(time) + e.m.s * 0.5 + CombatFeel.num("numbers.rise", 0.0), e.z) + rt.normalized() * (CombatFeel.num("numbers.side", 0.0) + e.cr)
+	var nk := clampf(num_far(Vector3(e.x, e.eye_y(time), e.z)) / CombatFeel.num("numbers.ref", 3.5), 0.35, 2.0)   # nearer the foe the nearer you are, so it stays by it on the screen
+	var nat := Vector3(e.x, e.eye_y(time) + (e.m.s * 0.5 + CombatFeel.num("numbers.rise", 0.0)) * minf(1.0, nk), e.z) + rt.normalized() * (CombatFeel.num("numbers.side", 0.0) * nk + e.cr * minf(1.0, nk + 0.2))
 	pop_num(nat, str(roundi(d)), col, nsz)
 	if feel: feel.hit_fx(e, mine)   # a sound and sparks for what it is made of
 	else: Sfx.play("hit", -12.0)
@@ -1654,7 +1664,7 @@ func e_proj(e: Enemy, pos: Vector3, vel: Vector3, o: Dictionary = {}):
 	if o.get("cloud", false): mesh = MonsterGear.spore_cloud(1.0, c)
 	elif tx != "": mesh = MonsterGear.shot("boulder" if tx == "rock" and float(o.get("sz", 1.0)) >= 2.0 else tx, 1.0)
 	if mesh == null:
-		var bm := MeshInstance3D.new(); bm.mesh = _ball; bm.material_override = _mat(c); mesh = bm
+		mesh = MonsterGear.glow("flame" if tx in ["flame", "ember"] else "orb", c)
 	mesh.scale = Vector3.ONE * sz
 	mesh.set_meta("s0", sz)
 	mesh.position = pos + Vector3(0, Wild.gy(pos.x, pos.z), 0); add_child(mesh)
@@ -1715,6 +1725,11 @@ func hz(o: Dictionary) -> bool:
 		mi.position = Vector3((o.x + ax) / 2.0, Player.EYE - 0.3, (o.z + az) / 2.0)
 		mi.scale = Vector3(1, 1, o.L)
 		mi.rotation.y = -o.a + PI / 2.0
+	elif o.get("kind", "") == "pool":   # a ragged patch, burning if it is fire (it was a flat, hard-edged disc)
+		var pm := PlaneMesh.new(); pm.size = Vector2(2.1, 2.1); mi.mesh = pm
+		mat.albedo_texture = MonsterGear.pool_tex()
+		mi.position = Vector3(o.x, 0.05 + randf() * 0.01 + Wild.gy(o.x, o.z), o.z); mi.scale = Vector3(o.R, 1, o.R)
+		if str(o.get("el", "")) == "fire" and Quality.level > 0: mi.add_child(MonsterGear.pool_fire())
 	else:
 		var cm := CylinderMesh.new(); cm.top_radius = 1.0; cm.bottom_radius = 1.0; cm.height = 0.02; cm.radial_segments = 24
 		mi.mesh = cm; mi.position = Vector3(o.x, 0.05 + randf() * 0.01 + Wild.gy(o.x, o.z), o.z); mi.scale = Vector3(o.R, 1, o.R)
@@ -1743,11 +1758,12 @@ func summon(e: Enemy, body: String, n: int) -> void:
 	var pool := DB.MONS.filter(func(m): return m.body == body and not m.boss and not m.elder)
 	if pool.is_empty(): pool = [DB.MONS[0]]
 	for k in n:
-		if enemies.size() >= 60: break
+		if enemies.size() >= 60 or e.kids >= int((DB.mt("summons", {}) as Dictionary).get("max", 6)): break
 		var a := randf() * TAU
 		var x := e.x + cos(a) * (e.cr + 0.8); var z := e.z + sin(a) * (e.cr + 0.8)
 		if not dun.is_wall(x, z) and dun.los(e.x, e.z, x, z) and not dun.collide(x, z, 0.3):   # never beyond a wall
 			var s := spawn(pool.pick_random(), x, z); s.aggro = true; s.minion = true
+			s.spawned_by = weakref(e); e.kids += 1
 
 
 func _ring_out(e: Enemy, n: int, spd: float, y: float, at := Vector2.INF) -> void:
@@ -2001,6 +2017,24 @@ func _ep_end(q: Dictionary) -> void:
 			{"dm": 0.5, "el": q.el, "tx": "ember", "sz": 0.8, "l": 1.2})
 
 
+## one attack's shots that reach you together count as one blow: the first lands whole, the rest only a little
+## (monsters.json _tune.volley). A lord's 13-shot fan used to land 13 full blows in one frame.
+func volley_k(src) -> float:
+	if not (is_instance_valid(src) and src is Enemy): return 1.0
+	var V: Dictionary = DB.mt("volley", {})
+	if time - src.vol_t < float(V.get("gap", 0.0)): return float(V.get("rest", 1.0))
+	src.vol_t = time
+	return 1.0
+
+
+## the lords of the first floors are gentler (monsters.json _tune.lords, by floor)
+func soften(e: Enemy, f: int) -> void:
+	var L: Dictionary = DB.mt("lords", {})
+	var H: Array = L.get("hp_k", []); var D: Array = L.get("dmg_k", [])
+	if f >= 1 and f <= H.size(): e.hp *= float(H[f - 1]); e.max_hp *= float(H[f - 1])
+	if f >= 1 and f <= D.size(): e.dmg *= float(D[f - 1])
+
+
 func _tick_eshots(dt: float) -> void:
 	var pp := Vector3(player.x, Player.EYE - 0.25 + player.jy, player.z)
 	var vcam: Camera3D = get_viewport().get_camera_3d()   # first or third person
@@ -2011,6 +2045,7 @@ func _tick_eshots(dt: float) -> void:
 		if q.has("g"): q.vel.y -= q.g * dt
 		if q.get("flame", false):
 			var k := maxf(0.0, 1.0 - 2.2 * dt); q.vel *= k; q.mesh.scale *= 1.0 + 1.4 * dt
+			q.mesh.transparency = clampf(q.age / maxf(0.01, q.age + q.l), 0.0, 1.0)   # it thins as it spreads
 		if q.has("grow"):
 			var g0: float = q.gs; q.gs = g0 + q.grow * dt; q.mesh.scale *= q.gs / g0
 		if q.has("av"):
@@ -2043,7 +2078,7 @@ func _tick_eshots(dt: float) -> void:
 			elif player.defl > 0.0 and randf() < player.defl and player.dash_t <= -0.1:
 				say_p("deflected", Color("#cfe6ff")); Sfx.play("hit", -8.0, 1.6)
 				if q.src != null and is_instance_valid(q.src) and q.src is Enemy: hit(q.src, q.d * player.dfb * 3.0, ABIT, true)
-			else: player.hurt_by(q.d, q.el, q.src)
+			else: player.hurt_by(q.d * volley_k(q.src), q.el, q.src)
 			if q.get("web", false):
 				if player.slow_t <= 0.0: say("Webbed!", Color("#e8e2cf"))   # once, not again while you are still stuck
 				player.slow_t = max(player.slow_t, 2.5); player.slow0 = player.slow_t
@@ -2061,7 +2096,7 @@ func _tick_hazards(dt: float) -> void:
 		var mat: StandardMaterial3D = h.mesh.material_override
 		if h.kind == "pool":
 			h.life -= dt; h.tk -= dt
-			mat.albedo_color.a = 0.32 * min(1.0, h.life / 0.5)
+			mat.albedo_color.a = 0.6 * min(1.0, h.life / 0.5)
 			if h.tk <= 0.0 and Vector2(p.x - h.x, p.z - h.z).length() < h.R and p.jy < 0.25:
 				h.tk = 0.5; p.hurt_by(h.dmg, h.el, h.get("src"))
 			keep = h.life > 0.0
@@ -2415,24 +2450,22 @@ func fx_ring(at: Vector3, R: float, c: Color) -> void:
 	fx.append({"node": mi, "t": 0.0, "T": 0.35, "kind": "ring", "R": R})
 
 
-## a punch: a small ring of pushed air where the knuckles land, in front of the fist that threw it (side 1 right,
-## -1 left). The owner found the long slash streak wrong for a fist (20 Dec 2026).
-func fx_punch(a: float, R: float, c: Color, side: float) -> void:
-	var im := ImmediateMesh.new()
-	im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
-	for i in 17:
-		var t := TAU * i / 16.0
-		im.surface_add_vertex(Vector3(0, cos(t) * 0.72, sin(t) * 0.72))
-		im.surface_add_vertex(Vector3(0, cos(t), sin(t)))
-	im.surface_end()
-	var mi := MeshInstance3D.new(); mi.mesh = im
-	var col := Color("#fff4e0").lerp(c, 0.3); col.a = 0.6
-	mi.material_override = _fade_mat(col)
+## a punch: a soft puff of dust where the knuckles land (on the foe e, at the height you look at; no foe: a faint one
+## in the air ahead). side 1 = the right fist, -1 the left.
+func fx_punch(a: float, R: float, side: float, e: Enemy = null) -> void:
+	var A = player.aim_dir()
 	var dir := Vector3(cos(a), 0, sin(a)); var rt := Vector3(-sin(a), 0, cos(a))
-	mi.position = Vector3(player.x, Player.EYE + player.jy - 0.28 + Wild.gy(player.x, player.z), player.z) + dir * minf(1.1, R * 0.7) + rt * side * 0.14
-	mi.rotation.y = -a; mi.scale = Vector3.ONE * 0.12
+	var eye := Vector3(player.x, Player.EYE + player.jy - 0.15, player.z)
+	var at := eye + Vector3(A.x, A.y, A.z) * minf(0.9, R * 0.6) + rt * side * 0.12
+	if e != null:
+		var d := Vector2(e.x - player.x, e.z - player.z).length()
+		var y: float = eye.y + A.y / maxf(0.2, Vector2(A.x, A.z).length()) * d
+		at = Vector3(e.x, clampf(y, e.eye_y(time) - e.m.s * 0.35, e.eye_y(time) + e.m.s * 0.25), e.z) - Vector3(e.x - player.x, 0, e.z - player.z) / maxf(0.01, d) * e.cr * 0.9 + rt * side * 0.06
+	var mi := MonsterGear.glow("puff", Color("#efe4d2"))
+	mi.position = at + Vector3(0, Wild.gy(at.x, at.z), 0)
+	mi.set_meta("a", 0.0 if e != null else 0.55)   # how see-through it starts
 	add_child(mi)
-	fx.append({"node": mi, "t": 0.0, "T": 0.14, "kind": "punch"})
+	fx.append({"node": mi, "t": 0.0, "T": 0.2, "kind": "punch"})
 
 
 func fx_line(a: Vector3, b: Vector3, c: Color) -> void:
@@ -2450,10 +2483,19 @@ func fx_line(a: Vector3, b: Vector3, c: Color) -> void:
 
 func pop_num(at: Vector3, txt: String, c: Color, sz := 1.0) -> void:
 	if not Settings.val("dmgNums"): return
+	# about the same size, drift and scatter on the screen near or far (it was tiny at 5 m, and flew off beside a close foe)
+	var far := num_far(at)
+	var nk := clampf(far / CombatFeel.num("numbers.ref", 3.5), 0.35, 2.0)
 	var l := Label3D.new(); l.text = txt; l.modulate = c; l.outline_size = 10
-	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED; l.pixel_size = 0.0035; l.font_size = int(28.0 * sz); l.fixed_size = false; l.no_depth_test = true
-	l.position = at + Vector3(randf_range(-0.15, 0.15), Wild.gy(at.x, at.z), randf_range(-0.15, 0.15)); add_child(l)
-	fx.append({"node": l, "t": 0.0, "T": 0.6, "kind": "num"})
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED; l.pixel_size = 0.0035 * clampf(far / CombatFeel.num("numbers.size_ref", 1.9), 0.75, 3.0); l.font_size = int(28.0 * sz); l.fixed_size = false; l.no_depth_test = true
+	l.position = at + Vector3(randf_range(-0.15, 0.15) * nk, Wild.gy(at.x, at.z), randf_range(-0.15, 0.15) * nk); add_child(l)
+	fx.append({"node": l, "t": 0.0, "T": 0.6, "kind": "num", "v": 0.8 * nk})
+
+
+## how far the camera is from a spot (y without the ground's height)
+func num_far(at: Vector3) -> float:
+	var cam := get_viewport().get_camera_3d()
+	return (cam.global_position if cam != null else player.cam.global_position).distance_to(at + Vector3(0, Wild.gy(at.x, at.z), 0))
 
 
 func _tick_fx(dt: float) -> void:
@@ -2470,10 +2512,10 @@ func _tick_fx(dt: float) -> void:
 			"fade":
 				f.node.material_override.albedo_color.a = 0.45 * (1.0 - k)
 			"punch":
-				f.node.scale = Vector3.ONE * (0.12 + 0.26 * k)
-				f.node.material_override.albedo_color.a = 0.6 * (1.0 - k) * (1.0 - k)
+				f.node.scale = Vector3.ONE * (0.3 + 0.55 * k)
+				f.node.transparency = lerpf(float(f.node.get_meta("a", 0.0)), 1.0, k)
 			"num":
-				f.node.position.y += dt * 0.8
+				f.node.position.y += dt * float(f.v)
 				f.node.modulate.a = 1.0 - k * k
 
 
@@ -2594,9 +2636,10 @@ func _make_view_model() -> void:
 	var head := MeshInstance3D.new(); var hm := CylinderMesh.new(); hm.top_radius = 0.0; hm.bottom_radius = 0.011; hm.height = 0.05; hm.radial_segments = 4; hm.rings = 1
 	head.mesh = hm; head.material_override = vm_mat; head.rotation.x = -PI / 2.0
 	head.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; arrow.add_child(head); vm_parts.arrow_head = head
+	var feather := StandardMaterial3D.new(); feather.albedo_color = Color("#6e5f4c"); feather.roughness = 1.0   # grey goose, small (they were big white squares)
 	for i in 3:
-		var fl := _vm_box(arrow, Vector3(0.001, 0.022, 0.07), Vector3(0, 0, -0.06), _mat(Color("#d8d2c0")))
-		fl.rotation.z = i * TAU / 3.0; fl.position += fl.basis * Vector3(0, 0.012, 0)
+		var fl := _vm_box(arrow, Vector3(0.0012, 0.011, 0.055), Vector3(0, 0, -0.06), feather)
+		fl.rotation.z = i * TAU / 3.0; fl.position += fl.basis * Vector3(0, 0.0085, 0)
 	fp_arms = FPArms.new(); fp_arms.name = "FPArms"; view_model.add_child(fp_arms)
 	_vm_look = ""; _vm_dress()
 	# the streaks your blades leave (scripts/blade_trail.gd): each hand's in first person, and one in the world for
@@ -2693,6 +2736,8 @@ func _vm_real(w: Dictionary, fam: String) -> void:
 ## of a hammer or spear), "bow", "cast" (a staff's open hand), "" (bare)
 var vm_left := ""
 var vm_hold := {"R": Transform3D(), "L": Transform3D()}   # each hand against its grip node (FPArms.hold_of; third person reads it too)
+var rein_k := 0.0       # 1 = your hands are on the reins (riding, no blow in progress)
+var vm_reined := false
 var vm_gun := false   # the bow family's weapon is a gun or a crossbow (a scatter gun, a rifle): no nocked arrow, no string hand
 
 
@@ -2742,8 +2787,10 @@ func _update_view_model(dt: float) -> void:
 	# swimming: open hands sweep the water in a slow stroke (in time with your kicks) and the weapon is put away; they
 	# used to stay in the fist guard
 	var stroke: bool = player.swim and fp_moves.cur == "" and not punching and vm_test.is_empty()
+	# a thrown weapon is out of your hand while the throw plays: it is the shot in the air
+	var thrown: bool = str(w.pat) in ["spear", "boomerang", "shuriken"] and fp_moves.cur != "" and vm_test.is_empty()
 	for pk in ["real", "shield", "left"]:
-		if vm_parts.has(pk) and is_instance_valid(vm_parts[pk]): (vm_parts[pk] as Node3D).visible = not stroke
+		if vm_parts.has(pk) and is_instance_valid(vm_parts[pk]): (vm_parts[pk] as Node3D).visible = not stroke and not (thrown and pk == "real")
 	if stroke:
 		var sa: float = player.bobt * 0.45
 		var reach: float = 0.5 + 0.5 * sin(sa)   # 0 drawn in, 1 out in front
@@ -2752,11 +2799,34 @@ func _update_view_model(dt: float) -> void:
 			hnd.position = Vector3(sd * (0.06 + 0.18 * (1.0 - reach) + 0.06 * maxf(0.0, cos(sa))), -0.17 + 0.04 * cos(sa), -0.34 - 0.2 * reach)
 			hnd.basis = Basis.from_euler(Vector3(-0.6, sd * (0.5 - 0.4 * reach), sd * 1.2))
 		lh.visible = true
+	# riding: both fists rest on the reins, low over the saddle, and the weapon is put away until you strike (they used
+	# to stay up in the fighting guard)
+	var on_reins: bool = mounts != null and mounts.riding() and fp_moves.cur == "" and fp_moves.rec <= 0.0 and not punching and not stroke and vm_test.is_empty()
+	var RN: Dictionary = FPArms.D().get("reins", {})
+	rein_k = move_toward(rein_k, 1.0 if on_reins else 0.0, dt / (float(RN.get("t", 0.3)) if on_reins else 0.08))
+	if rein_k > 0.0:
+		var tilt := Basis(Vector3.RIGHT, -clampf(player.pitch, -float(RN.get("tilt", 0.6)), float(RN.get("tilt", 0.6))))
+		var rk := smoothstep(0.0, 1.0, rein_k)
+		for sd in [1.0, -1.0]:
+			var hnd: Node3D = rh if sd > 0.0 else lh
+			var at := FPArms.vec_of(RN.get("pos"), Vector3(0.105, -0.33, -0.44)); var tr := FPArms.vec_of(RN.get("rot"), Vector3(-28, 14, 24))
+			at.x *= sd; tr.y *= sd; tr.z *= sd
+			var want := Transform3D(tilt * Basis.from_euler(tr * (PI / 180.0)), tilt * at + bob * 0.6)
+			hnd.transform = Transform3D(hnd.basis.orthonormalized(), hnd.position).interpolate_with(want, rk)
+		lh.visible = true
+		if rein_k > 0.5:
+			for pk in ["real", "shield", "left"]:
+				if vm_parts.has(pk) and is_instance_valid(vm_parts[pk]): (vm_parts[pk] as Node3D).visible = false
+			if vm_parts.W.has(fam): (vm_parts.W[fam] as Node3D).visible = false
+			vm_parts.bow.visible = false
+	elif vm_reined:
+		vm_key = ""   # the weapon is back in your hand: show it again
+	vm_reined = rein_k > 0.5
 	# a hammer's or spear's shaft carries the left hand: it sits on the weapon wherever the right hand takes it (it
 	# used to float beside it), unless it is busy punching
 	vm_hold.R = FPArms.hold_of(HD.get("R"))
 	vm_hold.L = Transform3D()
-	if stroke: pass
+	if stroke or rein_k > 0.0: pass
 	elif vm_left == "on" and not punching: lh.transform = rh.transform * FPArms.on_shaft(HD.get("L_on"), rh.transform, fp_arms.shoulder_vm("L") if fp_arms != null and fp_arms.ok else FPArms.vec("shoulder", Vector3(0, -0.34, 0.02)) + Vector3(-0.22, 0, 0))
 	elif punching and vm_left in ["bow", "cast"]: lh.position = st.lp + mv.lp * 0.45 + bob   # a hand that holds something only shoves
 	# how far each hand may turn on what it holds to spare the wrist (a round shaft: freely; a blade: a little)
@@ -2768,7 +2838,7 @@ func _update_view_model(dt: float) -> void:
 	# the arrow: from the string hand over the bow hand, until it is loosed (then again once the hands are home)
 	var arrow: Node3D = vm_parts.arrow
 	var mt: float = float(vm_test.get("t", -1.0)) if not vm_test.is_empty() else (fp_moves.t_r if fp_moves.cur != "" else -1.0)
-	arrow.visible = fam == "bow" and not vm_gun and not stroke and (mt < 0.5 or mt >= 1.0) and fp_moves.rec <= 0.0
+	arrow.visible = fam == "bow" and not vm_gun and not stroke and rein_k < 0.5 and (mt < 0.5 or mt >= 1.0) and fp_moves.rec <= 0.0
 	if arrow.visible:
 		var nock: Vector3 = rh.transform * FPArms.vec_of(FPArms.D().get("arrow_nock"), Vector3(0, 0.02, -0.02))
 		var rest: Vector3 = lh.transform * FPArms.vec_of(FPArms.D().get("arrow_rest"), Vector3(0.03, 0.05, 0))
@@ -2787,6 +2857,7 @@ func _update_view_model(dt: float) -> void:
 		fp_arms.shape.R = "pinch" if fam == "bow" and not vm_gun else ("punch" if fam == "fist" else "fist")
 		fp_arms.shape.L = "open" if vm_left == "cast" else ("punch" if vm_left == "" or punching else "fist")
 		if stroke: fp_arms.shape.R = "open"; fp_arms.shape.L = "open"
+		if rein_k > 0.5: fp_arms.shape.R = "fist"; fp_arms.shape.L = "fist"; fp_arms.curl.R = 1.0; fp_arms.curl.L = 1.0
 		fp_arms.hold.R = vm_hold.R; fp_arms.hold.L = vm_hold.L
 		fp_arms.pose(rh, lh, true, lh.visible, dt)
 

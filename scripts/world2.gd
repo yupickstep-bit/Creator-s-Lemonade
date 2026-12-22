@@ -372,8 +372,8 @@ func sign_build() -> void:
 	sign = Node3D.new(); add_child(sign)
 	var wood := StandardMaterial3D.new(); wood.albedo_color = Color("#5a3a22")
 	var post := MeshInstance3D.new(); var pb := BoxMesh.new(); pb.size = Vector3(0.16, 2.6, 0.16); post.mesh = pb; post.material_override = wood; post.position.y = 1.3; sign.add_child(post)
-	var brd := MeshInstance3D.new(); var bb := BoxMesh.new(); bb.size = Vector3(0.08, 1.5, 2.6); brd.mesh = bb; brd.material_override = wood; brd.position = Vector3(0, 2.05, 0); sign.add_child(brd)
-	var lines: Array = [["THE ROAD WEST", "#f6cf4e"], ["Lower Aldmoor. The Depths: the Stair-Keep, inside", "#efe6d6"]]
+	var brd := MeshInstance3D.new(); var bb := BoxMesh.new(); bb.size = Vector3(0.08, 1.74, 2.6); brd.mesh = bb; brd.material_override = wood; brd.position = Vector3(0, 1.97, 0); sign.add_child(brd)
+	var lines: Array = [["THE ROAD WEST", "#f6cf4e"], ["Lower Aldmoor", "#efe6d6"], ["The Depths: the Stair-Keep, inside the walls", "#efe6d6"]]
 	var me := Vector2(Wild.KX + 40, Wild.KZ + 40)
 	var cands: Array = []
 	for j in 4:
@@ -391,8 +391,10 @@ func sign_build() -> void:
 		for side in [-1.0, 1.0]:
 			var l := Label3D.new(); l.text = lines[i][0]; l.modulate = Color(lines[i][1]); l.outline_size = 6; l.font_size = 40 if i == 0 else 26; l.pixel_size = 0.0045 if i else 0.006
 			l.width = 560.0; l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.double_sided = false
-			l.position = Vector3(side * 0.11, 2.62 - i * 0.22 - (0.0 if i < 2 else 0.12), 0); l.rotation.y = side * PI / 2.0; sign.add_child(l)
-	sign.position = Vector3(Wild.KX - 3.2, Wild.gy(Wild.KX - 3.2, Wild.KZ + 20.3), Wild.KZ + 20.3)
+			l.position = Vector3(side * 0.11, 2.64 - i * 0.21 - (0.0 if i == 0 else (0.04 if i < 3 else 0.12)), 0); l.rotation.y = side * PI / 2.0; sign.add_child(l)
+	# a few steps down the road and off to its side: at the gate it filled a corner of the screen as you came out
+	var at := Vector2(Wild.KX - 9.0, Wild.KZ + 18.8)
+	sign.position = Vector3(at.x, Wild.gy(at.x, at.y), at.y)
 
 
 # ================================================================ Aldmoor's west gate swings open (SWING, addGate, swingTick)

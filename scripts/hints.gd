@@ -123,7 +123,7 @@ func look() -> void:
 	_bag0 = bn
 	if play_t > num("bag_after_s", 75.0): want("bag")
 	# the wild and its map
-	if g.in_wild and not g.in_cave and not seen("map") and SafeZone.at(g, p.x, p.z, -SafeZone.pad()).is_empty(): want("map")   # not inside a town's walls
+	if g.in_wild and not g.in_cave and not seen("map") and SafeZone.at(g, p.x, p.z, -SafeZone.pad()).is_empty() and not Aldmoor.in_ward(g, p.x, p.z): want("map")   # not inside a town's walls, nor just outside Aldmoor's
 	# a foe close by; a blow taken
 	if not g.in_town:
 		var fr := num("foe_r", 16.0)

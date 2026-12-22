@@ -69,7 +69,8 @@ static func set_for(pat: String, fam: String) -> Dictionary:
 ## once, the old 0.25 s swing). Never longer than the weapon's cooldown cd, so blows per second stay the same.
 static func timing(w: Dictionary, heavy: bool, cd: float) -> Vector2:
 	var pat := str(w.get("pat", ""))
-	if not Final.REACH.has(pat) or pat == "fist" or w.get("fist", false) or w.get("left", false): return Vector2.ZERO
+	if not Final.REACH.has(pat): return Vector2.ZERO
+	if pat == "fist" or w.get("fist", false): return Vector2(minf(0.25, cd), num("hit_heavy" if heavy else "hit", 0.4))   # a bare fist: the swing timer's own 0.25 s
 	var S := set_for(pat, "sword")
 	var L := float(S.get("len_heavy" if heavy else "len", 0.0))
 	if L <= 0.0: return Vector2.ZERO

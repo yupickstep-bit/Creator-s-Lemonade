@@ -619,7 +619,7 @@ func lines() -> Array:
 	var L: Array = []
 	if not g.wyrm.an.is_empty(): L.append(["Defeat Anelse", "%d min left or the blade returns" % ceili(float(g.wyrm.an.t) / 60.0), Color("#fff4d0")])
 	if g.in_wild:
-		if depths_seen(): L.append(["The Forgeborn Depths", "Deepest cleared: floor %d · the Colossus waits on floor 100" % int(g.prog.get("best", 0)), Color("#ffcf6a")])
+		if depths_seen(): L.append(["The Forgeborn Depths", "Deepest floor: %d · the next Colossus waits on floor %d" % [int(g.prog.get("best", 0)), mini(100, (g.deep.cleared() / 10 + 1) * 10)], Color("#ffcf6a")])
 	elif not g.in_town and not g.in_cave: L.append(["Floor %d" % g.floor_n, "Find the stairs down" + (" · a big boss waits" if g.floor_n % 5 == 0 else ""), Color("#efe6d6")])
 	var GG: Dictionary = g.prog.get("rgod", {})
 	for id in GG:

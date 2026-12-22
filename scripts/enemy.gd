@@ -132,6 +132,7 @@ var sp_hit_cd := 0.0
 var sp_disabled := false
 var sp_t := 0.5
 var kids := 0
+var vol_t := -9.0      # when a shot of its last volley first hit you (Game.volley_k)
 var portal: MeshInstance3D
 var spawned_by = null      # weakref to the spawner that let this one out
 # smart fighting (scripts/tactics.gd, data/tactics.json; nothing saved)
@@ -421,8 +422,8 @@ func tick(dt: float, g) -> void:
 	moved = false; vel = 0.0; mdir = Vector2.ZERO   # (worked out again once it has moved)
 	poise_imm -= dt
 	if poise > 0.0: poise = maxf(0.0, poise - max_hp * CombatFeel.num("react.poise.decay", 0.06) * dt)
-	# the Cave Troll slowly heals
-	if m["body"] == "troll" and not M.get("noHeal", false): hp = min(max_hp, hp + max_hp * 0.004 * dt)
+	# the Cave Troll slowly heals (not a boss that borrows its body: a lord's or a gate master's health is too big for it)
+	if m["body"] == "troll" and not m.get("boss", false) and not M.get("noHeal", false): hp = min(max_hp, hp + max_hp * 0.004 * dt)
 	var x_was := x; var z_was := z
 	var dx: float = p.x - x; var dz: float = p.z - z
 	var d := maxf(0.001, sqrt(dx * dx + dz * dz))

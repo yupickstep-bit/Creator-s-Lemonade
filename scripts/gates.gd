@@ -1456,7 +1456,7 @@ func card_lines(q: Dictionary, T: Dictionary, rooms: int, been: int) -> Array:
 ## the clear screen: a card under the GATE CLEARED banner for a while (it keeps counting as you open the hoard)
 func draw_card(h, V: Vector2) -> void:
 	if card_t <= 0.0 or card.is_empty(): return
-	var L := card_lines(card, stats(card), D.get("rooms", []).size() if not D.is_empty() else int(card.get("rooms", 0)), card.get("been", []).size())
+	var L := card_lines(card, stats(card), D.get("rooms", []).size() if not D.is_empty() and is_same(inside, card) else int((S().get("last", {}) as Dictionary).get("rooms", 0)), card.get("been", []).size())
 	var a := clampf(card_t, 0.0, 1.0)
 	var w := 560.0; var y0: float = V.y * 0.56   # below the message feed, above your bars
 	for i in L.size(): w = maxf(w, UIKit.measure(str(L[i][0]), 19 if i == 0 else 16) + 48.0)   # wide enough for its lines
@@ -1470,7 +1470,7 @@ func draw_card(h, V: Vector2) -> void:
 		var hc := Color(1, 1, 1, a)
 		h._txt(Vector2(V.x / 2, top + 45.0), L[0][0], 19, hc, HORIZONTAL_ALIGNMENT_CENTER, 0)
 		for i in range(1, L.size()):
-			var ink := Color(L[i][1]).darkened(0.72); ink.a = a   # dark ink on parchment
+			var ink := Color(L[i][1]); ink.a = a   # light ink: the plate under the header is dark leather
 			h._txt(Vector2(V.x / 2, top + 70.0 + i * 22.0), L[i][0], 15, ink, HORIZONTAL_ALIGNMENT_CENTER, 0)
 		return
 	var cr := Rect2(V.x / 2 - w / 2, y0, w, 22.0 + L.size() * 24.0)

@@ -161,7 +161,7 @@ func _ready() -> void:
 	var at: Vector2 = g.graves.pos.values()[0]
 	p.x = at.x; p.z = at.y
 	await frames(2)
-	check(g.graves.list().is_empty() and p.bag.size() == 5 and p.coins >= 321 and int(p.mats.get("iron", 0)) == 3, "walking to it takes everything back")
+	check(g.graves.list().is_empty() and p.bag.size() == 2 and not p.fists() and p.hot.filter(func(h): return h != null).size() + (1 if p.lhand != null else 0) == 3 and p.coins >= 321 and int(p.mats.get("iron", 0)) == 3, "walking to it takes everything back, weapons to the hands and slots they came from")
 	# a grave left too long crumbles
 	p.bag = [DB.make_item(1, 4)]
 	g.graves.make("test")

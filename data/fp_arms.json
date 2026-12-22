@@ -157,7 +157,8 @@
 			}
 		}
 	},
-	"arrow_nock": [
+	"reins": {"_": "riding, both hands rest on the reins and the weapon is put away until you strike (Game._update_view_model): where each fist is from your eyes (x mirrored for the left; y up, -z ahead) and its turn (degrees, y and z mirrored). They stay over the saddle as you look up and down, to at most tilt radians. t: seconds to take them up", "pos": [0.105, -0.33, -0.44], "rot": [-28, 14, 24], "tilt": 0.6, "t": 0.3},
+ "arrow_nock": [
 		0,
 		0.02,
 		-0.02

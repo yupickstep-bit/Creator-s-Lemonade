@@ -48,6 +48,14 @@ func _ready() -> void:
 		var miss: Array = parts.filter(func(p): return n == null or MegaArt.part(n, p) == null)
 		check(n != null and miss.is_empty() and meshes(n) >= 1, "%s loads with its parts %s%s" % [id, parts, "" if miss.is_empty() else " (missing %s)" % [miss]])
 		if n != null:
+			# every surface names its slot: a file written without names falls back to plain stone all over
+			var bad: Array = []
+			for mi in n.find_children("*", "MeshInstance3D", true, false):
+				for i in ((mi as MeshInstance3D).mesh.get_surface_count() if (mi as MeshInstance3D).mesh != null else 0):
+					var sm := (mi as MeshInstance3D).mesh.surface_get_material(i)
+					var sl := sm.resource_name if sm != null else ""
+					if not D.slots.has(sl) and not (id == "colossus" and sl in ["body", "wing", "eye"]): bad.append(sl)
+			check(bad.is_empty(), "%s's surfaces name their slots%s" % [id, "" if bad.is_empty() else " (bad: %s)" % [bad]])
 			MegaArt.dress(n, id)
 			check(textured(n), "%s wears painted surfaces" % id)
 			n.free()

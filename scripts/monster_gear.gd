@@ -165,3 +165,126 @@ static func churn(n: Node3D, t: float) -> void:
 	var s0: float = n.get_meta("s0", 1.0)
 	var k := 1.0 + 0.08 * sin(t * 3.1)
 	n.basis = Basis(Vector3.UP, t * 0.9).scaled(Vector3(k, 1.0 / k, k) * s0)
+
+
+# ---------------------------------------------------------------- soft shots: magic, sparks, fire (yours and the monsters')
+
+static var _soft := {}   # "kind|colour" -> its material (a soft picture that always faces you)
+static var _quad: QuadMesh
+
+
+## a shot with no solid thing to it: a soft glow that fades out at its edge ("orb": a hot middle in its colour's haze;
+## "flame": a ragged, see-through tongue of fire; "puff": pale dust). It used to be one hard, flat ball for everything.
+static func glow(kind: String, c: Color) -> MeshInstance3D:
+	if _quad == null: _quad = QuadMesh.new(); _quad.size = Vector2(tune("soft_tune", "size", 0.42), tune("soft_tune", "size", 0.42))
+	var mi := MeshInstance3D.new()
+	mi.mesh = _quad
+	mi.material_override = soft_mat(kind, c)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mi
+
+
+static func soft_mat(kind: String, c: Color) -> StandardMaterial3D:
+	var k := "%s|%s" % [kind, c.to_html(false)]
+	if kind == "flame": k = "flame|%d" % (randi() % 3)
+	if _soft.has(k): return _soft[k]
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED; m.billboard_keep_scale = true
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var hot := tune("soft_tune", "hot", 1.4)   # a little over white, so the middle blooms
+	m.albedo_color = Color(hot, hot, hot, tune("soft_tune", "flame_a", 0.75) if kind == "flame" else 1.0)
+	m.albedo_texture = _flame_tex(int(k.get_slice("|", 1))) if kind == "flame" else _orb_tex(c, kind == "puff")
+	_soft[k] = m
+	return m
+
+
+static func _orb_tex(c: Color, puff: bool) -> Texture2D:
+	var gr := Gradient.new()
+	if puff:
+		gr.offsets = PackedFloat32Array([0.0, 0.45, 1.0])
+		gr.colors = PackedColorArray([Color(c, 0.5), Color(c, 0.3), Color(c, 0.0)])
+	else:
+		gr.offsets = PackedFloat32Array([0.0, 0.16, 0.36, 0.65, 1.0])
+		gr.colors = PackedColorArray([c.lerp(Color.WHITE, 0.85), c.lerp(Color.WHITE, 0.6), Color(c, 0.75), Color(c, 0.22), Color(c, 0.0)])
+	var t := GradientTexture2D.new()
+	t.gradient = gr; t.width = 64; t.height = 64
+	t.fill = GradientTexture2D.FILL_RADIAL; t.fill_from = Vector2(0.5, 0.5); t.fill_to = Vector2(1.0, 0.5)
+	return t
+
+
+## a ragged puff of fire: yellow-white inside, orange, then dark red wisps that thin to nothing
+static func _flame_tex(i: int) -> Texture2D:
+	var nz := FastNoiseLite.new(); nz.seed = 71 + i; nz.frequency = 0.055; nz.fractal_octaves = 3
+	var gr := Gradient.new()
+	gr.offsets = PackedFloat32Array([0.0, 0.22, 0.5, 0.8, 1.0])
+	gr.colors = PackedColorArray([Color(0.35, 0.04, 0.0, 0.0), Color(0.75, 0.13, 0.02, 0.35), Color(1.0, 0.42, 0.06, 0.75), Color(1.0, 0.75, 0.25, 0.9), Color(1.0, 0.95, 0.7, 0.95)])
+	const N := 48
+	var img := Image.create(N, N, true, Image.FORMAT_RGBA8)
+	for y in N:
+		for x in N:
+			var d := Vector2(x + 0.5 - N / 2.0, y + 0.5 - N / 2.0).length() / (N / 2.0)
+			var v := 1.0 - d + nz.get_noise_2d(x, y) * 0.75 * (0.35 + d)
+			img.set_pixel(x, y, gr.sample(clampf(v, 0.0, 1.0)) if d < 0.98 else Color(0.35, 0.04, 0.0, 0.0))
+	img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)
+
+
+## a lingering pool on the ground: a ragged, uneven patch with a soft edge (tinted by its material; the damage reaches
+## to about 0.9 of its half-width, where the patch still shows)
+static var _pool: Texture2D
+static func pool_tex() -> Texture2D:
+	if _pool != null: return _pool
+	var nz := FastNoiseLite.new(); nz.seed = 9; nz.frequency = 0.05; nz.fractal_octaves = 3
+	const N := 96
+	var img := Image.create(N, N, true, Image.FORMAT_RGBA8)
+	for y in N:
+		for x in N:
+			var d := Vector2(x + 0.5 - N / 2.0, y + 0.5 - N / 2.0).length() / (N / 2.0)
+			var n := nz.get_noise_2d(x, y)
+			var edge := 1.0 - smoothstep(0.82, 0.99, d + n * 0.12)
+			var v := clampf(0.62 + n * 0.9, 0.0, 1.0)
+			img.set_pixel(x, y, Color(0.55 + 0.45 * v, 0.55 + 0.45 * v, 0.55 + 0.45 * v, edge * (0.45 + 0.55 * v)))
+	img.generate_mipmaps()
+	_pool = ImageTexture.create_from_image(img)
+	return _pool
+
+
+## little flames licking up from a burning pool (half-width 1; the pool's own node scales it)
+static func pool_fire() -> CPUParticles3D:
+	var p := CPUParticles3D.new()
+	var q := QuadMesh.new(); q.size = Vector2(0.34, 0.34); q.material = soft_mat("flame", Color.WHITE)
+	p.mesh = q; p.amount = 9; p.lifetime = 0.55; p.local_coords = false
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
+	p.emission_ring_axis = Vector3.UP; p.emission_ring_radius = 0.75; p.emission_ring_inner_radius = 0.0; p.emission_ring_height = 0.05
+	p.direction = Vector3.UP; p.spread = 12.0; p.gravity = Vector3.ZERO
+	p.initial_velocity_min = 0.35; p.initial_velocity_max = 0.8
+	p.scale_amount_min = 0.5; p.scale_amount_max = 1.0
+	var c := Curve.new(); c.add_point(Vector2(0.0, 0.3)); c.add_point(Vector2(0.25, 1.0)); c.add_point(Vector2(1.0, 0.0))
+	p.scale_amount_curve = c
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return p
+
+
+## what your own shot looks like: an arrow for a bow, the weapon itself when it is thrown (a spear, a hatchet, a
+## chakram), a small tracer for a gun, a soft glow for magic. w_c: the weapon's colour.
+static func your_shot(w: Dictionary, w_c: Color) -> Node3D:
+	var pat := str(w.get("pat", ""))
+	var gun: bool = pat == "scatter" or ItemArt.is_gun(ItemArt.key_for(w))
+	if pat == "bow" and not gun:
+		var a := shot("arrow", 1.0)
+		if a != null: return a
+	if pat in ["spear", "boomerang", "shuriken"] and not (w.get("art") is Array):
+		var n: Node3D = ItemArt.model(w)
+		if n != null:
+			var b := ItemArt.bounds(n)
+			var k := ItemArt.view_length(str(n.get_meta("held", "any"))) * tune("soft_tune", "thrown", 1.0) / maxf(0.01, maxf(b.size.x, maxf(b.size.y, b.size.z)))
+			n.scale = Vector3.ONE * k; n.position = -b.get_center() * k
+			var root := Node3D.new(); root.add_child(n)
+			root.set_meta("face", true)
+			root.set_meta("spin", 0.0 if pat == "spear" else tune("soft_tune", "spin", 2.4) * TAU)
+			return root
+	var o := glow("orb", w_c if not gun else w_c.lerp(Color("#ffe2a0"), 0.6))
+	if gun: o.set_meta("small", true)
+	return o
