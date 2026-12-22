@@ -162,9 +162,11 @@ func enable(v: bool) -> void:
 		env.sky = sky
 		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 		env.fog_sky_affect = 0.15
+		env.fog_aerial_perspective = 1.0   # far things fade into the sky that is behind them: in one flat fog colour, tall ones stood as white cut-outs
 	else:
 		env.background_mode = Environment.BG_COLOR
 		env.fog_sky_affect = 1.0
+		env.fog_aerial_perspective = 0.0
 		for p in [rain, snow, ash, dust, embers]: p.emitting = false
 		if leaves: leaves.emitting = false
 		weather = "clear"; wx_k = 0.0

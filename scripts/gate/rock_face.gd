@@ -3,6 +3,7 @@ extends RefCounted
 ## The natural rock round a cave's or valley's open ground, as one unbroken face: the line between open tiles and rock is
 ## traced, softened a little, and raised into bands of cracked, stepped stone that lean back from you (a cave's lean in over
 ## you to meet its roof). It used to be a cliff model stood on every tile, which read as stacked boxes with seams.
+## A cave also gets its rough roof here (roof).
 ## Looks only: the solid tiles, the secret's square block (Dungeon.wall_own) and where everything stands are unchanged.
 ## Numbers: data/gates/landscapes.json "rock". Potato keeps plain blocks (GateScape.biome).
 
@@ -154,6 +155,84 @@ static func raise(dun, B: Dictionary) -> void:
 			for k in per + 1: T.append(V[((e * per + k) % n) * R + R - 1])
 			brow[[line[e][2], line[e][1]]] = T
 	if sky: _hill(dun, brow, plain, s, lo, hi, float(C.get("rise", 1.3)), turf)
+
+
+## the rock over a cave: a sheet over the open tiles and a tile beyond, level where it meets the walls' brows and climbing in
+## broken, cracked blocks over the open ground. It never hangs lower than Dungeon.WH, the old flat roof (shots, the camera
+## and your eye at the top of a jump go by it). Its heights are kept for what hangs from it (roof_at)
+static func roof(dun, B: Dictionary) -> void:
+	var C := cfg()
+	var N: int = dun.N; var per := clampi(int(B.rock_face) - 1, 1, 3); var s := int(B.get("seed", 0)); var low := float(dun.WH)
+	var rise := float(C.get("roof_rise", 0.9)); var chunk := float(C.get("roof_block", 0.3)); var fine := float(C.get("fine", 0.05))
+	var cell := FastNoiseLite.new(); cell.seed = s % 100003 + 2; cell.noise_type = FastNoiseLite.TYPE_CELLULAR
+	cell.cellular_return_type = FastNoiseLite.RETURN_CELL_VALUE; cell.frequency = 1.0; cell.fractal_type = FastNoiseLite.FRACTAL_NONE
+	var soft := FastNoiseLite.new(); soft.seed = s % 100003 + 3; soft.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH; soft.frequency = 1.0
+	soft.fractal_type = FastNoiseLite.FRACTAL_NONE
+	# how open the ground is round each tile corner, 0..1 (its own four tiles, then its neighbours')
+	var M := N + 1
+	var raw := PackedFloat32Array(); raw.resize(M * M)
+	for z in N:
+		for x in N:
+			if dun.map[z * N + x] != 0: continue
+			for k in [z * M + x, z * M + x + 1, (z + 1) * M + x, (z + 1) * M + x + 1]: raw[k] += 0.25
+	var E := PackedFloat32Array(); E.resize(M * M)
+	for z in range(1, N):
+		for x in range(1, N):
+			var i := z * M + x
+			E[i] = raw[i] * 0.4 + (raw[i - 1] + raw[i + 1] + raw[i - M] + raw[i + M]) * 0.15
+	var W := N * per + 1
+	var H := PackedFloat32Array(); H.resize(W * W); H.fill(low)
+	var K := PackedFloat32Array(); K.resize(W * W); K.fill(-1.0)   # light and dark; -1: no rock wanted here
+	for z in N:
+		for x in N:
+			var any := false
+			for dz in [-1, 0, 1]:
+				for dx in [-1, 0, 1]:
+					var a: int = x + dx; var b: int = z + dz
+					if a >= 0 and b >= 0 and a < N and b < N and dun.map[b * N + a] == 0: any = true
+			if not any: continue
+			var i := z * M + x
+			for jz in per + 1:
+				for jx in per + 1:
+					var at := (z * per + jz) * W + x * per + jx
+					if K[at] >= 0.0: continue
+					var u := float(jx) / per; var v := float(jz) / per; var px := x + u; var pz := z + v
+					var f := smoothstep(0.5, 1.0, lerpf(lerpf(E[i], E[i + 1], u), lerpf(E[i + M], E[i + M + 1], u), v))
+					var fn := soft.get_noise_2d(px * 1.3, pz * 1.3)
+					var blk := cell.get_noise_2d(px * 0.7 + fn * 0.12, pz * 0.7) * 0.5 + 0.5
+					var cleft := pow(1.0 - absf(soft.get_noise_2d(px * 0.3 + 30.0, pz * 0.3)), 12.0)
+					H[at] = low + maxf(0.0, fine * (fn + 1.0) + f * (rise * (0.45 + 0.55 * soft.get_noise_2d(px * 0.14 + 70.0, pz * 0.14)) + chunk * blk + 0.35 * cleft))
+					K[at] = lerpf(1.0, 0.8, blk * f) * (1.0 - 0.6 * cleft * f) * (0.86 + 0.14 * fn)
+	dun.set_meta("rock_roof", [H, W, per])
+	var mat: Material = B.ceil_mat
+	if mat is StandardMaterial3D: mat = mat.duplicate(); (mat as StandardMaterial3D).vertex_color_use_as_albedo = true
+	const PART := 16   # tiles to one mesh, so what is behind you isn't drawn
+	for cz in range(0, N, PART):
+		for cx in range(0, N, PART):
+			var V := PackedVector3Array(); var G := PackedVector3Array(); var Q := PackedColorArray(); var idx := PackedInt32Array(); var num := {}
+			for z in range(cz * per, mini(N, cz + PART) * per):
+				for x in range(cx * per, mini(N, cx + PART) * per):
+					var c := [z * W + x, z * W + x + 1, (z + 1) * W + x + 1, (z + 1) * W + x]
+					if c.any(func(k: int) -> bool: return K[k] < 0.0): continue
+					for k: int in c:
+						if num.has(k): continue
+						num[k] = V.size()
+						var gx := k % W; var gz := k / W
+						V.append(Vector3(float(gx) / per, H[k], float(gz) / per)); Q.append(Color(K[k], K[k], K[k]))
+						G.append(Vector3((H[gz * W + mini(gx + 1, W - 1)] - H[gz * W + maxi(gx - 1, 0)]) * per * 0.5, -1.0, (H[mini(gz + 1, W - 1) * W + gx] - H[maxi(gz - 1, 0) * W + gx]) * per * 0.5).normalized())
+					idx.append_array(PackedInt32Array([num[c[0]], num[c[2]], num[c[1]], num[c[0]], num[c[3]], num[c[2]]]))
+			if idx.is_empty(): continue
+			var A: Array = []; A.resize(Mesh.ARRAY_MAX)
+			A[Mesh.ARRAY_VERTEX] = V; A[Mesh.ARRAY_NORMAL] = G; A[Mesh.ARRAY_COLOR] = Q; A[Mesh.ARRAY_INDEX] = idx
+			var am := ArrayMesh.new(); am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, A); am.surface_set_material(0, mat)
+			var mi := MeshInstance3D.new(); mi.mesh = am; mi.add_to_group("rock_roof"); dun.add_child(mi)
+
+
+## how high the rock overhead is at a point (the flat roof where there is none)
+static func roof_at(dun, x: float, z: float) -> float:
+	if not dun.has_meta("rock_roof"): return float(dun.WH)
+	var R: Array = dun.get_meta("rock_roof"); var W: int = R[1]; var per: int = R[2]
+	return R[0][clampi(roundi(z * per), 0, W - 1) * W + clampi(roundi(x * per), 0, W - 1)]
 
 
 ## the hill over the brow: every rock tile near open ground is a fan round its middle, its open sides taken from the brow

@@ -112,13 +112,14 @@ static func cactus_mat() -> Material:
 	return m
 
 
-static func crystal_mat() -> Material:
-	var key := "crystal|" + tier()
+const CRYSTAL := preload("res://scripts/world/crystal.gdshader")
+## a crystal of some colour, with cracked ice inside it; glow: how much light it gives off
+static func crystal_mat(c := Color("#8fd4ff"), glow := 1.6) -> Material:
+	var key := "crystal|%s|%.2f|%s" % [c.to_html(), glow, tier()]
 	if _mats.has(key): return _mats[key]
-	var m := StandardMaterial3D.new()
-	m.albedo_color = Color("#a8e0ff"); m.roughness = 0.15; m.metallic = 0.1
-	m.emission_enabled = true; m.emission = Color("#6ac8ff"); m.emission_energy_multiplier = 1.6 if tier() != "low" else 1.0
-	m.rim_enabled = tier() != "low"; m.rim = 0.6
+	var m := ShaderMaterial.new(); m.shader = CRYSTAL
+	m.set_shader_parameter("col", c); m.set_shader_parameter("glow", glow)
+	m.set_shader_parameter("ice", set_tex("world/ice", "albedo"))
 	_mats[key] = m
 	return m
 

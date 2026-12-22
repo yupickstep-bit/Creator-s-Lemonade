@@ -194,6 +194,15 @@ func _ready() -> void:
 		check(g.in_cave and Q.state == "inside" and L.get("organic", false), "%s: you step through into %s (%d rooms)" % [id, SC.name, L.rooms.size()])
 		check(GateGen.fingerprint(GT._layout(Q)) == GateGen.fingerprint(L), "%s: rebuilt the same from the gate alone" % id)
 		check(g.dun.open_top == (st != "cave") and g.dun.doors.is_empty(), "%s: %s, and no doors" % [id, "open to the sky" if st != "cave" else "under a rock roof"])
+		if st == "cave" and g.dun.has_meta("rock_roof"):   # rough rock overhead, never lower than the old flat roof, seen from below
+			var RH: PackedFloat32Array = g.dun.get_meta("rock_roof")[0]; var lo := 99.0; var hi := 0.0; var up := 0; var rt := 0
+			for h in RH: lo = minf(lo, h); hi = maxf(hi, h)
+			for mi: MeshInstance3D in g.dun.find_children("*", "MeshInstance3D", true, false).filter(func(m): return m.is_in_group("rock_roof")):
+				var A := mi.mesh.surface_get_arrays(0); var V: PackedVector3Array = A[Mesh.ARRAY_VERTEX]; var I: PackedInt32Array = A[Mesh.ARRAY_INDEX]
+				for k in range(0, I.size(), 3):
+					rt += 1
+					if (V[I[k + 2]] - V[I[k]]).cross(V[I[k + 1]] - V[I[k]]).y >= 0.0: up += 1
+			check(lo >= g.dun.WH and hi > g.dun.WH + 0.6 and rt > 500 and up == 0, "%s: a rough rock roof, %.2f to %.2f m up (%d triangles, %d facing up)" % [id, lo, hi, rt, up])
 		check((env.background_mode == Environment.BG_SKY and env.sky != sky0) == (st != "cave"), "%s: %s" % [id, "its own sky" if st != "cave" else "no sky"])
 		var stuck := 0; var mons := 0
 		for e in g.enemies:

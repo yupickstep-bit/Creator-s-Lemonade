@@ -401,7 +401,9 @@ func build(biome: Dictionary) -> void:
 	floor_mat = fmat
 
 	roofed = not open_top
+	set_meta("rock_roof", null)   # (null takes it away)
 	if biome.has("vault"): GateVault.raise(self, biome)   # a built gate: vaulted rooms, flat corridors
+	elif biome.has("rock_face") and not open_top: RockFace.roof(self, biome)   # a cave: rough rock overhead
 	elif not open_top:
 		var cmat: Material = biome.ceil_mat if biome.has("ceil_mat") else Art.surface("dceil", tint(Color(biome.ceil)) * 0.8, 0.35)
 		var cp := PlaneMesh.new(); cp.size = Vector2(N, N); cp.flip_faces = true

@@ -134,6 +134,8 @@ static func _mat(set_path: String, tint := Color.WHITE) -> Material:
 		var m: Material = Art.pack_material(set_path, tint)
 		if m == null:   # the set didn't load: plain colour, so the place still stands
 			var f := StandardMaterial3D.new(); f.albedo_color = Color("#6a6a6a") * tint; f.roughness = 0.9; m = f
+		elif m is StandardMaterial3D and (m as StandardMaterial3D).emission_enabled:   # fire in the rock is molten orange: its pale yellow read as holes in the wall
+			m = m.duplicate(); (m as StandardMaterial3D).emission = Color("#ff8a40")
 		_mats[key] = m
 	return _mats[key]
 
@@ -332,7 +334,7 @@ static func dress(g, q: Dictionary, L: Dictionary, SC: Dictionary) -> void:
 			mm.set_instance_transform(i, items[i][0])
 			if col: mm.set_instance_color(i, items[i][1])
 		var mi := MultiMeshInstance3D.new(); mi.multimesh = mm
-		if P[2] != "": mi.material_override = _glow(Color(P[2]))
+		if P[2] != "": mi.material_override = WorldArt.crystal_mat(Color(P[2]), 1.0)
 		elif P[0].begins_with("rock") or P[0].begins_with("boulder"): mi.material_override = _mat(str(SC.get("wall", "world/cave_rock")), Color(SC.get("wall_tint", "#ffffff")))   # fallen from the walls round it
 		if P[0].begins_with("grass") or P[0].begins_with("pebbles"): mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		dun.add_child(mi)
@@ -378,9 +380,11 @@ static func _land_props(dun, q: Dictionary, L: Dictionary, SC: Dictionary, groun
 	for c in ground:
 		throw.call(LP.get("ground", []), Vector3(c.x + dice.randf_range(0.2, 0.8), 0.0, c.y + dice.randf_range(0.2, 0.8)), false)
 	if style == "cave" and LP.has("roof"):
-		var top: float = dun.WH + 0.05
-		for c in ground: throw.call(LP.roof, Vector3(c.x + dice.randf_range(0.15, 0.85), top, c.y + dice.randf_range(0.15, 0.85)), true)
-		for e in edge: throw.call(LP.roof, Vector3(e[0].x + dice.randf_range(0.15, 0.85), top, e[0].y + dice.randf_range(0.15, 0.85)), true)
+		var tiles: Array = ground + edge.map(func(e): return e[0])
+		for c: Vector2i in tiles:   # each hangs from the rock right over it
+			var at := Vector2(c.x + dice.randf_range(0.15, 0.85), c.y + dice.randf_range(0.15, 0.85)); var up := 0.0
+			for r: Vector2 in [Vector2.ZERO, Vector2(0.35, 0), Vector2(-0.35, 0), Vector2(0, 0.35), Vector2(0, -0.35)]: up = maxf(up, RockFace.roof_at(dun, at.x + r.x, at.y + r.y))
+			throw.call(LP.roof, Vector3(at.x, up + 0.05, at.y), true)   # its broad root inside the rock all round
 	for key in bag:
 		var P: PackedStringArray = str(key).split("|")
 		var mesh := land_dressed(P[0], SC, P[1])
@@ -436,17 +440,6 @@ static func _islets(dun, q: Dictionary, L: Dictionary, SC: Dictionary, rim: Arra
 	var mi := MultiMeshInstance3D.new(); mi.multimesh = mm
 	mi.material_override = _mat(str(SC.get("wall", "lands/celestial_stone")), Color(SC.get("islet_tint", "#ffffff")))
 	dun.add_child(mi)
-
-
-static func _glow(c: Color) -> Material:
-	var key := "glow|" + c.to_html()
-	if not _mats.has(key):
-		var m := StandardMaterial3D.new()
-		m.albedo_color = c.lerp(Color.WHITE, 0.15); m.roughness = 0.2; m.metallic = 0.1
-		m.emission_enabled = true; m.emission = c.darkened(0.25); m.emission_energy_multiplier = 0.9
-		m.rim_enabled = true; m.rim = 0.7
-		_mats[key] = m
-	return _mats[key]
 
 
 ## things in the air: snow, ash, embers, drifting light. One emitter over the whole place.

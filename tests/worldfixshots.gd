@@ -147,7 +147,6 @@ func _ready() -> void:
 	if _asked("crypt"): await _gate("")
 	# anywhere at all: SHOTS_AT="name:x:z:yaw degrees:pitch;..."
 	var places := OS.get_environment("SHOTS_AT")
-	if places == "" and FileAccess.file_exists(out.path_join("at.txt")): places = FileAccess.get_file_as_string(out.path_join("at.txt")).replace("\n", "")
 	if places != "":
 		if g.hud: g.hud.visible = OS.get_environment("SHOTS_HUD") != ""
 		for a in places.split(";", false):

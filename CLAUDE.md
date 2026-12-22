@@ -73,6 +73,8 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   Natural rock walls are one unbroken face (`scripts/gate/rock_face.gd` `RockFace`, numbers in landscapes.json `rock`): the line round the
   open tiles is traced (`loops`), softened a little and raised in cracked, stepped bands; tiles and collision are unchanged. Potato
   keeps blocks (`Dungeon.wall_mm`); the secret's cracked wall is still a square block (`Dungeon.wall_own`).
+  A cave's roof is rough rock too (`RockFace.roof`, `roof_rise`, `roof_block`): level at the walls, climbing over open ground, never
+  lower than `Dungeon.WH`; what hangs from it asks `RockFace.roof_at`. Crystals: `WorldArt.crystal_mat` (`scripts/world/crystal.gdshader`).
 - What is over your head in a built gate: `scripts/gate/gate_vault.gd` (`GateVault`, numbers per theme in `data/gates/layout.json`
   `vaults`): each room has its own cross vault, long arch or iron girders springing from the cornice and rising above `Dungeon.WH`
   (nothing hangs lower than the old flat ceiling); corridors stay flat, Potato too. Looks only: shots and the camera still go by WH.
@@ -86,7 +88,7 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   New keys only on these gates: `theme2`, `mix` (1), `scape2`, `from`; every other gate builds exactly as before (no GEN bump).
   Higher rank wins; red/double if either; more rooms. `mon_theme` splits monsters, minions and break spawns between both themes,
   `mat_theme` splits the theme materials (first-clear bonus for each theme), both masters stand in the hall (`boss2`, meta
-  `gtwin`, `twin_hp`), wake together, and the gate clears when both fall (the bar passes to the survivor). Landscape: the second
+  `gtwin`, `twin_hp`), wake together, and the gate clears when both fall (`Gates.masters`: the HUD draws a bar for each still standing). Landscape: the second
   theme's scene in the first's style (`GateScape.pick_mix`), blended by `GateScape.blend` (first's walls, second's ground, sky/fog/light
   between, props from both); built ones take the second theme's floor and the air between (`_mix_built`). Names `theme_name`.
   Numbers: `ranks.json` `mix`. `--mixgatetest`.
@@ -398,7 +400,11 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   Which lines run: `Transport.way_ok` keeps track off settlements, ruins and cliffs, which left 100 of the 500 halts with
   no line. `data/rail_ways.json` (made by `-- --railbake`, rerun it if the world plan or the rail numbers change) adds 60
   ways round that reach 75 of them, each to the nearest halt it can (`Transport.ways`, corners rounded); the 25 nothing can reach are not
-  built (`bare`). `lines_of(halt)` is the one list the halt, its page and the ride use.
+  built (`bare`). `lines_of(halt)` is the one list the halt, its page and the ride use. The bake also writes down every halt's spot
+  and the straight lines that run (`Transport.plan`), so `Transport.clear_track` can take trees and rocks off the track
+  (`rail.clear_m`) as the land is made without moving a halt.
+- A coach's route (`Transport.coach_route`) leaves the road just before it draws level with the post (`_leg`) and is pulled
+  straight and rounded (`_ease`, `coach.pull_m`, `coach.ease`), never over a wall, floor or water; transporttest holds its sharpest bend under 60 degrees.
 - Lefisha's statue is grey stone and holds still (`Folk.to_stone`, `still`); the eleven marks are a carved rune stone
   (`tools/art_kit/scripts/rune_ring.py`). Only `Folk` station nodes turn to watch you (`Town.tick`, `RealmWorld`,
   `Shattered`): the rune stone, the shrine and the magic anvil's mote used to spin with you (owner: "i want it a statue").
@@ -529,7 +535,11 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   of the kit, as many as the place has stone for), moss and soot (decals, `Structs.wear_of`). Its own dice and
   never solid, so shapes and solids stay. `--ruinfloortest` (`PLACES=99` walks every ruin floor); pictures `--ruinshots`.
 - Signs, not floating text (owner): `scripts/signs.gd` — `Signs.board` (a wooden board, carved lettering on both faces:
-  shop signs, stall boards, door plaques, coach posts) and `Signs.tag` (a small name over a person or a thing).
+  shop signs, stall boards, door plaques, coach posts), `Signs.post` (a signpost beside a thing out in the wild: a ruin's way in,
+  a gate's portal, a cave, a home for sale), `Signs.posted` (a name across a lane) and `Signs.tag` (a small name over a person or a thing).
+- A ruin says how dangerous it is inside (`Structs.way_lv`): in the door's prompt and, once you know its name, in the HUD line on its ground.
+- Village squares and the ground under wild houses and ruins are trodden earth with soft edges (`Wild._trodden`, drawn like a road); a
+  kingdom keeps its stone. Under the open sky the fog takes the colour of the sky behind a thing (`fog_aerial_perspective`, sky.gd).
 - Monster weapons and shots (owner): `scripts/monster_gear.gd` (`MonsterGear`), `data/monster_gear.json`, models from
   `tools/art_kit/scripts/monster_gear.py` in `assets/models/monster_gear`. Bodies hold their weapon on `hand.R` (sized to the
   body once in the world, `_fit`); shots with a `tx` fly as real things (dagger, arrow, axe, bone, rock/boulder, web, bomb),

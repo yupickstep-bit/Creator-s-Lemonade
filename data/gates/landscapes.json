@@ -124,8 +124,8 @@
 	],
 	"open_sky_h": 60.0,
 	"wall_pad": {"_doc": "Rock walls are drawn a little fatter than their tiles (turned, leaning blocks): monsters keep this much further from them (Enemy.wall_pad; movement only, the player is unchanged). Keep a common body's wall radius + pad under 0.5: corridors are 1 tile wide. TUNE.", "cave": 0.15, "outdoor": 0.15, "dimension": 0.05},
-	"rock": {"_doc": "The natural rock round a cave or valley (scripts/gate/rock_face.gd; looks only). per_m: columns of rock a metre, by quality (Potato keeps blocks). round: how far a square corner may be softened (m). lean: how far a cliff leans back by its top. overhang: how far a cave's wall leans in to meet its roof. ledge: how far each band may stand back from the one below. block, fine: how deep the broken blocks and the small roughness go. bands: where the ledges run, as shares of the height. rise: how high the hill behind the brow climbs. TUNE.",
-		"per_m": {"light": 2, "full": 3, "high": 4}, "round": 0.2, "lean": 0.35, "overhang": 0.32, "ledge": 0.16, "block": 0.16, "fine": 0.05, "bands": [0.0, 0.3, 0.56, 0.8, 1.0], "rise": 1.3},
+	"rock": {"_doc": "The natural rock round a cave or valley (scripts/gate/rock_face.gd; looks only). per_m: columns of rock a metre, by quality (Potato keeps blocks). round: how far a square corner may be softened (m). lean: how far a cliff leans back by its top. overhang: how far a cave's wall leans in to meet its roof. ledge: how far each band may stand back from the one below. block, fine: how deep the broken blocks and the small roughness go. bands: where the ledges run, as shares of the height. rise: how high the hill behind the brow climbs. roof_rise, roof_block: how far a cave's roof climbs over open ground, and how deep its broken blocks go. TUNE.",
+		"per_m": {"light": 2, "full": 3, "high": 4}, "round": 0.2, "lean": 0.35, "overhang": 0.32, "ledge": 0.16, "block": 0.16, "fine": 0.05, "bands": [0.0, 0.3, 0.56, 0.8, 1.0], "rise": 1.3, "roof_rise": 0.9, "roof_block": 0.3},
 	"ruin_stone": "lands/blank_stone",
 	"dimension": {"floor_depth": 5.0, "islet_chance": 0.3, "far_chance": 0.035, "far_reach": 9}
 }
