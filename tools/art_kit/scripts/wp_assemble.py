@@ -1,13 +1,14 @@
 """Assemble weapons from part .glb files in Blender (same socket rules as WeaponBuilder) and render them:
 inventory icons or contact-sheet previews.
   bl/bin/python wp_assemble.py -- icons [item ids ...]          -> godot_pack/assets/icons/weapons/<old_id>.png (+ _256)
+  PK=<the game's folder> OUT=<folder> blender -b --python wp_assemble.py -- icons w1 w13   -> OUT/<old_id>_256.png, for icon_bolden.py
   bl/bin/python wp_assemble.py -- sheet out.png recipe.json      -> one image of several recipes (list of {head, guard, grip, charms})
 Materials: each surface slot (primary / secondary / accent) gets the part's first existing texture set, with the UVs in
 metres scaled by the set's uv_metres; Runed parts glow through the rune mask on UV2 in the element colour."""
 import bpy, sys, os, json, math
 import numpy as np
 from mathutils import Vector, Matrix
-PK = "/home/claude/godot_pack"; TEX = f"{PK}/assets/textures"
+PK = os.environ.get("PK", "/home/claude/godot_pack"); TEX = f"{PK}/assets/textures"
 W = json.load(open(f"{PK}/data/weapon_parts.json")); P = {p["id"]: p for p in W["parts"]}
 C = json.load(open(f"{PK}/data/items_catalog.json"))["items"]
 ELEM = {"none": "#9ec8ff", "fire": "#ff6a2a", "frost": "#7fd8ff", "poison": "#8be04e", "shock": "#ffe14d", "holy": "#fff3b0", "void": "#b07cff", "anelse": "#fff3a0"}
@@ -22,6 +23,7 @@ def first_set(lst):
         if os.path.exists(f"{TEX}/{s}/set.json"): return s
     return None
 
+DYES = {"people/leather": (0.61, 0.55, 0.45), "people/linen": (0.85, 0.8, 0.7)}   # stored near white: the same dyes as item_materials.gd
 MATC = {}
 def set_material(setname, glow=None, mask=None):
     key = (setname, glow, mask)
@@ -37,7 +39,10 @@ def set_material(setname, glow=None, mask=None):
             if not os.path.exists(p): return None
             t = N.new("ShaderNodeTexImage"); t.image = bpy.data.images.load(p, check_existing=True); t.image.colorspace_settings.name = cs; L.new(mp.outputs[0], t.inputs[0]); return t
         a = img("albedo", "sRGB"); n = img("normal", "Non-Color"); o = img("orm", "Non-Color")
-        if a: L.new(a.outputs[0], b.inputs["Base Color"])
+        if a and setname in DYES:
+            dy = N.new("ShaderNodeMix"); dy.data_type = "RGBA"; dy.blend_type = "MULTIPLY"; dy.inputs[0].default_value = 1.0
+            L.new(a.outputs[0], dy.inputs[6]); dy.inputs[7].default_value = (*[x ** 2.2 for x in DYES[setname]], 1); L.new(dy.outputs[2], b.inputs["Base Color"])
+        elif a: L.new(a.outputs[0], b.inputs["Base Color"])
         if n:
             nm = N.new("ShaderNodeNormalMap"); L.new(n.outputs[0], nm.inputs["Color"]); L.new(nm.outputs[0], b.inputs["Normal"])
         if o:
@@ -141,8 +146,7 @@ if __name__ == "__main__":
         while len(tiles) % 6: tiles.append(np.zeros_like(tiles[0]))
         cv2.imwrite(out, np.vstack([np.hstack(tiles[k:k + 6]) for k in range(0, len(tiles), 6)]))
     elif A[0] == "icons":
-        import cv2
-        OUTD = f"{PK}/assets/icons/weapons"; os.makedirs(OUTD, exist_ok=True)
+        OUTD = os.environ.get("OUT", f"{PK}/assets/icons/weapons"); os.makedirs(OUTD, exist_ok=True)
         ids = A[1:]
         items = [(k, x) for k, x in C.items() if x.get("recipe") and (not ids or k in ids or x["old_id"] in ids)]
         for k, x in items:
@@ -151,7 +155,6 @@ if __name__ == "__main__":
             S, cam = stage(256, True); ms = assemble(x["recipe"], (x.get("elems") or [None])[0])
             if not ms: print("EMPTY", k); continue
             frame(S, cam, ms); S.render.filepath = fn + "_256.png"; bpy.ops.render.render(write_still=True)
-            im = cv2.imread(fn + "_256.png", cv2.IMREAD_UNCHANGED); cv2.imwrite(fn + ".png", cv2.resize(im, (128, 128), interpolation=cv2.INTER_AREA))
             print("ICON", k, flush=True)
 
 # ------------------------------------------------------------------ icons of bespoke item models (materials rebuilt from their names)

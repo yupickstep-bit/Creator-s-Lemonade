@@ -62,15 +62,18 @@ func _ready() -> void:
 		var it := DB.make_weapon(w, 1)
 		var k := ItemArt.key_for(it)
 		if not keys.has(k): keys[k] = it
-	var built := 0; var none: Array = []; var white: Array = []; var dyed := 0
+	var built := 0; var none: Array = []; var white: Array = []; var dyed := 0; var iron_haft: Array = []
 	for k in keys:
 		var n := ItemArt.model(keys[k])
 		if n == null: none.append(k); continue
 		var u := _undyed(n); dyed += int(u[1])
 		if u[0]: white.append(k)
+		if str(keys[k].name) in ["Bent Staff", "Chipped Spear", "Crude Hatchet", "Rough Battleaxe"] and not _wears(n, "items/ash_wood"): iron_haft.append(keys[k].name)
+		if str(keys[k].name) in ["Iron Sword", "Bent Longsword", "Crude Claymore"] and not _wears(n, "people/leather"): iron_haft.append(keys[k].name)
 		built += 1; n.free()
 	check(none.is_empty(), "every weapon builds its pack model (%d models) %s" % [built, none])
 	check(dyed > 0 and white.is_empty(), "leather and linen on held weapons are dyed (%d models), not left near white: %s" % [dyed, white])
+	check(iron_haft.is_empty(), "shafts are wood and grips are leather, not iron with a wooden cap: %s" % [iron_haft])
 	check(TextureSet.material("res://assets/textures/people/leather", "medium").albedo_color == Color.WHITE, "the leather the townsfolk and houses share is left alone")
 	var gun := ItemArt.model(DB.make_weapon(DB.weapon_by_name("Worn Pistol"), 1))
 	check(gun != null and not (gun.get_meta("rune_materials", []) as Array).is_empty(), "a rune pistol has its own rune materials (for fire_pulse)")
@@ -103,6 +106,20 @@ func _ready() -> void:
 	Saves.delete_slot(5)
 	print("ITEMARTTEST ", "OK" if fails == 0 else "FAILED", " (%d failed)" % fails)
 	get_tree().quit()
+
+
+## whether the texture set covers most of one of the parts this is built from
+func _wears(n: Node, set_path: String) -> bool:
+	for mi in n.find_children("*", "MeshInstance3D", true, false):
+		if mi.mesh == null: continue
+		var most := 0.0; var on := ""
+		for i in mi.mesh.get_surface_count():
+			var A: Array = mi.mesh.surface_get_arrays(i); var V: PackedVector3Array = A[Mesh.ARRAY_VERTEX]; var I: PackedInt32Array = A[Mesh.ARRAY_INDEX]; var area := 0.0
+			for t in range(0, I.size(), 3): area += (V[I[t + 1]] - V[I[t]]).cross(V[I[t + 2]] - V[I[t]]).length()
+			var m = mi.get_active_material(i)
+			if area > most: most = area; on = str(m.albedo_texture.resource_path) if m is StandardMaterial3D and m.albedo_texture != null else ""
+		if on.contains(set_path): return true
+	return false
 
 
 ## [some leather or linen here still has the near-white of its texture, there is leather or linen here]

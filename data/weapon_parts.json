@@ -11805,10 +11805,10 @@
    },
    "materials": {
     "primary": [
-     "people/leather"
+     "world/iron"
     ],
     "secondary": [
-     "world/iron"
+     "people/leather"
     ],
     "accent": [
      "world/rusted_iron"
@@ -11866,11 +11866,11 @@
    },
    "materials": {
     "primary": [
-     "people/leather"
-    ],
-    "secondary": [
      "items/runed_steel",
      "world/iron"
+    ],
+    "secondary": [
+     "people/leather"
     ],
     "accent": [
      "world/bronze"
@@ -11931,10 +11931,10 @@
    },
    "materials": {
     "primary": [
-     "people/leather"
+     "people/bone"
     ],
     "secondary": [
-     "people/bone"
+     "people/leather"
     ],
     "accent": [
      "world/rusted_iron"
@@ -11992,11 +11992,11 @@
    },
    "materials": {
     "primary": [
-     "people/leather"
-    ],
-    "secondary": [
      "items/obsidian",
      "world/black_marble"
+    ],
+    "secondary": [
+     "people/leather"
     ],
     "accent": [
      "world/rusted_iron"
@@ -12054,11 +12054,11 @@
    },
    "materials": {
     "primary": [
-     "people/leather"
-    ],
-    "secondary": [
      "items/blackened_steel",
      "world/iron"
+    ],
+    "secondary": [
+     "people/leather"
     ],
     "accent": [
      "items/garnet_glass",
@@ -12117,11 +12117,11 @@
    },
    "materials": {
     "primary": [
-     "items/waxed_cord",
-     "people/linen"
+     "world/iron"
     ],
     "secondary": [
-     "world/iron"
+     "items/waxed_cord",
+     "people/linen"
     ],
     "accent": [
      "world/rusted_iron"
@@ -12182,12 +12182,12 @@
    },
    "materials": {
     "primary": [
-     "items/waxed_cord",
-     "people/linen"
-    ],
-    "secondary": [
      "items/runed_steel",
      "world/iron"
+    ],
+    "secondary": [
+     "items/waxed_cord",
+     "people/linen"
     ],
     "accent": [
      "world/bronze"
@@ -12251,11 +12251,11 @@
    },
    "materials": {
     "primary": [
-     "items/waxed_cord",
-     "people/linen"
+     "people/bone"
     ],
     "secondary": [
-     "people/bone"
+     "items/waxed_cord",
+     "people/linen"
     ],
     "accent": [
      "world/rusted_iron"
@@ -12316,12 +12316,12 @@
    },
    "materials": {
     "primary": [
-     "items/waxed_cord",
-     "people/linen"
-    ],
-    "secondary": [
      "items/obsidian",
      "world/black_marble"
+    ],
+    "secondary": [
+     "items/waxed_cord",
+     "people/linen"
     ],
     "accent": [
      "world/rusted_iron"
@@ -12382,12 +12382,12 @@
    },
    "materials": {
     "primary": [
-     "items/waxed_cord",
-     "people/linen"
-    ],
-    "secondary": [
      "items/blackened_steel",
      "world/iron"
+    ],
+    "secondary": [
+     "items/waxed_cord",
+     "people/linen"
     ],
     "accent": [
      "items/garnet_glass",
@@ -12781,10 +12781,10 @@
    },
    "materials": {
     "primary": [
-     "people/bone"
+     "world/iron"
     ],
     "secondary": [
-     "world/iron"
+     "people/bone"
     ],
     "accent": [
      "world/rusted_iron"
@@ -12845,11 +12845,11 @@
    },
    "materials": {
     "primary": [
-     "people/bone"
-    ],
-    "secondary": [
      "items/runed_steel",
      "world/iron"
+    ],
+    "secondary": [
+     "people/bone"
     ],
     "accent": [
      "world/bronze"
@@ -12977,11 +12977,11 @@
    },
    "materials": {
     "primary": [
-     "people/bone"
-    ],
-    "secondary": [
      "items/obsidian",
      "world/black_marble"
+    ],
+    "secondary": [
+     "people/bone"
     ],
     "accent": [
      "world/rusted_iron"
@@ -13042,11 +13042,11 @@
    },
    "materials": {
     "primary": [
-     "people/bone"
-    ],
-    "secondary": [
      "items/blackened_steel",
      "world/iron"
+    ],
+    "secondary": [
+     "people/bone"
     ],
     "accent": [
      "items/garnet_glass",
@@ -13108,11 +13108,11 @@
    },
    "materials": {
     "primary": [
-     "items/antler",
-     "people/linen"
+     "world/iron"
     ],
     "secondary": [
-     "world/iron"
+     "items/antler",
+     "people/linen"
     ],
     "accent": [
      "world/rusted_iron"
@@ -13173,12 +13173,12 @@
    },
    "materials": {
     "primary": [
-     "items/antler",
-     "people/linen"
-    ],
-    "secondary": [
      "items/runed_steel",
      "world/iron"
+    ],
+    "secondary": [
+     "items/antler",
+     "people/linen"
     ],
     "accent": [
      "world/bronze"
@@ -13242,11 +13242,11 @@
    },
    "materials": {
     "primary": [
-     "items/antler",
-     "people/linen"
+     "people/bone"
     ],
     "secondary": [
-     "people/bone"
+     "items/antler",
+     "people/linen"
     ],
     "accent": [
      "world/rusted_iron"
@@ -13307,12 +13307,12 @@
    },
    "materials": {
     "primary": [
-     "items/antler",
-     "people/linen"
-    ],
-    "secondary": [
      "items/obsidian",
      "world/black_marble"
+    ],
+    "secondary": [
+     "items/antler",
+     "people/linen"
     ],
     "accent": [
      "world/rusted_iron"
@@ -13373,12 +13373,12 @@
    },
    "materials": {
     "primary": [
-     "items/antler",
-     "people/linen"
-    ],
-    "secondary": [
      "items/blackened_steel",
      "world/iron"
+    ],
+    "secondary": [
+     "items/antler",
+     "people/linen"
     ],
     "accent": [
      "items/garnet_glass",
@@ -13445,11 +13445,11 @@
    },
    "materials": {
     "primary": [
-     "items/ash_wood",
-     "people/linen"
+     "world/iron"
     ],
     "secondary": [
-     "world/iron"
+     "items/ash_wood",
+     "people/linen"
     ],
     "accent": [
      "world/rusted_iron"
@@ -13512,12 +13512,12 @@
    },
    "materials": {
     "primary": [
-     "items/ash_wood",
-     "people/linen"
-    ],
-    "secondary": [
      "items/runed_steel",
      "world/iron"
+    ],
+    "secondary": [
+     "items/ash_wood",
+     "people/linen"
     ],
     "accent": [
      "world/bronze"
@@ -13583,11 +13583,11 @@
    },
    "materials": {
     "primary": [
-     "items/ash_wood",
-     "people/linen"
+     "people/bone"
     ],
     "secondary": [
-     "people/bone"
+     "items/ash_wood",
+     "people/linen"
     ],
     "accent": [
      "world/rusted_iron"
@@ -13650,12 +13650,12 @@
    },
    "materials": {
     "primary": [
-     "items/ash_wood",
-     "people/linen"
-    ],
-    "secondary": [
      "items/obsidian",
      "world/black_marble"
+    ],
+    "secondary": [
+     "items/ash_wood",
+     "people/linen"
     ],
     "accent": [
      "world/rusted_iron"
@@ -13718,12 +13718,12 @@
    },
    "materials": {
     "primary": [
-     "items/ash_wood",
-     "people/linen"
-    ],
-    "secondary": [
      "items/blackened_steel",
      "world/iron"
+    ],
+    "secondary": [
+     "items/ash_wood",
+     "people/linen"
     ],
     "accent": [
      "items/garnet_glass",
@@ -13787,11 +13787,11 @@
    },
    "materials": {
     "primary": [
-     "items/ash_wood",
-     "people/linen"
+     "world/iron"
     ],
     "secondary": [
-     "world/iron"
+     "items/ash_wood",
+     "people/linen"
     ],
     "accent": [
      "world/rusted_iron"
@@ -13857,12 +13857,12 @@
    },
    "materials": {
     "primary": [
-     "items/ash_wood",
-     "people/linen"
-    ],
-    "secondary": [
      "items/runed_steel",
      "world/iron"
+    ],
+    "secondary": [
+     "items/ash_wood",
+     "people/linen"
     ],
     "accent": [
      "world/bronze"
@@ -13931,11 +13931,11 @@
    },
    "materials": {
     "primary": [
-     "items/ash_wood",
-     "people/linen"
+     "people/bone"
     ],
     "secondary": [
-     "people/bone"
+     "items/ash_wood",
+     "people/linen"
     ],
     "accent": [
      "world/rusted_iron"
@@ -14001,12 +14001,12 @@
    },
    "materials": {
     "primary": [
-     "items/ash_wood",
-     "people/linen"
-    ],
-    "secondary": [
      "items/obsidian",
      "world/black_marble"
+    ],
+    "secondary": [
+     "items/ash_wood",
+     "people/linen"
     ],
     "accent": [
      "world/rusted_iron"
@@ -14072,12 +14072,12 @@
    },
    "materials": {
     "primary": [
-     "items/ash_wood",
-     "people/linen"
-    ],
-    "secondary": [
      "items/blackened_steel",
      "world/iron"
+    ],
+    "secondary": [
+     "items/ash_wood",
+     "people/linen"
     ],
     "accent": [
      "items/garnet_glass",
@@ -14144,11 +14144,11 @@
    },
    "materials": {
     "primary": [
-     "items/ash_wood",
-     "people/linen"
+     "world/iron"
     ],
     "secondary": [
-     "world/iron"
+     "items/ash_wood",
+     "people/linen"
     ],
     "accent": [
      "world/rusted_iron"
@@ -14214,12 +14214,12 @@
    },
    "materials": {
     "primary": [
-     "items/ash_wood",
-     "people/linen"
-    ],
-    "secondary": [
      "items/runed_steel",
      "world/iron"
+    ],
+    "secondary": [
+     "items/ash_wood",
+     "people/linen"
     ],
     "accent": [
      "world/bronze"
@@ -14288,11 +14288,11 @@
    },
    "materials": {
     "primary": [
-     "items/ash_wood",
-     "people/linen"
+     "people/bone"
     ],
     "secondary": [
-     "people/bone"
+     "items/ash_wood",
+     "people/linen"
     ],
     "accent": [
      "world/rusted_iron"
@@ -14358,12 +14358,12 @@
    },
    "materials": {
     "primary": [
-     "items/ash_wood",
-     "people/linen"
-    ],
-    "secondary": [
      "items/obsidian",
      "world/black_marble"
+    ],
+    "secondary": [
+     "items/ash_wood",
+     "people/linen"
     ],
     "accent": [
      "world/rusted_iron"
@@ -14429,12 +14429,12 @@
    },
    "materials": {
     "primary": [
-     "items/ash_wood",
-     "people/linen"
-    ],
-    "secondary": [
      "items/blackened_steel",
      "world/iron"
+    ],
+    "secondary": [
+     "items/ash_wood",
+     "people/linen"
     ],
     "accent": [
      "items/garnet_glass",
@@ -14499,10 +14499,10 @@
    },
    "materials": {
     "primary": [
-     "people/leather"
+     "world/iron"
     ],
     "secondary": [
-     "world/iron"
+     "people/leather"
     ],
     "accent": [
      "world/rusted_iron"
@@ -14566,11 +14566,11 @@
    },
    "materials": {
     "primary": [
-     "people/leather"
-    ],
-    "secondary": [
      "items/runed_steel",
      "world/iron"
+    ],
+    "secondary": [
+     "people/leather"
     ],
     "accent": [
      "world/bronze"
@@ -14637,10 +14637,10 @@
    },
    "materials": {
     "primary": [
-     "people/leather"
+     "people/bone"
     ],
     "secondary": [
-     "people/bone"
+     "people/leather"
     ],
     "accent": [
      "world/rusted_iron"
@@ -14704,11 +14704,11 @@
    },
    "materials": {
     "primary": [
-     "people/leather"
-    ],
-    "secondary": [
      "items/obsidian",
      "world/black_marble"
+    ],
+    "secondary": [
+     "people/leather"
     ],
     "accent": [
      "world/rusted_iron"
@@ -14772,11 +14772,11 @@
    },
    "materials": {
     "primary": [
-     "people/leather"
-    ],
-    "secondary": [
      "items/blackened_steel",
      "world/iron"
+    ],
+    "secondary": [
+     "people/leather"
     ],
     "accent": [
      "items/garnet_glass",
@@ -15169,10 +15169,10 @@
    },
    "materials": {
     "primary": [
-     "people/scales"
+     "world/iron"
     ],
     "secondary": [
-     "world/iron"
+     "people/scales"
     ],
     "accent": [
      "world/rusted_iron"
@@ -15233,11 +15233,11 @@
    },
    "materials": {
     "primary": [
-     "people/scales"
-    ],
-    "secondary": [
      "items/runed_steel",
      "world/iron"
+    ],
+    "secondary": [
+     "people/scales"
     ],
     "accent": [
      "world/bronze"
@@ -15301,10 +15301,10 @@
    },
    "materials": {
     "primary": [
-     "people/scales"
+     "people/bone"
     ],
     "secondary": [
-     "people/bone"
+     "people/scales"
     ],
     "accent": [
      "world/rusted_iron"
@@ -15365,11 +15365,11 @@
    },
    "materials": {
     "primary": [
-     "people/scales"
-    ],
-    "secondary": [
      "items/obsidian",
      "world/black_marble"
+    ],
+    "secondary": [
+     "people/scales"
     ],
     "accent": [
      "world/rusted_iron"
@@ -15430,11 +15430,11 @@
    },
    "materials": {
     "primary": [
-     "people/scales"
-    ],
-    "secondary": [
      "items/blackened_steel",
      "world/iron"
+    ],
+    "secondary": [
+     "people/scales"
     ],
     "accent": [
      "items/garnet_glass",
@@ -16142,10 +16142,10 @@
    },
    "materials": {
     "primary": [
-     "people/leather"
+     "world/iron"
     ],
     "secondary": [
-     "world/iron"
+     "people/leather"
     ],
     "accent": [
      "world/rusted_iron"
@@ -16204,11 +16204,11 @@
    },
    "materials": {
     "primary": [
-     "people/leather"
-    ],
-    "secondary": [
      "items/runed_steel",
      "world/iron"
+    ],
+    "secondary": [
+     "people/leather"
     ],
     "accent": [
      "world/bronze"
@@ -16270,10 +16270,10 @@
    },
    "materials": {
     "primary": [
-     "people/leather"
+     "people/bone"
     ],
     "secondary": [
-     "people/bone"
+     "people/leather"
     ],
     "accent": [
      "world/rusted_iron"
@@ -16332,11 +16332,11 @@
    },
    "materials": {
     "primary": [
-     "people/leather"
-    ],
-    "secondary": [
      "items/obsidian",
      "world/black_marble"
+    ],
+    "secondary": [
+     "people/leather"
     ],
     "accent": [
      "world/rusted_iron"
@@ -16395,11 +16395,11 @@
    },
    "materials": {
     "primary": [
-     "people/leather"
-    ],
-    "secondary": [
      "items/blackened_steel",
      "world/iron"
+    ],
+    "secondary": [
+     "people/leather"
     ],
     "accent": [
      "items/garnet_glass",
