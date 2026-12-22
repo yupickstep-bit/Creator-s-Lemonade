@@ -204,7 +204,7 @@ func tick(dt: float, sp: float, near: float) -> void:
 	if f.activity_t > 0.0:
 		f.activity_t -= dt
 		if f.activity_t <= 0.0: f.activity = ""
-	var ks := maxf(0.3, f.scale.y)
+	var ks := maxf(0.3, f.scale.y); var legs := ks * float(f.model.get_meta("child_k", 1.0))   # a child's legs are shorter for their size
 	var spd := spread
 	var want := ""; var blend := num("blend.loop", 0.4)
 	if f.atk_t > 0.0:
@@ -219,13 +219,13 @@ func tick(dt: float, sp: float, near: float) -> void:
 		if not _has(rc): rc = "run"
 		var wc := walk_clip
 		var K0: Array = M.get("speed_k", [0.6, 1.8])
-		if not running and vs / (walk_v(wc) * ks) > float(K0[1]) * 0.95 and _has("folk/walk_plain"): wc = "folk/walk_plain"   # too slow a walk for this pace
+		if not running and vs / (walk_v(wc) * legs) > float(K0[1]) * 0.95 and walk_v(wc) < walk_v("folk/walk_plain") and _has("folk/walk_plain"): wc = "folk/walk_plain"   # too slow a walk for this pace
 		var wv := walk_v(wc); var rv := walk_v(rc)
 		var hy := float(M.get("run_hyst", 0.15))
 		var mid := (wv + rv) * 0.5 * ks
 		running = vs > mid * ((1.0 - hy) if running else (1.0 + hy))
 		want = rc if running else wc
-		var cv := (rv if running else wv) * ks
+		var cv := (rv if running else wv) * legs
 		var K: Array = M.get("speed_k", [0.6, 1.8])
 		spd = clampf(vs / cv, float(K[0]), float(K[1]))
 		blend = num("blend.run", 0.25) if cur in [rc, walk_clip, "folk/walk_plain"] else num("blend.walk_in", 0.22)

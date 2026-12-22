@@ -244,6 +244,13 @@ func _ready() -> void:
 	check(bb.size.y > 0.2 and bb.size.y < 0.8 and bl.get_surface_override_material(0) != null and bl.get_surface_override_material(1) != null, "under a blanket that follows the body (%.2f m high)" % bb.size.y)
 	hm.home_pose("")
 	check(hm.abed == null and hm.model.visible and not hm.still, "and up again in the morning")
+	# the eyeballs have no shape keys of their own: they follow an elder's face; a child is a small grown body, whole
+	var PK := Folk._kit(); var who := {}
+	for key in ["age_teen", "age_elder", "smile"]: who[key] = PK.build_look({"sex": "f", "keys": {key: 1.0}})
+	var eye := func(m: Node3D) -> Vector3: return (m.find_children("eye_L*", "MeshInstance3D", true, false)[0] as Node3D).position
+	check(is_equal_approx(eye.call(who.age_elder).z - eye.call(who.smile).z, 0.0299), "an elder's eyes sit in their sockets")
+	check(is_equal_approx(who.age_teen.scale.y, 0.79) and eye.call(who.age_teen) == eye.call(who.smile), "a child is a smaller body with its eyes in place (%.2f)" % who.age_teen.scale.y)
+	for m: Node3D in who.values(): m.free()
 	# --- a guard's spear stands upright in the hand, whatever plays
 	var sg := _body("guard", 1.0, 54); var sl = null
 	for i in 3: _step(sg)

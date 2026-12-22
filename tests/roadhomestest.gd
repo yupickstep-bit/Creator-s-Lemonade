@@ -175,6 +175,9 @@ func _ready() -> void:
 	for i in 1200:
 		RD._crowds(0.05)
 		for v in F: closest = minf(closest, Vector2(v.x - p.x, v.z - p.z).length())
+	# someone sent straight through you stands still instead
+	F[0].x = p.x + 1.4; F[0].z = p.z; F[0].tx = p.x - 4.0; F[0].tz = p.z
+	RD._make_room(F[0]); closest = minf(closest, float(F[0].tx) - p.x)
 	check(gap0 > Roads.YOUR_ROOM and closest > 1.0, "whoever you arrive on top of steps aside, and nobody walks into you (%.2f m, then never nearer than %.2f)" % [gap0, closest])
 	# ---------------------------------------------------------------- a kingdom's market row
 	var kid := ""

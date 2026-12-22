@@ -397,7 +397,8 @@ func _make_room(v: Dictionary) -> void:
 		for t: float in [0.0, 0.7, -0.7, 1.4, -1.4, 2.2, -2.2, PI]:
 			var q := p + Vector2.from_angle(a + t) * YOUR_ROOM * 1.7
 			if _open(q): v.tx = q.x; v.tz = q.y; v.w = 3.0 + randf() * 3.0; return
-	elif (to - off).dot(off) < 0.0 and Geometry2D.get_closest_point_to_segment(Vector2.ZERO, off, to).length() < YOUR_ROOM: v.w = 0.0
+	if (to - off).dot(off) < 0.0 and Geometry2D.get_closest_point_to_segment(Vector2.ZERO, off, to).length() < YOUR_ROOM:
+		v.tx = v.x; v.tz = v.z; v.w = 0.0   # stands until there is somewhere else to go
 
 
 const CROWDK := ["villager", "villager", "merchant", "robe", "villager", "guard"]

@@ -13,6 +13,11 @@ const MODELS := "res://assets/models/"
 const TEX := "res://assets/textures/"
 const SHADER := preload("res://scripts/people/character.gdshader")
 const EYE := preload("res://scripts/people/eye.gdshader")
+## how far each shape key moves the left eye's socket (metres, measured on body_*.glb): the eyeballs are rigid pieces on
+## the head bone and carry no keys, so build_look() moves them along
+const SOCKET := {
+	"male": {"age_elder": Vector3(-0.0009, -0.0307, -0.0078), "face_broad": Vector3(0.006, 0.0, -0.0016), "face_narrow": Vector3(-0.006, 0.0, 0.0016)},
+	"female": {"age_elder": Vector3(-0.0002, -0.0136, 0.0299), "face_broad": Vector3(0.0061, 0.0, -0.0016), "face_narrow": Vector3(-0.0061, 0.0, 0.0016)}}
 
 var looks := {}
 var armour := {}
@@ -31,8 +36,17 @@ func build(look_id: String) -> Node3D:
 func build_look(L: Dictionary) -> Node3D:
 	var sex: String = L.get("sex", "m")
 	var sexname := "male" if sex == "m" else "female"
+	# a child or teen is the grown body made as small, with a child's bigger head and flat chest: the age_teen shape key
+	# shortens the mesh by up to a fifth but not its bones, so arms came off at the shoulder and the eyes stayed up above
+	var teen := float((L.get("keys", {}) as Dictionary).get("age_teen", 0.0)); var child_k := 1.0
+	if teen > 0.0:
+		L = L.duplicate(true); L.keys.erase("age_teen")
+		child_k = 1.0 - (0.15 if sex == "m" else 0.21) * teen; L.height = float(L.get("height", 1.0)) * child_k
+		var hk := 1.0 + 0.12 * teen; L.bone_scale = {"head": [hk, hk, hk]}
+		if sex != "m": L.chest = -1.0
 	var root: Node3D = load(MODELS + "people/body_%s.glb" % sexname).instantiate()
 	root.set_meta("look", L)
+	if teen > 0.0: root.set_meta("child_k", child_k)
 	root.set_meta("sex", sexname)
 	var skel := _skeleton(root)
 	var body := _body_mesh(root)
@@ -59,6 +73,8 @@ func build_look(L: Dictionary) -> Node3D:
 	# shape keys (builds, ages, faces) on the body and everything it wears
 	for k in L.get("keys", {}):
 		set_key(root, k, float(L.keys[k]))
+		var mv: Vector3 = SOCKET[sexname].get(str(k), Vector3.ZERO) * float(L.keys[k])
+		for e: Node3D in root.find_children("eye*", "MeshInstance3D", true, false): e.position += mv * Vector3(signf(e.position.x), 1.0, 1.0)
 	# limbs and head made thicker, thinner or larger, and joints set further out (the player's own shape):
 	# bone_scale {bone: [x, y, z]} scales a bone's pose, bone_reach {bone: k} moves a bone k times as far from its parent
 	for b in L.get("bone_scale", {}):
