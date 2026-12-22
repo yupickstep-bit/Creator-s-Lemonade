@@ -306,18 +306,23 @@ def hole(v=0):
 
 
 def crack(v=0):
-    """a crack down a wall: from joint to joint, along a course, down a stone's side, now and then through one; 2.6 m tall"""
-    m = M(97 + v); x = m.r.uniform(-0.1, 0.1); y = 1.3; P = [(x, y, 0.012)]; way = -1 if v else 1
-    while y > -1.25:
-        w = 0.02 + 0.05 * (1 - abs(y) / 1.4); dy = m.r.uniform(0.14, 0.3)
-        P.append((x + m.r.uniform(-0.03, 0.03), y - dy, w)); y -= dy
-        if m.r.random() < 0.8: x += way * m.r.uniform(0.08, 0.26); way = -way if m.r.random() < 0.3 else way; P.append((x, y - m.r.uniform(0.0, 0.05), w * 0.9))
-    P[-1] = (*P[-1][:2], 0.006)
-    for (ax, ay, aw), (bx, by, bw) in zip(P, P[1:]):
-        d = Vector((bx - ax, by - ay)).normalized(); n = Vector((-d.y, d.x))
-        Q = [(ax + n.x * aw, ay + n.y * aw), (bx + n.x * bw, by + n.y * bw), (bx - n.x * bw, by - n.y * bw), (ax - n.x * aw, ay - n.y * aw)]
-        ar = sum(Q[i][0] * Q[(i + 1) % 4][1] - Q[(i + 1) % 4][0] * Q[i][1] for i in range(4))
-        m.add([(x_, y_, 0.045) for x_, y_ in (Q if ar > 0 else Q[::-1])], [(0, 1, 2, 3)], "soot", (1, 1, 1))
+    """a crack down a wall: down a stone's side, along the joint under it, now and then through one, with a short branch;
+    2.6 m tall, 5 cm at its widest"""
+    m = M(97 + v); way = -1 if v else 1
+
+    def strip(P):   # [(x, y, half width)], top down
+        n = []
+        for i in range(len(P)):
+            a, b = Vector(P[max(i - 1, 0)][:2]), Vector(P[min(i + 1, len(P) - 1)][:2]); d = (b - a).normalized(); n.append((-d.y, d.x))
+        V = [(p[0] + s_ * n[i][0] * p[2], p[1] + s_ * n[i][1] * p[2], 0.045) for i, p in enumerate(P) for s_ in (-1, 1)]
+        m.add(V, [(2 * i, 2 * i + 2, 2 * i + 3, 2 * i + 1) for i in range(len(P) - 1)], "soot", (1, 1, 1))
+    x = way * -0.15; y = 1.3; P = [(x, y, 0.004)]; fork = []
+    while y > -1.2:
+        w = 0.008 + 0.019 * (1 - abs(y) / 1.4) * m.r.uniform(0.7, 1.2)
+        y -= m.r.uniform(0.12, 0.3); x += m.r.uniform(-0.03, 0.03); P.append((x, y, w))   # down a side
+        if m.r.random() < 0.7: x += way * m.r.uniform(0.07, 0.22); y -= m.r.uniform(0.02, 0.07); P.append((x, y, w * 0.8)); way = -way if m.r.random() < 0.35 else way   # along a joint
+        if not fork and y < 0.4: fork = [(x, y, w * 0.6)]; [fork.append((fork[-1][0] - way * m.r.uniform(0.06, 0.16), fork[-1][1] - m.r.uniform(0.05, 0.2), w * (0.5 - 0.14 * i))) for i in range(4)]
+    P.append((x + 0.02, y - 0.12, 0.002)); strip(P); strip(fork)
     return m
 
 

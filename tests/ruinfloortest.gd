@@ -74,8 +74,8 @@ func _ready() -> void:
 		var K := Structs.Kit.new(p, false); var ms := (Time.get_ticks_usec() - t0) / 1000.0
 		if ms > worst: worst = ms; slow = str(p.t)
 		if K.solid != Structs.Kit.new(p, true).solid: same += 1
-		if str(p.cond) == "kept": if not K.stains.is_empty(): odd += 1
-		elif str(p.cond) == "damaged" and str(Structs.T[p.t].kit) in ["tower", "fort", "hall", "temple"] and K.stains.size() + K.snapped.size() < 4: bare.append("%s %s" % [p.id, p.t])
+		if str(p.cond) == "kept": if not K.stains.is_empty() or not K.pieces.is_empty(): odd += 1
+		elif str(p.cond) == "damaged" and str(Structs.T[p.t].kit) in ["tower", "fort", "hall", "temple"] and K.pieces.size() < 6: bare.append("%s %s" % [p.id, p.t])
 	check(n > 40 and bare.is_empty() and odd == 0 and same == 0, "damage shows on what is damaged and not on what is kept (%d places; bare: %s, odd %d, solids moved %d); the slowest (%s) took %.0f ms" % [n, bare, odd, same, slow, worst])
 	print("RUINFLOORTEST OK (%d failed)" % fails)
 	get_tree().quit()

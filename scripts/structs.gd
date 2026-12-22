@@ -554,7 +554,9 @@ class Kit:
 	var ins := false         # data/arch.json levels "struct_inside": the rooms' small dressing (never solid)
 	# damage you can see (play-through: "a damaged ruin looks brand new"), by condition, on dice of its own: never solid
 	var snapped: Array = []  # broken wall tops: [middle on top, length, thickness, turn, colour]
+	var pieces: Array = []   # wear()'s models for build(): [name in HomeKit, where, colour]
 	var stains: Array = []   # decals for build(): [kind, place, facing, size, turn]
+	var grid := {}           # wear(): its big faces by 4 m of ground
 
 	func _init(pp: Dictionary, d: bool) -> void:
 		p = pp; TT = Structs.T[p.t]; C = Structs.COND[p.cond]; pal = Structs.PAL.get(p.land, Structs.PAL.plains); dry = d
@@ -697,8 +699,8 @@ class Kit:
 				if D.randf() < 0.25: continue
 				var c: Vector3 = q[0] + u * (w * (i + 0.5) - float(q[1]) / 2.0)
 				rbox(w * 0.98, hh, float(q[2]) * (0.7 + D.randf() * 0.28), c.x, c.y - 0.01, c.z, (q[4] as Color).darkened(D.randf() * 0.12), float(q[3]))
-		# the big faces of its stonework and roofs, to pick places on
-		var F: Array = []; var sum := 0.0
+		# the big faces of its stonework and roofs, to pick places on, and by 4 m of ground those within reach of it (`grid`)
+		var F: Array = []; var sum := 0.0; grid = {}
 		var stone := [dcol(pal[0]), dcol(pal[1])]; var tiles := dcol(pal[3])
 		for i in range(0, I.size(), 3):
 			var a := V[I[i]]; var b := V[I[i + 1]]; var c := V[I[i + 2]]
@@ -708,11 +710,13 @@ class Kit:
 			if n.dot(N[I[i]]) < 0.0: n = -n
 			var col := CL[I[i]]; var on_roof := n.y > 0.15 and Kit.near_col(col, tiles)
 			if n.y > 0.8 or n.y < -0.2 or not (on_roof or (ar > 8.0 and p.has("leg")) or Kit.near_col(col, stone[0]) or Kit.near_col(col, stone[1])): continue
-			var mid := (a + b + c) / 3.0
-			sum += ar; F.append([a, b, c, n, sum, col, on_roof, mid, pow(maxf(mid.distance_to(a), maxf(mid.distance_to(b), mid.distance_to(c))) + 1.3, 2.0)])
+			sum += ar; F.append([a, b, c, n, sum, col, on_roof])
+			var lo := a.min(b).min(c) - Vector3.ONE * 1.3; var hi := a.max(b).max(c) + Vector3.ONE * 1.3
+			for gz in range(floori(lo.z / 4.0), floori(hi.z / 4.0) + 1):
+				for gx in range(floori(lo.x / 4.0), floori(hi.x / 4.0) + 1): grid.get_or_add(Vector2i(gx, gz), []).append(F[-1])
 		if F.is_empty(): return
 		var way := Structs.entry_at(p) if Structs.has_way(TT) else Vector2.INF
-		var k := dmg * clampf(sum / 500.0, 0.3, 1.15)   # by how much stone there is: a tower stands on little ground
+		var k := dmg * clampf(sum / 500.0, 0.3, 2.2)   # by how much stone there is: a tower stands on little ground
 		var had: Array = []
 		for i in roundi(k * float(W.get("holes", 0.0))):
 			var q := _face(D, F, sum, 0.62, had, float(W.get("up_to", 9.0)))
@@ -722,15 +726,15 @@ class Kit:
 			if rooms.any(func(r): return Interiors.hit_point(r.box, at.x, at.z, 0.0)): continue   # not from inside a room
 			had.append(at)
 			var up := (Vector3.UP - n * n.y).normalized(); var s := 0.7 + D.randf() * 0.5
-			piece(HomeKit.look("hole", D.randi()), Transform3D(Basis(up.cross(n), up, n) * Basis.from_scale(Vector3(s * (0.8 + D.randf() * 0.5), s, 1.0)), at - n * 0.03), q[2])
+			pieces.append([HomeKit.look("hole", D.randi()), Transform3D(Basis(up.cross(n), up, n) * Basis.from_scale(Vector3(s * (0.8 + D.randf() * 0.5), s, 1.0)), at - n * 0.03), q[2]])
 			var ft := Vector2(at.x, at.z) + Vector2(n.x, n.z).normalized() * 0.75   # and its stones at the foot of the wall
 			if D.randf() < float(W.get("heaps", 0.6)) and (way == Vector2.INF or ft.distance_to(way) > 3.0) and not q[3]:
-				piece("rubble" if D.randf() < 0.35 else "rubble_small", Transform3D(Basis(Vector3.UP, D.randf() * TAU).scaled(Vector3.ONE * (0.7 + D.randf() * 0.4)), Vector3(ft.x, -0.06, ft.y)), q[2])
+				pieces.append(["rubble" if D.randf() < 0.35 else "rubble_small", Transform3D(Basis(Vector3.UP, D.randf() * TAU).scaled(Vector3.ONE * (0.7 + D.randf() * 0.4)), Vector3(ft.x, -0.06, ft.y)), q[2]])
 		for i in roundi(k * float(W.get("cracks", 0.0))):
 			var q := _face(D, F, sum, 1.1, had, float(W.get("up_to", 9.0)))
 			if q.is_empty() or q[3] or rooms.any(func(r): return Interiors.hit_point(r.box, q[0].x, q[0].z, 0.0)): continue
 			var n: Vector3 = q[1]; var up := (Vector3.UP - n * n.y).normalized(); had.append(q[0])
-			piece(HomeKit.look("crack", D.randi()), Transform3D(Basis(up.cross(n), up, n), q[0] - n * 0.03), q[2])
+			pieces.append([HomeKit.look("crack", D.randi()), Transform3D(Basis(up.cross(n), up, n), q[0] - n * 0.03), q[2]])
 		for w: String in Structs.wear_of(str(p.cond)):
 			if w == "cracks": continue   # above: far off, a dark line shows where a stain on dark stone does not
 			for i in roundi(k * float(W.get(w, 0.0))):
@@ -750,37 +754,42 @@ class Kit:
 			var at: Vector3 = f[0] + (f[1] - f[0]) * u + (f[2] - f[0]) * v; var n: Vector3 = f[3]
 			if at.y < half + sink or at.y > top or had.any(func(h): return (h as Vector3).distance_to(at) < 1.7): continue
 			var up := (Vector3.UP - n * n.y).normalized(); var rt := up.cross(n)
-			var ok := _hit(F, at + n * 0.02, n) > 1.2
-			for o: Vector3 in [rt * half, -rt * half, up * half, -up * half]: ok = ok and _hit(F, at + o + n * 0.4, -n) < 0.55
+			var near: Array = grid[Vector2i(floori(at.x / 4.0), floori(at.z / 4.0))]
+			var ok := _hit(near, at + n * 0.02, n) > 1.2
+			for o: Vector3 in [rt * minf(half, 0.62), -rt * minf(half, 0.62), up * half, -up * half]: ok = ok and _hit(near, at + o + n * 0.4, -n) < 0.55
 			if ok: return [at, n, f[5], f[6]]
 		return []
 
-	## how far along dir the nearest of the faces is, up to 1.3 m (0 when the point is inside the stone)
+	## how far along dir the nearest of the faces is (0 when the point is inside the stone)
 	func _hit(F: Array, from: Vector3, dir: Vector3) -> float:
 		var best := 99.0; var back := false
 		for f: Array in F:
-			if from.distance_squared_to(f[7]) > f[8]: continue
 			var h = Geometry3D.ray_intersects_triangle(from, dir, f[0], f[1], f[2])
 			if h == null: continue
 			var d := from.distance_to(h)
 			if d < best: best = d; back = (f[3] as Vector3).dot(dir) > 0.0
 		return 0.0 if back else best
 
-	## one of HomeKit's models drawn into the place's own mesh, its stone in the place's colour
-	func piece(k: String, at: Transform3D, col: Color) -> void:
-		if not HomeKit.has(k): return
+	static var _one := {}
+	## one of HomeKit's models as a single mesh in vertex colours, for build() to stand copies of in the place's own colours
+	static func piece_mesh(k: String) -> ArrayMesh:
+		if _one.has(k): return _one[k]
+		var v := PackedVector3Array(); var nn := PackedVector3Array(); var c := PackedColorArray(); var ix := PackedInt32Array()
 		var H: HomeKit.Held = HomeKit._m[k]
-		var bn := at.basis.inverse().transposed()
 		for i in H.a.size():
 			var a: Array = H.a[i]; var slot: String = HomeKit._slot[k][i]
 			if a.is_empty() or a[0] == null: continue
-			var base := V.size(); var vc = a[Mesh.ARRAY_COLOR]
-			for v: Vector3 in a[Mesh.ARRAY_VERTEX]: V.append(at * v)
-			for n: Vector3 in a[Mesh.ARRAY_NORMAL]: N.append((bn * n).normalized())
+			var vc = a[Mesh.ARRAY_COLOR]
 			for j in a[Mesh.ARRAY_VERTEX].size():
-				var c := Color("#0a0908") if slot == "soot" else (dcol(pal[2]) if slot in ["dark", "wood"] else col)
-				CL.append(Color(c.r * vc[j].r, c.g * vc[j].g, c.b * vc[j].b) if vc != null and slot != "soot" else c)
-			for j: int in a[Mesh.ARRAY_INDEX]: I.append(base + j)
+				var q: Color = vc[j] if vc != null else Color.WHITE
+				c.append(Color("#0a0908") if slot == "soot" else (q * Color("#8a6a4c") if slot in ["dark", "wood"] else q))
+			for j: int in a[Mesh.ARRAY_INDEX]: ix.append(v.size() + j)
+			v.append_array(a[Mesh.ARRAY_VERTEX]); nn.append_array(a[Mesh.ARRAY_NORMAL])
+		var arr := []; arr.resize(Mesh.ARRAY_MAX)
+		arr[Mesh.ARRAY_VERTEX] = v; arr[Mesh.ARRAY_NORMAL] = nn; arr[Mesh.ARRAY_COLOR] = c; arr[Mesh.ARRAY_INDEX] = ix
+		var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		_one[k] = m
+		return m
 
 	func rubble(n: int, rad: float, cx: float, cz: float, c = null) -> void:
 		for i in n:
@@ -1699,6 +1708,13 @@ func build(p: Dictionary) -> void:
 		arr[Mesh.ARRAY_VERTEX] = K.V; arr[Mesh.ARRAY_NORMAL] = K.N; arr[Mesh.ARRAY_COLOR] = K.CL; arr[Mesh.ARRAY_INDEX] = K.I
 		var am := ArrayMesh.new(); am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 		var mi := MeshInstance3D.new(); mi.mesh = am; mi.material_override = _vmat; n.add_child(mi)
+	var sorts := {}
+	for q: Array in K.pieces: sorts.get_or_add(q[0], []).append(q)
+	for k: String in sorts:
+		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.mesh = Kit.piece_mesh(k); mm.instance_count = sorts[k].size()
+		for i in sorts[k].size(): mm.set_instance_transform(i, sorts[k][i][1]); mm.set_instance_color(i, sorts[k][i][2])
+		var mmi := MultiMeshInstance3D.new(); mmi.multimesh = mm; mmi.material_override = _vmat; n.add_child(mmi)
+		if not k.begins_with("rubble"): mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if Art.tier() != "low":
 		for q: Array in K.stains: n.add_child(RuinFloor.stain(q[0], q[1], q[2], q[3], q[4], 40.0))
 	for gl in K.glows:
