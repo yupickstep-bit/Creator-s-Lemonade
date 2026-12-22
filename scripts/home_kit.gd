@@ -11,9 +11,9 @@ const FILE := "res://assets/models/props/home_kit.glb"
 ## what a slot is made of: [texture set ("" = plain, the vertex colours alone), tint, texture repeats against the set's own size]
 const SLOTS := {"wood": ["world/planks", Color(1.3, 1.12, 0.94), 0.5], "dark": ["world/planks", Color(0.8, 0.68, 0.58), 0.5],
 	"iron": ["world/iron", Color(0.42, 0.42, 0.44), 1.0], "gold": ["world/gold", Color(0.7, 0.62, 0.45), 1.0],
-	"stone": ["lands/blank_stone", Color(1.0, 0.93, 0.83), 1.2], "cloth": ["people/linen", Color(0.8, 0.75, 0.64), 1.0],
+	"stone": ["lands/blank_stone", Color(1.0, 0.93, 0.83), 1.2], "cloth": ["people/linen", Color(1.0, 0.95, 0.85), 1.0],
 	"wool": ["people/linen", Color(1, 1, 1), 0.6], "straw": ["people/burlap", Color(0.85, 0.68, 0.4), 1.0],
-	"leather": ["people/leather", Color(0.5, 0.33, 0.22), 1.0], "paint": ["", Color(0.72, 0.72, 0.72), 1.0], "soot": ["", Color(0.03, 0.026, 0.022), 1.0]}
+	"leather": ["people/leather", Color(0.5, 0.33, 0.22), 1.0], "paint": ["", Color(0.9, 0.9, 0.9), 1.0], "soot": ["", Color(0.03, 0.026, 0.022), 1.0]}
 const WOOLS := [Color("#7a2f26"), Color("#2f4a72"), Color("#3f5c34"), Color("#8a6a2c"), Color("#5a3560"), Color("#6b4a34")]   # blankets, curtains
 const LOOKS := 3        # at most this many looks of one piece
 const FLOOR := 0.055    # a house's floor boards stand 6 cm over its ground: legs stand on them
@@ -97,6 +97,7 @@ static func mat(slot: String, wool: Color) -> Material:
 		if m != null: m.uv1_scale *= float(S[2])
 		else: m = StandardMaterial3D.new(); m.albedo_color = c; m.roughness = 0.6 if slot == "paint" else 1.0
 		m.vertex_color_use_as_albedo = true
+		m.vertex_color_is_srgb = slot in ["cloth", "paint"]   # their colours are picked by eye; elsewhere it is only light and dark
 		if slot in ["iron", "gold"]: m.metallic *= 0.6   # indoors: less of the sky in it
 	_mats[key] = m
 	return m
@@ -115,6 +116,8 @@ static func pieces(it: Dictionary, seed_n: int, ceil_h: float) -> Array:
 		var n := maxi(1, roundi(sz.x)); var w := sz.x / n
 		for i in n: out.append([look(k, seed_n), Transform3D(Basis.from_scale(Vector3(w, 1, 1)), Vector3(-sz.x / 2.0 + w * (i + 0.5), y, 0))])
 		return out
+	if k == "rug" and sz.x > 2.6 and _m.has("rug_big"):   # its own finer pattern, not the small one stretched
+		return [["rug_big", Transform3D(Basis.from_scale(Vector3(sz.x / 4.8, 1.0, sz.z / 3.6)), Vector3.ZERO)]]
 	out.append([look(k, seed_n), Transform3D(Basis.from_scale(s), Vector3(0, y, 0))])
 	if k == "hearth" and ceil_h > sz.y + 0.3 and ceil_h < 20.0:   # its chimney breast up to the ceiling
 		out.append(["flue", Transform3D(Basis.from_scale(Vector3(1, ceil_h - sz.y - y, 1)), Vector3(0, y + sz.y, 0))])

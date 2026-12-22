@@ -459,6 +459,7 @@ def hearth(v):
             a = math.pi * (0.12 + 0.76 * i / 6); m.box((0.155, 0.2, D - 0.03), (-math.cos(a) * 0.42, 0.6 + math.sin(a) * 0.29, -0.01), "stone", 0.014, (m.r.uniform(0.72, 1),) * 3, (0, 0, a - math.pi / 2))
         stones(m, -W / 2, W / 2, 0.97, H - 0.06, zb, D / 2 - 0.05, 1, 3)
         for sx in (-1, 1): m.box((0.3, 0.2, D - 0.06), (sx * 0.55, 0.88, -0.02), "stone", 0.014)
+        m.box((0.92, 0.15, D - 0.1), (0, 0.915, -0.03), "stone", 0, (0.6, 0.6, 0.6))                                    # behind the arch's shoulders
     else:        # a timber lintel under a course of stone
         m.box((W - 0.1, 0.13, 0.16), (0, 0.85, D / 2 - 0.08), "dark", 0.014)
         m.box((W - 0.2, 0.14, D - 0.2), (0, 0.86, -0.08), "soot", 0)
@@ -595,19 +596,21 @@ def banner(v=0):
     m.at((0, 2.35, 0.055), (math.pi / 2, 0, 0)); m.lathe([(0.2, 0), (0.19, 0.012), (0.14, 0.012), (0.13, 0)], (0, 0, 0), "gold", 16, cap=False); m.at(); m.box((0.05, 0.34, 0.014), (0, 2.35, 0.062), "gold", 0.004); m.box((0.2, 0.05, 0.014), (0, 2.42, 0.063), "gold", 0.004)
     return m
 
-def rug(v):
-    m = M(96 + v); W, D = (1.6, 1.1)
+def rug(v, W=1.6, D=1.1, nu=40, nv=28, k=1.0):
+    """k: how large its pattern is (rug_big, for the middle of a large room)"""
+    m = M(96 + v)
     A = [((0.95, 0.35, 0.28), (0.95, 0.85, 0.6)), ((0.3, 0.42, 0.75), (0.9, 0.82, 0.6)), ((0.35, 0.55, 0.32), (0.92, 0.75, 0.4))][v]
     def cols(u, t):
-        a = min(u, 1 - u) * W; b = min(t, 1 - t) * D; e = min(a, b)
+        a = min(u, 1 - u) * W; b = min(t, 1 - t) * D; e = min(a, b) / k
         if e < 0.055: return tuple(q * 0.45 for q in A[0])
         if e < 0.12: return A[1]
         if e < 0.17: return tuple(q * 0.6 for q in A[0])
-        d = abs(((u - 0.5) * W / 0.34 + 100.5) % 1 - 0.5) + abs(((t - 0.5) * D / 0.34 + 100.5) % 1 - 0.5)
+        d = abs(((u - 0.5) * W / 0.34 / k + 100.5) % 1 - 0.5) + abs(((t - 0.5) * D / 0.34 / k + 100.5) % 1 - 0.5)
         return A[1] if 0.36 < d < 0.52 else ((0.35, 0.12, 0.1) if d < 0.16 else A[0])
-    m.sheet(lambda u, t: Vector(((u - 0.5) * W, 0.074 + 0.004 * math.sin(u * 23 + t * 5), (t - 0.5) * D)), 40, 28, "cloth", None, cols)
+    m.sheet(lambda u, t: Vector(((u - 0.5) * W, 0.074 + 0.004 * math.sin(u * 23 + t * 5), (t - 0.5) * D)), nu, nv, "cloth", None, cols)
     for sx in (-1, 1):
-        for i in range(26): z = (i / 25 - 0.5) * (D - 0.03); m.box((0.06, 0.006, 0.012), (sx * (W / 2 + 0.028), 0.068, z), "cloth", 0, (0.85, 0.78, 0.6), (0, m.r.uniform(-0.25, 0.25), 0))
+        n = round(26 * D / 1.1)
+        for i in range(n): z = (i / (n - 1) - 0.5) * (D - 0.03); m.box((0.06, 0.006, 0.012), (sx * (W / 2 + 0.028), 0.068, z), "cloth", 0, (0.85, 0.78, 0.6), (0, m.r.uniform(-0.25, 0.25), 0))
     return m
 
 def carpet(v=0):
@@ -1002,7 +1005,7 @@ def elevator():
 KIT = [("bed", bed(0)), ("bed2", bed(1)), ("bed3", bed(2)), ("pallet", pallet()), ("bedroll", bedroll()), ("table", table(0)), ("table2", table(1)), ("longtable", longtable()), ("maptable", maptable()),
        ("chair", chair(0)), ("chair2", chair(1)), ("stool", stool()), ("bench", bench()), ("hearth", hearth(0)), ("hearth2", hearth(1)), ("hearth3", hearth(2)), ("flue", flue()), ("chest", chest()), ("shelf", shelf()),
        ("cupboard", cupboard()), ("barrel", barrel()), ("counter", counter(0)), ("counter2", counter(1)), ("counter3", counter(2)), ("workbench", workbench()), ("throne", throne()), ("brazier", brazier()), ("banner", banner()),
-       ("rug", rug(0)), ("rug2", rug(1)), ("rug3", rug(2)), ("carpet", carpet()), ("loom", loom()), ("rack", rack()), ("sacks", sacks()), ("quern", quern()), ("altar", altar()), ("tub", tub()), ("stones", cutstones()),
+       ("rug", rug(0)), ("rug2", rug(1)), ("rug3", rug(2)), ("rug_big", rug(0, 4.8, 3.6, 66, 50, 1.9)), ("carpet", carpet()), ("loom", loom()), ("rack", rack()), ("sacks", sacks()), ("quern", quern()), ("altar", altar()), ("tub", tub()), ("stones", cutstones()),
        ("screen", screen(0)), ("screen2", screen(1)), ("curtain", curtain()), ("wrack", wrack()), ("armstand", armstand()), ("crates", crates()), ("gemcase", gemcase()), ("cauldron", cauldron()), ("nightstand", nightstand()), ("washstand", washstand()), ("forge", forge()), ("anvil", anvil()), ("hay", hay()), ("planter", planter()), ("plant", plant())]
 KIT += [("goods_" + k, goods(k, 300 + i)) for i, k in enumerate(["general", "food", "home", "potion", "herbs", "trinket", "gem", "arms", "armour", "arcane", "wands", "books", "maps", "cloth", "coin", "tack"])]
 KIT += [("top_" + k, top(k, 400 + i)) for i, k in enumerate(["meal", "candle", "feast", "map", "general", "potion", "trinket", "gem", "arms", "armour", "arcane", "cards", "books", "coin", "wands", "smith", "herbs", "inn", "food"])]
