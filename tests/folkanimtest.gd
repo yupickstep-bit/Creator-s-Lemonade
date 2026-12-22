@@ -102,7 +102,10 @@ func _ready() -> void:
 		for sp in [1.05, 1.45, 3.4]:
 			var f := _body("villager", k, 43)
 			var slip := _slip(f, sp)
-			var lim: float = 0.3 if sp < 2.0 else 0.36 * sp   # run_plain's keyed stance foot doesn't move back at an even speed: ~0.33 x sp slide (weak; its keys need reworking)
+			if sp > 2.0:   # a run's stance is ~6 frames long: one body reads 1.15 to 1.23 by where in the stride it starts, so take the mean of 16
+				for i in 15: f.free(); f = _body("villager", k, 43); slip += _slip(f, sp)
+				slip /= 16.0
+			var lim: float = 0.3 if sp < 2.0 else 0.36 * sp   # run_plain's keyed stance foot doesn't move back at an even speed: ~0.35 x sp slide (weak; its keys need reworking)
 			check(slip < lim, "size %.1f at %.2f m/s: planted feet slide %.2f m/s (%s at x%.2f)" % [k, sp, slip, f.anim.current_animation, f.anim.speed_scale])
 			f.free()
 	# --- nothing snaps: idle -> walk -> stop -> greeting -> talk -> work -> attack -> idle

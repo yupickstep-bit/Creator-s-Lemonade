@@ -39,7 +39,7 @@ func _ready() -> void:
 	check(g.vast.lore_ok(g.vast.D.RLORE.filter(func(c): return c.id == "king2")[0]), "and he called you servant: now the Chronicle opens his chapter (it said so before he ever spoke)")
 	Kg.tick(0.05)
 	check(Kg.near_n != null, "his chains and the pillars they hang from")
-	p.x = K.x + 200.0; p.z = K.z + 100.0
+	p.x = K.x + 210.0; p.z = K.z + 80.0   # open sand ahead: 20 m on you stood inside a crag, where now and then every heap fell in rock
 	Kg.mirage()
 	check(not Kg.mirs.is_empty(), "gold glitters on the sand")
 	var m0: Dictionary = Kg.mirs[0]
