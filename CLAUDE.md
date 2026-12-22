@@ -577,6 +577,9 @@ godot --headless --path . -- --selftest         # full automated play-through
 `PASS …` lines and end with `<NAME>TEST OK (0 failed)`. After changing a system, run its
 test (e.g. `mounts.gd` → `--mounttest`, `talk.gd` → `--talktest`). Use a timeout
 (`timeout 300 godot …`) — some tests run for minutes.
+- A new game starts with an Iron Sword in hand (`data/start.json` weapon) and King Aldric's first talk is his errand
+  (`story.json` ERRAND): tests that talk to him set `prog.story.c.errand` to 4. Held models leave the hand at once
+  (`Game._vm_drop`), so the new one keeps its name (`PackWeapon`). The selftest's Colossus fight runs in Creative mode.
 
 ## Conventions
 

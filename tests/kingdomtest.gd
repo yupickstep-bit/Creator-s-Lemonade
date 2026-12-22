@@ -24,6 +24,7 @@ func _ready() -> void:
 	# King Aldric in town
 	check(g.town.stations.any(func(s): return s.key == "king"), "King Aldric holds court in Aldmoor")
 	var ks = g.town.stations.filter(func(s): return s.key == "king")[0]
+	g.story.S().c.errand = 4.0   # the King's first errand (storytest) is done: he opens his court
 	p.x = ks.x; p.z = ks.z; g.interact()
 	check(UI.visible and UI.realm == "aldmoor", "speaking with the King opens his court")
 	UI.close()
@@ -40,7 +41,8 @@ func _ready() -> void:
 	check(not W.is_wall(k.x0 + 0.5, k.z + 0.5), "its west gate is open")
 	check(W.tile(int(k.x), int(k.z)) == Wild.T_PLAZA, "its plaza is open ground")
 	var KP: Dictionary = RealmWorld.plans.thornwood[0]   # the great hall: a walk-in keep since package D (task 59)
-	check(W.is_wall(k.x - 3, k.z0 + 2.25) and not W.is_wall(k.x + 0.5, k.z0 + 5.5) and Interiors.hit_point(KP.room, k.x + 0.5, k.z0 + 5.5, 0.0), "its keep's walls are solid and its great hall open inside")
+	var hz: float = (KP.rect as Rect2).position.y   # the hall's north wall (homes_kingdoms.json: 5 m in from the town wall since the halls sit back from the gate)
+	check(W.is_wall(k.x - 3, hz + 0.25) and not W.is_wall(k.x + 0.5, hz + 3.5) and Interiors.hit_point(KP.room, k.x + 0.5, hz + 3.5, 0.0), "its keep's walls are solid and its great hall open inside (north wall at z0 + %.1f)" % (hz - k.z0))
 	check(abs(W.height(k.x, k.z)) < 0.2 and abs(W.height(gate.x + 5, gate.y)) < 0.5, "the land is flat around it")
 	var D: Dictionary = k.dun
 	var dt := 0

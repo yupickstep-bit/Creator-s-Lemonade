@@ -93,6 +93,8 @@ func _ready() -> void:
 	var r0: Vector3 = g.vm_parts.rh.rotation
 	p.swing = 0.15
 	g._update_view_model(0.016)
+	p.swing = 0.075   # half way through the blow (its first frame starts from the guard, so the hand never jumps)
+	g._update_view_model(0.016)
 	check(g.vm_parts.rh.rotation.distance_to(r0) > 0.3, "the hand swings with the attack")
 	# kingdoms and camps use bodies too
 	g.enter_wild()

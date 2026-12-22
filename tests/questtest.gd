@@ -14,7 +14,7 @@ func _ready() -> void:
 	g.new_game(5)
 	var p = g.player; var Q: Quests = g.quests; var B = g.book
 	# the guild in Aldmoor
-	var gs = g.town.stations.filter(func(s): return s.key == "guild")
+	var gs = g.town.stations.filter(func(s): return s.key == "guild" and s.n != "the guild board")   # the Adventurers' Hall's board opens it too
 	check(gs.size() == 1, "a Guild Master in Aldmoor")
 	p.x = gs[0].x; p.z = gs[0].z
 	g.interact()

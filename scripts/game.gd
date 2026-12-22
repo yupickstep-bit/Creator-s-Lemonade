@@ -2630,19 +2630,26 @@ func _vm_left(w2) -> void:
 	vm_parts.left = holder
 
 
+## take a held model out of the hand at once: queued to be freed, it kept its name until the frame ended, and the new
+## one (PackWeapon, PackShield) was renamed beside it
+func _vm_drop(k: String) -> void:
+	var n = vm_parts.get(k)
+	if n is Node and is_instance_valid(n):
+		if (n as Node).get_parent(): (n as Node).get_parent().remove_child(n)
+		(n as Node).queue_free()
+	vm_parts.erase(k)
+
+
 func _vm_real(w: Dictionary, fam: String) -> void:
 	vm_gun = fam == "bow" and (str(w.get("pat", "")) == "scatter" or ItemArt.is_gun(ItemArt.key_for(w)))
-	if vm_parts.has("shield") and is_instance_valid(vm_parts.shield): vm_parts.shield.queue_free()
-	vm_parts.erase("shield"); vm_parts.orb.visible = true
+	_vm_drop("shield"); vm_parts.orb.visible = true
 	_vm_left(player.weapons[1 - player.cur] if player.weapons.size() > 1 and fam != "fist" else null)
 	if fam == "fist":   # bare hands: no weapon at all
-		if vm_parts.has("real") and is_instance_valid(vm_parts.real): vm_parts.real.queue_free()
-		vm_parts.erase("real")
+		_vm_drop("real")
 		for k in vm_parts.W: vm_parts.W[k].visible = false
 		vm_parts.bow.visible = false
 		return
-	if vm_parts.has("real") and is_instance_valid(vm_parts.real): vm_parts.real.queue_free()
-	vm_parts.erase("real")
+	_vm_drop("real")
 	for c in vm_parts.W.staff.get_children(): c.visible = true
 	vm_parts.orb.position = Vector3(0, 0.55, 0)
 	if w.get("art") is Array: return     # a crafted weapon keeps the shape you drew

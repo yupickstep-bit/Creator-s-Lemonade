@@ -157,6 +157,7 @@ func _extras_test(p) -> void:
 func _colo10_test() -> void:
 	if colo_steps == 0:
 		g.over = false
+		g.prog.creative = true   # truly untouchable (a dodge's timer ran out between frames under load: you fell and woke in Aldmoor, no Colossus left)
 		g.floor_n = 100; g.start_floor()
 		print("colossus tier: ", g.extras.colo.t, " name: ", g.extras.colo.e.m.name)
 	colo_steps += 1

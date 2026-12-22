@@ -676,7 +676,7 @@ func toggle_qt() -> void:
 
 func draw_dlg(s0, R: Rect2, x: float, y: float) -> void:
 	if dlg.is_empty(): return
-	var W := minf(780.0, R.size.x - 80)
+	var W := clampf(R.size.x - 80, 200.0, 780.0)   # never negative (a headless window is tiny)
 	s0._txt(Vector2(x, y), dlg.who, 24, Color("#ffe8b0")); y += 30
 	for l in dlg.lines: y = s0._wrap(Vector2(x, y), str(l), 16, Color("#efe6d6"), W) + 8
 	y += 10
