@@ -95,7 +95,8 @@ void fragment() {
 		float lum = dot(col, vec3(0.3, 0.59, 0.11));
 		col = mix(col, vec3(0.86, 0.9, 0.95) * (0.75 + lum * 0.6), clamp(vmask.z, 0.0, 1.0));
 	}
-	ALBEDO = col * mix(tint, vec3(1.0), m_path);   // a land's green tint is for its grass: it hid the plains' roads
+	float m_snow = use_vertex_masks ? clamp(vmask.z, 0.0, 1.0) : 0.0;
+	ALBEDO = col * mix(tint, vec3(1.0), max(m_path, max(m_cliff, m_snow)));   // a land's green tint is for its grass: it hid the plains' roads and made the snow on their peaks mint
 
 	if (low_quality) {
 		ROUGHNESS = mix(0.9, wet_rough, m_dark);

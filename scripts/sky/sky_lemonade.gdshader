@@ -9,7 +9,7 @@ uniform float tw = 0.0;                  // dawn / dusk glow
 uniform float tod = 0.25;
 uniform float cloud = 0.35;              // cover, grows with the weather
 uniform float dark = 0.0;                // storm darkening
-uniform vec3 fogc = vec3(0.84, 0.9, 0.96);
+uniform vec3 fogc = vec3(0.67, 0.79, 0.91);   // linear, as sky.gd sends it
 uniform sampler2D moon_tex : source_color, filter_linear_mipmap;
 uniform bool has_moon = false;
 uniform sampler2D stars_tex : source_color, filter_linear;
@@ -46,6 +46,7 @@ void sky() {
 		vec3 st = texture(stars_tex, uv).rgb;
 		st = st * st * 1.8;                                       // sharper points, fainter haze
 		float twk = high_quality ? 0.75 + 0.25 * sin(TIME * 3.0 + uv.x * 900.0 + uv.y * 700.0) : 1.0;
+		twk = mix(1.0, twk, smoothstep(0.2, 0.6, st.r));          // only the stars twinkle: on the haze it drew stripes
 		col += st * star_brightness * twk * (1.0 - day) * (1.0 - day) * smoothstep(-0.05, 0.15, up) * (1.0 - cloud * 0.8);
 	}
 	// sun disc and halo

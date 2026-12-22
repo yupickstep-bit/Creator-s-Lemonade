@@ -25,6 +25,7 @@ var beams: Array = []
 var far_root: Node3D = null
 var far_plane: MeshInstance3D = null
 var far_trees: MultiMeshInstance3D = null
+var far_paint := -1   # the worker colouring its land
 var far_job := -1   # the worker laying out the next ring of them
 var far_boxes: MultiMeshInstance3D = null
 var far_mat: ShaderMaterial = null
@@ -191,7 +192,7 @@ uniform bool use_map = true;
 uniform vec4 hole = vec4(1e9, 1e9, -1e9, -1e9);
 varying vec3 wp;
 varying vec3 col;
-void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; col = COLOR.rgb; }
+void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; col = pow(COLOR.rgb, vec3(2.2)); }
 void fragment() {
 	if (wp.x > hole.x && wp.x < hole.z && wp.z > hole.y && wp.z < hole.w) discard;
 	ALBEDO = use_map ? texture(map, UV).rgb * 0.92 : col;
@@ -215,8 +216,11 @@ func far_build() -> void:
 	far_root = Node3D.new(); add_child(far_root)
 	var sh := Shader.new(); sh.code = FAR_SH
 	far_mat = ShaderMaterial.new(); far_mat.shader = sh
-	var img: Image = g.worldmap.img.duplicate(); img.generate_mipmaps()
-	far_mat.set_shader_parameter("map", ImageTexture.create_from_image(img))
+	var img: Image = g.worldmap.img.duplicate()
+	_far_painted(img)
+	var from := {}; var to := {}
+	for k in Wild.WBIO: from[k] = Color(Wild.WBIO[k].grass[0]); to[k] = Color(str(WorldArt.land(k).get("far", Wild.WBIO[k].grass[0])))
+	far_paint = WorkerThreadPool.add_task(_far_paint.bind(img, from, to, g.worldmap.TPP, g.worldmap.X0))
 	var S := float(g.worldmap.SZ * g.worldmap.TPP)
 	far_plane = MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(S, S); pm.subdivide_width = 0; pm.subdivide_depth = 0
 	far_plane.mesh = pm; far_plane.material_override = far_mat; far_plane.position = Vector3(S / 2.0, -0.7, S / 2.0)
@@ -264,7 +268,25 @@ func _far_ring(cx: float, cz: float) -> void:
 	far_job = WorkerThreadPool.add_task(_far_plant.bind(cx, cz, far_trees.multimesh.instance_count))
 
 
+## the map's own bright colours, turned to those of the ground textures seen from far off (land_art.json `far`): the far
+## land met the ground at your feet as pale yellow and lime. Water keeps the map's colour. On a worker thread
+func _far_paint(img: Image, from: Dictionary, to: Dictionary, tpp: int, x0: int) -> void:
+	for j in img.get_height():
+		for i in img.get_width():
+			var k := Wild.land_at(x0 + i * tpp + tpp / 2, x0 + j * tpp + tpp / 2)
+			if not from.has(k): continue
+			var c := img.get_pixel(i, j); var a: Color = from[k]; var l := c.get_luminance() / a.get_luminance()
+			if absf(c.r - a.r * l) + absf(c.g - a.g * l) + absf(c.b - a.b * l) < 0.09: img.set_pixel(i, j, to[k] * l)
+	img.generate_mipmaps()
+	_far_painted.call_deferred(img)
+
+
+func _far_painted(img: Image) -> void:
+	far_mat.set_shader_parameter("map", ImageTexture.create_from_image(img))
+
+
 func _exit_tree() -> void:
+	if far_paint >= 0: WorkerThreadPool.wait_for_task_completion(far_paint); far_paint = -1
 	if far_job >= 0: WorkerThreadPool.wait_for_task_completion(far_job); far_job = -1
 
 
@@ -286,10 +308,10 @@ func _far_plant(cx: float, cz: float, most: int) -> void:
 			var h := float(abs(hash(Vector2i(int(x), int(z)))) % 100000) / 100000.0
 			if h > minf(0.85, float(B.get("trees", 1.0)) * (0.36 if k == "forest" else 0.16)): continue
 			var s := 3.0 + h * 7.0; var ht := (7.0 if k == "frost" else (4.0 if k == "hell" else 5.5)) + h * 7.0
-			ht *= 1.6
+			ht *= 1.1   # near the height of the trees by you, now that the haze lets them be seen
 			var o := n * 16   # a MultiMesh's own layout: the transform's three rows, then the colour
 			buf[o] = s; buf[o + 3] = x + (h - 0.5) * 6.0; buf[o + 5] = ht; buf[o + 7] = ht / 2.0 - 0.6; buf[o + 10] = s; buf[o + 11] = z + (fmod(h * 7.0, 1.0) - 0.5) * 6.0
-			var tc: String = {"pine": "#2e5a46", "dead": "#3a2a20", "crystal": "#8ab8d8"}.get(str(B.get("tree", "")), "#24521f" if k == "forest" else "#2f6a28")
+			var tc: String = {"pine": "#2e5a46", "dead": "#3a2a20", "crystal": "#8ab8d8"}.get(str(B.get("tree", "")), "#2a4a24" if k == "forest" else "#3a5a2c")
 			var tcc := Color(tc) * (0.85 + h * 0.3); buf[o + 12] = tcc.r; buf[o + 13] = tcc.g; buf[o + 14] = tcc.b; buf[o + 15] = tcc.a; n += 1
 	_far_set.call_deferred(buf, n)
 
@@ -314,8 +336,9 @@ func far_tick() -> void:
 func far_fog(env: Environment) -> void:
 	if not far_on() or far_root == null: return
 	var D := far_d()
-	env.fog_depth_begin = maxf(env.fog_depth_begin, 60.0 + D * 0.05)
-	env.fog_depth_end = maxf(env.fog_depth_end, D)
+	var st: float = g.sky.storm_k if g.sky else 0.0   # a highstorm closes it in again
+	env.fog_depth_begin = maxf(env.fog_depth_begin, lerpf(60.0 + D * 0.05, 0.0, st))
+	env.fog_depth_end = maxf(env.fog_depth_end, lerpf(D, 0.0, st))
 
 
 # ================================================================ seeded rain that people react to (rwxPlan, rwxWant, rwxLine)

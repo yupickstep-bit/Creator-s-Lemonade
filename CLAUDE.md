@@ -541,9 +541,14 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   a gate's portal, a cave, a home for sale), `Signs.posted` (a name across a lane) and `Signs.tag` (a small name over a person or a thing).
   "\n" in a board's words makes a second line. The Old Kings' Hall has its names on boards over the statues (`Vast._name_board`), the
   Sanctum's eleven gods are stone people (`Folk.to_stone`) with a name plate on the foot, the Ancient Dwarven Forge's name is on its hood.
+- Gates and plants: `Gates.find_spot` steps aside to where nothing grows through the stone base, `Gates.build` turns the signpost to the
+  clearest side (`plants_near`). Cacti (`tools/art_kit/scripts/cactus.py`): six shapes in `land_art.json` `tree_sets`, colours in the vertices.
 - A ruin says how dangerous it is inside (`Structs.way_lv`): in the door's prompt and, once you know its name, in the HUD line on its ground.
 - Village squares and the ground under wild houses and ruins are trodden earth with soft edges (`Wild._trodden`, drawn like a road); a
   kingdom keeps its stone. Under the open sky the fog takes the colour of the sky behind a thing (`fog_aerial_perspective`, sky.gd).
+  `SkyDay.tick` sets the haze's distances and then calls `Game._view_fog` itself: any line that sets them later in the frame
+  puts a wall of haze at 95 m in front of the far view (world2test). The sky's `fogc` is linear.
+  The far land wears each land's `far` colour (`land_art.json`: its ground textures' mean; change them with the textures), painted on a worker.
 - Monster weapons and shots (owner): `scripts/monster_gear.gd` (`MonsterGear`), `data/monster_gear.json`, models from
   `tools/art_kit/scripts/monster_gear.py` in `assets/models/monster_gear`. Bodies hold their weapon on `hand.R` (sized to the
   body once in the world, `_fit`); shots with a `tx` fly as real things (dagger, arrow, axe, bone, rock/boulder, web, bomb),

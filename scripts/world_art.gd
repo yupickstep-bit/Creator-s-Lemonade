@@ -103,10 +103,11 @@ static func cactus_mat() -> Material:
 	var key := "cactus|" + tier()
 	if _mats.has(key): return _mats[key]
 	var m := StandardMaterial3D.new()
-	m.albedo_color = Color("#4e7a3a"); m.roughness = 0.75
-	var n := set_tex("lands/sandstone_cliff", "normal")   # the pack's notes: green with the sandstone normal until a cactus texture comes
+	m.vertex_color_use_as_albedo = true; m.roughness = 0.75   # ribs, spines and flowers are painted in the points (tools/art_kit/scripts/cactus.py)
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED   # spines and petals are single faces
+	var n := set_tex("lands/sandstone_cliff", "normal")
 	if n != null:
-		m.normal_enabled = true; m.normal_texture = n; m.normal_scale = 0.6
+		m.normal_enabled = true; m.normal_texture = n; m.normal_scale = 0.35
 		m.uv1_triplanar = true; m.uv1_world_triplanar = false; m.uv1_scale = Vector3(1.5, 1.5, 1.5)
 	_mats[key] = m
 	return m

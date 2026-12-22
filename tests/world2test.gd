@@ -44,9 +44,13 @@ func _ready() -> void:
 	g.worldmap.close()
 	# the far view
 	for i in 4: W.tick(0.1); await frames(1)
+	if W.far_job >= 0: WorkerThreadPool.wait_for_task_completion(W.far_job); W.far_job = -1; await frames(2)
 	check(W.far_root != null and W.far_root.visible and W.far_trees.multimesh.visible_instance_count > 100 and W.far_boxes.multimesh.instance_count > 40, "the far view: the land, tree clumps, castles and towns")
-	g._view_fog()
-	check(g.env.fog_depth_end >= 700.0 and p.cam.far >= g.env.fog_depth_end, "the haze is pushed far out (%d)" % roundi(g.env.fog_depth_end))
+	await frames(3)   # as it is drawn: the sky's own tick set the end back to 95 m after it was pushed out
+	check(g.env.fog_depth_end >= 700.0 and p.cam.far >= g.env.fog_depth_end and g.env.fog_depth_begin < g.env.fog_depth_end * 0.3, "the haze is pushed far out (%d to %d)" % [roundi(g.env.fog_depth_begin), roundi(g.env.fog_depth_end)])
+	WorkerThreadPool.wait_for_task_completion(W.far_paint); W.far_paint = -1; await frames(2)
+	var fi: Image = W.far_mat.get_shader_parameter("map").get_image(); var fp: Color = fi.get_pixel(4400 / g.worldmap.TPP, 2300 / g.worldmap.TPP); var fw := Color(str(WorldArt.land("desert").far))
+	check(absf(fp.r - fw.r) + absf(fp.g - fw.g) + absf(fp.b - fw.b) < 0.15, "and the far desert has the colour of the desert's ground (%s, %s)" % [fp.to_html(false), fw.to_html(false)])
 	var hole: Vector4 = W.far_mat.get_shader_parameter("hole")
 	check(hole.x < p.x and hole.z > p.x and hole.y < p.z and hole.w > p.z, "with a hole where the detailed ground is")
 	# the signpost and the gate

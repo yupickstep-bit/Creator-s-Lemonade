@@ -243,19 +243,28 @@ func find_spot(px: float, pz: float) -> Vector2:
 		var d := rng.randf_range(float(SP.get("min_dist_player", 60.0)), float(SP.get("max_dist_player", 240.0)))
 		var x := floorf(px + cos(a) * d) + 0.5; var z := floorf(pz + sin(a) * d) + 0.5
 		if not spot_ok(x, z, ground, SP): continue
-		for k in 80:   # a step or a few aside, where nothing grows through its stone base; close by, for the land there is laid out already
+		var best := Vector2(x, z); var least := 1000
+		for k in 110:   # a step or a few aside, where nothing grows through its stone base; close by, for the land there is laid out already
 			var q := Vector2(x, z) + (Vector2.from_angle(k * 2.4) * sqrt(k)).round()
-			if plants_near(q.x, q.y, 3.3) == 0 and spot_ok(q.x, q.y, ground, SP): return q
-		return Vector2(x, z)
+			var n := plants_near(q.x, q.y, 3.3, 2.4, least)
+			if n < least and spot_ok(q.x, q.y, ground, SP): least = n; best = q
+			if least == 0: break
+		return best
 	return Vector2.INF
 
 
-## trees, bushes, logs and pebbles standing within r of a point
-func plants_near(x: float, z: float, r: float) -> int:
-	var n := 0; var R0 := ceili(r)
+## how many bushes, logs, pebbles and trees stand within r of a point (a tree's crown reaches further), and tufts of grass within rt
+func plants_near(x: float, z: float, r: float, rt := 0.0, enough := 1000) -> int:
+	var n := 0; var R0 := ceili(r + 1.7)
+	var tufts: bool = rt > 0.0 and Wild.WBIO.get(Wild.land_at(x, z), {}).has("tuft")
 	for j in range(floori(z) - R0, floori(z) + R0 + 1):
 		for i in range(floori(x) - R0, floori(x) + R0 + 1):
-			if Vector2(i + 0.5 - x, j + 0.5 - z).length() < r and g.base.kind_at(i, j) != "": n += 1
+			var d := Vector2(i + 0.5 - x, j + 0.5 - z).length()
+			if d > r + 1.7: continue
+			var k: String = g.base.kind_at(i, j)
+			if k != "" and (d < r or k == "tree"): n += 1
+			elif tufts and d < rt and Wild.wh2(i, j, 77) < 0.1 and g.wild.tile(i, j) == Wild.T_GRASS: n += 1
+			if n >= enough: return n
 	return n
 
 

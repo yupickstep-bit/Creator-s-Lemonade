@@ -217,6 +217,7 @@ func tick(dt: float) -> void:
 		sun.light_energy = 0.05; moon.light_energy = 0.0; sun.shadow_enabled = false
 		g.env.fog_light_color = Color("#0c0a0e"); g.env.fog_depth_end = 24.0
 		g.env.ambient_light_color = Color("#9a8ab0"); g.env.ambient_light_energy = 0.5
+		g._view_fog()
 		return
 	rain.emitting = (weather == "rain" and wx_k > 0.15) or storm_k > 0.9
 	snow.emitting = weather == "snow" and wx_k > 0.15
@@ -246,6 +247,7 @@ func tick(dt: float) -> void:
 	sun.look_at_from_position(Vector3.ZERO, -sun_dir if sh > -0.05 else sun_dir * Vector3(-1, -1, 1), Vector3.UP if abs(sun_dir.y) < 0.99 else Vector3.RIGHT)
 	sun.light_color = Color("#ffa060") if tw > 0.3 else Color("#fff0d0")
 	sun.light_energy = (0.8 * day + 0.15 * tw) * (1.0 - dark * 0.6) + flash * 1.5
+	sun.shadow_opacity = 1.0 - dark * 0.8   # soft shadows under a covered sky
 	sun.shadow_enabled = day > 0.2 and g.quality != "potato"
 	moon.look_at_from_position(Vector3.ZERO, sun_dir, Vector3.UP if abs(sun_dir.y) < 0.99 else Vector3.RIGHT)
 	moon.light_energy = 0.2 * (1.0 - day)
@@ -259,15 +261,17 @@ func tick(dt: float) -> void:
 	env.ambient_light_color = Color("#4a5a98").lerp(Color("#dfeaff"), day).lerp(Color("#ffb890"), tw * 0.4)
 	env.ambient_light_energy = (0.25 + 0.3 * day) * (1.0 - dark * 0.3)
 	if g.in_wild:
-		env.fog_depth_end = lerp(95.0, 40.0 if weather in ["rain", "snow", "dust"] else 70.0, wx_k)
+		env.fog_depth_begin = 30.0; env.fog_depth_end = lerp(95.0, 40.0 if weather in ["rain", "snow", "dust"] else 70.0, wx_k)   # the begin too: the engine pulls it down to the end
 		if storm_k > 0.0: env.fog_depth_end = minf(env.fog_depth_end, lerp(95.0, 34.0, storm_k))
+		g._view_fog()   # after the lines above, every frame: they are only where it starts from. Before them, the far view stood behind a wall of haze at 95 m
 	sky_mat.set_shader_parameter("sun_dir", sun_dir)
 	sky_mat.set_shader_parameter("day", day)
 	sky_mat.set_shader_parameter("tw", tw)
 	sky_mat.set_shader_parameter("tod", tod)
-	sky_mat.set_shader_parameter("cloud", 0.35 + wx_k * 0.45)
+	sky_mat.set_shader_parameter("cloud", 0.35 + wx_k * (0.7 if weather in ["rain", "snow"] else 0.45))   # no holes of bright blue while it rains or snows
 	sky_mat.set_shader_parameter("dark", dark - flash * 0.5)
-	sky_mat.set_shader_parameter("fogc", Vector3(fog.r, fog.g, fog.b))
+	var fl := fog.srgb_to_linear()   # as the engine does with the fog itself: raw, the sky's edge was far brighter than the haze before it, a white band by day and by night
+	sky_mat.set_shader_parameter("fogc", Vector3(fl.r, fl.g, fl.b))
 
 
 ## "Morning", "Noon"... for the HUD
