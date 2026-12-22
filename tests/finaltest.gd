@@ -77,12 +77,12 @@ func _ready() -> void:
 	g.floor_n = 3; g.start_floor(); await frames(2)
 	for e in g.enemies.duplicate(): g.enemies.erase(e); e.queue_free()
 	var r0: Dictionary = g.dun.rooms[0]
-	p.x = r0.cx + 0.5; p.z = r0.cz + 0.5; p.yaw = 0.0; p.pitch = 0.0
+	p.x = r0.cx + 0.5; p.z = r0.cz + 0.5; p.yaw = 0.0; p.pitch = -atan2(Player.EYE, 2.0)   # look at the ground 2 m ahead: level, the spells fly on to the room's far wall
+	await frames(2)
 	var com: Dictionary = DB.MONS.filter(func(m): return not m.get("boss", false) and m.body != "spawner")[0]
 	var names: Array = M.SPECIAL.keys().map(func(k): return M.make(k).name)
 	check(names.size() == 6 and "Meteor Gauntlet" in names and "Black Hole Orb" in names, "six Special items")
-	var A: Vector3 = p.aim_dir()
-	var tgt := Vector2(p.x + A.x * 2.0, p.z + A.z * 2.0)
+	var tgt: Vector2 = M.aim_point(25.0)
 	var e1 = g.spawn(com, tgt.x, tgt.y); e1.hp = 1e7; e1.max_hp = 1e7
 	var met := M.make("meteor")
 	check(M.fire(met) and M.mets.size() == 1, "the Meteor Gauntlet calls a meteor")

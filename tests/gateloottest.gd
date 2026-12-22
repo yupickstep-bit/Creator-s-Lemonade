@@ -116,6 +116,8 @@ func _ready() -> void:
 	p.x = c0.x + 0.5; p.z = c0.z + 0.5
 	await frames(3)
 	g._interact_rest()
+	for x in g.pickups.duplicate():   # any chest may also hold a Shardblade or the Riftcaller (1 in 40): not part of the gate's table
+		if x.kind == "item" and (x.it.has("sb") or x.it.has("myth")): g.pickups.erase(x); x.node.queue_free()
 	var items1: int = g.pickups.filter(func(x): return x.kind == "item").size()
 	check(c0.gchest in Q.opened and items1 - items0 == want.gear.size() and have(theme_mat) - t0 == int(want.mats[theme_mat]), "a treasure chest pays its table: %d gear, %d Silt-pearl" % [want.gear.size(), want.mats[theme_mat]])
 	var gear: Array = g.pickups.filter(func(x): return x.kind == "item").map(func(x): return int(x.it.rar))
