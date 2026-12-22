@@ -24,9 +24,12 @@ func _ready() -> void:
 	g.new_game(5)
 	await frames(2)
 	var p = g.player
-	# a new life: a loincloth and bare fists
-	check(p.sack.is_empty() and p.hot.size() == 9 and p.hot.all(func(x): return x == null), "a new life starts with nothing worn and an empty hotbar")
-	check(p.fists() and p.weapons[0].pat == "fist", "and bare fists")
+	# a new life: a loincloth and a plain starting weapon (data/start.json weapon), the rest of the hotbar empty
+	var sw0 = p.hot[0]
+	check(p.sack.is_empty() and p.hot.size() == 9 and p.hot.slice(1).all(func(x): return x == null), "a new life starts with nothing worn and one thing in the hotbar")
+	check(sw0 is Dictionary and str(sw0.name) == str(Forge.start_str("weapon")) and int(sw0.rar) == 0 and str(sw0.mod) == "" and p.weapons[0] == sw0, "a plain %s in hand (%d damage)" % [str(Forge.start_str("weapon")), int(sw0.dmg) if sw0 is Dictionary else 0])
+	p.hot[0] = null; p.sync_hands()
+	check(p.fists() and p.weapons[0].pat == "fist", "and bare fists without it")
 	g.leave_town(1)
 	await frames(2)
 	for e in g.enemies: e.dormant = true

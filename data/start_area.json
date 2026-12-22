@@ -3,11 +3,16 @@
 	"lands": ["plains", "sea"],
 	"lv0": 1,
 	"r0": 220.0,
-	"step": 55.0,
+	"step": 110.0,
+	"_step": "was 55: 700 m north of Aldmoor was already level 10, where a Golem or a Burrower felled a fresh character in under 4 s (play-through, 22 Dec 2026)",
 	"gentle_r": 480.0,
 	"gentle_bodies": ["rat", "goblin", "gnome", "kobold", "bat", "slime", "beetle", "shroom"],
 	"plain_r": 700.0,
 	"aqua_r": 700.0,
 	"aqua_kinds": ["crab", "piranha"],
-	"aqua_max": 2
+	"aqua_max": 2,
+	"aqua_lv": 20,
+	"_aqua_lv": "below this wild level the water monsters are aqua_kinds only, at most aqua_max, wherever the water is",
+	"late_bodies": {"golem": 15, "worm": 15, "eye": 15},
+	"_late_bodies": "in the plains and the sea round them these bodies (Golem, Burrower, Gazer) only come where the wild is at least this level"
 }

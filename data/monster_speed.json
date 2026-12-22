@@ -11,7 +11,9 @@
 	},
 	"elder_k": 1.1,
 	"boss_k": 0.8,
-	"moves": {"charge_v": 8.5, "leap_v": 8.0, "roll_v": 7.0, "zig_fwd": 1.2, "zig_side": 0.7, "under_k": 1.4, "hop_k": 2.4},
+	"moves": {"charge_v": 8.5, "leap_v": 8.0, "roll_v": 6.0, "roll_t": 1.1, "zig_fwd": 1.2, "zig_side": 0.7, "under_k": 1.4, "hop_k": 2.4},
+	"move_cap": 4.8,
+	"_cap": "move_cap (play-through, 22 Dec 2026): no monster's own steps carry it faster than this over the ground (you sprint at 4.96), whatever its body, elder/boss/Swift bonus or hop; the dashes that come after a wind-up and a tell (charge, roll, pounce) are separate. The beetle's roll was 7.0 for 1.6 s (11 m); now 6.0 for 1.1 s after a 0.7 s wind-up (combat_feel.json windup.roll; the knight's charge winds up 0.7 s, windup.charge).",
 	"fauna": {
 		"walk": {"deer": 1.2, "rabbit": 1.4, "hare": 1.5, "lizard": 1.0},
 		"flee": {"deer": 5.5, "rabbit": 4.2, "hare": 4.6, "lizard": 3.4},

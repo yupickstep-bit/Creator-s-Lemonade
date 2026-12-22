@@ -527,8 +527,10 @@ func left_free() -> bool:
 	return lhand == null and not two_handed() and shield() == null
 
 
+## your fists grow with you, not with the place (they used to follow floor_n: a level-1 character punched for about
+## 200 in a level-72 land)
 func fist_level() -> int:
-	return int(g_ref.floor_n) if g_ref != null and g_ref.get("floor_n") != null else 1
+	return maxi(1, int(Skills.sk(g_ref).get("L", 1))) if g_ref != null else 1
 
 
 func fists() -> bool:

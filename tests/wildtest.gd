@@ -31,7 +31,11 @@ func _ready() -> void:
 	check(not W.is_wall(p.x, p.z), "you stand on open ground (%s)" % W.tile(int(p.x), int(p.z)))
 	check(W.tile(Wild.KX + 10, Wild.KZ + 10) == Wild.T_KING, "Aldmoor's walls are solid from outside")
 	check(range(Wild.KZ + 14, Wild.KZ + 31).any(func(z): return W.tile(Wild.KX - 30, z) == Wild.T_PATH), "a road runs west from the gate")
-	check(g.floor_n >= 6 and g.floor_n < 12, "plains level near Aldmoor (%d)" % g.floor_n)
+	check(g.floor_n == int(StartArea.num("lv0", 1.0)), "the gentle start: level %d outside Aldmoor's gate (data/start_area.json lv0)" % g.floor_n)
+	# out in the wild a land's level is not a Depths floor: saving there leaves your deepest floor alone (play-through fix)
+	var best0 := int(g.prog.get("best", 0))
+	g.floor_n = 72; g.save_now(); g.floor_n = Wild.level_at(p.x, p.z)
+	check(int(Saves.load_prog(g.slot).get("best", 0)) <= maxi(1, best0) and g.best_floor <= maxi(1, best0), "saving in the wild at a level-72 spot keeps your deepest floor (%d)" % int(Saves.load_prog(g.slot).get("best", 0)))
 	# let the world stream for a bit
 	for i in 60: await get_tree().process_frame
 	check(W.built.size() >= 30, "chunks streamed in (%d)" % W.built.size())

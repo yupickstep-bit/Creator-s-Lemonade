@@ -134,7 +134,9 @@ func _ready() -> void:
 	g.stations.open("stairs"); await frames(2); g.stations.close()
 	# the gate itself
 	Dp.on_floor(10, 9)
-	check(g.prog.has("rGateTold"), "the King's word at Floor 10")
+	check(not g.prog.has("rGateTold"), "arriving on Floor 10 is not clearing it: no word yet")
+	Dp.on_cleared(10)
+	check(g.prog.has("rGateTold"), "the King's word once Floor 10's guardian falls")
 	g.save_now()
 	check(Saves.load_prog(5).has("satan") and Saves.load_prog(5).has("sbf"), "it saves")
 	Saves.delete_slot(5)

@@ -24,6 +24,7 @@ func _ready() -> void:
 	g.new_game(4)
 	await _wait(20)
 	var p = g.player
+	p.hot[p.hsel] = null; p.sync_hands()   # (a new character starts with a weapon in hand: these pictures begin with bare fists)
 	print("fp skin: ", p.gear_look().get("skin"), " (char %d)" % Chars.cur)
 	if OS.get_environment("FP_GLOVES") != "":
 		p.sack.append({"it": {"cat": "trk", "bases": ["gloves"], "name": "Gloves", "rar": 0, "elems": [], "traits": [], "ench": [], "sock": []}, "x": 0, "y": 0})

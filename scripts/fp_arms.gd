@@ -223,9 +223,11 @@ func build(look: Dictionary) -> bool:
 	if kept == 0: body.free(); body = null; return false
 	_add_fists()
 	add_child(body)
+	_fill_light()
 	# the lamp you carry sits a hand's width from these arms and would blast them white: they're on their own layer,
 	# which it leaves out (the sun and the world's lamps still light them)
 	relayer(_extra)
+	_skin_sss(num("sss", 0.0))
 	for kv in keys:
 		var m2: MeshInstance3D = kv[0]
 		if not m2.visible or m2.mesh.get_surface_count() == 0: continue   # nothing of it is left on the arms
@@ -260,6 +262,42 @@ func _add_fists() -> void:
 	fists = {}
 	for s in ["R", "L"]:
 		if rig.models.has(s): fists[s] = rig.models[s].fist
+
+
+## the lamp you carry leaves your arms out (a hand's width away it would blast them white), so by torchlight they had
+## only the room's dim ambient light: flat brown mittens (a staff's orb lit its hands, so those looked right). A soft
+## light of their own, up and to the right like a lamp held high, gives them their shape; it lights nothing else
+## (fp_arms.json "fill")
+var _fill: OmniLight3D = null
+func _fill_light() -> void:
+	var F: Dictionary = D().get("fill", {})
+	if _fill == null:
+		_fill = OmniLight3D.new(); _fill.name = "ArmsFill"; add_child(_fill)
+	_fill.light_cull_mask = LAYER
+	_fill.light_color = Color(str(F.get("color", "#ffd7a0")))
+	_fill.light_energy = float(F.get("energy", 0.3))
+	_fill.omni_range = float(F.get("range", 1.8))
+	_fill.position = vec_of(F.get("pos"), Vector3(0.3, 0.35, 0.1))
+
+
+## the people shader's subsurface glow is a screen-space blur that grows as a body comes nearer: on arms a hand's width
+## from your eye it smeared every shadow away (flat brown mittens by torchlight, pale and see-through in sunlight). Your
+## arms wear their own copy of each such material with it set to v (fp_arms.json "sss"); other bodies keep theirs
+func _skin_sss(v: float) -> void:
+	var dup := {}
+	for mi in body.find_children("*", "MeshInstance3D", true, false):
+		var m := mi as MeshInstance3D
+		if m.material_override is ShaderMaterial:
+			var mo: ShaderMaterial = m.material_override
+			if not dup.has(mo): dup[mo] = mo.duplicate(); (dup[mo] as ShaderMaterial).set_shader_parameter("subsurface", v)
+			m.material_override = dup[mo]
+		elif m.material_override == null and m.mesh != null:
+			for s in m.mesh.get_surface_count():
+				var sm := m.get_active_material(s)
+				if not (sm is ShaderMaterial): continue
+				if not dup.has(sm): dup[sm] = sm.duplicate(); (dup[sm] as ShaderMaterial).set_shader_parameter("subsurface", v)
+				m.set_surface_override_material(s, dup[sm])
+	if dup.has(hand_mat): hand_mat = dup[hand_mat]
 
 
 ## the bones of a people body's arms and their rest: {} when a bone is missing. Shared by your first-person arms and

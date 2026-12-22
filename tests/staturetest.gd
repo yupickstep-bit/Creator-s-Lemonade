@@ -158,16 +158,19 @@ func _ready() -> void:
 		var w3 := w.duplicate(); w3.pat = pat
 		var hit2: bool = await level_shot(w3, e2, 0.3)
 		check(not hit2, "a %s aimed well up (pitch 0.3) at a goblin 3 m away flies over it, as before" % pat)
-	# and the help only bends a shot by your extra eye height: its slope at a foe ht away drops by exactly (eye - old_eye) / ht
+	# and with the crosshair on a foe the shot crosses it where the crosshair does (play-through fix, 22 Dec 2026: the
+	# old help kept the old eye's crossing height, 0.65 m under the crosshair, so shots at small foes hit the ground)
 	clear_foes(); await frames(1)
 	var e3 = foe("goblin", 3.0)
 	if e3 != null:
-		p.yaw = atan2(-(e3.x - p.x), -(e3.z - p.z)); p.pitch = 0.1; p.rotation = Vector3(0.1, p.yaw, 0.0)
-		var A: Vector3 = p.aim_dir()
 		var ht: float = Vector2(e3.x - p.x, e3.z - p.z).length()
-		var want2: float = A.y / Vector2(A.x, A.z).length() - (Player.EYE - Player._stat("old_eye", 0.8)) / ht
+		var ey: float = e3.eye_y(g.time)
+		var pt := atan2(ey - Player.EYE, ht)
+		p.yaw = atan2(-(e3.x - p.x), -(e3.z - p.z)); p.pitch = pt; p.rotation = Vector3(pt, p.yaw, 0.0)
+		var A: Vector3 = p.aim_dir()
+		var want2: float = (ey - (Player.EYE - 0.15)) / ht
 		var got = g.aim_help_vy(A)
-		check(got != null and absf(float(got) - want2) < 0.001, "the aim help keeps the old crossing height (slope %s, want %.3f)" % [str(got), want2])
+		check(got != null and absf(float(got) - want2) < 0.02, "a shot with the crosshair on a goblin crosses it at the crosshair (slope %s, want %.3f)" % [str(got), want2])
 		p.pitch = 0.0
 	clear_foes()
 	# 5. the hook: a level throw pulls you up just as before

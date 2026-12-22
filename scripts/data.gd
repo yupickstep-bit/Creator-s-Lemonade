@@ -73,6 +73,7 @@ const AI_DEF := {
 }
 var AI: Dictionary = AI_DEF.duplicate(true)
 var SPEED: Dictionary = {}     # data/monster_speed.json: bodies, elder_k, boss_k, moves (bursts), fauna
+var MT: Dictionary = {}        # data/monsters.json "_tune": named bosses, contact damage, attack rates, the gnome's stash
 
 
 ## monster and wildlife speeds from data/monster_speed.json (a missing file or body keeps the defaults above)
@@ -86,6 +87,29 @@ func _load_speed() -> void:
 	for b in B:
 		var row = B[b]
 		if row is Array and (row as Array).size() >= 2: AI[b] = [str(row[0]), float(row[1])]
+
+
+## the Depths' fight numbers from data/monsters.json "_tune" (a missing file or key keeps the defaults)
+func _load_tune() -> void:
+	var f := FileAccess.open("res://data/monsters.json", FileAccess.READ)
+	var d = JSON.parse_string(f.get_as_text()) if f != null else null
+	if d is Dictionary and d.get("_tune") is Dictionary: MT = d._tune
+
+
+func mt(k: String, def: Variant) -> Variant:
+	return MT.get(k, def)
+
+
+## a body's contact damage, times its dmg (monsters.json _tune.touch)
+func touch_k(body: String) -> float:
+	var T: Dictionary = MT.get("touch", {})
+	return float(T.get("k", 1.2)) * float((T.get("bodies", {}) as Dictionary).get(body, 1.0))
+
+
+## the n-th named boss's multiplier (n from 0): its own value, else the last one
+func boss_k(key: String, n: int, def: float) -> float:
+	var L: Array = (MT.get("named_boss", {}) as Dictionary).get(key, [])
+	return float(L[clampi(n, 0, L.size() - 1)]) if not L.is_empty() else def
 
 
 ## a burst-move number (charge_v, leap_v, roll_v, zig_fwd, zig_side, under_k, hop_k), or a top-level one (elder_k, boss_k)
@@ -161,6 +185,7 @@ var WEAPONS: Array = []
 
 func _ready() -> void:
 	_load_speed()
+	_load_tune()
 	_build_mons()
 	var f := FileAccess.open("res://data/weapons.json", FileAccess.READ)
 	if f:

@@ -97,7 +97,7 @@ func chance(e: Enemy, kind: String) -> float:
 	var lv: float = clampf(float(g.floor_n if g else 1) / maxf(1.0, num("lv_full", 60.0)), 0.0, 1.0)
 	var c := base * lerpf(num("lv_low", 0.7), 1.0, lv)
 	if e.has_meta("mods") and "swift" in (e.get_meta("mods") as Array): c += num("swift_bonus", 0.08)
-	return minf(c, num("cap", 0.35))
+	return minf(c, num(kind + "_dodge.cap", num("cap", 0.35)))   # (shot_dodge has its own, lower cap)
 
 
 func _cd(e: Enemy, sect: String) -> float:

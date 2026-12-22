@@ -81,7 +81,7 @@ static func save_run(g) -> void:
 	_write(run_path(g.slot), sv)
 	var pr: Dictionary = g.prog.duplicate()
 	pr.vault = g.vault
-	pr.best = max(int(pr.get("best", 0)), g.floor_n if not g.in_town else 0, g.best_floor)
+	pr.best = max(int(pr.get("best", 0)), g.floor_n if g.in_depths() else 0, g.best_floor)   # the wild's and gates' levels are not Depths floors
 	save_prog(g.slot, pr)
 	var m := load_meta()
 	var cx: Array = m.get("codex", [])

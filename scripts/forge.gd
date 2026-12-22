@@ -711,12 +711,27 @@ static func lesson_claim(g, i: int) -> String:
 	return "Brandt: \"%s\"" % L[3]
 
 
+## a value from data/start.json (what a new character starts with, and the smiths' early stock)
+static func start_str(k: String) -> Variant:
+	var f := FileAccess.open("res://data/start.json", FileAccess.READ)
+	var d = JSON.parse_string(f.get_as_text()) if f != null else null
+	return d.get(k, "") if d is Dictionary else ""
+
+
+static func start_num(k: String, def: float) -> float:
+	var v = start_str(k)
+	return float(v) if (v is float or v is int) else def
+
+
 ## a day's stock of forged goods at the Weaponsmith or the Armorer: six pieces, better as your Smithing grows
 static func shop_stock(g, shop: String) -> Array:
 	if not g.prog.has("forgeShop"): g.prog.forgeShop = {}
 	var tier := clampi(floori(craft(g).smith_level() / 8.0), 0, 4)
 	var day := int(Time.get_unix_time_from_system() / 86400.0)
-	var key := "%s:%d:%d" % [shop, day, tier]
+	# made from the materials of lands near your level (a new character was offered a divine-marble blade that one-shot
+	# every floor-1 to 5 foe): material lv up to your level + data/start.json shop_lv_pad
+	var lv_cap: int = floori((int(Skills.sk(g).get("L", 1)) + int(start_num("shop_lv_pad", 99.0))) / 5.0) * 5   # (in steps of 5: not a new stock every level)
+	var key := "%s:%d:%d:%d" % [shop, day, tier, lv_cap]
 	var C: Dictionary = g.prog.forgeShop.get(shop, {})
 	if C.get("k", "") == key: return C.L
 	var rng := RandomNumberGenerator.new(); rng.seed = hash(key)
@@ -735,6 +750,7 @@ static func shop_stock(g, shop: String) -> Array:
 			var c: Array = ids.filter(func(id):
 				var P := prop(g, id)
 				if not P.cat in S[1] or craft(g).MATI[id].get("role", "") == "wand" or int(craft(g).MATI[id].get("t", 0)) > tier: return false
+				if int(craft(g).MATI[id].get("lv", 0)) > lv_cap: return false
 				for a in S[3]:
 					if int(P[a]) < int(S[3][a]): return false
 				return true)

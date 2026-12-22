@@ -3,6 +3,10 @@
 	"enabled": true,
 	"_enabled_note": "your real arms in first person (headless runs and a missing body fall back to the old drawn arms)",
 	"scale": 1.15,
+	"sss": 0.0,
+	"fill": {"pos": [0.3, 0.35, 0.1], "energy": 0.3, "range": 1.8, "color": "#ffd7a0"},
+	"_fill_note": "a soft light on your own arms only (the lamp you carry leaves them out): without it they had only the room's ambient light by torchlight. pos in the view's space (x right, y up, -z ahead)",
+	"_sss_note": "the skin's subsurface glow on your own arms (the people shader's 0.35 is a screen-space blur that grows as a body comes nearer: a hand's width from the eye it smeared every shadow away). Other bodies keep theirs",
 	"shoulder": [
 		0.0,
 		-0.34,

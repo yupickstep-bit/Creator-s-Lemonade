@@ -166,10 +166,19 @@ func on_kill(e) -> void:
 
 func on_floor(f: int, best: int) -> void:
 	if f > best: count("floors")
-	if maxi(f, best) >= GATE and not g.prog.has("rGateTold"):
-		g.prog.rGateTold = 1
-		g.say("Floor %d is cleared! King Aldric orders it cried in every street: the whole world, every kingdom, house and stable is yours to find." % GATE, Color("#f6cf4e"))
-		Sfx.play("level", -4.0)
+	if maxi(f, best) > GATE: _cry()   # already past floor 10 (an older save): the King's word is owed
+
+
+## floor f's guardian fell (Game.kill): floor 10 is cleared once the Colossus falls, not when you arrive
+func on_cleared(f: int) -> void:
+	if f >= GATE: _cry()
+
+
+func _cry() -> void:
+	if g.prog.has("rGateTold"): return
+	g.prog.rGateTold = 1
+	g.say("Floor %d is cleared! King Aldric orders it cried in every street: the whole world, every kingdom, house and stable is yours to find." % GATE, Color("#f6cf4e"))
+	Sfx.play("level", -4.0)
 
 
 func draw(s0, R: Rect2, x: float, y: float) -> void:

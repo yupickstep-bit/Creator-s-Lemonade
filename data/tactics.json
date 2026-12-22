@@ -24,14 +24,15 @@
 		"side": 0.6
 	},
 	"shot_dodge": {
-		"_": "it sees a shot coming and sidesteps. A shot closer than react_min seconds always lands",
+		"_": "it sees a shot coming and sidesteps. A shot closer than react_min seconds always lands. Its own cap (under the general one) and a longer cooldown since the play-through: a fleeing gnome sidestepped bow shots over and over (was cd 3.0 / cd_min 2.0, cap 0.35)",
 		"scan_hz": 10,
 		"react_min": 0.18,
 		"look": 0.9,
 		"step": 1.0,
 		"speed": 6.5,
-		"cd": 3.0,
-		"cd_min": 2.0,
+		"cap": 0.2,
+		"cd": 5.0,
+		"cd_min": 3.5,
 		"skip_pc": 99,
 		"pad": 0.15
 	},

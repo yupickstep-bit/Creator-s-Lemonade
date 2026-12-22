@@ -87,6 +87,7 @@ func aqua_def(k: String) -> Dictionary:
 	d.no = 6401 + AQK.keys().find(k); d.name = A.n; d.aq = k; d.el = A.get("el", ""); d.elder = A.get("elder", false)
 	d.hp = float(base.hp) * A.h; d.dmg = float(base.dmg) * A.d; d.s = A.s; d.fly = false; d.minF = 1; d.c = "#3a8ab0"
 	if k == "kraken": d.boss = true; d.kit = ["quake", "slam", "boulder"]; d.shot = "boss"; d.rate = 1.3
+	if k == "crab": d.kit = ["single"]   # its own spit of water, not the spider body's web ("Webbed!" over and over)
 	_aqm[k] = d
 	return d
 
@@ -132,14 +133,18 @@ func aqua_tick(dt: float) -> void:
 	rip_t -= dt
 	if rip_t <= 0.0:
 		rip_t = 0.7
-		for e in g.enemies:
-			if e.has_meta("aq") and Vector2(e.x - p.x, e.z - p.z).length() < 26.0: g.fx_ring(Vector3(e.x, 0.05, e.z), e.m.s * 0.7, Color("#d8f0ff"))
+		for e in g.enemies.duplicate():
+			if not e.has_meta("aq"): continue
+			if not e.has_meta("krak") and SafeZone.near(g, e.x, e.z):   # quiet ground (Lower Aldmoor's pond): it dives and swims off
+				g.fx_ring(Vector3(e.x, 0.05, e.z), e.m.s, Color("#d8f0ff")); g.enemies.erase(e); e.queue_free(); continue
+			if Vector2(e.x - p.x, e.z - p.z).length() < 26.0: g.fx_ring(Vector3(e.x, 0.05, e.z), e.m.s * 0.7, Color("#d8f0ff"))
 	if g.guard != null and is_instance_valid(g.guard) == false: g.guard = null
 	aq_t -= dt
 	if aq_t > 0.0: return
 	aq_t = 1.3
 	var sea: bool = Wild.land_at(p.x, p.z) == "sea"; var swim: bool = p.swim
 	if not swim and not near_water(p, 16.0): return
+	if SafeZone.near(g, p.x, p.z): return   # none come while you stand on a settlement's quiet ground
 	var tgt := (7 if sea else 5) if swim else 3
 	var have: int = g.enemies.filter(func(e): return e.has_meta("aq") and e.hp > 0.0).size()
 	if have >= tgt: return

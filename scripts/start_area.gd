@@ -43,7 +43,7 @@ static func pool_ok(m: Dictionary, x: float, z: float) -> bool:
 	var d := dist(x, z)
 	if d < num("plain_r", 700.0) and (str(m.get("el", "")) != "" or m.get("elder", false)): return false
 	if d < num("gentle_r", 480.0) and not (str(m.get("body", "")) in (C().get("gentle_bodies", []) as Array)): return false
-	return true
+	return late_ok(m, x, z)
 
 
 ## may a wild monster here be an Alpha (Myth.alpha)? Not on the gentle ground.
@@ -51,7 +51,16 @@ static func alpha_ok(x: float, z: float) -> bool:
 	return not in_lands(Wild.land_at(x, z)) or dist(x, z) >= num("gentle_r", 480.0)
 
 
-## near town: the water monsters that may come, and how many at once; {} = the usual
+## near town, or anywhere the wild is below aqua_lv: the water monsters that may come, and how many at once;
+## {} = the usual (a level-12 plains lake 750 m out used to send up to 7, sharks and eels among them)
 static func aqua(x: float, z: float) -> Dictionary:
-	if not in_lands(Wild.land_at(x, z)) or dist(x, z) >= num("aqua_r", 700.0): return {}
+	var near: bool = in_lands(Wild.land_at(x, z)) and dist(x, z) < num("aqua_r", 700.0)
+	if not near and Wild.level_at(x, z) >= int(num("aqua_lv", 20.0)): return {}
 	return {"kinds": C().get("aqua_kinds", ["crab"]), "max": int(num("aqua_max", 2.0))}
+
+
+## monster bodies that stay away until the wild is this level (start lands only): data late_bodies {body: level}
+static func late_ok(m: Dictionary, x: float, z: float) -> bool:
+	var L: Dictionary = C().get("late_bodies", {})
+	var body := str(m.get("body", ""))
+	return not L.has(body) or Wild.level_at(x, z) >= int(L[body])

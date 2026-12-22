@@ -117,5 +117,9 @@
    "rider": "socket_rider",
    "bridle": "socket_bridle"
   }
+ },
+ "_ride": {
+  "_doc": "Every ridden mount's pace, times speed_k (scripts/mounts.gd Mounts.ride_k; play-through 22 Dec 2026: a tamed horse went 4.7 m/s against 4.96 sprinting on foot). The slowest horse (spd 1.45 x walk 3.2) now rides at about 1.5x your sprint. TUNE.",
+  "speed_k": 1.6
  }
 }

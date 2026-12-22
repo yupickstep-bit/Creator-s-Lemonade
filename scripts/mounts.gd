@@ -556,6 +556,7 @@ func spd() -> float:
 	var S0: Dictionary = SP[ride.c.sp]
 	var o := find_owned(ride.c.id) if ride.w.mine else {}
 	var v: float = float(ride.c.spd) * (1.0 + 0.12 * (float(o.c.get("bond", 0.0)) if not o.is_empty() else 0.0))
+	v *= ride_k()   # riding is clearly faster than sprinting (data/mounts.json _ride)
 	v *= 1.0 + Skills.skill(g, "tam") * 0.002
 	if S0.ab == "night" and night(): v *= 1.3
 	if S0.ab == "sand" and Wild.land_at(g.player.x, g.player.z) == "desert": v *= 1.25
@@ -570,6 +571,16 @@ func spd() -> float:
 		v *= (0.82 + float(G.st.fsp) / 100.0 * 0.45) * (1.0 + (W.x * -sin(g.player.yaw) + W.z * -cos(g.player.yaw)) * 0.06 * (1.0 - wind_res(ride.c)))
 	else: v *= 0.95 + float(G.st.acc) / 100.0 * 0.1
 	return v
+
+
+## every mount's pace, times this (data/mounts.json _ride.speed_k; a tamed horse went 4.7 m/s against your 4.96 sprint)
+static var _rk := -1.0
+static func ride_k() -> float:
+	if _rk < 0.0:
+		var f := FileAccess.open("res://data/mounts.json", FileAccess.READ)
+		var d = JSON.parse_string(f.get_as_text()) if f != null else null
+		_rk = float((d.get("_ride", {}) as Dictionary).get("speed_k", 1.0)) if d is Dictionary else 1.0
+	return _rk
 
 
 ## a protective creature shields you a little

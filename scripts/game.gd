@@ -64,6 +64,7 @@ var look_t = null      # the monster you're aiming at, for the HUD
 var look_cd := 0.0
 var hazards: Array = []
 var timers: Array = []
+var _quiet_t := {}   # pop text -> when it was last shown (combat_feel.json numbers.quiet)
 var shake_t := 0.0
 var flame_cd := 0.0
 
@@ -244,6 +245,7 @@ func new_game(n: int) -> void:
 	new_run(true)
 	player.potions = 2
 	player.coins = start_coins()
+	_start_weapon()
 	stock = []
 	_retired_dungeons()
 	enter_town(false)
@@ -257,6 +259,16 @@ static func start_coins() -> int:
 	if f == null: return 0
 	var d = JSON.parse_string(f.get_as_text())
 	return int(d.get("coins", 0)) if d is Dictionary else 0
+
+
+## a plain weapon in the first hotbar slot for a new character (data/start.json weapon; none = bare fists as before)
+func _start_weapon() -> void:
+	var n := str(Forge.start_str("weapon"))
+	if n == "": return
+	var it := DB.make_weapon(DB.weapon_by_name(n), 1, 0)
+	it.mod = ""; it.ench = []   # plain: no rolled modifier or enchantment
+	player.ensure_hot(); player.hot[0] = it; player.hsel = 0
+	player.sync_hands()
 
 
 func continue_game(n: int) -> void:
@@ -714,7 +726,8 @@ func start_floor() -> void:
 	var gm: Dictionary
 	if named:
 		gm = DB.BOSSES[(floor_n / 5 - 1) % DB.BOSSES.size()].duplicate()
-		gm.hp *= 1.1 * 2.4; gm.dmg *= 2.4; gm.s = 3.2
+		var bn: int = maxi(0, (floor_n - 5) / 10)   # the first named boss (floor 5) is gentler; later ones keep x2.4 (monsters.json _tune)
+		gm.hp *= DB.boss_k("hp_k", bn, 2.64); gm.dmg *= DB.boss_k("dmg_k", bn, 2.4); gm.s = float((DB.mt("named_boss", {}) as Dictionary).get("s", 3.2))
 	else:
 		gm = DB.make_guardian(floor_n)
 	guard = spawn(gm, boss_r.cx + 0.5, boss_r.cz + 0.5)
@@ -737,7 +750,7 @@ func start_floor() -> void:
 		if extras.secret != null: extras.secret_stuff()
 		if floor_n > 1 and floor_n % 10 == 1: say("You descend into " + B.n + ".", Color("#9fd8ff"))
 	if named:
-		say("Floor %d. The ground trembles: the HUGE %s waits, and the stairs stay sealed until it falls." % [floor_n, gm.name], Color("#ffb52e"))
+		say("Floor %d. The ground trembles: %s waits, and the stairs stay sealed until it falls." % [floor_n, gm.name], Color("#ffb52e"))
 	else:
 		say("Floor %d. %s waits in the great hall." % [floor_n, gm.name])
 	vast.on_floor()   # the Sleeper's pit, on some floors
@@ -753,9 +766,16 @@ func _floor_done(_B: Dictionary) -> void:
 		# sometimes, past the eighth floor, an Ancient Dwarven Forge still burns (rfsDunTick)
 		if not in_cave and floor_n >= 8 and floor_n % 5 != 0 and randf() < float(dforge_chance): add_dforge()
 		play_music("dun2" if floor_n % 2 else "dun1")
-	best_floor = max(best_floor, floor_n)
-	life.maxFloor = max(int(life.get("maxFloor", 0)), floor_n)
+	if in_depths():
+		best_floor = max(best_floor, floor_n)
+		life.maxFloor = max(int(life.get("maxFloor", 0)), floor_n)
 	save_now()
+
+
+## on a real floor of the Depths (not the wild, a cave or a gate, or town): only these count toward your deepest floor.
+## In the wild and in gates floor_n is the land's or the gate's level.
+func in_depths() -> bool:
+	return not in_town and not in_wild and not in_cave and not in_title
 
 
 func spawn(m: Dictionary, x: float, z: float, aq := "") -> Enemy:
@@ -995,6 +1015,9 @@ func _process(dt: float) -> void:
 ## (the original's death since graves came in). Worn gear, skills, the Vault and the Treasury stay with you.
 func die() -> void:
 	var where: String = "in Aldmoor" if in_town else ("in a cave of " + Wild.WNAME.get(cave.get("bk", ""), "the wild lands") if in_cave else ("in " + Wild.WNAME.get(Wild.land_at(player.x, player.z), "the wild lands") if in_wild else "on floor %d" % floor_n))
+	if in_cave and cave.has("gate") and gates and not gates.inside.is_empty():   # a gate is its own place; the sack waits at its mouth
+		where = "in a Rank %s gate (%s)" % [str(gates.inside.get("shown", "?")), gates.theme_name(gates.inside)]
+	var deep_death: bool = in_depths()
 	var nb: int = player.bag.size() + player.hot.filter(func(w): return w != null and not w.get("fist", false)).size()
 	var lost: int = player.coins
 	life.deaths = int(life.get("deaths", 0)) + 1
@@ -1006,7 +1029,8 @@ func die() -> void:
 		play_music("over")
 		var m0 := Saves.load_meta(); m0.codex = codex.keys(); m0.life = life; Saves.save_meta(m0)
 		return
-	prog.vault = vault; prog.best = max(int(prog.get("best", 0)), floor_n)
+	prog.vault = vault
+	if deep_death: prog.best = max(int(prog.get("best", 0)), floor_n)   # only a real Depths floor counts (not a land's or a gate's level)
 	graves.make(where)
 	player.hp = player.max_hp; player.burn = 0.0; player.pT = 0.0; player.pd = 0.0; player.slow_t = 0.0
 	player.inv = 2.0; player.phx = false; player.dash_t = -1.0
@@ -1086,8 +1110,10 @@ func _shot(w: Dictionary, off: float, spd: float, pc: int, life: float, r: float
 	var a := atan2(A.z, A.x) + off
 	var hd := Vector2(A.x, A.z).length()
 	var vy = A.y / max(hd, 0.001)
-	var hv = aim_help_vy(A)   # aiming near a foe: the shot crosses it where it did from the old, lower eye
+	var hv = aim_help_vy(A)   # aiming near a foe: the shot crosses it where your crosshair does
 	if hv != null: vy = hv
+	var AS := _assist(A, spd)   # a foe near the crosshair: lead it, and some kinds bend toward it in flight
+	if not AS.is_empty(): a += float(AS.da)
 	var L := sqrt(1.0 + vy * vy)
 	var vel := Vector3(cos(a) / L, vy / L, sin(a) / L) * spd
 	var mesh := MeshInstance3D.new(); mesh.mesh = _ball; mesh.material_override = _mat(w_color(w))
@@ -1099,6 +1125,8 @@ func _shot(w: Dictionary, off: float, spd: float, pc: int, life: float, r: float
 	if w.get("bounce", false) is bool and w.get("bounce", false): q.bounce = 2
 	if w.get("homing", false): q.homing = true
 	if w.get("split", false): q.split = true
+	var sk := CombatFeel.num("aim_assist.seek." + str(w.get("pat", "")), 0.0)
+	if not AS.is_empty() and sk > 0.0: q.seek = AS.e; q.seek_k = sk
 	q.merge(extra)
 	pshots.append(q)
 
@@ -1147,14 +1175,17 @@ func _player_fire(w: Dictionary) -> void:
 	Sfx.play({"bolt": "zap", "chain": "zap", "nova": "boom", "meteor": "boom", "beam": "hum", "aura": "hum", "bow": "bow", "arrow": "bow", "multi": "bow", "spear": "throw", "throw": "throw", "shuriken": "throw", "boomerang": "throw", "siphon": "magic", "flask": "throw", "orbit": "magic"}.get(pat, "shoot"), -10.0)
 	match pat:
 		"bolt":
-			for k in n: _shot(w, (k - (n - 1) / 2.0) * 0.15, 11.0, 4 if pierce else 1, 1.4, 0.12 * sqrt(area), d)
+			var bv := shot_v("bolt", 11.0)   # range kept: life x speed
+			for k in n: _shot(w, (k - (n - 1) / 2.0) * 0.15, bv, 4 if pierce else 1, 1.4 * 11.0 / bv, 0.12 * sqrt(area), d)
 		"spear":
 			for k in n: _shot(w, (k - (n - 1) / 2.0) * 0.12, 16.0, 99, 1.0, 0.16 * sqrt(area), d)
 		"scatter":
 			var m := 5 + (n - 1) * 2
-			for k in m: _shot(w, (k - (m - 1) / 2.0) * 0.12, 12.0, 2 if pierce else 1, 0.55, 0.08 * sqrt(area), d)
+			var sv := shot_v("scatter", 12.0); var sl := CombatFeel.num("shot_speed.scatter_range", 6.6) / sv
+			for k in m: _shot(w, (k - (m - 1) / 2.0) * 0.12, sv, 2 if pierce else 1, sl, 0.08 * sqrt(area), d)
 		"bow":
-			for k in n: _shot(w, (k - (n - 1) / 2.0) * 0.08, 20.0, 3 if pierce else 1, 1.5, 0.08, d)
+			var av := shot_v("bow", 20.0)
+			for k in n: _shot(w, (k - (n - 1) / 2.0) * 0.08, av, 3 if pierce else 1, 1.5 * 20.0 / av, 0.08, d)
 		"shuriken":
 			for k in 3 + (n - 1) * 2: _shot(w, (k - 1) * 0.22, 12.0, 1, 1.1, 0.09, d, {"bounce": 2})
 		"boomerang":
@@ -1212,26 +1243,54 @@ func nearest(x: float, z: float, md: float, ex: Array, need_los: bool):
 	return best
 
 
-## vertical aim help (task 42). Your eye is higher than it was (data/stature.json eye; old_eye 0.8), so when a foe is
-## near where you aim (aim_cone, seen from the old eye, up to aim_range) a shot or beam is bent to cross that foe at
-## the same height it did from the old eye: the same shots hit and miss as before. Returns the slope (rise per metre
-## along the ground), or null with no foe there.
+## vertical aim help (task 42; fixed 22 Dec 2026). Shots fly from just under your eye, which is higher than it was
+## (data/stature.json eye). When a foe is near where you aim (aim_cone from your eye, up to aim_range) a shot or beam
+## is bent to cross it at the height your crosshair crosses it, kept inside its body: what the crosshair is on is what
+## you hit. (The old help kept the old eye's crossing height, which put every shot 0.65 m under the crosshair: small
+## foes were shot into the ground in front of them.) Returns the slope (rise per metre along the ground), or null.
 func aim_help_vy(A: Vector3):
-	var e0: float = Player._stat("old_eye", 0.8)
-	var lift: float = Player.EYE - e0
-	if absf(lift) < 0.001: return null
-	var o := Vector3(player.x, e0 + player.jy - 0.15, player.z)
-	var best = null; var ba: float = Player._stat("aim_cone", 0.35); var rng: float = Player._stat("aim_range", 32.0)
+	var eye := Vector3(player.x, Player.EYE + player.jy, player.z)
+	var e = _aim_foe(A, eye, Player._stat("aim_cone", 0.35), Player._stat("aim_range", 32.0))
+	if e == null: return null
+	var hd := maxf(0.001, Vector2(A.x, A.z).length())
+	var ht := maxf(0.5, Vector2(e.x - player.x, e.z - player.z).length())
+	var cy: float = eye.y + A.y / hd * ht   # where the crosshair crosses it
+	var ey: float = e.eye_y(time)
+	var band: float = (float(e.m.s) * 0.6 + 0.2) * 0.7   # inside the shot's hit band (_tick_pshots)
+	var y := clampf(cy, maxf(0.05, ey - band), ey + band)
+	return (y - (eye.y - 0.15)) / ht
+
+
+## the awake foe nearest the line you aim along, within cone radians and rng metres, that you can see
+func _aim_foe(A: Vector3, eye: Vector3, cone: float, rng: float):
+	var best = null; var ba := cone
 	for e in enemies:
-		if e.dormant: continue
-		var to := Vector3(e.x, e.eye_y(time), e.z) - o
+		if e.dormant or e.hp <= 0.0: continue
+		var to := Vector3(e.x, e.eye_y(time), e.z) - eye
 		if to.length() > rng: continue
 		var ang := A.angle_to(to)
 		if ang < ba and dun.los(player.x, player.z, e.x, e.z): ba = ang; best = e
-	if best == null: return null
-	var hd := maxf(0.001, Vector2(A.x, A.z).length())
-	var ht := maxf(0.5, Vector2(best.x - player.x, best.z - player.z).length())
-	return A.y / hd - lift / ht
+	return best
+
+
+## light aim help across (data/combat_feel.json aim_assist): a foe close to the crosshair (cone) is led (where it
+## will be when the shot gets there, at most max_lead radians off your aim) and a shot of a kind in "seek" bends
+## toward it in flight (radians per second). Returns {"da": the turn, "e": the foe} or {}.
+func _assist(A: Vector3, spd: float) -> Dictionary:
+	if CombatFeel.num("aim_assist.on", 1.0) <= 0.0: return {}
+	var eye := Vector3(player.x, Player.EYE + player.jy, player.z)
+	var e = _aim_foe(A, eye, CombatFeel.num("aim_assist.cone", 0.16), CombatFeel.num("aim_assist.range", 22.0))
+	if e == null: return {}
+	var to := Vector2(e.x - player.x, e.z - player.z)
+	var lead: Vector2 = to + e.mdir * e.vel * (to.length() / maxf(1.0, spd))   # where it will be when the shot arrives
+	var a0 := atan2(A.z, A.x)
+	var ml := CombatFeel.num("aim_assist.max_lead", 0.14)
+	return {"da": clampf(wrapf(atan2(lead.y, lead.x) - a0, -PI, PI), -ml, ml), "e": e}
+
+
+## a shot kind's speed (data/combat_feel.json shot_speed; the old numbers as defaults)
+static func shot_v(pat: String, def: float) -> float:
+	return CombatFeel.num("shot_speed." + pat, def)
 
 
 ## the foe closest to where you're looking
@@ -1256,6 +1315,16 @@ func _tick_pshots(dt: float) -> void:
 				var to = Vector3(player.x, Player.EYE - 0.15, player.z) - q.pos
 				q.vel = to.normalized() * 10.0
 				if to.length() < 0.5: q.l = 0.0
+		if q.has("seek"):   # light homing on the foe you aimed at, until it dies or the shot passes it
+			var se = q.seek
+			if not is_instance_valid(se) or se.hp <= 0.0 or se in q.hs: q.erase("seek")
+			else:
+				var tv: Vector3 = Vector3(se.x, se.eye_y(time), se.z) - q.pos
+				if Vector2(tv.x, tv.z).dot(Vector2(q.vel.x, q.vel.z)) <= 0.0: q.erase("seek")
+				else:
+					var sp0: float = q.vel.length()
+					var ang: float = q.vel.angle_to(tv)
+					if ang > 0.0001: q.vel = q.vel.slerp(tv.normalized() * sp0, minf(1.0, float(q.seek_k) * dt / ang))
 		if q.get("homing", false):
 			var ht = nearest(q.pos.x, q.pos.z, 6.0, q.hs, true)
 			if ht:
@@ -1270,11 +1339,16 @@ func _tick_pshots(dt: float) -> void:
 				np = q.pos
 			elif not q.has("ret"):
 				q.l = 0.0
+		var op: Vector3 = q.pos
 		q.pos = np
 		q.mesh.position = np + Vector3(0, Wild.gy(np.x, np.z), 0)
+		var sg := Vector2(np.x - op.x, np.z - op.z)
 		for e in enemies:
 			if e.dormant or e in q.hs: continue
-			if Vector2(e.x - np.x, e.z - np.z).length() < e.cr + q.r and abs(e.eye_y(time) - np.y) < e.m.s * 0.6 + 0.2:
+			# the nearest point of this frame's flight, not just where it ended: an arrow covers half a metre a frame and
+			# passed clean through a small foe between two frames
+			var cp: Vector3 = op.lerp(np, clampf(Vector2(e.x - op.x, e.z - op.z).dot(sg) / maxf(sg.length_squared(), 1e-6), 0.0, 1.0))
+			if Vector2(e.x - cp.x, e.z - cp.z).length() < e.cr + q.r and abs(e.eye_y(time) - cp.y) < e.m.s * 0.6 + 0.2:
 				q.hs.append(e)
 				if feel: feel.src_player = true
 				hit(e, q.d, q.w); q.pc -= 1
@@ -1357,7 +1431,11 @@ func hit(e: Enemy, d: float, w: Dictionary, no_chain := false) -> void:
 		codex[no] = true; say("New creature: %s (#%d)" % [e.m.name, no], Color("#c9e4a0"))
 	var nsz := 1.0
 	if mine: nsz = 1.0 + clampf(d / maxf(1.0, e.max_hp), 0.0, 1.0) * 0.7 + (0.3 if col == Color("#ffd34d") else 0.0)
-	pop_num(Vector3(e.x, e.eye_y(time) + e.m.s * 0.5, e.z), str(roundi(d)), col, nsz)
+	# smaller, above and to the right of what you hit, so it never covers it (combat_feel.json numbers)
+	nsz = CombatFeel.num("numbers.font", 28.0) / 28.0 * (1.0 + (nsz - 1.0) * CombatFeel.num("numbers.big", 1.0))
+	var rt: Vector3 = player.cam.global_transform.basis.x; rt.y = 0.0
+	var nat := Vector3(e.x, e.eye_y(time) + e.m.s * 0.5 + CombatFeel.num("numbers.rise", 0.0), e.z) + rt.normalized() * (CombatFeel.num("numbers.side", 0.0) + e.cr)
+	pop_num(nat, str(roundi(d)), col, nsz)
 	if feel: feel.hit_fx(e, mine)   # a sound and sparks for what it is made of
 	else: Sfx.play("hit", -12.0)
 	if no_chain: return
@@ -1406,6 +1484,7 @@ func kill(e: Enemy) -> void:
 	var v := (3.0 + floor_n * 2.0) * (8.0 if boss else (2.0 if elder else (0.3 if e.minion else 1.0))) * myth.coin_mul()
 	drop_coins(v, e.x, e.z)
 	var gate_mon: bool = in_cave and cave.has("gate")   # inside a gate the loot comes from the gate's own tables (Gates.on_kill)
+	if not e.minion and not gate_mon: _stash(e, luck)
 	if not e.minion and not gate_mon: craft.on_kill(e)
 	if in_wild: Realms.on_kill(self, e)
 	if e.has_meta("warK"): roads.war_kill(e)
@@ -1455,11 +1534,13 @@ func kill(e: Enemy) -> void:
 			stairs_sealed = false
 			say("The stairs are open!", Color("#9fe4ff"))
 		say(e.m.name + " has fallen!", Color("#ffdf6b"))
+		if in_depths(): deep.on_cleared(floor_n)
 		if floor_n % 5 == 0 and e.m.has("body") and DB.BOSS_DEFS.any(func(b): return b.body == e.m.body):
 			var T: Dictionary = prog.get("trophies", {})
 			if not T.has(e.m.body):
 				T[e.m.body] = 1; prog.trophies = T; player.recompute()
-				later(2.5, func(): say("A trophy of %s will stand in the Hall of Trophies: +3%% damage forever!" % e.m.name, Color("#ffb347")))
+				var bname: String = e.m.name   # (the lambda must not hold the enemy: it is freed before it runs)
+				later(2.5, func(): say("A trophy of %s will stand in the Hall of Trophies: +3%% damage forever!" % bname, Color("#ffb347")))
 		if floor_n >= 100 and not in_cave and not in_wild and not prog.has("endless"):
 			# the Forgeborn falls: the ending's pages, and Endless mode opens (showStory('end'))
 			prog.endless = 1; quests.life_add("endless")
@@ -1467,6 +1548,18 @@ func kill(e: Enemy) -> void:
 		play_music("dun2")
 	e.leave_body()
 	e.queue_free()
+
+
+## a gnome (the foe that runs from you) caught and killed drops the purse it lifted: coins by its level, now and then
+## an item (data/monsters.json _tune.stash)
+func _stash(e: Enemy, luck: float) -> void:
+	var S: Dictionary = DB.mt("stash", {})
+	if S.is_empty() or not (str(e.m.get("body", "")) in (S.get("bodies", []) as Array)): return
+	var lv: int = maxi(1, int(e.get_meta("lv", floor_n)))
+	drop_coins(float(S.get("coins", 8.0)) + float(S.get("per_lv", 3.0)) * lv, e.x, e.z)
+	if randf() < float(S.get("item_ch", 0.1)):
+		add_pickup("item", e.x + 0.35, e.z + 0.2, {"it": DB.make_item(DB.roll_rar(luck, lv), lv)})
+	pop_text(e, str(S.get("text", "STASH!")), Color("#ffd34d"))
 
 
 ## coins, with Greed and your coin gain (port of dropCoins)
@@ -1529,6 +1622,9 @@ func shake(v: float) -> void:
 
 
 func pop_text(e: Enemy, txt: String, c: Color) -> void:
+	if txt in ((CombatFeel.D().get("numbers", {}) as Dictionary).get("quiet", []) as Array):   # a DODGE now and then, not on every sidestep
+		if time - float(_quiet_t.get(txt, -1e9)) < CombatFeel.num("numbers.quiet_s", 2.5): return
+		_quiet_t[txt] = time
 	pop_num(Vector3(e.x, e.eye_y(time) + e.m.s * 0.7, e.z), txt, c)
 
 
@@ -1677,9 +1773,10 @@ func attack(e: Enemy, k: String) -> void:
 		"ring": _ring_out(e, 18 if e.m.get("boss", false) else 12, 3.6, Player.EYE - 0.25)
 		"special": boss_special(e)
 		"acid":
+			var AC: Dictionary = DB.mt("acid", {})   # (monsters.json _tune.acid)
 			for j in e.eN(1):
 				e_lob(e, p.x + (randf_range(-1.25, 1.25) if j else 0.0), p.z + (randf_range(-1.25, 1.25) if j else 0.0),
-					{"spd": 5.5, "el": e.m.el if e.m.el != "" else "poison", "land": "pool", "pr": {"R": 0.65, "life": 3.5, "dmg": e.dmg * 0.45, "c": "#7ad04a"}, "tx": "glob"})
+					{"spd": 5.5, "el": e.m.el if e.m.el != "" else "poison", "land": "pool", "dm": float(AC.get("hit", 1.0)), "pr": {"R": float(AC.get("R", 0.65)), "life": float(AC.get("life", 3.5)), "dmg": e.dmg * float(AC.get("pool", 0.45)), "c": "#7ad04a"}, "tx": "glob"})
 		"screech":
 			var n := e.eN(3)
 			for j in n: e_dir(e, aim_e(e, (j - (n - 1) / 2.0) * 0.28), 4.0, {"grow": 1.8, "slowP": 1.4, "dm": 0.7, "tx": "wave", "sz": 1.3})
@@ -1747,15 +1844,15 @@ func attack(e: Enemy, k: String) -> void:
 				else: e.lungeW = 0.0; e.leapT = 0.4; e.ldx = (p.x - e.x) / d; e.ldz = (p.z - e.z) / d
 		"roll":
 			if Vector2(p.x - e.x, p.z - e.z).length() <= 8.0:
-				e.rollW = 0.5; pop_text(e, "!", Color("#ffd84a"))
-				if feel: feel.warn(e, "lunge", 0.5)
+				e.rollW = feel.num("windup.roll", 0.5) if feel else 0.5; pop_text(e, "!", Color("#ffd84a"))
+				if feel: feel.warn(e, "lunge", e.rollW)
 		"charge":
 			var d := Vector2(p.x - e.x, p.z - e.z).length()
 			if d < 2.0 or d > 9.0:
 				if e.m.boss: attack(e, "slash")
 			else:
-				e.chW = 0.55; pop_text(e, "CHARGE!", Color("#ff5a3a"))
-				if feel: feel.warn(e, "lunge", 0.55)
+				e.chW = feel.num("windup.charge", 0.55) if feel else 0.55; pop_text(e, "CHARGE!", Color("#ff5a3a"))
+				if feel: feel.warn(e, "lunge", e.chW)
 		"flame":
 			e.flameT = 2.0 if e.m.boss else 1.4; e.fa = aim_e(e); pop_text(e, "FLAMES", Color("#ff8a3a"))
 		"fireballs":
@@ -1906,6 +2003,9 @@ func _ep_end(q: Dictionary) -> void:
 
 func _tick_eshots(dt: float) -> void:
 	var pp := Vector3(player.x, Player.EYE - 0.25 + player.jy, player.z)
+	var vcam: Camera3D = get_viewport().get_camera_3d()   # first or third person
+	var camp: Vector3 = vcam.global_position if vcam != null else player.cam.global_position
+	var near_r := CombatFeel.num("cam_fade.shot_r", 0.5)
 	for q in eshots.duplicate():
 		q.l -= dt; q.age += dt
 		if q.has("g"): q.vel.y -= q.g * dt
@@ -1929,6 +2029,7 @@ func _tick_eshots(dt: float) -> void:
 			q.vel = q.vel.lerp(want, min(1.0, dt * q.home))
 		q.pos += q.vel * dt
 		q.mesh.position = q.pos + Vector3(0, Wild.gy(q.pos.x, q.pos.z), 0)
+		q.mesh.visible = q.mesh.position.distance_to(camp) > near_r * q.mesh.scale.x   # never a flat sheet of flame over the screen
 		if q.mesh.has_meta("cloud"): MonsterGear.churn(q.mesh, q.age)
 		else: MonsterGear.fly(q.mesh, q.vel, dt)
 		if (dun.seg_wall(q.pos.x - q.vel.x * dt, q.pos.z - q.vel.z * dt, q.pos.x, q.pos.z) and not q.get("thru", false)) or q.pos.y < 0.0: q.l = 0.0
@@ -1943,7 +2044,9 @@ func _tick_eshots(dt: float) -> void:
 				say_p("deflected", Color("#cfe6ff")); Sfx.play("hit", -8.0, 1.6)
 				if q.src != null and is_instance_valid(q.src) and q.src is Enemy: hit(q.src, q.d * player.dfb * 3.0, ABIT, true)
 			else: player.hurt_by(q.d, q.el, q.src)
-			if q.get("web", false): player.slow_t = max(player.slow_t, 2.5); player.slow0 = player.slow_t; say("Webbed!", Color("#e8e2cf"))
+			if q.get("web", false):
+				if player.slow_t <= 0.0: say("Webbed!", Color("#e8e2cf"))   # once, not again while you are still stuck
+				player.slow_t = max(player.slow_t, 2.5); player.slow0 = player.slow_t
 			if q.has("slowP"): player.slow_t = max(player.slow_t, q.slowP); player.slow0 = player.slow_t
 		if q.l <= 0.0 or q.age > 10.0:
 			_ep_end(q)
@@ -1972,7 +2075,8 @@ func _tick_hazards(dt: float) -> void:
 		else:
 			h.t -= dt
 			var k = 1.0 - maxf(0.0, h.t) / h.t0
-			mat.albedo_color.a = (0.3 if h.kind == "beam" else 0.12) + 0.5 * k * (0.75 + 0.25 * sin(time * 22.0))
+			var wfl := CombatFeel.num("warn_disc.flicker", 0.25)   # calmer than it was (combat_feel.json warn_disc)
+			mat.albedo_color.a = (0.3 if h.kind == "beam" else CombatFeel.num("warn_disc.base", 0.12)) + CombatFeel.num("warn_disc.peak", 0.5) * k * (1.0 - wfl + wfl * sin(time * CombatFeel.num("warn_disc.hz", 22.0)))
 			if h.has("gm"): h.gm.scale = Vector3(maxf(0.02, k), 1.0, maxf(0.02, k))   # the mark fills from the middle
 			if h.t > 0.0:
 				keep = true
@@ -2100,6 +2204,9 @@ func add_pickup(kind: String, x: float, z: float, data: Dictionary) -> void:
 		lab.pixel_size = 0.0025; lab.font_size = 22; lab.position = Vector3(0, 0.38, 0); lab.outline_size = 6
 		lab.visibility_range_end = 5.0
 		node.add_child(lab)
+	elif kind == "heart" and _heart_scene() != null:   # our own model (tools/art_kit/scripts/heart_pickup.py), not a flat pixel sprite
+		node = _heart_scene().instantiate()
+		for gi in node.find_children("*", "GeometryInstance3D", true, false): (gi as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	else:
 		var s := Sprite3D.new()
 		s.texture = Tex.coin() if kind == "coin" else Tex.heart()
@@ -2113,6 +2220,16 @@ func add_pickup(kind: String, x: float, z: float, data: Dictionary) -> void:
 	var p := {"kind": kind, "node": node, "x": x, "z": z, "ph": randf() * TAU}
 	p.merge(data)
 	pickups.append(p)
+
+
+static var _heart_ps: PackedScene = null
+static var _heart_tried := false
+static func _heart_scene() -> PackedScene:
+	if not _heart_tried:
+		_heart_tried = true
+		var r = load("res://assets/models/props/heart_pickup.glb") if ResourceLoader.exists("res://assets/models/props/heart_pickup.glb") else null
+		_heart_ps = r if r is PackedScene else null
+	return _heart_ps
 
 
 func _tick_pickups(dt: float) -> void:
@@ -2130,6 +2247,7 @@ func _tick_pickups(dt: float) -> void:
 					player.coins += p.v; Sfx.play("coin", -14.0); p.node.queue_free(); pickups.erase(p)
 			"heart":
 				p.node.position.y = 0.3 + sin(time * 3.0 + p.ph) * 0.06 + Wild.gy(p.x, p.z)
+				if not (p.node is Sprite3D): p.node.rotation.y = time * 1.8 + p.ph   # the model turns slowly as it bobs
 				if d < 0.5 and player.hp < player.max_hp:
 					player.hp = min(player.max_hp, player.hp + player.max_hp * 0.2); Sfx.play("coin", -8.0, 0.6)
 					p.node.queue_free(); pickups.erase(p)
@@ -2513,6 +2631,7 @@ func _vm_left(w2) -> void:
 
 
 func _vm_real(w: Dictionary, fam: String) -> void:
+	vm_gun = fam == "bow" and (str(w.get("pat", "")) == "scatter" or ItemArt.is_gun(ItemArt.key_for(w)))
 	if vm_parts.has("shield") and is_instance_valid(vm_parts.shield): vm_parts.shield.queue_free()
 	vm_parts.erase("shield"); vm_parts.orb.visible = true
 	_vm_left(player.weapons[1 - player.cur] if player.weapons.size() > 1 and fam != "fist" else null)
@@ -2567,6 +2686,7 @@ func _vm_real(w: Dictionary, fam: String) -> void:
 ## of a hammer or spear), "bow", "cast" (a staff's open hand), "" (bare)
 var vm_left := ""
 var vm_hold := {"R": Transform3D(), "L": Transform3D()}   # each hand against its grip node (FPArms.hold_of; third person reads it too)
+var vm_gun := false   # the bow family's weapon is a gun or a crossbow (a scatter gun, a rifle): no nocked arrow, no string hand
 
 
 func _update_view_model(dt: float) -> void:
@@ -2612,11 +2732,25 @@ func _update_view_model(dt: float) -> void:
 		if vm_test.has("rr"): rh.basis = FPMoves.grip_basis(vm_test.rr, vm_test.get("rq", Quaternion.IDENTITY))
 		if vm_test.has("lr"): lh.basis = FPMoves.grip_basis(vm_test.lr, vm_test.get("lq", Quaternion.IDENTITY))
 		if vm_test.has("lv"): lh.visible = vm_test.lv
+	# swimming: open hands sweep the water in a slow stroke (in time with your kicks) and the weapon is put away; they
+	# used to stay in the fist guard
+	var stroke: bool = player.swim and fp_moves.cur == "" and not punching and vm_test.is_empty()
+	for pk in ["real", "shield", "left"]:
+		if vm_parts.has(pk) and is_instance_valid(vm_parts[pk]): (vm_parts[pk] as Node3D).visible = not stroke
+	if stroke:
+		var sa: float = player.bobt * 0.45
+		var reach: float = 0.5 + 0.5 * sin(sa)   # 0 drawn in, 1 out in front
+		for sd in [1.0, -1.0]:
+			var hnd: Node3D = rh if sd > 0.0 else lh
+			hnd.position = Vector3(sd * (0.06 + 0.18 * (1.0 - reach) + 0.06 * maxf(0.0, cos(sa))), -0.17 + 0.04 * cos(sa), -0.34 - 0.2 * reach)
+			hnd.basis = Basis.from_euler(Vector3(-0.6, sd * (0.5 - 0.4 * reach), sd * 1.2))
+		lh.visible = true
 	# a hammer's or spear's shaft carries the left hand: it sits on the weapon wherever the right hand takes it (it
 	# used to float beside it), unless it is busy punching
 	vm_hold.R = FPArms.hold_of(HD.get("R"))
 	vm_hold.L = Transform3D()
-	if vm_left == "on" and not punching: lh.transform = rh.transform * FPArms.on_shaft(HD.get("L_on"), rh.transform, fp_arms.shoulder_vm("L") if fp_arms != null and fp_arms.ok else FPArms.vec("shoulder", Vector3(0, -0.34, 0.02)) + Vector3(-0.22, 0, 0))
+	if stroke: pass
+	elif vm_left == "on" and not punching: lh.transform = rh.transform * FPArms.on_shaft(HD.get("L_on"), rh.transform, fp_arms.shoulder_vm("L") if fp_arms != null and fp_arms.ok else FPArms.vec("shoulder", Vector3(0, -0.34, 0.02)) + Vector3(-0.22, 0, 0))
 	elif punching and vm_left in ["bow", "cast"]: lh.position = st.lp + mv.lp * 0.45 + bob   # a hand that holds something only shoves
 	# how far each hand may turn on what it holds to spare the wrist (a round shaft: freely; a blade: a little)
 	var WF: Dictionary = HD.get("wrist", {})
@@ -2627,7 +2761,7 @@ func _update_view_model(dt: float) -> void:
 	# the arrow: from the string hand over the bow hand, until it is loosed (then again once the hands are home)
 	var arrow: Node3D = vm_parts.arrow
 	var mt: float = float(vm_test.get("t", -1.0)) if not vm_test.is_empty() else (fp_moves.t_r if fp_moves.cur != "" else -1.0)
-	arrow.visible = fam == "bow" and (mt < 0.5 or mt >= 1.0) and fp_moves.rec <= 0.0
+	arrow.visible = fam == "bow" and not vm_gun and not stroke and (mt < 0.5 or mt >= 1.0) and fp_moves.rec <= 0.0
 	if arrow.visible:
 		var nock: Vector3 = rh.transform * FPArms.vec_of(FPArms.D().get("arrow_nock"), Vector3(0, 0.02, -0.02))
 		var rest: Vector3 = lh.transform * FPArms.vec_of(FPArms.D().get("arrow_rest"), Vector3(0.03, 0.05, 0))
@@ -2643,8 +2777,9 @@ func _update_view_model(dt: float) -> void:
 		fp_arms.curl.L = 0.2 if fam == "staff" else 1.0
 		# hand shapes: a bow's string hand hooks the string, a staff's left hand opens to cast, bare
 		# fists are tight punch fists, a hand on a grip wraps it
-		fp_arms.shape.R = "pinch" if fam == "bow" else ("punch" if fam == "fist" else "fist")
+		fp_arms.shape.R = "pinch" if fam == "bow" and not vm_gun else ("punch" if fam == "fist" else "fist")
 		fp_arms.shape.L = "open" if vm_left == "cast" else ("punch" if vm_left == "" or punching else "fist")
+		if stroke: fp_arms.shape.R = "open"; fp_arms.shape.L = "open"
 		fp_arms.hold.R = vm_hold.R; fp_arms.hold.L = vm_hold.L
 		fp_arms.pose(rh, lh, true, lh.visible, dt)
 

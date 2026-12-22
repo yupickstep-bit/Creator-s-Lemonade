@@ -16,6 +16,9 @@ var cr := 0.3        # collision radius (hits)
 var cr0 := 0.0       # cr as set up (growth after that, alphas or a master's size, scales the wall radius too)
 var foot := 0.0      # the model's half footprint in metres (EnemyLook), 0 = none
 var unst_t := 0.5    # time to its next check that it isn't caught in a wall
+var touch_k := 1.2   # its contact damage, times dmg (monsters.json _tune.touch)
+var rate_k := 1.0    # its time between attacks, times this (monsters.json _tune.rate_k)
+var _cam_a := 0.0    # how far it is faded out because the camera is inside it
 static var wall_pad := 0.0   # gate rock is drawn fatter than its tiles (data/gates/landscapes.json wall_pad)
 static var wall_cap := 0.42  # largest wall radius a body takes from its model (enemy_models.json wall_fit)
 var fly := false
@@ -167,6 +170,8 @@ func setup(mon: Dictionary, px: float, pz: float, floor_n: int) -> void:
 	hp = m["hp"] * sc * bm; max_hp = hp
 	dmg = m["dmg"] * DB.diffd(floor_n) * (1.2 if m.get("boss", false) else 1.0)
 	cr = m["s"] * 0.32; cr0 = cr
+	touch_k = DB.touch_k(str(m["body"]))
+	rate_k = float((DB.mt("rate_k", {}) as Dictionary).get(str(m["body"]), 1.0))
 	fly = m.get("fly", false)
 	cd = 1.0 + randf() * 2.0
 	ph = randf() * TAU
@@ -449,7 +454,7 @@ func tick(dt: float, g) -> void:
 		hold_t -= dt
 	elif rollW > 0.0:
 		rollW -= dt
-		if rollW <= 0.0: rollT = 1.6; rdx = ux; rdz = uz; rb = false
+		if rollW <= 0.0: rollT = DB.mv("roll_t", 1.6); rdx = ux; rdz = uz; rb = false
 	elif rollT > 0.0:
 		rollT -= dt
 		var x0 := x; var z0 := z
@@ -504,7 +509,7 @@ func tick(dt: float, g) -> void:
 				{"flame": true, "l": 0.6, "el": "fire", "tx": "flame", "sz": 1.1, "dm": 0.3})
 	# touching you hurts for the close-in fighters
 	if ai in ["hop", "swoop", "chase", "juke", "scurry", "skitter", "phase", "charger"] and not under and not aq_on and d < cr + 0.45 and p.inv <= 0.0 and not busy and not held and not M.get("noAct", false) and not no_token and dodge_t <= 0.0:
-		p.hurt_by(dmg * 1.2 * M.out, el_now(), self); p.inv = 0.9
+		p.hurt_by(dmg * touch_k * M.out, el_now(), self); p.inv = float((DB.mt("touch", {}) as Dictionary).get("every", 0.9))
 		if ai == "swoop": back = 0.9
 		else: kb += Vector2(-ux, -uz) * 0.8 * CombatFeel.num("react.knock.decay", 9.0)   # a shove back, carried by the knockback
 	# keep a body's width from you
@@ -524,7 +529,7 @@ func tick(dt: float, g) -> void:
 				var k2 := tell_k; tell_k = ""
 				if k2 != "": g.attack(self, k2)
 		elif cd <= 0.0:
-			cd = float(m["rate"]) * randf_range(0.8, 1.2)
+			cd = float(m["rate"]) * rate_k * randf_range(0.8, 1.2)
 			if M.fumble > 0.0 and randf() < M.fumble: g.pop_text(self, "fumble", Color("#c0a080"))
 			else: fire(g)
 	elif tell > 0.0: tell = 0.0; tell_k = ""   # it lost sight of you or was knocked off balance: the attack is lost
@@ -538,6 +543,26 @@ func tick(dt: float, g) -> void:
 	lift = lerp(lift, 0.55 if M.get("lift", false) else 0.0, min(1.0, dt * 6.0))
 	animate(dt, p.x, p.z)
 	_place(t)
+	_cam_fade(g)
+
+
+## the camera is inside its body (a breaching shark, a big foe pressed on you): it fades out instead of filling the
+## screen (combat_feel.json cam_fade). A ghost keeps its own see-through.
+var _cam_t0 := -1.0
+func _cam_fade(g) -> void:
+	if look == null or look.meshes.is_empty() or g.player.cam == null: return
+	var r := maxf(cr, foot) + CombatFeel.num("cam_fade.pad", 0.25)
+	var cam: Camera3D = get_viewport().get_camera_3d() if get_viewport() != null else null   # first or third person
+	var cp: Vector3 = cam.global_position if cam != null else g.player.cam.global_position
+	var top := float(m.get("s", 1.0))
+	# distance from the camera to the body's upright line (its node is at the body's middle: half its size down to the feet, half up)
+	var dd: float = cp.distance_to(global_position + Vector3(0, clampf(cp.y - global_position.y, -top * 0.5, top * 0.5), 0))
+	var a := clampf((r - dd) / maxf(0.05, r * 0.5), 0.0, 1.0) * CombatFeel.num("cam_fade.max", 0.92)
+	if absf(a - _cam_a) < 0.02 and not (a == 0.0 and _cam_a > 0.0): return
+	if _cam_t0 < 0.0: _cam_t0 = (look.meshes[0] as GeometryInstance3D).transparency
+	_cam_a = a
+	for mi in look.meshes:
+		if is_instance_valid(mi): (mi as GeometryInstance3D).transparency = maxf(_cam_t0, a)
 
 
 ## this monster's element, unless an effect has taken it away
@@ -606,13 +631,20 @@ func _move(dt: float, g, d: float, ux: float, uz: float, sp: float, t: float) ->
 				mx = ux * uk * sp; mz = uz * uk * sp
 				if fmod(t, 0.3) < dt: g.fx_ring(Vector3(x, 0.04, z), 0.45, Color("#a08060"))
 				if d < 1.4 or wT <= 0.0:
+					# it breaks the ground where you stand and rises there while the mark fills: you can hit it as it
+					# comes up (it used to stay under, out of reach, until the blow landed)
 					wst = "rise"; wT = 0.9; ex = g.player.x; ez = g.player.z
 					g.hz({"x": ex, "z": ez, "R": 1.35, "t": 0.9, "dmg": dmg * 1.8, "el": m.el, "src": self, "ground": true, "c": "#d9b38c", "rocks": eN(8)})
+					under = false; x = ex; z = ez; cd = maxf(cd, 1.0)
+					if g.dun.has_method("free_spot"): g.dun.free_spot(self, wall_r(), has_meta("aq"))   # it comes up beside a wall, not in it
 			elif wst == "rise" and wT <= 0.0:
-				wst = "up"; under = false; x = ex; z = ez; wT = 2.6; cd = min(cd, 0.7)
-				if g.dun.has_method("free_spot"): g.dun.free_spot(self, wall_r(), has_meta("aq"))   # it comes up beside a wall, not in it
+				wst = "up"; under = false; wT = 2.6; cd = min(cd, 0.7)
 		_:  # chase, charger, phase, roll, skirmish
 			if d > cr + 0.25: mx = ux * sp; mz = uz * sp
+	# nothing runs you down faster than you sprint (monster_speed.json move_cap); dashes with a wind-up are separate
+	var cap := DB.mv("move_cap", 99.0) * dt * float(M.get("mv", 1.0))
+	var ml := Vector2(mx, mz).length()
+	if ml > cap and ml > 0.0: mx *= cap / ml; mz *= cap / ml
 	var wr := wall_r()
 	g.dun.move(self, mx, mz, wr)   # ghosts too: they no longer drift through walls (owner, task 43)
 	# don't pile up on each other
