@@ -32,6 +32,7 @@ var dayn := 0              # the calendar: days since the world began (Part 49: 
 var tw := 0.0
 var storm_k := 0.0         # a highstorm (scripts/roads.gd): 0 none, up to 1 in the thick of it
 var indoor := false        # inside a kingdom's dungeon: dark, close fog, no weather
+const SUN_FAR := 60.0      # how far off the sun's shadows are drawn (indoors, facing a wall, only as far as the room: Interiors.frame)
 var under_roof := false    # under a walk-in house's roof (Interiors.frame): no rain, snow or ash falls on you, the light stays
 
 
@@ -114,7 +115,7 @@ void sky() {
 	if mt != null: sky_mat.set_shader_parameter("moon_tex", mt); sky_mat.set_shader_parameter("has_moon", true)
 	sky = Sky.new(); sky.sky_material = sky_mat
 	sky.radiance_size = Sky.RADIANCE_SIZE_32
-	sun = DirectionalLight3D.new(); sun.shadow_enabled = true; sun.directional_shadow_max_distance = 60.0; add_child(sun)
+	sun = DirectionalLight3D.new(); sun.shadow_enabled = true; sun.directional_shadow_max_distance = SUN_FAR; add_child(sun)
 	moon = DirectionalLight3D.new(); moon.light_color = Color("#9ab0ff"); moon.light_energy = 0.18; add_child(moon)
 	rain = _particles(Color(0.7, 0.8, 1.0, 0.55), Vector3(0.02, 0.5, 0.02), Vector3(0, -22, 0), 900, 1.1, "rain")
 	snow = _particles(Color(1, 1, 1, 0.9), Vector3(0.07, 0.07, 0.07), Vector3(0.4, -1.6, 0.2), 700, 7.0, "snow")

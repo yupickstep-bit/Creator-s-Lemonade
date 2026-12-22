@@ -294,7 +294,32 @@ static func _open_walls(n: Node3D, x: float, z: float, w: float, d: float, y0: f
 	if h - dh > 0.01:
 		if along_d: _box(n, Vector3(gap, h - dh, bb1 - bb0), Vector3(c, y0 + (dh + h) / 2.0, (bb0 + bb1) / 2.0), walls)
 		else: _box(n, Vector3(bb1 - bb0, h - dh, gap), Vector3((bb0 + bb1) / 2.0, y0 + (dh + h) / 2.0, c), walls)
+	holes = holes.map(func(q): return [q[0], q[1], wy0, wy1]); holes.append([c - gap / 2.0, c + gap / 2.0, 0.0, dh])
+	_occluder(n, x, z, w, d, y0, h, side, t, holes)
 	return gap
+
+
+## what the walls hide from someone in the room (Interiors.frame shows it only while you are in there, so nothing changes out
+## in the street): without it the whole town was drawn behind them. A sheet in the middle of each wall, ending a hand's
+## breadth short of the doorway and the windows (openings of the door's wall: [from, to, low, high])
+static func _occluder(n: Node3D, x: float, z: float, w: float, d: float, y0: float, h: float, side: String, t: float, openings: Array) -> void:
+	var V := PackedVector3Array(); var I := PackedInt32Array(); var e := 0.1
+	openings.sort_custom(func(a, b): return a[0] < b[0])
+	for k: String in ["n", "s", "w", "e"]:
+		var ax: bool = k in ["n", "s"]
+		var m: float = {"n": z + t / 2.0, "s": z + d - t / 2.0, "w": x + t / 2.0, "e": x + w - t / 2.0}[k]
+		var at: float = x if ax else z; var end: float = x + w if ax else z + d
+		var P: Array = []   # [from, to, low, high]
+		for q: Array in openings if k == side else []:
+			P.append([at, q[0] - e, 0.0, h]); P.append([q[0] - e, q[1] + e, 0.0, q[2] - e]); P.append([q[0] - e, q[1] + e, q[3] + e, h]); at = q[1] + e
+		P.append([at, end, 0.0, h])
+		for q: Array in P:
+			if q[1] <= q[0] or q[3] <= q[2]: continue
+			var i := V.size()
+			for c: Vector2 in [Vector2(q[0], q[2]), Vector2(q[1], q[2]), Vector2(q[1], q[3]), Vector2(q[0], q[3])]: V.append(Vector3(c.x, y0 + c.y, m) if ax else Vector3(m, y0 + c.y, c.x))
+			I.append_array([i, i + 1, i + 2, i, i + 2, i + 3])
+	var oc := ArrayOccluder3D.new(); oc.set_arrays(V, I)
+	var o := OccluderInstance3D.new(); o.occluder = oc; o.visible = false; o.add_to_group("walls_hide"); n.add_child(o)
 
 
 ## glass in the window holes of the door's wall (o.glass): a pane in the middle of the wall's thickness, a timber frame

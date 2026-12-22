@@ -444,6 +444,11 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   someone in bed gets `Talk.woke`'s greeting). `wall_t` defaults to 1.0 everywhere, so nothing changes until an area opts in.
   `enter_wild` frees you from a wall (`free_spot`, 4 m). `--interiorstest`; pictures `--interiorshots`. `night_spot`
   names the clip (see People at home).
+  Indoors the town behind the walls isn't drawn: `HouseKit._occluder` leaves a hidden sheet in every open house's walls
+  (group `walls_hide`, open at the doorway and windows: a new opening must be told to it), and `Interiors._came_in` shows
+  it and turns on occlusion culling only for the room you are in. Facing away from the door's wall (`_sees_out`), the sun's
+  shadows reach only as far as the room (`SkyDay.SUN_FAR` otherwise). Other houses' lamps throw only the shadows of their
+  own pieces (layer `Interiors.HOUSE`).
 - Furniture (22 Dec 2026, rooms that look real and differ): `scripts/home_kit.gd` (`HomeKit`) draws
   rooms from `assets/models/props/home_kit.glb` (`tools/art_kit/scripts/home_props.py`: one mesh per piece named for its kind in
   `homes.json` items, other looks `bed2`, `bed3`, the goods of a trade on a shelf `goods_<trade>`, things on a table `top_<what>`;

@@ -28,6 +28,9 @@ static var houses := {}      # owner -> [H]: built houses (shell) that frame() l
 static var _D := {}
 static var _t := 0.0
 static var _say_t := 0.0
+static var _in := ""          # the room frame() last found you in
+static var _hid = null        # its house, if its walls hide what is outside (HouseKit._occluder)
+const HOUSE := 1 << 15        # the visual layer of a dressed house's own pieces (its lamp's shadow_caster_mask)
 static var _paths := {}      # street_path's grids, one per settlement key
 
 
@@ -717,7 +720,9 @@ static func dress(H: Dictionary) -> void:
 		l.light_color = Color("#ff9a50")
 		if tn >= 1: l.set_meta("flicker", l.position.x); l.add_to_group("torch")   # the fire's light moves with it (Game._flicker)
 	fur.add_child(l)
-	H.fur = fur
+	for v in root.find_children("*", "VisualInstance3D", true, false): (v as VisualInstance3D).layers |= HOUSE
+	l.shadow_caster_mask = 0xFFFFFFFF if str(P.id) == _in else HOUSE
+	H.fur = fur; H.lamp = l
 
 
 static func undress(H: Dictionary) -> void:
@@ -766,10 +771,42 @@ static func frame(g, dt: float) -> void:
 			_ride_check(g, P)
 	if room == "" and g.in_wild: room = room_wild(me.x, me.y)
 	g.room = room
-	if g.sky != null and "under_roof" in g.sky: g.sky.under_roof = g.dun != null and g.dun.ceil_at(me.x, me.y) < 90.0
+	if room != _in or (_hid != null and not is_instance_valid(_hid.node)): _came_in(g, room)
+	if g.sky != null and "under_roof" in g.sky:
+		g.sky.under_roof = g.dun != null and g.dun.ceil_at(me.x, me.y) < 90.0
+		g.sky.sun.directional_shadow_max_distance = SkyDay.SUN_FAR if _hid == null or _sees_out(g) else maxf(16.0, 1.5 * maxf(_hid.P.S, _hid.P.DP))
 	if _t <= 0.0:
 		_t = num("check_t", 0.5)
 		_dress_near(g)
+
+
+## you came into a room, or out of one: its walls hide what is outside (from in here the whole town was drawn behind them),
+## and only its lamp throws everybody's shadow. The other houses' lamps throw their own walls' and furniture's
+static func _came_in(g, room: String) -> void:
+	_in = room; _hid = null
+	for H: Dictionary in all():
+		if str(H.P.id) == room and is_instance_valid(H.node): _hid = H
+		if H.get("lamp") != null and is_instance_valid(H.lamp): H.lamp.shadow_caster_mask = 0xFFFFFFFF if str(H.P.id) == room else HOUSE
+	var hid := false
+	for o in g.get_tree().get_nodes_in_group("walls_hide"):
+		o.visible = _hid != null and (_hid.node as Node).is_ancestor_of(o); hid = hid or o.visible
+	if not hid: _hid = null
+	g.get_viewport().use_occlusion_culling = hid
+
+
+## is the doorway or a window (all in the door's wall) of the room you are in anywhere near what you see? If not, the sun's
+## shadows need reach no further than the room
+static func _sees_out(g) -> bool:
+	var cam: Camera3D = g.get_viewport().get_camera_3d()
+	if cam == null or (g.split != null and g.split.on): return true
+	var P: Dictionary = _hid.P; var c := cam.global_position; var sz: Vector2 = g.get_viewport().get_visible_rect().size
+	if not hit_point(P.room, c.x, c.z, 0.0): return true
+	var reach := atan(tan(deg_to_rad(cam.fov) / 2.0) * sqrt(1.0 + pow(sz.x / sz.y, 2.0))) + 0.25   # to the corners of the screen, and some
+	for i in 10:
+		var q: Vector2 = (P.door as Vector2) + (P.u as Vector2) * float(P.S) * (i % 5 - 2) * 0.2
+		var d := Vector3(q.x, float(_hid.y0) + (0.1 if i < 5 else 2.3), q.y) - c
+		if d.length() < 1.2 or d.angle_to(-cam.global_basis.z) < reach: return true
+	return false
 
 
 static func _walkers(g) -> Array:

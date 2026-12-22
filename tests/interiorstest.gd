@@ -177,6 +177,23 @@ func _ready() -> void:
 	var full_n: int = (H.fur as Node).get_child_count() if H.fur != null else 0
 	check(full_n > int(pot_meshes.max() if not pot_meshes.is_empty() else 99), "on High the dressing has more in it than on Low (%d against %s)" % [full_n, pot_meshes])
 	check(g.room == "test:home", "standing inside sets the room you're in (%s)" % g.room)
+	# its walls hide the street from in here, but never the doorway or a window (HouseKit._occluder)
+	var oc: OccluderInstance3D = (H.node as Node).find_children("*", "OccluderInstance3D", true, false)[0]
+	check(oc.visible and g.get_viewport().use_occlusion_culling, "inside, its walls hide what is outside")
+	var V: PackedVector3Array = (oc.occluder as ArrayOccluder3D).vertices; var I: PackedInt32Array = (oc.occluder as ArrayOccluder3D).indices
+	var eye := Vector3(fin.x, float(H.y0) + 1.6, fin.y); var hidden := func(at: Vector3) -> bool:
+		for t in range(0, I.size(), 3):
+			if Geometry3D.segment_intersects_triangle(eye, at, oc.global_transform * V[I[t]], oc.global_transform * V[I[t + 1]], oc.global_transform * V[I[t + 2]]) != null: return true
+		return false
+	var Ud: Vector2 = PF.u; var od: Vector2 = (PF.door as Vector2) + (PF.nv as Vector2) * 0.3
+	var clear := true
+	for k in [-0.45, 0.0, 0.45]:
+		for y: float in [0.1, 1.0, 1.9]: clear = clear and not hidden.call(Vector3(od.x + Ud.x * k * float(PF.gap), float(H.y0) + y, od.y + Ud.y * k * float(PF.gap)))
+	check(clear, "the doorway stays open to the eye, corner to corner")
+	var far := fin - (PF.nv as Vector2) * 30.0
+	check(hidden.call(Vector3(far.x, eye.y, far.y)), "the street behind the back wall does not")
+	p.x += 200.0; Interiors.frame(g, 0.5)
+	check(not oc.visible and not g.get_viewport().use_occlusion_culling, "and out in the street nothing is hidden")
 	Interiors.drop("test")
 	# ------------------------------------------------------------------ 4. a resident walks home and is in bed at 23:00
 	var Rd: Dictionary = Interiors.resident(H, 0, {"key": "test:tess", "name": "Tess"})
