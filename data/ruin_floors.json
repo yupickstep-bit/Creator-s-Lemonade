@@ -8,7 +8,7 @@
 		"tower": {"wall": ["world/plaster", "#d8d0c4"], "floor": ["world/floorboards", "#a08878"], "ceil": ["world/old_timber", "#887464"], "trim": ["world/dark_planks", "#c0a890"], "rooms": ["study", "shelves", "instruments", "bedchamber"]},
 		"library": {"wall": ["world/dark_planks", "#d0b498"], "floor": ["world/floorboards", "#907868"], "ceil": ["world/old_timber", "#786454"], "trim": ["world/old_timber", "#7a5e48"], "rooms": ["shelves", "reading", "study"]},
 		"lab": {"wall": ["world/damp_brick", "#d8e0dc"], "floor": ["world/marble_tiles", "#c8ccc8"], "ceil": ["world/rubble_wall", "#707c78"], "trim": ["world/violet_slate", "#a0a8a8"], "rooms": ["vats", "instruments", "study", "stores"]},
-		"vault": {"wall": ["world/black_marble", "#d8ccb4"], "floor": ["world/marble_tiles", "#ffffff"], "ceil": ["world/black_marble", "#a09480"], "trim": ["world/bronze", "#8a6c40"], "rooms": ["coffers", "bullion", "strongroom", "counting"]},
+		"vault": {"wall": ["world/black_marble", "#d8ccb4"], "floor": ["world/marble_tiles", "#ffffff"], "ceil": ["world/black_marble", "#a09480"], "trim": ["world/bronze", "#6e6048"], "rooms": ["coffers", "bullion", "strongroom", "counting"]},
 		"crypt": {"wall": ["world/crypt_wall", "#ffffff"], "floor": ["lands/blank_stone", "#8a8a94"], "ceil": ["world/rubble_wall", "#60626c"], "trim": ["lands/blank_stone", "#a0a0aa"], "rooms": ["niches", "coffins", "tombs", "ossuary"]},
 		"gaol": {"wall": ["world/brick", "#b8b4b0"], "floor": ["world/flagstone", "#a0a0a0"], "ceil": ["world/rubble_wall", "#787470"], "trim": ["world/rubble_wall", "#8a8680"], "rooms": ["cells", "guardroom", "cells", "larder"]},
 		"mine": {"wall": ["world/quarry_rock", "#ffffff"], "floor": ["world/mud_floor", "#b0a498"], "ceil": ["world/quarry_rock", "#a89c90"], "trim": ["world/old_timber", "#8a7058"], "rooms": ["timbers", "ore", "timbers", "minecamp"]},
@@ -71,7 +71,7 @@
 	"far_m": 22.0,
 	"_far": "a room's furniture is drawn within this of you (the fog ends sooner)",
 	"wear": {"rubble": 5.0, "hole": 5.0, "cracks": 16.0, "moss": 8.0, "scorch": 14.0},
-	"outside": {"holes": 26.0, "heaps": 0.6, "cracks": 26.0, "moss": 18.0, "scorch": 16.0, "up_to": 9.0},
-	"_outside": "the same on a ruin's walls above ground (Structs.Kit.wear), times its damage and its size: stones fallen out, the share of them with a heap at the foot, stains; none higher than up_to m",
+	"outside": {"holes": 40.0, "heaps": 0.6, "cracks": 24.0, "moss": 18.0, "scorch": 16.0, "up_to": 9.0},
+	"_outside": "the same on a ruin's walls above ground (Structs.Kit.wear), times its damage and how much stone it has: stones fallen out, the share of them with a heap at the foot, stains; none higher than up_to m",
 	"_wear": "how many a floor gets, times the place's damage (Structs.COND dmg); moss only where it is overgrown, flooded or weathered, scorch only where it burned"
 }

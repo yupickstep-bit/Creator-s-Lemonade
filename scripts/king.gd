@@ -160,7 +160,7 @@ func _build_near() -> Node3D:
 		var A: Vector2 = anch[i]
 		var pm := MegaArt.scene("king_pillar")
 		if pm != null:
-			MegaArt.dress(pm, "king_pillar", {}, true); pm.position = Vector3(A.x + 0.5, gy.call(A.x, A.y) + 7.0, A.y + 0.5); n.add_child(pm)
+			MegaArt.dress(pm, "king_pillar", {"stone": MegaArt.own("stone", "king_pillar"), "iron": MegaArt.own("iron", "king_pillar")}, true); pm.position = Vector3(A.x + 0.5, gy.call(A.x, A.y) + 7.0, A.y + 0.5); n.add_child(pm)
 		else:
 			var pil := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = 3.2; cm.bottom_radius = 4.2; cm.height = 16.0; cm.radial_segments = 10; pil.mesh = cm; pil.material_override = iron
 			pil.position = Vector3(A.x + 0.5, gy.call(A.x, A.y) + 7.0, A.y + 0.5); n.add_child(pil)
@@ -183,18 +183,20 @@ func _build_near() -> Node3D:
 		var dvec := (b2 - a2).normalized()
 		var bas := Basis(Quaternion(Vector3.UP, dvec)) * Basis(Vector3.UP, PI / 2.0 if i % 2 else 0.0)
 		mm.set_instance_transform(i, Transform3D(bas.scaled(Vector3(1, 1.45, 1)), (a2 + b2) / 2.0))
-	var mmi := MultiMeshInstance3D.new(); mmi.multimesh = mm; mmi.material_override = MegaArt.mat("iron", 0.3) if MegaArt.on() else iron; n.add_child(mmi)
+	var mmi := MultiMeshInstance3D.new(); mmi.multimesh = mm; mmi.material_override = MegaArt.mat("iron", 0.3).duplicate() if MegaArt.on() else iron; mmi.material_override.disable_fog = true; n.add_child(mmi)
 	var crag := MegaArt.mesh_of("peak", "peak")
+	var crag_m := MegaArt.own("sand", "peak", Color("#c89a78"))   # out of the haze like the king: in it they stood as flat white shapes against the sky
 	# the Crown Range, and the lamp in the hollow one
 	for p in peaks:
 		if crag != null and not p.hollow:   # a carved crag of the Crown Range (MegaArt "peak"), stretched to the old cone
-			var cg := MeshInstance3D.new(); cg.mesh = crag; cg.material_override = MegaArt.mat("sand", float(MegaArt.data().get("tiles", {}).get("peak", 6.0)), Color("#c89a78"))
+			var cg := MeshInstance3D.new(); cg.mesh = crag; cg.material_override = crag_m
 			cg.position = Vector3(p.x + 0.5, gy.call(p.x, p.z) - 4.0, p.z + 0.5); cg.scale = Vector3(p.r * 1.12, p.h, p.r * 1.12); cg.rotation.y = float(p.x) * 0.37; n.add_child(cg)
 		else:
 			var mi := MeshInstance3D.new(); var cn := CylinderMesh.new(); cn.top_radius = 2.0 if not p.hollow else 6.0; cn.bottom_radius = p.r * 1.12; cn.height = p.h; cn.radial_segments = 14; cn.rings = 3
 			cn.cap_top = not p.hollow; cn.cap_bottom = false; mi.mesh = cn
 			var rm := _mat(Color("#9a6a48"), 0.0, false)
 			if MegaArt.on(): rm = MegaArt.mat("sand", 0.05, Color("#c89a78")).duplicate()
+			rm.disable_fog = true
 			if p.hollow: rm.cull_mode = BaseMaterial3D.CULL_DISABLED
 			mi.material_override = rm; mi.position = Vector3(p.x + 0.5, gy.call(p.x, p.z) - 4.0 + p.h / 2.0, p.z + 0.5); n.add_child(mi)
 		if p.hollow:

@@ -281,18 +281,49 @@ def hams():
     return m
 
 
-def hole():
-    """where stones have fallen out of a wall: a ragged dark hollow with the broken edges round it"""
-    m = M(91); n = 13; V = [(0, 0, 0.012)]
-    for i in range(n): a = 2 * math.pi * i / n; r = 0.62 * (0.78 + 0.34 * noise.noise(Vector((math.cos(a) * 1.9, math.sin(a) * 1.9, 3)))); V.append((math.cos(a) * r * 1.15, math.sin(a) * r * 0.8, 0.012))
-    m.add(V, [(0, 1 + i, 1 + (i + 1) % n) for i in range(n)], "soot", (1, 1, 1))
-    for i in range(n): x, y, _ = V[1 + i]; q = m.r.uniform(0.16, 0.26); m.box((q * 1.3, q * 0.75, 0.12), (x * 1.08, y * 1.08, 0.02), "stone", 0.03, (0.9, 0.9, 0.9), (m.r.uniform(-0.15, 0.15), m.r.uniform(-0.15, 0.15), m.r.uniform(-0.25, 0.25)))
+def hole(v=0):
+    """where stones have fallen out of a wall: whole courses short of a stone or two, dark behind, the ledge below catching the
+    light, what is left of the core lying on it, and a loosened stone or two at the rim. The front is z +; the wall's face is
+    at z 0.03 (Structs.Kit.wear) or 0 (RuinFloor), so the dark lies just before it"""
+    m = M(91 + v); rows = [4, 5, 3][v]; hh = 1.05 / rows; W = [(-0.34, 0.3), (-0.62, 0.42), (-0.5, 0.66), (-0.28, 0.5), (-0.42, 0.2)]
+    if v == 1: W = [(-b_, -a_) for a_, b_ in W]
+    if v == 2: W = [(-0.55, 0.12), (-0.7, 0.62), (-0.2, 0.68)]
+    for i in range(rows):
+        l, r = W[i]; l += m.r.uniform(-0.05, 0.05); r += m.r.uniform(-0.05, 0.05); y0 = -0.52 + i * hh; y1 = y0 + hh; z = 0.045
+        j = lambda: m.r.uniform(-0.03, 0.03)
+        P = [(l + j(), y0), ((l + r) / 2, y0), (r + j(), y0), (r + j(), y1), ((l + r) / 2, y1), (l + j(), y1)]
+        m.add([(x, y, z) for x, y in P], [(0, 1, 4, 5), (1, 2, 3, 4)], "soot", (1, 1, 1))
+        below = W[i - 1] if i else (9, 9)   # the bared top of each stone below
+        for x0, x1 in ([(l, min(r, below[0])), (max(l, below[1]), r)] if i else [(l, r)]):
+            if x1 - x0 > 0.08: m.box((x1 - x0, 0.05, 0.03), ((x0 + x1) / 2, y0 + 0.012, 0.045), "stone", 0.008, (1.0, 1.0, 1.0), (m.r.uniform(-0.1, 0.1), 0, m.r.uniform(-0.03, 0.03)))
+        for _ in range(2):   # the wall's rough core
+            q = m.r.uniform(0.09, 0.17); x = m.r.uniform(l + 0.12, r - 0.12)
+            m.box((q * 1.4, q, 0.05), (x, y0 + q * 0.5 + 0.02, 0.04), "stone", 0.02, (0.34, 0.33, 0.32), (0, m.r.uniform(-0.3, 0.3), m.r.uniform(-0.3, 0.3)))
+        if m.r.random() < 0.6:   # one worked loose beside it
+            s_ = m.r.choice((-1, 1)); x = l - 0.13 if s_ < 0 else r + 0.13
+            m.box((0.27, hh * 0.84, 0.12), (x, (y0 + y1) / 2, 0.035), "stone", 0.022, (0.86, 0.86, 0.86), (m.r.uniform(-0.12, 0.12), s_ * m.r.uniform(0.1, 0.25), m.r.uniform(-0.07, 0.07)))
+    return m
+
+
+def crack(v=0):
+    """a crack down a wall: from joint to joint, along a course, down a stone's side, now and then through one; 2.6 m tall"""
+    m = M(97 + v); x = m.r.uniform(-0.1, 0.1); y = 1.3; P = [(x, y, 0.012)]; way = -1 if v else 1
+    while y > -1.25:
+        w = 0.02 + 0.05 * (1 - abs(y) / 1.4); dy = m.r.uniform(0.14, 0.3)
+        P.append((x + m.r.uniform(-0.03, 0.03), y - dy, w)); y -= dy
+        if m.r.random() < 0.8: x += way * m.r.uniform(0.08, 0.26); way = -way if m.r.random() < 0.3 else way; P.append((x, y - m.r.uniform(0.0, 0.05), w * 0.9))
+    P[-1] = (*P[-1][:2], 0.006)
+    for (ax, ay, aw), (bx, by, bw) in zip(P, P[1:]):
+        d = Vector((bx - ax, by - ay)).normalized(); n = Vector((-d.y, d.x))
+        Q = [(ax + n.x * aw, ay + n.y * aw), (bx + n.x * bw, by + n.y * bw), (bx - n.x * bw, by - n.y * bw), (ax - n.x * aw, ay - n.y * aw)]
+        ar = sum(Q[i][0] * Q[(i + 1) % 4][1] - Q[(i + 1) % 4][0] * Q[i][1] for i in range(4))
+        m.add([(x_, y_, 0.045) for x_, y_ in (Q if ar > 0 else Q[::-1])], [(0, 1, 2, 3)], "soot", (1, 1, 1))
     return m
 
 
 KIT = [("coffin", coffin()), ("coffin_open", coffin(True)), ("tomb", tomb()), ("tomb_broken", tomb(1)), ("niche", niche()), ("niche_b", niche(1)), ("niche_c", niche(2)), ("bones", bonepile()), ("urns", urns()), ("candles", candles()),
        ("cellbars", cellbars()), ("shackles", shackles()), ("ingots", ingots()), ("coins", coinheap()), ("coffer", coffer()), ("coffer_open", coffer(True)), ("telescope", telescope()), ("orrery", orrery()), ("globe", globe()), ("vat", vat()),
-       ("timbering", timbering()), ("oreheap", oreheap()), ("rubble", rubble()), ("rubble_small", rubble(1)), ("column", column()), ("hams", hams()), ("hole", hole())]
+       ("timbering", timbering()), ("oreheap", oreheap()), ("rubble", rubble()), ("rubble_small", rubble(1)), ("column", column()), ("hams", hams()), ("hole", hole()), ("hole2", hole(1)), ("hole3", hole(2)), ("crack", crack()), ("crack2", crack(1))]
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.context.scene.view_settings.view_transform = "Standard"
 objs = [m.obj(n) for n, m in KIT]

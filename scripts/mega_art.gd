@@ -172,7 +172,8 @@ static func own(slot: String, model_id: String, tint := Color.WHITE, no_fog := t
 
 # ---------------------------------------------------------------- things to read at the foot of a giant
 
-## where a model's skin crosses each of the heights ys (its own units): [[middle, outward facing, length, which height]]
+## where a model's skin crosses each of the heights ys (its own units): [[middle, outward facing, length, which
+## height, how far the skin there leans back (radians)]]
 static func outline(root: Node3D, ys: PackedFloat32Array) -> Array:
 	var out: Array = []
 	for mi: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
@@ -197,12 +198,12 @@ static func outline(root: Node3D, ys: PackedFloat32Array) -> Array:
 					for e in 3:
 						var a: Vector3 = t[e]; var b: Vector3 = t[(e + 1) % 3]
 						if (a.y < y) != (b.y < y): var h := a.lerp(b, (y - a.y) / (b.y - a.y)); P.append(Vector2(h.x, h.z))
-					if P.size() == 2 and P[0].distance_to(P[1]) > 1e-5: out.append([(P[0] + P[1]) / 2.0, Vector2(n.x, n.z).normalized(), P[0].distance_to(P[1]), yi])
+					if P.size() == 2 and P[0].distance_to(P[1]) > 1e-5: out.append([(P[0] + P[1]) / 2.0, Vector2(n.x, n.z).normalized(), P[0].distance_to(P[1]), yi, asin(clampf(n.normalized().y, -1.0, 1.0))])
 	return out
 
 
 ## carved panels, armour plates and swags of chain round a giant's foot, at a height you can read them (data/mega.json
-## "foot" by model: [{piece, set, tint, every: metres apart, y: metres above the ground, out, lean}]; the pieces are
+## "foot" by model: [{piece, set, tint, light: how much paler than the skin, every: metres apart, y: metres above the ground, out}]; the pieces are
 ## mega_foot.glb, in metres). at: where the giant stands in the world, true size; ground: the land's height at (x, z).
 ## They hang under `par` in the world's own frame, in 48 m groups drawn within far_m; none on Potato
 static func foot(par: Node3D, root: Node3D, model_id: String, at: Transform3D, ground: Callable, tint := Color.WHITE) -> int:
@@ -237,8 +238,8 @@ static func foot(par: Node3D, root: Node3D, model_id: String, at: Transform3D, g
 				if near: continue
 				had.get_or_add(cell, []).append(w)
 				var out := (at.basis * Vector3(nv.x, 0, nv.y)).normalized()
-				groups.get_or_add(Vector2i(floori(w.x / 48.0), floori(w.z / 48.0)), []).append(Transform3D(Basis(Vector3.UP, atan2(out.x, out.z)) * Basis(Vector3.RIGHT, float(F.get("lean", 0.0))), Vector3(w.x, gy, w.z) + out * float(F.get("out", 0.0))))
-		var mt: StandardMaterial3D = mat(str(F.set), float(F.get("tiles", 0.1)), Color(str(F.get("tint", "#ffffff"))) * tint, near_k(model_id)).duplicate()
+				groups.get_or_add(Vector2i(floori(w.x / 48.0), floori(w.z / 48.0)), []).append(Transform3D(Basis(Vector3.UP, atan2(out.x, out.z)) * Basis(Vector3.RIGHT, -clampf(float(e[4]), -0.4, 0.4)), Vector3(w.x, gy, w.z) + out * float(F.get("out", 0.0))))
+		var mt: StandardMaterial3D = mat(str(F.set), float(F.get("tiles", 0.1)), Color(str(F.get("tint", "#ffffff"))) * tint * float(F.get("light", 1.0)), 0.0).duplicate()
 		mt.disable_fog = true   # like the giant itself (own)
 		for c in groups:
 			var X: Array = groups[c]; var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = me; mm.instance_count = X.size()

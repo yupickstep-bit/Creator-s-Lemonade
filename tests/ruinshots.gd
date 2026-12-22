@@ -115,7 +115,7 @@ func _ruin(w: String) -> void:
 		var c := Vector2(q.x, q.z)
 		var e := Structs.world_of(q, Structs.entry_at(q)) if Structs.has_way(Structs.T[q.t]) else c + Vector2(0, float(Structs.T[q.t].r))
 		var n := (e - c).normalized().rotated(0.5 if w.begins_with("ruin_") else 0.0)
-		await _go(c + n * (float(Structs.T[q.t].r) + 7.0 if w.begins_with("ruin_") else (e - c).length() + 1.8), c, 0.12 if w.begins_with("ruin_") else 0.05)
+		await _go(c + n * (float(Structs.T[q.t].r) + (15.0 if str(Structs.T[q.t].kit) == "tower" else 7.0) if w.begins_with("ruin_") else (e - c).length() + 1.8), c, 0.2 if w.begins_with("ruin_") else 0.05)
 		await _shot(w); return
 	print("NONE ", w)
 

@@ -122,6 +122,7 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   out in the texture's own small mip levels, so nothing changes past some 50 m and Potato has none), and carved panels, chain and
   armour scales at reading height round the Chained King and the Standing Court (`MegaArt.foot`: `mega_foot.glb` from
   `mega_foot.py`, set along the cut of the model at the land's own height, drawn within `foot_far_m`; not solid).
+  The King's crags, pillars, rocks and chains are out of the haze like him (`MegaArt.own`): in it they stood as flat white shapes.
 - Hints for new players (owner, 21 Dec 2026): `scripts/hints.gd` (`Hints`, `g.hints`), text and numbers in `data/hints.json`.
   A one-line tip ("Tip: ...", wood plate low in the middle, drawn by `hud.gd` via `Hints.draw`) the first time each thing
   comes up: talk, shop (`shop_keys`), bag, map (the wild), attack (a foe within `foe_r`), dodge (a blow taken), level,
@@ -520,7 +521,8 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   off the ways in, the stairs, chests and monsters, with a way past every piece; above `walk_over` it is solid
   (`Dungeon.thin`). Models: `HomeKit` reads a second file, `ruin_kit.glb` (`tools/art_kit/scripts/ruin_props.py`).
   Damage by condition: below ground `wear`, above it `Structs.Kit.wear` (`outside`): ragged tops where walls broke, stones
-  fallen out with a heap at the foot, lost merlons, cracks, moss and soot (`Structs.wear_of`, decals). Its own dice and
+  fallen out with a heap at the foot, lost merlons and cracks (pieces
+  of the kit, as many as the place has stone for), moss and soot (decals, `Structs.wear_of`). Its own dice and
   never solid, so shapes and solids stay. `--ruinfloortest` (`PLACES=99` walks every ruin floor); pictures `--ruinshots`.
 - Signs, not floating text (owner): `scripts/signs.gd` — `Signs.board` (a wooden board, carved lettering on both faces:
   shop signs, stall boards, door plaques, coach posts) and `Signs.tag` (a small name over a person or a thing).

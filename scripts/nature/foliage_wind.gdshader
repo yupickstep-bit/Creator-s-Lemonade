@@ -47,14 +47,13 @@ void fragment() {
 	if (is_leaf && near_fade > 0.0) {
 		// close to the camera the crown thins out leaf by leaf, so a canopy at eye height never fills the view (shadows keep
 		// it all): each leaf's own shade against the leaves round it says when it goes, and each branch goes a little sooner
-		// or later, so what is left is whole leaves; the dither only softens their edges
+		// or later, so what is left is leaves and no pattern of dots
 		float k = clamp((length(VERTEX) - near_fade * 0.35) / (near_fade * 0.65), 0.0, 1.0);
 		if (k < 1.0) {
 			float leaf = dot(textureLod(albedo_tex, UV * uv_scale, 3.0).rgb, vec3(0.333));
 			float round_it = dot(textureLod(albedo_tex, UV * uv_scale, 6.0).rgb, vec3(0.333));
 			float goes = mix(clamp(0.5 - 0.9 * (leaf / max(round_it, 0.001) - 1.0), 0.0, 1.0), COLOR.b, 0.35);
-			float ign = fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715))));
-			if (k * 1.1 < goes + 0.1 * ign) { discard; }
+			if (k * 1.02 < goes + 0.01) { discard; }
 		}
 	}
 	ALBEDO = a.rgb * tint;

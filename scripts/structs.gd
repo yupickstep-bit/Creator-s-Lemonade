@@ -712,7 +712,7 @@ class Kit:
 			sum += ar; F.append([a, b, c, n, sum, col, on_roof, mid, pow(maxf(mid.distance_to(a), maxf(mid.distance_to(b), mid.distance_to(c))) + 1.3, 2.0)])
 		if F.is_empty(): return
 		var way := Structs.entry_at(p) if Structs.has_way(TT) else Vector2.INF
-		var k := dmg * clampf(float(TT.r) / 12.0, 0.6, 1.6)
+		var k := dmg * clampf(sum / 500.0, 0.3, 1.15)   # by how much stone there is: a tower stands on little ground
 		var had: Array = []
 		for i in roundi(k * float(W.get("holes", 0.0))):
 			var q := _face(D, F, sum, 0.62, had, float(W.get("up_to", 9.0)))
@@ -722,11 +722,17 @@ class Kit:
 			if rooms.any(func(r): return Interiors.hit_point(r.box, at.x, at.z, 0.0)): continue   # not from inside a room
 			had.append(at)
 			var up := (Vector3.UP - n * n.y).normalized(); var s := 0.7 + D.randf() * 0.5
-			piece("hole", Transform3D(Basis(up.cross(n), up, n) * Basis(Vector3.BACK, D.randf() * TAU).scaled(Vector3(s, s, 1.0)), at - n * 0.03), q[2])
+			piece(HomeKit.look("hole", D.randi()), Transform3D(Basis(up.cross(n), up, n) * Basis.from_scale(Vector3(s * (0.8 + D.randf() * 0.5), s, 1.0)), at - n * 0.03), q[2])
 			var ft := Vector2(at.x, at.z) + Vector2(n.x, n.z).normalized() * 0.75   # and its stones at the foot of the wall
 			if D.randf() < float(W.get("heaps", 0.6)) and (way == Vector2.INF or ft.distance_to(way) > 3.0) and not q[3]:
 				piece("rubble" if D.randf() < 0.35 else "rubble_small", Transform3D(Basis(Vector3.UP, D.randf() * TAU).scaled(Vector3.ONE * (0.7 + D.randf() * 0.4)), Vector3(ft.x, -0.06, ft.y)), q[2])
+		for i in roundi(k * float(W.get("cracks", 0.0))):
+			var q := _face(D, F, sum, 1.1, had, float(W.get("up_to", 9.0)))
+			if q.is_empty() or q[3] or rooms.any(func(r): return Interiors.hit_point(r.box, q[0].x, q[0].z, 0.0)): continue
+			var n: Vector3 = q[1]; var up := (Vector3.UP - n * n.y).normalized(); had.append(q[0])
+			piece(HomeKit.look("crack", D.randi()), Transform3D(Basis(up.cross(n), up, n), q[0] - n * 0.03), q[2])
 		for w: String in Structs.wear_of(str(p.cond)):
+			if w == "cracks": continue   # above: far off, a dark line shows where a stain on dark stone does not
 			for i in roundi(k * float(W.get(w, 0.0))):
 				var q := _face(D, F, sum, 0.4, [], float(W.get("up_to", 9.0)) if w != "moss" else 3.0)
 				if not q.is_empty(): stains.append([w, q[0], q[1], 1.8 + D.randf() * 2.2, D.randf() * TAU])
