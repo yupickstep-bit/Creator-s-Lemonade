@@ -580,7 +580,7 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   a soft glow; never a plain ball). Fists hit when the fist gets there (`FPMoves.timing`). Riding, your hands rest on
   the reins (`rein_k`, `fp_arms.json` `reins`).
   Riding reins are `Harness.reins` (bit to your two hands). Horses' tails: `horse_tail.py`, then their manes:
-  `horse_mane.py` (each run once per model, on the original); `bridle.py` makes each ridden horse a bridle of straps for its own head.
+  `horse_mane.py` (each run once per model, on the original; the Duskmane's, mount and great beast, are violet and glow); `bridle.py` makes each ridden horse a bridle of straps for its own head.
   Weapon icons: `icon_bolden.py` made them thick and bright from the pack's originals; a big icon drawn small goes through
   `ItemArt.soft` (the canvas filter is nearest, thin lines vanished; `assets/icons` import with mipmaps). Place names stand on
   boards (`Signs.posted`). `Lemonade.danger` = the level a hunted foe comes at, shown wherever the hunt is named.

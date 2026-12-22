@@ -1,6 +1,7 @@
 """Fix the horses' tails in their finished files: the sculpted tail was a hoop-striped tube as thick as a leg and dragging
 on the ground (the hair mask had bands of coat in it). It is painted hair all the way, narrowed to a hanging switch and
 ended above the hocks' foot. Bones, weights and clips are untouched.
+The Duskmane's hair is violet and glows, so for it the hair is the bright half of the bands and its glow map is painted too.
   python3 horse_tail.py <model.glb> [...]      edits the .glb and the <name>_albedo.png beside it. Run ONCE on a model."""
 import io, json, os, struct, sys
 import numpy as np
@@ -11,6 +12,7 @@ NC = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
 
 
 def fix(path):
+    dusk = "duskmane" in path
     b = open(path, "rb").read(); n = struct.unpack("<I", b[12:16])[0]; j = json.loads(b[20:20 + n]); base = 20 + n + 8
     V = [bytearray(b[base + v.get("byteOffset", 0): base + v.get("byteOffset", 0) + v["byteLength"]]) for v in j["bufferViews"]]
     def acc(i):
@@ -39,14 +41,23 @@ def fix(path):
     for q in tri[hang[tri].all(1)]: d.polygon([(uv[v][0] * w2, uv[v][1] * h2) for v in q], fill=255)
     m = np.array(m.filter(ImageFilter.MaxFilter(9)).filter(ImageFilter.GaussianBlur(2))).astype(np.float32) / 255
     px = np.array(im).astype(np.float32); lum = px.mean(2); ins = m > 0.9
-    dark = ins & (lum < np.percentile(lum[ins], 50)); hair = px[dark].mean(0)
+    dark = ins & ((lum > np.percentile(lum[ins], 75)) if dusk else (lum < np.percentile(lum[ins], 50))); hair = px[dark].mean(0)
     R = np.random.default_rng(7); st = R.random((h2 // 16 + 2, w2)); yy = np.arange(h2) / 16.0; y0 = yy.astype(int); f = (yy - y0)[:, None]
     st = st[y0] * (1 - f) + st[y0 + 1] * f                                # long strands down the tail
-    paint = hair[None, None] * (0.7 + 0.75 * st)[..., None]
-    out = px * (1 - m[..., None]) + paint * m[..., None]
-    im = Image.fromarray(np.clip(out, 0, 255).astype(np.uint8)); f2 = io.BytesIO(); im.save(f2, "PNG", optimize=True); V[bv] = bytearray(f2.getvalue())
-    png = path[:-4] + "_albedo.png"
-    if os.path.exists(png): open(png, "wb").write(f2.getvalue())
+    paint = hair[None, None] * ((0.12 + 0.9 * st ** 1.5) if dusk else (0.7 + 0.75 * st))[..., None]
+    def put(px, paint, m, what):
+        out = px * (1 - m[..., None]) + paint * m[..., None]; bv = j["images"][next(i for i, im in enumerate(j["images"]) if im["name"].endswith(what))]["bufferView"]
+        im = Image.fromarray(np.clip(out, 0, 255).astype(np.uint8)); f2 = io.BytesIO(); im.save(f2, "PNG", optimize=True); V[bv] = bytearray(f2.getvalue())
+        png = path[:-4] + "_%s.png" % what
+        if os.path.exists(png): open(png, "wb").write(f2.getvalue())
+    if dusk:                                                              # the glow: only the bright strands; the tufts at the hooves too
+        e = Image.open(io.BytesIO(bytes(V[j["images"][next(i for i, im in enumerate(j["images"]) if im["name"].endswith("emission"))]["bufferView"]]))).convert("RGB")
+        ex = np.array(e).astype(np.float32); L = [i for i, x in enumerate(names) if x.startswith("leg")]; lw = (np.isin(acc(A["JOINTS_0"]), L) * W).sum(1); lm = Image.new("L", e.size); d = ImageDraw.Draw(lm)
+        for q in tri[(lw[tri] > 0.5).all(1)]: d.polygon([(uv[v][0] * e.size[0], uv[v][1] * e.size[1]) for v in q], fill=255)
+        lm = ((np.array(lm) > 0) & (ex.sum(2) > 60)).astype(np.float32); m = np.maximum(m, np.array(Image.fromarray(lm).resize(im.size)))
+        me = np.array(Image.fromarray(m).resize(e.size)); se = np.array(Image.fromarray(st.astype(np.float32)).resize(e.size, Image.BOX)); on = (me > 0.9) & (ex.sum(2) > 60)
+        put(ex, ex[on].mean(0)[None, None] * (0.08 + 0.9 * se ** 2.2)[..., None], me, "emission")
+    put(px, paint, m, "albedo")
     # ---- write it back
     buf = bytearray()
     for v, data in zip(j["bufferViews"], V):

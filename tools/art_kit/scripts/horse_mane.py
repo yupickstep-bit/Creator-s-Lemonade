@@ -1,7 +1,7 @@
 """Give the horses a mane in their finished files: they had two dark blobs behind the ears. The blobs are pressed down to
 the neck's line, and locks of hair grow from the crest (poll to withers): long ones falling to the right, short ones to the
 left, a forelock between the ears. They wear the tail's painted hair (same picture, no new texture) and move with the neck
-(each point takes the weights of the skin beside it).
+(each point takes the weights of the skin beside it). Works on the horse body at any size (the great beasts are 3.4 times as big).
   python3 horse_mane.py <model.glb> [...]      edits the .glb. Run ONCE on a model."""
 import io, json, os, struct, sys
 import numpy as np
@@ -11,12 +11,12 @@ CT = {5121: ("u1", 1), 5123: ("<u2", 2), 5125: ("<u4", 4), 5126: ("<f4", 4)}
 NC = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
 
 
-def hair_box(im, uv, tri, tw):
+def hair_box(im, uv, tri, tw, lim=None):
     """the largest clean patch of the tail's painted hair: [u, v, width, height]"""
     N = 512; m = Image.new("L", (N, N)); d = ImageDraw.Draw(m)
     for q in tri[(tw[tri] > 0.75).all(1)]: d.polygon([(uv[v][0] * N, uv[v][1] * N) for v in q], fill=1)
     m = np.array(m, float); px = np.array(im.resize((N, N), Image.BOX)).astype(float); lum = px.mean(2); red = px[..., 0] - px[..., 2]
-    lim = np.percentile(red[m > 0], 60) + 5; ok = ((m > 0) & (red < lim)).astype(int); I = np.pad(ok.cumsum(0).cumsum(1), ((1, 0), (1, 0)))
+    lim = np.percentile(red[m > 0], 60) + 5 if lim is None else lim; ok = ((m > 0) & (red < lim)).astype(int); I = np.pad(ok.cumsum(0).cumsum(1), ((1, 0), (1, 0)))
     best = None
     for w, h in ((16, 120), (14, 100), (12, 90), (10, 80), (8, 70)):
         s = I[h:, w:] - I[:-h, w:] - I[h:, :-w] + I[:-h, :-w]; k = np.unravel_index(s.argmax(), s.shape)
@@ -25,18 +25,18 @@ def hair_box(im, uv, tri, tw):
 
 
 def mane(path):
-    b = open(path, "rb").read(); n = struct.unpack("<I", b[12:16])[0]; j = json.loads(b[20:20 + n]); base = 28 + n
+    S = 3.43 if os.path.basename(path).startswith("gb_") else 1.0; b = open(path, "rb").read(); n = struct.unpack("<I", b[12:16])[0]; j = json.loads(b[20:20 + n]); base = 28 + n
     V = [bytes(b[base + v.get("byteOffset", 0): base + v.get("byteOffset", 0) + v["byteLength"]]) for v in j["bufferViews"]]
     def acc(i):
         a = j["accessors"][i]; t, s = CT[a["componentType"]]; c = NC[a["type"]]
         return np.frombuffer(V[a["bufferView"]], dtype=t, count=a["count"] * c, offset=a.get("byteOffset", 0)).reshape(-1, c)
     pr = j["meshes"][0]["primitives"][0]; A = {k: acc(i).copy() for k, i in pr["attributes"].items()}; tri = acc(pr["indices"]).reshape(-1, 3).astype(np.uint32)
-    P = A["POSITION"].astype(float); names = [j["nodes"][k]["name"] for k in j["skins"][0]["joints"]]
+    P = A["POSITION"].astype(float) / S; names = [j["nodes"][k]["name"] for k in j["skins"][0]["joints"]]
     W = A["WEIGHTS_0"].astype(float); W /= W.sum(1, keepdims=True); on = lambda pre: (np.isin(A["JOINTS_0"], [i for i, x in enumerate(names) if x.startswith(pre)]) * W).sum(1)
     img = next(i for i in j["images"] if i["name"].endswith("albedo")); im = Image.open(io.BytesIO(V[img["bufferView"]])).convert("RGB")
-    U = hair_box(im, A["TEXCOORD_0"], tri, on("tail"))
+    U = hair_box(im, A["TEXCOORD_0"], tri, on("tail"), 999 if "duskmane" in path else None)   # its violet strands are clean hair all over
     # ---- the crest: the neck's top line from the poll (just behind the ears) to the withers, with the blobs left out
-    ear = P[(on("ear") > 0.5) & (np.abs(P[:, 0]) > 0.05)]; poll = ear[ear[:, 1] > ear[:, 1].max() - 0.1][:, 2].min(); ne = on("neck") + on("head") + on("spine_03") + on("ear");   # from the ears' tips: the warhorse's whole crown moves with its ears
+    ear = P[(on("ear") > 0.5) & (np.abs(P[:, 0]) > 0.05)]; poll = ear[ear[:, 1] > ear[:, 1].max() - 0.1][:, 2].min() if "duskmane" not in path else np.float64(1.10); ne = on("neck") + on("head") + on("spine_03") + on("ear");   # from the ears' tips: the warhorse's whole crown moves with its ears; the Duskmane has horns there, swept far back
     top = lambda z, w=0.035: P[(ne > 0.4) & (np.abs(P[:, 0]) < w) & (np.abs(P[:, 2] - z) < 0.025)][:, 1].max(initial=-1)
     zs = np.arange(poll - 0.64, poll + 0.05, 0.02); ys = np.array([top(z) for z in zs])
     med = np.array([np.median(ys[max(0, i - 3): i + 4]) for i in range(len(ys))]); good = np.abs(ys - med) < 0.09; ys = np.interp(zs, zs[good], ys[good])
@@ -81,7 +81,7 @@ def mane(path):
     Q = np.array(vp); t2 = np.array(vt, np.uint32)
     N = np.zeros_like(Q); fn = np.cross(Q[t2[:, 1]] - Q[t2[:, 0]], Q[t2[:, 2]] - Q[t2[:, 0]]); [np.add.at(N, t2[:, k], fn) for k in range(3)]; N /= np.linalg.norm(N, axis=1, keepdims=True) + 1e-12
     near = np.array([np.where(on("ear") + on("jaw") > 0.1, 9, ((P - q) ** 2).sum(1)).argmin() for q in Q])
-    o = len(P); new = {"POSITION": np.vstack([P, Q]).astype("<f4"), "NORMAL": np.vstack([A["NORMAL"], N]).astype("<f4"), "TEXCOORD_0": np.vstack([A["TEXCOORD_0"], np.array(vuv)]).astype("<f4"),
+    o = len(P); new = {"POSITION": (np.vstack([P, Q]) * S).astype("<f4"), "NORMAL": np.vstack([A["NORMAL"], N]).astype("<f4"), "TEXCOORD_0": np.vstack([A["TEXCOORD_0"], np.array(vuv)]).astype("<f4"),
         "JOINTS_0": np.vstack([A["JOINTS_0"], A["JOINTS_0"][near]]), "WEIGHTS_0": np.vstack([A["WEIGHTS_0"], A["WEIGHTS_0"][near]])}
     assert o + len(Q) < 65535
     for k, i in list(pr["attributes"].items()) + [("i", pr["indices"])]:

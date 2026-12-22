@@ -52,6 +52,11 @@ func _ready() -> void:
 		for o in open:
 			if o != q and Vector2(o.x - q.x, o.z - q.z).length() < float(GT.R.spawn.min_gap): ok_spots = false
 	check(ok_spots, "each on open ground, clear of the town, the kingdoms, the sea and each other")
+	var grown := 0; var tried := 0
+	for i in 12:
+		var s := GT.find_spot(g.player.x, g.player.z)
+		if s != Vector2.INF: tried += 1; grown += int(GT.plants_near(s.x, s.y, 2.2) > 0)
+	check(tried > 0 and grown * 6 <= tried, "and nothing grows through their stone base (%d of %d)" % [grown, tried])
 	check(open.all(func(q): return q.seed == (hash([int(G.seed), q.id]) & 0x7FFFFFFF)), "each gate's seed comes from the world's gate seed and its id (rebuildable)")
 	check(open.all(func(q): return GT.rank_info(q.rank).enemy_level[0] <= q.lv and q.lv <= GT.rank_info(q.rank).enemy_level[1]), "monster levels sit in each rank's range")
 	# one right beside you: its portal, the prompt, the page

@@ -242,8 +242,21 @@ func find_spot(px: float, pz: float) -> Vector2:
 		var a := rng.randf() * TAU
 		var d := rng.randf_range(float(SP.get("min_dist_player", 60.0)), float(SP.get("max_dist_player", 240.0)))
 		var x := floorf(px + cos(a) * d) + 0.5; var z := floorf(pz + sin(a) * d) + 0.5
-		if spot_ok(x, z, ground, SP): return Vector2(x, z)
+		if not spot_ok(x, z, ground, SP): continue
+		for k in 80:   # a step or a few aside, where nothing grows through its stone base; close by, for the land there is laid out already
+			var q := Vector2(x, z) + (Vector2.from_angle(k * 2.4) * sqrt(k)).round()
+			if plants_near(q.x, q.y, 3.3) == 0 and spot_ok(q.x, q.y, ground, SP): return q
+		return Vector2(x, z)
 	return Vector2.INF
+
+
+## trees, bushes, logs and pebbles standing within r of a point
+func plants_near(x: float, z: float, r: float) -> int:
+	var n := 0; var R0 := ceili(r)
+	for j in range(floori(z) - R0, floori(z) + R0 + 1):
+		for i in range(floori(x) - R0, floori(x) + R0 + 1):
+			if Vector2(i + 0.5 - x, j + 0.5 - z).length() < r and g.base.kind_at(i, j) != "": n += 1
+	return n
 
 
 func spot_ok(x: float, z: float, ground: Array, SP: Dictionary) -> bool:
@@ -331,7 +344,13 @@ func build(q: Dictionary) -> void:
 	var n := Node3D.new(); n.name = "gate_" + q.id
 	n.position = Vector3(q.x, Wild.gy(q.x, q.z), q.z)
 	var face := atan2(g.player.x - q.x, g.player.z - q.z)   # it opens facing the one who sees it first
-	n.rotation.y = face
+	var side := 1.0; var least := 1000   # the Guild's signpost beside it, on the side and at the turn with the fewest plants about
+	for o: Array in [[0.0, 1.0], [0.0, -1.0], [0.35, 1.0], [-0.35, -1.0], [-0.35, 1.0], [0.35, -1.0], [0.7, 1.0], [-0.7, -1.0]]:
+		var a := Vector2(o[1] * (1.9 * sz + 0.9), 0.7).rotated(-face - o[0]); var f := Vector2(0, 1.5).rotated(-face - o[0])
+		var k := plants_near(q.x + a.x, q.z + a.y, 2.4) + plants_near(q.x + a.x + f.x, q.z + a.y + f.y, 2.0)
+		if k < least: least = k; side = o[1]; n.rotation.y = face + o[0]
+		if k == 0: break
+	face = n.rotation.y
 	var m: ShaderMaterial = GatePortal.material("red" if q.red else q.shown)
 	var PO: Dictionary = R.get("portal", {})
 	if Quality.p("texture_tier") != "potato": m.set_shader_parameter("intensity", float(PO.get("intensity_by", {}).get("red" if q.red else q.shown, PO.get("intensity", 3.0))))
@@ -348,8 +367,8 @@ func build(q: Dictionary) -> void:
 	n.add_child(stone)
 	var l := OmniLight3D.new(); l.light_color = col; l.light_energy = float(PO.get("light", 1.0)) * (1.0 + sz); l.omni_range = 7.0 * sz; l.position.y = 1.9 * sz
 	l.shadow_enabled = false; n.add_child(l)
-	var at := Vector2(1.9 * sz + 0.9, 0.7).rotated(-face)   # the Guild's signpost beside it
-	Signs.post(n, "Rank %s  ·  %s" % [q.shown, theme_name(q)], Vector3(1.9 * sz + 0.9, Wild.gy(q.x + at.x, q.z + at.y) - n.position.y, 0.7), -0.25, col.lightened(0.25), 2.0)
+	var at := Vector2(side * (1.9 * sz + 0.9), 0.7).rotated(-face)
+	Signs.post(n, "Rank %s  ·  %s" % [q.shown, theme_name(q)], Vector3(side * (1.9 * sz + 0.9), Wild.gy(q.x + at.x, q.z + at.y) - n.position.y, 0.7), -0.25 * side, col.lightened(0.25), 2.0)
 	add_child(n)
 	GatePortal.open(m, n)
 	built[q.id] = n; mats[q.id] = m

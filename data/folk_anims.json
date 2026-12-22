@@ -14,7 +14,7 @@
 		"sit": 0.5
 	},
 	"motion": {
-		"_doc": "vs: ground speed smoothed at vs_k per s. Walks the moment it moves, stops when vs < stop_v for stop_t s. Runs (run_clip) above mid=(walk_v+run_v)/2 x size x (1 +- run_hyst). Walk/run clips play at vs / (clip's walk_v x size), held in speed_k, eased at speed_ease per s. Other clips play at 1 +- spread (each person their own), so a crowd is never in step. walk_v: ground metres per second the body's own walk and run cover at speed 1 and size 1 (measured by --folkanimtest); this project's walks carry theirs in folk_clips.json walk_v.",
+		"_doc": "vs: ground speed smoothed at vs_k per s. Walks the moment it moves, stops when vs < stop_v for stop_t s. Runs (run_clip) above mid=(walk_v+run_v)/2 x size x (1 +- run_hyst). Walk/run clips play at vs / (clip's walk_v x size), held in speed_k (a run up to run_k: a child keeping up with grown folk), eased at speed_ease per s. Other clips play at 1 +- spread (each person their own), so a crowd is never in step. walk_v: ground metres per second the body's own walk and run cover at speed 1 and size 1 (measured by --folkanimtest); this project's walks carry theirs in folk_clips.json walk_v.",
 		"vs_k": 7.0,
 		"stop_v": 0.2,
 		"stop_t": 0.25,
@@ -23,6 +23,7 @@
 			0.6,
 			2.1
 		],
+		"run_k": 2.5,
 		"speed_ease": 6.0,
 		"spread": 0.07,
 		"teleport_v": 12.0,

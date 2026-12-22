@@ -227,7 +227,7 @@ func tick(dt: float, sp: float, near: float) -> void:
 		want = rc if running else wc
 		var cv := (rv if running else wv) * legs
 		var K: Array = M.get("speed_k", [0.6, 1.8])
-		spd = clampf(vs / cv, float(K[0]), float(K[1]))
+		spd = clampf(vs / cv, float(K[0]), float(M.get("run_k", K[1])) if running else float(K[1]))
 		blend = num("blend.run", 0.25) if cur in [rc, walk_clip, "folk/walk_plain"] else num("blend.walk_in", 0.22)
 	else:
 		if cur == walk_clip or cur.contains("run") or cur.contains("walk"): blend = num("blend.walk_out", 0.35)
