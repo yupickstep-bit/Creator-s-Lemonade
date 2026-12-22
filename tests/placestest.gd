@@ -66,9 +66,12 @@ func _ready() -> void:
 	check(site != null, "ring courses stand out in the world")
 	p.x = site.x; p.z = site.z + 40.0
 	g.wild.stream(p.x, p.z, true); await frames(3)
-	M.sites_tick()
 	var C = null
-	for R in M.rings: if R.key == site.key: C = R
+	for i in 600:   # (worker threads make the ground it asks about: Move.site_near)
+		M.sites_tick()
+		for R in M.rings: if R.key == site.key: C = R
+		if C != null: break
+		await frames(1)
 	check(C != null and C.rs.size() == 6, "six golden rings in the sky")
 	# fly them on a winged mount
 	var c: Dictionary = Mounts.roll("griffin")

@@ -308,6 +308,8 @@ func _retired_dungeons() -> void:
 
 ## the character you play: magic from older saves moves onto them; they're marked as chosen
 func _char_in() -> void:
+	if not in_wild: wild.leave()   # nothing built for another save's world (Wild.warm)
+	wild.setup_look()   # while you wait anyway, not at the gate
 	var c := Chars.me()
 	if prog.has("mp"):
 		c.mp = max(float(c.get("mp", 0.0)), float(prog.mp)); prog.erase("mp")

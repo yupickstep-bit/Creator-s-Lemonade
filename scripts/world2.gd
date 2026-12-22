@@ -25,6 +25,7 @@ var beams: Array = []
 var far_root: Node3D = null
 var far_plane: MeshInstance3D = null
 var far_trees: MultiMeshInstance3D = null
+var far_job := -1   # the worker laying out the next ring of them
 var far_boxes: MultiMeshInstance3D = null
 var far_mat: ShaderMaterial = null
 var tree_mat: ShaderMaterial = null
@@ -254,13 +255,30 @@ func _far_boxes() -> void:
 
 
 ## the ring of tree clumps around you, rebuilt in steps as you walk (gFarRing)
+## (worked out on a worker thread: 200 ms, felt every 160 m)
 func _far_ring(cx: float, cz: float) -> void:
+	if far_job >= 0:
+		if not WorkerThreadPool.is_task_completed(far_job) and far_c != null: return   # still on the last one: asked again next frame
+		WorkerThreadPool.wait_for_task_completion(far_job)
 	far_c = Vector2(cx, cz)
-	var mm := far_trees.multimesh; var n := 0; var GC := 10.0; var GN := 100
+	far_job = WorkerThreadPool.add_task(_far_plant.bind(cx, cz, far_trees.multimesh.instance_count))
+
+
+func _exit_tree() -> void:
+	if far_job >= 0: WorkerThreadPool.wait_for_task_completion(far_job); far_job = -1
+
+
+func _far_set(buf: PackedFloat32Array, n: int) -> void:
+	far_trees.multimesh.buffer = buf; far_trees.multimesh.visible_instance_count = n
+
+
+func _far_plant(cx: float, cz: float, most: int) -> void:
+	var n := 0; var GC := 10.0; var GN := 100
+	var buf := PackedFloat32Array(); buf.resize(most * 16)
 	var ox := cx - GN * GC / 2.0; var oz := cz - GN * GC / 2.0
 	for j in GN:
 		for i in GN:
-			if n >= mm.instance_count: break
+			if n >= most: break
 			var x := ox + i * GC + 5.0; var z := oz + j * GC + 5.0
 			var k := Wild.land_at(x, z)
 			if k == "" or k == "sea" or k == "desert": continue
@@ -269,10 +287,11 @@ func _far_ring(cx: float, cz: float) -> void:
 			if h > minf(0.85, float(B.get("trees", 1.0)) * (0.36 if k == "forest" else 0.16)): continue
 			var s := 3.0 + h * 7.0; var ht := (7.0 if k == "frost" else (4.0 if k == "hell" else 5.5)) + h * 7.0
 			ht *= 1.6
-			mm.set_instance_transform(n, Transform3D(Basis.from_scale(Vector3(s, ht, s)), Vector3(x + (h - 0.5) * 6.0, ht / 2.0 - 0.6, z + (fmod(h * 7.0, 1.0) - 0.5) * 6.0)))
+			var o := n * 16   # a MultiMesh's own layout: the transform's three rows, then the colour
+			buf[o] = s; buf[o + 3] = x + (h - 0.5) * 6.0; buf[o + 5] = ht; buf[o + 7] = ht / 2.0 - 0.6; buf[o + 10] = s; buf[o + 11] = z + (fmod(h * 7.0, 1.0) - 0.5) * 6.0
 			var tc: String = {"pine": "#2e5a46", "dead": "#3a2a20", "crystal": "#8ab8d8"}.get(str(B.get("tree", "")), "#24521f" if k == "forest" else "#2f6a28")
-			mm.set_instance_color(n, Color(tc) * (0.85 + h * 0.3)); n += 1
-	mm.visible_instance_count = n
+			var tcc := Color(tc) * (0.85 + h * 0.3); buf[o + 12] = tcc.r; buf[o + 13] = tcc.g; buf[o + 14] = tcc.b; buf[o + 15] = tcc.a; n += 1
+	_far_set.call_deferred(buf, n)
 
 
 func far_tick() -> void:

@@ -653,8 +653,8 @@ func _sites_tick() -> void:
 			for si in range(floori((p.x - 150) / SS), floori((p.x + 150) / SS) + 1):
 				var key := "%s:%d:%d" % [kind, si, sj]
 				if bare.has(key) or sites.any(func(a): return a.key == key): continue
-				var s = mv.site_at(kind, si, sj)
-				if s == null or Vector2(s.x - p.x, s.z - p.z).length() > 150.0: continue
+				var s = mv.site_near(kind, si, sj, 150.0)
+				if s == null: continue
 				var A = build_site(kind, s)
 				if A != null: sites.append(A)
 

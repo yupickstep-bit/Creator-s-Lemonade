@@ -595,6 +595,11 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   `Gates.void_def`), and burn and poison follow what got through; elsewhere void still ignores it all. A dropped sack is
   `grave_sack.glb` (`grave_sack.py`). A save made at home wakes you at home. HUD text widths are remembered
   (`UIKit.measure`), and a button with no room isn't drawn. The title only prebuilds bodies without a model.
+- The land is made off the main thread: `Wild.stream(sync)` builds its pieces on every worker at once, `Wild.warm` (Town's
+  gate tick, within 40 m of the West Gate) builds what lies outside before you step out, and code that looks far ahead asks
+  `Wild.has_ground` first (null now, ask again) instead of `tile()`/`is_wall()`, which make a missing chunk on the spot
+  (70 ms). The every-second search for landmarks and halts is `Move.site_near`; `World2._far_plant` lays out the far trees
+  on a worker. A 780 m ride: 22 frames over 100 ms before, none after.
 - `mega_models.py` must export materials ("EXPORT"): without slot names every giant fell back to plain stone (`--megatest`
   checks the names).
 - Not built (owner to decide): a separate Hunter rank,

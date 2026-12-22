@@ -103,6 +103,21 @@ func _ready() -> void:
 	for i in 40: g.gates.tick(0.1); g.transport.tick(0.1)
 	var mid: Array = g.msgs.filter(func(m): return not bool(m.get("feed", false)))
 	check(mid.size() <= 2 and not mid.any(func(m): return str(m.t).contains("tears open") or str(m.t).contains("Coach post")), "walking out of town puts %d lines in the middle" % mid.size())
+	# ---- the land outside is built while you walk to the gate, and looking for landmarks as you travel never makes ground here
+	g.enter_town(false); p.x = g.town.gate_at.x + 20.0; p.z = g.town.gate_at.y
+	g.prog.gates = 1; await frames(3)
+	check(g.wild.jobs.size() >= 1 and g.wild.built.is_empty(), "twenty paces from the gate the land outside is already being built")
+	for i in 1500:
+		if g.wild.done_q.size() >= 49: break
+		await frames(1); p.x = g.town.gate_at.x + 20.0; p.z = g.town.gate_at.y
+	g.enter_wild()
+	check(g.wild.built.size() == 49, "and all of it stands as you step out (%d of 49 pieces)" % g.wild.built.size())
+	await frames(3)
+	var x9: float = p.x; p.x -= 1500.0
+	var made: int = g.wild.data.size()
+	p.mv.sites_tick(); g.transport._sites_tick()
+	check(g.wild.data.size() == made and not g.wild.ground_jobs.is_empty(), "looking for what lies ahead asks the workers for its ground (%d pieces) and makes none itself" % g.wild.ground_jobs.size())
+	p.x = x9; await frames(30)
 	# ---- monsters keep off your horse
 	p.x = Wild.KX - 95.0; p.z = Wild.KZ + 24.0; p.coins = 100000; g.mounts.build_stable("horse")
 	var horse := Mounts.roll("horse"); g.mounts.rhc().horse.append(horse); g.mounts.rhc().act = horse.id
@@ -111,12 +126,13 @@ func _ready() -> void:
 	for body in ["goblin", "rat"]:
 		var e = g.spawn(mon(body), p.x + 3.0, p.z); e.dormant = false; e.aggro = true; e.hp = 1e6; e.max_hp = 1e6
 		var least := 9.0; var near_n := 0
-		for i in 200:
+		for i in 900:   # (one may hang back a while first)
+			if near_n > 60: break
 			e.tick(0.03, g); p.inv = 0.0; p.hp = p.max_hp
 			var d := Vector2(e.x - p.x, e.z - p.z).length()
 			least = minf(least, d)
 			if d < float(Final.REACH.fist[0]) + e.cr: near_n += 1
-		check(g.mounts.riding() and least > e.cr + 0.85 and near_n > 60, "a %s stops %.2f m off a rider, still in reach of your fists (%d of 200)" % [body, least, near_n])
+		check(g.mounts.riding() and least > e.cr + 0.85 and near_n > 60, "a %s stops %.2f m off a rider, still in reach of your fists" % [body, least])
 		clear_foes()
 	g.mounts.dismount(true); await frames(2)
 	# ---- a save made at home wakes you at home

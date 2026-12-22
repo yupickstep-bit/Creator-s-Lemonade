@@ -652,24 +652,48 @@ const SITE_K := {"spire": [230, 0.75, 1], "cache": [170, 0.8, 2], "thermal": [15
 	# transport sites (scripts/transport.gd)
 	"aportal": [520, 0.7, 5], "hportal": [900, 0.6, 6], "dock": [200, 0.9, 7], "lift": [380, 0.75, 8], "rail": [300, 0.8, 9]}
 
+## the five spots a sector would try, best first; none when it has no such place
+func _cands(kind: String, si: int, sj: int) -> Array:
+	var SS: int = SITE_K[kind][0]
+	var id: int = SITE_K[kind][2]
+	if _h(si + id * 7919, sj, 1) > float(SITE_K[kind][1]): return []
+	return range(5).map(func(k: int) -> Vector2i: return Vector2i(int((si + 0.2 + _h(si + id * 7919, sj, 10 + k) * 0.6) * SS), int((sj + 0.2 + _h(si + id * 7919, sj, 20 + k) * 0.6) * SS)))
+
+
+var _near := {}   # sector -> its site, once it has been worked out
+## the site of this sector if it can lie within r of you, without ever stopping the game: a sector out of reach reads no
+## ground at all, one whose ground isn't made yet answers null and is asked again (the every-second search for what
+## stands around you; it made the ground of whole 900 m sectors on the main thread, some of it over and over)
+func site_near(kind: String, si: int, sj: int, r: float):
+	var key := "%s:%d:%d" % [kind, si, sj]
+	if not _near.has(key):
+		if kind != "rail" or Transport.plan().halts.is_empty():   # (the Old Line's halts are baked)
+			var C := _cands(kind, si, sj)
+			if not C.is_empty() and C.all(func(c: Vector2i) -> bool: return Vector2(c.x - p.x, c.y - p.z).length() > r + 1.0): return null
+			for c: Vector2i in C:
+				if not g.wild.has_ground(c.x - 2, c.y - 2, c.x + 3, c.y + 3): return null
+				if _fits(kind, c): break
+		_near[key] = site_at(kind, si, sj)
+	var s = _near[key]
+	return s if s != null and Vector2(s.x - p.x, s.z - p.z).length() <= r and g.wild.has_ground(s.x, s.z, s.x, s.z) else null
+
+
 func site_at(kind: String, si: int, sj: int):
 	if kind == "rail" and not Transport.plan().halts.is_empty():   # the Old Line is baked, halts and all (data/rail_ways.json)
 		var q = Transport.plan().halts.get(Vector2i(si, sj))
 		return {"key": "rail:%d:%d" % [si, sj], "x": q.x, "z": q.y, "si": si, "sj": sj} if q != null else null
-	var SS: int = SITE_K[kind][0]
-	var pr: float = SITE_K[kind][1]
-	var id: int = SITE_K[kind][2]
-	if _h(si + id * 7919, sj, 1) > pr: return null
-	for k in 5:
-		var x := int((si + 0.2 + _h(si + id * 7919, sj, 10 + k) * 0.6) * SS); var z := int((sj + 0.2 + _h(si + id * 7919, sj, 20 + k) * 0.6) * SS)
-		var ok := true
-		for j in range(-2, 3):
-			for i in range(-2, 3):
-				if kind != "cache" and kind != "dock" and not _free(x + i, z + j): ok = false
-				if kind == "dock" and absi(i) <= 1 and absi(j) <= 1 and not _free(x + i, z + j): ok = false
-				if kind == "cache" and not g.wild.in_water(x + i + 0.5, z + j + 0.5): ok = false
-		if ok: return {"key": "%s:%d:%d" % [kind, si, sj], "x": x + 0.5, "z": z + 0.5, "si": si, "sj": sj}
+	for c: Vector2i in _cands(kind, si, sj):
+		if _fits(kind, c): return {"key": "%s:%d:%d" % [kind, si, sj], "x": c.x + 0.5, "z": c.y + 0.5, "si": si, "sj": sj}
 	return null
+
+
+func _fits(kind: String, c: Vector2i) -> bool:
+	for j in range(-2, 3):
+		for i in range(-2, 3):
+			if kind != "cache" and kind != "dock" and not _free(c.x + i, c.y + j): return false
+			if kind == "dock" and absi(i) <= 1 and absi(j) <= 1 and not _free(c.x + i, c.y + j): return false
+			if kind == "cache" and not g.wild.in_water(c.x + i + 0.5, c.y + j + 0.5): return false
+	return true
 
 
 func sites_tick() -> void:
@@ -681,8 +705,8 @@ func sites_tick() -> void:
 	var SR: float = SITE_K.rings[0]
 	for sj in range(floori((p.z - 200) / SR), floori((p.z + 200) / SR) + 1):
 		for si in range(floori((p.x - 200) / SR), floori((p.x + 200) / SR) + 1):
-			var s0 = site_at("rings", si, sj)
-			if s0 == null or Vector2(s0.x - p.x, s0.z - p.z).length() > 200.0 or rings.any(func(a): return a.key == s0.key): continue
+			var s0 = site_near("rings", si, sj, 200.0)
+			if s0 == null or rings.any(func(a): return a.key == s0.key): continue
 			rings.append(_build_rings(s0))
 	for R in rings: _ring_tick(R)
 	for A in spires.duplicate():
@@ -695,8 +719,8 @@ func sites_tick() -> void:
 		var SS: float = SITE_K[kind][0]
 		for sj in range(floori((p.z - 150) / SS), floori((p.z + 150) / SS) + 1):
 			for si in range(floori((p.x - 150) / SS), floori((p.x + 150) / SS) + 1):
-				var s = site_at(kind, si, sj)
-				if s == null or Vector2(s.x - p.x, s.z - p.z).length() > 150.0: continue
+				var s = site_near(kind, si, sj, 150.0)
+				if s == null: continue
 				var L0: Array = spires if kind == "spire" else (caches if kind == "cache" else thermals)
 				if L0.any(func(a): return a.key == s.key): continue
 				if kind == "spire": spires.append(_build_spire(s))

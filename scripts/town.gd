@@ -827,6 +827,7 @@ func _gate_tick(dt: float) -> void:
 	if gate_doors.is_empty() or not is_instance_valid(gate_doors[0]): return
 	var d := Vector2(g.player.x - gate_at.x, g.player.z - gate_at.y).length()
 	var may: bool = g.deep.gates_open()
+	if may and d < 40.0: g.wild.warm(Vector2(g.wild.gate.x - 3.0, g.wild.gate.y))
 	if d < 3.0 and not may and not gate_warned:
 		gate_warned = true; g.say("The gates of Aldmoor stay shut. The King will open them once you have cleared Floor %d." % Deep.GATE, Color("#ffcf6a"))
 	if d > 4.5: gate_warned = false

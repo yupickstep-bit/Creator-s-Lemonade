@@ -612,6 +612,27 @@ func get_data(ci: int, cj: int) -> Dictionary:
 	return D
 
 
+var ground_q: Array = []   # [key, chunk data, epoch] made for has_ground, waiting to join `data` (stream)
+var ground_jobs := {}      # chunk key -> its worker task
+## is the land from (x0, z0) to (x1, z1) known? What isn't is made on a worker thread and known a moment later; tile() and
+## is_wall() would make it here and now, up to 70 ms a chunk, which was felt as a stutter all the way across country.
+## Two at a time: what you see (stream) comes first.
+func has_ground(x0: float, z0: float, x1: float, z1: float) -> bool:
+	var ok := true
+	for cj in range(maxi(0, floori(z0) / CH), mini(WSIZE - 1, floori(z1)) / CH + 1):
+		for ci in range(maxi(0, floori(x0) / CH), mini(WSIZE - 1, floori(x1)) / CH + 1):
+			var k := chunk_key(ci, cj)
+			if data.has(k): continue
+			ok = false
+			if not jobs.has(k) and not ground_jobs.has(k) and ground_jobs.size() < 2: ground_jobs[k] = WorkerThreadPool.add_task(_ground_job.bind(ci, cj, epoch))
+	return ok
+
+
+func _ground_job(ci: int, cj: int, ep: int) -> void:
+	var D := gen_data(ci, cj); _shape(D)
+	mtx.lock(); ground_q.append([chunk_key(ci, cj), D, ep]); mtx.unlock()
+
+
 func tile(x: int, z: int) -> int:
 	if x < 0 or z < 0 or x >= WSIZE or z >= WSIZE: return T_CLIFF
 	var D := get_data(x / CH, z / CH)
@@ -1320,13 +1341,39 @@ func rebuild(x: int, z: int) -> void:
 	_build_job(ci, cj, epoch)
 
 
+## the chunks to build next round (ci0, cj0), nearest first
+func _wanted(ci0: int, cj0: int) -> Array:
+	var want: Array = []
+	for dj in range(-RADIUS, RADIUS + 1):
+		for di in range(-RADIUS, RADIUS + 1):
+			var k2 := chunk_key(ci0 + di, cj0 + dj)
+			if not built.has(k2) and not jobs.has(k2): want.append([di * di + dj * dj, ci0 + di, cj0 + dj])
+	want.sort_custom(func(a, b): return a[0] < b[0])
+	return want
+
+
+## you're walking up to the gate at `at`: build what lies outside it on the worker threads now, three chunks at a time
+## (called every frame), so stepping out doesn't stop the game for seconds. stream() takes them up; leave() drops them.
+func warm(at: Vector2) -> void:
+	var want := _wanted(floori(at.x) / CH, floori(at.y) / CH)
+	if active != null or want.is_empty(): return
+	setup_look()
+	if jobs.values().filter(func(t: int) -> bool: return not WorkerThreadPool.is_task_completed(t)).size() >= 3: return
+	jobs[chunk_key(want[0][1], want[0][2])] = WorkerThreadPool.add_task(_build_job.bind(want[0][1], want[0][2], epoch))
+
+
 ## keep the chunks around (wx, wz) built and drop the far ones (port of chunksTick)
 func stream(wx: float, wz: float, sync := false) -> void:
 	var ci0 := floori(wx) / CH; var cj0 := floori(wz) / CH
 	# finished builds join the scene, one or two a frame
 	mtx.lock()
 	var q := done_q.duplicate(); done_q.clear()
+	var gq := ground_q.duplicate(); ground_q.clear()
 	mtx.unlock()
+	for r in gq:
+		if r[2] != epoch: continue
+		WorkerThreadPool.wait_for_task_completion(ground_jobs[r[0]]); ground_jobs.erase(r[0])
+		if not data.has(r[0]): data[r[0]] = r[1]
 	for r in q:
 		var k: int = r[0]
 		if r[3] != epoch: continue
@@ -1340,17 +1387,12 @@ func stream(wx: float, wz: float, sync := false) -> void:
 		var ci: int = r[1].ci; var cj: int = r[1].cj
 		if abs(ci - ci0) > RADIUS + 1 or abs(cj - cj0) > RADIUS + 1 or built.has(k): continue
 		var nd := _make_node(r[2]); add_child(nd); built[k] = nd
-	# what to build next, nearest first
-	var want: Array = []
-	for dj in range(-RADIUS, RADIUS + 1):
-		for di in range(-RADIUS, RADIUS + 1):
-			var k2 := chunk_key(ci0 + di, cj0 + dj)
-			if not built.has(k2) and not jobs.has(k2): want.append([di * di + dj * dj, ci0 + di, cj0 + dj])
-	want.sort_custom(func(a, b): return a[0] < b[0])
+	var want := _wanted(ci0, cj0)
+	if sync and not want.is_empty():   # all at once, one on each worker: done here one after another it froze the game for 2-4 s
+		var ep := epoch
+		WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(func(i: int) -> void: _build_job(want[i][1], want[i][2], ep), want.size(), -1, true))
 	for w in want:
-		if sync:
-			_build_job(w[1], w[2], epoch)
-		elif jobs.size() < 3:
+		if not sync and jobs.size() < 3:
 			var kk := chunk_key(w[1], w[2])
 			jobs[kk] = WorkerThreadPool.add_task(_build_job.bind(w[1], w[2], epoch))
 	if sync: stream(wx, wz, false); return
@@ -1422,8 +1464,9 @@ func _build_castle() -> void:
 ## when the game closes, let running builds finish before this node goes (they only make arrays now, so waiting is safe)
 func _exit_tree() -> void:
 	for k in jobs: WorkerThreadPool.wait_for_task_completion(jobs[k])
+	for k in ground_jobs: WorkerThreadPool.wait_for_task_completion(ground_jobs[k])
 	for t in old_jobs: WorkerThreadPool.wait_for_task_completion(t)
-	jobs.clear(); old_jobs.clear()
+	jobs.clear(); ground_jobs.clear(); old_jobs.clear()
 
 
 ## builds left over from a trip that ended: reap them once they're done, and drop what they made
@@ -1437,7 +1480,7 @@ func _process(_dt: float) -> void:
 			RenderingServer.global_shader_parameter_set("water_player", Vector4(p.x, wt("surface_y", -0.08), p.z, stir))
 	for t in old_jobs.duplicate():
 		if WorkerThreadPool.is_task_completed(t): WorkerThreadPool.wait_for_task_completion(t); old_jobs.erase(t)
-	if active == null and not done_q.is_empty():
+	if active == null and jobs.is_empty() and not done_q.is_empty():
 		mtx.lock()
 		done_q.clear(); mtx.unlock()
 
@@ -1457,9 +1500,10 @@ func leave() -> void:
 	# their results are thrown away when they land
 	epoch += 1
 	for k in jobs: old_jobs.append(jobs[k])
-	jobs.clear()
+	for k in ground_jobs: old_jobs.append(ground_jobs[k])
+	jobs.clear(); ground_jobs.clear()
 	mtx.lock()
-	done_q.clear()
+	done_q.clear(); ground_q.clear()
 	mtx.unlock()
 	for k in built: built[k].queue_free()
 	built.clear()
