@@ -125,6 +125,9 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   armour scales at reading height round the Chained King and the Standing Court (`MegaArt.foot`: `mega_foot.glb` from
   `mega_foot.py`, set along the cut of the model at the land's own height, drawn within `foot_far_m`; not solid).
   The King's crags, pillars, rocks and chains are out of the haze like him (`MegaArt.own`): in it they stood as flat white shapes.
+  His skin and the Wanderer's carry stain and shade in the vertex colour over their whole height (`mega_models.py` `stain`, material
+  `vertex_color_use_as_albedo`), so the painted set's repeat doesn't show. His chain is `king_link.glb`, laid evenly along a curve, each link a
+  quarter turn from the last (`King.LINK` = the hole's length). His ribs stay above the plates at his foot, which follow the model's cut.
 - Hints for new players (owner, 21 Dec 2026): `scripts/hints.gd` (`Hints`, `g.hints`), text and numbers in `data/hints.json`.
   A one-line tip ("Tip: ...", wood plate low in the middle, drawn by `hud.gd` via `Hints.draw`) the first time each thing
   comes up: talk, shop (`shop_keys`), bag, map (the wild), attack (a foe within `foe_r`), dodge (a blow taken), level,
@@ -541,14 +544,18 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   a gate's portal, a cave, a home for sale), `Signs.posted` (a name across a lane) and `Signs.tag` (a small name over a person or a thing).
   "\n" in a board's words makes a second line. The Old Kings' Hall has its names on boards over the statues (`Vast._name_board`), the
   Sanctum's eleven gods are stone people (`Folk.to_stone`) with a name plate on the foot, the Ancient Dwarven Forge's name is on its hood.
-- Gates and plants: `Gates.find_spot` steps aside to where nothing grows through the stone base, `Gates.build` turns the signpost to the
-  clearest side (`plants_near`). Cacti (`tools/art_kit/scripts/cactus.py`): six shapes in `land_art.json` `tree_sets`, colours in the vertices.
+- Gates and plants: `Gates.find_spot` steps aside to where nothing grows through the stone base and the ground is near level, `Gates.build`
+  turns the signpost to the clearest side (`plants_near`). On a slope the base's top is level with the highest ground round it, with a second
+  step below; `Wild.keep_bare` keeps tufts and pebbles off it (nothing saved). Built and cave gates call
+  `SkyDay.roofed()`: the day's sky and sun shone in there and glossy walls mirrored it as white lines (wild caves and ruins still have it). Cacti (`tools/art_kit/scripts/cactus.py`): six shapes in `land_art.json` `tree_sets`, colours in the vertices.
 - A ruin says how dangerous it is inside (`Structs.way_lv`): in the door's prompt and, once you know its name, in the HUD line on its ground.
 - Village squares and the ground under wild houses and ruins are trodden earth with soft edges (`Wild._trodden`, drawn like a road); a
   kingdom keeps its stone. Under the open sky the fog takes the colour of the sky behind a thing (`fog_aerial_perspective`, sky.gd).
   `SkyDay.tick` sets the haze's distances and then calls `Game._view_fog` itself: any line that sets them later in the frame
   puts a wall of haze at 95 m in front of the far view (world2test). The sky's `fogc` is linear.
   The far land wears each land's `far` colour (`land_art.json`: its ground textures' mean; change them with the textures), painted on a worker.
+  Out to `World2.FAR_R` (512 m) it has the world's own hills (`far_land`, from `Wild.lat_raw`) and groves where Wild grows trees (`far_trees.glb` from
+  `far_trees.py`: one MultiMesh a shape, crown colours `far_trees` in `land_art.json`); beyond that it is flat and bare.
 - Monster weapons and shots (owner): `scripts/monster_gear.gd` (`MonsterGear`), `data/monster_gear.json`, models from
   `tools/art_kit/scripts/monster_gear.py` in `assets/models/monster_gear`. Bodies hold their weapon on `hand.R` (sized to the
   body once in the world, `_fit`); shots with a `tx` fly as real things (dagger, arrow, axe, bone, rock/boulder, web, bomb),
@@ -619,6 +626,8 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
 - Main roads go round what was built beside them (`Realms._round`, `_way_round`: houses, walls, ruins, cave mounds; 1 m
   steps, three tiles clear); a road that meets nothing is unchanged. A minecart ride keeps both its halts standing
   (`ride.halts`) and each lays its half of the line (`TRACK_FAR`), so the rails never end in the open.
+  Track and cart lean with the ground, along and across (`_lay_chunk`, `_ride_tick`), and no tuft or pebble grows between the rails
+  (`Transport.on_track`).
 - `mega_models.py` must export materials ("EXPORT"): without slot names every giant fell back to plain stone (`--megatest`
   checks the names).
 - Not built (owner to decide): a separate Hunter rank,

@@ -471,6 +471,7 @@ func _mega(id: String, haze: bool) -> Node3D:
 			if slot == "glow": m.albedo_color = Color(L[slot]); m.emission = Color(L[slot])
 			else: m.albedo_color = Color(L[slot])
 		if slot == "hide" and L.has("e"): m.emission_enabled = true; m.emission = Color(L.e); m.emission_energy_multiplier = 0.5
+		m.vertex_color_use_as_albedo = slot in ["stone", "moss"]   # the Wanderer's stains and shade (mega_models.py stain); white where a model has none
 		if haze: m.disable_fog = true; _mats.append([m, m.albedo_color])
 		over[slot] = m
 	MegaArt.dress(n, MEGA_OF[id], over)

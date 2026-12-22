@@ -22,12 +22,12 @@
 		"hole": {"flat": "#0c0a08"}, "glow": {"glow": "#ffb060", "e": 3.0}
 	},
 	"tiles": {
-		"walker": 12.0, "ribs": 10.0, "sword": 10.0, "face": 8.0, "whale": 4.0, "colossus": 0.35, "anelse": 0.4, "king": 15.0,
+		"walker": 3.0, "ribs": 10.0, "sword": 10.0, "face": 8.0, "whale": 4.0, "colossus": 0.35, "anelse": 0.4, "king": 2.5, "king_link": 0.3,
 		"king_pillar": 0.25, "peak": 6.0, "nest_spike": 6.0, "orr_statue": 0.1, "orr_fallen": 0.1, "orr_stair": 0.06,
 		"orr_rib": 0.1, "orr_skull": 0.06, "orr_wall": 0.08, "orr_wall_gap": 0.08, "orr_tower": 0.08, "orr_hand": 0.08,
 		"orr_helm": 0.08, "strider": 0.12, "stoneback": 0.12
 	},
-	"near": {"king": 5.0, "king_pillar": 4.0, "peak": 5.0, "orr_statue": 4.5, "orr_fallen": 4.5, "orr_stair": 7.0, "orr_wall": 5.0, "orr_wall_gap": 5.0, "orr_tower": 5.0, "orr_hand": 5.0, "orr_helm": 5.0, "orr_rib": 4.5, "orr_skull": 7.0},
+	"near": {"king": 30.0, "king_pillar": 4.0, "peak": 5.0, "orr_statue": 4.5, "orr_fallen": 4.5, "orr_stair": 7.0, "orr_wall": 5.0, "orr_wall_gap": 5.0, "orr_tower": 5.0, "orr_hand": 5.0, "orr_helm": 5.0, "orr_rib": 4.5, "orr_skull": 7.0},
 	"_near": "close-up detail by model: its own painted set again, this many times finer, within some 50 m of you (MegaArt.near_tex); Potato has none",
 	"foot": {
 		"king": [
@@ -49,6 +49,7 @@
 		"colossus": {"parts": ["legR", "legL", "up", "hips", "chest", "back", "core", "armR", "armL", "head", "eyes", "horns", "wing_n", "wing_p"], "for": "the Colossus of the Depths (extras.gd)"},
 		"anelse": {"parts": ["angel"], "for": "Anelse the stone angel (wyrm.gd)"},
 		"king": {"parts": ["body", "head"], "for": "Vaseshamel, the Chained King (king.gd)"},
+		"king_link": {"parts": ["king_link"], "for": "one link of his chains (king.gd)"},
 		"king_pillar": {"parts": ["king_pillar"], "for": "the Chained King's six pillars (king.gd)"},
 		"peak": {"parts": ["peak"], "for": "the Crown Range (king.gd)"},
 		"nest_spike": {"parts": ["nest_spike"], "for": "the God Dragons' nests (wyrm.gd)"},

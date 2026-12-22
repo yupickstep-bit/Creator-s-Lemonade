@@ -122,6 +122,7 @@ var done_q: Array = []     # finished builds waiting for the main thread
 var mtx := Mutex.new()
 var epoch := 0
 var old_jobs: Array = []
+var bare := {}             # tiles without tufts or pebbles (keep_bare)
 var repl := {}             # chunk keys rebuilt in place (gathering, regrowth)
 var gate := Vector2(KX + 1.5, KZ + 22.5)
 var gate_leaves: Array = []
@@ -962,6 +963,7 @@ static func _box(st: SurfaceTool, s: Vector3, c: Vector3, col: Color) -> void:
 
 ## build one chunk's meshes from its facts (runs on a worker thread)
 func _build_job(ci: int, cj: int, ep: int) -> void:
+	mtx.lock(); var no_tuft := bare; mtx.unlock()
 	var D := gen_data(ci, cj)
 	_shape(D)   # banks, beds and the wet band (scripts/wild.gd: the shore field)
 	var x0 := ci * CH; var z0 := cj * CH
@@ -1181,6 +1183,7 @@ func _build_job(ci: int, cj: int, ep: int) -> void:
 				elif h3 < 0.014: kind = "peb"; ncol = Color(B.rock)
 				elif h3 < 0.0165 and not B.get("lava", false): kind = "log"; ncol = Color("#8a6a48")
 				if kind in ["bush", "peb", "log"] and Base.noprop.has(wz * WSIZE + wx): kind = ""   # gathered (Part 44)
+				if kind in ["tuft", "peb"] and (no_tuft.has(wz * WSIZE + wx) or Transport.on_track(ci, cj, Vector2(wx + 0.5, wz + 0.5), 1.3)): kind = ""   # nor between the rails
 				if kind != "":
 					var s2 := 0.8 + h * (0.7 if kind != "tuft" else 0.5)
 					var off := Vector2(0.5, 0.5) if kind != "tuft" and kind != "peb" else Vector2(0.2 + fmod(h * 6.0, 0.6), 0.2 + fmod(h * 9.0, 0.6))
@@ -1339,6 +1342,19 @@ func rebuild(x: int, z: int) -> void:
 	if jobs.has(k): WorkerThreadPool.wait_for_task_completion(jobs[k]); jobs.erase(k)
 	repl[k] = true
 	_build_job(ci, cj, epoch)
+
+
+## no grass tufts or pebbles within r of (x, z): a gate's stone base stands there. A piece already up is made again on a worker
+func keep_bare(x: float, z: float, r: float) -> void:
+	var b := bare.duplicate(); var cs := {}
+	for j in range(floori(z - r), floori(z + r) + 1):
+		for i in range(floori(x - r), floori(x + r) + 1):
+			if Vector2(i + 0.5 - x, j + 0.5 - z).length() > r or b.has(j * WSIZE + i): continue
+			b[j * WSIZE + i] = true; cs[Vector2i(i / CH, j / CH)] = true
+	mtx.lock(); bare = b; mtx.unlock()   # a new list each time: the workers read the one they started with
+	for c: Vector2i in cs:
+		var k := chunk_key(c.x, c.y)
+		if built.has(k) and not jobs.has(k): repl[k] = true; jobs[k] = WorkerThreadPool.add_task(_build_job.bind(c.x, c.y, epoch))
 
 
 ## the chunks to build next round (ci0, cj0), nearest first

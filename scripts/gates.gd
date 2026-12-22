@@ -252,7 +252,7 @@ func _cast(px: float, pz: float, SP: Dictionary) -> Vector2:
 	return Vector2(floorf(px + cos(a) * d) + 0.5, floorf(pz + sin(a) * d) + 0.5)
 
 
-## there, or a step or a few aside where nothing grows through its stone base (close by, for the land there is laid out
+## there, or a step or a few aside where nothing grows through its stone base and it is near level (close by, for the land there is laid out
 ## already); INF when a gate can't stand there
 func _settle(s: Vector2, SP: Dictionary) -> Vector2:
 	var ground: Array = SP.get("ground", [0, 4, 5]).map(func(v): return int(v))   # JSON numbers are floats; tiles are ints
@@ -260,7 +260,9 @@ func _settle(s: Vector2, SP: Dictionary) -> Vector2:
 	var best := s; var least := 1000; var seen := {}
 	for k in 110:
 		var q := s + (Vector2.from_angle(k * 2.4) * sqrt(k)).round()
-		var n := plants_near(q.x, q.y, 3.3, 2.4, least, seen)
+		var hs := [[0, 0], [1, 0], [0, 1], [1, 1]].map(func(o): var v := Wild.lat_raw(int(q.x) / Wild.LAT + o[0], int(q.y) / Wild.LAT + o[1]); return v.x + v.y)
+		var n := int((hs.max() - hs.min()) * 5.0)   # and where the ground is near level
+		if n < least: n += plants_near(q.x, q.y, 3.3, 2.4, least - n, seen)
 		if n < least and spot_ok(q.x, q.y, ground, SP): least = n; best = q
 		if least == 0: break
 	return best
@@ -395,7 +397,11 @@ func build(q: Dictionary) -> void:
 	var sz: float = float(ri.get("size", 1.0))
 	var col := Color(ri.get("colour", "#ffffff"))
 	var n := Node3D.new(); n.name = "gate_" + q.id
-	n.position = Vector3(q.x, Wild.gy(q.x, q.z), q.z)
+	n.position = Vector3(q.x, Wild.gy(q.x, q.z), q.z); var lo := n.position.y
+	for i in 96:   # its stone base is level: the top as high as the highest ground under it, the foot below the lowest its second step reaches
+		var r: float = [0.8, 1.6, 2.1][i % 3] * sz; var w := Vector2.from_angle(i / 3 * TAU / 32.0) * r; var y := Wild.gy(q.x + w.x, q.z + w.y)
+		lo = minf(lo, y); if r < 2.0 * sz: n.position.y = maxf(n.position.y, y)
+	g.wild.keep_bare(q.x, q.z, 2.2 * sz)
 	var face := atan2(g.player.x - q.x, g.player.z - q.z)   # it opens facing the one who sees it first
 	var side := 1.0; var least := 1000; var seen := {}   # the Guild's signpost beside it, on the side and at the turn with the fewest plants about
 	for o: Array in [[0.0, 1.0], [0.0, -1.0], [0.35, 1.0], [-0.35, -1.0], [-0.35, 1.0], [0.35, -1.0], [0.7, 1.0], [-0.7, -1.0]]:
@@ -414,10 +420,11 @@ func build(q: Dictionary) -> void:
 	disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	n.add_child(disc)
 	var back := disc.duplicate(); back.rotation.y = PI; n.add_child(back)   # seen from both sides
-	var stone := MeshInstance3D.new(); var cm := CylinderMesh.new()
-	cm.top_radius = 1.5 * sz; cm.bottom_radius = 1.7 * sz; cm.height = 0.3; stone.mesh = cm
-	stone.material_override = Art.surface("rock", Color("#8a8478")); stone.position.y = -0.08
-	n.add_child(stone)
+	for st: Array in ([[1.5, 0.07], [2.0, 0.07 - (n.position.y - lo) * 0.55]] if n.position.y - lo > 0.3 else [[1.5, 0.07]]):   # [radius, where its top is]: a second step below on a slope
+		var stone := MeshInstance3D.new(); var cm := CylinderMesh.new()
+		cm.top_radius = st[0] * sz; cm.bottom_radius = (st[0] + 0.12) * sz; cm.height = n.position.y - lo + st[1] + 0.3; stone.mesh = cm
+		stone.material_override = Art.surface("rock", Color("#8a8478")); stone.position.y = st[1] - cm.height / 2.0
+		n.add_child(stone)
 	var l := OmniLight3D.new(); l.light_color = col; l.light_energy = float(PO.get("light", 1.0)) * (1.0 + sz); l.omni_range = 7.0 * sz; l.position.y = 1.9 * sz
 	l.shadow_enabled = false; n.add_child(l)
 	var at := Vector2(side * (1.9 * sz + 0.9), 0.7).rotated(-face)
@@ -578,6 +585,7 @@ func enter(q: Dictionary) -> void:
 	g._clear()
 	g.veil_on()
 	g.leave_wild()
+	if str(SC.get("style", "cave")) == "cave": g.sky.roofed()
 	g.in_cave = true
 	# the cave record: x/z are set so the save and a death sack both use the spot you stood on (cave.x+0.5, cave.z+7.5)
 	g.cave = {"gate": q.id, "x": px - 0.5, "z": pz - 7.5, "bk": q.land if Wild.WBIO.has(q.land) else "plains", "lv": int(q.lv)}

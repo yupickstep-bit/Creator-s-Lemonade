@@ -199,13 +199,17 @@ static func ways() -> Dictionary: return plan().ways
 
 ## the Old Line keeps its way clear: no tree or rock stands within clear_m of the track (Wild.gen_data; carts drove through them)
 static func clear_track(ci: int, cj: int, tiles: PackedByteArray) -> void:
-	var L: Array = plan().by.get(Wild.chunk_key(ci, cj), [])
-	if L.is_empty(): return
+	if not plan().by.has(Wild.chunk_key(ci, cj)): return
 	var m: float = plan().clear
 	for i in tiles.size():
 		if tiles[i] != Wild.T_TREE and tiles[i] != Wild.T_ROCK: continue
 		var q := Vector2(ci * Wild.CH + i % Wild.CH + 0.5, cj * Wild.CH + i / Wild.CH + 0.5)
-		if L.any(func(s): return q.distance_to(Geometry2D.get_closest_point_to_segment(q, s[0], s[1])) < m): tiles[i] = Wild.T_GRASS
+		if on_track(ci, cj, q, m): tiles[i] = Wild.T_GRASS
+
+
+## does a line's track run within m of a point of this chunk?
+static func on_track(ci: int, cj: int, q: Vector2, m: float) -> bool:
+	return plan().by.get(Wild.chunk_key(ci, cj), []).any(func(s): return q.distance_to(Geometry2D.get_closest_point_to_segment(q, s[0], s[1])) < m)
 
 
 ## the lines that run from a halt: [{o: the halt at the other end, way: world points from here to there}]
@@ -652,6 +656,7 @@ func _sites_tick() -> void:
 		var c := k.split(":")
 		var s = null if sites.any(func(a): return a.key == k) else mv.site_near("rail", int(c[1]), int(c[2]), INF)
 		if s != null: sites.append(build_site("rail", s))
+		elif not sites.any(func(a): return a.key == k): t = 0.1   # its ground is being made: ask again soon, or the far half came late
 	for kind in KINDS:
 		var SS: float = Move.SITE_K[kind][0]
 		for sj in range(floori((p.z - 150) / SS), floori((p.z + 150) / SS) + 1):
@@ -842,7 +847,9 @@ func _lay_chunk(n: Node3D, x: float, z: float, y0: float, P: PackedVector2Array,
 		var wet: bool = g.wild.in_water(pm.x, pm.y)
 		var ya := Wild.gy(pa.x, pa.y); var yb := Wild.gy(pb.x, pb.y)
 		var pitch := atan2(yb - ya, step)
-		var b := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, -pitch) * Basis.from_scale(Vector3(1.0, 1.0, Vector2(step, yb - ya).length() / TRACK_LEN))
+		var sd := Vector2(cos(yaw), -sin(yaw)) * 0.6   # leaning with the hillside: level across, the bed and half the sleepers sank into it
+		var roll := 0.0 if wet else atan2(Wild.gy(pm.x + sd.x, pm.y + sd.y) - Wild.gy(pm.x - sd.x, pm.y - sd.y), 1.2)
+		var b := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, -pitch) * Basis(Vector3.BACK, roll) * Basis.from_scale(Vector3(1.0, 1.0, Vector2(step, yb - ya).length() / TRACK_LEN))
 		xf[1 if wet else 0].append(Transform3D(b, Vector3(pm.x - x, (ya + yb) / 2.0 - y0, pm.y - z)))
 	for k in 2:
 		if xf[k].is_empty(): continue
@@ -997,6 +1004,10 @@ func _ride_tick(dt: float) -> void:
 	r.node.rotation.y = lerp_angle(r.node.rotation.y, atan2(b2.x - a2.x, b2.z - a2.z), minf(1.0, dt * 6.0)) if r.t > dt else atan2(b2.x - a2.x, b2.z - a2.z)   # the road wanders: turn smoothly
 	var fwd := Vector2(sin(r.node.rotation.y), cos(r.node.rotation.y)) * float(r.get("seat", [0.0])[0])   # you sit on the driver's box
 	r.node.position = Vector3(p.x - fwd.x, Wild.gy(p.x - fwd.x, p.z - fwd.y) + r.y, p.z - fwd.y)
+	if r.kind == "cart" and not g.wild.in_water(p.x, p.z):   # it leans with its rails, up a hill and along one
+		var f := Vector2(sin(r.node.rotation.y), cos(r.node.rotation.y)); var s := Vector2(f.y, -f.x); var e := minf(1.0, dt * 8.0)
+		r.node.rotation.x = lerpf(r.node.rotation.x, -atan2(Wild.gy(p.x + f.x, p.z + f.y) - Wild.gy(p.x - f.x, p.z - f.y), 2.0), e)
+		r.node.rotation.z = lerpf(r.node.rotation.z, atan2(Wild.gy(p.x + s.x * 0.6, p.z + s.y * 0.6) - Wild.gy(p.x - s.x * 0.6, p.z - s.y * 0.6), 1.2), e)
 	if r.get("wheels", false):
 		for w in r.node.get_meta("wheels"): w.rotation.x += r.v * dt * 1.6
 	r.left = float(r.tot) - done

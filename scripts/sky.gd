@@ -172,6 +172,12 @@ func enable(v: bool) -> void:
 		weather = "clear"; wx_k = 0.0
 
 
+## into a gate's halls or caves: no sky or sun in there (they shone in, and glossy walls mirrored the day as white lines
+## along every edge); the weather outside goes on when you come out
+func roofed() -> void:
+	var w := [weather, wx_k]; enable(false); weather = w[0]; wx_k = w[1]
+
+
 ## what the weather can be in a land
 func _choices(bk: String) -> Array:
 	match bk:

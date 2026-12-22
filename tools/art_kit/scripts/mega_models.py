@@ -17,7 +17,9 @@ Material slots are only names; scripts/mega_art.gd dresses them with the painted
                   head{eyes, horns}, wing_n, wing_p}; one slot each ("body", "eye", "wing"): the game paints each part
                   stone, cracked or flesh as it wakes
   anelse          the stone angel of the Wyrmreach (metres, 10.7 tall). Slots stone, glow
-  king            Vaseshamel, the Chained King (x150): body; head (pivot 0, 0.9, 0.02). Slots sand, gold, iron
+  king            Vaseshamel, the Chained King (x150): body; head (pivot 0, 0.9, 0.02). Slots sand, gold, iron. His vertex
+                  colour is stain and shade over his whole height (stain()), so no two stretches of skin look alike
+  king_link       one link of his chains, metres: long along z, 5.6 inside (the pitch it is hung at), the hole along y. Slot iron
   king_pillar     one of his six chain pillars, 16 m, centred. Slot iron, stone
   peak            a crag of the Crown Range: radius 1 at the foot, 1 tall (the game stretches it). Slot rock
   nest_spike      a God Dragon's nest spike: 1 tall, foot radius 0.12, leaning out along +z. Slot bone
@@ -180,6 +182,26 @@ def part(name, pieces, pivot=(0, 0, 0), parent=None, parent_pivot=(0, 0, 0), smo
 	return o
 
 
+def stain(o, size, seed=0):
+	"""vertex colour: big soft patches of weather, dark runs down the skin, and shade in the hollows (multiplies the painted set)"""
+	from mathutils.bvhtree import BVHTree
+	me = o.data; ca = me.color_attributes.new("Color", "FLOAT_COLOR", "POINT"); s = Vector((seed * 3.1, seed * 1.7, 0)); R = rnd(seed)
+	bvh = BVHTree.FromPolygons([v.co for v in me.vertices], [p.vertices for p in me.polygons])
+	rays = [Vector((R.gauss(0, 1), R.gauss(0, 1), R.gauss(0, 1) + 0.6)).normalized() for i in range(40)]   # more from above, like the sky
+	for i, v in enumerate(me.vertices):
+		n = v.normal; open_, all_ = 0, 0
+		for d in rays:
+			if d.dot(n) < 0.08: continue
+			all_ += 1; open_ += bvh.ray_cast(v.co + n * size * 0.004, d, size * 0.35)[0] is None
+		sky = open_ / max(1, all_)
+		big = noise.noise(v.co / (size * 0.22) + s); mid = noise.noise(v.co / (size * 0.08) + s)
+		run = noise.noise(Vector((v.co.x / (size * 0.035), v.co.y / (size * 0.035), v.co.z / (size * 0.4))) + s)
+		k = (0.55 + 0.5 * sky) * (1.0 + 0.55 * big + 0.3 * mid + 0.3 * min(0.15, run))
+		k = max(0.3, min(1.3, k)); w = max(0.0, min(1.0, 0.5 + big))
+		ca.data[i].color = (k, k * (0.93 + 0.07 * w), k * (0.82 + 0.18 * w), 1.0)
+	me.color_attributes.active_color_index = 0; me.color_attributes.render_color_index = 0
+
+
 def empty(name, pivot, parent=None, parent_pivot=(0, 0, 0)):
 	e = bpy.data.objects.new(name, None); bpy.context.collection.objects.link(e)
 	if parent is not None: e.parent = parent; e.location = P @ (Vector(pivot) - Vector(parent_pivot))
@@ -190,7 +212,7 @@ def empty(name, pivot, parent=None, parent_pivot=(0, 0, 0)):
 def export(name):
 	bpy.ops.object.select_all(action="SELECT")
 	bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, name + ".glb"), export_format="GLB", use_selection=True, export_yup=True,
-		export_apply=True, export_normals=True, export_texcoords=False, export_materials="EXPORT")   # "PLACEHOLDER" writes no slot names: every giant fell back to plain stone
+		export_apply=True, export_normals=True, export_texcoords=False, export_materials="EXPORT", export_vertex_color="ACTIVE")   # "PLACEHOLDER" writes no slot names: every giant fell back to plain stone
 	t = sum(len(o.data.polygons) for o in bpy.data.objects if o.type == "MESH")
 	print("MEGA wrote %s: %d objects, ~%d faces" % (name, len(bpy.data.objects), t))
 
@@ -218,19 +240,19 @@ def m_walker():
 	g = bmesh.new()
 	for s in (-1, 1): ell(g, (s * 0.075, 2.07, 0.245), (0.035, 0.018, 0.02))
 	glow = _obj(g)
-	part("body", [("stone", body), ("moss", moss), ("glow", glow)])
+	stain(part("body", [("stone", body), ("moss", moss), ("glow", glow)]), 1.2, 3)
 	for nm, s in (("leg_n", -1), ("leg_p", 1)):
 		l = bmesh.new(); pv = Vector((s * 0.2, 1.0, 0))
 		cyl(l, pv, pv + Vector((0, -0.5, 0.03)), 0.155, 0.13); cyl(l, pv + Vector((0, -0.5, 0.03)), pv + Vector((0, -0.92, 0)), 0.13, 0.15)
 		ell(l, pv + Vector((0, -0.96, 0.08)), (0.18, 0.08, 0.25)); ell(l, pv + Vector((0, -0.48, 0.1)), (0.09, 0.09, 0.07))
 		for i in range(5): ell(l, pv + Vector((s * R.uniform(-0.1, 0.1), -R.uniform(0.1, 0.85), R.uniform(-0.12, 0.1))), (0.06, 0.08, 0.06), (R.random(), 0, R.random()), 8)
-		part(nm, [("stone", sculpt(l, 1.1, res=100, nscale=0.08, nstr=0.02, tris=2600, seed=3 + s, craggy=1))], pv)
+		stain(part(nm, [("stone", sculpt(l, 1.1, res=100, nscale=0.08, nstr=0.02, tris=2600, seed=3 + s, craggy=1))], pv), 1.2, 4 + s)
 	for nm, s in (("arm_n", -1), ("arm_p", 1)):
 		a = bmesh.new(); pv = Vector((s * 0.47, 1.82, 0))
 		cyl(a, pv, pv + Vector((0, -0.5, 0.03)), 0.13, 0.11); cyl(a, pv + Vector((0, -0.5, 0.03)), pv + Vector((0, -0.92, 0.02)), 0.11, 0.12)
 		ell(a, pv + Vector((0, -1.02, 0.02)), (0.14, 0.13, 0.15)); ell(a, pv + Vector((0, 0.03, 0)), (0.15, 0.13, 0.15))
 		for i in range(3): ell(a, pv + Vector((s * 0.05, -R.uniform(0.2, 0.8), -0.1)), (0.05, 0.07, 0.05), (R.random(), 0, 0), 8)
-		part(nm, [("stone", sculpt(a, 1.1, res=100, nscale=0.08, nstr=0.02, tris=2200, seed=7 + s, craggy=1))], pv)
+		stain(part(nm, [("stone", sculpt(a, 1.1, res=100, nscale=0.08, nstr=0.02, tris=2200, seed=7 + s, craggy=1))], pv), 1.2, 8 + s)
 
 
 def m_ribs():
@@ -451,7 +473,13 @@ def m_king():
 	ell(b, (0, 0.2, 0), (0.44, 0.42, 0.27)); ell(b, (0, 0.5, 0.02), (0.48, 0.2, 0.28))   # chest sunk into the range
 	for s in (-1, 1):
 		ell(b, (s * 0.12, 0.38, 0.2), (0.16, 0.12, 0.08))                                   # wasted chest
-		for i in range(4): ell(b, (s * 0.14, 0.28 - i * 0.07, 0.2), (0.13, 0.015, 0.05))   # ribs showing
+		for i in range(4):   # ribs showing: from the breastbone round and down his sides, all above the plates at his foot (mega.json foot)
+			pts = []
+			for j in range(6):
+				x = 0.035 + j * 0.066; y = 0.36 - i * 0.06 + 0.03 * math.sin(j * 0.55) - 0.0025 * j * j
+				pts.append((s * x, y, 0.27 * math.sqrt(max(0.0, 1 - (x / 0.44) ** 2 - ((y - 0.2) / 0.42) ** 2)) + 0.004))
+			chain(b, pts, 0.021, 0.013, 8)
+		chain(b, [(s * 0.05, 0.6, 0.2), (s * 0.2, 0.59, 0.24), (s * 0.4, 0.62, 0.14)], 0.03, 0.035, 10)   # collar bones
 	cyl(b, (0, 0.62, 0), (0, 0.82, 0.02), 0.11, 0.1)
 	cl = bmesh.new()   # the mantle: a high collar and a robe over the shoulders
 	ell(cl, (0, 0.62, -0.02), (0.56, 0.1, 0.32)); cyl(cl, (0, 0.6, -0.12), (0, 0.86, -0.16), 0.24, 0.28, 18)
@@ -460,14 +488,14 @@ def m_king():
 		a = M @ Vector((0, 0, 0)); e = M @ Vector((0, -0.3, 0.03)); w = M @ Vector((0, -0.58, 0))
 		cyl(b, a, e, 0.12, 0.09); cyl(b, e, w, 0.09, 0.08); ell(b, M @ Vector((0, -0.66, 0.02)), (0.08, 0.09, 0.07))
 		ell(cl, a + Vector((0, 0.03, 0)), (0.17, 0.12, 0.17))
-	body = sculpt(b, 1.6, res=160, nscale=0.04, nstr=0.006, tris=8000, seed=40)
+	body = sculpt(b, 1.6, res=200, smooth=2, nscale=0.04, nstr=0.006, tris=12000, seed=40)
 	mantle = sculpt(cl, 1.4, res=120, nscale=0.05, nstr=0.006, tris=3000, seed=41)
 	ir = bmesh.new()
 	for s in (-1, 1):
 		M = Matrix.Translation(Vector((s * 0.55, 0.62, 0))) @ eul((-0.35, 0, s * 0.5))
 		cyl(ir, M @ Vector((0, -0.5, 0)), M @ Vector((0, -0.6, 0)), 0.14, 0.14, 12)
 	iron = sculpt(ir, 1.2, res=110, smooth=1, nstr=0.0, tris=1200, seed=42)
-	part("body", [("sand", body), ("sand", mantle), ("iron", iron)])
+	stain(part("body", [("sand", body), ("sand", mantle), ("iron", iron)]), 1.2, 1)
 	hp = Vector((0, 0.9, 0.02))
 	h = bmesh.new()
 	ell(h, hp + Vector((0, 0.1, 0)), (0.14, 0.18, 0.16)); ell(h, hp + Vector((0, 0.13, 0.12)), (0.12, 0.04, 0.05))
@@ -482,7 +510,22 @@ def m_king():
 		a = -1.2 + i * 0.4
 		cone(cr, hp + Vector((math.sin(a) * 0.17, 0.3, math.cos(a) * 0.17)), hp + Vector((math.sin(a) * 0.19, 0.42 + (i % 2) * 0.03, math.cos(a) * 0.19)), 0.035, 6)
 	crown = sculpt(cr, 0.5, res=130, smooth=1, nstr=0.0, tris=1600, seed=44)
-	part("head", [("sand", head), ("gold", crown)], hp)
+	stain(part("head", [("sand", head), ("gold", crown)], hp), 1.2, 2)
+
+
+def m_king_link():
+	r = 0.95; w = 1.45 + r; L = 2.8 - 1.45; path = []   # wire radius, half the width and half the straight, along the wire's middle
+	for e in (1, -1): path += [(e * w * math.cos(a), e * (L + w * math.sin(a))) for a in [i * math.pi / 5 for i in range(6)]]
+	n = len(path); seg = 7; vs = []; fs = []
+	for i in range(n):
+		x, z = path[i]; a = path[(i + 1) % n]; b = path[i - 1]; t = Vector((a[0] - b[0], 0, a[1] - b[1])).normalized(); out = Vector((t.z, 0, -t.x))
+		for j in range(seg):
+			q = j * math.tau / seg; k = r * (1.0 + 0.09 * noise.noise(Vector((i * 1.3, j * 1.1, 4))))   # beaten, not turned
+			vs.append(Vector((x, 0, z)) + (out * math.cos(q) + Vector((0, 1, 0)) * math.sin(q)) * k)
+	for i in range(n):
+		for j in range(seg): fs.append((i * seg + j, i * seg + (j + 1) % seg, ((i + 1) % n) * seg + (j + 1) % seg, ((i + 1) % n) * seg + j))
+	b = bmesh.new(); poly(b, vs, fs); bmesh.ops.recalc_face_normals(b, faces=b.faces)
+	part("king_link", [("iron", _obj(b))])
 
 
 def m_king_pillar():
@@ -664,7 +707,7 @@ def m_stoneback():
 
 
 MODELS = {"walker": m_walker, "ribs": m_ribs, "sword": m_sword, "face": m_face, "whale": m_whale, "colossus": m_colossus,
-	"anelse": m_anelse, "king": m_king, "king_pillar": m_king_pillar, "peak": m_peak, "nest_spike": m_nest_spike,
+	"anelse": m_anelse, "king": m_king, "king_link": m_king_link, "king_pillar": m_king_pillar, "peak": m_peak, "nest_spike": m_nest_spike,
 	"orr_statue": m_orr_statue, "orr_fallen": m_orr_fallen, "orr_stair": m_orr_stair, "orr_rib": m_orr_rib, "orr_skull": m_orr_skull,
 	"orr_wall": lambda: m_orr_wall(0), "orr_wall_gap": lambda: m_orr_wall(1), "orr_tower": m_orr_tower, "orr_hand": m_orr_hand,
 	"orr_helm": m_orr_helm, "strider": m_strider, "stoneback": m_stoneback}

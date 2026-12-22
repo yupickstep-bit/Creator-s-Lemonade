@@ -45,12 +45,25 @@ func _ready() -> void:
 	# the far view
 	for i in 4: W.tick(0.1); await frames(1)
 	if W.far_job >= 0: WorkerThreadPool.wait_for_task_completion(W.far_job); W.far_job = -1; await frames(2)
-	check(W.far_root != null and W.far_root.visible and W.far_trees.multimesh.visible_instance_count > 100 and W.far_boxes.multimesh.instance_count > 40, "the far view: the land, tree clumps, castles and towns")
+	check(W.far_root != null and W.far_root.visible and W.far_trees.values().any(func(f): return f.multimesh.instance_count > 100) and W.far_boxes.multimesh.instance_count > 40, "the far view: the land, tree clumps, castles and towns")
 	await frames(3)   # as it is drawn: the sky's own tick set the end back to 95 m after it was pushed out
 	check(g.env.fog_depth_end >= 700.0 and p.cam.far >= g.env.fog_depth_end and g.env.fog_depth_begin < g.env.fog_depth_end * 0.3, "the haze is pushed far out (%d to %d)" % [roundi(g.env.fog_depth_begin), roundi(g.env.fog_depth_end)])
 	WorkerThreadPool.wait_for_task_completion(W.far_paint); W.far_paint = -1; await frames(2)
 	var fi: Image = W.far_mat.get_shader_parameter("map").get_image(); var fp: Color = fi.get_pixel(4400 / g.worldmap.TPP, 2300 / g.worldmap.TPP); var fw := Color(str(WorldArt.land("desert").far))
 	check(absf(fp.r - fw.r) + absf(fp.g - fw.g) + absf(fp.b - fw.b) < 0.15, "and the far desert has the colour of the desert's ground (%s, %s)" % [fp.to_html(false), fw.to_html(false)])
+	# its hills are the world's own, and its groves stand on them, never in water, a road or a settlement
+	var hv: PackedVector3Array = W.far_land.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]; var off := 0; var top := 0.0
+	for v in hv:
+		var lr := Wild.lat_raw(int(v.x) / Wild.LAT, int(v.z) / Wild.LAT); top = maxf(top, v.y)
+		if maxf(absf(v.x - W.far_c.x), absf(v.z - W.far_c.y)) < World2.FAR_R * 0.8 and absf(v.y + 0.4 - lr.x - lr.y) > 0.01: off += 1
+	check(hv.size() > 4000 and off == 0 and top > 2.0, "the far hills are where the world has them (%d points, up to %.1f m)" % [hv.size(), top])
+	var wet := 0; var many := 0
+	for k in W.far_trees:
+		var b: PackedFloat32Array = W.far_trees[k].multimesh.buffer
+		for i in range(0, b.size(), 16):
+			many += 1; var bi := int(b[i + 3]) >> 2; var bj := int(b[i + 11]) >> 2; var BB: Dictionary = Wild.WBIO[Wild.LANDK[Wild.land_of_block(bi, bj)]]
+			if Wild.fbm(bi / 22.0, bj / 22.0, BB.seed) < float(BB.wet) - 0.08: wet += 1
+	check(many > 500 and wet == 0, "the far groves keep out of the lakes (%d of them)" % many)
 	var hole: Vector4 = W.far_mat.get_shader_parameter("hole")
 	check(hole.x < p.x and hole.z > p.x and hole.y < p.z and hole.w > p.z, "with a hole where the detailed ground is")
 	# the signpost and the gate

@@ -11,6 +11,7 @@ extends Node3D
 ##    comes back every three days; big wishes cost coins or a task; some he will not grant at all.
 
 const RKSC := 150.0
+const LINK := 5.6              # the hole of a chain link, end to end (mega_models.py king_link): the next one hangs in it
 const VASE := ["Kneel, servant. Your king is speaking.", "Bring me my crown. No... I am wearing it. I am always wearing it.", "Gold! Do you see it? All of it is mine.",
 	"Three wishes. I had three wishes. I spent them like coins.", "Yusoshi! Come back! Undo it!", "Who let a peasant into my hall? Guards!",
 	"Forever. I asked for forever. Nobody told me forever was this cold.", "You. Fetch the lamp. Fetch it and set me free, and I will make you a lord.",
@@ -24,6 +25,7 @@ static var K := {}
 var g
 var body = null                # the king himself (drawn like the Vast: far off, nearer and smaller)
 var near_n = null              # pillars, chains, mountains and the lamp, built when you come close
+var links: Array[Transform3D] = []   # every link of his chains, one chain after another
 var yell := 14.0; var mir := 25.0; var vi := 0
 var mirs: Array = []
 var tint: ColorRect
@@ -128,7 +130,9 @@ func _bx(par: Node3D, s: Vector3, p: Vector3, m: Material, rot := Vector3.ZERO) 
 func _king_model() -> Node3D:
 	var mk := MegaArt.scene("king")
 	if mk != null:   # the carved king (MegaArt "king"): same size, his "head" turns as before
-		MegaArt.dress(mk, "king", {"sand": MegaArt.own("sand", "king"), "gold": MegaArt.own("gold", "king"), "iron": MegaArt.own("iron", "king")})
+		var own := {}
+		for sl in ["sand", "gold", "iron"]: own[sl] = MegaArt.own(sl, "king"); own[sl].vertex_color_use_as_albedo = true; own[sl].metallic_specular = 0.15 if sl == "sand" else 0.5   # no wet glints on skin; his stains and shade (mega_models.py stain): the skin's pattern never repeats to the eye
+		MegaArt.dress(mk, "king", own)
 		return mk
 	var n := Node3D.new()
 	var stone := _mat(Color("#a89070")); var dark := _mat(Color("#7a6650")); var gold := _mat(Color("#d8a840"), 0.15)
@@ -165,24 +169,21 @@ func _build_near() -> Node3D:
 			var pil := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = 3.2; cm.bottom_radius = 4.2; cm.height = 16.0; cm.radial_segments = 10; pil.mesh = cm; pil.material_override = iron
 			pil.position = Vector3(A.x + 0.5, gy.call(A.x, A.y) + 7.0, A.y + 0.5); n.add_child(pil)
 		var a := Vector3(A.x + 0.5, gy.call(A.x, A.y) + 16.5, A.y + 0.5); var b: Vector3 = ends[i]
-		var len := a.distance_to(b); var cnt := ceili(len / 5.6); var sag := len * 0.13
-		var prev = null
-		for k in cnt + 1:
-			var t := float(k) / cnt
-			var p := a.lerp(b, t); p.y -= sag * 4.0 * t * (1.0 - t)
-			if prev != null: pts.append([prev, p])
-			prev = p
+		var sag := a.distance_to(b) * 0.13; var cv := Curve3D.new(); cv.bake_interval = 2.0
+		for k in 33: var t := k / 32.0; cv.add_point(a.lerp(b, t) + Vector3.DOWN * sag * 4.0 * t * (1.0 - t))
+		var step := cv.get_baked_length() / ceili(cv.get_baked_length() / LINK)   # evenly along the chain itself: each link hangs in the last
+		for k in roundi(cv.get_baked_length() / step): pts.append([cv.sample_baked(k * step), cv.sample_baked((k + 1) * step)])
 	var km := MegaArt.scene("king")   # what you can read at his foot: carved panels, his chain, his armour's scales
 	if km != null:
 		MegaArt.foot(n, km, "king", Transform3D(Basis(Vector3.UP, K.yaw).scaled(Vector3.ONE * RKSC), Vector3(K.x + 0.5, gy.call(K.x, K.z) + 1.0, K.z + 0.5)), gy); km.free()
 	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D
-	var tm := TorusMesh.new(); tm.inner_radius = 1.65; tm.outer_radius = 3.55; tm.rings = 8; tm.ring_segments = 6; mm.mesh = tm
-	mm.instance_count = pts.size()
+	var tm := TorusMesh.new(); tm.inner_radius = LINK / 2.0; tm.outer_radius = LINK / 2.0 + 1.9; tm.rings = 8; tm.ring_segments = 6
+	var lk := MegaArt.mesh_of("king_link", "king_link"); mm.mesh = lk if lk != null else tm
+	mm.instance_count = pts.size(); links = []
 	for i in pts.size():
 		var a2: Vector3 = pts[i][0]; var b2: Vector3 = pts[i][1]
-		var dvec := (b2 - a2).normalized()
-		var bas := Basis(Quaternion(Vector3.UP, dvec)) * Basis(Vector3.UP, PI / 2.0 if i % 2 else 0.0)
-		mm.set_instance_transform(i, Transform3D(bas.scaled(Vector3(1, 1.45, 1)), (a2 + b2) / 2.0))
+		links.append(Transform3D(Basis.looking_at(b2 - a2) * Basis(Vector3.BACK, PI / 2.0 if i % 2 else 0.0), (a2 + b2) / 2.0))   # long along the chain, each a quarter turn from the last
+		mm.set_instance_transform(i, links[i])
 	var mmi := MultiMeshInstance3D.new(); mmi.multimesh = mm; mmi.material_override = MegaArt.mat("iron", 0.3).duplicate() if MegaArt.on() else iron; mmi.material_override.disable_fog = true; n.add_child(mmi)
 	var crag := MegaArt.mesh_of("peak", "peak")
 	var crag_m := MegaArt.own("sand", "peak", Color("#c89a78"))   # out of the haze like the king: in it they stood as flat white shapes against the sky

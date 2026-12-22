@@ -24,7 +24,8 @@ var beams: Array = []
 # the far view
 var far_root: Node3D = null
 var far_plane: MeshInstance3D = null
-var far_trees: MultiMeshInstance3D = null
+var far_trees := {}   # shape (far_trees.glb: oak1, oak3, oak3_far, pine1 ...) -> the MultiMeshInstance3D of its groves
+var far_land: MeshInstance3D = null   # the hills round you, out to FAR_R
 var far_paint := -1   # the worker colouring its land
 var far_job := -1   # the worker laying out the next ring of them
 var far_boxes: MultiMeshInstance3D = null
@@ -190,14 +191,31 @@ render_mode cull_disabled, diffuse_lambert, specular_disabled;
 uniform sampler2D map : source_color, filter_linear_mipmap, repeat_disable;
 uniform bool use_map = true;
 uniform vec4 hole = vec4(1e9, 1e9, -1e9, -1e9);
+instance uniform bool leafy = false;
 varying vec3 wp;
 varying vec3 col;
-void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; col = pow(COLOR.rgb, vec3(2.2)); }
+varying vec3 lp;
+varying float crown;
+void vertex() { lp = VERTEX; crown = COLOR.a; wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; col = mix(vec3(0.045, 0.032, 0.022), COLOR.rgb, COLOR.a); }
 void fragment() {
 	if (wp.x > hole.x && wp.x < hole.z && wp.z > hole.y && wp.z < hole.w) discard;
-	ALBEDO = use_map ? texture(map, UV).rgb * 0.92 : col;
+	if (use_map) {
+		vec3 c = texture(map, UV).rgb * 0.92;   // water far off lies at a low angle and shows the bright sky, like the water by you
+		ALBEDO = mix(c, vec3(0.62, 0.72, 0.82), smoothstep(0.12, 0.35, c.b - c.g) * pow(1.0 - abs(dot(NORMAL, VIEW)), 4.0));
+	} else {
+		ALBEDO = col;
+		if (leafy && crown > 0.5) {   // leaves: light and dark, and gaps at the nearer ones
+			float n = fract(sin(dot(floor(lp * 3.2), vec3(12.99, 78.23, 37.72))) * 4375.85); float k = smoothstep(260.0, 110.0, -VERTEX.z);
+			if (n > 1.0 - 0.22 * k) discard;
+			ALBEDO *= 1.0 + (n - 0.4) * 0.9 * k;
+		}
+	}
 	ROUGHNESS = 1.0;
 }"
+
+const FAR_R := 512.0   # how far out the far land has its hills and trees
+const FAR_G := 16.0    # metres between the points of its hills
+const FAR_TREE := {"oak": "oak", "bigoak": "oak", "pale": "oak", "pine": "pine", "dead": "bare", "crystal": "crystal"}   # Wild's tree kinds -> far_trees.glb
 
 
 func far_d() -> float:
@@ -227,17 +245,22 @@ func far_build() -> void:
 	far_plane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; far_plane.extra_cull_margin = 16384.0
 	far_root.add_child(far_plane)
 	tree_mat = ShaderMaterial.new(); tree_mat.shader = sh; tree_mat.set_shader_parameter("use_map", false)
-	var cone := CylinderMesh.new(); cone.top_radius = 0.0; cone.bottom_radius = 1.0; cone.height = 1.0; cone.radial_segments = 6
-	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.mesh = cone; mm.instance_count = 7000; mm.visible_instance_count = 0
-	far_trees = MultiMeshInstance3D.new(); far_trees.multimesh = mm; far_trees.material_override = tree_mat; far_trees.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	far_trees.extra_cull_margin = 4096.0; far_root.add_child(far_trees)
+	far_land = MeshInstance3D.new(); far_land.material_override = far_mat; far_land.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; far_root.add_child(far_land)
+	var shapes: Node = (load("res://assets/models/nature/far_trees.glb") as PackedScene).instantiate()
+	for mi: MeshInstance3D in shapes.find_children("*", "MeshInstance3D", true, false):
+		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.mesh = mi.mesh
+		var ft := MultiMeshInstance3D.new(); ft.multimesh = mm; ft.material_override = tree_mat; ft.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		far_trees[str(mi.name)] = ft; far_root.add_child(ft); ft.set_instance_shader_parameter("leafy", not str(mi.name).begins_with("crystal"))
+	shapes.free()
 	_far_boxes()
 
 
 ## castles, kingdoms and towns as plain blocks you can see from far away (gFarBoxes)
 func _far_boxes() -> void:
 	var T: Array = []
-	var put := func(x: float, y: float, z: float, w: float, h: float, d: float, c: String) -> void: T.append([Transform3D(Basis.from_scale(Vector3(w, h, d)), Vector3(x, y + h / 2.0, z)), Color(c)])
+	var put := func(x: float, y: float, z: float, w: float, h: float, d: float, c: String) -> void:
+		if y == 0.0: y = -1.0; h += 1.0   # down into the far land, which lies a little lower
+		T.append([Transform3D(Basis.from_scale(Vector3(w, h, d)), Vector3(x, y + h / 2.0, z)), Color(c)])
 	var castle := func(cx: float, cz: float, s: float, wall: String, roof: String) -> void:
 		var h := s / 2.0
 		for q in [[cx, cz - h, s, 1.4], [cx, cz + h, s, 1.4], [cx - h, cz, 1.4, s], [cx + h, cz, 1.4, s]]: put.call(q[0], 0.0, q[1], q[2], 4.5, q[3], wall)
@@ -253,7 +276,7 @@ func _far_boxes() -> void:
 			var a: float = i * 1.26 + fmod(float(t.x), 7.0); var r := 7.0 + i * 2.0
 			put.call(t.x + cos(a) * r, 0.0, t.z + sin(a) * r, 4.0, 2.8, 4.0, "#c8b8a0"); put.call(t.x + cos(a) * r, 2.8, t.z + sin(a) * r, 4.4, 1.5, 4.4, "#8a3a2a")
 	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.mesh = BoxMesh.new(); mm.instance_count = T.size()
-	for i in T.size(): mm.set_instance_transform(i, T[i][0]); mm.set_instance_color(i, T[i][1])
+	for i in T.size(): mm.set_instance_transform(i, T[i][0]); mm.set_instance_color(i, T[i][1].srgb_to_linear())
 	far_boxes = MultiMeshInstance3D.new(); far_boxes.multimesh = mm; far_boxes.material_override = tree_mat; far_boxes.extra_cull_margin = 16384.0
 	far_boxes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; far_root.add_child(far_boxes)
 
@@ -265,7 +288,7 @@ func _far_ring(cx: float, cz: float) -> void:
 		if not WorkerThreadPool.is_task_completed(far_job) and far_c != null: return   # still on the last one: asked again next frame
 		WorkerThreadPool.wait_for_task_completion(far_job)
 	far_c = Vector2(cx, cz)
-	far_job = WorkerThreadPool.add_task(_far_plant.bind(cx, cz, far_trees.multimesh.instance_count))
+	far_job = WorkerThreadPool.add_task(_far_plant.bind(cx, cz))
 
 
 ## the map's own bright colours, turned to those of the ground textures seen from far off (land_art.json `far`): the far
@@ -290,30 +313,56 @@ func _exit_tree() -> void:
 	if far_job >= 0: WorkerThreadPool.wait_for_task_completion(far_job); far_job = -1
 
 
-func _far_set(buf: PackedFloat32Array, n: int) -> void:
-	far_trees.multimesh.buffer = buf; far_trees.multimesh.visible_instance_count = n
+## the ring as the worker laid it out: the hills, and a grove's places by shape
+func _far_set(land: Array, bufs: Dictionary) -> void:
+	var am := ArrayMesh.new(); am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, land); far_land.mesh = am
+	for k in far_trees:
+		var mm: MultiMesh = far_trees[k].multimesh; var buf: PackedFloat32Array = bufs.get(k, PackedFloat32Array())
+		mm.instance_count = buf.size() / 16
+		if not buf.is_empty(): mm.buffer = buf
 
 
-func _far_plant(cx: float, cz: float, most: int) -> void:
-	var n := 0; var GC := 10.0; var GN := 100
-	var buf := PackedFloat32Array(); buf.resize(most * 16)
-	var ox := cx - GN * GC / 2.0; var oz := cz - GN * GC / 2.0
-	for j in GN:
-		for i in GN:
-			if n >= most: break
-			var x := ox + i * GC + 5.0; var z := oz + j * GC + 5.0
-			var k := Wild.land_at(x, z)
-			if k == "" or k == "sea" or k == "desert": continue
-			var B: Dictionary = Wild.WBIO.get(k, Wild.WBIO.plains)
-			var h := float(abs(hash(Vector2i(int(x), int(z)))) % 100000) / 100000.0
-			if h > minf(0.85, float(B.get("trees", 1.0)) * (0.36 if k == "forest" else 0.16)): continue
-			var s := 3.0 + h * 7.0; var ht := (7.0 if k == "frost" else (4.0 if k == "hell" else 5.5)) + h * 7.0
-			ht *= 1.1   # near the height of the trees by you, now that the haze lets them be seen
-			var o := n * 16   # a MultiMesh's own layout: the transform's three rows, then the colour
-			buf[o] = s; buf[o + 3] = x + (h - 0.5) * 6.0; buf[o + 5] = ht; buf[o + 7] = ht / 2.0 - 0.6; buf[o + 10] = s; buf[o + 11] = z + (fmod(h * 7.0, 1.0) - 0.5) * 6.0
-			var tc: String = {"pine": "#2e5a46", "dead": "#3a2a20", "crystal": "#8ab8d8"}.get(str(B.get("tree", "")), "#2a4a24" if k == "forest" else "#3a5a2c")
-			var tcc := Color(tc) * (0.85 + h * 0.3); buf[o + 12] = tcc.r; buf[o + 13] = tcc.g; buf[o + 14] = tcc.b; buf[o + 15] = tcc.a; n += 1
-	_far_set.call_deferred(buf, n)
+## the land from the edge of the ground at your feet out to FAR_R: its hills, as Wild makes them (every FAR_G metres, easing down
+## to the flat far land at the rim), and its trees, thick and thin in the same places as Wild grows them (one grove for each
+## 8 m; none in water, on roads or in a settlement)
+func _far_plant(cx: float, cz: float) -> void:
+	var gn := int(FAR_R * 2.0 / FAR_G) + 1; var ox := cx - FAR_R; var oz := cz - FAR_R; var S := float(g.worldmap.SZ * g.worldmap.TPP)
+	var H := PackedFloat32Array(); H.resize(gn * gn)
+	var V := PackedVector3Array(); V.resize(gn * gn); var N := PackedVector3Array(); N.resize(gn * gn); var U := PackedVector2Array(); U.resize(gn * gn)
+	for j in gn:
+		for i in gn:
+			var x := ox + i * FAR_G; var z := oz + j * FAR_G
+			var v := Wild.lat_raw(int(x) / Wild.LAT, int(z) / Wild.LAT)
+			H[j * gn + i] = (v.x + v.y) * smoothstep(FAR_R, FAR_R * 0.85, maxf(absf(x - cx), absf(z - cz)))
+			V[j * gn + i] = Vector3(x, H[j * gn + i] - 0.4, z); U[j * gn + i] = Vector2(x, z) / S
+	var I := PackedInt32Array()
+	for j in gn:
+		for i in gn:
+			N[j * gn + i] = Vector3(H[j * gn + maxi(i - 1, 0)] - H[j * gn + mini(i + 1, gn - 1)], FAR_G * 2.0, H[maxi(j - 1, 0) * gn + i] - H[mini(j + 1, gn - 1) * gn + i]).normalized()
+			if i < gn - 1 and j < gn - 1: var o := j * gn + i; I.append_array([o, o + 1, o + gn, o + 1, o + gn + 1, o + gn])
+	var land := []; land.resize(Mesh.ARRAY_MAX); land[Mesh.ARRAY_VERTEX] = V; land[Mesh.ARRAY_NORMAL] = N; land[Mesh.ARRAY_TEX_UV] = U; land[Mesh.ARRAY_INDEX] = I
+	var bufs := {}
+	for j in int(FAR_R / 4.0):
+		for i in int(FAR_R / 4.0):
+			var x := ox + i * 8.0 + 4.0; var z := oz + j * 8.0 + 4.0; var bi := int(x) >> 2; var bj := int(z) >> 2
+			var li := Wild.land_of_block(bi, bj); var k: String = Wild.LANDK[li]
+			if li == 0 or k == "desert" or (li == 7 and Wild.sp_f(bi, bj) != 0): continue
+			var B: Dictionary = Wild.WBIO[k]; var tk: String = FAR_TREE.get(str(WorldArt.land(k).get("trees", B.get("tree", "oak"))), "oak")
+			if Wild.fbm(bi / 22.0, bj / 22.0, B.seed) < float(B.wet): continue
+			var t := Wild.fbm(bi / 11.0 + 40.0, bj / 11.0, int(B.seed) + 1)
+			var td := minf(0.95, (0.04 if t < 0.5 else minf(0.95, (t - 0.5) * 3.2)) * float(B.trees) + (0.06 if float(B.trees) > 1.0 else 0.0))   # Wild.gen_data's own
+			var h := Wild.wh2(bi, bj, 977); var wood := td > 0.3
+			if h > td * (1.7 if wood else 4.0): continue
+			if Vector2(x - Wild.KX - 40.0, z - Wild.KZ - 40.0).length() < 64.0 or Realms.flat(x, z, int(x) / Wild.LAT, int(z) / Wild.LAT) < 0.15: continue
+			var h2 := Wild.wh2(bi, bj, 978); x += (h2 - 0.5) * 5.0; z += (fmod(h2 * 7.0, 1.0) - 0.5) * 5.0
+			var u := (x - ox) / FAR_G; var w := (z - oz) / FAR_G; var a := clampi(int(u), 0, gn - 2); var b := clampi(int(w), 0, gn - 2); u -= a; w -= b
+			var y := lerpf(lerpf(H[b * gn + a], H[b * gn + a + 1], u), lerpf(H[(b + 1) * gn + a], H[(b + 1) * gn + a + 1], u), w) - 0.5
+			var s := 0.85 + fmod(h2 * 13.0, 1.0) * 0.4; var rc := cos(h2 * TAU) * s; var rs := sin(h2 * TAU) * s
+			var key: String = tk + ("1" if not wood else "3" if maxf(absf(x - cx), absf(z - cz)) < 280.0 else "3_far")
+			var c := Color(str(WorldArt.cfg().get("far_trees", {}).get(tk if tk != "oak" else str(WorldArt.land(k).get("leaves", "summer")), "#566b3c"))).srgb_to_linear() * (0.85 + h2 * 0.3)
+			if not bufs.has(key): bufs[key] = PackedFloat32Array()
+			bufs[key].append_array([rc, 0.0, rs, x, 0.0, s, 0.0, y, -rs, 0.0, rc, z, c.r, c.g, c.b, 1.0])   # a MultiMesh's own layout: the transform's three rows, then the colour
+	_far_set.call_deferred(land, bufs)
 
 
 func far_tick() -> void:
@@ -325,7 +374,7 @@ func far_tick() -> void:
 	if far_root == null: return
 	far_root.visible = true
 	var p = g.player
-	if far_c == null or Vector2(p.x - far_c.x, p.z - far_c.y).length() > 160.0: _far_ring(roundf(p.x / 10.0) * 10.0, roundf(p.z / 10.0) * 10.0)
+	if far_c == null or Vector2(p.x - far_c.x, p.z - far_c.y).length() > 160.0: _far_ring(roundf(p.x / FAR_G) * FAR_G, roundf(p.z / FAR_G) * FAR_G)   # on its own points, so the hills stay put as the ring moves
 	# the hole where the detailed ground is
 	var ci := floori(p.x / Wild.CH); var cj := floori(p.z / Wild.CH); var r := Wild.RADIUS
 	var hole := Vector4((ci - r) * Wild.CH, (cj - r) * Wild.CH, (ci + r + 1) * Wild.CH, (cj + r + 1) * Wild.CH)

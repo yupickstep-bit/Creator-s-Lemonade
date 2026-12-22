@@ -39,6 +39,12 @@ func _ready() -> void:
 	check(g.vast.lore_ok(g.vast.D.RLORE.filter(func(c): return c.id == "king2")[0]), "and he called you servant: now the Chronicle opens his chapter (it said so before he ever spoke)")
 	Kg.tick(0.05)
 	check(Kg.near_n != null, "his chains and the pillars they hang from")
+	var gaps := 0; var flat := 0; var ends := 0
+	for i in Kg.links.size() - 1:
+		var q0 := Kg.links[i]; var q1 := Kg.links[i + 1]; var dd := q0.origin.distance_to(q1.origin)
+		if dd > 20.0: ends += 1; continue   # on to the next chain
+		gaps += int(dd > King.LINK + 0.01); flat += int(absf(q0.basis.y.dot(q1.basis.y)) > 0.3)
+	check(Kg.links.size() > 100 and gaps == 0 and flat == 0 and ends == 5, "each link hangs in the last, a quarter turn on (%d links, %d chains)" % [Kg.links.size(), ends + 1])
 	p.x = K.x + 210.0; p.z = K.z + 80.0   # open sand ahead: 20 m on you stood inside a crag, where now and then every heap fell in rock
 	Kg.mirage()
 	check(not Kg.mirs.is_empty(), "gold glitters on the sand")

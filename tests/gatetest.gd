@@ -71,6 +71,20 @@ func _ready() -> void:
 	check(tried > 0 and beside * 3 <= there, "each steps aside to where little grows through its stone base (%d plants at %d places, %d had it stayed)" % [beside, tried, there])
 	check(open.all(func(q): return q.seed == (hash([int(G.seed), q.id]) & 0x7FFFFFFF)), "each gate's seed comes from the world's gate seed and its id (rebuildable)")
 	check(open.all(func(q): return GT.rank_info(q.rank).enemy_level[0] <= q.lv and q.lv <= GT.rank_info(q.rank).enemy_level[1]), "monster levels sit in each rank's range")
+	# on a slope: the stone's top is level with the highest ground round it, its foot below the lowest, no grass through it
+	var sl := Vector2.ZERO; var rise := 0.0
+	for j in 60: for i in 60:
+		var lx := int(g.player.x) / Wild.LAT - 30 + i; var lz := int(g.player.z) / Wild.LAT - 30 + j; var a := Wild.lat_raw(lx, lz); var b := Wild.lat_raw(lx + 1, lz)
+		if absf(a.x - b.x) > rise and a.y + b.y == 0.0: rise = absf(a.x - b.x); sl = Vector2(lx * Wild.LAT + 2.5, lz * Wild.LAT + 0.5)
+	var SQ := {"id": "slope", "x": sl.x, "z": sl.y, "shown": "S", "rank": "S", "theme": "rootwarren", "red": false, "double": false, "mismatch": false, "state": "open", "lv": 80, "seed": 1}
+	GT.build(SQ); var SN: Node3D = GT.built["slope"]; var hid := 0; var low := 99.0
+	for i in 24:
+		var sw := sl + Vector2.from_angle(i * TAU / 24.0) * (1.5 if i % 2 == 0 else 2.0) * 1.8; var gh := Wild.gy(sw.x, sw.y); hid += int(i % 2 == 0 and gh > SN.position.y + 0.1); low = minf(low, gh)
+	var foot := 0.0
+	for mi in SN.get_children(): if mi is MeshInstance3D and mi.mesh is CylinderMesh: foot = minf(foot, SN.position.y + mi.position.y - mi.mesh.height / 2.0 - low)
+	check(rise > 0.3 and hid == 0 and foot < 0.0, "on a slope its stone shows all round (%.1f m of rise, %d of 24 under, foot %.2f)" % [SN.position.y - low, hid, foot])
+	check(g.wild.bare.has(int(sl.y) * Wild.WSIZE + int(sl.x)), "and no grass grows through it")
+	GT.clear()
 	# one right beside you: its portal, the prompt, the page
 	var p = g.player
 	p.x = g.wild.gate.x - 30.0; p.z = g.wild.gate.y   # away from Aldmoor's own gate, whose G comes first
