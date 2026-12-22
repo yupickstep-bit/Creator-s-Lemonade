@@ -752,6 +752,19 @@ func _ring_tick(C: Dictionary) -> void:
 			for q in C.rs: q.m.albedo_color = Color("#f6cf4e")
 
 
+## rising air: soft at its edges, its foot and its top, drifting upward, lit by the day (it was a hard-edged pale tube that
+## glowed at night)
+const THERMAL := "shader_type spatial;
+render_mode cull_disabled, depth_draw_never, shadows_disabled, specular_disabled;
+uniform vec3 tint : source_color = vec3(0.85, 0.94, 1.0);
+void fragment() {
+	float edge = pow(abs(dot(normalize(NORMAL), normalize(VIEW))), 2.5);
+	float ends = smoothstep(0.0, 0.25, UV.y) * smoothstep(1.0, 0.8, UV.y);
+	float wisp = 0.55 + 0.45 * sin(UV.x * 31.0 + sin(UV.y * 9.0 + TIME * 0.7) * 2.0) * sin(UV.y * 14.0 + TIME * 1.6);
+	ALBEDO = tint;
+	ALPHA = 0.1 * edge * ends * wisp;
+}"
+static var _thermal_sh: Shader = null
 ## a warm column of rising air: a faint shimmer; gliders and wings ride it up (MVSITE.thermal)
 func _build_thermal(s: Dictionary) -> Dictionary:
 	var land := Wild.land_at(s.x, s.z)
@@ -759,8 +772,8 @@ func _build_thermal(s: Dictionary) -> Dictionary:
 	var r := 7.0; var top := 38.0 if hot else 30.0
 	var n := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = r * 0.8; cm.bottom_radius = r * 0.35; cm.height = top; cm.cap_top = false; cm.cap_bottom = false; cm.radial_segments = 12
 	n.mesh = cm
-	var m := StandardMaterial3D.new(); m.albedo_color = Color(Color("#ffd8a0") if hot else Color("#d8f0ff"), 0.07); m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.cull_mode = BaseMaterial3D.CULL_DISABLED; m.no_depth_test = false; m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	if _thermal_sh == null: _thermal_sh = Shader.new(); _thermal_sh.code = THERMAL
+	var m := ShaderMaterial.new(); m.shader = _thermal_sh; m.set_shader_parameter("tint", Color("#ffd8a0") if hot else Color("#d8f0ff"))
 	n.material_override = m; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	n.position = Vector3(s.x, Wild.gy(s.x, s.z) + top / 2.0, s.z)
 	g.add_child(n)

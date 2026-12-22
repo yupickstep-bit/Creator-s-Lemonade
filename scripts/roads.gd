@@ -58,11 +58,6 @@ func _box(par: Node3D, s: Vector3, p: Vector3, m: Material, ry := 0.0) -> MeshIn
 	return b
 
 
-func _label(par: Node3D, t: String, p: Vector3, c: Color, px := 0.006) -> void:
-	var l := Label3D.new(); l.text = t; l.modulate = c; l.outline_size = 12; l.font_size = 64; l.pixel_size = px
-	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED; l.position = p; par.add_child(l)
-
-
 func _folk(par: Node3D, kind: String, c: String, acc: String, at: Vector3, s := 1.0, who := "", seed := 0) -> Folk:
 	var f := Folk.make(kind, c, acc, s, seed if seed != 0 else hash(str(at)), who)
 	f.position = at; f.player_ref = g.player
@@ -204,10 +199,15 @@ func build_town(T: Dictionary) -> void:
 	_box(n, Vector3(1.4, 0.12, 0.12), Vector3(x + 0.5, y0 + 1.9, z + 0.5), HouseKit.mat("ladder", Color("#8a7a68")))
 	for s2 in [-1, 1]: _box(n, Vector3(0.12, 1.5, 0.12), Vector3(x + 0.5 + s2 * 0.6, y0 + 1.15, z + 0.5), HouseKit.mat("ladder", Color("#8a7a68")))
 	ArchKit.style_now = ""
-	_label(n, T.name.to_upper(), Vector3(x + 0.5, y0 + 4.0, z + 12.0), Color("#f6cf4e"), 0.009)
+	Signs.posted(n, T.name, Vector3(x + 0.5, Wild.gy(x + 0.5, z + 12.0), z + 12.0))   # over the lane where you come in from the south
 	for q in [Vector2(-6, 6), Vector2(6, 6), Vector2(-6, -7), Vector2(6, -7)]:
 		_box(n, Vector3(0.12, 2.4, 0.12), Vector3(x + q.x, y0 + 1.2, z + q.y), HouseKit.mat("trim"))
-		_box(n, Vector3(0.3, 0.3, 0.3), Vector3(x + q.x, y0 + 2.45, z + q.y), _m("lamp", Color("#ffd070"), Color("#c08020")))
+		# a small lantern: a dim flame between an iron foot and cap (it was a bright yellow cube)
+		_box(n, Vector3(0.13, 0.2, 0.13), Vector3(x + q.x, y0 + 2.54, z + q.y), _m("lantern", Color("#ffcf80"), Color("#a8641c")))
+		var iron := HouseKit.mat("trim")
+		for b2 in [[Vector3(0.24, 0.04, 0.24), 2.42], [Vector3(0.26, 0.05, 0.26), 2.67], [Vector3(0.12, 0.06, 0.12), 2.72]]: _box(n, b2[0], Vector3(x + q.x, y0 + float(b2[1]), z + q.y), iron)
+		for cx in [-0.09, 0.09]:
+			for cz in [-0.09, 0.09]: _box(n, Vector3(0.02, 0.22, 0.02), Vector3(x + q.x + cx, y0 + 2.54, z + q.y + cz), iron)
 
 
 static func _v3(q: Vector2, y: float) -> Vector3: return Vector3(q.x, y, q.y)
@@ -248,7 +248,7 @@ func build_market(id: String) -> void:
 		_shop(n, null, K, str(Realms.MARKETH[i][0]), P, y0, id + ":" + str(Realms.MARKETH[i][0]))
 	ArchKit.style_now = ""
 	var z: float = K.z + 28.0
-	_label(n, K.name.to_upper() + " MARKET", Vector3(K.x + 0.5, 3.4, z - 4.5), Color("#f6cf4e"), 0.008)
+	Signs.posted(n, K.name + " Market", Vector3(K.x + 0.5, Wild.gy(K.x + 0.5, z - 4.5), z - 4.5))
 
 
 func unbuild(id: String) -> void:

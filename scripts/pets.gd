@@ -26,6 +26,7 @@ var py := 0.0
 var cd := 0.0
 var lunge := 0.0
 var lx := 0.0
+var sunk := 0.0      # how deep it swims
 var lz := 0.0
 var x: float:   # Dungeon.move / free_spot move a body by its x and z
 	get: return px
@@ -148,13 +149,15 @@ func tick(dt: float) -> void:
 	else: g.dun.move(self, (tx - px) * minf(1.0, dt * 5.0), (tz - pz) * minf(1.0, dt * 5.0), BODY_R)   # walls stop it, as they stop you
 	var gy := Wild.gy(px, pz) if g.in_wild else 0.0
 	var hgt: float = 0.0 if P.kind == "wolf" else 0.75 + sin(g.time * (14.0 if P.kind == "bat" else 4.0)) * 0.06 + (p.jy if P.kind != "wolf" else 0.0)
-	node.position = Vector3(px, gy + hgt, pz)
+	var wet: bool = P.kind == "wolf" and g.in_wild and g.wild.in_water(px, pz)
+	sunk = move_toward(sunk, 0.3 if wet else 0.0, dt * 0.9)   # it swims, head and back out (it walked on the water)
+	node.position = Vector3(px, gy + hgt - sunk, pz)
 	var mvd = Vector2(px - lx, pz - lz).length() / max(dt, 0.001)
 	if mvd > 0.05: node.rotation.y = lerp_angle(node.rotation.y, atan2(px - lx, pz - lz), min(1.0, dt * 8.0))
 	lx = px; lz = pz
 	if R.has("pk"):
 		R.pk.speed = mvd if P.kind == "wolf" else 0.0   # the wolf walks and runs; the bat and wisp fly
-		R.pk.state = "fly" if P.kind == "bat" else ""
+		R.pk.state = "fly" if P.kind == "bat" else ("swim" if wet else "")
 	elif P.kind == "wolf" and not R.is_empty(): Mounts.anim(R, dt, mvd, "walk" if mvd > 0.2 else "idle", g.time)
 	for w in wings: w.rotation.z = float(w.get_meta("s")) * sin(g.time * 30.0) * 0.8
 	# fight (never in Aldmoor)

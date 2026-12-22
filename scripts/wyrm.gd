@@ -546,7 +546,7 @@ func task_text(id: String) -> String:
 		"night": return "Progress: %d / %d seconds" % [mini(int(c), Q.n), Q.n]
 		"mats": return "You have %d that would do. Give them here." % mats_have(int(Q.r))
 		"coins": return "You have %d coins." % g.player.coins
-		"floor": return "Deepest floor cleared: %d" % int(g.best_floor)
+		"floor": return "Deepest floor: %d" % int(g.best_floor)
 	return "Not done yet."
 
 

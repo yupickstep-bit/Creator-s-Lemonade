@@ -2738,6 +2738,7 @@ var vm_left := ""
 var vm_hold := {"R": Transform3D(), "L": Transform3D()}   # each hand against its grip node (FPArms.hold_of; third person reads it too)
 var rein_k := 0.0       # 1 = your hands are on the reins (riding, no blow in progress)
 var vm_reined := false
+var vm_reins = null     # the straps from the bit to your hands (Harness; it goes with the horse)
 var vm_gun := false   # the bow family's weapon is a gun or a crossbow (a scatter gun, a rifle): no nocked arrow, no string hand
 
 
@@ -2822,6 +2823,8 @@ func _update_view_model(dt: float) -> void:
 	elif vm_reined:
 		vm_key = ""   # the weapon is back in your hand: show it again
 	vm_reined = rein_k > 0.5
+	if on_reins and vm_reined and (vm_reins == null or not is_instance_valid(vm_reins)): vm_reins = Harness.reins(mounts.ride.w.R.get("pk"), [lh, rh])
+	if vm_reins != null and is_instance_valid(vm_reins): vm_reins.visible = vm_reined and not tp.on
 	# a hammer's or spear's shaft carries the left hand: it sits on the weapon wherever the right hand takes it (it
 	# used to float beside it), unless it is busy punching
 	vm_hold.R = FPArms.hold_of(HD.get("R"))

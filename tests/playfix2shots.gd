@@ -1,7 +1,7 @@
 extends Node
 ## Pictures for play-test round 1's fixes, in the game's own renderer: a dragon's breath and its burning ground, what
 ## you shoot (spear, arrow, bolt), a punch, the sack, the West Gate's signpost, hands on the reins, a horse from behind,
-## the gate's clear card. PF2_ONLY=breath,shots,punch,sack,sign,ride,card,flyer picks some.
+## the gate's clear card. PF2_ONLY=breath,shots,punch,sack,sign,ride,card picks some.
 ##   SHOTS_DIR=/tmp/x xvfb-run -a -s "-screen 0 1280x800x24" godot --path . --rendering-driver vulkan --resolution 1280x800 -- --playfix2shots
 var g
 var out := ""
@@ -91,8 +91,6 @@ func _ready() -> void:
 			p.pitch = pt; await _wait(20); await _shot("ride_%d" % int(absf(pt) * 100))
 		p.pitch = -0.15; p.wcd = [0.0, 0.0]; p.try_fire(g, 0); await _wait(5); await _shot("ride_swing")
 		await _wait(40); await _shot("ride_after")
-	if _want("flyer"):
-		pass
 	print("PLAYFIX2SHOTS OK")
 	get_tree().quit()
 
@@ -114,7 +112,7 @@ func _arena() -> void:
 func _foe(m: Dictionary, d: float) -> Enemy:
 	var p = g.player
 	var e = g.spawn(m, p.x + 0.05, p.z - d)
-	e.dormant = false; e.aggro = true; e.cd = 1e6; e.hp = 1e5; e.max_hp = 1e5; e.x = p.x + 0.05; e.z = p.z - d
+	e.dormant = false; e.stunT = 1e4; e.cd = 1e6; e.hp = 1e5; e.max_hp = 1e5; e.x = p.x + 0.05; e.z = p.z - d
 	return e
 
 

@@ -701,7 +701,12 @@ func draw_page(s0, R: Rect2, x: float, y: float) -> void:
 		s0._btn(Rect2(x, ly, 270, 26), (Dd.ic + " " + Dd.n) if known else "❔ A rumour", "sysel", id, true, id == sel)
 		s0.draw_rect(Rect2(x, ly + 27, 270 * pct / 100.0, 3), Color(Dd.c) if known else Color("#555555"))
 		ly += 36
-	if ids.is_empty(): s0._wrap(Vector2(x, y + 10), "Nothing has found you yet. Storylines are not chosen from a list: they begin when the way you live points at them. Fight, explore, tame, pray, build, and listen for rumours.", 14, Color("#a89a86"), minf(760.0, R.size.x - 80)); return
+	if ids.is_empty():
+		var el := errand_line()   # the King's errand is on the tracker: this page says so too
+		if not el.is_empty():
+			s0._txt(Vector2(x, y + 10), str(el[0]), 18, el[2])
+			y = s0._wrap(Vector2(x, y + 32), str(el[1]) + ".", 14, Color("#efe6d6"), minf(760.0, R.size.x - 80)) + 14
+		s0._wrap(Vector2(x, y + 10), "No storyline has found you yet. They are not chosen from a list: they begin when the way you live points at them. Fight, explore, tame, pray, build, and listen for rumours.", 14, Color("#a89a86"), minf(760.0, R.size.x - 80)); return
 	if sel == "": return
 	var bx := x + 290; var W := R.end.x - bx - 30
 	var q2: Dictionary = s.s[sel]; var D2: Dictionary = D.ALL[sel]

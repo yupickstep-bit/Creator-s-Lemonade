@@ -306,7 +306,7 @@ func goal_text(m: Dictionary) -> String:
 	var where := ("%s (%d, %d)" % [P.name, roundi(P.x), roundi(P.z)]) if not P.is_empty() else ""
 	if str(s0.get("st", "")) == "ready": return "Done. Go back to the Gilded Lemon."
 	match str(G.t):
-		"hunt": return "Hunt %s near %s" % [G.nm, where]
+		"hunt": return "Hunt %s near %s%s" % [G.nm, where, danger_text(m)]
 		"visit": return "Go to %s%s" % [where, " after dark" if G.get("night", false) else ""]
 		"slay": return "Slay %d %s%s (%d/%d)" % [int(G.k), _body(str(G.body)), (" in the " + _land(str(G.land))) if G.has("land") else "", int(s0.get("have", 0)), int(G.k)]
 		"bring":
@@ -450,6 +450,19 @@ func open_at(c: Vector2) -> bool:
 	return not g.wild.is_wall(c.x, c.y)
 
 
+## how strong a hunted foe is: the land's danger where it waits, and more (0: not a hunt, or no such place)
+func danger(m: Dictionary) -> int:
+	var G := goal(m)
+	if str(G.t) != "hunt": return 0
+	var at := hunt_spot(m)
+	return 0 if at == Vector2.INF else Wild.level_at(at.x, at.y) + int(G.get("lv_add", shop().get("hunt", {}).get("lv_add", 6)))   # a mission may set its own (the first hunt is gentler)
+
+
+func danger_text(m: Dictionary) -> String:
+	var d := danger(m)
+	return "  ·  Danger %d" % d if d > 0 else ""
+
+
 func _hunt(m: Dictionary, G: Dictionary) -> void:
 	if not g.in_wild or g.in_cave or Wild.deep: return
 	var at := hunt_spot(m)
@@ -458,7 +471,7 @@ func _hunt(m: Dictionary, G: Dictionary) -> void:
 	var out: bool = g.enemies.any(func(e): return e.get_meta("lsm", "") == m.id)
 	if d < float(shop().get("spawn_r", 45.0)) and not out:
 		var H: Dictionary = shop().get("hunt", {})
-		var lv: int = Wild.level_at(at.x, at.y) + int(G.get("lv_add", H.get("lv_add", 6)))   # a mission may set its own (the first hunt is gentler)
+		var lv := danger(m)
 		var pool: Array = DB.MONS.filter(func(q): return not q.get("boss", false) and q.body == str(G.body))
 		if pool.is_empty(): pool = DB.MONS.filter(func(q): return not q.get("boss", false))
 		var md: Dictionary = (pool[absi(hash(m.id)) % pool.size()] as Dictionary).duplicate()
@@ -701,6 +714,7 @@ func _draw_lemon(s, R: Rect2, x: float, y: float, W: float) -> void:
 		var n := have(p.id)
 		s._txt(Vector2(x + rh + 4, y + 16), "%s%s" % [p.n, ("  (you have %d)" % n) if n > 0 else ""], 16, Color(str(p.c)))
 		s._txt(Vector2(x + rh + 4, y + 34), UIKit.cut(str(p.d), W - rh - 330, 13), 13, Color("#d8d0c0"))
+		if rh >= 48.0 and p.has("buffs"): s._txt(Vector2(x + rh + 4, y + 48), UIKit.cut(", ".join(p.buffs.map(_buff_txt)), W - rh - 330, 12), 12, Color("#a8d890"))
 		var bx := x + W - 300
 		s._btn(Rect2(bx, y + 6, 110, 26), "Buy %d" % price(p), "lmbuy", p.id, g.player.coins >= price(p) and n < int(shop().get("carry", 3)))
 		s._btn(Rect2(bx + 116, y + 6, 76, 26), "Drink", "lmdrink", p.id, n > 0)
@@ -745,7 +759,7 @@ func _draw_info(s, R: Rect2, x: float, y: float, W: float) -> void:
 		s._txt(Vector2(x, y + 14), str(m.n) + ("  · the shop's own" if m.id == "creator" else ""), 16, Color("#ffe070") if m.id == "creator" else Color("#ffd8a0"))
 		var sub := ("Heard from " + str(m.src) + ".") if m.has("src") else "Tansy wants to talk to you about the ledger."
 		if not ok: sub = "Wren won't sell it until you have been past floor %d." % int(m.need.best)
-		s._txt(Vector2(x, y + 32), UIKit.cut(sub, W - 190, 13), 13, Color("#c8c0b0"))
+		s._txt(Vector2(x, y + 32), UIKit.cut(sub, W - 290, 13) + danger_text(m), 13, Color("#c8c0b0"))
 		s._btn(Rect2(x + W - 170, y + 6, 170, 26), ("Listen (%d)" % c) if c > 0 else "Listen", "lminfo", m.id, ok and g.player.coins >= c)
 		y += 44
 

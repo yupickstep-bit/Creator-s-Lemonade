@@ -136,6 +136,15 @@ func _drop_mesh(id) -> void:
 		mesh[id].queue_free(); mesh.erase(id)
 
 
+## the pale beam over a sack: soft at its sides and its foot (it was a solid bright tube indoors)
+const BEAM := "shader_type spatial;
+render_mode unshaded, blend_add, cull_back, depth_draw_never, shadows_disabled;
+void fragment() {
+	float side = pow(clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0), 3.0);
+	ALBEDO = vec3(0.3, 0.68, 1.0);
+	ALPHA = 0.16 * side * smoothstep(1.0, 0.985, UV.y);
+}"
+static var _beam_sh: Shader = null
 func _sack() -> Node3D:
 	var n := Node3D.new()
 	# a tied burlap sack, leaning a little (the porters' own: assets/models/people/tools)
@@ -145,8 +154,8 @@ func _sack() -> Node3D:
 		n.add_child(bag)
 	var bm := CylinderMesh.new(); bm.top_radius = 0.3; bm.bottom_radius = 0.12; bm.height = 60.0; bm.radial_segments = 10; bm.cap_top = false; bm.cap_bottom = false
 	var beam := MeshInstance3D.new(); beam.mesh = bm; beam.position.y = 30.75
-	var bmat := StandardMaterial3D.new(); bmat.albedo_color = Color(0.54, 0.85, 1.0, 0.28); bmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	bmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; bmat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD; bmat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	if _beam_sh == null: _beam_sh = Shader.new(); _beam_sh.code = BEAM
+	var bmat := ShaderMaterial.new(); bmat.shader = _beam_sh
 	beam.material_override = bmat; beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	n.add_child(beam)
 	var glow := MonsterGear.glow("orb", Color("#8fd8ff")); glow.position.y = 1.05

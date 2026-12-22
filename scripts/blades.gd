@@ -358,7 +358,7 @@ func draw(s0, R: Rect2, x: float, y: float) -> void:
 		var pk := ItemArt.icon(it, true)
 		_art_tex = pk if pk != null else ImageTexture.create_from_image(art(it.sb))
 	var tex: Texture2D = _art_tex
-	s0.draw_texture_rect(tex, Rect2(x, y - 10, 96, 96), false)
+	s0.draw_texture_rect(ItemArt.soft(tex), Rect2(x, y - 10, 96, 96), false)
 	s0._txt(Vector2(x + 110, y + 10), d.name, 24, Color(k.c))
 	s0._txt(Vector2(x + 110, y + 34), "%s · %s%s" % [k.n, DB.RN[mini(int(it.rar), DB.RN.size() - 1)], (" · spren of the " + d.order) if d.k == "living" else ((" · " + d.order) if d.k == "honor" else "")], 14, Color("#bfae94"))
 	s0._txt(Vector2(x + 110, y + 54), "%s damage in this world" % str(roundi(float(it.dmg))), 14, Color("#bfae94"))

@@ -373,7 +373,7 @@ func _btn(r: Rect2, label: String, act: String, arg = null, on := true, hot := f
 
 func mat_icon(m: Dictionary, r: Rect2) -> void:
 	UIKit.well(self, r, 0.95)
-	draw_texture_rect(icon_tex(m), r.grow(-r.size.x * 0.08), false)
+	draw_texture_rect(ItemArt.soft(icon_tex(m)), r.grow(-r.size.x * 0.08), false)
 	draw_rect(r, Color(DB.RC[mini(m.rar, 9)]), false, 1.5)
 
 

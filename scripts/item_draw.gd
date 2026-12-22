@@ -12,11 +12,11 @@ static func icon(ci: CanvasItem, it: Dictionary, r: Rect2) -> void:
 	var c := rc(it.rar)
 	var m := r.get_center(); var u := r.size.x / 10.0
 	if it.get("cat", "") == "shd" and Wands.RGEM.has(it.get("sk", "")):   # a cut gemstone in its own colour
-		ci.draw_texture_rect(Wands.gem_icon(it), r.grow(-r.size.x * 0.06), false); return
+		ci.draw_texture_rect(ItemArt.soft(Wands.gem_icon(it)), r.grow(-r.size.x * 0.06), false); return
 	if it.get("cat", "") in ["arm", "trk", "shd"]:
 		var gi := Art.gear_icon(it)            # the original's Blender render of the piece, in its colours
 		if gi != null:
-			ci.draw_texture_rect(gi, r.grow(-r.size.x * 0.06), false); return
+			ci.draw_texture_rect(ItemArt.soft(gi), r.grow(-r.size.x * 0.06), false); return
 	match it.get("cat", ""):
 		"atk":
 			if it.get("art") is Array and it.art.size() == 256:   # a crafted weapon shows its own drawing
@@ -26,7 +26,7 @@ static func icon(ci: CanvasItem, it: Dictionary, r: Rect2) -> void:
 				return_sockets(ci, it, r); return
 			var wi := Art.weapon_icon(it)          # the original's picture of this weapon
 			if wi != null:
-				ci.draw_texture_rect(wi, r.grow(-r.size.x * 0.06), false)
+				ci.draw_texture_rect(ItemArt.soft(wi), r.grow(-r.size.x * 0.06), false)
 				return_sockets(ci, it, r); return
 			var pc: Color = Color(DB.EL[it.elems[0]].c) if it.elems.size() > 0 else Color("#d8dce4")
 			ci.draw_line(m + Vector2(-3, 3) * u, m + Vector2(3, -3) * u, pc, u * 1.4)
@@ -44,7 +44,7 @@ static func icon(ci: CanvasItem, it: Dictionary, r: Rect2) -> void:
 			ci.draw_colored_polygon(PackedVector2Array([m + Vector2(0, -3.5) * u, m + Vector2(3, 0) * u, m + Vector2(0, 3.5) * u, m + Vector2(-3, 0) * u]), gc)
 		"potion":
 			var pp := ItemArt.icon(it)   # the art pack's potions
-			if pp != null: ci.draw_texture_rect(pp, r.grow(-r.size.x * 0.06), false); return
+			if pp != null: ci.draw_texture_rect(ItemArt.soft(pp), r.grow(-r.size.x * 0.06), false); return
 			ci.draw_circle(m + Vector2(0, 1) * u, 2.6 * u, Color("#d33a3a"))
 			ci.draw_rect(Rect2(m + Vector2(-0.8, -3.6) * u, Vector2(1.6, 2.4) * u), Color("#c9c4d4"))
 	return_sockets(ci, it, r)

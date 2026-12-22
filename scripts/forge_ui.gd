@@ -341,7 +341,7 @@ func _s_ench(x: float, y: float, w: float) -> void:
 		if not (it is Dictionary) or it.cat != "shd": continue
 		var r := Rect2(x + (i % 4) * (w / 4.0), y + 70 + (i / 4) * 40, w / 4.0 - 6, 36)
 		_btn(r, "", "gem", {"t": "item", "i": bi}, true, F.gem.get("t", "") == "item" and int(F.gem.get("i", -1)) == bi)
-		draw_texture_rect(Wands.gem_icon(it), Rect2(r.position + Vector2(4, 4), Vector2(28, 28)), false)
+		draw_texture_rect(ItemArt.soft(Wands.gem_icon(it)), Rect2(r.position + Vector2(4, 4), Vector2(28, 28)), false)
 		_txt(r.position + Vector2(36, 16), it.name, 12, ItemDraw.rc(it.rar)); _txt(r.position + Vector2(36, 30), Forge.GEMEL.get(it.sk, ""), 10, Color(Forge.ELC.get(Forge.GEMEL.get(it.sk, ""), "#ffffff")))
 		i += 1
 	for id in g.player.mats:

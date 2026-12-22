@@ -63,15 +63,34 @@ static func rig(cart: Node3D, team: Array) -> Harness:
 	for i in 4:
 		h._tie(tug[i], spot.call(cart, "tug_%d" % i), "trace")
 		h._tie(terret[i], spot.call(cart, "rein_%d" % (i % 2)), "rein")
-	var n := 0
-	for s in h.straps: n += int(s[4])
-	var cy := CylinderMesh.new(); cy.top_radius = 1.0; cy.bottom_radius = 1.0; cy.height = 1.0; cy.radial_segments = 6; cy.rings = 0
-	var lm := StandardMaterial3D.new(); lm.albedo_color = Color("#3a2416"); lm.roughness = 0.65; cy.material = lm
-	h.mm = MultiMesh.new(); h.mm.transform_format = MultiMesh.TRANSFORM_3D; h.mm.mesh = cy; h.mm.instance_count = n
-	for i in n: h.mm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ONE * 0.001), Vector3(0, 0.5, 0)))
-	var mi := MultiMeshInstance3D.new(); mi.multimesh = h.mm; mi.custom_aabb = AABB(Vector3(-1.5, 0, 0), Vector3(3, 2, 4)); h.add_child(mi)
+	h._strands()
 	cart.add_child(h)
 	return h
+
+
+## a ridden horse's reins, from the bit to the rider's two hands (left, right: Node3Ds). Null without a horse's rig
+static func reins(horse: PackBeast, hands: Array) -> Harness:
+	if horse == null or horse.skeleton == null or not horse.model_id.begins_with("mount_"): return null
+	var bit: Array = cfg().get("horse", {}).get("bit", ["head", [0.1, 1.57, 1.3]])
+	var h := Harness.new(); h.name = "reins"
+	for k in 2:
+		var ring := Node3D.new(); var at := _v(bit[1]); at.x *= 1.0 if k == 0 else -1.0   # the animal looks along +z: its left is +x
+		if horse.attach(str(bit[0]), ring, Transform3D(Basis(), at)) == null: ring.free()
+		else: h._tie(ring, hands[k], "rein")
+	h._strands()
+	horse.add_child(h)
+	return h
+
+
+## the meshes the straps are drawn with
+func _strands() -> void:
+	var n := 0
+	for s in straps: n += int(s[4])
+	var cy := CylinderMesh.new(); cy.top_radius = 1.0; cy.bottom_radius = 1.0; cy.height = 1.0; cy.radial_segments = 6; cy.rings = 0
+	var lm := StandardMaterial3D.new(); lm.albedo_color = Color("#3a2416"); lm.roughness = 0.65; cy.material = lm
+	mm = MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = cy; mm.instance_count = n
+	for i in n: mm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ONE * 0.001), Vector3(0, 0.5, 0)))
+	var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.custom_aabb = AABB(Vector3(-1.5, 0, 0), Vector3(3, 2, 4)); add_child(mi)
 
 
 static func _v(a: Array) -> Vector3: return Vector3(float(a[0]), float(a[1]), float(a[2]))
@@ -100,6 +119,7 @@ func draw() -> void:
 		yoke.transform = Transform3D(Basis(x, z.cross(x), z), (a + b) / 2.0)
 	var i := 0
 	for s in straps:
+		if not is_instance_valid(s[0]) or not is_instance_valid(s[1]): queue_free(); return   # the rider's hands were built anew
 		var a: Vector3 = inv * (s[0] as Node3D).global_position; var b: Vector3 = inv * (s[1] as Node3D).global_position
 		var n: int = s[4]; var p := a
 		for k in n:

@@ -162,7 +162,7 @@ func build(id: String) -> void:
 		Interiors.add("k:" + id, H)
 		if keep:
 			var r: Rect2 = P.rect
-			_label(n, (k.name + " Keep").to_upper(), Vector3(r.get_center().x, 5.2, r.end.y + 0.3), Color("#f6cf4e"), 0.005)
+			Signs.board(n, k.name + " Keep", Vector3(r.get_center().x, 3.5, r.end.y + 0.16), 0.0, Color("#f6cf4e"), 2.8, 0.5)   # over its doors
 	# towers either side of the keep, with lit tops
 	for t in [Vector2(k.x - 7.5, z0 + 7.5), Vector2(k.x + 7.5, z0 + 7.5)]:
 		ArchKit.tower(n, Vector3(t.x, 0, t.y), 1.5, 7.5, ast, true)   # on its 3x3 solid tiles
@@ -176,7 +176,8 @@ func build(id: String) -> void:
 			var gp = Vector3(p.x, 0, p.y) + along * sd * 1.9 + (Vector3(0, 0, -0.9) if gd[1] == 0 and p.y < k.z else (Vector3(0, 0, 0.9) if gd[1] == 0 else (Vector3(-0.9, 0, 0) if p.x < k.x else Vector3(0.9, 0, 0))))
 			var gr := _folk(n, "guard", k.wall, k.tint, gp, 1.0)
 			guards.append({"node": gr, "x": gp.x, "z": gp.z, "realm": id})
-		_label(n, k.name.to_upper(), Vector3(p.x, 6.0, p.y), Color("#f6cf4e"), 0.008)
+		for sd in [-0.74, 0.74]:   # its name over the arch, on both faces of the wall
+			Signs.board(n, k.name, Vector3(p.x, 4.72, p.y) + (Vector3(0, 0, sd) if gd[1] == 0 else Vector3(sd, 0, 0)), 0.0 if gd[1] == 0 else PI / 2.0, Color("#f6cf4e"), 2.6, 0.56)
 	# the ruler on a dais before the keep, 2 m out from the great hall's doors (package D)
 	var RU: Dictionary = kd().get("ruler", {})
 	var daz: float = z0 + float(RU.get("dais_z", 13.5)); var rz: float = z0 + float(RU.get("z", 13.2))

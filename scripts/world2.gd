@@ -370,10 +370,10 @@ func sign_build() -> void:
 	if sign != null and is_instance_valid(sign): return
 	if not g.in_wild: return
 	sign = Node3D.new(); add_child(sign)
-	var wood := StandardMaterial3D.new(); wood.albedo_color = Color("#5a3a22")
+	var wood := Signs._board_mat()   # the same dark planks as every other sign (it was flat brown)
 	var post := MeshInstance3D.new(); var pb := BoxMesh.new(); pb.size = Vector3(0.16, 2.6, 0.16); post.mesh = pb; post.material_override = wood; post.position.y = 1.3; sign.add_child(post)
 	var brd := MeshInstance3D.new(); var bb := BoxMesh.new(); bb.size = Vector3(0.08, 1.74, 2.6); brd.mesh = bb; brd.material_override = wood; brd.position = Vector3(0, 1.97, 0); sign.add_child(brd)
-	var lines: Array = [["THE ROAD WEST", "#f6cf4e"], ["Lower Aldmoor", "#efe6d6"], ["The Depths: the Stair-Keep, inside the walls", "#efe6d6"]]
+	var lines: Array = [["THE ROAD WEST", "#f6cf4e"], ["Lower Aldmoor", "#efe6d6"], ["The Depths: the Stair-Keep, in town", "#efe6d6"]]
 	var me := Vector2(Wild.KX + 40, Wild.KZ + 40)
 	var cands: Array = []
 	for j in 4:

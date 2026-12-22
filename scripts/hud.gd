@@ -271,7 +271,10 @@ func _draw() -> void:
 		draw_rect(Rect2(Vector2.ZERO, V), Color(0, 0, 0, 0.45))
 		_txt(Vector2(V.x / 2, V.y / 2 - 40), "Creator's Lemonade", 44, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
 		_txt(Vector2(V.x / 2, V.y / 2 + 4), "Click to play · Q to save and go to the title", 24, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 0)
-		_txt(Vector2(V.x / 2, V.y / 2 + 44), "WASD move · mouse look · Left click attack · Right click other hand · Space jump · Ctrl sprint · Shift roll · Right click heavy attack (two-handed) · E inventory · G talk/use · wheel or 1–9 hotbar · Tab swap hands · C character · J journal · N multiplayer · Y chat · Esc pause", 15, Color("#c9c4d4"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+		# in lines that fit, and below the [G] and [T] prompts of whatever you stand at (it ran off the screen and over them)
+		var ky := V.y / 2 + 116
+		for ln in UIKit.wrap_lines("WASD move · mouse look · Left click attack · Right click other hand · Space jump · Ctrl sprint · Shift roll · Right click heavy attack (two-handed) · E inventory · G talk/use · wheel or 1–9 hotbar · Tab swap hands · C character · J journal · N multiplayer · Y chat · Esc pause", minf(860.0, V.x - 80.0), 15):
+			_txt(Vector2(V.x / 2, ky), ln, 15, Color("#c9c4d4"), HORIZONTAL_ALIGNMENT_CENTER, 0); ky += 21
 	if g.death_t > 0.0 and g.death_msg.size() == 2:
 		var a: float = clamp(g.death_t, 0.0, 1.0)
 		draw_rect(Rect2(Vector2.ZERO, V), Color(0.12, 0, 0, 0.55 * a))
@@ -442,7 +445,7 @@ func _gear_row(V: Vector2, p) -> void:
 		draw_rect(r, _rc(it.rar), false, 1.5)
 		var B: Dictionary = DB.IT.ARMS if it.cat == "arm" else DB.IT.TRKS
 		_txt(r.position + Vector2(13, 18), String(B[it.bases[0]].n).substr(0, 2), 12, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
-	_txt(Vector2(x0, V.y - 128), "[I] inventory  ·  [C] character  ·  pack %d/%d" % [p.bag.size(), p.BAGMAX], 12, Color(1, 1, 1, 0.45))
+	_txt(Vector2(x0, V.y - 128), "%s inventory  ·  %s character  ·  pack %d/%d" % [OS.get_keycode_string(g.final.key_of("inv") as Key), OS.get_keycode_string(g.final.key_of("char") as Key), p.bag.size(), p.BAGMAX], 12, Color(1, 1, 1, 0.45))
 
 
 func _char_panel(V: Vector2, p) -> void:
@@ -634,7 +637,7 @@ func _spell_bar(V: Vector2, y0: float, p) -> void:
 		draw_rect(r, Color(Wands.RGEM[gm.sk][1]) if gm != null else Color("#3e3124"), false, 2.0)
 		_txt(r.position + Vector2(4, 12), str(i + 1), 11, Color("#ffcf6a"))
 		if gm != null:
-			draw_texture_rect(Wands.gem_icon(gm), Rect2(r.position + Vector2(bw / 2 - 13, 3), Vector2(26, 26)), false)
+			draw_texture_rect(ItemArt.soft(Wands.gem_icon(gm)), Rect2(r.position + Vector2(bw / 2 - 13, 3), Vector2(26, 26)), false)
 			var nm: String = Wands.spell_of(gm)[0]
 			_txt(Vector2(r.get_center().x, r.end.y - 6), nm, 10 if nm.length() < 12 else 8, Color("#efe6d6"), HORIZONTAL_ALIGNMENT_CENTER, 0)
 			var cd := Wands.cd_left(w, i)

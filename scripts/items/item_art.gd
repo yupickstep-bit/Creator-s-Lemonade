@@ -76,6 +76,17 @@ static func key_icon(key: String, big := false) -> Texture2D:
 	return t
 
 
+static var _soft := {}
+## a big picture drawn small, smoothed (the game's canvas drops pixels when it shrinks a picture: thin blades vanished);
+## small pixel pictures stay crisp
+static func soft(t: Texture2D) -> Texture2D:
+	if t == null or t.get_width() < 96: return t
+	if not _soft.has(t):
+		var ct := CanvasTexture.new(); ct.diffuse_texture = t; ct.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		_soft[t] = ct
+	return _soft[t]
+
+
 static func icon(it: Dictionary, big := false) -> Texture2D:
 	return key_icon(key_for(it), big)
 

@@ -509,8 +509,7 @@ static func low_build(g, par: Node3D) -> Dictionary:
 	var P0: Dictionary = low_plans[int(D.get("maren", 0))]
 	var bp: Vector2 = (P0.door as Vector2) + (P0.nv as Vector2) * (float(P0.t) / 2.0 + 0.55)
 	Signs.board(n, "The Gatehouse Rest", Vector3(bp.x, (Hs[int(D.get("maren", 0))] as Dictionary).y0 + 2.45, bp.y), 0.0, Color("#e8c890"), 2.2, 0.42)
-	var lab := Label3D.new(); lab.text = "Lower Aldmoor"; lab.modulate = Color("#f6cf4e"); lab.outline_size = 12; lab.font_size = 64; lab.pixel_size = 0.005
-	lab.billboard = BaseMaterial3D.BILLBOARD_ENABLED; lab.position = Vector3(L.x + 2.0, Wild.gy(L.x, L.y) + 3.2, L.y - 3.0); n.add_child(lab)
+	Signs.posted(n, "Lower Aldmoor", Vector3(L.x + 2.0, Wild.gy(L.x + 2.0, L.y - 3.0), L.y - 3.0))
 	# who lives where: Old Maren, Sister Pell, Corwen (by his cart by day), and seven households by their trade
 	var folk: Array = []
 	var who: Array = [[int(D.get("maren", 0)), LOW_FOLK[0]], [int(D.get("corwen", 5)), LOW_FOLK[1]], [int(D.get("pell", 3)), LOW_FOLK[2]]]

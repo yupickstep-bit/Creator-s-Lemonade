@@ -131,5 +131,54 @@ func _ready() -> void:
 	var G: Dictionary = JSON.parse_string(JSON.stringify(g.graves.list().back()))   # as a save would bring it back
 	g.graves._recover(G)
 	check(p.hot[2] is Dictionary and str(p.hot[2].name) == nm and not p.fists() and p.bag.size() == 1, "the sack puts your %s back in slot 3, the rest in your bag" % nm)
+	# ---- weapon pictures you can see in a small slot, drawn smoothly
+	var faint: Array = []
+	for w in DB.WEAPONS:
+		var ic := ItemArt.icon(DB.make_weapon(w, 1))
+		var im: Image = Image.load_from_file(ProjectSettings.globalize_path(ic.resource_path)) if ic != null else null
+		if im == null: continue
+		var n := 0
+		for y in range(0, im.get_height(), 4):
+			for xx in range(0, im.get_width(), 4):
+				if im.get_pixel(xx, y).a > 0.4: n += 1
+		if n < im.get_width() * im.get_height() / 16.0 * 0.05: faint.append(w.name)
+	check(faint.is_empty(), "every weapon's picture fills enough of its slot (%s)" % [faint.slice(0, 5)])
+	var big := ItemArt.icon(DB.make_weapon(DB.WEAPONS[0], 1))
+	check(ItemArt.soft(big) is CanvasTexture and big.get_image().has_mipmaps(), "and is shrunk smoothly, not by dropping pixels")
+	# ---- a Lemonade hunt says how strong its foe is
+	g.enter_wild(); await frames(3)
+	var hunts: Array = Lemonade.D.missions.filter(func(m): return m.goal is Dictionary and m.goal.t == "hunt" and g.lemon.danger(m) > 0)
+	check(hunts.size() >= 5 and hunts.all(func(m): return g.lemon.danger_text(m).contains("Danger %d" % g.lemon.danger(m))), "hunts name their danger (%s)" % [hunts.map(func(m): return g.lemon.danger(m))])
+	# ---- the pet wolf swims, it doesn't walk on the water
+	var wt := Vector2.INF
+	for d in range(10, 900, 6):
+		for a2 in 24:
+			var q2 := Vector2(p.x + cos(a2 / 24.0 * TAU) * d, p.z + sin(a2 / 24.0 * TAU) * d)
+			if wt == Vector2.INF and g.wild.in_water(q2.x, q2.y) and g.wild.in_water(q2.x + 5, q2.y) and g.wild.in_water(q2.x, q2.y - 5): wt = q2
+	if wt != Vector2.INF:
+		g.prog.pet = {"kind": "wolf", "lv": 1, "xp": 0}
+		p.x = wt.x; p.z = wt.y; g.pets.clear()
+		for i in 60: g.pets.tick(0.05)
+		check(g.pets.node != null and g.pets.node.position.y < Wild.gy(g.pets.px, g.pets.pz) - 0.2 if g.wild.in_water(g.pets.px, g.pets.pz) else true, "the pet wolf swims in the water, not on it")
+		g.prog.erase("pet"); g.pets.clear()
+	# ---- riding, your hands take the reins and let go of them to strike
+	p.x = Wild.KX - 95.0; p.z = Wild.KZ + 24.0; p.hot[0] = wpn("slash"); p.hsel = 0; p.sync_hands()
+	p.coins = 100000; g.mounts.build_stable("horse")
+	var horse := Mounts.roll("horse"); g.mounts.rhc().horse.append(horse); g.mounts.rhc().act = horse.id
+	g.mounts.call_mount(); await frames(3)
+	for i in 20: g._update_view_model(0.05)
+	var lift: float = maxf(g.vm_parts.rh.position.y, g.vm_parts.lh.position.y)
+	check(g.mounts.riding() and g.rein_k == 1.0 and lift < -0.25 and g.vm_reins != null and g.vm_reins.straps.size() == 2, "riding, both hands rest low on the reins (%.2f)" % lift)
+	p.wcd = [0.0, 0.0]; p.stam = 100.0; p.try_fire(g, 0)
+	for i in 4: g._update_view_model(0.03)
+	check(g.rein_k < 0.5, "and come up to strike")
+	g.mounts.dismount(true); await frames(2)
+	for i in 20: g._update_view_model(0.05)
+	check(g.rein_k == 0.0, "on foot again they are back in the guard")
+	# ---- town names are on boards, not floating
+	var T: Dictionary = Realms.towns[0]
+	g.roads.build_town(T)
+	var boards: Array = g.roads.built[T.id].find_children("*", "Label3D", true, false).filter(func(l): return l.text.to_lower() == str(T.name).to_lower())
+	check(not boards.is_empty() and boards.all(func(l): return l.billboard == BaseMaterial3D.BILLBOARD_DISABLED), "%s's name is on a sign over its lane" % T.name)
 	print("PLAYFIX2TEST %s (%d failed)" % ["OK" if fails == 0 else "FAILED", fails])
 	get_tree().quit(0 if fails == 0 else 1)

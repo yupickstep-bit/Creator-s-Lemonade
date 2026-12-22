@@ -168,7 +168,7 @@ func town_marks(t) -> void:
 		var tm := StandardMaterial3D.new(); tm.albedo_texture = load(RR + "albedo.png"); tm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 		tm.alpha_scissor_threshold = 0.5; tm.normal_enabled = true; tm.normal_texture = load(RR + "normal.png"); tm.normal_scale = 1.6; tm.roughness = 0.92
 		if S().rem:   # the eleventh mark keeps its hairline of gold once the Remnant is taken
-			tm.emission_enabled = true; tm.emission_texture = load(RR + "glow.png"); tm.emission = Color("#ffd860"); tm.emission_energy_multiplier = 2.5
+			tm.emission_enabled = true; tm.emission_texture = load(RR + "glow.png"); tm.emission = Color("#ffd860"); tm.emission_energy_multiplier = 2.5; tm.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY   # added, the whole stone glowed gold
 		top.material_override = tm; n.add_child(top)
 		t.stations.append({"key": "dv:marks", "n": "the eleven marks", "x": at.x, "z": at.y, "node": n})
 		return

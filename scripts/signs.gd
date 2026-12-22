@@ -38,3 +38,12 @@ static func board(par: Node3D, text: String, pos: Vector3, yaw := 0.0, c := Colo
 		l.outline_size = 3; l.outline_modulate = Color("#1a1008"); l.double_sided = false
 		l.position = Vector3(0, 0, side * 0.04); l.rotation.y = 0.0 if side > 0 else PI; n.add_child(l)
 	return n
+
+
+## a place's name on a board across the way in, between two timber posts; pos is the ground under its middle
+static func posted(par: Node3D, text: String, pos: Vector3, yaw := 0.0, c := Color("#f6cf4e"), w := 3.6) -> Node3D:
+	var n := board(par, text, pos + Vector3(0, 2.85, 0), yaw, c, w, 0.56)
+	for s in [-1.0, 1.0]:
+		var p := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(0.15, 3.4, 0.15); p.mesh = bm; p.material_override = _board_mat()
+		p.position = Vector3(s * (w / 2.0 + 0.1), -1.2, 0); n.add_child(p)
+	return n
