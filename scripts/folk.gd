@@ -477,8 +477,6 @@ func _look_for(kind: String, who: String, rng: RandomNumberGenerator, k := 1.0) 
 	if k < 0.9 and not own or k < 0.86:   # the small ones are young
 		young = true
 		var K: Dictionary = L.get("keys", {}); K.age_teen = 0.8; L.keys = K
-		L.parts = L.get("parts", []).filter(func(p): return not (str(p.part).begins_with("beard") or p.part == "moustache"))
-		L.stubble = 0.0
 	L._own = own
 	return L
 

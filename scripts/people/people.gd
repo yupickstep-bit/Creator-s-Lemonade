@@ -44,6 +44,7 @@ func build_look(L: Dictionary) -> Node3D:
 		child_k = 1.0 - (0.15 if sex == "m" else 0.21) * teen; L.height = float(L.get("height", 1.0)) * child_k
 		var hk := 1.0 + 0.12 * teen; L.bone_scale = {"head": [hk, hk, hk]}
 		if sex != "m": L.chest = -1.0
+		L.parts = (L.get("parts", []) as Array).filter(func(p): return not (str(p.part).begins_with("beard") or p.part == "moustache")); L.stubble = 0.0
 	var root: Node3D = load(MODELS + "people/body_%s.glb" % sexname).instantiate()
 	root.set_meta("look", L)
 	if teen > 0.0: root.set_meta("child_k", child_k)

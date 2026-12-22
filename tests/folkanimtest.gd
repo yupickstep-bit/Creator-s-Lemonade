@@ -250,6 +250,7 @@ func _ready() -> void:
 	var eye := func(m: Node3D) -> Vector3: return (m.find_children("eye_L*", "MeshInstance3D", true, false)[0] as Node3D).position
 	check(is_equal_approx(eye.call(who.age_elder).z - eye.call(who.smile).z, 0.0299), "an elder's eyes sit in their sockets")
 	check(is_equal_approx(who.age_teen.scale.y, 0.79) and eye.call(who.age_teen) == eye.call(who.smile), "a child is a smaller body with its eyes in place (%.2f)" % who.age_teen.scale.y)
+	var ur: Node3D = PK.build("urchin_m"); check(ur.find_children("beard*", "", true, false).is_empty() and (ur.get_meta("look").parts as Array).all(func(p): return not str(p.part).begins_with("beard")), "and no child has a beard"); ur.free()
 	for m: Node3D in who.values(): m.free()
 	# --- a guard's spear stands upright in the hand, whatever plays
 	var sg := _body("guard", 1.0, 54); var sl = null
