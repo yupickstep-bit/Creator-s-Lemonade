@@ -2208,18 +2208,22 @@ func _floor() -> void:
 ## (they were flat brown bars with gaps between them)
 func _stair_mesh(dir: String) -> Node3D:
 	var n := Node3D.new()
-	var m := Art.surface("dfloor", Color("#b8b0a4"), 0.8)
+	var stone := func(k: float) -> Material: return Art.surface("dfloor", Color("#b8b0a4") * Color(k, k, k), 0.8)
+	var m: Material = stone.call(1.0)
 	var put := func(s: Vector3, at: Vector3, mt: Material) -> void:
 		var b := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = s; b.mesh = bm; b.material_override = mt; b.position = at; n.add_child(b)
 	for i in 5:
-		var h := 0.24 * (i + 1) if dir == "up" else 0.36 - 0.07 * i
-		put.call(Vector3(1.2, h, 0.32), Vector3(0, h / 2.0, (i - 2) * 0.32), m)
+		var h := 0.24 * (i + 1) if dir == "up" else 0.36 - 0.08 * i
+		put.call(Vector3(1.2, h, 0.32), Vector3(0, h / 2.0, (i - 2) * 0.32), m if dir == "up" or i == 0 else stone.call(pow(0.5, i)))
 	if dir != "up":
 		var dark := StandardMaterial3D.new(); dark.albedo_color = Color.BLACK; dark.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		put.call(Vector3(1.2, 0.03, 0.5), Vector3(0, 0.015, 1.05), dark)
-		for s in [-1.0, 1.0]: put.call(Vector3(0.18, 0.42, 2.26), Vector3(s * 0.69, 0.21, 0.33), m)
+		put.call(Vector3(1.2, 0.36, 0.02), Vector3(0, 0.18, 1.28), dark)
+		for s in [-1.0, 1.0]:
+			put.call(Vector3(0.18, 0.42, 2.26), Vector3(s * 0.69, 0.21, 0.33), m)
+			put.call(Vector3(0.02, 0.36, 1.3), Vector3(s * 0.6, 0.18, 0.63), dark)   # its sides lie in the dark below
 		put.call(Vector3(1.56, 0.42, 0.18), Vector3(0, 0.21, 1.37), m)
-	var l := OmniLight3D.new(); l.light_color = Color("#ffd890"); l.light_energy = 1.2; l.omni_range = 4.0; l.position.y = 1.0; n.add_child(l)
+	var l := OmniLight3D.new(); l.light_color = Color("#ffd890"); l.light_energy = 1.2; l.omni_range = 4.0; l.position = Vector3(0, 1.0, 0.0 if dir == "up" else -1.2); n.add_child(l)
 	return n
 
 

@@ -1665,7 +1665,7 @@ func e_proj(e: Enemy, pos: Vector3, vel: Vector3, o: Dictionary = {}):
 	var mesh: Node3D = null
 	if o.get("cloud", false): mesh = MonsterGear.spore_cloud(1.0, c)
 	elif tx != "": mesh = MonsterGear.shot("boulder" if tx == "rock" and float(o.get("sz", 1.0)) >= 2.0 else tx, 1.0)
-	if o.has("wave"): mesh = MonsterGear.wave(c)
+	if o.has("wave"): mesh = MonsterGear.wave(c, o.wh)
 	if mesh == null:
 		mesh = MonsterGear.glow("flame" if tx in ["flame", "ember"] else "orb", c)
 	mesh.scale = Vector3.ONE * sz
@@ -1857,9 +1857,9 @@ func attack(e: Enemy, k: String) -> void:
 			if e.m.boss: pop_text(e, "BOULDER", Color("#c0b8a0"))
 		"slash":
 			var n := e.eN(7)
-			for j in n:   # side by side they are one curved wave of light (MonsterGear.wave), lower at its ends
-				var t := (j - (n - 1) / 2.0) / maxf(1.0, n / 2.0)
-				e_dir(e, aim_e(e, (j - (n - 1) / 2.0) * 0.07), 6.2, {"dm": 0.8, "wave": 0.07, "wh": 1.0 - 0.75 * t * t})
+			for j in n:   # side by side they are one curved wave of light (MonsterGear.wave), thinning out to its ends
+				var ta := 1.0 - 2.0 * (j + 1) / n; var tb := 1.0 - 2.0 * j / n
+				e_dir(e, aim_e(e, (j - (n - 1) / 2.0) * 0.07), 6.2, {"dm": 0.8, "wave": 0.07, "wh": Vector2(1.0 - ta * ta, 1.0 - tb * tb)})
 		"dagger": goblin_attack(e)
 		"mine":
 			if e.mines < e.eN(3) and not hazards.any(func(h): return h.kind == "mine" and Vector2(h.x - e.x, h.z - e.z).length() < float((DB.mt("mines", {}) as Dictionary).get("gap", 2.0))):   # never one on another: a step set the whole heap off

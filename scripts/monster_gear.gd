@@ -171,7 +171,7 @@ static func churn(n: Node3D, t: float) -> void:
 
 static var _soft := {}   # "kind|colour" -> its material (a soft picture that always faces you)
 static var _quad: QuadMesh
-static var _band: QuadMesh
+static var _band := {}   # Vector2(left, right height) -> a wave's piece
 
 
 ## a shot with no solid thing to it: a soft glow that fades out at its edge ("orb": a hot middle in its colour's haze;
@@ -216,8 +216,9 @@ static func _orb_tex(c: Color, puff: bool) -> Texture2D:
 
 
 ## one piece of a slash's wave: an upright band of light, white in its middle, across the way it flies. The pieces of
-## one slash widen as they spread (wave_fit), so they stay one unbroken curve (they were a row of round fireballs)
-static func wave(c: Color) -> MeshInstance3D:
+## one slash widen as they spread (wave_fit), so they stay one unbroken curve (they were a row of round fireballs).
+## `wh`: how high it stands at its left and right side, so neighbours meet
+static func wave(c: Color, wh: Vector2) -> MeshInstance3D:
 	var k := "wave|" + c.to_html(false)
 	if not _soft.has(k):
 		var gr := Gradient.new()
@@ -232,18 +233,24 @@ static func wave(c: Color) -> MeshInstance3D:
 		var b := tune("soft_tune", "hot", 1.4)
 		m.albedo_color = Color(b, b, b); m.albedo_texture = t
 		_soft[k] = m
-	if _band == null: _band = QuadMesh.new(); _band.size = Vector2.ONE
+	if not _band.has(wh):
+		var A := []; A.resize(Mesh.ARRAY_MAX)
+		var V := PackedVector3Array(); var U := PackedVector2Array()
+		for y in [0.5, 0.0, -0.5]:   # a row along the middle too, so its bright line runs straight
+			V.append(Vector3(-0.5, y * wh.x, 0.0)); V.append(Vector3(0.5, y * wh.y, 0.0)); U.append(Vector2(0.0, 0.5 - y)); U.append(Vector2(1.0, 0.5 - y))
+		A[Mesh.ARRAY_VERTEX] = V; A[Mesh.ARRAY_TEX_UV] = U; A[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 1, 2, 1, 3, 2, 2, 3, 4, 3, 5, 4])
+		var am := ArrayMesh.new(); am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, A); _band[wh] = am
 	var mi := MeshInstance3D.new()
-	mi.mesh = _band; mi.material_override = _soft[k]
+	mi.mesh = _band[wh]; mi.material_override = _soft[k]
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return mi
 
 
-## a wave's piece q (Game.eshots) as wide as its share of the curve at this distance; `wave` = its angle, `wh` = its height
+## a wave's piece q (Game.eshots) as wide as its share of the curve at this distance; `wave` = its angle
 static func wave_fit(q: Dictionary) -> void:
 	var r: float = float(q.r0) + Vector2(q.vel.x, q.vel.z).length() * float(q.age)
 	q.mesh.rotation.y = atan2(q.vel.x, q.vel.z)
-	q.mesh.scale = Vector3(r * float(q.wave) * 1.04, tune("soft_tune", "wave_h", 0.7) * float(q.wh), 1.0)
+	q.mesh.scale = Vector3(2.0 * r * tan(float(q.wave) / 2.0), tune("soft_tune", "wave_h", 0.7), 1.0)
 
 
 ## a ragged puff of fire: yellow-white inside, orange, then dark red wisps that thin to nothing

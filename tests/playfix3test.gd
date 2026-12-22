@@ -79,8 +79,8 @@ func _ready() -> void:
 	var W: Array = g.eshots
 	var gap := 0.0
 	for i in W.size() - 1: gap = maxf(gap, W[i].pos.distance_to(W[i + 1].pos) / W[i].mesh.scale.x)
-	check(W.size() >= 7 and W.all(func(q): return q.has("wave") and q.mesh.mesh is QuadMesh) and gap < 1.05, "a lord's slash is %d pieces that touch (%.2f of a piece apart)" % [W.size(), gap])
-	check(W[0].mesh.scale.y < W[W.size() / 2].mesh.scale.y * 0.6, "lower at its ends")
+	check(W.size() >= 7 and W.all(func(q): return q.has("wave") and q.mesh.mesh is ArrayMesh) and gap < 1.05, "a lord's slash is %d pieces that touch (%.2f of a piece apart)" % [W.size(), gap])
+	check(range(W.size() - 1).all(func(i): return is_equal_approx(W[i].wh.x, W[i + 1].wh.y)) and W[0].wh.y == 0.0 and W[-1].wh.x == 0.0, "each as high as the next where they meet, thinning out to nothing at the ends")
 	clear_foes()
 	# ---- void, burning and poison behind a gate
 	p.st.def = 1000.0
