@@ -8,6 +8,8 @@
 class_name ItemMaterials
 
 const TEX_ROOT := "res://assets/textures/"
+## sets stored near white for their user to dye ("Grey: tint" in set.json): the leather of the item icons, the house linen
+const DYES := {"people/leather": Color(0.61, 0.55, 0.45), "people/linen": Color(0.85, 0.8, 0.7)}
 static var _cache := {}
 
 static func apply(n: Node, tier := "") -> void:
@@ -29,6 +31,9 @@ static func material(nm: String, tier := "medium") -> Material:
 	if nm.begins_with("tex__"):
 		var path := TEX_ROOT + nm.substr(5).replace("__", "/")
 		if FileAccess.file_exists(path + "/set.json"): m = TextureSet.material(path, tier)
+		if m and DYES.has(path.trim_prefix(TEX_ROOT)):
+			m = m.duplicate()   # TextureSet's own is shared with the townsfolk and houses
+			(m as StandardMaterial3D).albedo_color = DYES[path.trim_prefix(TEX_ROOT)]
 	elif nm.begins_with("gem__"):
 		var s := StandardMaterial3D.new(); var c := Color("#" + nm.substr(5))
 		s.albedo_color = Color(c, 0.75); s.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; s.roughness = 0.04; s.metallic_specular = 1.0

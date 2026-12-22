@@ -62,12 +62,16 @@ func _ready() -> void:
 		var it := DB.make_weapon(w, 1)
 		var k := ItemArt.key_for(it)
 		if not keys.has(k): keys[k] = it
-	var built := 0; var none: Array = []
+	var built := 0; var none: Array = []; var white: Array = []; var dyed := 0
 	for k in keys:
 		var n := ItemArt.model(keys[k])
 		if n == null: none.append(k); continue
+		var u := _undyed(n); dyed += int(u[1])
+		if u[0]: white.append(k)
 		built += 1; n.free()
 	check(none.is_empty(), "every weapon builds its pack model (%d models) %s" % [built, none])
+	check(dyed > 0 and white.is_empty(), "leather and linen on held weapons are dyed (%d models), not left near white: %s" % [dyed, white])
+	check(TextureSet.material("res://assets/textures/people/leather", "medium").albedo_color == Color.WHITE, "the leather the townsfolk and houses share is left alone")
 	var gun := ItemArt.model(DB.make_weapon(DB.weapon_by_name("Worn Pistol"), 1))
 	check(gun != null and not (gun.get_meta("rune_materials", []) as Array).is_empty(), "a rune pistol has its own rune materials (for fire_pulse)")
 	if gun: gun.free()
@@ -93,6 +97,21 @@ func _ready() -> void:
 	Saves.delete_slot(5)
 	print("ITEMARTTEST ", "OK" if fails == 0 else "FAILED", " (%d failed)" % fails)
 	get_tree().quit()
+
+
+## [some leather or linen here still has the near-white of its texture, there is leather or linen here]
+func _undyed(n: Node) -> Array:
+	var out := [false, false]
+	for mi in n.find_children("*", "MeshInstance3D", true, false):
+		if mi.mesh == null: continue
+		for i in mi.mesh.get_surface_count():
+			var m = mi.get_active_material(i)
+			if not (m is StandardMaterial3D) or m.albedo_texture == null: continue
+			var p := str(m.albedo_texture.resource_path)
+			if not (p.contains("people/leather/") or p.contains("people/linen/")): continue
+			out[1] = true
+			if m.albedo_color == Color.WHITE: out[0] = true
+	return out
 
 
 func p_weapon(w: Dictionary) -> void:

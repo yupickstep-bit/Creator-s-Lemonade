@@ -457,7 +457,7 @@ static func _first_set(list: Variant) -> String:
 
 static func _set_material(set_path: String, tier: String, style: String) -> Material:
 	if set_path != "":
-		return TextureSet.material(set_path, tier)
+		return ItemMaterials.material("tex__" + set_path.trim_prefix(TEX_ROOT).replace("/", "__"), tier)
 	var key := "flat@" + style
 	if not _mat_cache.has(key):
 		var m := StandardMaterial3D.new()
