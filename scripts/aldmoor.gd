@@ -297,7 +297,7 @@ static func furnish(t, room: String, r: Rect2, H: float, y0 := 0.0, turned := fa
 		var y: float = H - HomeKit.FLOOR if o.has("hang") else y0 + float(o.get("y", 0.0))
 		L.append({"k": e[0], "size": Vector3(A[0], A[1], A[2]), "xf": Transform3D(Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3.ONE * float(o.get("k", 1.0))), Vector3(at.x, y, at.y))}.merged(o))
 		if float(A[1]) > 0.1 and not o.has("pass") and not o.has("hang"): Interiors.add_box(t.g.dun.thin, int(t.g.dun.N), Interiors.box_of(at, float(A[0]) * float(o.get("k", 1.0)) / 2.0, float(A[2]) * float(o.get("k", 1.0)) / 2.0, yaw))
-	Interiors.furniture(t, L, {"seed": hash(room), "ceil": H})
+	Interiors.furniture(t, L, {"seed": hash(room), "ceil": H, "wool": Color("#a02a24")})   # the carpet's red
 
 
 ## the castle's Great Hall (Town._keep built its walls, r is its floor, its doors in the south): the throne on a dais at

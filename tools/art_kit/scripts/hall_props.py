@@ -137,12 +137,16 @@ def crown(i):
 
 def veiled(v=0):
     """a statue under a sheet, corded round the middle: a giant nobody has found yet"""
-    m = M(230); n = 44; K = [(0.62, 0.0), (0.56, 0.12), (0.5, 0.5), (0.45, 0.9), (0.4, 1.12), (0.47, 1.4), (0.5, 1.62), (0.42, 1.78), (0.24, 1.88), (0.2, 1.95), (0.22, 2.08), (0.17, 2.22), (0.0, 2.27)]
+    m = M(230); n = 88; K = [(0.62, 0.0), (0.56, 0.12), (0.5, 0.5), (0.45, 0.9), (0.4, 1.12), (0.47, 1.4), (0.5, 1.62), (0.42, 1.78), (0.24, 1.88), (0.2, 1.95), (0.22, 2.08), (0.17, 2.22), (0.0, 2.27)]
     def fn(u, t):
         q = t * (len(K) - 1); i = min(int(q), len(K) - 2); f = q - i; r = K[i][0] + (K[i + 1][0] - K[i][0]) * f; y = K[i][1] + (K[i + 1][1] - K[i][1]) * f; a = -2 * math.pi * u
         w = max(0.0, 1 - y / 2.0); r *= 1 + (0.035 + 0.1 * w) * math.sin(a * 11 + 1.3 * math.sin(a * 2) + y * 1.1) + 0.05 * math.sin(a * 3 + 1)
         return Vector((math.cos(a) * r * (1.12 if y < 1.8 else 1), y, math.sin(a) * r * 0.86))
-    m.sheet(fn, n, 36, "cloth", (0.82, 0.8, 0.78))
+    def shade(u, t):   # the folds' own shade: the alcoves have only flat light, and an unshaded sheet stood there like a cut-out
+        q = t * (len(K) - 1); i = min(int(q), len(K) - 2); y = K[i][1] + (K[i + 1][1] - K[i][1]) * (q - i); a = -2 * math.pi * u; f = 0.5 + 0.5 * math.sin(a * 11 + 1.3 * math.sin(a * 2) + y * 1.1)
+        k = (1.0 - (0.62 if y < 1.7 else 0.3) * (1 - f) ** 1.3) * (1 - 0.4 * math.exp(-((y - 1.86) / 0.09) ** 2)) * (1 - 0.35 * math.exp(-((y - 1.1) / 0.07) ** 2)) * (0.72 + 0.28 * min(1, y / 1.6)) * (0.86 + 0.14 * math.sin(a + 0.9))
+        return (0.95 * k, 0.92 * k, 0.88 * k)
+    m.sheet(fn, n, 36, "cloth", None, shade)
     P = [(math.cos(a) * 0.485, 1.1 + 0.02 * math.sin(3 * a), math.sin(a) * 0.375) for a in [q * math.pi / 12 for q in range(25)]]; m.tube(P, 0.02, "gold", 6)
     for s_ in (-1, 1): m.rod((s_ * 0.03, 1.1, 0.38), (s_ * 0.07, 0.72, 0.45), 0.017, "gold", 6); m.lathe([(0.04, -0.12), (0.022, 0)], (s_ * 0.07, 0.72, 0.45), "gold", 7)
     return m
