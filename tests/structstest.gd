@@ -50,7 +50,9 @@ func _ready() -> void:
 	var dw := Structs.world_of(P, Structs.door_at(P))
 	p.x = dw.x; p.z = dw.y + 60.0
 	S.stream_t = 0.0
-	await frames(3)
+	for i in 30:   # (one big thing a frame: Game.turn)
+		await frames(1)
+		if S.built.has(P.id): break
 	check(S.built.has(P.id), "coming near %s builds it" % P.name)
 	solid_hits = 0
 	for c in K.solid:

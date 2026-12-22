@@ -56,7 +56,27 @@ static func loops(map: PackedByteArray, N: int, also := Vector2i(-1, -1)) -> Arr
 
 ## raise the rock round dun's open tiles. B: Dungeon.build's biome (wall_h, wall_mat, floor_mat, seed, plain_cell, no_ceil)
 static func raise(dun, B: Dictionary) -> void:
+	var M: Dictionary = B.made.rock if B.has("made") else make(dun, B)   # worked out beforehand (Gates.get_ready)
+	var wall: Material = B.wall_mat; var turf: Material = B.floor_mat
+	if wall is StandardMaterial3D:   # the cracks and the undersides are darker: painted in the vertices
+		wall = wall.duplicate(); (wall as StandardMaterial3D).vertex_color_use_as_albedo = true
+	for A: Array in M.face: _put(dun, A, wall, "rock_face")
+	if M.hill.is_empty(): return
+	if turf is StandardMaterial3D:   # no sheen: a slope between you and the sun would glare white
+		turf = turf.duplicate(); (turf as StandardMaterial3D).metallic_specular = 0.05
+	_put(dun, M.hill, turf, "rock_hill")
+
+
+static func _put(dun, A: Array, mat: Material, group: String) -> void:
+	var am := ArrayMesh.new(); am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, A); am.surface_set_material(0, mat)
+	var mi := MeshInstance3D.new(); mi.mesh = am; mi.add_to_group(group); dun.add_child(mi)
+
+
+## the shapes alone (0.3 s of arithmetic in a big gate): {face: [mesh arrays], hill: mesh arrays}. Safe on a worker thread:
+## dun is only read for N, WH and map
+static func make(dun, B: Dictionary) -> Dictionary:
 	var C := cfg()
+	var face: Array = []
 	var N: int = dun.N
 	var per: int = int(B.rock_face)            # columns a metre
 	var sky: bool = B.get("no_ceil", false)
@@ -71,9 +91,6 @@ static func raise(dun, B: Dictionary) -> void:
 	cell.cellular_return_type = FastNoiseLite.RETURN_CELL_VALUE; cell.frequency = 1.0; cell.fractal_type = FastNoiseLite.FRACTAL_NONE
 	var soft := FastNoiseLite.new(); soft.seed = s % 100003 + 1; soft.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH; soft.frequency = 1.0
 	soft.fractal_type = FastNoiseLite.FRACTAL_NONE
-	var wall: Material = B.wall_mat; var turf: Material = B.floor_mat
-	if wall is StandardMaterial3D:   # the cracks and the undersides are darker: painted in the vertices
-		wall = wall.duplicate(); (wall as StandardMaterial3D).vertex_color_use_as_albedo = true
 	# the rows, foot to brow: [share of the height, band, part of the band]
 	var rows: Array = [[0.0, 0, 0.0]]
 	for b in bands.size() - 1:
@@ -148,19 +165,28 @@ static func raise(dun, B: Dictionary) -> void:
 		var i := 0
 		while i < n:
 			var m := mini(RUN, n - i)
-			_mesh(dun, V, G, K, n, R, i, m, wall)
+			face.append(_strip(V, G, K, n, R, i, m))
 			i += m
 		for e in L:
 			var T: Array = []
 			for k in per + 1: T.append(V[((e * per + k) % n) * R + R - 1])
 			brow[[line[e][2], line[e][1]]] = T
-	if sky: _hill(dun, brow, plain, s, lo, hi, float(C.get("rise", 1.3)), turf)
+	return {"face": face, "hill": _hill(dun, brow, plain, s, lo, hi, float(C.get("rise", 1.3))) if sky else []}
 
 
 ## the rock over a cave: a sheet over the open tiles and a tile beyond, level where it meets the walls' brows and climbing in
 ## broken, cracked blocks over the open ground. It never hangs lower than Dungeon.WH, the old flat roof (shots, the camera
 ## and your eye at the top of a jump go by it). Its heights are kept for what hangs from it (roof_at)
 static func roof(dun, B: Dictionary) -> void:
+	var M: Dictionary = B.made.roof if B.has("made") else make_roof(dun, B)
+	dun.set_meta("rock_roof", M.at)
+	var mat: Material = B.ceil_mat
+	if mat is StandardMaterial3D: mat = mat.duplicate(); (mat as StandardMaterial3D).vertex_color_use_as_albedo = true
+	for A: Array in M.parts: _put(dun, A, mat, "rock_roof")
+
+
+## its shape alone, as make: {at: what roof_at reads, parts: [mesh arrays]}
+static func make_roof(dun, B: Dictionary) -> Dictionary:
 	var C := cfg()
 	var N: int = dun.N; var per := clampi(int(B.rock_face) - 1, 1, 3); var s := int(B.get("seed", 0)); var low := float(dun.WH)
 	var rise := float(C.get("roof_rise", 0.9)); var chunk := float(C.get("roof_block", 0.3)); var fine := float(C.get("fine", 0.05))
@@ -203,9 +229,7 @@ static func roof(dun, B: Dictionary) -> void:
 					var cleft := pow(1.0 - absf(soft.get_noise_2d(px * 0.3 + 30.0, pz * 0.3)), 12.0)
 					H[at] = low + maxf(0.0, fine * (fn + 1.0) + f * (rise * (0.45 + 0.55 * soft.get_noise_2d(px * 0.14 + 70.0, pz * 0.14)) + chunk * blk + 0.35 * cleft))
 					K[at] = lerpf(1.0, 0.8, blk * f) * (1.0 - 0.6 * cleft * f) * (0.86 + 0.14 * fn)
-	dun.set_meta("rock_roof", [H, W, per])
-	var mat: Material = B.ceil_mat
-	if mat is StandardMaterial3D: mat = mat.duplicate(); (mat as StandardMaterial3D).vertex_color_use_as_albedo = true
+	var parts: Array = []
 	const PART := 16   # tiles to one mesh, so what is behind you isn't drawn
 	for cz in range(0, N, PART):
 		for cx in range(0, N, PART):
@@ -224,8 +248,8 @@ static func roof(dun, B: Dictionary) -> void:
 			if idx.is_empty(): continue
 			var A: Array = []; A.resize(Mesh.ARRAY_MAX)
 			A[Mesh.ARRAY_VERTEX] = V; A[Mesh.ARRAY_NORMAL] = G; A[Mesh.ARRAY_COLOR] = Q; A[Mesh.ARRAY_INDEX] = idx
-			var am := ArrayMesh.new(); am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, A); am.surface_set_material(0, mat)
-			var mi := MeshInstance3D.new(); mi.mesh = am; mi.add_to_group("rock_roof"); dun.add_child(mi)
+			parts.append(A)
+	return {"at": [H, W, per], "parts": parts}
 
 
 ## how high the rock overhead is at a point (the flat roof where there is none)
@@ -237,7 +261,7 @@ static func roof_at(dun, x: float, z: float) -> float:
 
 ## the hill over the brow: every rock tile near open ground is a fan round its middle, its open sides taken from the brow
 ## itself, so the turf and the face share an edge. It climbs as it goes back
-static func _hill(dun, brow: Dictionary, plain: Vector2i, s: int, lo: float, hi: float, rise: float, turf: Material) -> void:
+static func _hill(dun, brow: Dictionary, plain: Vector2i, s: int, lo: float, hi: float, rise: float) -> Array:
 	var N: int = dun.N
 	var far := {}   # rock tile -> how many tiles from open ground (1..3); a tile off the map counts too
 	var edge: Array = []
@@ -279,12 +303,11 @@ static func _hill(dun, brow: Dictionary, plain: Vector2i, s: int, lo: float, hi:
 			if p.is_equal_approx(q): continue
 			st.add_vertex(mid); st.add_vertex(p); st.add_vertex(q)
 	st.generate_normals(); st.index()
-	if turf is StandardMaterial3D:   # no sheen: a slope between you and the sun would glare white
-		turf = turf.duplicate(); (turf as StandardMaterial3D).metallic_specular = 0.05
-	var mi := MeshInstance3D.new(); mi.mesh = st.commit(); mi.material_override = turf; mi.add_to_group("rock_hill"); dun.add_child(mi)
+	return st.commit_to_arrays()
 
 
-static func _mesh(dun, V: PackedVector3Array, G: PackedVector3Array, K: PackedColorArray, n: int, R: int, i0: int, m: int, wall: Material) -> void:
+## m columns of the face from column i0, as mesh arrays
+static func _strip(V: PackedVector3Array, G: PackedVector3Array, K: PackedColorArray, n: int, R: int, i0: int, m: int) -> Array:
 	var v := PackedVector3Array(); var g := PackedVector3Array(); var k := PackedColorArray()
 	for c in m + 1:
 		var a := ((i0 + c) % n) * R
@@ -296,5 +319,4 @@ static func _mesh(dun, V: PackedVector3Array, G: PackedVector3Array, K: PackedCo
 			idx.append_array(PackedInt32Array([a, a + 1, b, a + 1, b + 1, b]))
 	var A: Array = []; A.resize(Mesh.ARRAY_MAX)
 	A[Mesh.ARRAY_VERTEX] = v; A[Mesh.ARRAY_NORMAL] = g; A[Mesh.ARRAY_COLOR] = k; A[Mesh.ARRAY_INDEX] = idx
-	var am := ArrayMesh.new(); am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, A); am.surface_set_material(0, wall)
-	var mi := MeshInstance3D.new(); mi.mesh = am; mi.add_to_group("rock_face"); dun.add_child(mi)
+	return A

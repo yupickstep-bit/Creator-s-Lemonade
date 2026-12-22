@@ -39,9 +39,19 @@ func _ready() -> void:
 	check(not tcount.has("riftbreach"), "the Riftbreach never opens below rank S")
 	# out into the wild: the first gates open on their own
 	g.enter_wild()
-	await frames(30)
+	check(g.veil.visible, "you step out through a moment of dark")
+	g.turns = 1
+	check(g.turn() and not g.turn(), "one big thing may be built a frame")
+	g.turns = 99
+	for i in 1200:   # (their places are looked for one a frame, on ground the workers make)
+		if GT._more == 0 and GT.S().get("first_done", false): break
+		await frames(1)
 	var G := GT.S()
 	var open := GT.open_gates()
+	for i in 300:
+		if not g.veil.visible: break
+		await frames(1)
+	check(not g.veil.visible, "and the dark is gone again")
 	check(open.size() >= 1 and open.size() <= int(GT.R.spawn.max_active), "gates open in the wild (%d)" % open.size())
 	var ok_spots := true
 	for q in open:
@@ -52,11 +62,13 @@ func _ready() -> void:
 		for o in open:
 			if o != q and Vector2(o.x - q.x, o.z - q.z).length() < float(GT.R.spawn.min_gap): ok_spots = false
 	check(ok_spots, "each on open ground, clear of the town, the kingdoms, the sea and each other")
-	var grown := 0; var tried := 0
-	for i in 12:
-		var s := GT.find_spot(g.player.x, g.player.z)
-		if s != Vector2.INF: tried += 1; grown += int(GT.plants_near(s.x, s.y, 2.2, 1.8) > 0)
-	check(tried > 0 and grown * 6 <= tried, "and nothing grows through their stone base (%d of %d)" % [grown, tried])
+	var there := 0; var beside := 0; var tried := 0   # (how thick the plants stand round the town differs from world to world)
+	for i in 200:
+		var c := GT._cast(g.player.x, g.player.z, GT.R.spawn); var s := GT._settle(c, GT.R.spawn)
+		if s == Vector2.INF: continue
+		tried += 1; there += GT.plants_near(c.x, c.y, 3.3, 2.4); beside += GT.plants_near(s.x, s.y, 3.3, 2.4)
+		if tried >= 12: break
+	check(tried > 0 and beside * 3 <= there, "each steps aside to where little grows through its stone base (%d plants at %d places, %d had it stayed)" % [beside, tried, there])
 	check(open.all(func(q): return q.seed == (hash([int(G.seed), q.id]) & 0x7FFFFFFF)), "each gate's seed comes from the world's gate seed and its id (rebuildable)")
 	check(open.all(func(q): return GT.rank_info(q.rank).enemy_level[0] <= q.lv and q.lv <= GT.rank_info(q.rank).enemy_level[1]), "monster levels sit in each rank's range")
 	# one right beside you: its portal, the prompt, the page

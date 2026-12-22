@@ -23,12 +23,19 @@ var looks := {}
 var armour := {}
 var cover := {}
 var _mat_cache := {}
+var _models := {}
 
 func _ready() -> void:
 	looks = JSON.parse_string(FileAccess.open("res://data/looks.json", FileAccess.READ).get_as_text())
 	armour = JSON.parse_string(FileAccess.open("res://data/armour_items.json", FileAccess.READ).get_as_text())
 	cover = JSON.parse_string(FileAccess.open("res://data/part_cover.json", FileAccess.READ).get_as_text())
 	Quality.changed.connect(func(_l): _mat_cache.clear())
+
+## a model, kept once read: when nobody in sight wore a thing it was let go, and the next person in it was read from disk
+## again (a new village's ten people: 100 ms, 20 kept)
+func _glb(path: String) -> PackedScene:
+	if not _models.has(path): _models[path] = load(path)
+	return _models[path]
 
 func build(look_id: String) -> Node3D:
 	return build_look(looks.get(look_id, looks.values()[0]))
@@ -45,7 +52,7 @@ func build_look(L: Dictionary) -> Node3D:
 		var hk := 1.0 + 0.12 * teen; L.bone_scale = {"head": [hk, hk, hk]}
 		if sex != "m": L.chest = -1.0
 		L.parts = (L.get("parts", []) as Array).filter(func(p): return not (str(p.part).begins_with("beard") or p.part == "moustache")); L.stubble = 0.0
-	var root: Node3D = load(MODELS + "people/body_%s.glb" % sexname).instantiate()
+	var root: Node3D = _glb(MODELS + "people/body_%s.glb" % sexname).instantiate()
 	root.set_meta("look", L)
 	if teen > 0.0: root.set_meta("child_k", child_k)
 	root.set_meta("sex", sexname)
@@ -129,7 +136,7 @@ func equip(root: Node3D, slot: String, item_id: String) -> void:
 	if it.slot == "shield":
 		var b := BoneAttachment3D.new(); b.name = "slot_shield"; b.bone_name = "forearm.L"
 		skel.add_child(b)
-		var s: Node3D = load(file).instantiate()
+		var s: Node3D = _glb(file).instantiate()
 		b.add_child(s)
 		s.position = Vector3(0.05, 0.12, 0.0); s.rotation_degrees = Vector3(0, 90, 0)
 		for mi in s.find_children("*", "MeshInstance3D", true, false): (mi as MeshInstance3D).material_override = mat
@@ -248,7 +255,7 @@ func _reshaped(src: ArrayMesh, female: bool, chest: float, butt: float) -> Array
 
 # moves the part's meshes onto the body's skeleton (all pieces share bone names and order)
 func _attach(root: Node3D, skel: Skeleton3D, file: String, mat: Material) -> Node3D:
-	var part: Node3D = load(file).instantiate()
+	var part: Node3D = _glb(file).instantiate()
 	var holder := Node3D.new()
 	skel.add_child(holder)
 	for mi in part.find_children("*", "MeshInstance3D", true, false):

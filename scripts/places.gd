@@ -76,7 +76,7 @@ func tick(dt: float) -> void:
 
 func _near(key: String, at: Vector2, make: Callable) -> void:
 	var d := Vector2(g.player.x - at.x, g.player.z - at.y).length()
-	if not built.has(key) and d < 150.0: make.call()
+	if not built.has(key) and d < 150.0 and g.turn(): make.call()
 	elif built.has(key) and d > 220.0:
 		built[key].queue_free(); built.erase(key)
 		Interiors.drop(key)

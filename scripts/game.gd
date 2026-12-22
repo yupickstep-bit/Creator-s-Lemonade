@@ -137,6 +137,8 @@ func _ready() -> void:
 	graves = Graves.new(self); add_child(graves)
 	pad = Pad.new(); pad.g = self; add_child(pad)
 	var layer := CanvasLayer.new(); add_child(layer)
+	veil = ColorRect.new(); veil.color = Color("#050304"); veil.set_anchors_preset(Control.PRESET_FULL_RECT)   # under the HUD
+	veil.mouse_filter = Control.MOUSE_FILTER_IGNORE; veil.visible = false; layer.add_child(veil)
 	hud = preload("res://scripts/hud.gd").new()
 	hud.g = self
 	hud.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -310,6 +312,8 @@ func _retired_dungeons() -> void:
 func _char_in() -> void:
 	if not in_wild: wild.leave()   # nothing built for another save's world (Wild.warm)
 	wild.setup_look()   # while you wait anyway, not at the gate
+	SafeZone.near(self, 0.0, 0.0); world2.far_build()   # and so are the settlements' bounds, the far land and the giants' models, read once
+	king._king_model().queue_free(); vast.model("walkers").queue_free()
 	var c := Chars.me()
 	if prog.has("mp"):
 		c.mp = max(float(c.get("mp", 0.0)), float(prog.mp)); prog.erase("mp")
@@ -378,6 +382,7 @@ func enter_wild(at := Vector2.INF) -> void:
 	msgs = []
 	dun = wild
 	Enemy.set_walls(true)
+	veil_on()
 	var by_gate := at == Vector2.INF   # on foot through the West Gate (not back from a far cave, a coach or a save)
 	if by_gate: at = Vector2(wild.gate.x - 3.0, wild.gate.y)
 	player.x = at.x; player.z = at.y; player.jy = 0.0; player.vy = 0.0; player.pitch = 0.0; player.yaw = PI / 2.0
@@ -494,7 +499,7 @@ func wild_tick(dt: float) -> void:
 	wild.stream(player.x, player.z)
 	var LA := Aldmoor.low_at(self)
 	var near_low: bool = not Wild.deep and Vector2(player.x - LA.x + 30.0, player.z - LA.y).length() < 110.0
-	if near_low and low.is_empty(): low = Aldmoor.low_build(self, wild)
+	if near_low and low.is_empty() and turn(): low = Aldmoor.low_build(self, wild)
 	elif not near_low and not low.is_empty(): low_clear()
 	if not low.is_empty(): Aldmoor.low_tick(self, dt)   # its walls are stamped in the wild (Aldmoor.low_lay): no pushing out
 	wild_lv_t -= dt
@@ -896,7 +901,36 @@ func swap_hand() -> void:
 
 # ---------------------------------------------------------------- the frame
 
+var turns := 99       # how many big things may still be built this frame (one inside _process, as many as you like outside it)
+var _waiting := false # something had to wait for the next frame
+## may something big be built right now (a village, a giant, a ruin)? One a frame: stepping out of Aldmoor built a dozen in
+## the same frame, 0.8 s. Ask last, and only when there is something to build; refused, ask again next frame
+func turn() -> bool:
+	if turns <= 0: _waiting = true; return false
+	turns -= 1
+	return true
+
+
 func _process(dt: float) -> void:
+	turns = 1; _waiting = false
+	_frame(dt)
+	turns = 99
+	if veil.visible: _veil_tick(minf(dt, 0.05))
+
+
+var veil: ColorRect   # the dark you step through into a new place, till what stands near has been built
+var _veil_t := 0.0
+func veil_on() -> void:
+	veil.visible = true; veil.modulate.a = 1.0; _veil_t = 0.0
+
+
+func _veil_tick(dt: float) -> void:
+	_veil_t += dt
+	if not _waiting or _veil_t > 1.0: veil.modulate.a -= dt / 0.3   # (never a second in the dark, whatever is still to come)
+	veil.visible = veil.modulate.a > 0.0
+
+
+func _frame(dt: float) -> void:
 	dt = min(dt, 0.05)
 	if pages and pages.on: return   # so do the story pages
 	var wdt := dt * (feel.tick(dt) if feel else 1.0)   # the fight's clock: a hit-stop or a perfect dodge slows it, not you

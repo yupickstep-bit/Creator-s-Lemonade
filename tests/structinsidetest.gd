@@ -198,7 +198,9 @@ func _ready() -> void:
 		var sw := Structs.world_of(P, Structs.stair_at(P))
 		pl.x = ex.x; pl.z = ex.y
 		S.stream_t = 0.0
-		await frames(3)
+		for i in 30:   # (one big thing a frame: Game.turn)
+			await frames(1)
+			if S.built.has(P.id): break
 		check(S.built.has(P.id) and not g.in_cave, "standing by the stair of %s (%s) does not take you in" % [P.name, P.t])
 		var K := Structs.Kit.new(P, true)
 		var wb := Structs.wbox(P, room_of(P, K))

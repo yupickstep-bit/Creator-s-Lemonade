@@ -595,7 +595,7 @@ func _walk_tick(dt: float, p) -> void:
 		var d := Vector2(q.x - p.x, q.z - p.z).length()
 		var I = walk[i]
 		if I == null:
-			if d > 4200.0: continue
+			if d > 4200.0 or not g.turn(): continue
 			I = {"node": model("walkers"), "ph": 0.0}; add_child(I.node); walk[i] = I
 		if d > 4600.0: I.node.queue_free(); walk[i] = null; continue
 		var gy: float = Wild.gy(q.x, q.z) - 1.0
@@ -630,7 +630,7 @@ func _stat_tick(dt: float, p) -> void:
 		var d := Vector2(pos.x - p.x, pos.y - p.z).length()
 		var I = stat.get(id)
 		if I == null:
-			if d > 3800.0: continue
+			if d > 3800.0 or not g.turn(): continue
 			I = {"node": model(id), "lid": 0.0, "open": false}; add_child(I.node); stat[id] = I
 			if id == "sword":
 				var l := OmniLight3D.new(); l.light_color = Color("#9ae8ff"); l.light_energy = 1.4; l.omni_range = 0.9; l.position = Vector3(0, 1.7, 0); I.node.add_child(l); I.light = l

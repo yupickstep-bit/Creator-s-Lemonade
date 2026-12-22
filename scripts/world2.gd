@@ -321,7 +321,7 @@ func far_tick() -> void:
 	if not on:
 		if far_root: far_root.visible = false
 		return
-	if far_root == null: far_build()
+	if far_root == null and g.worldmap.ready_map() and g.turn(): far_build()
 	if far_root == null: return
 	far_root.visible = true
 	var p = g.player
@@ -762,7 +762,7 @@ func tick(dt: float) -> void:
 	rain_k += (want - rain_k) * minf(1.0, dt * 0.25)
 	danger_tick()
 	warn_tick()
-	if g.in_wild: sign_build()
+	if g.in_wild and not (sign != null and is_instance_valid(sign)) and g.turn(): sign_build()
 	gate_tick(dt)
 	animals_tick(dt)
 	camp_tick(dt)

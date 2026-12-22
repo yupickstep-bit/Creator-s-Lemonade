@@ -665,7 +665,7 @@ func _crowds(dt: float) -> void:
 		if K.get("home", false): continue
 		var cid: String = "k:" + str(id)
 		var dd := Vector2(K.x - p.x, K.z - p.z).length()
-		if dd < 90.0 and not crowds.has(cid) and g.realm_world.built.has(id):   # its folk live in its walk-in houses (package D)
+		if dd < 90.0 and not crowds.has(cid) and g.realm_world.built.has(id) and g.turn():   # its folk live in its walk-in houses (package D)
 			town_crowd({"id": cid, "realm": id, "x": K.x, "z": K.z, "bk": K.bk, "name": K.name}, g.realm_world.built[id], RealmWorld.kd())
 		elif dd > 130.0 and crowds.has(cid):
 			for v in crowds[cid].list:
@@ -673,7 +673,7 @@ func _crowds(dt: float) -> void:
 			for H: Dictionary in Interiors.houses.get(cid, []): (H.res as Array).clear()
 			crowds.erase(cid)
 	for T in Realms.towns:
-		if built.has(T.id) and not crowds.has(T.id) and Vector2(T.x - p.x, T.z - p.z).length() < 90.0: town_crowd(T)
+		if built.has(T.id) and not crowds.has(T.id) and Vector2(T.x - p.x, T.z - p.z).length() < 90.0 and g.turn(): town_crowd(T)
 	for id in crowds:
 		var C: Dictionary = crowds[id]
 		if C.has("town"):
@@ -1195,13 +1195,13 @@ func tick(dt: float) -> void:
 	var p = g.player
 	for T in Realms.towns:
 		var d := Vector2(T.x - p.x, T.z - p.z).length()
-		if not built.has(T.id) and d < 220.0: build_town(T)
+		if not built.has(T.id) and d < 220.0 and g.turn(): build_town(T)
 		elif built.has(T.id) and d > 300.0: unbuild(T.id)
 	for id in Realms.K:
 		var K: Dictionary = Realms.K[id]
 		if K.get("home", false): continue
 		var d2 := Vector2(K.x - p.x, K.z + 28.0 - p.z).length()
-		if not built.has("m:" + id) and d2 < 200.0: build_market(id)
+		if not built.has("m:" + id) and d2 < 200.0 and g.turn(): build_market(id)
 		elif built.has("m:" + id) and d2 > 300.0: unbuild("m:" + id)
 	_crowds(dt)
 	_wagons(dt)

@@ -290,7 +290,7 @@ func tick(dt: float) -> void:
 		if k.get("home", false): continue
 		var d := Vector2(p.x - k.x, p.z - k.z).length()
 		var dd := Vector2(p.x - k.dun.x, p.z - k.dun.z).length() if Realms.USE_LEGACY_DUNGEONS else INF
-		if not built.has(id) and (d < 200.0 or dd < 200.0): build(id)
+		if not built.has(id) and (d < 200.0 or dd < 200.0) and g.turn(): build(id)
 		elif built.has(id) and d > 300.0 and dd > 300.0: unbuild(id)
 		if p.x > k.x0 and p.x < k.x0 + 44 and p.z > k.z0 and p.z < k.z0 + 44:
 			in_realm = id

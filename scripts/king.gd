@@ -227,7 +227,7 @@ func tick(dt: float) -> void:
 		return
 	var p = g.player
 	var d := Vector2(K.x - p.x, K.z - p.z).length()
-	if body == null and d < 4200.0: body = _king_model(); add_child(body)
+	if body == null and d < 4200.0 and g.turn(): body = _king_model(); add_child(body)
 	if body != null and d > 4600.0: body.queue_free(); body = null
 	if body != null:
 		g.vast._place(body, K.x + 0.5, Wild.gy(K.x, K.z) + 1.0, K.z + 0.5, K.yaw, RKSC)
@@ -236,7 +236,7 @@ func tick(dt: float) -> void:
 		if d < 1600.0:
 			var a := atan2(p.x - K.x, p.z - K.z) - float(K.yaw); a = clampf(atan2(sin(a), cos(a)), -0.8, 0.8)
 			hb.rotation.y += (a - hb.rotation.y) * minf(1.0, dt * 0.06)
-	if near_n == null and d < 900.0: near_n = _build_near()
+	if near_n == null and d < 900.0 and g.turn(): near_n = _build_near()
 	elif near_n != null and d > 1100.0: near_n.queue_free(); near_n = null
 	if d < 2800.0 and not _seen:
 		_seen = true

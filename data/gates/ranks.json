@@ -22,7 +22,9 @@
 		"_ground_note": "tile kinds a gate can open on: grass 0, path 4, flowers 5 (Wild.T_*)",
 		"build_within": 200.0,
 		"unbuild_past": 300.0,
-		"use_range": 3.2
+		"use_range": 3.2,
+		"ready_within": 14.0,
+		"_ready_note": "this close to a gate, what lies behind it is worked out ahead (Gates.get_ready)"
 	},
 	"warn_ranks_above": 2,
 	"_warn_note": "owner's answer: warn only when the gate is this many ranks or more above your Guild (Hunter) rank",

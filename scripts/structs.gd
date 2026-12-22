@@ -1922,11 +1922,14 @@ func tick(dt: float) -> void:
 	stream_t -= dt
 	if stream_t <= 0.0:
 		stream_t = 0.4
-		var made := 0
 		for q in list:
 			var d := Vector2(q.x - p.x, q.z - p.z).length()
 			var lg: bool = q.has("leg")   # legendary places draw from further away: you should see them coming
-			if not built.has(q.id) and d < (900.0 if lg else 300.0) and made < 1: build(q); made += 1
+			if not built.has(q.id) and d < (900.0 if lg else 300.0):
+				var rr := float(T[q.t].r) + 14.0
+				# (it feels for free spots on the ground there: making that here took 70 ms a chunk. Set down right by it, there is no waiting)
+				if (d < 120.0 or g.wild.has_ground(q.x - rr, q.z - rr, q.x + rr, q.z + rr)) and g.turn(): build(q)
+				else: stream_t = 0.05
 			elif built.has(q.id) and d > (1000.0 if lg else 380.0): unbuild(q.id)
 			if built.has(q.id) and d < 90.0: see(q, d)
 			if built.has(q.id) and built[q.id].guards and not built[q.id].sp and d < 40.0 and not built[q.id].safe:

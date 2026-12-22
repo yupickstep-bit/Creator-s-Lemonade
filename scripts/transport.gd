@@ -660,8 +660,10 @@ func _sites_tick() -> void:
 				if bare.has(key) or sites.any(func(a): return a.key == key): continue
 				var s = mv.site_near(kind, si, sj, 150.0)
 				if s == null: continue
+				if not g.turn(): t = 0.0; return   # the next frame, not the next second
 				var A = build_site(kind, s)
 				if A != null: sites.append(A)
+				else: g.turns += 1   # nothing stands there after all: the next one may be built
 
 
 func build_site(kind: String, s: Dictionary):

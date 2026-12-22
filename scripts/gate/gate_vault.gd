@@ -9,13 +9,24 @@ extends RefCounted
 
 static func raise(dun, B: Dictionary) -> void:
 	var V: Dictionary = B.vault
-	var N: int = dun.N; var WH: float = dun.WH
+	var M: Dictionary = B.made.vault if B.has("made") else make(dun, V)   # worked out beforehand (Gates.get_ready)
 	var wmat: Material = B.wall_mat; var cmat: Material = B.ceil_mat
 	var web: Material = wmat if str(V.get("web", "")) == "wall" else cmat
 	var rib: Material = wmat
 	if V.has("rib_set"):
 		var pm := Art.pack_material(str(V.rib_set), Color(str(V.get("rib_tint", "#ffffff"))))
 		if pm != null: rib = pm
+	var pl := PlaneMesh.new(); pl.size = Vector2(1, 1); pl.flip_faces = true
+	dun._multi(pl, cmat, M.flat, dun.WH)
+	M.webs.add(dun, web); M.ribs.add(dun, rib); M.walls.add(dun, wmat)
+	ArchKit.multi(dun, ArchKit.box_mesh(Vector3.ONE), M.blocks, rib)
+	var bm := CylinderMesh.new(); bm.top_radius = 0.2; bm.bottom_radius = 0.13; bm.height = 0.16; bm.radial_segments = 10
+	ArchKit.multi(dun, bm, M.bosses, rib)
+
+
+## the shapes alone (0.4 s of arithmetic in a big gate). Safe on a worker thread: dun is only read for N, WH, map and rooms
+static func make(dun, V: Dictionary) -> Dictionary:
+	var N: int = dun.N; var WH: float = dun.WH
 	var over := {}   # the tiles a room's own roof covers
 	var webs := _Part.new(); var ribs := _Part.new(); var walls := _Part.new()
 	var blocks: Array = []; var bosses: Array = []
@@ -34,12 +45,7 @@ static func raise(dun, B: Dictionary) -> void:
 	for z in N:
 		for x in N:
 			if dun.map[z * N + x] == 0 and not over.has(z * N + x): flat.append(Vector2i(x, z))
-	var pl := PlaneMesh.new(); pl.size = Vector2(1, 1); pl.flip_faces = true
-	dun._multi(pl, cmat, flat, WH)
-	webs.add(dun, web); ribs.add(dun, rib); walls.add(dun, wmat)
-	ArchKit.multi(dun, ArchKit.box_mesh(Vector3.ONE), blocks, rib)
-	var bm := CylinderMesh.new(); bm.top_radius = 0.2; bm.bottom_radius = 0.13; bm.height = 0.16; bm.radial_segments = 10
-	ArchKit.multi(dun, bm, bosses, rib)
+	return {"flat": flat, "webs": webs, "ribs": ribs, "walls": walls, "blocks": blocks, "bosses": bosses}
 
 
 ## an arch's height 0..1 at t (-1..1 across it); k > 0 brings it to a point

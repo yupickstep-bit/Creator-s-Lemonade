@@ -124,6 +124,7 @@ func _ready() -> void:
 	check(Vector2(p.x - stood.x, p.z - stood.y).length() < 0.6, "where you stood")
 	check(Q.state == "open" and GT.open_gates().has(Q), "the gate stays open")
 	var n0: int = fighters.size()
+	check(GT.ahead.get("sig", 0) == GT._ready_sig(Q), "standing by a gate, what lies behind it is being worked out already")
 	GT.enter(Q)
 	await frames(5)
 	check(g.enemies.filter(func(e): return not e.has_meta("gboss")).size() == n0 - 1, "coming back: the same dungeon, minus the one you killed")

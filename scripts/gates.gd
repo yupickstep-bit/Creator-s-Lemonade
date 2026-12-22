@@ -237,33 +237,76 @@ func open_gates() -> Array:
 ## a place for a new gate near (px, pz), or Vector2.INF: open ground, away from towns, kingdoms, other gates
 func find_spot(px: float, pz: float) -> Vector2:
 	var SP: Dictionary = R.get("spawn", {})
-	var ground: Array = SP.get("ground", [0, 4, 5]).map(func(v): return int(v))   # JSON numbers are floats; tiles are ints
 	for i in int(SP.get("tries", 40)):
-		var a := rng.randf() * TAU
-		var d := rng.randf_range(float(SP.get("min_dist_player", 60.0)), float(SP.get("max_dist_player", 240.0)))
-		var x := floorf(px + cos(a) * d) + 0.5; var z := floorf(pz + sin(a) * d) + 0.5
-		if not spot_ok(x, z, ground, SP): continue
-		var best := Vector2(x, z); var least := 1000
-		for k in 110:   # a step or a few aside, where nothing grows through its stone base; close by, for the land there is laid out already
-			var q := Vector2(x, z) + (Vector2.from_angle(k * 2.4) * sqrt(k)).round()
-			var n := plants_near(q.x, q.y, 3.3, 2.4, least)
-			if n < least and spot_ok(q.x, q.y, ground, SP): least = n; best = q
-			if least == 0: break
-		return best
+		var s := _cast(px, pz, SP)
+		if land_ok(s.x, s.y, SP): s = _settle(s, SP)
+		else: continue
+		if s != Vector2.INF: return s
 	return Vector2.INF
 
 
-## how many bushes, logs, pebbles and trees stand within r of a point (a tree's crown reaches further), and tufts of grass within rt
-func plants_near(x: float, z: float, r: float, rt := 0.0, enough := 1000) -> int:
+## a throw of the dice: somewhere around you
+func _cast(px: float, pz: float, SP: Dictionary) -> Vector2:
+	var a := rng.randf() * TAU
+	var d := rng.randf_range(float(SP.get("min_dist_player", 60.0)), float(SP.get("max_dist_player", 240.0)))
+	return Vector2(floorf(px + cos(a) * d) + 0.5, floorf(pz + sin(a) * d) + 0.5)
+
+
+## there, or a step or a few aside where nothing grows through its stone base (close by, for the land there is laid out
+## already); INF when a gate can't stand there
+func _settle(s: Vector2, SP: Dictionary) -> Vector2:
+	var ground: Array = SP.get("ground", [0, 4, 5]).map(func(v): return int(v))   # JSON numbers are floats; tiles are ints
+	if not spot_ok(s.x, s.y, ground, SP): return Vector2.INF
+	var best := s; var least := 1000; var seen := {}
+	for k in 110:
+		var q := s + (Vector2.from_angle(k * 2.4) * sqrt(k)).round()
+		var n := plants_near(q.x, q.y, 3.3, 2.4, least, seen)
+		if n < least and spot_ok(q.x, q.y, ground, SP): least = n; best = q
+		if least == 0: break
+	return best
+
+
+var _more := 0              # gates still to open (tick)
+var _looks := 0             # places tried for the next one
+var _seek := Vector2.INF    # the place being tried, while the workers make its ground
+## one look a frame at a place for the next gate: finding it all at once stopped the game for up to 0.4 s, most of it making
+## ground nobody had walked on yet
+func _open_next(SP: Dictionary) -> void:
+	var G := S(); var p = g.player
+	if open_gates().size() >= int(SP.get("max_active", 8)): _more = 0; return
+	if _seek == Vector2.INF:
+		if _looks == 0 and G.get("first_done", false) and rng.randf() < float(R.get("mix", {}).get("chance", 0.0)) and not _mix_spawn(p).is_empty(): _more -= 1; return
+		_looks += 1
+		if _looks > int(SP.get("tries", 40)): _more -= 1; _looks = 0; return
+		var c := _cast(p.x, p.z, SP)
+		if land_ok(c.x, c.y, SP): _seek = c
+		else: return
+	if not g.wild.has_ground(_seek.x - 17.0, _seek.y - 17.0, _seek.x + 17.0, _seek.y + 17.0): return
+	var s := _settle(_seek, SP); _seek = Vector2.INF
+	if s == Vector2.INF: return
+	_more -= 1; _looks = 0
+	var Q := make_gate(s.x, s.y)
+	G.first_done = true
+	if Vector2(s.x - p.x, s.y - p.z).length() < 200.0:
+		g.say("A Rank %s gate tears open nearby." % Q.shown, Color(rank_info(Q.shown).get("colour", "#ffffff")), true)   # at the side: walking out of town put five lines on the screen at once
+
+
+## how many bushes, logs, pebbles and trees stand within r of a point (a tree's crown reaches further), and tufts of grass within rt.
+## seen: what grows on each tile, kept between calls round one place
+func plants_near(x: float, z: float, r: float, rt := 0.0, enough := 1000, seen := {}) -> int:
 	var n := 0; var R0 := ceili(r + 1.7)
-	var tufts: bool = rt > 0.0 and Wild.WBIO.get(Wild.land_at(x, z), {}).has("tuft")
+	var tufts: bool = Wild.WBIO.get(Wild.land_at(x, z), {}).has("tuft")
 	for j in range(floori(z) - R0, floori(z) + R0 + 1):
 		for i in range(floori(x) - R0, floori(x) + R0 + 1):
 			var d := Vector2(i + 0.5 - x, j + 0.5 - z).length()
 			if d > r + 1.7: continue
-			var k: String = g.base.kind_at(i, j)
-			if k != "" and (d < r or k == "tree"): n += 1
-			elif tufts and d < rt and Wild.wh2(i, j, 77) < 0.1 and g.wild.tile(i, j) == Wild.T_GRASS: n += 1
+			var c := Vector2i(i, j)
+			if not seen.has(c):
+				seen[c] = g.base.kind_at(i, j)
+				if seen[c] == "" and tufts and Wild.wh2(i, j, 77) < 0.1 and g.wild.tile(i, j) == Wild.T_GRASS: seen[c] = "tuft"
+			var k: String = seen[c]
+			if k == "tuft": n += int(d < rt)
+			elif k != "" and (d < r or k == "tree"): n += 1
 			if n >= enough: return n
 	return n
 
@@ -274,7 +317,13 @@ func spot_ok(x: float, z: float, ground: Array, SP: Dictionary) -> bool:
 	for dz in [-1, 0, 1]:
 		for dx in [-1, 0, 1]:   # the ring needs a little room
 			if not (W.tile(floori(x) + dx, floori(z) + dz) in ground): return false
-	if W.is_wall(x, z): return false
+	return not W.is_wall(x, z) and land_ok(x, z, SP)
+
+
+## as far as can be told without its ground
+func land_ok(x: float, z: float, SP: Dictionary) -> bool:
+	var W = g.wild
+	if Wild.land_at(x, z) == "sea": return false
 	if Vector2(x - W.gate.x, z - W.gate.y).length() < float(SP.get("town_gate_clear", 90.0)): return false
 	if g.realm_world.safe(x, z): return false   # kingdoms, Titans' arenas, the great lairs
 	if SafeZone.near(g, x, z): return false     # nor by any settlement: towns, villages, coach posts (scripts/safe_zone.gd)
@@ -314,27 +363,22 @@ func tick(dt: float) -> void:
 	# a new gate now and then (a few at once in a world that has none yet)
 	_spawn_t -= dt
 	var n := open_gates().size()
-	if _spawn_t <= 0.0 or (n == 0 and not G.get("first_done", false)):
-		var want := 1 if G.get("first_done", false) else int(SP.get("first", 3))
-		for i in want:
-			if open_gates().size() >= int(SP.get("max_active", 8)): break
-			if G.get("first_done", false) and rng.randf() < float(R.get("mix", {}).get("chance", 0.0)) and not _mix_spawn(g.player).is_empty(): continue
-			var s := find_spot(g.player.x, g.player.z)
-			if s != Vector2.INF:
-				var Q := make_gate(s.x, s.y)
-				G.first_done = true
-				if Vector2(s.x - g.player.x, s.y - g.player.z).length() < 200.0:
-					g.say("A Rank %s gate tears open nearby." % Q.shown, Color(rank_info(Q.shown).get("colour", "#ffffff")), true)   # at the side: walking out of town put five lines on the screen at once
+	if _spawn_t <= 0.0 or (n == 0 and _more == 0 and not G.get("first_done", false)):
+		_more = 1 if G.get("first_done", false) else int(SP.get("first", 3)); _looks = 0; _seek = Vector2.INF
 		_spawn_t = float(SP.get("interval_s", 300.0))
+	if _more > 0: _open_next(SP)
 	# build or put away portals by distance, and find the one you stand at
 	near_gate = null
-	var p = g.player
+	var p = g.player; var next = null; var nd := float(SP.get("ready_within", 14.0))   # the nearest gate, to have it ready
 	for q in G.list:
 		var d := Vector2(q.x - p.x, q.z - p.z).length()
 		var up: bool = q.state == "open" or q.state == "inside"
-		if up and not built.has(q.id) and d < float(SP.get("build_within", 200.0)): build(q)
+		if up and not built.has(q.id) and d < float(SP.get("build_within", 200.0)):
+			if g.wild.has_ground(q.x - 12.0, q.z - 12.0, q.x + 12.0, q.z + 12.0) and g.turn(): build(q)
 		elif built.has(q.id) and (not up or d > float(SP.get("unbuild_past", 300.0))): unbuild(q.id)
 		if up and d < float(SP.get("use_range", 3.2)): near_gate = q
+		if up and d < nd: nd = d; next = q
+	if next != null and (ahead.is_empty() or (ahead.sig != _ready_sig(next) and WorkerThreadPool.is_task_completed(ahead.task))): get_ready(next)
 
 
 func close_gate(q: Dictionary, why: String) -> void:
@@ -353,10 +397,10 @@ func build(q: Dictionary) -> void:
 	var n := Node3D.new(); n.name = "gate_" + q.id
 	n.position = Vector3(q.x, Wild.gy(q.x, q.z), q.z)
 	var face := atan2(g.player.x - q.x, g.player.z - q.z)   # it opens facing the one who sees it first
-	var side := 1.0; var least := 1000   # the Guild's signpost beside it, on the side and at the turn with the fewest plants about
+	var side := 1.0; var least := 1000; var seen := {}   # the Guild's signpost beside it, on the side and at the turn with the fewest plants about
 	for o: Array in [[0.0, 1.0], [0.0, -1.0], [0.35, 1.0], [-0.35, -1.0], [-0.35, 1.0], [0.35, -1.0], [0.7, 1.0], [-0.7, -1.0]]:
 		var a := Vector2(o[1] * (1.9 * sz + 0.9), 0.7).rotated(-face - o[0]); var f := Vector2(0, 1.5).rotated(-face - o[0])
-		var k := plants_near(q.x + a.x, q.z + a.y, 2.4) + plants_near(q.x + a.x + f.x, q.z + a.y + f.y, 2.0)
+		var k := plants_near(q.x + a.x, q.z + a.y, 2.4, 0.0, 1000, seen) + plants_near(q.x + a.x + f.x, q.z + a.y + f.y, 2.0, 0.0, 1000, seen)
 		if k < least: least = k; side = o[1]; n.rotation.y = face + o[0]
 		if k == 0: break
 	face = n.rotation.y
@@ -478,15 +522,61 @@ func _hidden_room(q: Dictionary) -> bool:
 	return bool(q.get("double", false)) and int(q.get("gen", 0)) >= 2
 
 
+var ahead := {}   # the gate you're coming up to, what lies behind it being worked out on a worker thread (get_ready)
+## work out what stands behind a gate, up to half a second of arithmetic, while you walk up to it: stepping through (enter)
+## then only puts it up. {sig, SC, B, dun, out (the worker's: L and what it adds to B), task}
+func get_ready(q: Dictionary) -> void:
+	drop_ready()
+	var SC := GateScape.scene(q)   # {} for the built dungeon (and for every gate from before landscapes)
+	var LK: Dictionary = layout_data().get("looks", {}).get(q.theme, {})
+	var B := {"n": theme_name(q), "wall": "#6a6258", "floor": "#8a8070", "ceil": "#4a4440",
+		"fog": LK.get("fog", "#080808"), "hemi": LK.get("hemi", "#706860"), "bodies": theme_info(q.theme).get("enemies", []),
+		"wall_mat": GateTex.wall(q.theme, 1 + int(q.seed) % 3), "floor_mat": GateTex.floor(q.theme), "ceil_mat": GateTex.ceil(q.theme), "no_stairs": true}
+	if is_mix(q): _mix_built(B, q)
+	var dun := {"WH": 2.6}
+	if not SC.is_empty(): GateScape.biome(B, SC, q, dun, g.quality)
+	elif g.quality != "potato" and layout_data().get("vaults", {}).has(q.theme): B.vault = layout_data().vaults[q.theme]   # what is over your head (GateVault)
+	ahead = {"sig": _ready_sig(q), "SC": SC, "B": B, "dun": dun, "out": {}}
+	ahead.task = WorkerThreadPool.add_task(_make_ready.bind(q.duplicate(), SC, B.duplicate(), dun.duplicate(), ahead.out))
+
+
+## (on a worker: only what the gate's own record says, nothing in the scene, and it writes only what it was given)
+func _make_ready(q: Dictionary, SC: Dictionary, B: Dictionary, dun: Dictionary, out: Dictionary) -> void:
+	var L := _layout(q, SC); var made := {}
+	out.L = L; out.add = {"made": made}
+	if not L.get("ok", false): return
+	if not SC.is_empty() and not L.secret.is_empty(): B.plain_cell = Vector2i(int(L.secret.x), int(L.secret.z)); out.add.plain_cell = B.plain_cell
+	dun.merge({"N": int(L.N), "map": L.map, "rooms": L.rooms})
+	if B.has("rock_face"): made.rock = RockFace.make(dun, B)
+	if B.has("rock_face") and not B.get("no_ceil", false): made.roof = RockFace.make_roof(dun, B)
+	if B.has("vault"): made.vault = GateVault.make(dun, B.vault)
+
+
+## everything that decides what is built behind a gate
+func _ready_sig(q: Dictionary) -> int:
+	return hash([q.id, q.seed, q.rank, q.theme, q.get("theme2"), q.get("scape"), q.get("scape2"), q.get("mix"), q.get("rooms"), q.get("double"), q.get("gen"), g.quality, Art.tier()])
+
+
+## (it must be waited for before it can be let go)
+func drop_ready() -> void:
+	if ahead.has("task"): WorkerThreadPool.wait_for_task_completion(ahead.task)
+	ahead = {}
+
+
+func _exit_tree() -> void: drop_ready()
+
+
 ## step through: build the dungeon from the gate's seed and put you in its start room, by the way out
 func enter(q: Dictionary) -> void:
-	var SC := GateScape.scene(q)   # {} for the built dungeon (and for every gate from before landscapes)
-	var L := _layout(q)
+	if ahead.get("sig", 0) != _ready_sig(q): get_ready(q)
+	var A := ahead; drop_ready()
+	var SC: Dictionary = A.SC; var L: Dictionary = A.out.L; var B: Dictionary = A.B; B.merge(A.out.add)
 	if not L.get("ok", false):
 		g.stations.say("The gate's far side won't hold together. (It couldn't be built from seed %d.)" % int(q.seed), Color("#ff8a7a")); return
 	if g.stations.visible: g.stations.visible = false; g.stations.mouse_filter = Control.MOUSE_FILTER_IGNORE; Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	var px: float = g.player.x; var pz: float = g.player.z
 	g._clear()
+	g.veil_on()
 	g.leave_wild()
 	g.in_cave = true
 	# the cave record: x/z are set so the save and a death sack both use the spot you stood on (cave.x+0.5, cave.z+7.5)
@@ -498,23 +588,13 @@ func enter(q: Dictionary) -> void:
 	stats(q)
 	q.state = "inside"; q.runs = int(q.get("runs", 0)) + 1
 	inside = q; D = L
-	var LK: Dictionary = layout_data().get("looks", {}).get(q.theme, {})
-	var B := {"n": theme_name(q), "wall": "#6a6258", "floor": "#8a8070", "ceil": "#4a4440",
-		"fog": LK.get("fog", "#080808"), "hemi": LK.get("hemi", "#706860"), "bodies": theme_info(q.theme).get("enemies", []),
-		"wall_mat": GateTex.wall(q.theme, 1 + int(q.seed) % 3), "floor_mat": GateTex.floor(q.theme), "ceil_mat": GateTex.ceil(q.theme), "no_stairs": true}
-	if is_mix(q): _mix_built(B, q)
 	g.env.background_color = Color(B.fog); g.env.fog_light_color = Color(B.fog)
 	g.env.ambient_light_color = Color(B.hemi); g.env.ambient_light_energy = 0.55
 	g.env.fog_depth_end = 15.0
 	g.player.jy = 0.0; g.player.vy = 0.0; g.stairs_sealed = false
-	g.dun.WH = 2.6
+	g.dun.WH = A.dun.WH
 	g.dun.load_layout(L)
-	if SC.is_empty():
-		g.dun.compute_doors()   # natural ground has no doorways
-		if g.quality != "potato" and layout_data().get("vaults", {}).has(q.theme): B.vault = layout_data().vaults[q.theme]   # what is over your head (GateVault)
-	else:
-		GateScape.biome(B, SC, q, g.dun, g.quality)
-		if not L.secret.is_empty(): B.plain_cell = Vector2i(int(L.secret.x), int(L.secret.z))
+	if SC.is_empty(): g.dun.compute_doors()   # natural ground has no doorways
 	g.dun.build(B)
 	g.dun.stairs = {"cx": -1, "cz": -1, "x": -1, "z": -1, "w": 1, "h": 1, "big": false}   # the way out is ours (inside_tick: a short hold), not the game's stairs, which go on the moment you touch them
 	# rock drawn fatter than its tiles: monsters keep a little further off it (movement only)
@@ -767,8 +847,8 @@ func _cell_in(r: Dictionary, dice: RandomNumberGenerator) -> Vector2:
 
 
 ## the gate's layout, from its seed and its landscape
-func _layout(q: Dictionary) -> Dictionary:
-	var L := GateGen.layout(int(q.seed), str(q.rank), rank_info(q.rank), int(q.get("rooms", 0)), _hidden_room(q), GateScape.shape(GateScape.scene(q)))
+func _layout(q: Dictionary, SC = null) -> Dictionary:   # SC: its scene, if you have it
+	var L := GateGen.layout(int(q.seed), str(q.rank), rank_info(q.rank), int(q.get("rooms", 0)), _hidden_room(q), GateScape.shape(GateScape.scene(q) if SC == null else SC))
 	if L.get("ok", false) and int(q.get("gen", 0)) >= 4: L.exit = GateGen.way_out(L)
 	return L
 
@@ -1383,6 +1463,7 @@ func _break_clear(id: String) -> void:
 func reset() -> void:
 	_break_clear("")
 	GateScape.restore(g)
+	drop_ready(); _more = 0; _seek = Vector2.INF
 	inside = {}; D = {}; exits = []; card = {}; card_t = 0.0; banner_t = 0.0; brk_near = {}; near_gate = null; ui = {}
 
 
