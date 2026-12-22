@@ -173,7 +173,9 @@ static func build(par: Node3D, x: float, z: float, w: float, d: float, y0: float
 		var off := short * 0.2
 		var cp := Vector3(long * 0.28, 0, off).rotated(Vector3.UP, R.rotation.y)
 		# its foot 17 cm under the eaves: inside the wall plate (2.8..3.0 on a 3 m house), never in the plane of its underside
-		_box(n, Vector3(0.7, rise + 0.97, 0.7), Vector3(cx + cp.x, y0 + h - 0.17 + (rise + 0.97) / 2.0, cz + cp.z), mat("castle", Color("#7a746c"), true))
+		# (a house you walk into: inside its ceiling boards, not showing under them)
+		var dn := 0.05 if hollow else 0.17
+		_box(n, Vector3(0.7, rise + 0.8 + dn, 0.7), Vector3(cx + cp.x, y0 + h - dn + (rise + 0.8 + dn) / 2.0, cz + cp.z), mat("castle", Color("#7a746c"), true))
 		_box(n, Vector3(0.86, 0.14, 0.86), Vector3(cx + cp.x, y0 + h + rise + 0.82, cz + cp.z), foot)
 	if hollow and o.get("glass", false) and o.get("windows", true) and span >= 4.0: _glass_windows(n, fx, fz, nv, ry, ux, uz, span, y0 + h0 * 0.6, wt, st)
 	ArchKit.house(n, {"x": x, "z": z, "w": w, "d": d, "y0": y0, "h": h, "h0": h0, "side": side, "stone": stone, "hollow": hollow, "wall_t": wt,

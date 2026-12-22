@@ -224,6 +224,7 @@ static func house(n: Node3D, H: Dictionary, st: Dictionary) -> void:
 		var side: String = H.side
 		var cx := x if side in ["e", "s"] else x + w
 		var cz := z if side in ["w", "s"] else z + d
+		if H.hollow: cx += -0.25 if cx == x else 0.25; cz += -0.25 if cz == z else 0.25   # clear of the room inside thin walls
 		var tr := 0.75; var y1 := y0 + 2.95; var top := y0 + h + rise + 0.6
 		var shaft := MeshInstance3D.new(); var cy := CylinderMesh.new(); cy.top_radius = tr; cy.bottom_radius = tr; cy.height = top - y1; cy.radial_segments = 14
 		shaft.mesh = cy; shaft.material_override = smat(st, "stone"); shaft.position = Vector3(cx, (y1 + top) / 2.0, cz); n.add_child(shaft)

@@ -404,13 +404,26 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   of the lane in from the door, beds, seats, work spots; `rot`/`pivot` turn a whole house), `boxes`, `stamp_wild` (only in
   `Realms._layout`), `stamp_grid`, `shell` (HouseKit with `o.wall_t`/`gap`/`leaf: false`/`glass`/`ceil`, plus
   `DoorKit.leaf` hinged leaves: one up to 1.3 m, two above, models `door_plank`/`door_iron` from props_v2.py),
-  `dress`/`undress` (one merged mesh per material and one faded light; Low: beds/tables/hearths, Medium adds chairs and
-  shelves, High/Ultra clutter, rugs and glass), `add`/`drop` per settlement, `frame` (Game._process: `DoorKit.swing` for
+  `dress`/`undress` (one merged mesh per material and one faded light; Low: plain boxes, Medium up: the furniture models,
+  High/Ultra rugs, shadows and glass; see Furniture below), `add`/`drop` per settlement, `frame` (Game._process: `DoorKit.swing` for
   anyone near, dressing by distance and the tier cap every 0.5 s, `g.room`, `Sky.under_roof`, riders turned back at
   doorways), and `resident`/`night_spot`/`home_time`/`route`/`street_path`/`walk`/`talkers` (Game.talk_target; waking
   someone in bed gets `Talk.woke`'s greeting). `wall_t` defaults to 1.0 everywhere, so nothing changes until an area opts in.
   `enter_wild` frees you from a wall (`free_spot`, 4 m). `--interiorstest`; pictures `--interiorshots`. Clips
-  `sit_chair`/`sit_eat`/`sleep_bed` and modelled furniture (`home_props.py`) are not made yet: `night_spot` names the clips.
+  `sit_chair`/`sit_eat`/`sleep_bed` are not made yet: `night_spot` names them.
+- Furniture (22 Dec 2026, rooms that look real and differ): `scripts/home_kit.gd` (`HomeKit`) draws
+  rooms from `assets/models/props/home_kit.glb` (`tools/art_kit/scripts/home_props.py`: one mesh per piece named for its kind in
+  `homes.json` items, other looks `bed2`, `bed3`, the goods of a trade on a shelf `goods_<trade>`, things on a table `top_<what>`;
+  no textures of its own: slots wear the game's sets, times the vertex colours), merged into one mesh per material, with flames in
+  hearths and forges. `Interiors.furniture(par, [{k, size, xf, goods, top}], o)` is the one call (houses, `WorkRooms.furnishing`,
+  `Aldmoor.house_plan`, the Hall's tables); Low or a kind without a model draws `Interiors.parts`' boxes. Layouts: a set with
+  `variants` stands for several, picked by the house's id (`Interiors.set_for`, never the global dice); `lay` says where the beds go
+  (back, side, dorm, apart, along), `nook` screens them off behind a partition with a curtained gap (`P.nook.gate`; walkers go
+  through `Interiors.via`); items stand on a `wall`, in the `mid`, or `by` a table, slide along to a free place and are left out when
+  there is none. Shops pick `shop_<trade>_a/b` by what they sell (`Roads.trade_of`); Aldmoor's by key (`WorkRooms.TRADES`/`ALONG`).
+  Your house: `homes_aldmoor.json` "house" per tier plus what you bought, in six places along the walls. `--interiorstest` checks
+  every furnished room in the game (no piece in another or in a wall, a way to every bed, seat, work spot and station);
+  pictures `HOMES=<ids> --homeshots`. The Depths' elevator is `elevator.glb` from the same script.
 - Road towns, market rows and claimable homes walk-in (task 59, package C; numbers and sets in `data/homes_roads.json`):
   every road-town house (`Realms.TOWNH`, grown outward: inn 10x7 with a double iron door, three shops, homes A/B/C), every
   kingdom market shop (`Realms.MARKETH`, 5.8x6 in two pairs 0.4 m apart) and every claimable home is a 0.3 m thin-walled

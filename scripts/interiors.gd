@@ -15,6 +15,10 @@ extends RefCounted
 const STEP_MAX := 0.25   # Dungeon.move splits a longer step where there are thin walls (data "step_max" documents it)
 const PAD := 0.08        # is_wall's point test is padded this much
 const AREAS := ["aldmoor", "roads", "kingdoms", "wild"]
+const BEDS := ["bed", "pallet", "bedroll"]
+const SEATS := ["chair", "stool", "bench"]
+const LOOSE := ["table", "longtable", "chair", "stool", "bench"]   # what needs elbow room from a bed
+const FRONT := [Vector2(0, -1), Vector2(1, 0), Vector2(0, 1), Vector2(-1, 0)]   # a piece's front in the (a, k) frame, by quarter turns
 const SIDES := {"s": Vector2(0, 1), "n": Vector2(0, -1), "e": Vector2(1, 0), "w": Vector2(-1, 0)}
 
 static var wild := {}        # cell (j * Wild.WSIZE + i) -> boxes; filled only during Realms._layout (under its mutex), read-only after
@@ -113,11 +117,21 @@ static func ring(c: Vector2, r: float, t: float, gap := 0.0, yaw := 0.0) -> Arra
 
 # ------------------------------------------------------------------------------------------------- layout (pure)
 
+## which of a set's layouts a house has: "variants" lists them, the house's own id picks (never dice: the same house is
+## the same every time)
+static func set_for(k: String, id: String) -> String:
+	var V: Array = ((data().get("sets", {}) as Dictionary).get(k, {}) as Dictionary).get("variants", [])
+	if V.is_empty(): return k
+	var R := RandomNumberGenerator.new(); R.seed = id.hash()   # (a string hash's last bits follow its last letters only)
+	return str(V[R.randi() % V.size()])
+
+
 ## lay one house out. id: its room id; (x, z, w, d): the footprint before turning; side: the door's wall ("n", "s", "e", "w").
 ## o: t (walls: 0.3 timber, 0.5 stone, 1.0 tile), gap (1.2 single, 1.8 double), set (homes.json sets; "home"), seed,
 ##    rot (radians, about pivot), pivot (Vector2; the footprint's middle), ceil (3.0), beds (the set's)
 ## Returns {id, rect, room, side, nv, u, door, out, in, gap, t, ceil, rot, pivot, foot, walls: [box], items: [{k, at, lp,
-## ry, lry, size, solid, tier, work}], seats: [{at, ry}], beds: [{at, ry}], work: [{at, ry}]}
+## ry, lry, size, solid, tier, work, goods, top}], seats: [{at, ry}], beds: [{at, ry}], work: [{at, ry}], set (the layout
+## used), nook: {box, gate} (the partitioned corner round the beds and its opening, if the set has one)}
 static func plan(id: String, x: float, z: float, w: float, d: float, side: String, o: Dictionary = {}) -> Dictionary:
 	var D := data()
 	var t: float = float(o.get("t", D.get("wall_t", 0.3)))
@@ -155,98 +169,238 @@ static func plan(id: String, x: float, z: float, w: float, d: float, side: Strin
 		walls.append(box_of(wpt.call(cc), (float(r[2]) - float(r[0])) / 2.0, (float(r[3]) - float(r[1])) / 2.0, -rot))
 	P.walls = walls
 	# furniture, laid out on the (a, k) frame, never in the lane in from the door
-	var set_k: String = str(o.get("set", "home"))
+	var set_k := set_for(str(o.get("set", "home")), id)
+	P.set = set_k
 	var SET: Dictionary = (D.get("sets", {}) as Dictionary).get(set_k, {})
 	var IT: Dictionary = D.get("items", {})
 	var L: Dictionary = D.get("lane", {})
+	var PD: Dictionary = D.get("room", {})
 	var lane_h: float = gap / 2.0 + float(L.get("half_pad", 0.3))
 	var lane_k: float = minf(DP * float(L.get("depth_k", 0.6)), float(L.get("depth", 2.0)))
-	var placed: Array = []   # [a0, k0, a1, k1, solid]
+	var placed: Array = []   # [a0, k0, a1, k1, what]: a solid piece's kind, or "keep" (left clear to stand in), "nook" (the beds' corner)
 	var items: Array = []; var seats: Array = []; var beds: Array = []; var work: Array = []
 	var rng := RandomNumberGenerator.new(); rng.seed = int(o.get("seed", hash(id)))
 	var flip := -1.0 if rng.randf() < 0.5 else 1.0
-	# try to put an item of size (sw across, sd deep) at (a, k) turned `q` quarter turns from facing the door
-	var fits := func(a: float, k: float, ea: float, ek: float, solid: bool) -> bool:
+	var bed_gap: float = float(PD.get("bed_gap", 0.35))
+	# does a piece (middle a, k; half sizes ea, ek) stand clear of everything? A table or a seat keeps bed_gap from a bed.
+	var fits := func(kind: String, a: float, k: float, ea: float, ek: float, solid: bool, in_nook: bool) -> bool:
 		if a - ea < -S / 2.0 + 0.02 or a + ea > S / 2.0 - 0.02 or k - ek < 0.02 or k + ek > DP - 0.02: return false
 		if solid and absf(a) < lane_h + ea and k - ek < lane_k: return false
 		for q: Array in placed:
-			if not solid or not q[4]: continue
-			if a - ea < q[2] + 0.08 and a + ea > q[0] - 0.08 and k - ek < q[3] + 0.08 and k + ek > q[1] - 0.08: return false
+			var what: String = q[4]
+			var pad := 0.08
+			if not solid:
+				if what != "screen" and what != "nook": continue   # a rug lies under the table, never under a partition
+				pad = 0.0
+			elif what == "nook":
+				if in_nook: continue
+				pad = 0.0
+			elif what == "keep": pad = 0.0
+			elif what == "screen": pad = 0.03
+			elif (what in BEDS and kind in LOOSE) or (kind in BEDS and what in LOOSE): pad = bed_gap
+			elif kind in SEATS: pad = 0.04
+			if a - ea < q[2] + pad and a + ea > q[0] - pad and k - ek < q[3] + pad and k + ek > q[1] - pad: return false
 		return true
-	var put := func(kind: String, a: float, k: float, quarter: int, sz: Vector3, extra: Dictionary) -> Dictionary:
-		var ea: float = (sz.x if quarter % 2 == 0 else sz.z) / 2.0
-		var ek: float = (sz.z if quarter % 2 == 0 else sz.x) / 2.0
-		var solid: bool = sz.y > 0.35
-		if not fits.call(a, k, ea, ek, solid): return {}
-		placed.append([a - ea, k - ek, a + ea, k + ek, solid])
+	# try to put a piece at (a, k), turned `quarter` quarter turns from facing the door. e: its entry in the set (clear:
+	# [in front, behind] metres left free to stand in; the piece's own default in homes.json items)
+	var put := func(kind: String, a: float, k: float, quarter: int, sz: Vector3, extra: Dictionary, e: Dictionary = {}) -> Dictionary:
+		var I: Dictionary = IT.get(kind, {})
+		var even := quarter % 2 == 0
+		var ea: float = (sz.x if even else sz.z) / 2.0
+		var ek: float = (sz.z if even else sz.x) / 2.0
+		var solid: bool = sz.y > 0.35 and bool(I.get("solid", true))
+		var in_nook: bool = str(e.get("in", "")) == "nook"
+		if not fits.call(kind, a, k, ea, ek, solid, in_nook): return {}
+		var keeps: Array = []
+		var CL: Array = e.get("clear", I.get("clear", [0.0, 0.0]))
+		for n in 2:
+			var c: float = float(CL[n])
+			if c <= 0.0 or not solid: continue
+			var F: Vector2 = FRONT[quarter] * (1.0 if n == 0 else -1.0)
+			var m := Vector2(a, k) + F * (sz.z / 2.0 + c / 2.0)
+			var hw := minf(sz.x / 2.0, 0.42)
+			var half := Vector2(hw if F.x == 0.0 else c / 2.0, hw if F.y == 0.0 else c / 2.0)
+			if m.x - half.x < -S / 2.0 or m.x + half.x > S / 2.0 or m.y - half.y < 0.0 or m.y + half.y > DP: return {}
+			for q: Array in placed:
+				if q[4] == "keep" or q[4] == "nook": continue
+				if m.x - half.x < q[2] and m.x + half.x > q[0] and m.y - half.y < q[3] and m.y + half.y > q[1]: return {}
+			keeps.append([m.x - half.x, m.y - half.y, m.x + half.x, m.y + half.y, "keep"])
+		if solid: placed.append([a - ea, k - ek, a + ea, k + ek, kind])
+		placed.append_array(keeps)
 		var lry: float = ry0 + quarter * PI / 2.0
 		var unt: Vector2 = loc.call(a, k)
 		var it := {"k": kind, "at": wpt.call(unt), "lp": unt - pivot, "ry": lry - rot, "lry": lry, "size": sz, "solid": solid,
-			"tier": str((IT.get(kind, {}) as Dictionary).get("tier", "potato")), "a": a, "kk": k, "q": quarter}
+			"tier": str(I.get("tier", "potato")), "a": a, "kk": k, "q": quarter}
+		for gk: String in ["goods", "top"]:
+			if e.has(gk): it[gk] = e[gk]
 		it.merge(extra)
 		items.append(it)
 		return it
-	var size_of := func(kind: String) -> Vector3:
+	var size_of := func(kind: String, e: Dictionary = {}) -> Vector3:
 		var A: Array = (IT.get(kind, {}) as Dictionary).get("size", [0.8, 0.8, 0.8])
-		return Vector3(float(A[0]), float(A[1]), float(A[2]))
-	# beds first: heads to the back wall, then along the side walls
+		return Vector3(float(e.get("w", A[0])), float(A[1]), float(A[2]))
+	# beds first, by the set's "lay": "back" (heads to the back wall, a row from one side), "side" (heads to a side wall),
+	# "dorm" (heads to both side walls, an aisle between), "apart" (one in each back corner), "along" (lying along the wall)
 	var nb: int = int(o.get("beds", SET.get("beds", 0)))
 	var bed_k: String = str(o.get("bed_k", SET.get("bed_k", "bed")))   # "pallet": a straw pallet on the floor (Lower Aldmoor)
 	var bs: Vector3 = size_of.call(bed_k)
-	var cand: Array = []   # [a, k]: heads to the back wall, a row along it, then down both side walls
-	var ba := -S / 2.0 + bs.x / 2.0 + 0.05
-	while ba <= S / 2.0 - bs.x / 2.0 - 0.05 + 0.001: cand.append([ba * flip, DP - bs.z / 2.0 - 0.03]); ba += bs.x + 0.3
-	var bk := DP - bs.z / 2.0 - 0.03 - (bs.z + 0.3)
+	var NK: Dictionary = SET.get("nook", {}) if nb > 0 else {}
+	var bg: float = float(SET.get("bed_gap", bed_gap))
+	var cand: Array = []   # [a, k, quarter turns]
+	var row_a := S / 2.0 - bs.x / 2.0 - 0.05; var row_k := DP - bs.z / 2.0 - 0.03     # heads to the back wall
+	var side_a := S / 2.0 - bs.z / 2.0 - 0.03; var side_k := DP - bs.x / 2.0 - 0.05   # heads to a side wall
+	var lq := 1 if flip > 0.0 else 3   # a bed whose head is at the first side wall (a = -S/2 * flip) faces across from it
+	match str(SET.get("lay", "back")):
+		"side", "dorm":
+			var both: bool = str(SET.lay) == "dorm"
+			for i in 8:
+				var k: float = side_k - i * (bs.x + bg)
+				cand.append([-flip * side_a, k, lq])
+				if both: cand.append([flip * side_a, k, (lq + 2) % 4])
+			if not both:
+				for i in 8: cand.append([flip * side_a, side_k - i * (bs.x + bg), (lq + 2) % 4])
+		"apart":
+			for i in 3:
+				for sd: float in [-1.0, 1.0]: cand.append([sd * flip * row_a, row_k - i * (bs.z + bg), 0])
+		"along":
+			for i in 3:
+				for sd: float in [-1.0, 1.0]: cand.append([sd * flip * side_a, side_k - i * (bs.x + bg), lq if sd < 0.0 else (lq + 2) % 4])
+	var span_row: float = nb * bs.x + (nb - 1) * bg + 0.1
+	var ev: float = (S - 0.3 - nb * bs.x) / maxf(1.0, nb - 1.0) if bool(NK.get("full", false)) and nb > 1 else bg   # a full-width row spreads out
+	if span_row > S: ev = bg
+	var ba := -row_a - (0.0 if ev == bg else -0.1)
+	while ba <= row_a + 0.001: cand.append([ba * flip, row_k, 0]); ba += bs.x + ev
+	var bk := row_k - (bs.z + bg)
 	while bk - bs.z / 2.0 > 0.02:
-		for sd: float in [-1.0, 1.0]: cand.append([sd * flip * (S / 2.0 - bs.x / 2.0 - 0.05), bk])
-		bk -= bs.z + 0.3
+		for sd: float in [-1.0, 1.0]: cand.append([sd * flip * row_a, bk, 0])
+		bk -= bs.z + bg
 	for cnd: Array in cand:
 		if beds.size() >= nb: break
-		var it: Dictionary = put.call(bed_k, float(cnd[0]), float(cnd[1]), 0, bs, {})
+		var it: Dictionary = put.call(bed_k, float(cnd[0]), float(cnd[1]), int(cnd[2]), bs, {})
 		if it.is_empty(): continue
 		# lying with the head at the wall end: the body's yaw points from the foot to the head
 		beds.append({"at": it.at, "ry": float(it.ry) + PI, "i": items.size() - 1})
+	# the beds' nook: a partition round them and a curtain in its opening, so nobody sleeps in plain view of the shop or
+	# the common room. The corner behind the beds' first side wall, w across and kd deep, grown by an aisle ("foot": at the
+	# beds' feet, "beside": next to the bed, "mid": between the rows)
+	var nook: Array = []   # [a0, k0, a1, k1]
+	if not NK.is_empty() and not placed.is_empty():
+		var far := 0.0; var deepest := DP
+		for q: Array in placed: far = maxf(far, S / 2.0 + (q[2] if flip > 0.0 else -q[0])); deepest = minf(deepest, q[1])
+		var aisle: float = float(NK.get("aisle_w", 0.85)); var ak: String = str(NK.get("aisle", "foot"))
+		var side_lay: bool = str(SET.get("lay", "back")) == "side"
+		var wn: float = far + (aisle if ak == "beside" or (ak == "foot" and side_lay) else 0.08)
+		var kd: float = DP - deepest + (aisle if ak == "foot" and not side_lay else 0.08)
+		if bool(NK.get("full", false)) or S - wn < 1.0: wn = S
+		if DP - kd < 1.0: kd = DP
+		var gw: float = float(NK.get("gate_w", 0.85))
+		var ks: float = DP - kd                         # the front run's line
+		var sa := func(x: float) -> float: return flip * (-S / 2.0 + x)   # x metres from the first side wall
+		var front: Array = []; var side_r: Array = []   # runs as [from, to, curtain?] (front: x from the side wall; side: k)
+		if kd >= DP:
+			var gk: float = lerpf(gw / 2.0 + 0.1, DP - gw / 2.0 - 0.1, float(NK.get("gate", 0.35)))
+			side_r = [[0.0, gk - gw / 2.0, false], [gk - gw / 2.0, gk + gw / 2.0, true], [gk + gw / 2.0, DP, false]]
+		elif wn < S and ak == "foot" and not side_lay:
+			front = [[0.0, wn + 0.04, false]]
+			side_r = [[ks + 0.04, ks + 0.04 + gw, true], [ks + 0.04 + gw, DP, false]]
+		else:
+			var gx: float = wn * float(NK.get("gate", 0.5)) if wn >= S else wn - gw / 2.0
+			front = [[0.0, gx - gw / 2.0, false], [gx - gw / 2.0, gx + gw / 2.0, true], [gx + gw / 2.0, wn + (0.04 if wn < S else 0.0), false]]
+			if wn < S: side_r = [[ks + 0.04, DP, false]]
+		var gate := Vector2.INF
+		for run in 2:
+			for r: Array in [front, side_r][run]:
+				var ln: float = float(r[1]) - float(r[0])
+				if ln < 0.06: continue
+				var mid: float = (float(r[0]) + float(r[1])) / 2.0
+				var a: float = sa.call(mid) if run == 0 else sa.call(wn)
+				var k: float = ks if run == 0 else mid
+				var kind := "curtain" if r[2] else str(NK.get("screen", "screen"))
+				var sz := Vector3(ln, 2.1, 0.08)
+				var solid := not bool(r[2])
+				var ha: float = ln / 2.0 if run == 0 else 0.04; var hk: float = 0.04 if run == 0 else ln / 2.0
+				if solid: placed.append([a - ha, k - hk, a + ha, k + hk, "screen"])
+				else:
+					gate = Vector2(a, k)
+					placed.append([a - maxf(ha, 0.7), k - maxf(hk, 0.7), a + maxf(ha, 0.7), k + maxf(hk, 0.7), "keep"])
+				var unt: Vector2 = loc.call(a, k)
+				var lry: float = ry0 + (0.0 if run == 0 else PI / 2.0)
+				items.append({"k": kind, "at": wpt.call(unt), "lp": unt - pivot, "ry": lry - rot, "lry": lry, "size": sz, "solid": solid,
+					"tier": "light" if r[2] else "potato", "a": a, "kk": k, "q": run})
+		var n0: float = sa.call(0.0); var n1: float = sa.call(wn)
+		nook = [minf(n0, n1), ks, maxf(n0, n1), DP]
+		placed.append([nook[0], nook[1], nook[2], nook[3], "nook"])
+		P.nook = {"box": box_of(wpt.call(loc.call((nook[0] + nook[2]) / 2.0, (nook[1] + nook[3]) / 2.0)),
+			(wn if side in ["n", "s"] else kd) / 2.0, (kd if side in ["n", "s"] else wn) / 2.0, -rot), "gate": wpt.call(loc.call(gate.x, gate.y))}
 	# the set's furniture
 	for e: Dictionary in SET.get("items", []):
 		var kind: String = str(e.get("k", ""))
-		var sz: Vector3 = size_of.call(kind)
-		if e.has("by"):   # chairs, stools or benches round the last table placed
+		var sz: Vector3 = size_of.call(kind, e)
+		if e.has("by"):   # chairs, stools or benches round the last table placed: its long sides first ("ends": its ends)
 			var tb: Dictionary = {}
 			for q in range(items.size() - 1, -1, -1):
 				if items[q].k == str(e.by): tb = items[q]; break
 			if tb.is_empty(): continue
-			var ts: Vector3 = tb.size
-			var n: int = int(e.get("n", 2))
-			for si in n:
-				var sg := -1.0 if si % 2 == 0 else 1.0
-				var a: float = float(tb.a) + sg * (ts.x / 2.0 + sz.z / 2.0 + 0.08)
-				var k: float = float(tb.kk)
-				var it: Dictionary = put.call(kind, a, k, 1 if sg < 0.0 else 3, sz, {})
-				if it.is_empty():   # try the long sides instead
-					it = put.call(kind, float(tb.a), float(tb.kk) + sg * (ts.z / 2.0 + sz.z / 2.0 + 0.08), 0 if sg > 0.0 else 2, sz, {})
-				if not it.is_empty(): seats.append({"at": it.at, "ry": float(it.ry), "face": tb.at})
+			var ev2: bool = int(tb.q) % 2 == 0
+			var ha: float = ((tb.size as Vector3).x if ev2 else (tb.size as Vector3).z) / 2.0
+			var hk: float = ((tb.size as Vector3).z if ev2 else (tb.size as Vector3).x) / 2.0
+			var off: float = sz.z / 2.0 + 0.06
+			var A2: Array = [[float(tb.a) - ha - off, float(tb.kk), 1], [float(tb.a) + ha + off, float(tb.kk), 3]]
+			var K2: Array = [[float(tb.a), float(tb.kk) - hk - off, 2], [float(tb.a), float(tb.kk) + hk + off, 0]]
+			var L4: Array = (A2 + K2) if (hk > ha) != bool(e.get("ends", false)) else (K2 + A2)
+			var got := 0
+			for tr: Array in L4:
+				if got >= int(e.get("n", 2)): break
+				var it: Dictionary = put.call(kind, float(tr[0]), float(tr[1]), int(tr[2]), sz, {}, e)
+				if it.is_empty(): continue
+				got += 1
+				seats.append({"at": it.at, "ry": float(it.ry), "face": tb.at})
 			continue
 		var f: float = float(e.get("f", 0.5))
-		var tries: Array = []
-		for fl: float in [flip, -flip]:
-			var ff := f if fl > 0.0 else 1.0 - f
-			match str(e.get("wall", "mid")):
-				"back": tries.append([lerpf(-S / 2.0 + sz.x / 2.0 + 0.05, S / 2.0 - sz.x / 2.0 - 0.05, ff), DP - sz.z / 2.0 - 0.03, 2])
-				"front": tries.append([lerpf(-S / 2.0 + sz.x / 2.0 + 0.05, S / 2.0 - sz.x / 2.0 - 0.05, ff), sz.z / 2.0 + 0.03, 0])
-				"left": tries.append([-S / 2.0 + sz.z / 2.0 + 0.03, lerpf(sz.x / 2.0 + 0.05, DP - sz.x / 2.0 - 0.05, f), 1])
-				"right": tries.append([S / 2.0 - sz.z / 2.0 - 0.03, lerpf(sz.x / 2.0 + 0.05, DP - sz.x / 2.0 - 0.05, f), 3])
-				_: tries.append([(ff * 2.0 - 1.0) * S * 0.3, DP * float(e.get("kf", 0.55)), 2])
-		if str(e.get("wall", "")) in ["left", "right"]: tries.append([-float(tries[0][0]), float(tries[0][1]), 4 - int(tries[0][2])])
+		var out: float = float(e.get("out", 0.0))   # metres it stands out from its wall
+		var tries: Array = []   # [a, k, the way its front faces]
+		if str(e.get("in", "")) == "nook":   # somewhere along the nook's own walls
+			if nook.is_empty(): continue
+			for i in 60:
+				var t2: float = i * 0.1 + 0.05
+				tries.append([nook[0] + sz.x / 2.0 + t2, DP - sz.z / 2.0 - 0.03, 0])
+				tries.append([(nook[0] + sz.z / 2.0 + 0.06) if flip > 0.0 else (nook[2] - sz.z / 2.0 - 0.06), nook[1] + sz.x / 2.0 + t2, lq])
+				tries.append([nook[0] + sz.x / 2.0 + t2, nook[1] + sz.z / 2.0 + 0.1, 2])
+			tries = tries.filter(func(tr: Array) -> bool:
+				var hx: float = (sz.x if int(tr[2]) % 2 == 0 else sz.z) / 2.0; var hz2: float = (sz.z if int(tr[2]) % 2 == 0 else sz.x) / 2.0
+				return tr[0] - hx > nook[0] and tr[0] + hx < nook[2] and tr[1] - hz2 > nook[1] and tr[1] + hz2 < DP)
+		else:
+			var walls2: Array = [str(e.get("wall", "mid"))]
+			if walls2[0] == "left": walls2.append("right")
+			elif walls2[0] == "right": walls2.append("left")
+			elif kind == "table" and walls2[0] == "mid": walls2.append_array(["right", "left", "front"])   # a small room: against a wall
+			for wl: String in walls2:
+				if wl == "mid":   # wanted spot first, then a little to each side of it
+					var fq: int = int(e.get("q", 0))
+					if flip < 0.0 and fq % 2 == 1: fq = (fq + 2) % 4
+					for st: Array in [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1], [2, 0], [-2, 0], [2, 1], [-2, 1], [3, 0], [-3, 0]]:
+						tries.append([flip * ((f * 2.0 - 1.0) * S * 0.5 + st[0] * 0.25), DP * float(e.get("kf", 0.55)) + st[1] * 0.2, fq])
+					continue
+				# along a wall: the wanted spot first, then the nearest free one
+				var run_l: float = (S if wl in ["back", "front"] else DP) - sz.x - 0.1
+				if run_l < 0.0: continue
+				var want: float = f * run_l
+				for i in 40:
+					for sg: float in ([1.0, -1.0] if i > 0 else [1.0]):
+						var p2: float = want + sg * i * 0.12
+						if p2 < 0.0 or p2 > run_l: continue
+						if wl == "back": tries.append([flip * (-S / 2.0 + sz.x / 2.0 + 0.05 + p2), DP - sz.z / 2.0 - 0.03 - out, 0])
+						elif wl == "front": tries.append([flip * (-S / 2.0 + sz.x / 2.0 + 0.05 + p2), sz.z / 2.0 + 0.03 + out, 2])
+						else:
+							var sd: float = (-1.0 if wl == "left" else 1.0) * flip
+							tries.append([sd * (S / 2.0 - sz.z / 2.0 - 0.03 - out), sz.x / 2.0 + 0.05 + p2, 1 if sd < 0.0 else 3])
 		for tr: Array in tries:
-			var q: int = int(tr[2]) % 4
-			# the item's front faces into the room: back wall -> toward the door; side walls -> across
-			var face: int = {0: 2, 1: 1, 2: 0, 3: 3}[q]
-			var it: Dictionary = put.call(kind, float(tr[0]), float(tr[1]), face, sz, {"work": bool(e.get("work", false))})
+			var it: Dictionary = put.call(kind, float(tr[0]), float(tr[1]), int(tr[2]), sz, {"work": e.has("work")}, e)
 			if it.is_empty(): continue
-			if bool(e.get("work", false)):
+			if e.has("work"):   # someone works at it: in front of it, or behind it (a bar's keeper)
 				var fwd := Vector2(sin(float(it.ry)), cos(float(it.ry)))
-				var depth: float = sz.z / 2.0 + 0.55
-				work.append({"at": (it.at as Vector2) + fwd * depth, "ry": float(it.ry) + PI})
+				var back: bool = str(e.work) == "behind"
+				work.append({"at": (it.at as Vector2) + fwd * ((-sz.z / 2.0 - 0.5) if back else (sz.z / 2.0 + 0.55)), "ry": float(it.ry) + (0.0 if back else PI)})
 			break
 	P.items = items; P.seats = seats; P.beds = beds; P.work = work
 	if work.is_empty(): work.append({"at": wpt.call(loc.call(0.0, DP * 0.5)), "ry": P.yaw + PI})
@@ -461,6 +615,14 @@ static func parts(kind: String, sz: Vector3, tn: int) -> Array:
 			P.append([Vector3(sz.x, sz.y - 0.04, sz.z), Vector3(0, (sz.y - 0.04) / 2.0, 0), "straw"])
 			P.append([Vector3(sz.x - 0.06, 0.04, sz.z * 0.55), Vector3(0, sz.y - 0.02, sz.z * 0.2), "wool"])
 			P.append([Vector3(sz.x * 0.55, 0.08, 0.32), Vector3(0, sz.y + 0.02, -sz.z / 2.0 + 0.24), "cloth"])
+		"forge":
+			P.append([sz, Vector3(0, sz.y / 2.0, 0), "stone"])
+			P.append([Vector3(sz.x * 0.7, 0.05, sz.z * 0.7), Vector3(0, sz.y + 0.02, 0), "fire"])
+		"anvil":
+			P.append([Vector3(0.3, sz.y - 0.2, 0.3), Vector3(0, (sz.y - 0.2) / 2.0, 0), "dark"])
+			P.append([Vector3(sz.x, 0.18, sz.z), Vector3(0, sz.y - 0.09, 0), "iron"])
+		"hay":
+			P.append([sz, Vector3(0, sz.y / 2.0, 0), "straw"])
 		"bedroll":
 			P.append([Vector3(sz.x, 0.08, sz.z), Vector3(0, 0.04, 0), "wool"])
 			P.append([Vector3(sz.x - 0.1, 0.1, 0.35), Vector3(0, 0.1, -sz.z / 2.0 + 0.25), "cloth"])
@@ -469,9 +631,32 @@ static func parts(kind: String, sz: Vector3, tn: int) -> Array:
 	return P
 
 
-## dress a house: its furniture for the current tier as one merged mesh per material, and one warm light (a hearth's if
-## it has one). Potato: beds, tables, hearths and the like as plain boxes, the light unshadowed and faded with distance;
-## Light adds chairs and shelves; Full and High add clutter and rugs.
+## draw furniture under `par`: L [{k, size, xf (in par's frame), goods, top}]. Low: plain boxes (`parts`), one merged mesh per
+## material; Medium and up: the models (HomeKit). o as HomeKit.furnish.
+static func furniture(par: Node3D, L: Array, o: Dictionary = {}) -> void:
+	var tn := tier_n()
+	var st := {}   # material key -> SurfaceTool
+	var bm := BoxMesh.new()
+	var M: Array = []
+	for it: Dictionary in L:
+		if tn >= 1 and HomeKit.has(str(it.k)): M.append(it); continue
+		for p: Array in parts(str(it.k), it.size, tn):
+			var key: String = p[2]
+			if tn == 0 and key in ["cloth", "wool"]: key = "wood"
+			if not st.has(key):
+				var s := SurfaceTool.new(); s.begin(Mesh.PRIMITIVE_TRIANGLES); st[key] = s
+			bm.size = p[0]
+			(st[key] as SurfaceTool).append_from(bm, 0, (it.xf as Transform3D) * Transform3D(Basis(), p[1]))
+	for key in st:
+		var mi := MeshInstance3D.new(); mi.mesh = (st[key] as SurfaceTool).commit(); mi.material_override = _fmat(key); mi.name = "fur_" + key
+		if tn <= 1: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		par.add_child(mi, true)
+	if not M.is_empty(): HomeKit.furnish(par, M, {"shadow": tn >= 2}.merged(o))
+
+
+## dress a house: its furniture for the current tier and one warm light (a hearth's if it has one). Low: plain boxes, the
+## light unshadowed and faded with distance; Medium and up: the models, shelves and tables with goods on them, a fire in
+## the hearth; High and Ultra add rugs, glass and shadows.
 static func dress(H: Dictionary) -> void:
 	if H.fur != null and is_instance_valid(H.fur): return
 	var P: Dictionary = H.P
@@ -480,26 +665,18 @@ static func dress(H: Dictionary) -> void:
 	var tn := tier_n()
 	var TI: Dictionary = data().get("tiers", {})
 	var fur := Node3D.new(); fur.name = "dressing"; root.add_child(fur)
-	var st := {}   # material key -> SurfaceTool
 	var hearth := Vector3.INF
-	var bm := BoxMesh.new()
+	var L: Array = []
 	for it: Dictionary in P.items:
-		if int(TI.get(str(it.tier), 0)) > tn: continue
+		if int(TI.get(str(it.tier), 0)) > tn and not it.solid: continue   # what you bump into is always drawn
 		var xf := Transform3D(Basis(Vector3.UP, float(it.lry)), Vector3((it.lp as Vector2).x, 0.0, (it.lp as Vector2).y))
-		for p: Array in parts(str(it.k), it.size, tn):
-			var key: String = p[2]
-			if tn == 0 and key in ["cloth", "wool"]: key = "wood"
-			if not st.has(key):
-				var s := SurfaceTool.new(); s.begin(Mesh.PRIMITIVE_TRIANGLES); st[key] = s
-			bm.size = p[0]
-			(st[key] as SurfaceTool).append_from(bm, 0, xf * Transform3D(Basis(), p[1]))
+		var d := {"k": it.k, "size": it.size, "xf": xf}
+		for gk: String in ["goods", "top"]:
+			if it.has(gk): d[gk] = it[gk]
+		L.append(d)
 		if str(it.k) == "hearth" and hearth == Vector3.INF:
 			hearth = xf * Vector3(0, 0.6, float((it.size as Vector3).z) / 2.0 + 0.3)
-	for key in st:
-		var s: SurfaceTool = st[key]
-		var mi := MeshInstance3D.new(); mi.mesh = s.commit(); mi.material_override = _fmat(key); mi.name = "fur_" + key
-		if tn <= 1: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		fur.add_child(mi)
+	furniture(fur, L, {"seed": hash(str(P.id)), "ceil": P.ceil})
 	var LD: Dictionary = data().get("light", {})
 	var l := OmniLight3D.new(); l.light_color = Color(str(LD.get("color", "#ffc888")))
 	l.light_energy = float(LD.get("energy", 1.1))
@@ -508,7 +685,9 @@ static func dress(H: Dictionary) -> void:
 	l.distance_fade_enabled = true; l.distance_fade_begin = float(LD.get("fade_begin", 22.0)); l.distance_fade_length = float(LD.get("fade_len", 8.0))
 	var cc: Vector2 = (P.rect as Rect2).get_center() - (P.pivot as Vector2)
 	l.position = hearth if hearth != Vector3.INF else Vector3(cc.x, float(P.ceil) - 0.7, cc.y)
-	if hearth != Vector3.INF: l.light_color = Color("#ff9a50")
+	if hearth != Vector3.INF:
+		l.light_color = Color("#ff9a50")
+		if tn >= 1: l.set_meta("flicker", l.position.x); l.add_to_group("torch")   # the fire's light moves with it (Game._flicker)
 	fur.add_child(l)
 	H.fur = fur
 
@@ -594,7 +773,9 @@ static func _dress_near(g) -> void:
 		if H.get("fixed", false): continue   # drawn by its owner (a shop, a hall): nothing to dress
 		var dressed: bool = H.fur != null and is_instance_valid(H.fur)
 		if n < cap and (float(H.d) < din or (dressed and float(H.d) < dout)):
-			if not dressed: dress(H)
+			if not dressed:
+				dress(H)
+				if not pot: _t = 0.0; return   # one house a frame: putting a room's models together takes some ms
 			n += 1
 		elif dressed: undress(H)
 
@@ -644,10 +825,18 @@ static func home_time(hr: float) -> bool:
 	return hr >= float(S.get("home", 19.0)) or hr < float(S.get("out", 8.0))
 
 
-## the way in (or out) between the street and a spot inside: [out, door, in, spot] in straight legs (reversed going out)
+## the opening of the beds' nook if exactly one of a and b is in it: [gate], else []
+static func via(P: Dictionary, a: Vector2, b: Vector2) -> Array:
+	if not P.has("nook"): return []
+	var box: PackedFloat32Array = P.nook.box
+	return [P.nook.gate] if hit_point(box, a.x, a.y, 0.0) != hit_point(box, b.x, b.y, 0.0) else []
+
+
+## the way in (or out) between the street and a spot inside: [out, door, in, (the nook's opening,) spot] in straight legs
+## (reversed going out)
 static func route(H: Dictionary, spot: Vector2, going_in: bool) -> Array:
 	var P: Dictionary = H.P
-	var L: Array = [P.out, P.door, P["in"], spot]
+	var L: Array = [P.out, P.door, P["in"]] + via(P, P["in"], spot) + [spot]
 	if not going_in: L.reverse()
 	return L
 

@@ -228,16 +228,16 @@ func _bld_at(q: Vector2) -> Dictionary:
 ## the way from a to b through the streets, out of the building a is in by its doorway and into the one b is in
 func _way(a: Vector2, b: Vector2) -> Array:
 	var A := _bld_at(a); var B := _bld_at(b)
-	if not A.is_empty() and not B.is_empty() and A.id == B.id: return [b]
+	if not A.is_empty() and not B.is_empty() and A.id == B.id: return Interiors.via(A, a, b) + [b]
 	var L: Array = []
 	var from := a
 	if not A.is_empty():
-		L.append_array([A["in"], A.door, A.out]); from = A.out
+		L.append_array(Interiors.via(A, a, A["in"]) + [A["in"], A.door, A.out]); from = A.out
 	var to := b if B.is_empty() else (B.out as Vector2)
 	var mid := path(from, to)
 	if mid.is_empty(): mid = [to]
 	L.append_array(mid)
-	if not B.is_empty(): L.append_array([B.door, B["in"], b])
+	if not B.is_empty(): L.append_array([B.door, B["in"]] + Interiors.via(B, B["in"], b) + [b])
 	return L
 
 

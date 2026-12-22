@@ -256,5 +256,114 @@ func _ready() -> void:
 	p.x = keep.x; p.z = keep.y
 	par.queue_free()
 	D.free()
+	furniture()
 	print("INTERIORSTEST OK (0 failed)" if fails == 0 else "INTERIORSTEST FAILED (%d failed)" % fails)
 	get_tree().quit()
+
+
+## 6. every furnished room in the game: no two pieces stand in each other or in a wall, and there is a way round them
+## to every bed, seat and work spot. A room is {id, box (the floor), door, L: [[what, box (Interiors.box_of), solid]], to: [[what, at, reach]]}
+func furniture() -> void:
+	var rooms: Array = []
+	var plans: Array = []
+	for k in AldmoorMap.HOMES:
+		var Hd: Dictionary = AldmoorMap.HOMES[k]
+		plans.append(Interiors.plan("home:" + str(k), Hd.r[0], Hd.r[1], Hd.r[2], Hd.r[3], Hd.door, {"set": Hd.set, "beds": int(Hd.beds), "seed": hash("aldmoor:" + str(k)), "t": AldmoorMap.WALL_T}))
+	Realms.ensure()
+	for D2: Dictionary in [Roads.plans, RealmWorld.plans, Places.plans]:
+		for k in D2: plans.append_array(D2[k] if D2[k] is Array else [D2[k]])
+	plans.append_array(Aldmoor.low_plans)
+	for i in 12:   # villages in the wild: every layout at the sizes they come in
+		for sz: Array in [[5.7, 5.0], [6.4, 5.4], [7.0, 6.2], [8.0, 6.7], [5.8, 6.7]]: plans.append(Interiors.plan("rst:%d" % i, 0, 0, sz[0], sz[1], "n", {"set": "wild_home", "gap": 1.2}))
+	for k in ["home", "inn", "shop", "workshop"]:
+		for i in 4: plans.append(Interiors.plan("base:%s%d" % [k, i], 0, 0, 9, 7, "s", {"set": k}))
+	for P: Dictionary in plans:
+		var L: Array = []; var to: Array = []
+		for it: Dictionary in P.items:
+			if (it.size as Vector3).y > 0.1 and not str(it.k) in ["banner", "curtain"]: L.append([it.k, Interiors.box_of(it.at, (it.size as Vector3).x / 2.0, (it.size as Vector3).z / 2.0, it.ry), it.solid])
+		for b in P.beds: to.append(["bed", b.at, 1.5])
+		for b in P.seats: to.append(["seat", b.at, 0.9])
+		for b in P.work: to.append(["work spot", b.at, 0.3])
+		rooms.append({"id": P.id, "key": "%s %.1f %.1f %s" % [P.get("set", ""), P.S, P.DP, (P.items as Array).map(func(q): return [q.k, snappedf(q.a, 0.1), snappedf(q.kk, 0.1)])], "box": P.room, "door": P["in"], "L": L, "to": to})
+	for T: Dictionary in [AldmoorMap.SHOPS, AldmoorMap.WORKS]:
+		for k in T:
+			var h: Array = T[k].r; var t: float = float(T[k].get("t", AldmoorMap.WALL_T))
+			var W: Array = Town.WORKS.filter(func(w): return w.key == k)
+			var kind: String = Town.ROOMK.get(k, "counter") if W.is_empty() else "counter" if W[0].kind == "wand" else str(W[0].kind)
+			var ks: Array = [0.0] if W.is_empty() else W[0].at
+			var P := WorkRooms.plan(h[0], h[1], h[2], h[3], T[k].door, t)
+			var L: Array = []; var to: Array = []
+			for it: Dictionary in WorkRooms.furnishing(P, kind, ks, k):
+				if (it.size as Vector3).y > 0.1: L.append([it.k, Interiors.box_of(WorkRooms.pos(P, it.a, it.kk), (it.size as Vector3).x / 2.0, (it.size as Vector3).z / 2.0, float(P.ry) + float(it.get("turn", 0.0))), it.solid])
+			for a in ks: to.append(["you", WorkRooms.pos(P, a, 0.0), 0.3]); L.append(["the keeper", Interiors.box_of(WorkRooms.pos(P, a, float(int(P.rows) - 1)), 0.2, 0.2), false])
+			if k == "wsmith": L.append_array([["Wren's cot", Interiors.box_of(AldmoorMap.WREN_COT, 0.45, 1.0), true], ["screen", Interiors.box_of(AldmoorMap.WREN_SCREEN, 0.04, 1.0), true]]); to.append(["Wren's way in", AldmoorMap.WREN_COT + Vector2(0, 1.6), 0.3])
+			if k == "wshop": L.append(["the magic anvil", Interiors.box_of(WorkRooms.pos(P, 3.0, 2.0), 0.5, 0.5), true]); to.append(["the anvil's spot", WorkRooms.pos(P, 3.0, 1.0), 0.3])
+			var rr: Rect2 = P.room
+			rooms.append({"id": k, "key": k, "box": Interiors.box_of(rr.get_center(), rr.size.x / 2.0, rr.size.y / 2.0), "door": WorkRooms.pos(P, 0.0, -0.2), "L": L, "to": to})
+	for tier in range(1, Aldmoor.TIERS.size()):
+		var hr := AldmoorMap.house_rect(tier)
+		var W := hr.size.x - 2.0; var Dd := hr.size.y - 2.0
+		for bought: Array in [[], ["chest", "forge", "garden", "fire", "shelf", "rack", "plant"], ["fire", "garden", "rack"], ["garden", "forge", "shelf", "rack"]]:
+			var f := {}
+			for k in bought: f[k] = Aldmoor.CH_MAX[tier] if k == "chest" else 1
+			var L: Array = []; var to: Array = []
+			for it: Dictionary in Aldmoor.house_plan(W, Dd, tier, f):
+				if (it.size as Vector3).y > 0.1: L.append([it.k, Interiors.box_of(it.at, (it.size as Vector3).x / 2.0, (it.size as Vector3).z / 2.0, int(it.q) * PI / 2.0), (it.size as Vector3).y > 0.35])
+				if it.has("st"): to.append([it.st[1], it.spot, 0.7])
+			rooms.append({"id": "your house %d %s" % [tier, bought], "key": "your house %d %s" % [tier, bought], "box": Interiors.box_of(Vector2(W, Dd) / 2.0, W / 2.0, Dd / 2.0), "door": Vector2(W / 2.0, Dd - 0.4), "L": L, "to": to})
+	var clash: Array = []; var out: Array = []; var lost: Array = []; var seen := {}
+	for Rm: Dictionary in rooms:
+		var L: Array = Rm.L
+		for i in L.size():
+			for c: Vector2 in corners(L[i][1], 0.03):
+				if not Interiors.hit_point(Rm.box, c.x, c.y, 0.0): out.append("%s: %s" % [Rm.id, L[i][0]]); break
+			for j in i:
+				if overlap(L[i][1], L[j][1], 0.02): clash.append("%s: %s in %s" % [Rm.id, L[i][0], L[j][0]])
+		if seen.has(Rm.key): continue
+		seen[Rm.key] = true
+		lost.append_array(unreached(Rm))
+	check(overlap(Interiors.box_of(Vector2.ZERO, 1.0, 0.5, 0.7), Interiors.box_of(Vector2(0.9, 0.0), 0.5, 0.5), 0.02) and rooms.size() > 200 and clash.is_empty(), "no two pieces of furniture stand in each other (%d rooms, %d layouts; %s)" % [rooms.size(), seen.size(), clash.slice(0, 8)])
+	check(out.is_empty(), "nor in a wall (%s)" % [out.slice(0, 8)])
+	check(lost.is_empty(), "there is a way from the door to every bed, seat, work spot and station (%s)" % [lost.slice(0, 40)])
+
+
+func corners(b: PackedFloat32Array, inset: float) -> Array:
+	var u := Vector2(b[4], b[5]); var v := Vector2(-b[5], b[4])
+	var o: Array = []
+	for sx in [-1.0, 1.0]:
+		for sz in [-1.0, 1.0]: o.append(Vector2(b[0], b[1]) + u * sx * maxf(0.0, b[2] - inset) + v * sz * maxf(0.0, b[3] - inset))
+	return o
+
+
+## do two turned boxes share more than `tol` of ground? (separating axes)
+func overlap(a: PackedFloat32Array, b: PackedFloat32Array, tol: float) -> bool:
+	var A := corners(a, 0.0); var B := corners(b, 0.0)
+	for ax: Vector2 in [Vector2(a[4], a[5]), Vector2(-a[5], a[4]), Vector2(b[4], b[5]), Vector2(-b[5], b[4])]:
+		var pa := A.map(func(p): return ax.dot(p)); var pb := B.map(func(p): return ax.dot(p))
+		if minf(pa.max(), pb.max()) - maxf(pa.min(), pb.min()) < tol: return false
+	return true
+
+
+## what you can't get to in a room, walking from its door with your own width (a 10 cm grid)
+func unreached(Rm: Dictionary) -> Array:
+	var st := 0.1
+	var free := func(c: Vector2i) -> bool:
+		var q: Vector2 = Rm.door + Vector2(c) * st
+		if not Interiors.hit_point(Rm.box, q.x, q.y, -0.28): return false
+		for e: Array in Rm.L:
+			if e[2] and Interiors.hit_circle(e[1], q.x, q.y, 0.28): return false
+		return true
+	var been := {Vector2i.ZERO: true}; var Q: Array = [Vector2i.ZERO]
+	while not Q.is_empty():
+		var c: Vector2i = Q.pop_back()
+		for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			if not been.has(c + d):
+				been[c + d] = free.call(c + d)
+				if been[c + d]: Q.append(c + d)
+	var bad: Array = []
+	for t: Array in Rm.to:
+		var ok := false
+		for c in been:
+			if been[c] and (Rm.door + Vector2(c) * st).distance_to(t[1]) <= maxf(t[2], st): ok = true; break
+		if not ok: bad.append("%s: %s" % [Rm.id, t[0]])
+	return bad

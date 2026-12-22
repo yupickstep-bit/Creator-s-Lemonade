@@ -463,17 +463,17 @@ func _build_stairs() -> void:
 
 
 ## a torch's flame: the original's 16-frame flame, always facing you (game._flicker plays it)
-static func flame(size := 0.34) -> Node3D:
+static func flame(size := 0.34, ph := -1.0) -> Node3D:   # ph: where in its flicker it starts (else rolled on the global dice)
 	var t: Texture2D = Art.tex("fx/flame")
 	if t == null:
 		var mi := MeshInstance3D.new(); var fm := SphereMesh.new(); fm.radius = size * 0.2; fm.height = size * 0.5; mi.mesh = fm
 		var m := StandardMaterial3D.new(); m.albedo_color = Color("#ffb04a"); m.emission_enabled = true; m.emission = Color("#ff8a2a"); m.emission_energy_multiplier = 3.0
 		mi.material_override = m; return mi
-	var sp := Sprite3D.new(); sp.texture = t; sp.hframes = 4; sp.vframes = 4; sp.frame = randi() % 16
+	var sp := Sprite3D.new(); sp.texture = t; sp.hframes = 4; sp.vframes = 4; sp.frame = randi() % 16 if ph < 0.0 else int(ph)
 	sp.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y; sp.shaded = false; sp.double_sided = true
 	sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISABLED; sp.transparent = true
 	sp.pixel_size = size / 128.0; sp.modulate = Color(1.6, 1.3, 1.1)
-	sp.set_meta("ph", randf() * 16.0); sp.add_to_group("flame")
+	sp.set_meta("ph", randf() * 16.0 if ph < 0.0 else ph); sp.add_to_group("flame")
 	return sp
 
 

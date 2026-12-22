@@ -22,29 +22,43 @@
 		"beam": {"size": [0.3, 0.25, 2.6], "tier": "potato"}
 	},
 	"sets": {
-		"wild_home": {"beds": 2, "items": [
-			{"k": "hearth", "wall": "back", "f": 0.85, "work": true},
-			{"k": "table", "wall": "mid", "f": 0.5, "kf": 0.5},
+		"wild_home": {"variants": ["wild_home_a", "wild_home_b", "wild_home_c"]},
+		"wild_home_a": {"beds": 2, "items": [
+			{"k": "hearth", "wall": "back", "f": 0.9, "work": true},
+			{"k": "table", "wall": "mid", "f": 0.6, "kf": 0.45},
 			{"k": "stool", "by": "table", "n": 2},
-			{"k": "chest", "wall": "left", "f": 0.85},
-			{"k": "cupboard", "wall": "right", "f": 0.8},
-			{"k": "barrel", "wall": "front", "f": 0.08},
-			{"k": "rug", "wall": "mid", "f": 0.5, "kf": 0.25}
-		]},
+			{"k": "chest", "wall": "left", "f": 0.3},
+			{"k": "cupboard", "wall": "right", "f": 0.35},
+			{"k": "barrel", "wall": "front", "f": 0.03},
+			{"k": "rug", "wall": "mid", "f": 0.5, "kf": 0.25}]},
+		"wild_home_b": {"beds": 2, "lay": "side", "items": [
+			{"k": "hearth", "wall": "right", "f": 0.5, "work": true},
+			{"k": "table", "wall": "mid", "f": 0.62, "kf": 0.4},
+			{"k": "chair", "by": "table", "n": 2},
+			{"k": "shelf", "wall": "back", "f": 0.95, "goods": "home"},
+			{"k": "sacks", "wall": "front", "f": 0.98},
+			{"k": "barrel", "wall": "front", "f": 0.03},
+			{"k": "rug", "wall": "mid", "f": 0.5, "kf": 0.25}]},
+		"wild_home_c": {"beds": 2, "lay": "apart", "items": [
+			{"k": "hearth", "wall": "back", "f": 0.5, "work": true},
+			{"k": "table", "wall": "left", "f": 0.1, "out": 0.42},
+			{"k": "stool", "by": "table", "n": 1},
+			{"k": "shelf", "wall": "front", "f": 0.98, "goods": "food"},
+			{"k": "chest", "wall": "right", "f": 0.2},
+			{"k": "rug", "wall": "mid", "f": 0.5, "kf": 0.45}]},
 		"wild_chapel": {"beds": 0, "items": [
-			{"k": "counter", "wall": "back", "f": 0.5, "work": true},
-			{"k": "bench", "wall": "mid", "f": 0.2, "kf": 0.62},
-			{"k": "bench", "wall": "mid", "f": 0.8, "kf": 0.62},
-			{"k": "bench", "wall": "mid", "f": 0.2, "kf": 0.85},
-			{"k": "bench", "wall": "mid", "f": 0.8, "kf": 0.85},
-			{"k": "shelf", "wall": "left", "f": 0.8}
-		]},
+			{"k": "altar", "wall": "back", "f": 0.5, "work": true},
+			{"k": "bench", "wall": "mid", "f": 0.24, "kf": 0.42},
+			{"k": "bench", "wall": "mid", "f": 0.76, "kf": 0.42},
+			{"k": "bench", "wall": "mid", "f": 0.24, "kf": 0.6},
+			{"k": "bench", "wall": "mid", "f": 0.76, "kf": 0.6},
+			{"k": "shelf", "wall": "left", "f": 0.95, "goods": "books"},
+			{"k": "carpet", "wall": "mid", "f": 0.5, "kf": 0.45}]},
 		"wild_ruin": {"beds": 0, "items": [
 			{"k": "cold", "wall": "back", "f": 0.85},
 			{"k": "frame", "wall": "left", "f": 0.75},
-			{"k": "rubble", "wall": "mid", "f": 0.3, "kf": 0.55},
-			{"k": "beam", "wall": "mid", "f": 0.7, "kf": 0.7},
-			{"k": "rubble", "wall": "right", "f": 0.4}
-		]}
+			{"k": "rubble", "wall": "mid", "f": 0.38, "kf": 0.55},
+			{"k": "beam", "wall": "mid", "f": 0.62, "kf": 0.7},
+			{"k": "rubble", "wall": "right", "f": 0.4}]}
 	}
 }

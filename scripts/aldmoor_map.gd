@@ -46,6 +46,7 @@ const HOMES := {
 }
 ## Wren, the apprentice, sleeps on a cot in the Weaponsmith's (its centre, and which way his head lies)
 const WREN_COT := Vector2(7.85, 35.4)
+const WREN_SCREEN := Vector2(8.45, 35.4)   # the partition before it (2 m, along the cot)
 
 ## the castle: the keep (a stone mass with the Great Hall inside), its bailey behind a curtain wall with an arch onto
 ## the Gate Road, the forecourt in front of the keep's doors

@@ -47,7 +47,7 @@ static func row_offsets(P: Dictionary) -> Array:
 
 ## build it. o: everything HouseKit.build takes (h, roof, wall, stone ...) plus
 ##   sign (the board's words), sc (its colour), kind ("counter", "smith", "desk", "table", "stairs", "stable", "maps",
-##   "wand", "bank"), keepers (Array of offsets across the room; default [0]), light (lamp colour)
+##   "wand", "bank"), trade (TRADES: whose goods), keepers (Array of offsets across the room; default [0]), light (lamp colour)
 ##   wall_t (under 1: thin walls; then "solid" is empty and "boxes" holds the furniture as Interiors boxes)
 ## Returns {"plan", "keepers": [Vector3 where each stands], "spots": [Vector2 where you stand for each], "solid": [Vector2i], "boxes",
 ##   "face": yaw that looks out at the door, "door": Vector2 just outside the doorway, "room": Rect2}
@@ -72,7 +72,7 @@ static func build(par: Node3D, x: float, z: float, w: float, d: float, y0: float
 	var ks: Array = o.get("keepers", [0.0])
 	var kind: String = o.get("kind", "counter")
 	var solid: Array = solid_of(P, kind, ks) if wt >= 1.0 else []   # what stands on the floor and must be solid to walk into
-	var sboxes: Array = solid_boxes(P, kind, ks) if wt < 1.0 else []
+	var sboxes: Array = solid_boxes(P, kind, ks, str(o.get("trade", ""))) if wt < 1.0 else []
 	var keepers: Array = []; var spots: Array = []
 	for a in ks:
 		var q := pos(P, float(a), kback)
@@ -80,59 +80,16 @@ static func build(par: Node3D, x: float, z: float, w: float, d: float, y0: float
 		spots.append(pos(P, float(a), 0.0))
 	var face: float = atan2(nv.x, nv.y)   # looking out through the doorway
 	var ry: float = P.ry
-	var wood := HouseKit.mat("wood", Color("#8a6a48"))
-	var dark := HouseKit.mat("wood", Color("#5a4230"))
 	var iron := HouseKit.mat("trim", Color("#5a5c62"))
-	var half_in: float = float(P.inner) / 2.0
-	# the counter (or table, desk, trough) on the row in front of the keeper, a tile clear at either end
-	if kcount >= 0.0 and kind != "stairs":
-		var offs: Array = row_offsets(P).filter(func(a): return absf(a) <= half_in - 1.0 + 0.01)
-		if offs.is_empty(): offs = [0.0]
-		var a0: float = offs[0]; var a1: float = offs[offs.size() - 1]
-		var mid := pos(P, (a0 + a1) / 2.0, kcount)
-		var ln: float = a1 - a0 + 0.9
-		var top := 0.95 if kind != "table" else 0.8
-		var cm := dark if kind in ["desk", "maps", "bank"] else wood
-		_bx(n, Vector3(ln, top, 0.62), Vector3(mid.x, y0 + top / 2.0, mid.y), cm, ry)
-		_bx(n, Vector3(ln + 0.1, 0.06, 0.72), Vector3(mid.x, y0 + top + 0.03, mid.y), wood, ry)
-		# a few things of the trade on it
-		var tint := Color(o.get("sc", Color("#c9a24a")))
-		match kind:
-			"counter", "bank":
-				for i in 3: _bx(n, Vector3(0.18, 0.2, 0.18), _v3(pos(P, a0 + i * 0.35, kcount), y0 + top + 0.16), HouseKit.mat("door", [tint, Color("#8a5a3a"), Color("#6a7a4a")][i]), ry)
-			"desk", "maps":
-				_bx(n, Vector3(0.5, 0.02, 0.36), _v3(pos(P, (a0 + a1) / 2.0, kcount), y0 + top + 0.07), _paper(), ry)
-			"table":
-				for i in 4: _bx(n, Vector3(0.09, 0.01, 0.13), _v3(pos(P, a0 + 0.2 + i * 0.2, kcount), y0 + top + 0.07), _paper(), ry + i * 0.3)
-			"smith":
-				_bx(n, Vector3(0.5, 0.06, 0.12), _v3(pos(P, a0, kcount), y0 + top + 0.09), iron, ry)   # tongs and a blade laid out
-				_bx(n, Vector3(0.7, 0.03, 0.08), _v3(pos(P, a1, kcount), y0 + top + 0.08), iron, ry)
-			"stable":
-				pass
-	# shelves along the back wall, behind the keeper (shallow: no more than a footing's width proud of the wall, so
-	# nothing walking along the wall passes through them; the wall's inner face is at rows - 0.5)
-	var kb: float = float(P.deep) - 2.0 * float(P.t) - 0.55   # the back wall's inner face is at k = deep - 2t - 0.5 (rows - 0.5 for tile walls)
-	var back := pos(P, 0.0, kb)
-	if kind in ["counter", "desk", "wand", "bank", "maps"]:
-		_bx(n, Vector3(float(P.inner) - 0.4, 1.9, 0.1), Vector3(back.x, y0 + 0.95, back.y), dark, ry)
-		for hy in [0.9, 1.45]:
-			var lq := pos(P, 0.0, kb - 0.12)
-			_bx(n, Vector3(float(P.inner) - 0.4, 0.04, 0.14), Vector3(lq.x, y0 + hy, lq.y), wood, ry)
-		for i in int(P.inner) * 2:
-			var sq := pos(P, -half_in + 0.45 + i * 0.5, kb - 0.12)
-			_bx(n, Vector3(0.14, 0.2, 0.14), Vector3(sq.x, y0 + 1.02 + (i % 2) * 0.55, sq.y), HouseKit.mat("door", Color("#7a5a3a").lerp(Color(o.get("sc", Color("#c9a24a"))), 0.15 * (i % 3))), ry)
+	var tn := Interiors.tier_n()
+	Interiors.furniture(n, furnishing(P, kind, ks, str(o.get("trade", ""))).filter(func(it): return tn >= 2 or it.k != "rug").map(func(it):
+		var q := pos(P, it.a, it.kk)
+		return it.merged({"xf": Transform3D(Basis(Vector3.UP, ry + float(it.get("turn", 0.0))), Vector3(q.x, y0, q.y))})), {"seed": hash(str(o.get("sign", "")))})
 	match kind:
-		"smith":   # a forge in the back corner, its coals glowing
-			var fa: float = half_in - 0.5
-			var fq := pos(P, fa, kback)
-			if absf(fa - float(ks[0])) > 0.6:
-				_bx(n, Vector3(0.95, 0.9, 0.95), Vector3(fq.x, y0 + 0.45, fq.y), HouseKit.mat("castle", Color("#6a625a")), ry)
-				var coal := StandardMaterial3D.new(); coal.albedo_color = Color("#ff7a2a"); coal.emission_enabled = true; coal.emission = Color("#ff5a10"); coal.emission_energy_multiplier = 2.2
-				_bx(n, Vector3(0.7, 0.05, 0.7), Vector3(fq.x, y0 + 0.92, fq.y), coal, ry)
+		"smith":   # the forge's glow
+			var fq := pos(P, float(P.inner) / 2.0 - 0.5, kback)
+			if absf(float(P.inner) / 2.0 - 0.5 - float(ks[0])) > 0.6:
 				var fl := OmniLight3D.new(); fl.light_color = Color("#ff8a3a"); fl.light_energy = 1.1; fl.omni_range = 3.5; fl.position = Vector3(fq.x, y0 + 1.3, fq.y); n.add_child(fl)
-			var aq := pos(P, float(ks[0]) - 0.9, kback - 0.05)   # the anvil by the keeper
-			_bx(n, Vector3(0.3, 0.5, 0.3), Vector3(aq.x, y0 + 0.25, aq.y), iron, ry)
-			_bx(n, Vector3(0.6, 0.16, 0.26), Vector3(aq.x, y0 + 0.58, aq.y), iron, ry)
 		"stairs":   # the stair-head down into the Depths, dark and cold, beside the guard
 			var sa: float = stair_at(P, ks)
 			var rail := pos(P, sa + (0.52 if sa < 0 else -0.52), kback - 0.5)
@@ -147,20 +104,60 @@ static func build(par: Node3D, x: float, z: float, w: float, d: float, y0: float
 				for k2 in [kback, kback - 1.0]:
 					var sq2 := pos(P, sa, k2)
 					_bx(n, Vector3(0.98, 0.04, 0.98), Vector3(sq2.x, y0 + 0.09, sq2.y), _hole(), ry)
-		"stable":   # hay and a feed trough
-			for sa2 in [-half_in + 0.5, half_in - 0.5]:
-				if absf(sa2 - float(ks[0])) < 0.6: continue
-				var hq := pos(P, sa2, kback)
-				_bx(n, Vector3(0.9, 0.55, 0.7), Vector3(hq.x, y0 + 0.28, hq.y), Art.cloth("burlap", Color("#c8a850")), ry)
-				_bx(n, Vector3(0.8, 0.45, 0.6), Vector3(hq.x, y0 + 0.78, hq.y), Art.cloth("burlap", Color("#b89840")), ry + 0.2)
-			var harness := pos(P, 0.0, float(P.deep) - 2.0 * float(P.t) - 0.53)
-			_bx(n, Vector3(0.5, 0.6, 0.06), Vector3(harness.x, y0 + 1.5, harness.y), HouseKit.mat("ladder", Color("#5a3a22")), ry)
-		"maps":   # a map table by the cartographer
-			var ma: float = half_in - 0.5 if float(ks[0]) < 0.0 else -half_in + 0.5
-			var mq := pos(P, ma, kback)
-			_bx(n, Vector3(0.9, 0.78, 0.8), Vector3(mq.x, y0 + 0.39, mq.y), dark, ry)
-			_bx(n, Vector3(0.8, 0.02, 0.62), Vector3(mq.x, y0 + 0.79, mq.y), _paper(), ry)
 	return {"plan": P, "keepers": keepers, "spots": spots, "solid": solid, "boxes": sboxes, "face": face, "door": Vector2(B.x, B.z), "room": P.room, "node": n}
+
+
+## what stands in each trade's shop: the goods on its back shelves (in turn), what lies on its counter (in turn)
+const TRADES := {"shop": [["general", "food", "cloth"], ["general", "food"]], "enchant": [["arcane", "potion", "books"], ["arcane"]], "gamble": [["potion", "coin", "home"], ["cards"]],
+	"bank": [["coin", "books", "gem"], ["coin", "books"]], "trophies": [["books", "maps", "general"], ["books"]], "wshop": [["wands", "arcane", "wands", "books"], ["wands", "gem"]],
+	"guild": [["maps", "books", "general"], ["books", "map"]], "cart": [["maps", "books"], ["map", "books"]], "stable": [["tack", "general"], []], "wsmith": [["arms"], ["smith", "arms"]], "armorer": [["armour"], ["armour", "smith"]]}
+## along the side walls between the door and the counter: [kind, side (-1 left, 1 right as you come in), rows in, goods]
+const ALONG := {"shop": [["crates", -1, 1.5], ["barrel", -1, 2.6], ["sacks", 1, 1.5], ["shelf", 1, 3.0, "food"]], "enchant": [["cauldron", -1, 2.0], ["gemcase", 1, 1.6], ["plant", 1, 2.9]],
+	"gamble": [["cupboard", -1, 1.6], ["barrel", -1, 2.7], ["bench", 1, 2.0]], "wshop": [["gemcase", -1, 1.6], ["shelf", -1, 3.2, "arcane"]], "guild": [["wrack", -1, 1.6], ["armstand", -1, 3.0], ["bench", 1, 1.6], ["cupboard", 1, 3.0]],
+	"cart": [["chest", -1, 1.3], ["plant", 1, 1.2]], "stable": [["sacks", -1, 1.5], ["barrel", -1, 2.7], ["rack", 1, 2.0]], "wsmith": [["wrack", 1, 1.7], ["armstand", 1, 3.1]], "armorer": [["armstand", -1, 1.3], ["armstand", -1, 2.3], ["armstand", -1, 3.3], ["wrack", 1, 1.8]]}
+
+
+## the furniture of one room: [{k, size, a (across), kk (rows in from the door), goods, top, turn}], facing the door. The
+## counter (table, bench) is on the row in front of the keeper, a tile clear at either end; the shelves stand flat against
+## the back wall behind them (no more than 0.25 m deep, so they need not be solid); the rest are ("solid")
+static func furnishing(P: Dictionary, kind: String, ks: Array, trade: String) -> Array:
+	var L: Array = []
+	var T: Array = TRADES.get(trade, TRADES.shop)
+	var kback := float(int(P.rows) - 1)
+	var half_in: float = float(P.inner) / 2.0
+	var add := func(k: String, size: Array, a: float, kk: float, o := {}) -> void:
+		L.append({"k": k, "size": Vector3(size[0], size[1], size[2]), "a": a, "kk": kk, "goods": "general", "solid": true}.merged(o, true))
+	if int(P.rows) >= 3 and kind != "stairs":
+		var offs: Array = row_offsets(P).filter(func(a): return absf(a) <= half_in - 1.0 + 0.01)
+		if offs.is_empty(): offs = [0.0]
+		var ln: float = float(offs[-1]) - float(offs[0]) + 0.96
+		var ck: String = {"table": "table", "smith": "workbench"}.get(kind, "counter")
+		var cn := maxi(1, roundi(ln / {"table": 1.4, "workbench": 1.6}.get(ck, 2.0)))
+		for i in cn:
+			var tp: Array = T[1]
+			add.call(ck, [ln / cn, 0.78 if ck == "table" else 0.9 if ck == "workbench" else 1.0, 0.68], (float(offs[0]) + float(offs[-1])) / 2.0 + ln / cn * (i - (cn - 1) / 2.0), kback - 1.0, {"top": tp[i % tp.size()] if not tp.is_empty() else ""})
+	var kw: float = float(P.deep) - 2.0 * float(P.t) - 0.5   # the back wall's inner face
+	if kind in ["counter", "desk", "wand", "bank", "maps", "table"]:
+		var n := int((float(P.inner) - 0.3) / 1.25)
+		for i in n: add.call("shelf", [1.2, 1.8, 0.24], (i - (n - 1) / 2.0) * (float(P.inner) - 0.3) / n, kw - 0.125, {"solid": false, "goods": T[0][i % (T[0] as Array).size()]})
+	match kind:
+		"smith":   # a forge in the back corner, the anvil by the keeper, blades or armour on the back wall
+			if absf(half_in - 0.5 - float(ks[0])) > 0.6: add.call("forge", [0.95, 0.9, 0.95], half_in - 0.5, kback)
+			add.call("anvil", [0.4, 0.72, 0.3], float(ks[0]) - 0.9, kback - 0.05)
+			add.call("shelf", [1.2, 1.8, 0.24], -half_in + 0.75, kw - 0.125, {"solid": false, "goods": T[0][0]})
+		"stable":   # hay in the back corners, the tack between them
+			for sa in [-half_in + 0.5, half_in - 0.5]:
+				if absf(sa - float(ks[0])) >= 0.6: add.call("hay", [0.9, 1.0, 0.7], sa, kback)
+			add.call("shelf", [1.2, 1.8, 0.24], 0.0, kw - 0.125, {"solid": false, "goods": T[0][0]})
+		"maps":   # a map table by the cartographer
+			add.call("maptable", [0.9, 0.85, 0.8], half_in - 0.5 if float(ks[0]) < 0.0 else -half_in + 0.5, kback, {"top": "map"})
+	if kind in ["counter", "wand", "bank", "desk", "maps", "table"]: add.call("rug", [1.6, 0.02, 1.1], 0.0, 0.5, {"solid": false})
+	if float(P.t) < 1.0:   # (the stone Treasury has its coin piles there)
+		var items: Dictionary = Interiors.data().items
+		for e: Array in ALONG.get(trade, []):
+			var sz: Array = (items[e[0]] as Dictionary).size
+			add.call(e[0], sz, float(e[1]) * (float(P.span) / 2.0 - float(P.t) - float(sz[2]) / 2.0 - 0.02), float(e[2]), {"turn": -PI / 2.0 * float(e[1]), "goods": e[3] if e.size() > 3 else "general"})
+	return L
 
 
 ## the tiles inside an open house that its furniture stands on (counter row, forge, stair-head, hay, map table): the same
@@ -194,32 +191,11 @@ static func solid_of(P: Dictionary, kind: String, ks: Array = [0.0]) -> Array:
 
 ## the same furniture as solid boxes (Interiors' format: cx, cz, hx, hz, cos, sin) for thin-walled rooms, where a whole
 ## tile would be too coarse: the counter as long as it is drawn, the forge, the stair-head's two tiles, hay, the map table
-static func solid_boxes(P: Dictionary, kind: String, ks: Array = [0.0]) -> Array:
+static func solid_boxes(P: Dictionary, kind: String, ks: Array = [0.0], trade := "") -> Array:
 	var out: Array = []
-	var rows: int = P.rows
-	var kback := float(rows - 1)
-	var kcount := float(rows - 2) if rows >= 3 else -1.0
-	var half_in: float = float(P.inner) / 2.0
-	var ry: float = P.ry
-	if kcount >= 0.0 and kind != "stairs":
-		var offs: Array = row_offsets(P).filter(func(a): return absf(a) <= half_in - 1.0 + 0.01)
-		if offs.is_empty(): offs = [0.0]
-		var a0: float = offs[0]; var a1: float = offs[offs.size() - 1]
-		out.append(Interiors.box_of(pos(P, (a0 + a1) / 2.0, kcount), (a1 - a0 + 1.0) / 2.0, 0.36, ry))
-	match kind:
-		"smith":
-			var fa: float = half_in - 0.5
-			if absf(fa - float(ks[0])) > 0.6: out.append(Interiors.box_of(pos(P, fa, kback), 0.48, 0.48, ry))
-		"stairs":
-			var sa: float = stair_at(P, ks)
-			out.append(Interiors.box_of(pos(P, sa, kback - 0.5), 0.5, 1.0, ry))
-		"stable":
-			for sa2 in [-half_in + 0.5, half_in - 0.5]:
-				if absf(sa2 - float(ks[0])) < 0.6: continue
-				out.append(Interiors.box_of(pos(P, sa2, kback), 0.45, 0.35, ry))
-		"maps":
-			var ma: float = half_in - 0.5 if float(ks[0]) < 0.0 else -half_in + 0.5
-			out.append(Interiors.box_of(pos(P, ma, kback), 0.45, 0.4, ry))
+	if kind == "stairs": out.append(Interiors.box_of(pos(P, stair_at(P, ks), float(int(P.rows) - 1) - 0.5), 0.5, 1.0, P.ry))
+	for it: Dictionary in furnishing(P, kind, ks, trade):
+		if it.solid: out.append(Interiors.box_of(pos(P, it.a, it.kk), (it.size as Vector3).x / 2.0, (it.size as Vector3).z / 2.0, float(P.ry) + float(it.get("turn", 0.0))))
 	return out
 
 
@@ -271,13 +247,6 @@ static func inside(s: Dictionary, x: float, z: float) -> bool:
 
 
 static func _v3(q: Vector2, y: float) -> Vector3: return Vector3(q.x, y, q.y)
-
-
-static var _pm: Material = null
-static func _paper() -> Material:
-	if _pm == null:
-		var m := StandardMaterial3D.new(); m.albedo_color = Color("#e8dcc0"); m.roughness = 0.95; _pm = m
-	return _pm
 
 
 static var _hm: Material = null

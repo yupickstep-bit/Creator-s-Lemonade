@@ -6,10 +6,10 @@
 		"longtable": {"size": [0.9, 0.78, 3.0], "tier": "potato"},
 		"carpet": {"size": [1.8, 0.02, 4.4], "tier": "light"},
 		"banner": {"size": [1.0, 0.3, 0.06], "tier": "light"},
-		"loom": {"size": [1.2, 1.4, 0.8], "tier": "light"},
-		"rack": {"size": [1.2, 1.5, 0.3], "tier": "light"},
+		"loom": {"size": [1.2, 1.4, 0.8], "tier": "light", "clear": [0.7, 0]},
+		"rack": {"size": [1.2, 1.5, 0.3], "tier": "light", "clear": [0.7, 0]},
 		"sacks": {"size": [1.1, 0.7, 0.6], "tier": "light"},
-		"quern": {"size": [0.8, 0.75, 0.8], "tier": "potato"},
+		"quern": {"size": [0.8, 0.75, 0.8], "tier": "potato", "clear": [0.7, 0]},
 		"maptable": {"size": [1.6, 0.85, 1.0], "tier": "potato"},
 		"bedroll": {"size": [0.8, 0.12, 1.9], "tier": "potato"}
 	},
@@ -21,67 +21,115 @@
 			{"k": "banner", "wall": "back", "f": 0.3},
 			{"k": "banner", "wall": "back", "f": 0.7},
 			{"k": "carpet", "wall": "mid", "f": 0.5, "kf": 0.55},
-			{"k": "longtable", "wall": "mid", "f": 0.12, "kf": 0.5},
+			{"k": "longtable", "wall": "mid", "f": 0.27, "kf": 0.5},
 			{"k": "bench", "by": "longtable", "n": 2},
-			{"k": "longtable", "wall": "mid", "f": 0.88, "kf": 0.5},
-			{"k": "bench", "by": "longtable", "n": 2}
-		]},
-		"k_inn": {"beds": 7, "items": [
-			{"k": "counter", "wall": "mid", "f": 0.9, "kf": 0.3},
-			{"k": "table", "wall": "mid", "f": 0.1, "kf": 0.4},
-			{"k": "bench", "by": "table", "n": 2},
-			{"k": "barrel", "wall": "front", "f": 0.02},
+			{"k": "longtable", "wall": "mid", "f": 0.73, "kf": 0.5},
+			{"k": "bench", "by": "longtable", "n": 2}]},
+		"k_inn": {"variants": ["k_inn_a", "k_inn_b"]},
+		"k_inn_a": {"beds": 7, "lay": "dorm", "nook": {"aisle": "mid", "full": true, "gate": 0.5, "gate_w": 1.1}, "items": [
+			{"k": "counter", "wall": "mid", "f": 0.84, "kf": 0.2, "w": 1.8, "work": "behind", "top": "inn"},
+			{"k": "hearth", "wall": "left", "f": 0.3},
+			{"k": "table", "wall": "mid", "f": 0.18, "kf": 0.2},
+			{"k": "stool", "by": "table", "n": 2},
 			{"k": "barrel", "wall": "front", "f": 0.98},
-			{"k": "rug", "wall": "mid", "f": 0.5, "kf": 0.3}
-		]},
-		"k_weaver": {"beds": 3, "items": [
-			{"k": "loom", "wall": "left", "f": 0.45, "work": true},
-			{"k": "table", "wall": "mid", "f": 0.75, "kf": 0.4},
+			{"k": "barrel", "wall": "left", "f": 0.02},
+			{"k": "chest", "in": "nook"},
+			{"k": "rug", "wall": "mid", "f": 0.5, "kf": 0.2}]},
+		"k_inn_b": {"beds": 7, "lay": "dorm", "nook": {"aisle": "mid", "full": true, "gate": 0.5, "gate_w": 1.1}, "items": [
+			{"k": "counter", "wall": "right", "f": 0.2, "out": 1.1, "w": 1.8, "work": "behind", "top": "inn"},
+			{"k": "shelf", "wall": "right", "f": 0.2, "goods": "food", "clear": [0, 0]},
+			{"k": "table", "wall": "mid", "f": 0.18, "kf": 0.22},
+			{"k": "stool", "by": "table", "n": 2},
+			{"k": "barrel", "wall": "front", "f": 0.02},
+			{"k": "washstand", "in": "nook"},
+			{"k": "rug", "wall": "mid", "f": 0.5, "kf": 0.2}]},
+		"k_weaver": {"variants": ["k_weaver_a", "k_weaver_b"]},
+		"k_weaver_a": {"beds": 3, "items": [
+			{"k": "loom", "wall": "left", "f": 0.4, "work": true},
+			{"k": "table", "wall": "mid", "f": 0.75, "kf": 0.36},
 			{"k": "chair", "by": "table", "n": 2},
 			{"k": "chest", "wall": "right", "f": 0.3},
-			{"k": "shelf", "wall": "right", "f": 0.75},
-			{"k": "rug", "wall": "mid", "f": 0.5, "kf": 0.25}
-		]},
-		"k_hunter": {"beds": 3, "items": [
-			{"k": "rack", "wall": "left", "f": 0.45, "work": true},
-			{"k": "hearth", "wall": "right", "f": 0.5},
-			{"k": "table", "wall": "mid", "f": 0.5, "kf": 0.4},
+			{"k": "shelf", "wall": "right", "f": 0.8, "goods": "cloth"},
+			{"k": "rug", "wall": "mid", "f": 0.5, "kf": 0.25}]},
+		"k_weaver_b": {"beds": 3, "lay": "side", "items": [
+			{"k": "loom", "wall": "right", "f": 0.35, "work": true},
+			{"k": "shelf", "wall": "back", "f": 0.98, "goods": "cloth"},
+			{"k": "table", "wall": "mid", "f": 0.62, "kf": 0.6},
 			{"k": "stool", "by": "table", "n": 2},
-			{"k": "barrel", "wall": "front", "f": 0.05}
-		]},
-		"k_healer": {"beds": 3, "items": [
-			{"k": "workbench", "wall": "left", "f": 0.45, "work": true},
-			{"k": "shelf", "wall": "right", "f": 0.55},
-			{"k": "table", "wall": "mid", "f": 0.6, "kf": 0.35},
+			{"k": "shelf", "wall": "front", "f": 0.98, "goods": "cloth"},
+			{"k": "chest", "wall": "left", "f": 0.1},
+			{"k": "rug", "wall": "mid", "f": 0.5, "kf": 0.3}]},
+		"k_hunter": {"variants": ["k_hunter_a", "k_hunter_b"]},
+		"k_hunter_a": {"beds": 3, "items": [
+			{"k": "rack", "wall": "left", "f": 0.35, "work": true},
+			{"k": "hearth", "wall": "right", "f": 0.4},
+			{"k": "table", "wall": "mid", "f": 0.4, "kf": 0.42},
+			{"k": "stool", "by": "table", "n": 2},
+			{"k": "wrack", "wall": "front", "f": 0.98},
+			{"k": "barrel", "wall": "front", "f": 0.02}]},
+		"k_hunter_b": {"beds": 3, "lay": "side", "items": [
+			{"k": "rack", "wall": "right", "f": 0.35, "work": true},
+			{"k": "hearth", "wall": "back", "f": 0.95},
+			{"k": "table", "wall": "mid", "f": 0.62, "kf": 0.55},
+			{"k": "bench", "by": "table", "n": 2},
+			{"k": "wrack", "wall": "front", "f": 0.02},
+			{"k": "chest", "wall": "front", "f": 0.98}]},
+		"k_healer": {"variants": ["k_healer_a", "k_healer_b"]},
+		"k_healer_a": {"beds": 3, "items": [
+			{"k": "workbench", "wall": "left", "f": 0.35, "work": true, "top": "herbs"},
+			{"k": "shelf", "wall": "right", "f": 0.5, "goods": "herbs"},
+			{"k": "table", "wall": "mid", "f": 0.66, "kf": 0.36, "top": "potion"},
 			{"k": "chair", "by": "table", "n": 1},
-			{"k": "cupboard", "wall": "front", "f": 0.95}
-		]},
-		"k_miller": {"beds": 3, "items": [
-			{"k": "quern", "wall": "left", "f": 0.15, "work": true},
+			{"k": "cupboard", "wall": "front", "f": 0.98},
+			{"k": "washstand", "wall": "right", "f": 0.05},
+			{"k": "plant", "wall": "front", "f": 0.02}]},
+		"k_healer_b": {"beds": 3, "lay": "side", "items": [
+			{"k": "workbench", "wall": "right", "f": 0.4, "work": true, "top": "potion"},
+			{"k": "shelf", "wall": "back", "f": 0.98, "goods": "potion"},
+			{"k": "cauldron", "wall": "mid", "f": 0.62, "kf": 0.58},
+			{"k": "shelf", "wall": "front", "f": 0.98, "goods": "herbs"},
+			{"k": "washstand", "wall": "front", "f": 0.02},
+			{"k": "stool", "wall": "right", "f": 0.8}]},
+		"k_miller": {"variants": ["k_miller_a", "k_miller_b"]},
+		"k_miller_a": {"beds": 3, "items": [
+			{"k": "quern", "wall": "left", "f": 0.1, "work": true},
 			{"k": "sacks", "wall": "right", "f": 0.15},
-			{"k": "barrel", "wall": "front", "f": 0.95}
-		]},
-		"k_elder": {"beds": 3, "items": [
-			{"k": "chair", "wall": "left", "f": 0.15, "work": true},
-			{"k": "shelf", "wall": "right", "f": 0.15},
-			{"k": "chest", "wall": "front", "f": 0.95}
-		]},
-		"k_guild": {"beds": 1, "items": [
-			{"k": "counter", "wall": "mid", "f": 0.5, "kf": 0.5},
-			{"k": "shelf", "wall": "back", "f": 0.85},
-			{"k": "chest", "wall": "left", "f": 0.25}
-		]},
-		"k_trade": {"beds": 1, "items": [
-			{"k": "counter", "wall": "mid", "f": 0.5, "kf": 0.5},
-			{"k": "sacks", "wall": "back", "f": 0.85},
-			{"k": "barrel", "wall": "left", "f": 0.25},
-			{"k": "barrel", "wall": "right", "f": 0.25}
-		]},
+			{"k": "barrel", "wall": "front", "f": 0.97},
+			{"k": "sacks", "wall": "back", "f": 0.98}]},
+		"k_miller_b": {"beds": 3, "lay": "side", "items": [
+			{"k": "quern", "wall": "right", "f": 0.2, "work": true},
+			{"k": "sacks", "wall": "front", "f": 0.98},
+			{"k": "table", "wall": "back", "f": 0.95, "top": "food"},
+			{"k": "stool", "by": "table", "n": 1},
+			{"k": "barrel", "wall": "front", "f": 0.02}]},
+		"k_elder": {"variants": ["k_elder_a", "k_elder_b"]},
+		"k_elder_a": {"beds": 3, "items": [
+			{"k": "chair", "wall": "left", "f": 0.12, "work": true},
+			{"k": "shelf", "wall": "right", "f": 0.15, "goods": "books"},
+			{"k": "chest", "wall": "front", "f": 0.97},
+			{"k": "plant", "wall": "front", "f": 0.02},
+			{"k": "rug", "wall": "mid", "f": 0.5, "kf": 0.3}]},
+		"k_elder_b": {"beds": 3, "lay": "side", "items": [
+			{"k": "chair", "wall": "right", "f": 0.5, "work": true},
+			{"k": "shelf", "wall": "back", "f": 0.98, "goods": "books"},
+			{"k": "table", "wall": "mid", "f": 0.8, "kf": 0.28, "top": "books"},
+			{"k": "rug", "wall": "mid", "f": 0.6, "kf": 0.4}]},
+		"k_guild": {"beds": 1, "nook": {"aisle": "beside", "aisle_w": 0.75, "gate_w": 0.8}, "items": [
+			{"k": "counter", "wall": "mid", "f": 0.64, "kf": 0.42, "w": 1.8, "work": "behind", "top": "books"},
+			{"k": "shelf", "wall": "back", "f": 0.95, "goods": "books"},
+			{"k": "wrack", "wall": "left", "f": 0.08},
+			{"k": "banner", "wall": "back", "f": 0.8},
+			{"k": "chest", "wall": "right", "f": 0.95}]},
+		"k_trade": {"beds": 1, "nook": {"aisle": "beside", "aisle_w": 0.75, "gate_w": 0.8}, "items": [
+			{"k": "counter", "wall": "mid", "f": 0.64, "kf": 0.42, "w": 1.8, "work": "behind", "top": "general"},
+			{"k": "shelf", "wall": "back", "f": 0.95, "goods": "general"},
+			{"k": "crates", "wall": "left", "f": 0.05},
+			{"k": "barrel", "wall": "right", "f": 0.05},
+			{"k": "sacks", "wall": "right", "f": 0.95}]},
 		"pavilion": {"beds": 1, "items": [
-			{"k": "maptable", "wall": "mid", "f": 0.5, "kf": 0.4, "work": true},
+			{"k": "maptable", "wall": "mid", "f": 0.5, "kf": 0.55, "work": true},
 			{"k": "chest", "wall": "left", "f": 0.9},
-			{"k": "brazier", "wall": "right", "f": 0.9}
-		]}
+			{"k": "brazier", "wall": "right", "f": 0.9}]}
 	},
 	"kingdoms": {
 		"wall_t": 0.3,

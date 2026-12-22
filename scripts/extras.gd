@@ -247,20 +247,14 @@ func add_elevator() -> void:
 	var root := Node3D.new(); root.position = Vector3(bx + 0.5, 0, bz + 0.5)
 	root.rotation.y = atan2(p.x - root.position.x, p.z - root.position.z)
 	add_child(root)
+	# a caged iron lift (home_props.py elevator): a brass lattice gate, its name on the boarded frieze over it, a lamp inside
 	var H: float = min(2.3, dun.WH - 0.1)
-	var box := func(w: float, h: float, d: float, x: float, y: float, z: float, c: Color, glow := false) -> void:
-		var mi := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(w, h, d); mi.mesh = bm
-		mi.material_override = g._mat(c) if glow else _lam(c); mi.position = Vector3(x, y, z); root.add_child(mi)
-	box.call(1, H, 1, 0, H / 2, 0, Color("#3a3d45"))
-	box.call(0.08, H, 0.08, -0.48, H / 2, 0.5, Color("#e0b25a")); box.call(0.08, H, 0.08, 0.48, H / 2, 0.5, Color("#e0b25a"))
-	box.call(1.02, 0.12, 0.08, 0, H - 0.06, 0.5, Color("#e0b25a"))
-	box.call(0.4, 1.55, 0.05, -0.21, 0.8, 0.51, Color("#b88a3a")); box.call(0.4, 1.55, 0.05, 0.21, 0.8, 0.51, Color("#b88a3a"))
-	box.call(0.03, 1.55, 0.06, 0, 0.8, 0.52, Color("#22242a"))
-	box.call(0.28, 0.12, 0.06, 0, 1.83, 0.53, Color("#ffcf5a"), true)
-	box.call(0.08, 0.08, 0.07, 0.42, 1.0, 0.56, Color("#ffcf5a"), true)
-	var lab := Label3D.new(); lab.text = "ELEVATOR"; lab.modulate = Color("#ffcf5a"); lab.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	lab.pixel_size = 0.0025; lab.font_size = 22; lab.outline_size = 6; lab.position = Vector3(0, H + 0.2, 0); lab.visibility_range_end = 5.0
-	root.add_child(lab)
+	var lift := HomeKit.model("res://assets/models/props/elevator.glb")
+	if lift != null: lift.scale.y = H / 2.28; root.add_child(lift)
+	else:
+		var mi := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(1, H, 1); mi.mesh = bm; mi.material_override = _lam(Color("#3a3d45")); mi.position.y = H / 2.0; root.add_child(mi)
+	Signs.board(root, "Elevator", Vector3(0, 1.99 * H / 2.28, 0.5), 0.0, Color("#ffcf5a"), 0.8, 0.17)
+	var l := OmniLight3D.new(); l.light_color = Color("#ffc070"); l.light_energy = 0.9; l.omni_range = 2.6; l.position = Vector3(0, 1.7, 0.75); root.add_child(l)
 	elevator = {"x": bx + 0.5, "z": bz + 0.5, "node": root}
 	g.pickups.append({"kind": "elevator", "node": root, "x": bx + 0.5, "z": bz + 0.5 + 0.0, "ph": 0.0, "keep": true})
 

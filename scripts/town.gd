@@ -278,7 +278,7 @@ func _house(s: Dictionary) -> void:
 	var gap: float = 1.2 if t < 1.0 else HouseKit.gap_of(h[2], h[3], S.door)
 	var stone := t >= 1.0
 	var R := WorkRooms.build(self, h[0], h[1], h[2], h[3], 0.0, {"h": 3.0, "door": S.door, "roof": Color(s.roof), "lamp": true, "sign": s.n,
-		"sc": Color(s.c).lerp(Color("#f0d08a"), 0.35), "kind": ROOMK.get(s.key, "counter"), "below": true, "wall_t": t, "gap": gap, "leaf": false,
+		"sc": Color(s.c).lerp(Color("#f0d08a"), 0.35), "kind": ROOMK.get(s.key, "counter"), "trade": s.key, "below": true, "wall_t": t, "gap": gap, "leaf": false,
 		"stone": stone, "wall": Color("#c8c0b4") if stone else Color("#d8cbb0"), "glass": Interiors.tier_n() >= 2 and not stone})
 	var P := Interiors.plan(s.key, h[0], h[1], h[2], h[3], S.door, {"t": t, "gap": gap, "set": "bare", "ceil": 3.0})
 	for c in R.solid: g.dun.map[c.y * N + c.x] = 1
@@ -331,7 +331,7 @@ func _work(s: Dictionary) -> void:
 	var h: Array = W.r
 	var t: float = AldmoorMap.WALL_T
 	var R := WorkRooms.build(self, h[0], h[1], h[2], h[3], 0.0, {"h": 3.0, "door": W.door, "roof": Color(s.roof), "lamp": true, "sign": s.n,
-		"sc": Color(s.c).lerp(Color("#f0d08a"), 0.35), "kind": "counter" if s.kind == "wand" else s.kind, "keepers": s.at, "foot_h": float(s.get("foot_h", 0.45)),
+		"sc": Color(s.c).lerp(Color("#f0d08a"), 0.35), "kind": "counter" if s.kind == "wand" else s.kind, "trade": s.key, "keepers": s.at, "foot_h": float(s.get("foot_h", 0.45)),
 		"wall_t": t, "gap": 1.2, "leaf": false, "glass": Interiors.tier_n() >= 2})
 	var P := Interiors.plan(s.key, h[0], h[1], h[2], h[3], W.door, {"t": t, "gap": 1.2, "set": "bare", "ceil": 3.0})
 	var extra: Array = (R.boxes as Array).duplicate()
@@ -345,7 +345,8 @@ func _work(s: Dictionary) -> void:
 		"wsmith":   # Wren the apprentice sleeps on a cot by the wall, out of the way of the door
 			var cq: Vector2 = AldmoorMap.WREN_COT
 			_cot(cq)
-			extra.append(Interiors.box_of(cq, 0.45, 1.0))
+			extra.append(Interiors.box_of(cq, 0.45, 1.0)); extra.append(Interiors.box_of(AldmoorMap.WREN_SCREEN, 0.04, 1.0))
+			P["nook"] = {"box": Interiors.box_of(cq, 0.45, 1.0), "gate": Vector2(cq.x, cq.y + 1.6)}   # in and out by the foot of the cot
 	_stamp(P, extra)
 	_hang(P, R.node)
 	_room(s.key, R.room, P.door, P.nv)
@@ -364,12 +365,10 @@ func _work(s: Dictionary) -> void:
 			_anvil(aq.x, aq.y, asp, R.room)
 
 
-## a plain cot along a wall (Wren's), its head to the north
+## a plain cot along a wall (Wren's), its head to the north, behind a partition
 func _cot(c: Vector2) -> void:
-	var wood := _surf("wood", Color("#6a4a30"), 0.6)
-	_box(Vector3(0.9, 0.3, 2.0), Vector3(c.x, 0.21, c.y), wood)
-	_box(Vector3(0.8, 0.12, 1.9), Vector3(c.x, 0.42, c.y + 0.02), Art.cloth("burlap", Color("#c8b890")))
-	_box(Vector3(0.5, 0.1, 0.3), Vector3(c.x, 0.53, c.y - 0.75), Art.cloth("linen", Color("#e8e0d0")))
+	Interiors.furniture(self, [{"k": "bed", "size": Vector3(0.9, 0.55, 2.0), "xf": Transform3D(Basis(), Vector3(c.x, 0.0, c.y))},
+		{"k": "screen", "size": Vector3(2.0, 2.1, 0.08), "xf": Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3(AldmoorMap.WREN_SCREEN.x, 0.0, AldmoorMap.WREN_SCREEN.y))}], {"seed": 7})
 
 
 ## a home: a thin-walled timber house with its furniture (dressed while you are near), where its people sleep at night
@@ -568,7 +567,7 @@ func rebuild_house() -> void:
 		L.erase(H)
 	var PL := AldmoorMap.PLOT
 	for j in range(PL.position.y, PL.end.y):
-		for i in range(PL.position.x, PL.end.x): g.dun.map[j * N + i] = 0
+		for i in range(PL.position.x, PL.end.x): g.dun.map[j * N + i] = 0; g.dun.thin.erase(j * N + i)
 	var tier := int(Aldmoor.rh(g).tier)
 	if tier > 0:
 		var hr := AldmoorMap.house_rect(tier)

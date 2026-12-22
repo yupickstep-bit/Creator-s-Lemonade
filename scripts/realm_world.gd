@@ -204,7 +204,7 @@ func build(id: String) -> void:
 		var tq := Vector3((TS.keeper as Vector2).x, 0.0, (TS.keeper as Vector2).y)
 		var tr := _folk(n, "merchant", "#5a4a2a", "#d8c89a", tq, 1.0)
 		if tr is Folk: (tr as Folk).activity = "work"; (tr as Folk).work_hint = "trader"
-		tr.rotation.y = float(TP.yaw)
+		tr.rotation.y = float(TS.ry)
 		guards.append({"node": tr, "x": tq.x, "z": tq.z, "realm": id})
 		stations.append({"key": "mtrade", "n": "Material Trader", "x": (TS.you as Vector2).x, "z": (TS.you as Vector2).y, "realm": id, "room": Roads.room_rect(TP)})
 		# a guild master and the notice board (guildPlace), at the counter of the guild's office
@@ -214,7 +214,7 @@ func build(id: String) -> void:
 		var GS := Roads.keeper_spots(GP)
 		var gq := Vector3((GS.keeper as Vector2).x, 0.0, (GS.keeper as Vector2).y)
 		var gm := _folk(n, "knight", "#2a4a6a", "#e0c070", gq, 1.0)
-		gm.rotation.y = float(GP.yaw)
+		gm.rotation.y = float(GS.ry)
 		guards.append({"node": gm, "x": gq.x, "z": gq.z, "realm": id})
 		stations.append({"key": "guild", "n": "Guild Master", "x": (GS.you as Vector2).x, "z": (GS.you as Vector2).y, "realm": id, "room": Roads.room_rect(GP)})
 	# a few lamps in the plaza

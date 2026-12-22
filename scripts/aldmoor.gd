@@ -314,12 +314,13 @@ static func dress_hall(t, r: Rect2, H: float) -> void:
 	var g = t.g; var N: int = t.N
 	var x0 := r.position.x; var z0 := r.position.y; var W := r.size.x; var Dd := r.size.y
 	var cx := x0 + W / 2.0; var z1 := z0 + Dd
+	var tables: Array = []
 	for i in ADV.size():
 		var tx := x0 + 4.0 if i % 2 == 0 else x0 + W - 4.0; var tz := z0 + 5.5 + (i / 2) * 5.0   # in the middle of a tile row
-		t._box(Vector3(2.4, 0.1, 1.2), Vector3(tx, 0.8, tz), t._surf("wood", Color.WHITE, 0.6))
-		for dx in [-1.0, 1.0]: t._box(Vector3(0.1, 0.8, 0.1), Vector3(tx + dx, 0.4, tz), t._surf("wood", Color.WHITE, 0.6))
+		tables.append({"k": "longtable", "size": Vector3(1.1, 0.78, 2.4), "xf": Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3(tx, 0.0, tz)), "top": ["meal", "map", "cards", "inn"][i % 4]})
 		g.dun.map[int(tz) * N + int(tx)] = 1; g.dun.map[int(tz) * N + int(tx) - 1] = 1
 		_person(t, ADV[i][0], "villager" if i != 5 else "knight", ADV[i][1], tx + (1.6 if i % 2 == 0 else -1.6), tz, "an adventurer of the guild", ADV[i][2], r)
+	Interiors.furniture(t, tables, {"seed": 3})
 	t._box(Vector3(3.0, 2.0, 0.15), Vector3(cx, 1.6, z1 - 0.2), t._surf("wood", Color("#a07a50"), 0.6))
 	for i in 6: t._box(Vector3(0.4, 0.5, 0.02), Vector3(cx - 1.1 + (i % 3) * 1.1, 1.3 + (i / 3) * 0.7, z1 - 0.3), t._mat(Color("#f0e6c8")))
 	t.stations.append({"key": "guild", "n": "the guild board", "x": cx, "z": z1 - 1.2, "node": null, "room": r})
@@ -328,67 +329,71 @@ static func dress_hall(t, r: Rect2, H: float) -> void:
 		var l := OmniLight3D.new(); l.light_color = Color("#ffc888"); l.light_energy = 1.0; l.omni_range = 8.0; l.position = Vector3(cx, H - 0.8, z); t.add_child(l)
 
 
-## your house (its door in the north wall, r its floor): the bed at the back, and the furniture you've bought. Laid out
-## as the old room was (door to the south) and turned half round onto the real house.
-static func dress_house(t, n: Node3D, r: Rect2) -> void:
-	var g = t.g; var N: int = t.N
-	var x0 := r.position.x; var z0 := r.position.y; var W := r.size.x; var Dd := r.size.y
-	var F := func(v: Vector2) -> Vector2: return Vector2(x0 + x0 + W - v.x, z0 + z0 + Dd - v.y)
-	var solid := func(v: Vector2) -> void:
-		var q: Vector2 = F.call(v); g.dun.map[floori(q.y) * N + floori(q.x)] = 1
-	var bx := func(size: Vector3, at: Vector3, m: Material) -> void:
-		var q: Vector2 = F.call(Vector2(at.x, at.z)); t._box(size, Vector3(q.x, at.y, q.y), m, n)
-	var st := func(key: String, nm: String, at: Vector2) -> void:
-		var q: Vector2 = F.call(at); t.stations.append({"key": key, "n": nm, "x": q.x, "z": q.y, "node": null, "room": r})
-	var light := func(c: Color, e: float, rg: float, at: Vector3) -> void:
-		var q: Vector2 = F.call(Vector2(at.x, at.z))
-		var l := OmniLight3D.new(); l.light_color = c; l.light_energy = e; l.omni_range = rg; l.position = Vector3(q.x, at.y, q.y); n.add_child(l)
-	var R2 := rh(g); var f: Dictionary = R2.f
-	var red: Material = t._mat(Color("#8a2a26"))
-	bx.call(Vector3(2.0, 0.45, 1.2), Vector3(x0 + 1.6, 0.22, z0 + 1.2), red)
-	bx.call(Vector3(0.5, 0.2, 1.0), Vector3(x0 + 0.92, 0.5, z0 + 1.2), t._mat(Color("#f0e8d8")))   # the pillow, set in from the bed's end
-	solid.call(Vector2(x0 + 0.5, z0 + 1.5)); solid.call(Vector2(x0 + 1.5, z0 + 1.5))
-	st.call("hbed", "your bed", Vector2(x0 + 1.6, z0 + 2.2))
-	var spots: Array = [Vector2(x0 + W - 1.2, z0 + 1.2), Vector2(x0 + W - 1.2, z0 + Dd / 2.0), Vector2(x0 + 1.2, z0 + Dd - 2.4), Vector2(x0 + W / 2.0, z0 + 1.0),
-		Vector2(x0 + W - 1.2, z0 + Dd - 2.4), Vector2(x0 + 1.2, z0 + Dd / 2.0)]
+## your house's furniture, laid out on its floor W x Dd with the door in the middle of the far side: [{k, size, at (metres
+## from the bed's side wall, from the back wall), q (Interiors' quarters: 0 = facing the door), goods, top, st (its station
+## key and name), spot}]. What it comes with (homes_aldmoor.json "house"), then what you have bought (R.f), each piece in
+## the next of six places along the walls.
+static func house_plan(W: float, Dd: float, tier: int, f: Dictionary) -> Array:
+	var D: Dictionary = Interiors.data(); var I: Dictionary = D.items
+	var L: Array = []
+	var add := func(k: String, at: Vector2, q: int, o := {}) -> void:
+		var s: Array = (I[k] as Dictionary).size
+		L.append({"k": k, "size": Vector3(s[0], s[1], s[2]), "at": at, "q": q}.merged(o, true))
+	add.call("bed", Vector2(1.3, 1.2), 1, {"size": Vector3(1.2, 0.55, 2.2), "st": ["hbed", "your bed"], "spot": Vector2(1.6, 2.2)})
+	for e: Array in (D.get("house", {}) as Dictionary).get(str(tier), []): add.call(e[0], Vector2(e[1], e[2]), int(e[3]), e[4] if e.size() > 4 else {})
+	var spots: Array = [[Vector2(W - 1.2, 1.2), 0], [Vector2(W - 1.2, Dd - 4.0), 3], [Vector2(1.2, Dd - 2.4), 1], [Vector2(W / 2.0, 1.0), 0], [Vector2(W - 1.2, Dd - 2.4), 3], [Vector2(1.2, Dd - 4.0), 1]]
 	var si := 0
 	for k in ["chest", "forge", "garden", "fire", "shelf", "rack"]:
-		if int(f.get(k, 0)) <= 0 or si >= spots.size(): continue
-		var q: Vector2 = spots[si]; si += 1
-		match k:
-			"chest":
-				for c in int(f.chest): bx.call(Vector3(0.9, 0.6, 0.6), Vector3(q.x, 0.3 + c * 0.6, q.y), t._surf("wood", Color("#8a5a30"), 0.6))
-				st.call("hchest", "your chest", q)
-			"forge":
-				bx.call(Vector3(1.0, 0.9, 0.7), Vector3(q.x, 0.45, q.y), t._surf("castle", Color("#5a5450"), 0.5))
-				light.call(Color("#ff8a3a"), 1.2, 4.0, Vector3(q.x, 1.2, q.y))
-				st.call("hforge", "your forge", q)
-			"garden":
-				bx.call(Vector3(1.6, 0.25, 1.0), Vector3(q.x, 0.12, q.y), t._mat(Color("#4a3a26")))
-				for i in 5: bx.call(Vector3(0.12, 0.35, 0.12), Vector3(q.x - 0.6 + i * 0.3, 0.4, q.y), t._mat(Color("#5aa04a")))
-				st.call("hgarden", "your garden", q)
-			"fire":
-				bx.call(Vector3(1.4, 1.2, 0.5), Vector3(q.x, 0.6, q.y), t._surf("castle", Color("#8a7a6a"), 0.5))
-				light.call(Color("#ff9a4a"), 1.6, 5.0, Vector3(q.x, 0.8, q.y + 0.4))
-				st.call("hfire", "your fireplace", q)
-			"shelf": bx.call(Vector3(1.2, 1.8, 0.35), Vector3(q.x, 0.9, q.y), t._surf("wood", Color("#6a4428"), 0.6))
-			"rack": bx.call(Vector3(1.2, 1.4, 0.2), Vector3(q.x, 0.7, q.y), t._surf("wood", Color("#6a4428"), 0.6))
-		solid.call(q)
-	if int(f.get("rug", 0)): bx.call(Vector3(maxf(2.0, W - 4.0), 0.02, maxf(1.5, Dd - 4.0)), Vector3(x0 + W / 2.0, 0.08, z0 + Dd / 2.0), t._mat(Color("#7a2a3a")))
+		if int(f.get(k, 0)) <= 0: continue
+		var sp: Vector2 = spots[si][0]; var q: int = spots[si][1]; si += 1
+		var kind: String = {"garden": "planter", "fire": "hearth", "rack": "wrack"}.get(k, k)
+		var dp: float = float((I[kind] as Dictionary).size[2]) / 2.0 + 0.04   # its back to the wall
+		var at := Vector2(sp.x, dp) if q == 0 else Vector2(W - dp, sp.y) if q == 3 else Vector2(dp, sp.y)
+		var nm: String = {"chest": "your chest", "forge": "your forge", "garden": "your garden", "fire": "your fireplace"}.get(k, "")
+		var o := {"goods": "books"}
+		if nm != "": o.merge({"st": ["h" + k, nm], "spot": sp})
+		if k == "chest":   # side by side along the back wall from the corner
+			for c in int(f.chest): add.call(kind, Vector2(W - 0.6 - c * 0.95, dp), 0, o if c == 0 else {})
+			continue
+		add.call(kind, at, q, o)
+		if k == "forge": add.call("anvil", at + Vector2(-0.78, 0.0).rotated(-q * PI / 2.0), q)
+	if int(f.get("plant", 0)):
+		for u in [0.4, W - 0.4]: add.call("plant", Vector2(u, Dd - 0.4), 2)
+	if int(f.get("rug", 0)): add.call("rug", Vector2(W / 2.0, Dd / 2.0), 0, {"size": Vector3(maxf(2.0, W - 4.0), 0.02, maxf(1.5, Dd - 4.0))})
+	return L
+
+
+## your house (its door in the north wall, r its floor): house_plan drawn, made solid, its stations and lights. Laid out
+## as the old room was (door to the south) and turned half round onto the real house.
+static func dress_house(t, n: Node3D, r: Rect2) -> void:
+	var g = t.g
+	var x0 := r.position.x; var z0 := r.position.y; var W := r.size.x; var Dd := r.size.y
+	var F := func(v: Vector2) -> Vector2: return Vector2(x0 + W - v.x, z0 + Dd - v.y)
+	var light := func(c: Color, e: float, rg: float, at: Vector3) -> void:
+		var l := OmniLight3D.new(); l.light_color = c; l.light_energy = e; l.omni_range = rg; l.position = at
+		l.set_meta("flicker", at.x); l.add_to_group("torch"); n.add_child(l)
+	var R2 := rh(g); var f: Dictionary = R2.f
+	var L: Array = []
+	for it: Dictionary in house_plan(W, Dd, int(R2.tier), f):
+		var q: Vector2 = F.call(it.at); var yaw: float = int(it.q) * PI / 2.0 + PI
+		it.xf = Transform3D(Basis(Vector3.UP, yaw), Vector3(q.x, 0.0, q.y)); L.append(it)
+		if (it.size as Vector3).y > 0.35: Interiors.add_box(g.dun.thin, t.N, Interiors.box_of(q, (it.size as Vector3).x / 2.0, (it.size as Vector3).z / 2.0, yaw))
+		if it.has("st"):
+			var sq: Vector2 = F.call(it.spot); t.stations.append({"key": it.st[0], "n": it.st[1], "x": sq.x, "z": sq.y, "node": null, "room": r})
+		match str(it.k):
+			"forge": light.call(Color("#ff8a3a"), 1.2, 4.0, it.xf * Vector3(0, 1.4, 0.3))
+			"hearth": light.call(Color("#ff9a4a"), 1.6, 5.0, it.xf * Vector3(0, 0.7, 0.7))
+	Interiors.furniture(n, L, {"seed": hash("your house"), "ceil": 3.4})
 	if int(f.get("banner", 0)):
 		for dx in [-1.8, 1.8]:
-			var q2: Vector2 = F.call(Vector2(x0 + W / 2.0 + dx, z0 + Dd - 0.06))
+			var q2: Vector2 = F.call(Vector2(W / 2.0 + dx, Dd - 0.06))
 			Town.banner(n, Vector3(q2.x, 2.0, q2.y), 0.0, Vector2(0.7, 1.4))
-	if int(f.get("plant", 0)):
-		for q2 in [Vector2(x0 + 0.5, z0 + Dd - 0.5), Vector2(x0 + W - 0.5, z0 + Dd - 0.5)]:
-			bx.call(Vector3(0.4, 0.4, 0.4), Vector3(q2.x, 0.2, q2.y), t._mat(Color("#8a5a3a")))
-			bx.call(Vector3(0.5, 0.6, 0.5), Vector3(q2.x, 0.7, q2.y), t._mat(Color("#4a8a3a")))
 	if int(f.get("trophy", 0)):
 		var T2: Dictionary = g.prog.get("trophies", {})
 		var k2 := 0
 		for b in T2:
 			if k2 >= 4: break
-			var q3: Vector2 = F.call(Vector2(x0 + 0.06, z0 + 2.0 + k2 * 1.4))
+			var q3: Vector2 = F.call(Vector2(0.06, 2.0 + k2 * 1.4))
 			Town.banner(n, Vector3(q3.x, 2.0, q3.y), -PI / 2.0, Vector2(0.7, 1.2)); k2 += 1
 
 
@@ -511,7 +516,7 @@ static func low_build(g, par: Node3D) -> Dictionary:
 		v.merge({"x": 0.0, "z": 0.0, "ry": 0.0, "vis": true, "asleep": false, "hi": hi, "ri": 0, "path": [], "pose": "", "spot": Vector2.INF})
 		if hi == int(D.get("maren", 0)):   # behind her bar
 			for it: Dictionary in (H.P as Dictionary).items:
-				if str(it.k) == "counter": v.work = {"at": Roads.keeper_spots(H.P).keeper, "ry": float((H.P as Dictionary).yaw)}
+				if str(it.k) == "counter": var KS := Roads.keeper_spots(H.P); v.work = {"at": KS.keeper, "ry": KS.ry}
 		var sp := _low_spot(v, H, hr)
 		v.x = (sp.at as Vector2).x; v.z = (sp.at as Vector2).y; v.spot = sp.at
 		var f := Folk.make(str(v.kind), str(v.look), "", 1.0, int(v.seed), str(v.fid))
@@ -557,7 +562,7 @@ static func low_tick(g, dt: float) -> void:
 			v.spot = sp.at
 			var inside_now: bool = Interiors.hit_point(P.room, here.x, here.y, 0.0)
 			var inside_then: bool = Interiors.hit_point(P.room, (sp.at as Vector2).x, (sp.at as Vector2).y, 0.0)
-			if inside_now == inside_then: v.path = [sp.at]
+			if inside_now == inside_then: v.path = Interiors.via(P, here, sp.at) + [sp.at]
 			elif inside_then: v.path = Interiors.route(H, sp.at, true)
 			else: v.path = Interiors.route(H, here, false).slice(1) + [sp.at]
 			_low_pose(v, "")

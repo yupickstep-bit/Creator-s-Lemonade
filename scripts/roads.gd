@@ -82,11 +82,22 @@ static func _rd() -> Dictionary:
 	return Interiors.data().get("roads", {})
 
 
+## a house's data entry with the furniture of its trade (sets "shop_trink", "shop_alch" ...; the inn's is its own)
+static func _house_e(e: Dictionary, sk: String) -> Dictionary:
+	return e if sk in ["", "inn"] else e.merged({"set": "shop_" + sk}, true)
+
+
 ## one house's plan options from data/homes_roads.json (town: by TOWNH index; market)
 static func _house_o(e: Dictionary, id: String) -> Dictionary:
 	var o := {"t": float(_rd().get("wall_t", 0.3)), "set": str(e.get("set", "road_home")), "gap": float(e.get("gap", 1.2)), "seed": hash(id)}
 	if e.has("beds"): o.beds = int(e.beds)
 	return o
+
+
+## the trade carried on in a road town's hi-th house ("" for a home): Realms.TOWNW, half the gem cutters are armorers
+static func trade_of(T: Dictionary, hi: int) -> String:
+	var sk: String = Realms.TOWNW.get(hi, "")
+	return "arms" if sk == "gem" and abs(hash(T.id)) % 2 == 1 else sk
 
 
 ## a road town's seven houses (Realms._towns, under its mutex): floors and thin walls into the wild
@@ -96,7 +107,7 @@ static func lay_town(T: Dictionary) -> void:
 	for hi in Realms.TOWNH.size():
 		var h: Array = Realms.TOWNH[hi]
 		var id := "%s:%d" % [T.id, hi]
-		var P := Interiors.plan(id, float(T.x) + float(h[0]), float(T.z) + float(h[1]), float(h[2]), float(h[3]), str(h[4]), _house_o(E[hi] if hi < E.size() else {}, id))
+		var P := Interiors.plan(id, float(T.x) + float(h[0]), float(T.z) + float(h[1]), float(h[2]), float(h[3]), str(h[4]), _house_o(_house_e(E[hi] if hi < E.size() else {}, trade_of(T, hi)), id))
 		Interiors.stamp_wild(P)
 		L.append(P)
 	plans[T.id] = L
@@ -108,7 +119,7 @@ static func lay_market(k: Dictionary) -> void:
 	for i in Realms.MARKETH.size():
 		var M: Array = Realms.MARKETH[i]
 		var id := "m:%s:%d" % [k.id, i]
-		var P := Interiors.plan(id, float(k.x) + float(M[1]), float(k.z) + float(M[2]), float(M[3]), float(M[4]), str(M[5]), _house_o(_rd().get("market", {}), id))
+		var P := Interiors.plan(id, float(k.x) + float(M[1]), float(k.z) + float(M[2]), float(M[3]), float(M[4]), str(M[5]), _house_o(_house_e({}, str(M[0])), id))
 		Interiors.stamp_wild(P)
 		_clear_front(P, 3)
 		L.append(P)
@@ -140,8 +151,9 @@ static func keeper_spots(P: Dictionary) -> Dictionary:
 	for it: Dictionary in P.items:
 		if str(it.k) != "counter": continue
 		var hz: float = (it.size as Vector3).z / 2.0
-		return {"keeper": at_in(P, float(it.a), float(it.kk) + hz + float(R.get("keeper_back", 0.5))), "you": at_in(P, float(it.a), float(it.kk) - hz - float(R.get("customer_off", 0.55)))}
-	return {"keeper": at_in(P, 0.0, float(P.DP) * 0.7), "you": at_in(P, 0.0, float(P.DP) * 0.35)}
+		var fwd := Vector2(sin(float(it.ry)), cos(float(it.ry)))   # the counter's front, toward the customer
+		return {"keeper": (it.at as Vector2) - fwd * (hz + float(R.get("keeper_back", 0.5))), "you": (it.at as Vector2) + fwd * (hz + float(R.get("customer_off", 0.55))), "ry": float(it.ry)}
+	return {"keeper": at_in(P, 0.0, float(P.DP) * 0.7), "you": at_in(P, 0.0, float(P.DP) * 0.35), "ry": float(P.yaw)}
 
 
 ## the room inside a plan's walls, for a station's "room" (WorkRooms.inside); the houses here are never turned
@@ -177,12 +189,11 @@ func build_town(T: Dictionary) -> void:
 		Interiors.add(T.id, H)
 		if not Realms.TOWNW.has(hi): continue
 		# the inn and the shops: the keeper works behind the counter inside (owner, 21 Dec 2026)
-		var sk: String = Realms.TOWNW[hi]
-		if sk == "gem" and abs(hash(T.id)) % 2 == 1: sk = "arms"
+		var sk := trade_of(T, hi)
 		if sk == "inn":
 			_sign(n, P, y0, inn.name, Color("#ffb060"))
 			var S := keeper_spots(P)
-			var f := _folk(n, "villager", "#7a4a2a", "#e8c070", _v3(S.keeper, y0), 1.0, "innkeeper"); f.rotation.y = float(P.yaw)
+			var f := _folk(n, "villager", "#7a4a2a", "#e8c070", _v3(S.keeper, y0), 1.0, "innkeeper"); f.rotation.y = float(S.ry)
 			stations.append({"key": "inn", "n": inn.name, "x": (S.you as Vector2).x, "z": (S.you as Vector2).y, "shop": inn, "town": T.id, "room": room_rect(P)})
 		else:
 			_shop(n, T, K, sk, P, y0, T.id + ":" + sk)
@@ -215,7 +226,7 @@ func _shop(n: Node3D, T, K: Dictionary, sk: String, P: Dictionary, y0: float, id
 	_sign(n, P, y0, k.n, Color(k.c).lerp(Color("#f0d08a"), 0.3))
 	var S := keeper_spots(P)
 	var f := _folk(n, k.folk, ["#5a4a2a", "#3a6a3a", "#2a3a6a", "#6a2a2a"][abs(hash(id)) % 4], "#e0c890", _v3(S.keeper, y0), 1.0, str(k.n).to_lower().replace(" ", "_"))
-	f.rotation.y = float(P.yaw)
+	f.rotation.y = float(S.ry)
 	var tn: String = T.name if T is Dictionary and T.has("name") and not T.has("dun") else K.name
 	stations.append({"key": "tshop", "n": k.n + " of " + tn, "x": (S.you as Vector2).x, "z": (S.you as Vector2).y, "room": room_rect(P), "shop": {"sk": sk, "bk": K.bk if T == null else T.bk, "k": K.id, "id": id, "name": k.n + " of " + tn}, "town": T.id if T is Dictionary and T.has("id") and not T.has("dun") else "m:" + K.id})
 
@@ -495,7 +506,7 @@ func _kingdom_folk(T: Dictionary, par: Node3D, R: Dictionary, Hs: Array, list: A
 			v.extra = {"job": "%s of %s" % [str(HN[2]), str(K.name)], "g": sex, "age": "adult", "who": {"lines": World2.HOUSEL.get(str(HN[0]), [])}}
 			var has_counter := false
 			for it: Dictionary in P.items: if str(it.k) == "counter": has_counter = true
-			if has_counter: v.work = {"at": keeper_spots(P).keeper, "ry": float(P.yaw)}   # the innkeeper behind the counter
+			if has_counter: var KS := keeper_spots(P); v.work = {"at": KS.keeper, "ry": KS.ry}   # the innkeeper behind the counter
 		var sp := _home_spot(v, H, hr)
 		v.x = (sp.at as Vector2).x; v.z = (sp.at as Vector2).y
 		var f := _folk(par, kind, CROWDC[hi % CROWDC.size()], "", Vector3(v.x, _floor_y(T, v.x, v.z), v.z), 1.0, sex, hash(key))
@@ -589,7 +600,7 @@ func _town_folk(C: Dictionary, dt: float) -> void:
 				"out", "leaving":
 					_pose(v, "")
 					var sp: Dictionary = _home_spot(v, H, hr)
-					if Interiors.hit_point((H.P as Dictionary).room, v.x, v.z, 0.0): v.path = [sp.at]
+					if Interiors.hit_point((H.P as Dictionary).room, v.x, v.z, 0.0): v.path = Interiors.via(H.P, here, sp.at) + [sp.at]
 					else:
 						var L: Array = Interiors.street_path(g.wild, here, (H.P as Dictionary).out, area, str(T.id))
 						L.append_array(Interiors.route(H, sp.at, true).slice(1))
@@ -604,7 +615,7 @@ func _town_folk(C: Dictionary, dt: float) -> void:
 					var sp2: Dictionary = _home_spot(v, H, hr)
 					if here.distance_to(sp2.at) > 0.05:
 						_pose(v, "")
-						if (v.path as Array).is_empty(): v.path = [sp2.at]
+						if (v.path as Array).is_empty(): v.path = Interiors.via(H.P, here, sp2.at) + [sp2.at]
 						Interiors.walk(v, dt, spd * 0.8)
 						ry = float(v.ry)
 					else:

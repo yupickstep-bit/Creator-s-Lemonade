@@ -62,6 +62,7 @@ func overhangs(n: Node, where: String, bad: Array, built := false) -> int:
 		while q != null and q != n:
 			if q is Folk or q is PackBeast or (built and q.name in HOLLOW) or str(q.name).begins_with("leaf_hinge"): skip = true; break   # people and town animals walk about; hinged leaves swing
 			q = q.get_parent()
+		if str(mi.name).begins_with("fur_"): continue   # a whole room's furniture in one mesh: --interiorstest checks it piece by piece
 		if skip or not (mi as MeshInstance3D).visible: continue
 		var ab: AABB = (mi as MeshInstance3D).global_transform * (mi as MeshInstance3D).get_aabb()
 		var cx := ab.get_center().x; var cz := ab.get_center().z
