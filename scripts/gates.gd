@@ -257,10 +257,13 @@ func _cast(px: float, pz: float, SP: Dictionary) -> Vector2:
 func _settle(s: Vector2, SP: Dictionary) -> Vector2:
 	var ground: Array = SP.get("ground", [0, 4, 5]).map(func(v): return int(v))   # JSON numbers are floats; tiles are ints
 	if not spot_ok(s.x, s.y, ground, SP): return Vector2.INF
-	var best := s; var least := 1000; var seen := {}
+	var best := s; var least := 1000; var seen := {}; var high := {}   # (each plant and height looked up once: 110 places share them)
 	for k in 110:
 		var q := s + (Vector2.from_angle(k * 2.4) * sqrt(k)).round()
-		var hs := [[0, 0], [1, 0], [0, 1], [1, 1]].map(func(o): var v := Wild.lat_raw(int(q.x) / Wild.LAT + o[0], int(q.y) / Wild.LAT + o[1]); return v.x + v.y)
+		var hs := [[0, 0], [1, 0], [0, 1], [1, 1]].map(func(o):
+			var at := Vector2i(int(q.x) / Wild.LAT + o[0], int(q.y) / Wild.LAT + o[1])
+			if not high.has(at): var v := Wild.lat_raw(at.x, at.y); high[at] = v.x + v.y
+			return high[at])
 		var n := int((hs.max() - hs.min()) * 5.0)   # and where the ground is near level
 		if n < least: n += plants_near(q.x, q.y, 3.3, 2.4, least - n, seen)
 		if n < least and spot_ok(q.x, q.y, ground, SP): least = n; best = q
