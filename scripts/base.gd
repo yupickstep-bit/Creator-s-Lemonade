@@ -83,7 +83,7 @@ var _mats := {}
 var _grp := {}                  # group key -> MultiMeshInstance3D
 var _dirty := true
 var _at0 := Vector2(-1e9, -1e9)
-var _drops := {}                # drop array -> MeshInstance3D
+var _drops: Array = []          # [the drop, its MeshInstance3D]
 var _crops := {}
 var _troph := {}
 var _rg := 0.0
@@ -371,7 +371,6 @@ func drop_tick(dt: float) -> void:
 	var b := B(); var p = g.player
 	var outside: bool = not g.in_wild or g.in_cave or Wild.deep
 	var got := false
-	var keep := {}
 	for i in range(b.d.size() - 1, -1, -1):
 		var d: Array = b.d[i]
 		if outside: continue
@@ -383,17 +382,18 @@ func drop_tick(dt: float) -> void:
 		if r < 3.5:
 			var k := minf(r, dt * (4.0 + 6.0 * (3.5 - r)))
 			d[2] = float(d[2]) + dx / r * k; d[3] = float(d[3]) + dz / r * k
+	var old := _drops; _drops = []   # told apart by which array it is, not by what is in it (as a dictionary's key it was a new drop, and a new box left hanging, every step it slid to you)
 	if not outside:
 		for d in b.d:
 			if absf(float(d[2]) - p.x) > 50.0 or absf(float(d[3]) - p.z) > 50.0: continue
-			keep[d] = true
-			var s = _drops.get(d)
+			var at := old.find_custom(func(q): return is_same(q[0], d))
+			var s: MeshInstance3D = old.pop_at(at)[1] if at >= 0 else null
 			if s == null:
-				s = MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(0.26, 0.26, 0.26); s.mesh = bm; s.material_override = _drop_mat(d[0]); add_child(s); _drops[d] = s
+				s = MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(0.26, 0.26, 0.26); s.mesh = bm; s.material_override = _drop_mat(d[0]); add_child(s)
+			_drops.append([d, s])
 			s.position = Vector3(float(d[2]), Wild.gy(float(d[2]), float(d[3])) + 0.3 + sin(g.time * 3.3 + float(d[2]) * 3.0) * 0.06, float(d[3]))
 			s.rotation.y += dt * 2.0
-	for d in _drops.keys():
-		if not keep.has(d): _drops[d].queue_free(); _drops.erase(d)
+	for q in old: q[1].queue_free()
 	if got: Sfx.play("coin", -16.0, 1.3)
 
 

@@ -72,6 +72,8 @@ func _ready() -> void:
 	p.x = float(d0[2]) + 2.0; p.z = float(d0[3])
 	Bs.drop_tick(0.1)
 	check(absf(float(d0[2]) - p.x) < 2.0, "a pickup flies toward you")
+	for i in 5: Bs.drop_tick(0.02)
+	check(Bs._drops.size() <= b.d.size(), "as one box, not a new one every step of the way (%d for %d)" % [Bs._drops.size(), b.d.size()])
 	collect()
 	check(Bs.have("wood") >= 3 and b.d.is_empty(), "walk close and it's yours (%d wood)" % Bs.have("wood"))
 	# a bush by hand, a rock, an ore vein
