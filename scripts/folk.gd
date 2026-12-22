@@ -61,6 +61,7 @@ var look := true
 var sit := false            # in the saddle (third person while riding)
 var rest := ""              # at home (home_pose): "", "work", "sit_chair", "sit_eat", "sleep_bed"
 var abed: Node3D = null     # the sleeper in a nightshirt under a blanket, drawn instead of `model` while in bed
+var sleeps := -1           # how they sleep: one of SLEEPS (-1: any)
 var spear: Node3D = null    # a guard's spear, in the hand: carried upright by FolkLayers
 var _clip := ""
 var _atk_clip := "attack_slash"
@@ -600,7 +601,7 @@ func _to_bed(wool: Color) -> void:
 		var fl := FileAccess.open("res://data/folk_sleep.json", FileAccess.READ)
 		_sleep_d = JSON.parse_string(fl.get_as_text()) if fl != null else {"clips": {}}
 	var sex := str(model.get_meta("sex", "male"))
-	var clip: String = SLEEPS[hash(get_instance_id()) % SLEEPS.size()]
+	var clip: String = SLEEPS[(sleeps if sleeps >= 0 else hash(get_instance_id())) % SLEEPS.size()]
 	var S: Dictionary = _sleep_d.clips.get(clip, {}).get(sex, {})
 	if S.is_empty() or not FolkMotion.on(): return
 	var L: Dictionary = (model.get_meta("look") as Dictionary).duplicate(true)
@@ -622,6 +623,7 @@ func _to_bed(wool: Color) -> void:
 	m.position = Vector3(-k * float(hd[0]), -k * float(S.under), k * float(hd[1]))
 	abed.add_child(m)
 	for key in ["blink_L", "blink_R"]: _kit().set_key(m, key, 1.0)
+	for e: MeshInstance3D in m.find_children("eye*", "MeshInstance3D", true, false): e.material_override = _mat(Color(str(L.get("skin", "#c8906a"))))   # a lid never shuts quite to the edge
 	FolkClips.attach(ap, sks[0], sex)
 	ap.play("folk/" + clip)
 	var vis := VisibleOnScreenNotifier3D.new(); vis.aabb = AABB(Vector3(-0.7, 0.0, -0.3), Vector3(1.4, 0.8, 2.4)); abed.add_child(vis)

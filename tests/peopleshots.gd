@@ -133,9 +133,9 @@ func _bed(b: Dictionary, name: String, who: Node3D) -> void:
 	var sd := Vector2(hd.y, -hd.x)
 	var c: Vector2 = b.at
 	var best := c - hd * 1.35
-	for q: Vector2 in [c + sd * 1.0 + hd * 0.25, c - sd * 1.0 + hd * 0.25, c + sd * 1.0 - hd * 0.4, c - sd * 1.0 - hd * 0.4]:   # whichever side is open floor
-		if not g.dun.collide(q.x, q.y, 0.15) and not g.dun.collide(lerpf(q.x, c.x, 0.35), lerpf(q.y, c.y, 0.35), 0.05): best = q; break
-	await _shot_at(best, c + hd * 0.5, -0.62, name, 40)
+	for q: Vector2 in [c + sd * 0.78 + hd * 0.1, c - sd * 0.78 + hd * 0.1, c + sd * 0.78 - hd * 0.5, c - sd * 0.78 - hd * 0.5]:   # whichever side is open floor
+		if not g.dun.collide(q.x, q.y, 0.1) and not g.dun.collide(lerpf(q.x, c.x, 0.35), lerpf(q.y, c.y, 0.35), 0.02): best = q; break
+	await _shot_at(best, c + hd * 0.6, -0.75, name, 40)
 	print("  bed ", name, " clip ", (who as Folk)._clip, " job ", (who as Folk).job_id)
 
 

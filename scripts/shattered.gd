@@ -516,6 +516,14 @@ func tick(dt: float) -> void:
 				g.say("The plateau shudders... a CHASM LEVIATHAN hauls itself up out of the chasm!", Color("#ffb030"))
 
 
+## an ally's step, a body's width clear of walls and tent cloth (or out of them), sliding along what stops it
+func _step(a: Dictionary, mv: Vector2) -> void:
+	var stuck: bool = g.dun.collide(a.x, a.z, 0.35)
+	for q: Vector2 in [mv, Vector2(mv.x, 0.0), Vector2(0.0, mv.y)]:
+		if g.dun.is_wall(a.x + q.x, a.z + q.y) if stuck else g.dun.collide(a.x + q.x, a.z + q.y, 0.35): continue
+		a.x += q.x; a.z += q.y; return
+
+
 ## the princes' soldiers fight the Voidbringers near their camp (a light port of allyTick)
 func _allies(dt: float) -> void:
 	for a in allies.duplicate():
@@ -551,14 +559,14 @@ func _allies(dt: float) -> void:
 				var br: Array = Tactics.D().get("allies", {}).get("bow_range", [6.0, 9.6])
 				if bd > float(br[1]): mv = v.normalized() * 2.6 * dt
 				elif bd < float(br[0]): mv = -v.normalized() * 2.6 * dt
-			if mv != Vector2.ZERO and not g.dun.is_wall(a.x + mv.x, a.z + mv.y): a.x += mv.x; a.z += mv.y
+			if mv != Vector2.ZERO: _step(a, mv)
 			if tgt != null:
 				v = Vector2(tgt.x - a.x, tgt.z - a.z)
 				if back == Vector2.INF: bd = v.length()
 		elif tgt == null and v.length() < 0.5: pass
 		elif v.length() > reach * 0.8:
 			var mv := v.normalized() * 2.6 * dt
-			if not g.dun.is_wall(a.x + mv.x, a.z + mv.y): a.x += mv.x; a.z += mv.y
+			_step(a, mv)
 		if tgt != null and back == Vector2.INF and bd < reach and a.cd <= 0.0:
 			a.cd = 1.1 if a.bow else 0.8
 			var dmg: float = (10.0 + g.floor_n * 1.6) * (0.8 if a.bow else 1.0)

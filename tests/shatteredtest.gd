@@ -42,6 +42,10 @@ func _ready() -> void:
 	for i in 30: await get_tree().process_frame
 	check(SH.built.has(C.id) and SH.stations.size() >= 1, "the camp is built with its prince")
 	check(SH.allies.filter(func(a): return a.camp == C.id).size() >= 5, "soldiers guard it (%d)" % SH.allies.size())
+	var PV: Rect2 = Shattered.plans["c:" + str(C.id)].rect
+	var mate := {"x": PV.position.x - 1.5, "z": PV.get_center().y}
+	for i in 80: SH._step(mate, Vector2(0.05, 0.0))
+	check(mate.x < PV.position.x - 0.2 and mate.x > PV.position.x - 0.6, "a soldier stops a body's width off the great tent's cloth (%.2f m)" % (PV.position.x - mate.x))
 	var ps = SH.stations[0]
 	p.x = ps.x; p.z = ps.z + 0.5
 	g.msgs.clear()   # the list holds only the last few lines, so count from empty
