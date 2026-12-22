@@ -84,7 +84,7 @@ func _ready() -> void:
 	for mi in SN.get_children(): if mi is MeshInstance3D and mi.mesh is CylinderMesh: foot = minf(foot, SN.position.y + mi.position.y - mi.mesh.height / 2.0 - low)
 	check(rise > 0.3 and hid == 0 and foot < 0.0, "on a slope its stone shows all round (%.1f m of rise, %d of 24 under, foot %.2f)" % [SN.position.y - low, hid, foot])
 	check(g.wild.bare.has(int(sl.y) * Wild.WSIZE + int(sl.x)), "and no grass grows through it")
-	GT.clear()
+	GT.unbuild("slope")
 	# one right beside you: its portal, the prompt, the page
 	var p = g.player
 	p.x = g.wild.gate.x - 30.0; p.z = g.wild.gate.y   # away from Aldmoor's own gate, whose G comes first
