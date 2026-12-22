@@ -90,6 +90,12 @@ func _ready() -> void:
 	check(g.vm_parts.real.get_parent() == g.vm_parts.lh, "a bow is held in the left hand")
 	p_weapon(DB.make_weapon(DB.weapon_by_name("Worn Pistol"), 1)); await frames(2)
 	check(g.vm_parts.real.get_parent() == g.vm_parts.rh, "a rune pistol is held in the right hand")
+	# the lamp you carry is a hand's width from what you hold: it bleached every blade and stock till they left its light
+	p_weapon(sw); await frames(2)
+	var lit: Array = []
+	for vi in g.view_model.find_children("*", "GeometryInstance3D", true, false):
+		if (vi as GeometryInstance3D).layers & 0xFFFFF & ~FPArms.LAYER: lit.append(str(vi.name))
+	check(lit.is_empty(), "nothing in your hands is lit by the lamp you carry %s" % [lit])
 	# loot on the floor
 	g.add_pickup("item", g.player.x + 3, g.player.z, {"it": sw})
 	var pk: Dictionary = g.pickups.back()

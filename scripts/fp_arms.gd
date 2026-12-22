@@ -50,15 +50,14 @@ var fists := {}
 var hand_mat: Material = null
 
 
-const LAYER := 1 << 16   # your own first-person arms (the carried lamp skips it)
+const LAYER := 1 << 16   # your own first-person arms and what they hold (the carried lamp skips it)
 var _extra := 0          # split screen adds its hands-only layer (scripts/split.gd)
 
 
-## put the arms on their own layer (plus split screen's, when Player 2 is in)
-func relayer(extra: int) -> void:
+## put the arms and what they hold (the whole view model) on their own layer, plus split screen's when Player 2 is in
+func relayer(extra := _extra) -> void:
 	_extra = extra
-	if body == null: return
-	for vi in body.find_children("*", "VisualInstance3D", true, false): (vi as VisualInstance3D).layers = LAYER | extra
+	for vi in get_parent().find_children("*", "VisualInstance3D", true, false): (vi as VisualInstance3D).layers = LAYER | extra
 
 
 static func D() -> Dictionary:
@@ -276,6 +275,7 @@ func _fill_light() -> void:
 	_fill.light_cull_mask = LAYER
 	_fill.light_color = Color(str(F.get("color", "#ffd7a0")))
 	_fill.light_energy = float(F.get("energy", 0.3))
+	_fill.light_specular = float(F.get("specular", 2.0))   # the glint on a held blade: bare metal is near black by torchlight without it
 	_fill.omni_range = float(F.get("range", 1.8))
 	_fill.position = vec_of(F.get("pos"), Vector3(0.3, 0.35, 0.1))
 

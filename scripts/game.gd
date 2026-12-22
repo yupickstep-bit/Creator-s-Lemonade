@@ -2779,6 +2779,7 @@ func _update_view_model(dt: float) -> void:
 		vm_parts.bow.visible = fam == "bow"
 		vm_parts.light.light_color = w_color(w)
 		_vm_real(w, fam)
+		fp_arms.relayer()   # out of the light of the lamp you carry, like the hands: it bleached what they hold
 	# your attacks: the family's stance plus the move playing (scripts/fp_moves.gd, data/fp_moves.json)
 	if fp_moves == null: fp_moves = FPMoves.new(); fp_moves.g = self
 	var bob := Vector3(sin(player.bobt * 0.5) * 0.01, abs(cos(player.bobt * 0.5)) * 0.012, 0)

@@ -75,11 +75,10 @@ func join(d: int) -> void:
 		var cm := Camera3D.new(); v.add_child(cm); cm.current = true
 		halves.append(cm)
 	cam1 = halves[0]; cam2 = halves[1]
-	cam2.cull_mask = 0xFFFFF & ~BODY_LAYER & ~HANDS_LAYER
+	cam2.cull_mask = 0xFFFFF & ~BODY_LAYER & ~HANDS_LAYER & ~FPArms.LAYER
 	cam1.cull_mask = 0xFFFFF
 	get_viewport().disable_3d = true
 	# Player 1's hands are only for Player 1's eyes
-	if g.view_model: _set_layer(g.view_model, HANDS_LAYER)
 	if g.fp_arms: g.fp_arms.relayer(HANDS_LAYER)
 	body = Folk.make("guard", "#2a6ad0", "#7fc8ff", 1.0, 2); body.player_ref = null
 	body.scale = Vector3.ONE * Player._stat("body_k", 0.78)   # as tall as you are (its label is its child and scales along)
@@ -99,7 +98,6 @@ func leave(msg := "Player 2 left.") -> void:
 	if not on: return
 	on = false
 	get_viewport().disable_3d = false
-	if g.view_model: _set_layer(g.view_model, 1)
 	if g.fp_arms: g.fp_arms.relayer(0)
 	for n in [layer, body, hud.get_parent() if hud else null]:
 		if n != null and is_instance_valid(n): n.queue_free()

@@ -2,7 +2,8 @@ extends Node
 ## Screenshots of the art pack's items (Batch 5): weapons in your hands, loot on the floor, the inventory.
 ## Needs a real display (not --headless):
 ##   xvfb-run -a -s "-screen 0 960x600x24" godot --path . --rendering-driver opengl3 --resolution 960x600 -- --itemshots
-## Images go to the folder in SHOTS_DIR (default user://shots); SHOTS_QUALITY picks the quality setting.
+## Images go to the folder in SHOTS_DIR (default user://shots); SHOTS_QUALITY picks the quality setting,
+## SHOTS_FLOOR a floor of the Depths to stand on.
 var g
 var out := ""
 
@@ -21,6 +22,9 @@ func _ready() -> void:
 	g.new_game(4)
 	await _wait(10)
 	var p = g.player
+	if OS.get_environment("SHOTS_FLOOR") != "":   # by torchlight in the Depths instead of the plaza
+		g.floor_n = int(OS.get_environment("SHOTS_FLOOR")); g.start_floor()
+		await _wait(20)
 	var n := 0
 	for nm in HELD:
 		var ws: Array = DB.WEAPONS.filter(func(w): return w.name == nm)
