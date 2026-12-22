@@ -49,7 +49,7 @@ static func rig(cart: Node3D, team: Array) -> Harness:
 		var H: Dictionary = C.get("horse", {})
 		var d := _v(H.get("dir", [0, 0.8, 0.6])).normalized()   # along the neck: the collar stands square to it, its top leaning back
 		for i in 2:
-			var col := PropKit.make("harness_collar")
+			var col := PropKit.make("harness_collar", Color.WHITE, PropKit.DIR, {"leather": Color("#5a3e26")})
 			if col == null or (team[i] as PackBeast).attach(str(H.get("bone", "neck_01")), col, Transform3D(Basis(Vector3.RIGHT, d.cross(Vector3.RIGHT), d), _v(H.get("at", [0, 1.4, 0.63])))) == null:
 				if col != null: col.free()
 				h.free(); return null

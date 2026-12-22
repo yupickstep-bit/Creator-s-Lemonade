@@ -200,6 +200,8 @@ static func _hill(dun, brow: Dictionary, plain: Vector2i, s: int, lo: float, hi:
 			if p.is_equal_approx(q): continue
 			st.add_vertex(mid); st.add_vertex(p); st.add_vertex(q)
 	st.generate_normals(); st.index()
+	if turf is StandardMaterial3D:   # no sheen: a slope between you and the sun would glare white
+		turf = turf.duplicate(); (turf as StandardMaterial3D).metallic_specular = 0.05
 	var mi := MeshInstance3D.new(); mi.mesh = st.commit(); mi.material_override = turf; mi.add_to_group("rock_hill"); dun.add_child(mi)
 
 

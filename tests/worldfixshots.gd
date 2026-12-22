@@ -88,7 +88,7 @@ func _ready() -> void:
 		hold.add_child(nd); nd.rotation.y = K[1]   # every one faces +Z in hold
 		var seat: Array = Transport.cfg().coach.seat.get(K[0], [0.95, 2.0])
 		var cam := Camera3D.new(); add_child(cam); cam.fov = 70.0
-		for sh in [["side", Vector3(3.4, 1.5, 2.2), Vector3(0, 0.75, 1.5)], ["front", Vector3(-1.7, 1.5, 4.6), Vector3(0, 0.75, 1.9)], ["box", Vector3(0, seat[1], seat[0]), Vector3(0, float(seat[1]) - 0.9, float(seat[0]) + 1.6)]]:
+		for sh in [["side", Vector3(-3.6, 1.5, 2.2), Vector3(0, 0.75, 1.5)], ["front", Vector3(-1.7, 1.5, 4.6), Vector3(0, 0.75, 1.9)], ["box", Vector3(0, seat[1], seat[0]), Vector3(0, float(seat[1]) - 0.9, float(seat[0]) + 1.6)]]:
 			if not _asked(K[0] + "_" + sh[0]): continue
 			cam.global_position = hold.to_global(sh[1]); cam.look_at(hold.to_global(sh[2])); cam.make_current()
 			await _wait(6); await _shot(K[0] + "_" + sh[0])

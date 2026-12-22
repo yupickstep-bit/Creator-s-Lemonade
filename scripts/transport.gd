@@ -270,7 +270,7 @@ func vmesh(kind: String) -> Node3D:
 	var wheel := func(x: float, z: float, r: float):
 		var w := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = r; cm.bottom_radius = r; cm.height = 0.08; cm.radial_segments = 10
 		w.mesh = cm; w.material_override = _m(Color("#3a2a1a")); w.rotation.z = PI / 2.0; w.position = Vector3(x, r, z); n.add_child(w); wheels.append(w)
-	var own: Node3D = PropKit.make(MODELS[kind], Color("#ffc46a"), PropKit.DIR, {"rust": Color("#a87a66")} if kind == "cart" else {}) if MODELS.has(kind) else null
+	var own: Node3D = PropKit.make(MODELS[kind], Color("#ffc46a"), PropKit.DIR, {"rust": Color("#a87a66")} if kind == "cart" else ({"canvas": Color("#a8926c")} if kind == "coach" else {})) if MODELS.has(kind) else null
 	if own != null:   # our own carriage or mine cart model; its wheel parts are what spin
 		own.name = "model"; n.add_child(own)
 		for w in own.find_children("wheel_*", "Node3D", true, false): wheels.append(w)
