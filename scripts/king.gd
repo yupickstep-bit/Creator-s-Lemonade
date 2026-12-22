@@ -172,6 +172,9 @@ func _build_near() -> Node3D:
 			var p := a.lerp(b, t); p.y -= sag * 4.0 * t * (1.0 - t)
 			if prev != null: pts.append([prev, p])
 			prev = p
+	var km := MegaArt.scene("king")   # what you can read at his foot: carved panels, his chain, his armour's scales
+	if km != null:
+		MegaArt.foot(n, km, "king", Transform3D(Basis(Vector3.UP, K.yaw).scaled(Vector3.ONE * RKSC), Vector3(K.x + 0.5, gy.call(K.x, K.z) + 1.0, K.z + 0.5)), gy); km.free()
 	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D
 	var tm := TorusMesh.new(); tm.inner_radius = 1.65; tm.outer_radius = 3.55; tm.rings = 8; tm.ring_segments = 6; mm.mesh = tm
 	mm.instance_count = pts.size()

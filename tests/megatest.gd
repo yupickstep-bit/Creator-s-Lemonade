@@ -133,6 +133,27 @@ func _ready() -> void:
 	var bk: Node3D = O._back_mesh(Orrin.backs()[0])
 	check(bk.has_meta("mega"), "a Stoneback: new model")
 	bk.free()
+	# close to: a finer layer on the big stone that is gone in its small mip levels, and things to read at the foot
+	var nm := MegaArt.mat("sand", 0.1, Color.WHITE, 5.0); var nt := MegaArt.near_tex("sand")
+	var far_px := Color.WHITE
+	if nt != null:
+		var im := nt.get_image()
+		var by := im.get_data(); var at0 := im.get_mipmap_offset(6); far_px = Color8(by[at0], by[at0 + 1], by[at0 + 2], by[at0 + 3])
+	check(nt == null or (nm.detail_enabled and far_px.a < 0.01 and far_px.r > 0.99), "the close-up layer is on the big stone and fades to nothing with distance (%s)" % [far_px if nt != null else "no pictures here"])
+	var K0: Dictionary = g.king.K; var t0 := Time.get_ticks_msec()
+	var nn: Node3D = g.king._build_near(); var ms := Time.get_ticks_msec() - t0
+	var cnt := {}; var off := 0
+	for mi: MultiMeshInstance3D in nn.find_children("foot_*", "MultiMeshInstance3D", true, false):
+		var w := str(mi.name).trim_prefix("foot_").rstrip("0123456789"); cnt[w] = int(cnt.get(w, 0)) + mi.multimesh.instance_count
+		for i in mi.multimesh.instance_count:
+			var o := mi.position + mi.multimesh.get_instance_transform(i).origin; var up := o.y - Wild.gy(o.x, o.z)
+			if up < 0.5 or up > 9.5: off += 1
+	check(cnt.size() == 3 and cnt.values().min() > 20 and off == 0, "carved panels, chain and armour round the Chained King's foot, at the height of the land there %s, %d off it (%d ms)" % [cnt, off, ms])
+	nn.free()
+	var sm: Dictionary = Orrin.marks().filter(func(m): return m.k == "statue" and not m.fallen)[0]
+	var SA: Dictionary = O._build(sm); t0 = Time.get_ticks_msec(); O._foot_of(SA)
+	check(SA.foot > 20, "and round a statue of the Standing Court (%d panels, %d ms)" % [SA.foot, Time.get_ticks_msec() - t0])
+	SA.node.free()
 	# off switch: the old builds still work
 	MegaArt.D["on"] = false
 	var old := V.model("walkers")

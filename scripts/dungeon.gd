@@ -387,7 +387,7 @@ func build(biome: Dictionary) -> void:
 	else:
 		var box := BoxMesh.new(); box.size = Vector3(1, WH, 1)
 		wall_mm = _multi(box, wmat, wall_cells, WH / 2.0)
-		trim_at = ArchKit.dungeon(self, wall_cells, wmat, not bool(biome.get("no_ceil", false)), not biome.has("vault"))   # built walls get stonework (architecture pass)
+		trim_at = ArchKit.dungeon(self, wall_cells, biome.get("trim_mat", wmat), not bool(biome.get("no_ceil", false)), not biome.has("vault"))   # built walls get stonework (architecture pass)
 	if wall_mm: for k in wall_cells.size(): wall_idx[wall_cells[k].y * N + wall_cells[k].x] = k
 
 	var fmat: Material = biome.floor_mat if biome.has("floor_mat") else Art.surface("dfloor", tint(Color(biome.floor)), 0.5)

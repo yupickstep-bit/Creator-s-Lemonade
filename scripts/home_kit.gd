@@ -7,7 +7,7 @@ extends RefCounted
 ## the fires' animated flames. Used by Interiors.dress (every house), WorkRooms (Aldmoor's shops and works) and
 ## Aldmoor.dress_house (your house). The Low setting keeps Interiors.parts' plain boxes.
 
-const FILE := "res://assets/models/props/home_kit.glb"
+const FILES := ["res://assets/models/props/home_kit.glb", "res://assets/models/props/ruin_kit.glb"]   # the second: ruin_props.py, what stands on the ruins' floors (RuinFloor)
 ## what a slot is made of: [texture set ("" = plain, the vertex colours alone), tint, texture repeats against the set's own size]
 const SLOTS := {"wood": ["world/planks", Color(1.3, 1.12, 0.94), 0.5], "dark": ["world/planks", Color(0.8, 0.68, 0.58), 0.5],
 	"iron": ["world/iron", Color(0.42, 0.42, 0.44), 1.0], "gold": ["world/gold", Color(0.7, 0.62, 0.45), 1.0],
@@ -38,17 +38,17 @@ class Held extends Mesh:
 ## the models, read once (the first town or wild build does it)
 static func ready() -> bool:
 	if not _m.is_empty(): return true
-	if not ResourceLoader.exists(FILE): return false
-	var ps = load(FILE)
-	if not (ps is PackedScene): return false
-	var n: Node = ps.instantiate()
-	for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
-		var S: Array = []; var H := Held.new()
-		for s in mi.mesh.get_surface_count():
-			S.append(_slot_of(mi.mesh.surface_get_material(s)))
-			H.a.append(mi.mesh.surface_get_arrays(s))
-		_m[str(mi.name)] = H; _slot[str(mi.name)] = S
-	n.free()
+	for file: String in FILES:
+		var ps = load(file) if ResourceLoader.exists(file) else null
+		if not (ps is PackedScene): continue
+		var n: Node = ps.instantiate()
+		for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+			var S: Array = []; var H := Held.new()
+			for s in mi.mesh.get_surface_count():
+				S.append(_slot_of(mi.mesh.surface_get_material(s)))
+				H.a.append(mi.mesh.surface_get_arrays(s))
+			_m[str(mi.name)] = H; _slot[str(mi.name)] = S
+		n.free()
 	return not _m.is_empty()
 
 

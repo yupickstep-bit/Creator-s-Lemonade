@@ -27,7 +27,20 @@
 		"orr_rib": 0.1, "orr_skull": 0.06, "orr_wall": 0.08, "orr_wall_gap": 0.08, "orr_tower": 0.08, "orr_hand": 0.08,
 		"orr_helm": 0.08, "strider": 0.12, "stoneback": 0.12
 	},
+	"near": {"king": 5.0, "king_pillar": 4.0, "peak": 5.0, "orr_statue": 4.5, "orr_fallen": 4.5, "orr_stair": 7.0, "orr_wall": 5.0, "orr_wall_gap": 5.0, "orr_tower": 5.0, "orr_hand": 5.0, "orr_helm": 5.0, "orr_rib": 4.5, "orr_skull": 7.0},
+	"_near": "close-up detail by model: its own painted set again, this many times finer, within some 50 m of you (MegaArt.near_tex); Potato has none",
+	"foot": {
+		"king": [
+			{"piece": "frieze_king", "set": "sand", "every": 4.3, "y": 1.5, "out": 0.0},
+			{"piece": "swag", "set": "iron", "tiles": 0.35, "every": 6.4, "y": 4.4, "out": 0.15},
+			{"piece": "plate", "set": "iron", "tiles": 0.2, "tint": "#b8a890", "every": 5.0, "y": 7.6, "out": 0.1, "lean": -0.05}],
+		"orr_statue": [{"piece": "frieze_court", "set": "stone", "every": 4.1, "y": 1.7, "out": 0.0}],
+		"orr_fallen": [{"piece": "frieze_court", "set": "stone", "every": 4.1, "y": 1.7, "out": 0.0}]
+	},
+	"foot_far_m": 110.0,
+	"_foot": "what you can read at a giant's foot (MegaArt.foot; models tools/art_kit/scripts/mega_foot.py), all in metres",
 	"models": {
+		"mega_foot": {"parts": ["frieze_court", "frieze_king", "plate", "swag"], "for": "what stands round the feet of the king and the Court (MegaArt.foot)"},
 		"walker": {"parts": ["body", "leg_n", "leg_p", "arm_n", "arm_p"], "for": "the Wanderers Orm, Hesk and Vael (vast.gd)"},
 		"ribs": {"parts": ["ribs"], "for": "the Bones of Kaul-Vorath (vast.gd)"},
 		"sword": {"parts": ["sword", "blade"], "for": "Oathcleaver (vast.gd)"},

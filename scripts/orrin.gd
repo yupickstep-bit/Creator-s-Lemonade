@@ -341,6 +341,17 @@ func _mega_build(m: Dictionary) -> Dictionary:
 	return {"node": n, "mat": mat, "col": mat.albedo_color, "m": m, "y": hgt(m.x, m.z) - 1.0}
 
 
+## the carved panels round a statue's foot (MegaArt.foot), put up when you come near it
+func _foot_of(A: Dictionary) -> void:
+	A.foot = 0
+	var sc: Node3D = null
+	for c in A.node.get_children(): if c.has_meta("mega"): sc = c
+	if sc == null: return
+	var at := Transform3D(Basis(Vector3.UP, float(A.m.get("yaw", 0.0))), Vector3(A.m.x, A.y, A.m.z))
+	var ft := Node3D.new(); ft.transform = at.affine_inverse(); A.node.add_child(ft)
+	A.foot = MegaArt.foot(ft, sc, str(sc.get_meta("mega")), at * sc.transform, func(x: float, z: float) -> float: return hgt(x, z), A.col)
+
+
 func _place(A: Dictionary) -> float:
 	var m: Dictionary = A.m
 	var cam: Vector3 = g.player.cam.global_position if g.player.cam.is_inside_tree() else Vector3(g.player.x, 1.6, g.player.z)
@@ -409,6 +420,7 @@ func tick(dt: float) -> void:
 		if A == null and d < far: A = _build(m); act[m.id] = A; _place(A)
 		elif A != null and d > far + 300.0: A.node.queue_free(); act.erase(m.id); A = null
 		if A != null: A.mat.albedo_color = (A.col as Color).lerp(fogc, clampf(d / 3000.0, 0.0, 0.8))
+		if A != null and A.m.k == "statue" and d < 200.0 and not A.has("foot"): _foot_of(A)
 		if d < 340.0: near.append(m)
 		var fd: float = {"stair": 420.0, "statue": 150.0, "wall": 140.0, "helm": 160.0, "hand": 120.0}.get(m.k, 170.0)
 		if d < fd and not o.f.has(m.k): _found(m.k)

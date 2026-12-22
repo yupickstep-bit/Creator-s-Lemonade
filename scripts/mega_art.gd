@@ -44,10 +44,39 @@ static func _tex(set_name: String, file: String) -> Texture2D:
 	return load(p) if ResourceLoader.exists(p) else null
 
 
-## a painted set as a material: k = tiles per model unit; tint multiplies the colour
-static func mat(set_name: String, k: float, tint := Color.WHITE) -> StandardMaterial3D:
+## a set's own colour picture as the close-up layer laid over it many times smaller: its light and dark only, and fading to
+## nothing in the smaller mip levels, so it is gone some 50 m off and the giant looks the same as ever from there. The
+## mix of close-up and big relief follows its alpha (StandardMaterial3D's detail layer). null where pictures can't be read
+static var _near := {}
+static func near_tex(set_name: String) -> ImageTexture:
+	if _near.has(set_name): return _near[set_name]
+	_near[set_name] = null
+	var t := _tex(set_name, "albedo")
+	var im: Image = t.get_image() if t != null else null
+	if im == null or im.is_empty(): return null
+	im = im.duplicate()
+	if im.is_compressed() and im.decompress() != OK: return null
+	im.clear_mipmaps(); im.convert(Image.FORMAT_RGBA8); im.resize(512, 512, Image.INTERPOLATE_TRILINEAR)
+	var one: Image = im.duplicate(); one.resize(1, 1, Image.INTERPOLATE_TRILINEAR)
+	var c := one.get_pixel(0, 0).srgb_to_linear()
+	im.adjust_bcs(0.86 / maxf(0.05, Color(c.get_luminance(), 0, 0).linear_to_srgb().r), 1.15, 0.0)
+	im.generate_mipmaps()
+	var by := im.get_data()
+	for lv in range(2, im.get_mipmap_count() + 1):   # 128 px and down
+		var k: float = [0.75, 0.4, 0.12][lv - 2] if lv < 5 else 0.0
+		var a := im.get_mipmap_offset(lv); var b := im.get_mipmap_offset(lv + 1) if lv < im.get_mipmap_count() else by.size()
+		for i in range(a, b, 4):
+			for j in 3: by[i + j] = int(lerpf(255.0, by[i + j], k))
+			by[i + 3] = int(255.0 * k)
+	_near[set_name] = ImageTexture.create_from_image(Image.create_from_data(512, 512, true, Image.FORMAT_RGBA8, by))
+	return _near[set_name]
+
+
+## a painted set as a material: k = tiles per model unit; tint multiplies the colour; near: how many times finer its
+## close-up layer is (0: none; data/mega.json "near" by model)
+static func mat(set_name: String, k: float, tint := Color.WHITE, near := 0.0) -> StandardMaterial3D:
 	var lo := Art.tier() == "low"
-	var key := "%s|%.4f|%s|%s" % [set_name, k, tint.to_html(), lo]
+	var key := "%s|%.4f|%s|%s|%.1f" % [set_name, k, tint.to_html(), lo, near]
 	if _mats.has(key): return _mats[key]
 	var S: Dictionary = data().get("sets", {}).get(set_name, {})
 	var m := StandardMaterial3D.new(); m.resource_name = "mega_" + set_name
@@ -58,6 +87,11 @@ static func mat(set_name: String, k: float, tint := Color.WHITE) -> StandardMate
 	if not lo:
 		m.normal_enabled = true; m.normal_texture = _tex(set_name, "normal"); m.normal_scale = 1.0
 		m.roughness_texture = _tex(set_name, "rough"); m.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GRAYSCALE
+		var nt := near_tex(set_name) if near > 0.0 else null
+		if nt != null:
+			m.detail_enabled = true; m.detail_blend_mode = BaseMaterial3D.BLEND_MODE_MUL; m.detail_uv_layer = BaseMaterial3D.DETAIL_UV_2
+			m.detail_albedo = nt; m.detail_normal = m.normal_texture
+			m.uv2_triplanar = true; m.uv2_scale = m.uv1_scale * near; m.uv2_triplanar_sharpness = 2.0; m.uv2_offset = Vector3(0.37, 0.61, 0.13)
 	else: m.roughness = 0.9
 	if S.has("emis"):
 		var et := _tex(set_name, "emission")
@@ -67,6 +101,9 @@ static func mat(set_name: String, k: float, tint := Color.WHITE) -> StandardMate
 	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	_mats[key] = m
 	return m
+
+
+static func near_k(model_id: String) -> float: return float((data().get("near", {}) as Dictionary).get(model_id, 0.0))
 
 
 ## what a slot wears on this model (a shared material; duplicate it before changing it)
@@ -82,7 +119,7 @@ static func slot_mat(slot: String, model_id: String) -> StandardMaterial3D:
 		else: m.albedo_color = Color(str(Sl.flat)); m.roughness = 1.0
 		_mats[key] = m
 		return m
-	return mat(str(Sl.get("set", "stone")), k, Color(str(Sl.get("tint", "#ffffff"))))
+	return mat(str(Sl.get("set", "stone")), k, Color(str(Sl.get("tint", "#ffffff"))), near_k(model_id))
 
 
 ## dress every mesh under root by its slot names. over: slot -> Material to use instead. Returns the materials used
@@ -131,3 +168,84 @@ static func own(slot: String, model_id: String, tint := Color.WHITE, no_fog := t
 	m.albedo_color = m.albedo_color * tint
 	m.disable_fog = no_fog
 	return m
+
+
+# ---------------------------------------------------------------- things to read at the foot of a giant
+
+## where a model's skin crosses each of the heights ys (its own units): [[middle, outward facing, length, which height]]
+static func outline(root: Node3D, ys: PackedFloat32Array) -> Array:
+	var out: Array = []
+	for mi: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+		var xf := Transform3D(); var c: Node = mi
+		while c != root: xf = (c as Node3D).transform * xf; c = c.get_parent()
+		if mi.mesh == null: continue
+		var bb := xf * mi.mesh.get_aabb()
+		if ys.is_empty() or bb.position.y > ys[-1] or bb.end.y < ys[0]: continue
+		for s in mi.mesh.get_surface_count():
+			var A := mi.mesh.surface_get_arrays(s)
+			if A.is_empty(): continue
+			var V: PackedVector3Array = A[Mesh.ARRAY_VERTEX]; var I: PackedInt32Array = A[Mesh.ARRAY_INDEX]
+			for i in range(0, I.size(), 3):
+				var t := [xf * V[I[i]], xf * V[I[i + 1]], xf * V[I[i + 2]]]
+				var lo := minf(t[0].y, minf(t[1].y, t[2].y)); var hi := maxf(t[0].y, maxf(t[1].y, t[2].y))
+				if hi < ys[0] or lo > ys[-1]: continue
+				var n: Vector3 = (t[2] - t[0]).cross(t[1] - t[0])   # outward: Godot's front faces run clockwise
+				for yi in ys.size():
+					var y := ys[yi]
+					if y < lo or y > hi: continue
+					var P := PackedVector2Array()
+					for e in 3:
+						var a: Vector3 = t[e]; var b: Vector3 = t[(e + 1) % 3]
+						if (a.y < y) != (b.y < y): var h := a.lerp(b, (y - a.y) / (b.y - a.y)); P.append(Vector2(h.x, h.z))
+					if P.size() == 2 and P[0].distance_to(P[1]) > 1e-5: out.append([(P[0] + P[1]) / 2.0, Vector2(n.x, n.z).normalized(), P[0].distance_to(P[1]), yi])
+	return out
+
+
+## carved panels, armour plates and swags of chain round a giant's foot, at a height you can read them (data/mega.json
+## "foot" by model: [{piece, set, tint, every: metres apart, y: metres above the ground, out, lean}]; the pieces are
+## mega_foot.glb, in metres). at: where the giant stands in the world, true size; ground: the land's height at (x, z).
+## They hang under `par` in the world's own frame, in 48 m groups drawn within far_m; none on Potato
+static func foot(par: Node3D, root: Node3D, model_id: String, at: Transform3D, ground: Callable, tint := Color.WHITE) -> int:
+	var L: Array = (data().get("foot", {}) as Dictionary).get(model_id, [])
+	if L.is_empty() or Art.tier() == "low": return 0
+	var inv := at.affine_inverse(); var sc := at.basis.get_scale().x
+	var bb := AABB(); var first := true
+	for mi: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+		if first: bb = mi.mesh.get_aabb(); first = false
+		else: bb = bb.merge(mi.mesh.get_aabb())
+	var gs: Array = []   # the land under it, so the pieces follow a slope
+	for i in 9: for j in 9: var w := at * Vector3(lerpf(bb.position.x, bb.end.x, i / 8.0), 0, lerpf(bb.position.z, bb.end.z, j / 8.0)); gs.append(float(ground.call(w.x, w.z)))
+	var n := 0; var far := float(data().get("foot_far_m", 110.0))
+	for F: Dictionary in L:
+		var me := mesh_of("mega_foot", str(F.piece))
+		if me == null: continue
+		var y0: float = gs.min() + float(F.y); var y1: float = gs.max() + float(F.y); var step := 2.0
+		var ys := PackedFloat32Array(); var k := clampi(ceili((y1 - y0) / step), 0, 24)
+		for i in k + 1: ys.append((inv * Vector3(at.origin.x, y0 + i * step, at.origin.z)).y)
+		var had := {}; var groups := {}; var every := float(F.every)
+		for e: Array in outline(root, ys):
+			var nv: Vector2 = e[1]
+			if nv == Vector2.ZERO: continue
+			var u := Vector2(-nv.y, nv.x); var m := maxi(1, ceili(float(e[2]) * sc / every * 2.0))
+			for i in m:
+				var q: Vector2 = e[0] + u * float(e[2]) * ((i + 0.5) / m - 0.5)
+				var w := at * Vector3(q.x, ys[e[3]], q.y); var gy := float(ground.call(w.x, w.z)) + float(F.y)
+				if absf(gy - w.y) > step * 0.75: continue   # not the height the land has here
+				var cell := Vector2i(floori(w.x / every), floori(w.z / every)); var near := false
+				for a in 9:
+					for h: Vector3 in had.get(cell + Vector2i(a % 3 - 1, a / 3 - 1), []): if Vector2(h.x - w.x, h.z - w.z).length() < every * 0.97: near = true; break
+				if near: continue
+				had.get_or_add(cell, []).append(w)
+				var out := (at.basis * Vector3(nv.x, 0, nv.y)).normalized()
+				groups.get_or_add(Vector2i(floori(w.x / 48.0), floori(w.z / 48.0)), []).append(Transform3D(Basis(Vector3.UP, atan2(out.x, out.z)) * Basis(Vector3.RIGHT, float(F.get("lean", 0.0))), Vector3(w.x, gy, w.z) + out * float(F.get("out", 0.0))))
+		var mt: StandardMaterial3D = mat(str(F.set), float(F.get("tiles", 0.1)), Color(str(F.get("tint", "#ffffff"))) * tint, near_k(model_id)).duplicate()
+		mt.disable_fog = true   # like the giant itself (own)
+		for c in groups:
+			var X: Array = groups[c]; var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = me; mm.instance_count = X.size()
+			var mid := Vector3.ZERO
+			for x: Transform3D in X: mid += x.origin / X.size()
+			for i in X.size(): mm.set_instance_transform(i, Transform3D(X[i].basis, X[i].origin - mid))
+			var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.name = "foot_" + str(F.piece); mi.position = mid; mi.material_override = mt
+			mi.visibility_range_end = far + 34.0; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			par.add_child(mi, true); n += X.size()
+	return n

@@ -118,6 +118,10 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   animation, pushes, collision, hitboxes and fights are unchanged; a missing file or `on: false` brings back the old build.
   A glow map must be multiplied (`emission_operator`): added to white emission it lights the whole surface (the floor-10 Colossus's white arm).
   Titans, the Leviathan and gate masters already wear pack models. `--megatest`.
+  Close to: a second, finer layer of the giant's own set (`MegaArt.near_tex`, `near` by model; its light and dark only, faded
+  out in the texture's own small mip levels, so nothing changes past some 50 m and Potato has none), and carved panels, chain and
+  armour scales at reading height round the Chained King and the Standing Court (`MegaArt.foot`: `mega_foot.glb` from
+  `mega_foot.py`, set along the cut of the model at the land's own height, drawn within `foot_far_m`; not solid).
 - Hints for new players (owner, 21 Dec 2026): `scripts/hints.gd` (`Hints`, `g.hints`), text and numbers in `data/hints.json`.
   A one-line tip ("Tip: ...", wood plate low in the middle, drawn by `hud.gd` via `Hints.draw`) the first time each thing
   comes up: talk, shop (`shop_keys`), bag, map (the wild), attack (a foe within `foe_r`), dodge (a blow taken), level,
@@ -508,6 +512,16 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   not hollowed keep their shapes; villages are re-laid; archtest compares dry and real strips); thicker walls stay solid
   tiles. Drawn dressing is gated by the arch level `struct_inside`. `--structinsidetest`; pictures `--structinsideshots`. Not done: tree-town huts, the watch post, a
   restored place's furniture collision (stamped from its first condition).
+- Ruins' floors and damage (play-through, Dec 2026): `scripts/ruin_floor.gd` (`RuinFloor`, all numbers and lists in
+  `data/ruin_floors.json`). Eleven looks (keep, fort, tower, library, lab, vault, crypt, gaol, mine, crystal, tree; by the
+  place's interior theme, `kinds` for the exceptions), each its own wall, floor, ceiling and stonework from sets already in the
+  game and its own room uses (barracks, armoury, larder, study, coffers, niches, cells...). `Structs._floor` rolls rooms,
+  stairs, chests and monsters exactly as before; `RuinFloor.dress` then stands furniture along the walls on its own dice,
+  off the ways in, the stairs, chests and monsters, with a way past every piece; above `walk_over` it is solid
+  (`Dungeon.thin`). Models: `HomeKit` reads a second file, `ruin_kit.glb` (`tools/art_kit/scripts/ruin_props.py`).
+  Damage by condition: below ground `wear`, above it `Structs.Kit.wear` (`outside`): ragged tops where walls broke, stones
+  fallen out with a heap at the foot, lost merlons, cracks, moss and soot (`Structs.wear_of`, decals). Its own dice and
+  never solid, so shapes and solids stay. `--ruinfloortest` (`PLACES=99` walks every ruin floor); pictures `--ruinshots`.
 - Signs, not floating text (owner): `scripts/signs.gd` — `Signs.board` (a wooden board, carved lettering on both faces:
   shop signs, stall boards, door plaques, coach posts) and `Signs.tag` (a small name over a person or a thing).
 - Monster weapons and shots (owner): `scripts/monster_gear.gd` (`MonsterGear`), `data/monster_gear.json`, models from

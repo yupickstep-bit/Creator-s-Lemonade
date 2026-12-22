@@ -18,6 +18,15 @@ const COND := {"new": {"n": "New", "dmg": 0.0}, "kept": {"n": "Maintained", "dmg
 	"damaged": {"n": "Damaged", "dmg": 0.35, "tint": 0.9}, "abandoned": {"n": "Abandoned", "dmg": 0.25, "tint": 0.82}, "overgrown": {"n": "Overgrown", "dmg": 0.3, "vine": 1, "tint": 0.9},
 	"collapsed": {"n": "Collapsed", "dmg": 0.6, "rubble": 1, "tint": 0.85}, "flooded": {"n": "Flooded", "dmg": 0.2, "water": 1, "tint": 0.85},
 	"burned": {"n": "Burned", "dmg": 0.4, "char": 1, "noroof": 1}, "buried": {"n": "Buried", "dmg": 0.2, "sink": 1, "tint": 0.85}, "restored": {"n": "Partially restored", "dmg": 0.05}}
+## the weathering a condition shows (WorldArt.decal_tex kinds): RuinFloor below ground, _wear on the walls above it
+static func wear_of(cond: String) -> Array:
+	var C: Dictionary = COND.get(cond, {})
+	var out: Array = ["cracks"] if float(C.get("dmg", 0.0)) > 0.1 else []
+	if C.has("vine") or C.has("water") or cond in ["weathered", "abandoned", "damaged", "collapsed"]: out.append("moss")
+	if C.has("char"): out.append("scorch")
+	return out
+
+
 ## each land's building stone, timber, roofing, accent and greenery
 const PAL := {"plains": ["#a8a090", "#8a8276", "#6a4a30", "#7a3a2a", "#d8c070", "#5a8a3a"], "forest": ["#7a806a", "#5e6656", "#4a3622", "#3e5a2e", "#8ad06a", "#3a6a2a"],
 	"frost": ["#b8c4d0", "#98a6b6", "#5a4a40", "#e8eef4", "#9fe8ff", "#d8e4ee"], "hell": ["#4a3632", "#352624", "#2a1a14", "#5a2018", "#ff6a2a", "#3a2a26"],
@@ -543,6 +552,9 @@ class Kit:
 	var leaves: Array = []   # doorways hung with hinged leaves on a lived-in place: {at, yaw, gap, t, room, ceil} (own frame)
 	var lived := false       # a lived-in place (a kept settlement, a kept or restored fort): home sets, leaves, folk at home
 	var ins := false         # data/arch.json levels "struct_inside": the rooms' small dressing (never solid)
+	# damage you can see (play-through: "a damaged ruin looks brand new"), by condition, on dice of its own: never solid
+	var snapped: Array = []  # broken wall tops: [middle on top, length, thickness, turn, colour]
+	var stains: Array = []   # decals for build(): [kind, place, facing, size, turn]
 
 	func _init(pp: Dictionary, d: bool) -> void:
 		p = pp; TT = Structs.T[p.t]; C = Structs.COND[p.cond]; pal = Structs.PAL.get(p.land, Structs.PAL.plains); dry = d
@@ -553,6 +565,7 @@ class Kit:
 		call("k_" + str(TT.kit))
 		if C.has("rubble") or dmg > 0.3: rubble(6 + int(R.randf() * 10), float(TT.r) * 0.8, 0, 0)
 		if C.has("water"): water = float(TT.r) * 0.85
+		if det and dmg > 0.1 and HomeKit.ready(): wear()
 
 	func tone(c) -> Color:
 		var k: Color = Color(c) if c is String else c
@@ -649,6 +662,7 @@ class Kit:
 				if e1 - e0 < 0.04: continue
 				var pc := st + dv * ((e0 + e1) / 2.0)
 				var m := BoxMesh.new(); m.size = Vector3(e1 - e0 + (0.02 if not cut else 0.0), hh, t); add(m, xf(pc.x, hh / 2.0, pc.y, -a), col, true)
+				if hh < h: snapped.append([Vector3(pc.x, hh, pc.y), e1 - e0, t, -a, col])
 				if hh > 0.9:
 					if t < 0.6: strip(pc.x, pc.y, (e1 - e0) / 2.0 + 0.01, t / 2.0, -a)
 					elif not cut:
@@ -668,6 +682,99 @@ class Kit:
 		if gp > 0.0 and low > 2.35 and lc != null:   # a lintel over the doorway
 			var lp := st + dv * (L / 2.0)
 			var m3 := BoxMesh.new(); m3.size = Vector3(gp + 0.04, minf(low, h) - 2.2, t); add(m3, xf(lp.x, 2.2 + (minf(low, h) - 2.2) / 2.0, lp.y, -a), lc, true)
+
+	## what the place's condition has done to it (numbers: data/ruin_floors.json "outside", times COND's dmg): ragged tops
+	## where walls broke, stones fallen out of the faces with their heap at the foot, cracks, moss and soot
+	func wear() -> void:
+		var W: Dictionary = RuinFloor.data().get("outside", {})
+		var D := RandomNumberGenerator.new(); D.seed = hash([p.id, p.cond, "wear"])
+		for q: Array in snapped:
+			var n := maxi(1, roundi(float(q[1]) / 0.42)); var w := float(q[1]) / n; var u := Vector3(cos(q[3]), 0, -sin(q[3]))
+			var big: float = q[5] if q.size() > 5 else 1.0
+			var lean := 0.5 + 0.5 * sin((q[0] as Vector3).x * 1.1 + (q[0] as Vector3).z * 0.7 + float(p.seed % 7))   # a stretch stands higher than the next
+			for i in n:
+				var hh := (0.06 + D.randf() * 0.36) * big * (0.3 + lean)
+				if D.randf() < 0.25: continue
+				var c: Vector3 = q[0] + u * (w * (i + 0.5) - float(q[1]) / 2.0)
+				rbox(w * 0.98, hh, float(q[2]) * (0.7 + D.randf() * 0.28), c.x, c.y - 0.01, c.z, (q[4] as Color).darkened(D.randf() * 0.12), float(q[3]))
+		# the big faces of its stonework and roofs, to pick places on
+		var F: Array = []; var sum := 0.0
+		var stone := [dcol(pal[0]), dcol(pal[1])]; var tiles := dcol(pal[3])
+		for i in range(0, I.size(), 3):
+			var a := V[I[i]]; var b := V[I[i + 1]]; var c := V[I[i + 2]]
+			var x := (b - a).cross(c - a); var ar := x.length() / 2.0
+			if ar < 0.5 or minf(a.y, minf(b.y, c.y)) > float(W.get("up_to", 9.0)): continue
+			var n := x / (ar * 2.0)
+			if n.dot(N[I[i]]) < 0.0: n = -n
+			var col := CL[I[i]]; var on_roof := n.y > 0.15 and Kit.near_col(col, tiles)
+			if n.y > 0.8 or n.y < -0.2 or not (on_roof or (ar > 8.0 and p.has("leg")) or Kit.near_col(col, stone[0]) or Kit.near_col(col, stone[1])): continue
+			var mid := (a + b + c) / 3.0
+			sum += ar; F.append([a, b, c, n, sum, col, on_roof, mid, pow(maxf(mid.distance_to(a), maxf(mid.distance_to(b), mid.distance_to(c))) + 1.3, 2.0)])
+		if F.is_empty(): return
+		var way := Structs.entry_at(p) if Structs.has_way(TT) else Vector2.INF
+		var k := dmg * clampf(float(TT.r) / 12.0, 0.6, 1.6)
+		var had: Array = []
+		for i in roundi(k * float(W.get("holes", 0.0))):
+			var q := _face(D, F, sum, 0.62, had, float(W.get("up_to", 9.0)))
+			if q.is_empty(): continue
+			var at: Vector3 = q[0]; var n: Vector3 = q[1]
+			if way != Vector2.INF and Vector2(at.x, at.z).distance_to(way) < 2.6: continue
+			if rooms.any(func(r): return Interiors.hit_point(r.box, at.x, at.z, 0.0)): continue   # not from inside a room
+			had.append(at)
+			var up := (Vector3.UP - n * n.y).normalized(); var s := 0.7 + D.randf() * 0.5
+			piece("hole", Transform3D(Basis(up.cross(n), up, n) * Basis(Vector3.BACK, D.randf() * TAU).scaled(Vector3(s, s, 1.0)), at - n * 0.03), q[2])
+			var ft := Vector2(at.x, at.z) + Vector2(n.x, n.z).normalized() * 0.75   # and its stones at the foot of the wall
+			if D.randf() < float(W.get("heaps", 0.6)) and (way == Vector2.INF or ft.distance_to(way) > 3.0) and not q[3]:
+				piece("rubble" if D.randf() < 0.35 else "rubble_small", Transform3D(Basis(Vector3.UP, D.randf() * TAU).scaled(Vector3.ONE * (0.7 + D.randf() * 0.4)), Vector3(ft.x, -0.06, ft.y)), q[2])
+		for w: String in Structs.wear_of(str(p.cond)):
+			for i in roundi(k * float(W.get(w, 0.0))):
+				var q := _face(D, F, sum, 0.4, [], float(W.get("up_to", 9.0)) if w != "moss" else 3.0)
+				if not q.is_empty(): stains.append([w, q[0], q[1], 1.8 + D.randf() * 2.2, D.randf() * TAU])
+
+	static func near_col(a: Color, b: Color) -> bool: return absf(a.r - b.r) + absf(a.g - b.g) + absf(a.b - b.b) < 0.13
+
+	## a place on one of those faces with `half` metres of the same face all round it, open to the air: [place, facing,
+	## colour, is it roof], or []
+	func _face(D: RandomNumberGenerator, F: Array, sum: float, half: float, had: Array, top: float) -> Array:
+		for t in 14:
+			var x := D.randf() * sum
+			var f: Array = F[clampi(F.bsearch_custom(x, func(e, v): return float(e[4]) < v), 0, F.size() - 1)]
+			var u := D.randf(); var v := D.randf()
+			if u + v > 1.0: u = 1.0 - u; v = 1.0 - v
+			var at: Vector3 = f[0] + (f[1] - f[0]) * u + (f[2] - f[0]) * v; var n: Vector3 = f[3]
+			if at.y < half + sink or at.y > top or had.any(func(h): return (h as Vector3).distance_to(at) < 1.7): continue
+			var up := (Vector3.UP - n * n.y).normalized(); var rt := up.cross(n)
+			var ok := _hit(F, at + n * 0.02, n) > 1.2
+			for o: Vector3 in [rt * half, -rt * half, up * half, -up * half]: ok = ok and _hit(F, at + o + n * 0.4, -n) < 0.55
+			if ok: return [at, n, f[5], f[6]]
+		return []
+
+	## how far along dir the nearest of the faces is, up to 1.3 m (0 when the point is inside the stone)
+	func _hit(F: Array, from: Vector3, dir: Vector3) -> float:
+		var best := 99.0; var back := false
+		for f: Array in F:
+			if from.distance_squared_to(f[7]) > f[8]: continue
+			var h = Geometry3D.ray_intersects_triangle(from, dir, f[0], f[1], f[2])
+			if h == null: continue
+			var d := from.distance_to(h)
+			if d < best: best = d; back = (f[3] as Vector3).dot(dir) > 0.0
+		return 0.0 if back else best
+
+	## one of HomeKit's models drawn into the place's own mesh, its stone in the place's colour
+	func piece(k: String, at: Transform3D, col: Color) -> void:
+		if not HomeKit.has(k): return
+		var H: HomeKit.Held = HomeKit._m[k]
+		var bn := at.basis.inverse().transposed()
+		for i in H.a.size():
+			var a: Array = H.a[i]; var slot: String = HomeKit._slot[k][i]
+			if a.is_empty() or a[0] == null: continue
+			var base := V.size(); var vc = a[Mesh.ARRAY_COLOR]
+			for v: Vector3 in a[Mesh.ARRAY_VERTEX]: V.append(at * v)
+			for n: Vector3 in a[Mesh.ARRAY_NORMAL]: N.append((bn * n).normalized())
+			for j in a[Mesh.ARRAY_VERTEX].size():
+				var c := Color("#0a0908") if slot == "soot" else (dcol(pal[2]) if slot in ["dark", "wood"] else col)
+				CL.append(Color(c.r * vc[j].r, c.g * vc[j].g, c.b * vc[j].b) if vc != null and slot != "soot" else c)
+			for j: int in a[Mesh.ARRAY_INDEX]: I.append(base + j)
 
 	func rubble(n: int, rad: float, cx: float, cz: float, c = null) -> void:
 		for i in n:
@@ -1030,6 +1137,7 @@ class Kit:
 						else: dbox(rad * 2 + 0.5, 0.25, rad * 2 + 0.5, 0, H - 0.25, 0, pal[1])
 					for i in 10:
 						var a := i / 10.0 * TAU
+						if absi(hash([p.id, i])) % 100 < dmg * 130.0: tone(pal[1]); continue   # this one has fallen (its die is still thrown)
 						box(0.8, 0.9, 0.8, cos(a) * (rad - 0.2), H, sin(a) * (rad - 0.2), pal[1])
 				"dome": sph(rad, 0, H, 0, "#8aa0b8", 1, 0.75, 1); box(0.5, 0.2, rad * 2.1, 0, H + rad * 0.5, 0, "#2a2a30", 0.4)
 				"brazier": cyl(1.4, 0.8, 1, 0, H, 0, "#4a4040", 10); glow(H + 1.6, "#ff8a2a", 4)
@@ -1039,7 +1147,12 @@ class Kit:
 						add(m, Transform3D(Basis(Vector3.UP, q[2]) * Basis(Vector3.RIGHT, PI / 2.0), Vector3(q[0], H - 2.2, q[1])), "#e8e0c8", true)
 					cone(rad * 1.5, 4, 0, H, 0, pal[3], 4)
 				"light": cyl(rad * 0.8, rad * 0.8, 2, 0, H, 0, "#e8e8e0", 12); cone(rad * 0.9, 1.6, 0, H + 2, 0, pal[3], 12); glow(H + 1, "#fff0a0", 6)
-		else: rubble(10, rad * 2.5, 0, 0)
+		else:
+			rubble(10, rad * 2.5, 0, 0)
+			var bc := dcol(pal[0]); var bn := 4 if sq else 16   # the broken shaft's edge
+			for i in bn:
+				var ba := (i + 0.5) / bn * TAU; var bl := rad * 2.0 if sq else TAU * rad / bn
+				var br := rad - 0.25; snapped.append([Vector3(cos(ba) * br, H, sin(ba) * br), bl, 0.5, -ba + PI / 2.0, bc, 3.0])
 		if o.has("bands"):
 			var b := 0.0
 			while b < H: cyl(rad + 0.05, rad + 0.05, 1.2, 0, b + 1, 0, "#a03030", 16); b += 4.0
@@ -1495,8 +1608,21 @@ class Kit:
 		for i in 5: box(2, 2, 8, -26 + i * 2.4, 0, 8 + (i % 2) * 2, "#8a7a5a")
 		for i in 5:
 			var rr := 2.6 + R.randf() * 2.0; var rx := R.randf() * 1.5
-			torus(rr, 0.6, Transform3D(Basis(Vector3.RIGHT, rx + PI / 2.0), Vector3((R.randf() - 0.5) * 30, 2, (R.randf() - 0.5) * 30)), "#b08840")
-		for i in 20: sph(2 + R.randf() * 2, (R.randf() - 0.5) * 44, 1 + R.randf() * 6, (R.randf() - 0.5) * 44, pal[5], 1, 0.6, 1)
+			var rc := Vector3((R.randf() - 0.5) * 30, 2, (R.randf() - 0.5) * 30)
+			if absf(rc.x - 8.0) < 4.4 + rr and rc.z > -15.0 - rr and rc.z < 2.0 + rr: rc.x += (9.0 + rr) * (1.0 if rc.x > 8.0 else -1.0)   # not through the chamber or across its door
+			torus(rr, 0.6, Transform3D(Basis(Vector3.RIGHT, rx + PI / 2.0), rc), "#b08840")
+		var room := AABB(Vector3(3.6, 0, -15.0), Vector3(8.8, 3.6, 23.0))   # the chamber and the ground before its door stay clear: a bush stuck through the inside wall
+		for i in 20:
+			var br := 2 + R.randf() * 2; var bc := Vector3((R.randf() - 0.5) * 44, 1 + R.randf() * 6, (R.randf() - 0.5) * 44)
+			if bc.distance_to(bc.clamp(room.position, room.end)) > br: sph(br, bc.x, bc.y, bc.z, pal[5], 1, 0.6, 1)
+			else: tone(pal[5])   # its die is still thrown
+		if det:   # the torso's plates: bands and ribs of its armour round the door, so its front is not one flat wall
+			surround(8, -7.95, 0.0, 1.8, 2.6)
+			for y: float in [3.6, 6.4, 9.3]: dbox(22.6, 0.5, 0.5, 8, y, -8.0, "#6a5a3a")
+			for i in 8:
+				var rx2 := -1.8 + i * 2.8
+				dbox(0.45, 9.8, 0.4, rx2 if absf(rx2 - 8.0) > 1.6 else 8.0 + signf(rx2 - 8.0) * 1.7, 0, -8.0, "#6a5a3a")
+				for y: float in [3.85, 6.65, 9.55]: dcyl(0.12, 0.12, 0.62, rx2, y - 0.31, -7.7, "#8a7a4a", 8)
 		glow(6, "#7affe8", 5); solid_circ(-14, -8, 8); solid_circ(22, 10, 5)
 
 	func k_leg_observ() -> void:
@@ -1567,6 +1693,8 @@ func build(p: Dictionary) -> void:
 		arr[Mesh.ARRAY_VERTEX] = K.V; arr[Mesh.ARRAY_NORMAL] = K.N; arr[Mesh.ARRAY_COLOR] = K.CL; arr[Mesh.ARRAY_INDEX] = K.I
 		var am := ArrayMesh.new(); am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 		var mi := MeshInstance3D.new(); mi.mesh = am; mi.material_override = _vmat; n.add_child(mi)
+	if Art.tier() != "low":
+		for q: Array in K.stains: n.add_child(RuinFloor.stain(q[0], q[1], q[2], q[3], q[4], 40.0))
 	for gl in K.glows:
 		var l := OmniLight3D.new(); l.light_color = Color(gl[1]); l.light_energy = 1.6; l.omni_range = float(gl[2]) * 1.6; l.position = gl[0]; n.add_child(l)
 	if K.water > 0.0:
@@ -1951,6 +2079,7 @@ func _floor() -> void:
 	if float(TT.get("secret", 0.0)) > 0.0 and randf() < float(TT.secret): g.extras.add_secret()
 	randomize()
 	g.dun.compute_doors()
+	RuinFloor.surfaces(B, p)   # each kind of ruin its own walls and floor
 	g.dun.build(B)
 	if g.extras.secret != null:
 		if dd().get(p.id, {}).has("sec%d" % fl):   # found before: the wall stays open and the treasure stays taken
@@ -2022,6 +2151,7 @@ func _floor() -> void:
 			var gm3 := _stair_mesh("down"); gm3.position = Vector3(r2.cx + 0.5, 0, r2.cz + 0.5); add_child(gm3)
 			inside.append({"key": "below", "x": r2.cx + 0.5, "z": r2.cz + 1.2, "n": "go down into " + Lands.L(TT.below).n, "node": gm3, "realm": TT.below})
 	if last: g.exped.camp_floor(p)   # a lost expedition's last camp
+	RuinFloor.dress(self, p, fl)   # and its own furniture, clear of all of the above
 	var e3 := mark(p.id); e3.fl = maxi(int(e3.get("fl", 0)), fl + 1)
 	var txt: String
 	if fl == 0: txt = "%s. %sThe stairs you came in by lead back out." % [p.name, ("Stairs lead up. " if IN[2] == "up" else "The way goes down. ") if int(p.nf) > 1 else ""]
@@ -2065,8 +2195,13 @@ func back() -> void:
 	else:
 		for o in inside:
 			if o.has("node") and is_instance_valid(o.node): o.node.queue_free()
+		var st: Dictionary = by.get(str(c.get("st", "")), {})
 		inside = []; puz = {}
 		g.leave_cave()
+		if not st.is_empty():   # you come out looking at the doorway (or away from the hole), not at whichever wall is north
+			var e := world_of(st, entry_at(st)); var a := Vector2(g.player.x, g.player.z)
+			var v := e - a if stair_at(st) != Vector2.INF else a - Vector2(st.x, st.z)
+			if v.length() > 0.3: g.player.yaw = atan2(-v.x, -v.y)
 
 
 func onward() -> void:
