@@ -137,6 +137,9 @@ func _ready() -> void:
 	# the Sleeper Below
 	g.leave_wild(); g.floor_n = 4; g.start_floor(); await frames(2)
 	var placed := V.place_sleeper(7)
+	for i in 8:   # floors are random and about 1 in 15 has no room big enough for the pit (it is then left out)
+		if placed: break
+		g.start_floor(); await frames(2); placed = V.place_sleeper(7)
 	check(placed and V.sl != null and g.dun.is_wall(V.sl.x, V.sl.z), "the Sleeper's pit opens in a room")
 	if placed:
 		p.x = V.sl.x + 3.5; p.z = V.sl.z

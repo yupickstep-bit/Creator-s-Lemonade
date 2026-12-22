@@ -144,7 +144,7 @@ def veiled(v=0):
         return Vector((math.cos(a) * r * (1.12 if y < 1.8 else 1), y, math.sin(a) * r * 0.86))
     def shade(u, t):   # the folds' own shade: the alcoves have only flat light, and an unshaded sheet stood there like a cut-out
         q = t * (len(K) - 1); i = min(int(q), len(K) - 2); y = K[i][1] + (K[i + 1][1] - K[i][1]) * (q - i); a = -2 * math.pi * u; f = 0.5 + 0.5 * math.sin(a * 11 + 1.3 * math.sin(a * 2) + y * 1.1)
-        k = (1.0 - (0.62 if y < 1.7 else 0.3) * (1 - f) ** 1.3) * (1 - 0.4 * math.exp(-((y - 1.86) / 0.09) ** 2)) * (1 - 0.35 * math.exp(-((y - 1.1) / 0.07) ** 2)) * (0.72 + 0.28 * min(1, y / 1.6)) * (0.86 + 0.14 * math.sin(a + 0.9))
+        k = (1.0 - (0.3 if y < 1.7 else 0.15) * (1 - f) ** 1.2) * (1 - 0.2 * math.exp(-((y - 1.86) / 0.09) ** 2)) * (1 - 0.15 * math.exp(-((y - 1.1) / 0.07) ** 2)) * (0.88 + 0.12 * min(1, y / 1.6)) * (0.95 + 0.05 * math.sin(a + 0.9))   # (the game reads cloth colours as sRGB: half here is a fifth there)
         return (0.95 * k, 0.92 * k, 0.88 * k)
     m.sheet(fn, n, 36, "cloth", None, shade)
     P = [(math.cos(a) * 0.485, 1.1 + 0.02 * math.sin(3 * a), math.sin(a) * 0.375) for a in [q * math.pi / 12 for q in range(25)]]; m.tube(P, 0.02, "gold", 6)

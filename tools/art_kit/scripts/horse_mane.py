@@ -62,8 +62,8 @@ def mane(path):
             for q in range(K): a0, a1 = o + i * K + q, o + i * K + (q + 1) % K; vt.extend([[a0, a0 + K, a1], [a1, a0 + K, a1 + K]])
         for q in range(1, K - 1): vt.append([o, o + q, o + q + 1]); e = o + (m - 1) * K; vt.append([e, e + q + 1, e + q])
     L = 0.60; face_r = np.array([-0.8, 0.6, 0])
-    for i in range(16):                                                   # short hair to the left, over the roots
-        f = (i + R.uniform(-0.3, 0.3)) / 15; z0 = poll + 0.005 - f * (L - 0.03); ln = R.uniform(0.05, 0.13) * (1 - 0.3 * f); sw = R.uniform(-0.07, 0.0); pts = [(-0.012, crest(z0) - 0.01, z0), (0.004, crest(z0) + 0.016, z0 + sw * 0.1)]
+    for i in range(44):                                                   # short hair to the left, over the roots: close together, or they look like stripes
+        f = (i + R.uniform(-0.4, 0.4)) / 43; z0 = poll + 0.005 - f * (L - 0.03); ln = R.uniform(0.04, 0.085) * (1 - 0.3 * f); sw = R.uniform(-0.04, 0.0); pts = [(-0.012, crest(z0) - 0.01, z0), (0.004, crest(z0) + 0.016, z0 + sw * 0.1)]
         for q in range(1, 5): d = q / 4 * ln; zz = z0 + sw * q / 4; y = crest(zz) + 0.014 - d * (0.35 + 0.65 * q / 4); pts.append((min(side(y, zz, 1), 0.014 + d * 1.4) + 0.006, y, zz))
         lock(pts, 0.02, 0.006, np.array([0.7, 0.7, 0]))
     for lay, n1 in ((0, 36), (1, 36)):                                    # the long fall, to the horse's right: two layers, no two locks alike
