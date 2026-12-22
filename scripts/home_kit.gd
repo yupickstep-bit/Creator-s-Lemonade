@@ -11,7 +11,7 @@ const FILE := "res://assets/models/props/home_kit.glb"
 ## what a slot is made of: [texture set ("" = plain, the vertex colours alone), tint, texture repeats against the set's own size]
 const SLOTS := {"wood": ["world/planks", Color(1.3, 1.12, 0.94), 0.5], "dark": ["world/planks", Color(0.8, 0.68, 0.58), 0.5],
 	"iron": ["world/iron", Color(0.42, 0.42, 0.44), 1.0], "gold": ["world/gold", Color(0.7, 0.62, 0.45), 1.0],
-	"stone": ["lands/blank_stone", Color(1.0, 0.93, 0.83), 1.2], "cloth": ["people/linen", Color(1.0, 0.95, 0.85), 1.0],
+	"stone": ["lands/frozen_rock", Color(1.25, 1.15, 1.02), 3.0], "cloth": ["people/linen", Color(0.85, 0.8, 0.7), 1.0],
 	"wool": ["people/linen", Color(1, 1, 1), 0.6], "straw": ["people/burlap", Color(0.85, 0.68, 0.4), 1.0],
 	"leather": ["people/leather", Color(0.5, 0.33, 0.22), 1.0], "paint": ["", Color(0.9, 0.9, 0.9), 1.0], "soot": ["", Color(0.03, 0.026, 0.022), 1.0]}
 const WOOLS := [Color("#7a2f26"), Color("#2f4a72"), Color("#3f5c34"), Color("#8a6a2c"), Color("#5a3560"), Color("#6b4a34")]   # blankets, curtains
@@ -92,7 +92,7 @@ static func mat(slot: String, wool: Color) -> Material:
 		m.emission = Color("#ff5a10") if slot == "ember" else Color("#ffb850"); m.emission_energy_multiplier = 2.0
 	else:
 		var S: Array = SLOTS.get(slot, SLOTS.wood)
-		var c: Color = wool * Color(1.35, 1.35, 1.35) if slot == "wool" else S[1]
+		var c: Color = wool.lerp(Color("#5a5048"), 0.25) * Color(1.3, 1.3, 1.3) if slot == "wool" else S[1]
 		if str(S[0]) != "": m = Art.pack_material(S[0], c, true, false)
 		if m != null: m.uv1_scale *= float(S[2])
 		else: m = StandardMaterial3D.new(); m.albedo_color = c; m.roughness = 0.6 if slot == "paint" else 1.0
