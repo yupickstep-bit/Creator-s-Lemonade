@@ -644,9 +644,14 @@ func _posts_tick() -> void:
 ## the sector sites (ancient and hidden portals, landings, cable lifts, Old Line halts)
 func _sites_tick() -> void:
 	var p = g.player; var mv = p.mv
+	var halts: Array = ride.get("halts", [])
 	for A in sites.duplicate():
-		if Vector2(A.x - p.x, A.z - p.z).length() > 200.0:
+		if Vector2(A.x - p.x, A.z - p.z).length() > 200.0 and not A.key in halts:
 			A.node.queue_free(); sites.erase(A); _spots_drop(A)
+	for k: String in halts:   # each halt lays its own half of a line, so both ends stand till you arrive (the rails ended in the open)
+		var c := k.split(":")
+		var s = null if sites.any(func(a): return a.key == k) else mv.site_near("rail", int(c[1]), int(c[2]), INF)
+		if s != null: sites.append(build_site("rail", s))
 	for kind in KINDS:
 		var SS: float = Move.SITE_K[kind][0]
 		for sj in range(floori((p.z - 150) / SS), floori((p.z + 150) / SS) + 1):
@@ -729,7 +734,7 @@ func build_site(kind: String, s: Dictionary):
 				var em := StandardMaterial3D.new(); em.albedo_color = Color("#ffc060"); em.emission_enabled = true; em.emission = Color("#ffc060"); lm.material_override = em; lm.position = Vector3(-1.2, 1.9, -1.2); n5.add_child(lm)
 				for w: PackedVector2Array in ways_out:
 					var L: Vector2 = w[1] - w[0]
-					var L2: float = L.length(); var seg := minf(L2 / 2.0 + 2.0, 170.0)
+					var L2: float = L.length(); var seg := minf(L2 / 2.0 + 2.0, TRACK_FAR)
 					for off in [-0.25, 0.25]:
 						var r := _box(n5, Vector3(0.07, 0.07, seg), Vector3(L.x / L2 * seg / 2.0 + L.y / L2 * off, 0.1, L.y / L2 * seg / 2.0 - L.x / L2 * off), Color("#6a6a70"))
 						r.rotation.y = atan2(L.x, L.y)
@@ -740,6 +745,7 @@ func build_site(kind: String, s: Dictionary):
 	return null
 
 
+const TRACK_FAR := 245.0  # a halt lays its half of a line, up to this (the longest line is 489 m)
 ## track lengths per drawn piece (MultiMesh), and how far one piece runs
 const TRACK_LEN := 2.0
 const TRACK_CHUNK := 12
@@ -799,7 +805,7 @@ func _halt_clear(c: Vector2, a: float, lines: Array) -> float:
 ## wasn't made yet and read as height 0, so the track stood up like a pillar into the sky)
 var track_q: Array = []   # [node, x, z, y0, world points between the lengths, first length, lengths]
 func _lay_track(n: Node3D, x: float, z: float, y0: float, w: PackedVector2Array) -> void:
-	var r1 := minf(way_len(w) / 2.0, 170.0)
+	var r1 := minf(way_len(w) / 2.0, TRACK_FAR)
 	if r1 - TRACK_R0 < 0.5: return
 	var cnt := maxi(1, roundi((r1 - TRACK_R0) / TRACK_LEN))
 	var P := along(w, TRACK_R0, r1, cnt)
@@ -807,6 +813,7 @@ func _lay_track(n: Node3D, x: float, z: float, y0: float, w: PackedVector2Array)
 
 
 func _ground_ready(q: Vector2) -> bool:
+	if not g.wild.has_ground(q.x, q.y, q.x, q.y): return false
 	var D = g.wild.data.get(Wild.chunk_key(floori(q.x) / Wild.CH, floori(q.y) / Wild.CH))
 	return D != null and D.has("gh")
 
@@ -1243,7 +1250,8 @@ func act(a: String, arg) -> void:
 				g.life.railm = int(g.life.get("railm", 0)) + roundi(L)
 				g.say("The cart rolls into %s." % nm, Color("#ffd8a0"))
 			start_ride({"kind": "cart", "pts": pts, "v": 24.0 if T.get("cartUp", false) else 18.0,
-				"wheels": true, "hop": true, "name": nm, "end": endf4})
+				"wheels": true, "hop": true, "name": nm, "end": endf4, "halts": [Stn.key, okey]})
+			t = 0.0   # both halts now
 		"trncartup":
 			if not T.get("cartUp", false) and pay(1200): T.cartUp = true
 		"trnown":

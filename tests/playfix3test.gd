@@ -124,9 +124,12 @@ func _ready() -> void:
 	g.mounts.call_mount(); await frames(3)
 	clear_foes()
 	for body in ["goblin", "rat"]:
-		var e = g.spawn(mon(body), p.x + 3.0, p.z); e.dormant = false; e.aggro = true; e.hp = 1e6; e.max_hp = 1e6
+		var e = null
+		while e == null or e.gear in ["archer", "bomb", "shaman"]:   # (two goblins in five keep their distance)
+			clear_foes(); e = g.spawn(mon(body), p.x + 3.0, p.z)
+		e.dormant = false; e.aggro = true; e.hp = 1e6; e.max_hp = 1e6
 		var least := 9.0; var near_n := 0
-		for i in 900:   # (one may hang back a while first)
+		for i in 900:
 			if near_n > 60: break
 			e.tick(0.03, g); p.inv = 0.0; p.hp = p.max_hp
 			var d := Vector2(e.x - p.x, e.z - p.z).length()
@@ -135,6 +138,43 @@ func _ready() -> void:
 		check(g.mounts.riding() and least > e.cr + 0.85 and near_n > 60, "a %s stops %.2f m off a rider, still in reach of your fists" % [body, least])
 		clear_foes()
 	g.mounts.dismount(true); await frames(2)
+	# ---- the roads go round what was built beside them
+	var hit := {}
+	for id in Realms.routes:
+		var n := 0
+		for q: Vector2 in Realms.routes[id]: if Realms._in_way(q): n += 1
+		if n > 0: hit[id] = n
+	print("roads that touch a building, and at how many of their points: ", hit)
+	for k in ["loweraldmoor", "millbrook"]:
+		var at := Vector2(Wild.KX - 70.0, Wild.KZ + 22.0) if k == "loweraldmoor" else Vector2(2895.0, 3195.0)
+		var bad := 0; var seen := 0
+		for id in Realms.routes:
+			for q: Vector2 in Realms.routes[id]:
+				if q.distance_to(at) < 60.0: seen += 1; bad += int(Realms._in_way(q))
+		check(seen > 10 and bad == 0, "%s: no road runs into a house (%d of %d points)" % [k, bad, seen])
+	# ---- a cart rides from halt to halt on rails all the way
+	var T: Transport = g.transport; var from = null; var line := {}
+	for k in Transport.plan().halts:
+		var s = p.mv.site_at("rail", k.x, k.y)
+		for e in T.lines_of(s): if Transport.way_len(e.way) > 330.0: from = s; line = e; break
+		if from != null: break
+	p.x = from.x; p.z = from.z; g.wild.stream(p.x, p.z, true)
+	for i in 600:
+		if T.sites.any(func(a): return a.key == from.key): break
+		T.t = 0.0; await frames(1)
+	T.ui = {"kind": "rail", "o": T.sites.filter(func(a): return a.key == from.key)[0].rail}
+	T.act("trnrail", "%d:%d" % [line.o.si - from.si, line.o.sj - from.sj])
+	T.ride.v = 0.0   # wait for the workers to make the ground it runs over
+	for i in 1500:
+		if T.sites.any(func(a): return a.key == line.o.key) and not T.track_q.any(func(Q): return is_instance_valid(Q[0]) and Vector2(Q[1], Q[2]).distance_to(Vector2(line.o.x, line.o.z)) < 2.0): break
+		await frames(1)
+	var ends: Array = T.sites.filter(func(a): return a.key in [from.key, line.o.key])
+	var laid := 0.0
+	for A in ends:
+		var way: PackedVector2Array = T.lines_of(p.mv.site_at("rail", A.rail.si, A.rail.sj)).filter(func(e): return e.o.key in [from.key, line.o.key])[0].way
+		laid += minf(Transport.way_len(way) / 2.0, Transport.TRACK_FAR)
+	check(ends.size() == 2 and laid > Transport.way_len(line.way) - 1.0, "both halts stand the whole ride (%d) and their rails meet: %.0f of %.0f m" % [ends.size(), laid, Transport.way_len(line.way)])
+	T.ride_end(true); p.x = Wild.KX - 95.0; p.z = Wild.KZ + 24.0; await frames(3)
 	# ---- a save made at home wakes you at home
 	Aldmoor.rh(g).tier = 2; g.enter_town(false); g.save_now()
 	g.to_title(); g.continue_game(5); await frames(2)

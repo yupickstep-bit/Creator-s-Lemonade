@@ -192,6 +192,7 @@ static func _layout() -> void:
 	for L in lairs:
 		var via: Array = [A] if L.x < KX - 20 else ([A, NW] if L.z < WC else [A, SW])
 		_road(via + [Vector2(L.x, L.z + (17 if L.type == "orc" else 0))])
+	_stand = {}
 
 
 static func _kgate(k: Dictionary, tx: float, tz: float) -> Vector2:
@@ -208,10 +209,15 @@ static func _road(P: Array, id := "") -> void:
 	for i in P.size() - 1:
 		var x0: float = P[i].x; var z0: float = P[i].y; var x1: float = P[i + 1].x; var z1: float = P[i + 1].y
 		var x := x0; var z := z0; var n := 0
+		var steps := PackedVector2Array()
 		while Vector2(x1 - x, z1 - z).length() > 2.0 and n < 6000:
 			n += 1
 			var a := atan2(z1 - z, x1 - x) + (Wild.vnoise(n / 30.0, x0 + z0, 4437) - 0.5) * 0.9
 			x += cos(a); z += sin(a)
+			steps.append(Vector2(x, z))
+		n = 0
+		for q in _round(steps):
+			n += 1; x = q.x; z = q.y
 			if id != "" and n % 3 == 0: walk.append(Vector2(x, z))
 			for dz in [-1, 0, 1]:
 				for dx in [-1, 0, 1]: _op(roundi(x) + dx, roundi(z) + dz, T_PATH, false)
@@ -224,6 +230,84 @@ static func _road(P: Array, id := "") -> void:
 						var d := Vector2((lx + i2) * 4 - x, (lz + j) * 4 - z).length()
 						if d < road_lat.get(lk, 999.0): road_lat[lk] = d
 	if id != "": walk.append(P[P.size() - 1]); routes[id] = walk
+
+
+## what a road goes round: whatever stood there before it (houses with their floors, walls, ruins, a cave's mound)
+const IN_WAY := [T_WALL, T_HOUSE, T_RUIN, T_MOUND, T_HWALL, T_HFLOOR, T_DWALL]
+static var _stand := {}   # chunk key -> which of its tiles hold one (null: none), kept while the roads are laid
+static func _built(i: int, j: int) -> bool:
+	var k := ckey(i / 32, j / 32)
+	if not _stand.has(k):
+		var A: PackedInt32Array = stamps.get(k, PackedInt32Array()); var S = null
+		for n in range(0, A.size(), 2):
+			if A[n] >> 20: continue   # (roads and cleared ways)
+			if S == null: S = PackedByteArray(); S.resize(32 * 32)
+			S[A[n]] = 1 if A[n + 1] in IN_WAY else 0
+		_stand[k] = S
+	var C = _stand[k]
+	return C != null and C[(j % 32) * 32 + i % 32] == 1
+
+
+## would the road, 3 tiles wide, touch one of them here?
+static func _in_way(q: Vector2) -> bool:
+	for dz in [-1, 0, 1]:
+		for dx in [-1, 0, 1]:
+			if _built(roundi(q.x) + dx, roundi(q.y) + dz): return true
+	return false
+
+
+## a road's steps (1 m each) led round what stands in the way (it ran flat into house walls at Millbrook and under four
+## houses of Lower Aldmoor). A road that meets nothing is unchanged.
+static func _round(W: PackedVector2Array) -> PackedVector2Array:
+	var out := PackedVector2Array(); var i := 0
+	while i < W.size():
+		if not _in_way(W[i]): out.append(W[i]); i += 1; continue
+		var last := i; var j := i
+		while j < W.size() and j - last < 10:   # houses close together are gone round as one
+			if _in_way(W[j]): last = j
+			j += 1
+		var a := maxi(0, out.size() - 8); var b := mini(W.size() - 1, last + 7)
+		var way := _way_round(out[a], W[b]) if not out.is_empty() else PackedVector2Array()
+		if way.is_empty(): out.append_array(W.slice(i, last + 1)); i = last + 1; continue   # no way round: as it was
+		out.resize(a); out.append_array(way); i = b + 1
+	return out
+
+
+## the way from a to b past what stands there, a point every metre; empty when there is none
+static func _way_round(a: Vector2, b: Vector2) -> PackedVector2Array:
+	const KEEP := 3   # how many tiles it likes to keep off a wall
+	var none := PackedVector2Array()
+	var ai := Vector2i(roundi(a.x), roundi(a.y)); var bi := Vector2i(roundi(b.x), roundi(b.y))
+	var R := Rect2i(ai, Vector2i.ONE).expand(bi).grow(26)
+	var ag := AStarGrid2D.new(); ag.region = R; ag.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES; ag.update()
+	var off := {}   # tile -> how far off the nearest one is
+	for j in range(R.position.y - KEEP, R.end.y + KEEP):
+		for i in range(R.position.x - KEEP, R.end.x + KEEP):
+			if not _built(i, j): continue
+			for dj in range(-KEEP, KEEP + 1):
+				for di in range(-KEEP, KEEP + 1):
+					var c := Vector2i(i + di, j + dj)
+					off[c] = mini(int(off.get(c, 9)), maxi(absi(di), absi(dj)))
+	for c: Vector2i in off:
+		if not R.has_point(c): continue
+		if int(off[c]) <= 1: ag.set_point_solid(c, c != ai and c != bi)
+		else: ag.set_point_weight_scale(c, 6.0 - 1.5 * int(off[c]))
+	var P := ag.get_id_path(ai, bi)
+	if P.size() < 2: return none
+	var L := PackedVector2Array([a]); var k := 0   # pulled straight, corners rounded
+	while k < P.size() - 1:
+		var m := P.size() - 1
+		while m > k + 1:
+			var s := Vector2(P[k]); var e := Vector2(P[m]); var n := ceili(s.distance_to(e))
+			if range(n + 1).all(func(t: int) -> bool: return int(off.get(Vector2i(s.lerp(e, float(t) / n).round()), 9)) > 2): break
+			m -= 1
+		k = m; L.append(Vector2(P[k]))
+	L[-1] = b
+	for w: PackedVector2Array in [Transport.rounded(L), L]:
+		var len := Transport.way_len(w)
+		var S := Transport.along(w, 0.0, len, ceili(len))
+		if not Array(S.slice(1, S.size() - 1)).any(_in_way): return S
+	return none
 
 
 ## mark the 4 m blocks within r of p as dry: Wild.gen_data lays no lava pool on them

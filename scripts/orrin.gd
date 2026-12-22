@@ -328,7 +328,11 @@ func _mega_build(m: Dictionary) -> Dictionary:
 	if sc == null: return {}
 	var main: String = MEGA_MAIN.get(m.k, "stone")
 	var mat := MegaArt.own(main, id, Color(col_of(m.k)).lightened(0.35))
-	MegaArt.dress(sc, id, {main: mat})
+	var own := {main: mat}   # its other parts out of the haze too: the wall's scaffolding stood pure white in it
+	for slot: String in MegaArt.dress(sc, id, own):
+		if slot != main: own[slot] = MegaArt.own(slot, id)
+	MegaArt.dress(sc, id, own)
+	var more: Array = own.values().filter(func(o): return o != mat).map(func(o): return [o, o.albedo_color])
 	var n := Node3D.new(); n.add_child(sc); add_child(n)
 	match m.k:
 		"statue":
@@ -338,7 +342,7 @@ func _mega_build(m: Dictionary) -> Dictionary:
 		"tower":
 			var sh := MegaArt.part(sc, "shaft")
 			sh.position = Vector3(0, -3.0, 0); sh.rotation.z = -float(m.lean); sh.scale = Vector3(1, float(m.len) / 160.0, 1)
-	return {"node": n, "mat": mat, "col": mat.albedo_color, "m": m, "y": hgt(m.x, m.z) - 1.0}
+	return {"node": n, "mat": mat, "col": mat.albedo_color, "more": more, "m": m, "y": hgt(m.x, m.z) - 1.0}
 
 
 ## the carved panels round a statue's foot (MegaArt.foot), put up when you come near it
@@ -419,7 +423,8 @@ func tick(dt: float) -> void:
 		var A = act.get(m.id)
 		if A == null and d < far: A = _build(m); act[m.id] = A; _place(A)
 		elif A != null and d > far + 300.0: A.node.queue_free(); act.erase(m.id); A = null
-		if A != null: A.mat.albedo_color = (A.col as Color).lerp(fogc, clampf(d / 3000.0, 0.0, 0.8))
+		if A != null:
+			for o2 in [[A.mat, A.col]] + A.get("more", []): o2[0].albedo_color = (o2[1] as Color).lerp(fogc, clampf(d / 3000.0, 0.0, 0.8))
 		if A != null and A.m.k == "statue" and d < 200.0 and not A.has("foot"): _foot_of(A)
 		if d < 340.0: near.append(m)
 		var fd: float = {"stair": 420.0, "statue": 150.0, "wall": 140.0, "helm": 160.0, "hand": 120.0}.get(m.k, 170.0)

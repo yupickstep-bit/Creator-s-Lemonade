@@ -600,6 +600,9 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   `Wild.has_ground` first (null now, ask again) instead of `tile()`/`is_wall()`, which make a missing chunk on the spot
   (70 ms). The every-second search for landmarks and halts is `Move.site_near`; `World2._far_plant` lays out the far trees
   on a worker. A 780 m ride: 22 frames over 100 ms before, none after.
+- Main roads go round what was built beside them (`Realms._round`, `_way_round`: houses, walls, ruins, cave mounds; 1 m
+  steps, three tiles clear); a road that meets nothing is unchanged. A minecart ride keeps both its halts standing
+  (`ride.halts`) and each lays its half of the line (`TRACK_FAR`), so the rails never end in the open.
 - `mega_models.py` must export materials ("EXPORT"): without slot names every giant fell back to plain stone (`--megatest`
   checks the names).
 - Not built (owner to decide): a separate Hunter rank,

@@ -2204,14 +2204,21 @@ func _floor() -> void:
 	g.save_now()
 
 
+## the stairs onward, of the Depths' own stone: up, five solid steps; down, a kerbed well whose steps sink into the dark
+## (they were flat brown bars with gaps between them)
 func _stair_mesh(dir: String) -> Node3D:
 	var n := Node3D.new()
-	var m := StandardMaterial3D.new(); m.albedo_color = Color("#8a7a62")
+	var m := Art.surface("dfloor", Color("#b8b0a4"), 0.8)
+	var put := func(s: Vector3, at: Vector3, mt: Material) -> void:
+		var b := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = s; b.mesh = bm; b.material_override = mt; b.position = at; n.add_child(b)
 	for i in 5:
-		var b := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(1.2, 0.18, 0.32); b.mesh = bm; b.material_override = m
-		b.position = Vector3(0, i * 0.24 if dir == "up" else 0.0, (i - 2) * 0.32)
-		if dir != "up": b.scale.x = 1.0 - 0.1 * i
-		n.add_child(b)
+		var h := 0.24 * (i + 1) if dir == "up" else 0.36 - 0.07 * i
+		put.call(Vector3(1.2, h, 0.32), Vector3(0, h / 2.0, (i - 2) * 0.32), m)
+	if dir != "up":
+		var dark := StandardMaterial3D.new(); dark.albedo_color = Color.BLACK; dark.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		put.call(Vector3(1.2, 0.03, 0.5), Vector3(0, 0.015, 1.05), dark)
+		for s in [-1.0, 1.0]: put.call(Vector3(0.18, 0.42, 2.26), Vector3(s * 0.69, 0.21, 0.33), m)
+		put.call(Vector3(1.56, 0.42, 0.18), Vector3(0, 0.21, 1.37), m)
 	var l := OmniLight3D.new(); l.light_color = Color("#ffd890"); l.light_energy = 1.2; l.omni_range = 4.0; l.position.y = 1.0; n.add_child(l)
 	return n
 
