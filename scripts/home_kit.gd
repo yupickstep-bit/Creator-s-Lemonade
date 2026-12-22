@@ -7,7 +7,8 @@ extends RefCounted
 ## the fires' animated flames. Used by Interiors.dress (every house), WorkRooms (Aldmoor's shops and works) and
 ## Aldmoor.dress_house (your house). The Low setting keeps Interiors.parts' plain boxes.
 
-const FILES := ["res://assets/models/props/home_kit.glb", "res://assets/models/props/ruin_kit.glb"]   # the second: ruin_props.py, what stands on the ruins' floors (RuinFloor)
+const FILES := ["res://assets/models/props/home_kit.glb", "res://assets/models/props/ruin_kit.glb",   # ruin_props.py: what stands on the ruins' floors (RuinFloor)
+	"res://assets/models/props/hall_kit.glb"]   # hall_props.py: the three big rooms of Aldmoor (Aldmoor.furnish)
 ## what a slot is made of: [texture set ("" = plain, the vertex colours alone), tint, texture repeats against the set's own size]
 const SLOTS := {"wood": ["world/planks", Color(1.3, 1.12, 0.94), 0.5], "dark": ["world/planks", Color(0.8, 0.68, 0.58), 0.5],
 	"iron": ["world/iron", Color(0.42, 0.42, 0.44), 1.0], "gold": ["world/gold", Color(0.7, 0.62, 0.45), 1.0],

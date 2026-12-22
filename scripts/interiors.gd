@@ -514,6 +514,7 @@ static func _fmat(key: String) -> Material:
 		"straw": m = Art.cloth("burlap", Color("#c8a850"))
 		"gold": m = HouseKit.mat("trim", Color("#c9a24a"))
 		"banner": m = Art.cloth("burlap", Color("#8a2a2a"))
+		"leaf": m = Art.cloth("burlap", Color("#3a6a2c"))
 		"fire":
 			var f := StandardMaterial3D.new(); f.albedo_color = Color("#ff7a2a"); f.emission_enabled = true; f.emission = Color("#ff5a10"); f.emission_energy_multiplier = 2.2
 			m = f
@@ -630,6 +631,21 @@ static func parts(kind: String, sz: Vector3, tn: int) -> Array:
 		"bedroll":
 			P.append([Vector3(sz.x, 0.08, sz.z), Vector3(0, 0.04, 0), "wool"])
 			P.append([Vector3(sz.x - 0.1, 0.1, 0.35), Vector3(0, 0.1, -sz.z / 2.0 + 0.25), "cloth"])
+		"truss", "chandelier", "lemonswag": pass   # hung up: Low goes without
+		"pillar", "dais", "plinth", "giantbase": P.append([sz, Vector3(0, sz.y / 2.0, 0), "stone"])
+		"veiled": P.append([Vector3(sz.x * 0.7, sz.y, sz.z * 0.7), Vector3(0, sz.y / 2.0, 0), "cloth"])
+		"coins": P.append([sz * 0.7, Vector3(0, sz.y * 0.35, 0), "gold"])
+		"candles": P.append([Vector3(0.08, sz.y, 0.08), Vector3(0, sz.y / 2.0, 0), "iron"])
+		"lectern":
+			P.append([Vector3(0.12, sz.y, 0.12), Vector3(0, sz.y / 2.0, 0), "dark"])
+			P.append([Vector3(sz.x, 0.08, sz.z), Vector3(0, sz.y, 0), "cloth"])
+		"lemontree":
+			P.append([Vector3(sz.x, 0.5, sz.z), Vector3(0, 0.25, 0), "dark"])
+			P.append([Vector3(sz.x, sz.y - 0.8, sz.z), Vector3(0, sz.y / 2.0 + 0.4, 0), "leaf"])
+		"settle":
+			P.append([Vector3(sz.x, 0.45, sz.z), Vector3(0, 0.225, 0), "wood"])
+			P.append([Vector3(sz.x, sz.y - 0.45, 0.08), Vector3(0, sz.y / 2.0 + 0.225, -sz.z / 2.0 + 0.04), "wood"])
+		_ when kind.begins_with("crown"): P.append([sz, Vector3(0, sz.y / 2.0, 0), "gold"])
 		_:
 			P.append([sz, Vector3(0, sz.y / 2.0, 0), "wood"])
 	return P

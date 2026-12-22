@@ -33,7 +33,7 @@
     "file": "res://assets/models/creatures/mount_horse/tack_saddle.glb",
     "sets": [
      "people/leather",
-     "people/wool",
+     "people/linen",
      "world/iron"
     ],
     "tints": [
@@ -59,7 +59,7 @@
     "file": "res://assets/models/creatures/mount_horse/barding_varrowmark.glb",
     "sets": [
      "world/iron",
-     "people/wool",
+     "people/linen",
      "world/bronze"
     ],
     "tints": [

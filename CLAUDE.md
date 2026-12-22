@@ -344,7 +344,9 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   Sleepers (`SLEEPS`: back, side, curled) are a second body in a nightshirt, eyes shut, under a blanket in the house's own wool that
   fits how they lie: `data/folk_sleep.json`, measured by `tools/anim_kit/folk_sleep.py`; run it after `folk_clips.py` if a sleep clip
   changes. A child or teen (`age_teen`) is the grown body made smaller with a bigger head (`PeopleKit.build_look`: the shape key moves
-  the mesh but not the bones), and `PeopleKit.SOCKET` moves the eyes with an elder's or a broad face. Keepers use `work_counter` (palms on the counter) among their work; a guard's spear stays upright (`FolkLayers._carry`).
+  the mesh but not the bones), and `PeopleKit.SOCKET` moves the eyes with an elder's or a broad face. Keepers use `work_counter` (palms on the counter) among their work, brought to the counter's height at any size by `FolkLayers._palm` (`folk_anims.json` palm); a guard's spear stays upright (`FolkLayers._carry`).
+  A run's planted foot is solved for (`folk_clips.py` `thigh`), so `walk_v` is the clip's own speed. The five rulers' looks are aliases in
+  `folk_looks.json`; King Haldor's long beard and fur mantle come from `tools/art_kit/scripts/ruler_parts.py`.
   `--folkanimtest` holds hands below the shoulders, seats, sleepers and the spear; pictures `PEOPLE_SHOTS=<names> --peopleshots`
   (sleepers, tables, keepers, the pavilion, Sandhaven's market row, the bailey).
 - Our own props (`scripts/prop_kit.gd` `PropKit.make(id)`, models from `tools/art_kit/scripts/props_v2.py` in
@@ -437,7 +439,8 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   `homes.json` items, other looks `bed2`, `bed3`, the goods of a trade on a shelf `goods_<trade>`, things on a table `top_<what>`;
   no textures of its own: slots wear the game's sets, times the vertex colours), merged into one mesh per material, with flames in
   hearths and forges. `Interiors.furniture(par, [{k, size, xf, goods, top}], o)` is the one call (houses, `WorkRooms.furnishing`,
-  `Aldmoor.house_plan`, the Hall's tables); Low or a kind without a model draws `Interiors.parts`' boxes. Layouts: a set with
+  `Aldmoor.house_plan`, the Hall's tables, and `Aldmoor.furnish`: the castle's Great Hall, the Gilded Lemon and the Old Kings' Hall, laid
+  out in `homes_aldmoor.json` "rooms" with `hall_kit.glb` from `hall_props.py`); Low or a kind without a model draws `Interiors.parts`' boxes. Layouts: a set with
   `variants` stands for several, picked by the house's id (`Interiors.set_for`, never the global dice); `lay` says where the beds go
   (back, side, dorm, apart, along), `nook` screens them off behind a partition with a curtained gap (`P.nook.gate`; walkers go
   through `Interiors.via`); items stand on a `wall`, in the `mid`, or `by` a table, slide along to a free place and are left out when
@@ -596,7 +599,7 @@ Tests share one `user://` save folder across checkouts: never run two Godot test
 (`Art.surface` / `Art.PBR` maps each old key to a pack set; `Art.tier()` picks low/medium/high from the
 quality setting), people's cloth, leather, mail, skin and hair (`Art.CLOTH_PBR`), oak bark, and the moon
 (`sky.gd`). Kept on the old art on purpose: leaf, window, ladder, tuft, wool/gambeson (the pack's wool is a
-houndstooth check), and the player's own Depths pictures (`YourArt`). `Art.VC_BALANCE` keeps vertex-coloured
+houndstooth check: nothing in the game wears `people/wool`), and the player's own Depths pictures (`YourArt`). `Art.VC_BALANCE` keeps vertex-coloured
 land surfaces neutral. Screenshots for checking art: `tests/shots.gd` (see its header; needs xvfb, ~5 min). The pack's land table
 is `data/land_looks.json` (renamed: the game's own `data/lands.json` is different data). Note the pack wants
 an autoload named `Lands`, which clashes with the game's `class_name Lands` — resolve before registering.

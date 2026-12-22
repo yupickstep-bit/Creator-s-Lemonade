@@ -283,41 +283,43 @@ static func build_inside(t, kind: String) -> void:
 	g.vast.build_hall(t, x0, z0, W, Dd, H)   # the Old Kings' Hall: a room for each of the Vast (Part 39)
 
 
+## a big room's furniture (homes_aldmoor.json "rooms"; more: the same, picked by the room's own code): r its floor, H its
+## ceiling, y0 how far its floor lies over (or under) a house's boards; turned: half round, for a room laid out with its door
+## to the south whose real door is north. What stands on the floor is solid unless "pass" says the room's own tiles are.
+static func furnish(t, room: String, r: Rect2, H: float, y0 := 0.0, turned := false, more: Array = []) -> void:
+	var D: Dictionary = Interiors.data(); var L: Array = []
+	for e: Array in (D.rooms[room] as Array) + more:
+		var o: Dictionary = e[4] if e.size() > 4 else {}
+		var A: Array = o.get("size", (D.items.get(e[0], {}) as Dictionary).get("size", [0.3, 0.2, 0.3]))
+		var at := Vector2(e[1], e[2]); var yaw := float(e[3]) * PI / 2.0
+		if turned: at = r.size - at; yaw += PI
+		at += r.position
+		var y: float = H - HomeKit.FLOOR if o.has("hang") else y0 + float(o.get("y", 0.0))
+		L.append({"k": e[0], "size": Vector3(A[0], A[1], A[2]), "xf": Transform3D(Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3.ONE * float(o.get("k", 1.0))), Vector3(at.x, y, at.y))}.merged(o))
+		if float(A[1]) > 0.1 and not o.has("pass") and not o.has("hang"): Interiors.add_box(t.g.dun.thin, int(t.g.dun.N), Interiors.box_of(at, float(A[0]) * float(o.get("k", 1.0)) / 2.0, float(A[2]) * float(o.get("k", 1.0)) / 2.0, yaw))
+	Interiors.furniture(t, L, {"seed": hash(room), "ceil": H})
+
+
 ## the castle's Great Hall (Town._keep built its walls, r is its floor, its doors in the south): the throne on a dais at
 ## the far end, a carpet to the doors, pillars, banners, and the court
 static func dress_keep(t, r: Rect2, H: float) -> void:
 	var g = t.g; var N: int = t.N
 	var x0 := r.position.x; var z0 := r.position.y; var W := r.size.x; var Dd := r.size.y
 	var cx := x0 + W / 2.0
-	var wm: Material = t._surf("castle", Color("#c8c0b0"), 0.45)
-	var red: Material = t._mat(Color("#8a2a26"))
 	t._box(Vector3(W, 0.1, Dd), Vector3(cx, -0.01, z0 + Dd / 2.0), t._surf("cfloor", Color("#8a7a6a"), 0.5))   # flagstones, 4 cm over the ground
 	# the carpet from the dais to the doors: woven, with a gold border (P1#16: it was a flat red sheet)
 	t._box(Vector3(2.2, 0.02, Dd - 3.4), Vector3(cx, 0.05, z0 + 3.4 + (Dd - 3.4) / 2.0), Art.cloth("wool", Color("#8a2a26")))
 	for sx in [-1.04, 1.04]: t._box(Vector3(0.1, 0.024, Dd - 3.4), Vector3(cx + sx, 0.052, z0 + 3.4 + (Dd - 3.4) / 2.0), t._mat(Color("#c8a040")))
-	for z in range(int(z0) + 4, int(z0 + Dd) - 2, 5):
-		for x in [int(x0) + 3, int(x0 + W) - 4]:
-			t._box(Vector3(0.9, H, 0.9), Vector3(x + 0.5, H / 2.0, z + 0.5), wm); g.dun.map[z * N + x] = 1
-	t._box(Vector3(4.0, 0.5, 2.6), Vector3(cx, 0.25, z0 + 2.0), t._surf("castle", Color("#d8d0c0"), 0.5))
-	# the throne: a carved back with a crest, arms and a cushioned seat (P1#16: it was a gold box)
-	var tw: Material = t._surf("wood", Color("#5a3a22"), 0.4)
-	var gl := StandardMaterial3D.new(); gl.albedo_color = Color("#d8b048"); gl.metallic = 0.8; gl.roughness = 0.35
-	t._box(Vector3(1.3, 0.45, 0.95), Vector3(cx, 0.72, z0 + 1.75), tw)                      # the seat's base
-	t._box(Vector3(1.1, 0.12, 0.85), Vector3(cx, 1.0, z0 + 1.78), red)                       # the cushion
-	t._box(Vector3(1.3, 2.1, 0.22), Vector3(cx, 1.55, z0 + 1.2), tw)                         # the back
-	t._box(Vector3(0.9, 1.5, 0.04), Vector3(cx, 1.65, z0 + 1.33), red)                       # its cloth
-	t._box(Vector3(0.5, 0.5, 0.1), Vector3(cx, 2.8, z0 + 1.2), gl).rotation.z = PI / 4.0     # the crest
-	for sx in [-0.6, 0.6]:
-		t._box(Vector3(0.14, 0.32, 0.9), Vector3(cx + sx, 1.1, z0 + 1.75), tw)              # the arms
-		t._box(Vector3(0.16, 0.06, 0.94), Vector3(cx + sx, 1.28, z0 + 1.75), gl)
-		t._box(Vector3(0.12, 0.12, 0.12), Vector3(cx + sx, 2.66, z0 + 1.2), gl)             # finials
+	furnish(t, "keep", r, H, -0.015)
+	for z in range(int(z0) + 4, int(z0 + Dd) - 2, 5):   # the pillars
+		for x in [int(x0) + 3, int(x0 + W) - 4]: g.dun.map[z * N + x] = 1
 	for x in range(int(cx) - 2, int(cx) + 2):   # the dais and the throne on it: solid from the back wall to the dais's front
 		for z in range(int(z0), int(z0) + 4): g.dun.map[z * N + x] = 1
 	for x in [x0 + 0.06, x0 + W - 0.06]:
 		for z in [z0 + 6.0, z0 + 14.0]: Town.banner(t, Vector3(x, 3.4, z), PI / 2.0 if x < cx else -PI / 2.0, Vector2(1.2, 2.4))
-	Signs.board(t, "The King holds court in the plaza today.", Vector3(cx, 0.32, z0 + 3.32), 0.0, Color("#f6cf4e"), 3.4, 0.3)   # on the dais's front, not floating (P1#16)
-	for z in range(int(z0) + 2, int(z0 + Dd), 5):
-		var l := OmniLight3D.new(); l.light_color = Color("#ffc888"); l.light_energy = 1.1; l.omni_range = 9.0; l.position = Vector3(cx, H - 0.6, z); t.add_child(l)
+	Signs.board(t, "The King holds court in the plaza today.", Vector3(cx, 0.38, z0 + 2.87), 0.0, Color("#f6cf4e"), 3.4, 0.3)   # stood on the dais's steps, not floating (P1#16)
+	for v in [2.0, 7.0, 12.0, 17.0]:   # the chandeliers' light, and one over the throne
+		var l := OmniLight3D.new(); l.light_color = Color("#ffc888"); l.light_energy = 1.1; l.omni_range = 9.0; l.position = Vector3(cx, H - (0.6 if v < 3.0 else 1.6), z0 + v); t.add_child(l)
 	_person(t, "Captain Veyra", "knight", "#3a4a8a", cx - 3.0, z0 + 6.0, "the captain of the guard", [], r)
 	_person(t, "Lady Seraphine", "noble", "#6a3a8a", cx + 3.0, z0 + 6.0, "a lady of the court", [], r)
 	_person(t, "the Royal Steward", "noble", "#3a3a6a", cx + 3.5, z0 + 12.0, "the Royal Steward", [], r)

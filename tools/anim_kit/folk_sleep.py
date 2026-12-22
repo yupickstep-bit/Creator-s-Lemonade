@@ -64,6 +64,9 @@ def drape(P, under, cx):
     Q = P[(P[:, 1] < TOP + CELL) & (P[:, 1] > FOOT) & (np.abs(P[:, 0]) < W)]
     i = np.round((TOP - Q[:, 1]) / CELL).astype(int).clip(0, nu - 1); j = np.round((Q[:, 0] + W) / CELL).astype(int)
     np.maximum.at(H, (i, j), Q[:, 2] - under + THICK)
+    u = np.arange(nu)[:, None] * CELL; x = np.arange(nx)[None] * CELL - W      # where no one lies the bedding still bunches in soft folds (it lay flat as a board past drawn-up feet)
+    fold = 0.105 + 0.032 * np.sin(9.0 * u + 3.0 * x + 1.2 * np.sin(5 * x)) + 0.018 * np.sin(17.0 * u - 8.0 * x)
+    H = np.maximum(H, fold * np.clip((W - np.abs(x)) / 0.16, 0, 1) ** 0.6 * np.clip((TOP - FOOT - u) / 0.14, 0, 1) ** 0.6 * np.clip((u - 0.25) / 0.2, 0, 1))
     for _ in range(2):                                        # close the gaps between points, and cloth is no needle
         E = np.pad(H, 1); H = np.max([E[1 + a:nu + 1 + a, 1 + b:nx + 1 + b] for a in (-1, 0, 1) for b in (-1, 0, 1)], 0)
     body = H.copy(); h = H.copy(); pull = 0.0014 + 0.006 * np.exp(-np.arange(nu)[:, None] * CELL / 0.05)   # its free edge falls in close

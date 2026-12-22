@@ -532,16 +532,13 @@ static func facade(t, P: Dictionary) -> void:
 	Signs.board(t, str(SH.get("n", "The Gilded Lemon")), Vector3(door.x + 1.3, 2.6, door.y + nv.y * 1.25), 0.0, Color("#ffe070"), 1.9, 0.42)
 	var lem := lemon_mesh(0.26)
 	lem.position = Vector3(door.x + 1.3, 2.12, door.y + nv.y * 1.25); t.add_child(lem)
-	var tree := lemon_tree(1.0)
-	var tq := out + Vector2(-2.6, 0.0)   # its crown leans east: clear of the next tile
-	tree.position = Vector3(tq.x, 0.0, tq.y); t.add_child(tree)
-	g.dun.map[floori(tq.y) * t.N + floori(tq.x)] = 1
-	var cr: Material = t._surf("wood", Color("#9a7a50"), 0.6)
-	var cq := out + Vector2(2.3, 0.0)
-	t._box(Vector3(0.7, 0.45, 0.5), Vector3(cq.x, 0.22, cq.y), cr)
-	for i in 6:
-		var l2 := lemon_mesh(0.09); l2.position = Vector3(cq.x - 0.22 + (i % 3) * 0.22, 0.5, cq.y - 0.1 + (i / 3) * 0.2); t.add_child(l2)
-	g.dun.map[floori(cq.y) * t.N + floori(cq.x)] = 1
+	# a lemon tree in a tub and a crate of lemons either side of the door
+	var L: Array = []
+	for e: Array in [["lemontree", out + Vector2(-2.6, 0.0)], ["lemons", out + Vector2(2.3, 0.0)]]:
+		var A: Array = Interiors.data().items[e[0]].size
+		L.append({"k": e[0], "size": Vector3(A[0], A[1], A[2]), "xf": Transform3D(Basis(Vector3.UP, PI), Vector3(e[1].x, -HomeKit.FLOOR, e[1].y))})
+		g.dun.map[floori(e[1].y) * t.N + floori(e[1].x)] = 1
+	Interiors.furniture(t, L)
 
 
 ## a lemon: a slightly pointed yellow sphere, waxy
@@ -553,28 +550,6 @@ static func lemon_mesh(r: float) -> MeshInstance3D:
 	return mi
 
 
-## a little lemon tree: a tub, a crooked trunk, a dark-green crown with lemons in it
-static func lemon_tree(k: float) -> Node3D:
-	var n := Node3D.new()
-	var stone := StandardMaterial3D.new(); stone.albedo_color = Color("#7a7268"); stone.roughness = 0.95
-	var tub := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = 0.42 * k; cm.bottom_radius = 0.34 * k; cm.height = 0.5 * k
-	tub.mesh = cm; tub.material_override = stone; tub.position.y = 0.25 * k; n.add_child(tub)
-	var bark := StandardMaterial3D.new(); bark.albedo_color = Color("#5a4632"); bark.roughness = 0.95
-	var tr := MeshInstance3D.new(); var tm := CylinderMesh.new(); tm.top_radius = 0.05 * k; tm.bottom_radius = 0.08 * k; tm.height = 1.1 * k
-	tr.mesh = tm; tr.material_override = bark; tr.position.y = 1.0 * k; tr.rotation.z = 0.08; n.add_child(tr)
-	var leaf := StandardMaterial3D.new(); leaf.albedo_color = Color("#2f5a24"); leaf.roughness = 0.85
-	var rng := RandomNumberGenerator.new(); rng.seed = 77
-	for i in 5:
-		var c := MeshInstance3D.new(); var s := SphereMesh.new(); s.radius = rng.randf_range(0.28, 0.4) * k; s.height = s.radius * 1.7
-		c.mesh = s; c.material_override = leaf
-		c.position = Vector3(rng.randf_range(-0.25, 0.25) * k, (1.55 + rng.randf_range(-0.1, 0.25)) * k, rng.randf_range(-0.25, 0.25) * k); n.add_child(c)
-	for i in 9:
-		var l := lemon_mesh(0.06 * k)
-		var a := rng.randf() * TAU
-		l.position = Vector3(cos(a) * 0.38 * k, (1.35 + rng.randf() * 0.45) * k, sin(a) * 0.38 * k); n.add_child(l)
-	return n
-
-
 ## inside (r: the room's floor, its door in the north wall): the counter with Tansy Vell behind it, shelves of bottles on
 ## the back wall, the press, Pip at the rumour table, Quiet Wren's booth. Laid out as the old room was (the door to the
 ## south) and turned half round onto the real house.
@@ -584,36 +559,15 @@ func dress_inside(t, r: Rect2, H: float, P: Dictionary = {}) -> void:
 	var F := func(v: Vector2) -> Vector2: return Vector2(x0 + x0 + W - v.x, z0 + z0 + Dd - v.y)
 	var at := func(n: Node3D, x: float, y: float, z: float) -> void:
 		var q: Vector2 = F.call(Vector2(x, z)); n.position = Vector3(q.x, y, q.y); t.add_child(n)
-	var bx := func(size: Vector3, x: float, y: float, z: float, m: Material) -> void:
-		var q: Vector2 = F.call(Vector2(x, z)); t._box(size, Vector3(q.x, y, q.y), m)
 	var solid := func(x: float, z: float) -> void:
 		var q: Vector2 = F.call(Vector2(x, z)); g.dun.map[floori(q.y) * N + floori(q.x)] = 1
-	var wood: Material = t._surf("wood", Color("#a07a50"), 0.6)
-	var dark: Material = t._surf("wood", Color("#6a4a30"), 0.6)
 	var cx := x0 + W / 2.0
+	Aldmoor.furnish(t, "lemon", r, H, 0.0, true)   # the counter, the shelves of bottles, the press, the tables; what stands on tiles is made solid here
 	# the counter across the room, with a gap at the right end for Tansy
 	var cz := z0 + 3.0
-	bx.call(Vector3(W - 3.0, 0.8, 0.7), x0 + (W - 3.0) / 2.0 + 0.5, 0.4, cz + 0.35, wood)
-	bx.call(Vector3(W - 2.8, 0.06, 0.82), x0 + (W - 3.0) / 2.0 + 0.5, 0.83, cz + 0.35, dark)
 	for x in range(int(x0), int(x0 + W) - 2): solid.call(x + 0.5, cz + 0.5)
-	for i in 7:   # bottles on the counter, none before Tansy's face
-		var bqx := x0 + 1.4 + i * 0.55
-		if absf(bqx - (cx - 0.5)) > 0.6: at.call(_bottle(potion_col(i)), bqx, 0.86, cz + 0.3)
-	# shelves of bottles on the back wall
-	for row in 3:
-		bx.call(Vector3(W - 2.0, 0.06, 0.4), cx, 0.9 + row * 0.6, z0 + 0.25, dark)
-		for i in int(W - 2.5) * 3:
-			at.call(_bottle(potion_col(i + row)), x0 + 1.3 + i * 0.33, 0.93 + row * 0.6, z0 + 0.25)
 	for x in range(int(x0), int(x0 + W)): solid.call(x + 0.5, z0 + 0.5)
-	# the press and barrels in the back corner, lemons hung from the beam
-	var press := MeshInstance3D.new(); var pm := CylinderMesh.new(); pm.top_radius = 0.45; pm.bottom_radius = 0.5; pm.height = 1.0
-	press.mesh = pm; press.material_override = dark; at.call(press, x0 + W - 1.2, 0.5, z0 + 1.2)
-	bx.call(Vector3(0.12, 1.4, 0.12), x0 + W - 1.2, 1.4, z0 + 1.2, wood)
-	bx.call(Vector3(1.0, 0.1, 0.1), x0 + W - 1.2, 2.05, z0 + 1.2, wood)
 	solid.call(x0 + W - 1.5, z0 + 1.5); solid.call(x0 + W - 0.5, z0 + 1.5)
-	bx.call(Vector3(W, 0.18, 0.18), cx, H - 0.5, z0 + 2.0, dark)
-	for i in 8: at.call(lemon_mesh(0.07), x0 + 1.0 + i * (W - 2.0) / 7.0, H - 0.75 - (i % 2) * 0.1, z0 + 2.0)
-	at.call(lemon_tree(0.8), x0 + 0.7, 0.0, cz + 1.6)
 	solid.call(x0 + 0.5, cz + 1.6)
 	# warm light over the counter
 	var lt := OmniLight3D.new(); lt.light_color = Color("#ffd27a"); lt.light_energy = 1.3; lt.omni_range = 7.0; at.call(lt, cx, H - 0.8, cz)
@@ -628,13 +582,8 @@ func dress_inside(t, r: Rect2, H: float, P: Dictionary = {}) -> void:
 	# Pip the pot-boy at the rumour table (left), Quiet Wren in her booth (right)
 	for side in [[x0 + 1.8, "lemon_rum", "Pip the pot-boy", "villager", "#6a5a3a", "Pip:m"], [x0 + W - 1.8, "lemon_info", str(SH.get("wren", "Quiet Wren")), "robe", "#2a2a34", str(SH.get("wren", "Quiet Wren")) + ":f"]]:
 		var tx: float = side[0]; var tz := z0 + Dd - 3.5   # in the middle of a tile row
-		bx.call(Vector3(1.4, 0.08, 1.0), tx, 0.78, tz, wood)
-		bx.call(Vector3(0.12, 0.78, 0.12), tx, 0.39, tz, dark)
 		solid.call(tx - 0.5, tz); solid.call(tx + 0.5, tz)
 		var c := OmniLight3D.new(); c.light_color = Color("#ffb860"); c.light_energy = 0.7; c.omni_range = 3.5; at.call(c, tx, 1.1, tz)
-		var cn := MeshInstance3D.new(); var cyl := CylinderMesh.new(); cyl.top_radius = 0.03; cyl.bottom_radius = 0.035; cyl.height = 0.16; cn.mesh = cyl
-		var wax := StandardMaterial3D.new(); wax.albedo_color = Color("#f0e4c0"); wax.emission_enabled = true; wax.emission = Color("#ffb860"); wax.emission_energy_multiplier = 0.6
-		cn.material_override = wax; at.call(cn, tx, 0.9, tz)
 		var fx: float = tx + (-0.9 if tx > cx else 0.9)
 		var who := _folk(t, str(side[3]), str(side[4]), "", str(side[5]), F.call(Vector2(fx, tz - 0.4)), str(side[1]))
 		who.rotation.y = face
@@ -650,26 +599,9 @@ func first_visit() -> void:
 	g.talk_ui.pages.call_deferred(str(SH.get("n", "The Gilded Lemon")), D.get("lore", []), Callable())
 
 
-func potion_col(i: int) -> Color:
-	var P: Array = D.get("potions", [])
-	return Color(str(P[i % P.size()].c)) if not P.is_empty() else Color("#e8c430")
-
-
-func _bottle(c: Color) -> Node3D:
-	var n := Node3D.new()
-	var gm := StandardMaterial3D.new(); gm.albedo_color = Color(c.r, c.g, c.b, 0.85); gm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	gm.roughness = 0.15; gm.emission_enabled = true; gm.emission = c; gm.emission_energy_multiplier = 0.12
-	var b := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = 0.07; cm.bottom_radius = 0.08; cm.height = 0.24; cm.radial_segments = 10
-	b.mesh = cm; b.material_override = gm; b.position.y = 0.12; n.add_child(b)
-	var nk := MeshInstance3D.new(); var nm := CylinderMesh.new(); nm.top_radius = 0.025; nm.bottom_radius = 0.03; nm.height = 0.09; nm.radial_segments = 8
-	var cork := StandardMaterial3D.new(); cork.albedo_color = Color("#8a6a44"); cork.roughness = 0.95
-	nk.mesh = nm; nk.material_override = cork; nk.position.y = 0.28; n.add_child(nk)
-	return n
-
-
 func _folk(t, kind: String, c1: String, c2: String, who: String, at: Vector2, job: String) -> Node3D:
 	var f := Folk.make(kind, c1, c2, 1.0, hash(who), who)
-	f.position = Vector3(at.x, 0, at.y); f.player_ref = g.player
+	f.position = Vector3(at.x, 0.06, at.y); f.player_ref = g.player   # on the floor boards
 	f.activity = "work"; f.work_hint = job
 	t.add_child(f)
 	g.dun.map[int(at.y) * int(g.dun.N) + int(at.x)] = 1

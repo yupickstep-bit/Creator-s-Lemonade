@@ -2,6 +2,7 @@ extends Node
 ## Close-up pictures of the art pack's people (scripts/folk.gd), for checking how they look: a line-up of every kind,
 ## named keepers, your own body in armour, a rider, and the marble statue. Needs a real display (not --headless):
 ##   SHOTS_DIR=/tmp/x xvfb-run -a -s "-screen 0 960x600x24" godot --path . --rendering-driver opengl3 -- --folkshots
+## FOLK_WHO="King Haldor Icebeard:noble,archer" takes only those (who:kind, or a kind), whole and close up.
 var g
 var out := ""
 
@@ -23,6 +24,21 @@ func _ready() -> void:
 	var sun := DirectionalLight3D.new(); sun.rotation_degrees = Vector3(-40, 30, 0); sun.light_energy = 1.3; stage.add_child(sun)
 	var fill := OmniLight3D.new(); fill.position = Vector3(0, 3, 4); fill.omni_range = 12; fill.light_energy = 0.8; stage.add_child(fill)
 	var cam := Camera3D.new(); stage.add_child(cam); cam.current = true; cam.fov = 40
+	var who := OS.get_environment("FOLK_WHO").split(",", false)
+	for i in range(0, who.size(), 5):
+		var line: Array = []
+		for j in range(i, mini(i + 5, who.size())):
+			var a := who[j].split(":"); var kd: String = a[a.size() - 1]
+			var f := Folk.make(kd, "#3a6ad0" if kd == "soldier" else "", "", 1.0, 100 + j, a[0] if a.size() > 1 else "")
+			f.position = Vector3((j - i - 2) * 1.1, 0, 0); stage.add_child(f); line.append(f)
+		cam.fov = 40; cam.position = Vector3(0, 1.1, 5.4); cam.look_at(stage.global_position + Vector3(0, 0.75, 0))
+		await _wait(20); _shot("who_%d" % i)
+		cam.fov = 24
+		for j in line.size():
+			cam.position = Vector3((j - 2) * 1.1 + 0.7, 1.35, 2.3); cam.look_at(stage.global_position + Vector3((j - 2) * 1.1, 1.05, 0))
+			await _wait(4); _shot("who_%d_%d" % [i, j])
+		for f in line: f.queue_free()
+	if not who.is_empty(): get_tree().quit(); return
 	# 1: every kind of crowd person
 	var row: Array = []
 	var kinds := ["villager", "merchant", "robe", "guard", "knight", "noble", "soldier", "archer"]

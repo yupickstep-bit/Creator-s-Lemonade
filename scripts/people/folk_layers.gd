@@ -4,6 +4,7 @@ extends SkeletonModifier3D
 ## - look-at: neck and head turn toward you when you're near and not behind them, within limits, eased in and out
 ## - breathing: the chest rises and the shoulders lift a little, faster while walking
 ## - a guard's spear: upright in the fist under every clip (guard_stand's arm), along the fingers only to strike
+## - a keeper's palms on the counter: it stands as high for everyone, and a tall one's hands hovered over it
 ## - blinking now and then while you're near (PeopleKit.blink)
 ## A SkeletonModifier3D runs after the clips each frame and its change is undone before the next, so nothing builds
 ## up, even when DistanceAnimLOD only advances the clips every few frames. Off screen or far away it does nothing.
@@ -50,6 +51,8 @@ func _process_modification_with_delta(dt: float) -> void:
 	if not force:
 		if _vis != null and not _vis.is_on_screen(): return
 	_carry(sk)
+	if folk._clip == "folk/work_counter":
+		for side in [".L", ".R"]: _palm(sk, side)
 	if not force:
 		var cam := get_viewport().get_camera_3d() if get_viewport() != null else null
 		if cam != null and cam.global_position.distance_to(folk.global_position) > FolkMotion.num("look.far", 30.0): return
@@ -69,6 +72,25 @@ func _carry(sk: Skeleton3D) -> void:
 	if not (strike or folk._clip.begins_with("folk/guard_") or folk._clip == "folk/walk_march"):   # these hold it themselves
 		for b: int in _grip: sk.set_bone_pose_rotation(b, _grip[b])
 	shaft = (sk.get_bone_global_pose(sk.find_bone("hand.R")).basis * folk.spear.basis * Vector3.UP).normalized()
+
+
+## bring one hand down (or up) to the counter's top: the clip's reach is right for a body of one size only
+func _palm(sk: Skeleton3D, side: String) -> void:
+	var u := sk.find_bone("upper_arm" + side); var f := sk.find_bone("forearm" + side); var h := sk.find_bone("hand" + side)
+	var a := sk.get_bone_global_pose(u).origin; var b := sk.get_bone_global_pose(f).origin; var hand := sk.get_bone_global_pose(h)
+	var up := sk.global_transform.basis.get_scale().y
+	var d := (FolkMotion.num("palm.top", 0.855) - (sk.to_global(hand.origin).y - folk.global_position.y)) / up + FolkMotion.num("palm.wrist", 0.046)
+	if absf(d) > FolkMotion.num("palm.reach", 0.16): return   # no counter's height in reach: a table, a desk
+	var to := hand.origin + Vector3(0.0, d, 0.0)
+	var l1 := a.distance_to(b); var l2 := b.distance_to(hand.origin)
+	var flat := Vector3(to.x - a.x, 0.0, to.z - a.z); var far := sqrt(maxf(0.0, pow((l1 + l2) * 0.985, 2.0) - pow(to.y - a.y, 2.0)))
+	if flat.length() > far: to = Vector3(a.x, to.y, a.z) + flat.normalized() * far   # arms too short to reach down there: the hands rest nearer the body
+	var r := clampf(a.distance_to(to), absf(l1 - l2) + 0.001, l1 + l2 - 0.001)
+	var n := (hand.origin - a).cross(b - a).normalized()
+	_rot_global(sk, u, Quaternion((b - a).normalized(), ((to - a).normalized()).rotated(n, acos(clampf((l1 * l1 + r * r - l2 * l2) / (2.0 * l1 * r), -1.0, 1.0)))))
+	var b2 := sk.get_bone_global_pose(f).origin
+	_rot_global(sk, f, Quaternion((sk.get_bone_global_pose(h).origin - b2).normalized(), (to - b2).normalized()))
+	sk.set_bone_global_pose(h, Transform3D(hand.basis, sk.get_bone_global_pose(h).origin))   # the palm stays as flat as the clip has it
 
 
 func _rot_global(sk: Skeleton3D, b: int, q: Quaternion) -> void:

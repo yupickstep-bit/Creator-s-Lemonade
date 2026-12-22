@@ -1028,16 +1028,15 @@ func map_marks(wm) -> void:
 func build_hall(t, x0: int, z0: int, W: int, Dd: int, H: float) -> void:
 	var N := 40
 	var wm: Material = t._surf("castle", Color("#c8c0b0"), 0.45)
-	var wood: Material = t._surf("wood", Color.WHITE, 0.6)
-	var gold := StandardMaterial3D.new(); gold.albedo_color = Color("#e0b040"); gold.emission_enabled = true; gold.emission = Color("#3a2600"); gold.metallic = 0.6
-	var red: Material = t._mat(Color("#8a2a26"))
-	# the gallery's carpet, and the alcoves' partitions: 5 rooms down each side
-	t._box(Vector3(4.0, 0.02, Dd - 7.0), Vector3(20, 0.02, z0 + 6.0 + (Dd - 7.0) / 2.0), red)
+	var more: Array = []   # what the room's list can't know: the statues still veiled, the lecterns by the giants' statues
+	# the gallery's carpet, woven, with a gold border, and the alcoves' partitions: 5 rooms down each side
+	t._box(Vector3(4.0, 0.02, Dd - 7.0), Vector3(20, 0.02, z0 + 6.0 + (Dd - 7.0) / 2.0), Art.cloth("wool", Color("#8a2a26")))
+	for sx in [-1.9, 1.9]: t._box(Vector3(0.12, 0.024, Dd - 7.0), Vector3(20 + sx, 0.022, z0 + 6.0 + (Dd - 7.0) / 2.0), t._mat(Color("#c8a040")))
 	var zs := [z0 + 6, z0 + 11, z0 + 16, z0 + 21, z0 + 26, z0 + 31]
 	for zp in zs:
 		for side in [0, 1]:
 			var xa := x0 if side == 0 else 27; var xb := 13 if side == 0 else x0 + W - 1
-			t._box(Vector3(xb - xa + 1, H * 0.7, 0.3), Vector3((xa + xb + 1) / 2.0, H * 0.35, zp + 0.5), wm)
+			t._box(Vector3(xb - xa + 0.5, H * 0.7, 0.3), Vector3((xa + xb + (0.5 if side == 0 else 1.5)) / 2.0, H * 0.35, zp + 0.5), wm)   # to the middle of its pillar
 			for x in range(xa, xb + 1): g.dun.map[zp * N + x] = 1
 	var rooms: Array = []
 	for slot in 5:
@@ -1049,7 +1048,6 @@ func build_hall(t, x0: int, z0: int, W: int, Dd: int, H: float) -> void:
 		var back := x0 + 1.5 if R.side == 0 else x0 + W - 1.5
 		var front := 11.5 if R.side == 0 else 28.5
 		var face_yaw := PI / 2.0 if R.side == 0 else -PI / 2.0
-		t._box(Vector3(1.6, 0.5, 1.6), Vector3(back, 0.25, cz), wm)
 		g.dun.map[int(cz) * N + int(back)] = 1
 		if i >= GS.size():
 			_label(t, "This room waits for a giant no one has found yet.", Vector3(back, 2.4, cz), Color("#a89a86"))
@@ -1066,51 +1064,44 @@ func build_hall(t, x0: int, z0: int, W: int, Dd: int, H: float) -> void:
 			t.add_child(mdl)
 			_label(t, G.name, Vector3(back, 3.2, cz), Color(G.col))
 		else:
-			var v := MeshInstance3D.new(); var cn := CylinderMesh.new(); cn.top_radius = 0.0; cn.bottom_radius = 0.9; cn.height = 2.2; v.mesh = cn
-			var vm := StandardMaterial3D.new(); vm.albedo_color = Color("#6a6460"); v.material_override = vm; v.position = Vector3(back, 1.6, cz); t.add_child(v)
-			_label(t, "veiled", Vector3(back, 3.0, cz), Color("#a89a86"))
+			more.append(["veiled", back - x0, cz - z0, 1 if R.side == 0 else 3, {"y": 0.5, "pass": 1}])
+			_label(t, "veiled", Vector3(back, 3.1, cz), Color("#a89a86"))
 		# the lectern with the book, and the Old King's chest
-		t._box(Vector3(0.5, 1.0, 0.4), Vector3(front, 0.5, cz - 1.2), wood)
-		t._box(Vector3(0.6, 0.08, 0.5), Vector3(front, 1.04, cz - 1.2), t._mat(Color("#e8dcc0")))
+		more.append(["lectern", front - x0, cz - 1.2 - z0, 1 if R.side == 0 else 3, {"pass": 1}])
 		g.dun.map[int(cz - 1.2) * N + int(front)] = 1
 		t.stations.append({"key": "gk:book:" + G.id, "n": "read the book of " + (G.name if f else "a veiled giant"), "x": front + (1.0 if R.side == 0 else -1.0), "z": cz - 1.2, "node": null})
 		var taken: bool = st().chest.has(G.id)
-		t._box(Vector3(0.9, 0.55, 0.6), Vector3(front, 0.28, cz + 1.2), t._surf("wood", Color("#8a5a30"), 0.6))
-		var lid: MeshInstance3D = t._box(Vector3(0.92, 0.14, 0.62), Vector3(front, 0.62, cz + 1.2), gold)
-		if taken: lid.rotation.x = -0.9
+		var lid := _chest(t, Vector3(front, 0.0, cz + 1.2), face_yaw, 1.15, taken)
 		g.dun.map[int(cz + 1.2) * N + int(front)] = 1
 		t.stations.append({"key": "gk:chest:" + G.id, "n": "the Old King's chest", "x": front + (1.0 if R.side == 0 else -1.0), "z": cz + 1.2, "node": lid})
 	# the treasury: seven crowns, the Chronicle of the Old Kings, the great chest and the map of the Vast
 	for i in CROWNS.size():
 		var cx := 14.0 + i * 2.0
-		t._box(Vector3(0.7, 1.0, 0.7), Vector3(cx, 0.5, z0 + 0.8), wm)
-		var ring := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = 0.22; cm.bottom_radius = 0.2; cm.height = 0.16; ring.mesh = cm; ring.material_override = gold
-		ring.position = Vector3(cx, 1.1, z0 + 0.8); if i == 6: ring.rotation.z = 0.2
-		t.add_child(ring)
 		g.dun.map[z0 * N + int(cx)] = 1
 		t.stations.append({"key": "gk:crown:%d" % i, "n": "a crown", "x": cx, "z": z0 + 1.8, "node": null})
-	for q in [[16.0, z0 + 4.5, 1.0], [24.5, z0 + 4.0, 0.8]]:
-		var pile := MeshInstance3D.new(); var pc := CylinderMesh.new(); pc.top_radius = 0.0; pc.bottom_radius = 0.9 * q[2]; pc.height = 0.6 * q[2]; pile.mesh = pc; pile.material_override = gold
-		pile.position = Vector3(q[0], 0.3 * q[2], q[1]); t.add_child(pile)
-	t._box(Vector3(0.5, 1.0, 0.4), Vector3(20, 0.5, z0 + 3.0), wood)
-	t._box(Vector3(0.6, 0.08, 0.5), Vector3(20, 1.04, z0 + 3.0), t._mat(Color("#e8dcc0")))
 	g.dun.map[(z0 + 3) * N + 20] = 1
 	t.stations.append({"key": "gk:book:chron", "n": "The Chronicle of the Old Kings", "x": 20.0, "z": z0 + 4.0, "node": null})
-	t._box(Vector3(1.3, 0.7, 0.8), Vector3(22.5, 0.35, z0 + 2.2), wood)
-	var tl: MeshInstance3D = t._box(Vector3(1.32, 0.2, 0.82), Vector3(22.5, 0.8, z0 + 2.2), gold)
-	if st().chest.has("all"): tl.rotation.x = -0.9
+	var tl := _chest(t, Vector3(22.5, 0.0, z0 + 2.2), 0.0, 1.7, st().chest.has("all"))
 	g.dun.map[(z0 + 2) * N + 22] = 1
 	t.stations.append({"key": "gk:final", "n": "the Treasury of the Old Kings", "x": 22.5, "z": z0 + 3.2, "node": tl})
-	t._box(Vector3(2.6, 0.12, 2.6), Vector3(17.0, 0.9, z0 + 8.5), wood)
-	t._box(Vector3(0.3, 0.85, 0.3), Vector3(17.0, 0.42, z0 + 8.5), wood)
-	t._box(Vector3(2.4, 0.02, 2.4), Vector3(17.0, 0.97, z0 + 8.5), t._mat(Color("#e8dcc0")))
+	var mt := 0.85 * HomeKit.hk("maptable") + 0.02   # a pin on the map table for each giant found
 	for G in giants():
-		if found(G.id): t._box(Vector3(0.16, 0.04, 0.16), Vector3(16.0 + (hash(G.id) % 20) / 10.0, 0.99, z0 + 7.5 + (hash(G.id + "z") % 20) / 10.0), t._mat(Color(G.col)))
+		if found(G.id): t._box(Vector3(0.09, 0.05, 0.09), Vector3(16.3 + (hash(G.id) % 20) * 0.07, mt, z0 + 8.05 + (hash(G.id + "z") % 20) * 0.045), t._mat(Color(G.col)))
 	g.dun.map[(z0 + 8) * N + 17] = 1
 	t.stations.append({"key": "gk:map", "n": "the Map of the Vast", "x": 18.6, "z": z0 + 8.5, "node": null})
 	_npc_town(t, "velmora", 22.0, z0 + 6.5)
+	Aldmoor.furnish(t, "kings", Rect2(x0, z0, W, Dd), H, -HomeKit.FLOOR, false, more)   # pillars, plinths and crowns, lecterns, the treasury's gold (its own tiles are solid already)
 	var lab := Label3D.new(); lab.text = "THE OLD KINGS' HALL"; lab.modulate = Color("#f6cf4e"); lab.outline_size = 10; lab.font_size = 56; lab.pixel_size = 0.004
 	lab.billboard = BaseMaterial3D.BILLBOARD_ENABLED; lab.position = Vector3(20, H - 1.2, z0 + 3.0); t.add_child(lab)
+
+
+## a chest of the Old Kings, its lid open once it is emptied. Returns the lid: its station's node (use() throws it open)
+func _chest(t, at: Vector3, yaw: float, k: float, open: bool) -> Node3D:
+	var n := PropKit.make("chest_rich")
+	n.position = at; n.rotation.y = yaw; n.scale = Vector3.ONE * k; t.add_child(n)
+	var lid: Node3D = n.find_child("lid", true, false)
+	if open: lid.rotation.x = -0.9
+	return lid
 
 
 func _label(t, s: String, p: Vector3, c: Color) -> void:

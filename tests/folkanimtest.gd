@@ -105,7 +105,7 @@ func _ready() -> void:
 			if sp > 2.0:   # a run's stance is ~6 frames long: one body reads 1.15 to 1.23 by where in the stride it starts, so take the mean of 16
 				for i in 15: f.free(); f = _body("villager", k, 43); slip += _slip(f, sp)
 				slip /= 16.0
-			var lim: float = 0.3 if sp < 2.0 else 0.36 * sp   # run_plain's keyed stance foot doesn't move back at an even speed: ~0.35 x sp slide (weak; its keys need reworking)
+			var lim: float = 0.3 if sp < 2.0 else (0.15 if k == 1.0 else 0.2) * sp   # a child at a grown runner's pace is at its clip's top rate
 			check(slip < lim, "size %.1f at %.2f m/s: planted feet slide %.2f m/s (%s at x%.2f)" % [k, sp, slip, f.anim.current_animation, f.anim.speed_scale])
 			f.free()
 	# --- nothing snaps: idle -> walk -> stop -> greeting -> talk -> work -> attack -> idle
@@ -227,6 +227,16 @@ func _ready() -> void:
 		if up > 4: highs.append("%s (%d of 24)" % [n, up])
 	check(highs.is_empty(), "no work, idle or guard clip keeps both hands at shoulder height (%s)" % [highs])
 	check(not FolkMotion.arr("roles.work.once").has("folk/idle_stretch"), "and nobody stretches, arms up, behind a counter")
+	# --- a keeper's palms lie on the counter whatever their size
+	for q: Array in [["f", 0.95], ["f", 1.12], ["m", 0.95], ["m", 1.12]]:
+		var kp := _body("merchant", q[1], 54, q[0]); var ks := _sk(kp); kp._live(); var ly := FolkLayers.new(); ly.folk = kp; ks.add_child(ly)
+		kp._clip = "folk/work_counter"; kp.anim.play(kp._clip, 0.0); kp.anim.seek(1.0, true)
+		var was := ks.to_global(ks.get_bone_global_pose(ks.find_bone("hand.L")).origin).y
+		for side in [".L", ".R"]: ly._palm(ks, side)
+		var offm := 0.0; var upk := ks.global_transform.basis.get_scale().y
+		for side in ["hand.L", "hand.R"]: offm = maxf(offm, absf(ks.to_global(ks.get_bone_global_pose(ks.find_bone(side)).origin).y - kp.global_position.y - FolkMotion.num("palm.top", 0.0) - FolkMotion.num("palm.wrist", 0.0) * upk))
+		check(offm < 0.006, "a keeper of size %.2f (%s) has both palms on the counter (%.1f cm off; the clip alone %.1f cm)" % [upk, q[0], offm * 100.0, (was - kp.global_position.y - 0.855 - 0.046 * upk) * 100.0])
+		kp.free()
 	# --- at home: seated on the chair, and asleep in a nightshirt under a blanket
 	var hm := _body("villager", 1.0, 53, "f")
 	hm.home_pose("sit_eat")

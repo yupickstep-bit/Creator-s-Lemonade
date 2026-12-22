@@ -329,6 +329,20 @@ ADDUCT = 0.5
 
 # ------------------------------------------------------------------ walking
 LEG = 0.83          # hip to ankle, metres (the bodies' thigh + shin)
+def ankle(th, knee):
+    """where the ankle is from the hip (forward, up; metres) with the thigh swung th forward and the knee bent"""
+    def turn(v, d): a = math.radians(d); return (v[0] * math.cos(a) - v[1] * math.sin(a), v[0] * math.sin(a) + v[1] * math.cos(a))
+    t = vadd(JT["shin.L"], JT["thigh.L"], -1); s = vadd(JT["foot.L"], JT["shin.L"], -1); a = turn((-t[1], t[2]), th); b = turn((-s[1], s[2]), th - knee)
+    return a[0] + b[0], a[1] + b[1]
+
+
+def thigh(z, knee):
+    """how far forward the thigh swings to put the ankle at z whatever the knee does (or a bending knee drags the planted foot)"""
+    lo, hi = -80.0, 80.0
+    for _ in range(40): th = (lo + hi) / 2; lo, hi = (th, hi) if ankle(th, knee)[0] < z else (lo, th)
+    return th
+
+
 WALK_V = {}         # clip -> ground speed at speed 1 (written to folk_clips.json, read by folk_motion.gd)
 
 
@@ -340,11 +354,10 @@ def leg(u, A, k, sf=0.5, lift=1.0, fa=1.0):
     if u < sf:
         s = u / sf
         z = A * fa - 2.0 * A * s
-        th = math.degrees(math.asin(z / LEG))
         knee = 5 + (7 if sf >= 0.5 else 22) * S(math.pi * s) ** 2 * (1 - s * 0.5)   # a soft knee as the weight comes on
+        th = thigh(z, knee)
         foot = th - 14 * max(0.0, s - 0.75) / 0.25             # flat on the ground, the heel peeling up at the end
-        bend = math.radians(knee - 5)
-        return th, knee, foot, LEG * (math.cos(math.radians(th)) - 1.0) - 0.45 * LEG * (1 - math.cos(bend)) - 0.008 * S(math.pi * s)
+        return th, knee, foot, -ankle(th, knee)[1] - LEG - 0.008 * S(math.pi * s)
     s = (u - sf) / (1.0 - sf)
     # the swing: the foot's front-back place as a Hermite curve that leaves and lands moving back at the ground's speed
     # (no stop-and-snap at toe-off or heel strike)
@@ -353,6 +366,7 @@ def leg(u, A, k, sf=0.5, lift=1.0, fa=1.0):
     z = (2 * s3 - 3 * s2 + 1) * zb + (s3 - 2 * s2 + s) * m + (-2 * s3 + 3 * s2) * zf + (s3 - s2) * m
     th = math.degrees(math.asin(max(-0.95, min(0.95, z / LEG))))
     knee = 5 + k * lift * S(math.pi * min(1.0, s * (1.15 if sf >= 0.5 else 1.0)))   # a run keeps the knee up until it lands
+    if sf < 0.5: th = thigh(z, knee)                           # a run: the knee drives up in front, and the foot comes down already moving with the ground
     foot = th * 0.3 + 10 * S(math.pi * s)
     return th, knee, foot, None
 

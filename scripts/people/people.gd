@@ -264,7 +264,6 @@ func _attach(root: Node3D, skel: Skeleton3D, file: String, mat: Material) -> Nod
 func _default_set(part: String) -> String:
 	if part.begins_with("hair") or part.begins_with("beard") or part == "moustache": return "people/hair"
 	if part in ["boots", "shoes", "gloves", "bracers", "belt", "jerkin"]: return "people/leather"
-	if part in ["cloak", "hood", "scarf"]: return "people/wool"
 	if part == "loincloth": return "people/burlap"
 	return "people/linen"
 
