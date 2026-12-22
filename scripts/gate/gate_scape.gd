@@ -315,7 +315,9 @@ static func dress(g, q: Dictionary, L: Dictionary, SC: Dictionary) -> void:
 		for e in rim:   # trees along the clifftop, leaning over the valley
 			var c: Vector2i = e[0]
 			var h := Dungeon.cell_h(c.x, c.y, int(q.seed), float(wh[0]), float(wh[1]))
-			roll.call(SC.get("rim", []), Vector3(c.x + 0.5, h, c.y + 0.5), 1.0, true)   # roots in the turf
+			var at := Vector2(c) + Vector2(0.5, 0.5); var b: Vector2i = c - e[1]
+			if g.quality != "potato" and dun.wall_raw(b.x, b.y): at -= Vector2(e[1]) * 0.7   # a step back from the brow, where the hill climbs over its roots
+			roll.call(SC.get("rim", []), Vector3(at.x, h, at.y), 1.0, true)
 	elif style == "dimension":
 		_islets(dun, q, L, SC, rim, dice, roll, g.quality == "potato")
 	for key in bag:

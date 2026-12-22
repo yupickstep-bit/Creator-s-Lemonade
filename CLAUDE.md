@@ -369,6 +369,8 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   Teams are harnessed (`scripts/harness.gd` `Harness.rig(cart, team)`, numbers in `data/transport.json` `coach.harness`): collars or an ox
   yoke on the necks, traces to the swingletrees, reins from the bit to the driver's rail, redrawn as the animals move. It ties
   named spots in the models (`tug_*`, `rein_*`, `pole_tip`); a `flame_*` spot in any PropKit model burns with the game's flame.
+  The Portal Directory shows `Transport.PORT_ROWS` portals a page. Pictures of the teams, castle lanterns, floor-10 Colossus, directory and
+  gates: `SHOTS_ONLY=coach_side,castle_door,colossus10,directory,gate_<scene>,crypt --worldfixshots`.
   A coachmaster stands at every coach post (`Transport._coachmaster`: Folk look `coachmaster`, per-post aliases
   `coachmaster_<post>` in `folk_looks.json`, `Signs.tag`, turns to you in `_cm_tick`); the post's prompt and talk
   (`post:<id>`) sit on him. Old Line halts (`Transport._halt`): `rail_turntable` (switch lever) with a cart on it, the

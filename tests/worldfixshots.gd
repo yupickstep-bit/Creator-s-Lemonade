@@ -85,6 +85,7 @@ func _ready() -> void:
 		p.x = 64.5; p.z = 36.0; await _wait(5)
 		var nd: Node3D = g.roads.wagon_mesh(Realms.RCOL["thornwood"]) if K[0] == "trade" else TR.vmesh(K[0])
 		var hold := Node3D.new(); g.add_child(hold); hold.position = Vector3(64.5, 0.0, 31.6); hold.rotation.y = PI / 2.0
+		if nd.get_parent() != null: nd.get_parent().remove_child(nd)
 		hold.add_child(nd); nd.rotation.y = K[1]   # every one faces +Z in hold
 		var seat: Array = Transport.cfg().coach.seat.get(K[0], [0.95, 2.0])
 		var cam := Camera3D.new(); add_child(cam); cam.fov = 70.0
