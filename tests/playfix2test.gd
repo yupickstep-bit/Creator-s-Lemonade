@@ -172,6 +172,13 @@ func _ready() -> void:
 	for i in 20: g._update_view_model(0.05)
 	var lift: float = maxf(g.vm_parts.rh.position.y, g.vm_parts.lh.position.y)
 	check(g.mounts.riding() and g.rein_k == 1.0 and lift < -0.25 and g.vm_reins != null and g.vm_reins.straps.size() == 2, "riding, both hands rest low on the reins (%.2f)" % lift)
+	var nobone := 0; var tack := 0; var hk: PackBeast = g.mounts.ride.w.R.pk
+	hk.set_gear("tack_bridle", true)
+	for m: MeshInstance3D in hk.skeleton.find_child("gear_tack_bridle", false, false).find_children("*", "MeshInstance3D", true, false):
+		for b in m.skin.get_bind_count():
+			tack += 1
+			if m.skin.get_bind_name(b) != &"" and hk.skeleton.find_bone(m.skin.get_bind_name(b)) < 0: nobone += 1
+	check(tack > 0 and nobone == 0, "the bridle asks for no bone the horse lacks (%d of %d)" % [nobone, tack])
 	p.wcd = [0.0, 0.0]; p.stam = 100.0; p.try_fire(g, 0)
 	for i in 4: g._update_view_model(0.03)
 	check(g.rein_k < 0.5, "and come up to strike")

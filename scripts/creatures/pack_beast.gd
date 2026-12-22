@@ -152,6 +152,10 @@ func set_gear(id: String, on: bool) -> void:
 		var m := mi as MeshInstance3D
 		m.owner = null; m.reparent(holder, false); m.transform = Transform3D.IDENTITY; m.skeleton = m.get_path_to(skeleton)
 		m.material_override = CreatureMaterial.make(G.sets, G.tints)
+		if m.skin != null:   # the bridle was skinned with a socket bone the horses are not made with: it goes by the head
+			m.skin = m.skin.duplicate()
+			for b in m.skin.get_bind_count():
+				if m.skin.get_bind_name(b) != &"" and skeleton.find_bone(m.skin.get_bind_name(b)) < 0: m.skin.set_bind_name(b, "head")
 	part.free()
 
 
