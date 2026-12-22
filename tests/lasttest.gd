@@ -34,11 +34,15 @@ func _ready() -> void:
 	check(Vector2(S.p2.x - p.x, S.p2.z - p.z).length() < 2.0 and S.body != null, "Player 2 stands beside Player 1")
 	# walking
 	var z0: float = S.p2.z; var x0: float = S.p2.x
-	S.p2.yaw = 0.0; S.fake.mz = -1.0
-	for i in 20: S.step(0.05)
-	S.fake.mz = 0.0
-	check(Vector2(S.p2.x - x0, S.p2.z - z0).length() > 1.0 or S.p2.z < z0, "the left stick walks")
-	# the sword
+	S.fake.mz = -1.0
+	for a in 4:   # a wall can stand right in front of where they join
+		S.p2.yaw = a * PI / 2.0
+		for i in 20: S.step(0.05)
+		if Vector2(S.p2.x - x0, S.p2.z - z0).length() > 1.0: break
+	S.fake.mz = 0.0; S.p2.yaw = 0.0
+	check(Vector2(S.p2.x - x0, S.p2.z - z0).length() > 1.0, "the left stick walks")
+	# the sword, in the middle of the room: a wall beside Player 2 would hide the monster
+	S.p2.x = g.dun.rooms[0].cx + 0.5; S.p2.z = g.dun.rooms[0].cz + 0.5
 	var com: Dictionary = DB.MONS.filter(func(m): return not m.get("boss", false) and not m.get("elder", false) and m.body != "spawner")[0]
 	var e = g.spawn(com, S.p2.x, S.p2.z - 1.6); e.hp = 1e6; e.max_hp = 1e6
 	S.fake.atk = true; S.p2.cd = 0.0; S.step(0.05); S.fake.atk = false

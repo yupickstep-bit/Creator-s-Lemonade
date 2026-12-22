@@ -148,6 +148,13 @@ func _ready() -> void:
 	g.save_now()
 	var pr := Saves.load_prog(5)
 	check(pr.get("forgeSpec", []) == ["blade"] and pr.get("forgeSyn", {}).has("gilded") and pr.get("forgeL", {}).size() >= 8, "specializations, discoveries and lessons save")
+	# floor 1: the elevator never stands in the Vault or against its door, whichever way you arrive facing
+	g.floor_n = 1; g.start_floor(); await frames(2)
+	var va: Dictionary = g.pickups.filter(func(q): return q.kind == "vault")[0]; var near := INF
+	for a in 4:
+		p.yaw = a * PI / 2.0; g.extras.elevator = null; g.extras.add_elevator()
+		if g.extras.elevator != null: near = minf(near, Vector2(g.extras.elevator.x - va.x, g.extras.elevator.z - va.z).length())
+	check(near > 1.8 and near < 9.0, "the elevator stands clear of the Vault (%.2f m)" % near)
 	Saves.delete_slot(5)
 	print("FORGE2TEST ", "OK" if fails == 0 else "FAILED", " (%d failed)" % fails)
 	get_tree().quit()

@@ -2214,9 +2214,10 @@ func add_vault(x: float, z: float, face := 0.0) -> void:
 	var vm := PropKit.make("vault")
 	var root := Node3D.new(); root.position = Vector3(x, 0.0, z); root.rotation.y = face
 	vm.scale = Vector3.ONE * 0.72; root.add_child(vm)
-	var sign := Label3D.new(); sign.text = "THE VAULT"; sign.modulate = Color("#3a2a10"); sign.outline_size = 0
+	var sign := Label3D.new(); sign.text = "THE VAULT"; sign.modulate = Color("#1a1006"); sign.outline_modulate = sign.modulate; sign.outline_size = 5
 	sign.font = UIFont.title()
-	sign.pixel_size = 0.0016; sign.font_size = 40; sign.position = Vector3(0, 1.47 * 0.72, 0.448 * 0.72); root.add_child(sign)
+	sign.font_size = 40; sign.pixel_size = 0.31 / sign.font.get_string_size(sign.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x   # as wide as the plate allows
+	sign.position = Vector3(0, 1.47, 0.462) * 0.72; root.add_child(sign)   # the plate's face is at 0.455
 	add_child(root)
 	pickups.append({"kind": "vault", "node": root, "x": x, "z": z, "ph": 0.0})
 

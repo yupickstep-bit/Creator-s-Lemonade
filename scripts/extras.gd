@@ -240,6 +240,7 @@ func add_elevator() -> void:
 			if x == int(p.x) and z == int(p.z): continue
 			if x == dun.stairs.cx and z == dun.stairs.cz: continue
 			if dun.door_at.has(z * dun.N + x): continue
+			if g.pickups.any(func(q): return q.kind == "vault" and Vector2(q.x - x - 0.5, q.z - z - 0.5).length() < 1.9): continue   # not in the Vault, nor against its door
 			bx = x; bz = z; break
 		if bx >= 0: break
 	if bx < 0: return

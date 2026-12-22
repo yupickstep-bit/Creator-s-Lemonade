@@ -711,7 +711,7 @@ func to_stone(c: Color) -> void:
 	var plain: StandardMaterial3D = Art.pack_material("lands/blank_stone", c, true, false)   # carved grey stone, grain and all
 	if plain == null:
 		plain = StandardMaterial3D.new(); plain.albedo_color = c; plain.roughness = 0.85
-	plain.uv1_scale = Vector3(1.6, 1.6, 1.0); plain.normal_scale = 0.5   # at its own size the set's gravel is a heap of pebbles; this fine it is granite
+	plain.uv1_scale = Vector3(3.5, 3.5, 1.0); plain.normal_scale = 0.5   # at its own size the set's gravel is a heap of pebbles; this fine it is granite
 	for n in find_children("*", "MeshInstance3D", true, false):
 		var mi := n as MeshInstance3D
 		for s in mi.get_surface_override_material_count(): mi.set_surface_override_material(s, null)

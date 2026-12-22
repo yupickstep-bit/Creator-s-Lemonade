@@ -407,7 +407,7 @@ func _sanctum(r0: Dictionary) -> void:
 		f.to_stone(col.lerp(Color("#b4b2ae"), 0.35) if on else Color("#b4b2ae")); n.add_child(f)   # carved stone, like Lefisha's at her shrine; a god who walks again has their colour
 		if on:
 			var gl := OmniLight3D.new(); gl.light_color = col; gl.light_energy = 0.8; gl.omni_range = 2.6; gl.position = Vector3(0, 1.6, 0.9); n.add_child(gl)
-		Signs.board(n, "Harishmal" if k == "harishmal" else D.DVG[k].n, Vector3(0, 0.27, 0.62), 0.0, col if on else Color("#a89a86"), 0.95, 0.24)
+		Signs.board(n, "Harishmal" if k == "harishmal" else D.DVG[k].n, Vector3(0, 0.27, 0.62), 0.0, col if on else Color("#a89a86"), minf(0.95, (R - 0.62) * TAU / 11.0 * 0.78), 0.24)   # gaps between them in the smallest room too
 	var al := Node3D.new(); al.position = Vector3(cx + 1.6, 0, cz); g.structs.add_child(al)
 	var b := MeshInstance3D.new(); var bcm := CylinderMesh.new(); bcm.top_radius = 0.8; bcm.bottom_radius = 0.95; bcm.height = 0.8; b.mesh = bcm
 	var bm := StandardMaterial3D.new(); bm.albedo_color = Color("#b8a878"); b.material_override = bm; b.position.y = 0.4; al.add_child(b)
