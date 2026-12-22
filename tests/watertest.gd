@@ -329,6 +329,7 @@ func walk_line(p, W: Wild, x0: float, z: float, dirx: float, until_swim: bool, s
 	var worst := 0.0; var yp := -1e9; var sw := false; var n := 0
 	p.x = x0; p.z = z
 	await frames(3)
+	g.set_process(false)   # 1/60 s a step whatever the machine does: the view eases by time, so a slow frame made a bigger step
 	while n < 3000:
 		var y: float = p.position.y
 		if yp > -1e8: worst = maxf(worst, absf(y - yp))
@@ -337,7 +338,8 @@ func walk_line(p, W: Wild, x0: float, z: float, dirx: float, until_swim: bool, s
 		if not until_swim and not p.swim and not p.wading: break
 		if until_swim and sw and (W.water_depth(p.x, p.z) > s_on + 0.15 or not W.in_water(p.x + dirx * 0.03, z)): break
 		p.x += dirx * 0.03; n += 1
-		await frames(1)
+		g._process(1.0 / 60.0); await frames(1)
+	g.set_process(true)
 	return [worst, sw, p.x]
 
 

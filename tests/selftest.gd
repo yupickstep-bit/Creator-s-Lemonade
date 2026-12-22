@@ -74,6 +74,7 @@ func _process(dt: float) -> void:
 	p.try_jump(); if randf() < 0.05: p.try_dash()
 	if g.near_pick and g.near_pick.kind != "elevator": g.interact()
 	if g.elev_ui.visible: g.elev_ui.close()
+	if g.forge_ui.visible: g.forge_ui.close(); seen_extras.deep_forge = true   # an Ancient Dwarven Forge's page stops the game till it is closed
 	# open chests directly
 	for q in g.pickups:
 		if q.kind == "chest":
