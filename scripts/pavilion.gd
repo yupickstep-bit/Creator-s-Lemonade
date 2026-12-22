@@ -71,7 +71,9 @@ static func meshes(P: Dictionary, burnt := false) -> Dictionary:
 				return Vector3(px + 0.05 + s * 0.62, WALL + 1.0 - t * 0.3 * (1.0 - s) - 0.15 * s, pz + 0.05 * sin(s * 5.0)), 8, 2)
 			for e: float in [-1.0, 1.0]:   # rafters from the eave to the ridge, front and back
 				var rz := e * (d / 2.0 + 0.04)
-				_rod(M.wood, Vector3(sx * (w / 2.0), WALL + 0.02, rz), Vector3(0, WALL + RISE - 0.06, rz), 0.045)
+				for i in 5:   # bent under the cloth
+					var x0 := sx * w / 2.0 * i / 5.0; var x1 := sx * w / 2.0 * (i + 1) / 5.0
+					_rod(M.wood, Vector3(x1, float(roof.call(x1, rz)) - 0.05, rz), Vector3(x0, float(roof.call(x0, rz)) - 0.05, rz), 0.045)
 			for i in 4:   # guy ropes from the eave to pegs in the ground
 				var gz := (i / 3.0 - 0.5) * (run - 0.3)
 				var top := Vector3(sx * half, float(roof.call(half, gz)), gz)

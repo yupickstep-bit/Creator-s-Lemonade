@@ -161,7 +161,7 @@ static func tents() -> Array[int]:
 static func guard_at(k: int) -> Vector2:
 	var S: Dictionary = camp_d().get("shattered", {})
 	var pv: Array = S.get("pavilion", [-3.5, -13.0, 7.0, 6.0, "s"])
-	var r := Rect2(float(pv[0]), float(pv[1]), float(pv[2]), float(pv[3])).grow(1.2)
+	var r := Rect2(float(pv[0]), float(pv[1]), float(pv[2]), float(pv[3])).grow(2.0)   # clear of its ropes and pegs
 	var a := k * 0.63
 	for j in 32:
 		var q := Vector2(cos(a), sin(a)) * 8.0
