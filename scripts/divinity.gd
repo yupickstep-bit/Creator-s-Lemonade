@@ -398,16 +398,16 @@ func _sanctum(r0: Dictionary) -> void:
 		var a := i / 11.0 * TAU; var x := cx + cos(a) * R; var z := cz + sin(a) * R
 		var on: bool = s.risen if k == "harishmal" else s.free.has(k)
 		var col := Color("#ffe8a0") if k == "harishmal" else Color(D.DVG[k].c)
-		var m := StandardMaterial3D.new()
-		if on: m.albedo_color = col; m.emission_enabled = true; m.emission = col; m.emission_energy_multiplier = 0.8
-		else: m.albedo_color = Color("#6a6258")
 		var n := Node3D.new(); n.position = Vector3(x, 0, z); g.structs.add_child(n)
 		var ped := MeshInstance3D.new(); var pc := CylinderMesh.new(); pc.top_radius = 0.5; pc.bottom_radius = 0.6; pc.height = 0.5; ped.mesh = pc; ped.position.y = 0.25
 		var pm := StandardMaterial3D.new(); pm.albedo_color = Color("#5a5248"); ped.material_override = pm; n.add_child(ped)
-		var body := MeshInstance3D.new(); var bc := CylinderMesh.new(); bc.top_radius = 0.22; bc.bottom_radius = 0.38; bc.height = 1.7; body.mesh = bc; body.material_override = m; body.position.y = 1.35; n.add_child(body)
-		var hd := MeshInstance3D.new(); var hs := SphereMesh.new(); hs.radius = 0.24; hs.height = 0.48; hd.mesh = hs; hd.material_override = m; hd.position.y = 2.4; n.add_child(hd)
-		var lab := Label3D.new(); lab.text = "Harishmal" if k == "harishmal" else D.DVG[k].n; lab.modulate = col if on else Color("#8a8070"); lab.font_size = 28; lab.pixel_size = 0.004
-		lab.billboard = BaseMaterial3D.BILLBOARD_ENABLED; lab.position.y = 2.9; n.add_child(lab)
+		n.rotation.y = atan2(cx - x, cz - z)   # they face the altar
+		var who: String = "Harishmal" if k == "harishmal" else ("lefisha" if k == "lefisha" else ("f" if str(D.DVG[k].fx).contains("her statue") else "m"))
+		var f := Folk.make("robe", "#f0e8d0", "#ffe8a0", 1.0, hash(k), who); f.look = false; f.still = true; f.scale = Vector3.ONE; f.position.y = 0.5
+		f.to_stone(col.lerp(Color("#b4b2ae"), 0.35) if on else Color("#b4b2ae")); n.add_child(f)   # carved stone, like Lefisha's at her shrine; a god who walks again has their colour
+		if on:
+			var gl := OmniLight3D.new(); gl.light_color = col; gl.light_energy = 0.8; gl.omni_range = 2.6; gl.position = Vector3(0, 1.6, 0.9); n.add_child(gl)
+		Signs.board(n, "Harishmal" if k == "harishmal" else D.DVG[k].n, Vector3(0, 0.27, 0.62), 0.0, col if on else Color("#a89a86"), 0.95, 0.24)
 	var al := Node3D.new(); al.position = Vector3(cx + 1.6, 0, cz); g.structs.add_child(al)
 	var b := MeshInstance3D.new(); var bcm := CylinderMesh.new(); bcm.top_radius = 0.8; bcm.bottom_radius = 0.95; bcm.height = 0.8; b.mesh = bcm
 	var bm := StandardMaterial3D.new(); bm.albedo_color = Color("#b8a878"); b.material_override = bm; b.position.y = 0.4; al.add_child(b)

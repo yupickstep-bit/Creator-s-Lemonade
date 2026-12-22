@@ -40,8 +40,8 @@ func _ready() -> void:
 	check(ks.filter(func(k): return k.begins_with("gk:crown:")).size() == 7 and "gk:final" in ks and "gk:map" in ks and "gk:npc:velmora" in ks, "seven crowns, the treasury, the map and Archivist Velmora")
 	var blocked: Array = g.town.stations.filter(func(s): return s.key.begins_with("gk:") and g.dun.is_wall(s.x, s.z)).map(func(s): return s.n)
 	check(blocked.is_empty(), "you can stand at each of the Hall's things %s" % str(blocked))
-	var veiled: int = g.town.get_children().filter(func(c): return c is Label3D and c.text == "veiled").size()
-	check(veiled == 8, "every statue is veiled (%d)" % veiled)
+	var veiled: int = g.town.get_children().filter(func(c): return c.has_meta("board") and c.get_children().any(func(l): return l is Label3D and l.text == "veiled")).size()
+	check(veiled == 8, "every statue is veiled, its board says so (%d)" % veiled)
 	var ch = g.town.stations.filter(func(s): return s.key == "gk:chest:walkers")[0]
 	var c0: int = p.coins
 	g._station_go(ch)
@@ -150,7 +150,7 @@ func _ready() -> void:
 	# the treasury
 	g.enter_town(false); await frames(2)
 	g.town.go_inside("kings"); await frames(2)
-	veiled = g.town.get_children().filter(func(c): return c is Label3D and c.text == "veiled").size()
+	veiled = g.town.get_children().filter(func(c): return c.has_meta("board") and c.get_children().any(func(l): return l is Label3D and l.text == "veiled")).size()
 	check(veiled == 0, "every statue stands unveiled")
 	fin = g.town.stations.filter(func(s): return s.key == "gk:final")[0]
 	c0 = p.coins

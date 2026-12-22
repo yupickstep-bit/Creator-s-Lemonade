@@ -91,7 +91,7 @@ func build_look(L: Dictionary) -> Node3D:
 	# gods and holy beings: a soft warm aura (a light on the head and a faint glow on everything they wear)
 	if L.has("aura"):
 		var at := BoneAttachment3D.new(); at.bone_name = "head"; skel.add_child(at)
-		var l := OmniLight3D.new(); l.light_color = Color(L.aura); l.light_energy = 1.2; l.omni_range = 4.0; l.position = Vector3(0, 0.1, 0.25)
+		var l := OmniLight3D.new(); l.light_color = Color(L.aura); l.light_energy = 0.8; l.omni_range = 4.0; l.position = Vector3(0, 0.45, -0.35)   # over and behind the head: before the face it burned the face white
 		at.add_child(l)
 		for mi in root.find_children("*", "MeshInstance3D", true, false):
 			var m := (mi as MeshInstance3D).material_override

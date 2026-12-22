@@ -2197,13 +2197,13 @@ func add_dforge() -> void:
 		var x: float = r.cx + 0.5; var z: float = r.cz + 0.5
 		if dun.is_wall(x, z): continue
 		var n := Node3D.new(); n.position = Vector3(x, 0, z); add_child(n)
-		var st := _mat(Color("#5a5048"))
-		for B in [[Vector3(2.2, 1.0, 1.4), Vector3(0, 0.5, -0.4)], [Vector3(0.8, 2.4, 0.8), Vector3(0, 1.2, -1.0)], [Vector3(0.9, 0.25, 0.4), Vector3(0.8, 0.75, 0.6)]]:
-			var mi := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = B[0]; mi.mesh = bm; mi.material_override = st; mi.position = B[1]; n.add_child(mi)
+		var F: Array = []   # a stone hearth under its hood, burning, with an anvil and bars beside it (HomeKit)
+		for B in [["forge", 0.0, -0.5, 1.2, 0.0], ["anvil", 0.95, 0.15, 1.2, 0.3], ["ingots", -1.15, -0.5, 1.0, 0.2]]:
+			var A: Array = Interiors.data().items[B[0]].size
+			F.append({"k": B[0], "size": Vector3(A[0], A[1], A[2]), "xf": Transform3D(Basis(Vector3.UP, B[4]).scaled(Vector3.ONE * float(B[3])), Vector3(B[1], -HomeKit.FLOOR * float(B[3]), B[2]))})
+		Interiors.furniture(n, F)
 		var gl := OmniLight3D.new(); gl.light_color = Color("#ffb060"); gl.light_energy = 2.2; gl.omni_range = 7.0; gl.position = Vector3(0, 1.3, 0); n.add_child(gl)
-		var em := MeshInstance3D.new(); var sm := SphereMesh.new(); sm.radius = 0.3; sm.height = 0.6; em.mesh = sm; var emm := StandardMaterial3D.new(); emm.albedo_color = Color("#ffb060"); emm.emission_enabled = true; emm.emission = Color("#ffb060"); emm.emission_energy_multiplier = 2.0; em.material_override = emm; em.position = Vector3(0, 1.05, -0.4); n.add_child(em)
-		var lab := Label3D.new(); lab.text = "Ancient Dwarven Forge"; lab.modulate = Color("#ffb060"); lab.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		lab.pixel_size = 0.004; lab.font_size = 30; lab.outline_size = 8; lab.position = Vector3(0, 2.8, 0); n.add_child(lab)
+		Signs.board(n, "Ancient Dwarven Forge", Vector3(0, 2.2, -0.42), 0.0, Color("#ffb060"), 1.5, 0.3)   # its name on the hood
 		pickups.append({"kind": "dforge", "node": n, "x": x, "z": z + 0.9, "ph": 0.0})
 		say("Somewhere on this floor, a hammer rings. An Ancient Dwarven Forge still burns down here.", Color("#ffb060"))
 		return
@@ -2212,24 +2212,13 @@ func add_dforge() -> void:
 func add_vault(x: float, z: float, face := 0.0) -> void:
 	# a great strongbox on a stone plinth (scripts/prop_kit.gd), its name on a plate on its crown
 	var vm := PropKit.make("vault")
-	if vm != null:
-		var root := Node3D.new(); root.position = Vector3(x, 0.0, z); root.rotation.y = face
-		vm.scale = Vector3.ONE * 0.72; root.add_child(vm)
-		var sign := Label3D.new(); sign.text = "THE VAULT"; sign.modulate = Color("#3a2a10"); sign.outline_size = 0
-		sign.font = UIFont.title()
-		sign.pixel_size = 0.0016; sign.font_size = 40; sign.position = Vector3(0, 1.47 * 0.72, 0.448 * 0.72); root.add_child(sign)
-		add_child(root)
-		pickups.append({"kind": "vault", "node": root, "x": x, "z": z, "ph": 0.0})
-		return
-	var b := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(0.8, 0.55, 0.5)
-	var m := StandardMaterial3D.new(); m.albedo_color = Color("#4a5a7a"); m.metallic = 0.7; m.roughness = 0.35
-	b.mesh = bm; b.material_override = m; b.position = Vector3(x, 0.275, z)
-	var band := MeshInstance3D.new(); var bb := BoxMesh.new(); bb.size = Vector3(0.84, 0.08, 0.54)
-	band.mesh = bb; band.material_override = _mat(Color("#9fd8ff")); band.position = Vector3(0, 0.12, 0); b.add_child(band)
-	var lab := Label3D.new(); lab.text = "The Vault"; lab.modulate = Color("#9fd8ff"); lab.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	lab.pixel_size = 0.003; lab.font_size = 24; lab.position = Vector3(0, 0.55, 0); lab.outline_size = 6; b.add_child(lab)
-	add_child(b)
-	pickups.append({"kind": "vault", "node": b, "x": x, "z": z, "ph": 0.0})
+	var root := Node3D.new(); root.position = Vector3(x, 0.0, z); root.rotation.y = face
+	vm.scale = Vector3.ONE * 0.72; root.add_child(vm)
+	var sign := Label3D.new(); sign.text = "THE VAULT"; sign.modulate = Color("#3a2a10"); sign.outline_size = 0
+	sign.font = UIFont.title()
+	sign.pixel_size = 0.0016; sign.font_size = 40; sign.position = Vector3(0, 1.47 * 0.72, 0.448 * 0.72); root.add_child(sign)
+	add_child(root)
+	pickups.append({"kind": "vault", "node": root, "x": x, "z": z, "ph": 0.0})
 
 
 func add_pickup(kind: String, x: float, z: float, data: Dictionary) -> void:

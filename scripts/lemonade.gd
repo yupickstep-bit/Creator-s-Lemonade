@@ -570,7 +570,7 @@ func dress_inside(t, r: Rect2, H: float, P: Dictionary = {}) -> void:
 	solid.call(x0 + W - 1.5, z0 + 1.5); solid.call(x0 + W - 0.5, z0 + 1.5)
 	solid.call(x0 + 0.5, cz + 1.6)
 	# warm light over the counter
-	var lt := OmniLight3D.new(); lt.light_color = Color("#ffd27a"); lt.light_energy = 1.3; lt.omni_range = 7.0; at.call(lt, cx, H - 0.8, cz)
+	var lt := OmniLight3D.new(); lt.light_color = Color("#ffd27a"); lt.light_energy = 1.0; lt.omni_range = 7.0; at.call(lt, cx, H - 0.8, cz)
 	var SH: Dictionary = shop()
 	var face := PI   # everyone inside faces the door (north)
 	# Tansy Vell behind the counter

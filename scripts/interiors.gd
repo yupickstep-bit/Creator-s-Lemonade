@@ -633,6 +633,14 @@ static func parts(kind: String, sz: Vector3, tn: int) -> Array:
 			P.append([Vector3(sz.x - 0.1, 0.1, 0.35), Vector3(0, 0.1, -sz.z / 2.0 + 0.25), "cloth"])
 		"truss", "chandelier", "lemonswag": pass   # hung up: Low goes without
 		"pillar", "dais", "plinth", "giantbase": P.append([sz, Vector3(0, sz.y / 2.0, 0), "stone"])
+		"hanging": P.append([Vector3(sz.x, 4.3, 0.04), Vector3(0, 3.3, 0.05), "banner"])
+		"canopy":
+			P.append([Vector3(3.0, sz.y - 1.2, 0.04), Vector3(0, sz.y / 2.0 - 0.2, 0.05), "banner"])
+			P.append([Vector3(sz.x, 0.5, sz.z), Vector3(0, sz.y - 0.6, sz.z / 2.0 + 0.02), "dark"])
+			for sx: float in [-1.0, 1.0]: P.append([Vector3(0.14, sz.y - 1.3, 0.14), Vector3(sx * 1.66, sz.y / 2.0 - 0.2, 2.0), "dark"])
+		"easel":
+			P.append([Vector3(sz.x, 0.06, 0.12), Vector3(0, 0.85, 0.12), "dark"])
+			P.append([Vector3(0.08, sz.y, 0.08), Vector3(0, sz.y / 2.0, -0.06), "dark"])
 		"veiled": P.append([Vector3(sz.x * 0.7, sz.y, sz.z * 0.7), Vector3(0, sz.y / 2.0, 0), "cloth"])
 		"coins": P.append([sz * 0.7, Vector3(0, sz.y * 0.35, 0), "gold"])
 		"candles": P.append([Vector3(0.08, sz.y, 0.08), Vector3(0, sz.y / 2.0, 0), "iron"])

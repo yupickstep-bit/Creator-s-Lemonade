@@ -101,7 +101,7 @@ void fragment() {
 	if (mode == 2 && COLOR.a < 0.5) { alb = eye_colour; orm = vec3(1.0, 0.08, 0.0); metal = 0.0; }   // creature eyes
 	ALBEDO = alb;
 	float rim = pow(1.0 - clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0), 3.0);
-	EMISSION = aura * (0.06 + 0.9 * rim);
+	EMISSION = aura * (0.06 + 0.5 * rim);
 	if (mode == 2 && COLOR.a < 0.5) EMISSION += eye_emission;
 	if (!low_quality) { NORMAL_MAP = nm; AO = orm.r; }
 	ROUGHNESS = orm.g;

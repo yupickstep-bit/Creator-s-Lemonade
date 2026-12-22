@@ -1,5 +1,5 @@
 # The three big rooms' own pieces (Aldmoor's Great Hall, the Old Kings' Hall, the Gilded Lemon): pillars, roof timbers,
-# chandeliers, the dais, lecterns, plinths and the seven crowns, a veiled statue, and the lemonade maker's things. One file,
+# chandeliers, the dais, the throne's canopy and the wall's tall hangings, lecterns, plinths and the seven crowns, a veiled statue, and the lemonade maker's things. One file,
 # hall_kit.glb, read by HomeKit beside home_kit.glb: same slots (the game's own texture sets), same frame (origin on the
 # floor at the middle, front to the room; truss and chandelier hang from y = 0). Uses home_props.py's builder.
 #   blender -b --python tools/art_kit/scripts/hall_props.py -- <out dir> [preview dir]
@@ -26,6 +26,18 @@ def half(m, x, y, z, k=1.0):
 def leaf(m, p, d, l, col=LEAF):
     d = Vector(d).normalized(); s = d.cross(Vector((0, 1, 0))); s = (s if s.length > 0.05 else Vector((1, 0, 0))).normalized() * l * 0.27; p = Vector(p); up = Vector((0, l * 0.12, 0))
     c = tuple(q * m.r.uniform(0.7, 1.5) for q in col); m.add([p, p + d * l * 0.5 + s + up, p + d * l, p + d * l * 0.5 - s + up], [(0, 1, 2, 3), (3, 2, 1, 0)], "paint", c)
+
+
+def hung(m, us, vs, fn, back=None):
+    """a red cloth worked in gold, on a grid of its own lines: fn(u, v) -> (point, its fold's shade 0..1, is it gold thread
+    here). Its face looks along u x v; back: where its other side lies, a little behind (None: it hangs on a wall)"""
+    G = [[fn(u, v) for u in us] for v in vs]
+    for j in range(len(vs) - 1):
+        for i in range(len(us) - 1):
+            Q = [G[j][i], G[j][i + 1], G[j + 1][i + 1], G[j + 1][i]]; g = fn((us[i] + us[i + 1]) / 2, (vs[j] + vs[j + 1]) / 2)[2]
+            slot = "gold" if g else "wool"; c = tuple(((0.6 + 0.4 * p[1]) if g else (0.42 + 0.58 * p[1]),) * 3 for p in Q)
+            m.add([p[0] for p in Q], [(0, 1, 2, 3)], slot, c)
+            if back: m.add([p[0] + Vector(back) for p in Q[::-1]], [(0, 1, 2, 3)], slot, c[::-1])
 
 
 def pillar(v=0):
@@ -83,8 +95,102 @@ def dais(v=0):
         z = -1.5 + d / 2; m.box((w, h - 0.045, d), (0, y + (h - 0.045) / 2, z), "stone", 0.01, (0.8, 0.79, 0.77)); m.box((w + 0.05, 0.05, d + 0.025), (0, y + h - 0.025, z + 0.012), "stone", 0.016, g)
     def fn(u, t):
         P = [(-1.49, 0.512), (0.985, 0.512), (0.985, 0.352), (1.263, 0.35), (1.263, 0.182), (1.545, 0.18), (1.545, 0.012), (1.62, 0.012)]; q = t * (len(P) - 1); i = min(int(q), len(P) - 2); f = q - i
-        return Vector(((u - 0.5) * 1.5, P[i][1] + (P[i + 1][1] - P[i][1]) * f, P[i][0] + (P[i + 1][0] - P[i][0]) * f))
-    m.sheet(fn, 12, 7, "wool", None, lambda u, t: (1.7, 1.05, 0.35) if abs(u - 0.5) > 0.41 else (1, 1, 1))
+        return Vector(((u - 0.5) * 1.5, P[i][1] + (P[i + 1][1] - P[i][1]) * f, P[i][0] + (P[i + 1][0] - P[i][0]) * f)), 1.0, abs(u - 0.5) > 0.44
+    hung(m, [0, 0.06, 0.5, 0.94, 1], [i / 7 for i in range(7, -1, -1)], fn)
+    return m
+
+
+def tower(x, y):
+    """Aldmoor's arms (the banner's gold tower), 1 across the foot, its foot at y = 0"""
+    x = abs(x)
+    return (0 < y < 0.16 and x < 0.5) or (0.16 <= y < 0.92 and x < 0.41 and not (y < 0.5 and x < 0.1)) or (0.92 <= y < 1.2 and (x < 0.13 or 0.26 < x < 0.41))
+
+
+TOWX, TOWY = (0.1, 0.13, 0.26, 0.41, 0.5), (0, 0.16, 0.5, 0.92, 1.2)
+
+
+def lines(a, b, marks, step):
+    """grid lines from a to b: every mark, and none further apart than step"""
+    L = sorted({a, b} | {q for q in marks if a < q < b}); out = []
+    for p, q in zip(L, L[1:]): n = max(1, math.ceil((q - p) / step - 1e-6)); out += [p + (q - p) * i / n for i in range(n)]
+    return out + [b]
+
+
+def hanging(v=0):
+    """a tall hanging for a great hall's wall: red, bordered in gold, Aldmoor's tower on it; its rod 5.5 m up"""
+    m = M(212); W, Y0, Y1, TY, TK = 0.95, 1.15, 5.42, 2.95, 1.05; F = 2 * math.pi / 0.38
+    def fn(x, y):
+        a = 0.034 * min(1.0, max(0.25, (abs(x) - 0.4) / 0.3)) * (1 - 0.35 * max(0, (y - 4.6) / 0.8)); w = x * F + 0.5 * math.sin(y * 1.1) + 1.1
+        tail = 0.42 * (1 - abs(x) / W) * max(0.0, 1 - (y - Y0) / 1.0) ** 1.3; e = W - abs(x); b = y - Y0
+        return Vector((x, y - tail, 0.055 + a * math.cos(w))), 0.5 + 0.5 * math.cos(w) * a / 0.034, e < 0.085 or b < 0.085 or 0.15 < min(e, b) < 0.18 or tower(x / TK, (y - TY) / TK)
+    X = [q * TK for q in TOWX] + [W - 0.085, W - 0.15, W - 0.18]; X = lines(-W, W, [0.0] + X + [-q for q in X], 0.062)
+    hung(m, X, lines(Y0, Y1, [Y0 + 0.085, Y0 + 0.15, Y0 + 0.18, Y0 + 0.5] + [TY + q * TK for q in TOWY], 0.42), fn)
+    for i in range(33):   # its fringe
+        x = -W + 0.02 + i * (2 * W - 0.04) / 32; p = fn(x, Y0)[0]; m.box((0.034, 0.1, 0.012), (x, p.y - 0.045, p.z), "gold", 0.0, (m.r.uniform(0.7, 1.0),) * 3, (0, 0, 0), 1.25)
+    m.lathe([(0.0, -0.3), (0.05, -0.28), (0.035, -0.1), (0.045, -0.06), (0.02, 0.0)], (0, Y0 - 0.44, 0.07), "gold", 9, cap=False)
+    m.rod((-W - 0.12, Y1 + 0.05, 0.07), (W + 0.12, Y1 + 0.05, 0.07), 0.032, "dark", 10)
+    for i in range(7): m.box((0.09, 0.17, 0.09), (-W + 0.07 + i * (2 * W - 0.14) / 6, Y1 + 0.03, 0.07), "wool", 0.012, (0.8,) * 3)   # the loops it hangs by
+    for s_ in (-1, 1): m.ball(0.062, (s_ * (W + 0.16), Y1 + 0.05, 0.07), "gold", None, 12, 8); m.box((0.05, 0.05, 0.09), (s_ * (W + 0.07), Y1 + 0.05, 0.035), "iron", 0.006)
+    return m
+
+
+def canopy(v=0):
+    """over the throne on its dais (dais top 0.5): two carved posts, a gilded roof with a red valance, and the cloth of
+    estate behind; its back to the wall, z = 0"""
+    m = M(214); PX, PZ, Y = 1.66, 2.02, 4.72
+    for s_ in (-1, 1):   # the posts, a gold ribbon winding up each
+        m.box((0.24, 0.16, 0.24), (s_ * PX, 0.57, PZ), "dark", 0.02); m.box((0.27, 0.03, 0.27), (s_ * PX, 0.66, PZ), "gold", 0.008)
+        m.lathe([(0.1, 0.67), (0.1, 0.72), (0.06, 0.8), (0.085, 0.95), (0.062, 1.1), (0.06, 2.55), (0.055, 4.28), (0.06, 4.4), (0.1, 4.6), (0.11, Y)], (s_ * PX, 0, PZ), "dark", 16)
+        for y, r in ((1.1, 0.078), (2.6, 0.078), (4.3, 0.074)): m.lathe([(r - 0.018, y - 0.035), (r, y - 0.02), (r, y + 0.02), (r - 0.018, y + 0.035)], (s_ * PX, 0, PZ), "gold", 16)
+        m.tube([(s_ * (PX + 0.064 * math.cos(q * 0.62)), 2.68 + q * 0.0395, PZ + 0.064 * math.sin(q * 0.62)) for q in range(40)], 0.011, "gold", 5)
+    zc = 1.12
+    for w, h, d, y, slot, ch in ((3.56, 0.08, 2.2, Y + 0.04, "dark", 0.02), (3.44, 0.34, 2.14, Y + 0.24, "dark", 0.01), (3.52, 0.04, 2.18, Y + 0.12, "gold", 0.012), (3.56, 0.04, 2.2, Y + 0.38, "gold", 0.012), (3.72, 0.1, 2.28, Y + 0.45, "dark", 0.035), (3.78, 0.035, 2.31, Y + 0.515, "gold", 0.012)):
+        m.box((w, h, d), (0, y, zc + (d - 2.2) / 2), slot, ch)
+    fz, T = zc + 1.1 + 0.075, Y + 0.53
+    for i in range(9): m.ball(0.052, ((i - 4) * 0.4, Y + 0.25, zc + 1.045), "gold", None, 10, 6, (1, 1, 0.5))   # studs along the frieze
+    for i in range(14):   # the cresting: leaves on the cornice, a tower in the middle
+        x = (i - 6.5) * 0.262
+        if abs(x) > 0.4: m.ball(0.075, (x, T + 0.07, fz), "gold", None, 8, 6, (0.75, 1.5, 0.35))
+    for s_ in (-1, 1):
+        for i in range(7): m.ball(0.075, (s_ * 1.82, T + 0.07, 0.2 + i * 0.3), "gold", None, 8, 6, (0.35, 1.5, 0.75))
+        m.lathe([(0.075, 0), (0.08, 0.05), (0.035, 0.1), (0.07, 0.19), (0.06, 0.27), (0.015, 0.36), (0.0, 0.46)], (s_ * 1.8, T - 0.01, fz - 0.02), "gold", 12)
+    k = 0.62
+    for P in ([(-0.5, 0), (0.5, 0), (0.5, 0.16), (-0.5, 0.16)], [(-0.41, 0.16), (0.41, 0.16), (0.41, 0.92), (-0.41, 0.92)], [(-0.41, 0.92), (-0.26, 0.92), (-0.26, 1.2), (-0.41, 1.2)], [(-0.13, 0.92), (0.13, 0.92), (0.13, 1.2), (-0.13, 1.2)], [(0.26, 0.92), (0.41, 0.92), (0.41, 1.2), (0.26, 1.2)]):
+        slab(m, [(x * k, T - 0.01 + y * k) for x, y in P], fz - 0.05, fz + 0.02, "gold")
+    m.box((0.2 * k, 0.34 * k, 0.02), (0, T + 0.33 * k, fz + 0.015), "soot", 0.0, (1, 1, 1))
+    F = 2 * math.pi / 0.3
+    def back(x, y):   # the cloth of estate
+        a = 0.032 * min(1.0, max(0.25, (abs(x) - 0.35) / 0.3)); w = x * F + 0.4 * math.sin(y * 1.3); e = 1.5 - abs(x)
+        return Vector((x, y, 0.06 + a * math.cos(w))), 0.5 + 0.5 * math.cos(w) * a / 0.032, e < 0.1 or 0.17 < e < 0.2 or tower(x / 0.78, (y - 3.5) / 0.78)
+    X = [q * 0.78 for q in TOWX] + [1.4, 1.33, 1.3]
+    hung(m, lines(-1.5, 1.5, [0.0] + X + [-q for q in X], 0.055), lines(0.5, Y, [3.5 + q * 0.78 for q in TOWY], 0.6), back)
+    def valance(L):
+        n = max(2, round(2 * L / 0.62))
+        def fn(x, y):   # y 0 at the top, 1 at the hem
+            q = (x + L) / (2 * L) * n; s_ = abs(math.sin(math.pi * q)); w = q * 6 * math.pi
+            return Vector((x, Y + 0.02 - y * (0.34 + 0.2 * s_), 0.02 * math.cos(w) * y)), 0.55 + 0.45 * math.cos(w) * (0.4 + 0.6 * y), y > 0.86 or y < 0.07
+        hung(m, lines(-L, L, [], 2 * L / n / 12), [1.0, 0.86, 0.6, 0.35, 0.07, 0], fn, (0, 0, -0.01))
+        for i in range(n * 9): x = -L + (i + 0.5) * 2 * L / (n * 9); p = fn(x, 1.0)[0]; m.box((0.03, 0.075, 0.012), (x, p.y - 0.03, p.z), "gold", 0.0, (m.r.uniform(0.7, 1.0),) * 3, (0, 0, 0), 1.25)
+    m.at((0, 0, 2.2), (0, 0, 0)); valance(1.76)
+    for s_ in (-1, 1): m.at((s_ * 1.76, 0, 1.12), (0, s_ * math.pi / 2, 0)); valance(1.07)
+    m.at()
+    for s_ in (-1, 1):   # a curtain at each side, tied back to the wall
+        K = [(4.7, 1.0), (3.6, 0.86), (2.6, 0.5), (2.1, 0.24), (1.9, 0.27), (1.2, 0.4), (0.52, 0.46)]
+        def side(u, y, s_=s_):
+            i = next(q for q in range(len(K) - 1) if K[q + 1][0] <= y + 1e-6); f = (K[i][0] - y) / (K[i][0] - K[i + 1][0]); w = K[i][1] + (K[i + 1][1] - K[i][1]) * f; c = u * 2 * math.pi * 5
+            return Vector((s_ * (1.64 + 0.045 * math.cos(c)), y, 0.1 + u * w)), 0.5 + 0.5 * math.cos(c), u > 0.93
+        hung(m, [i / 40 for i in range(41)][::-s_], [q[0] for q in K[::-1]], side, (-s_ * 0.01, 0, 0))
+        m.box((0.16, 0.07, 0.29), (s_ * 1.64, 2.05, 0.22), "gold", 0.025)
+    return m
+
+
+def easel(v=0):
+    """a stand for a notice board (Signs.board leans on it: 1.2 m up, tilted 0.154)"""
+    m = M(216)
+    for s_ in (-1, 1): m.rod((s_ * 0.4, 0.0, 0.22), (s_ * 0.13, 1.72, -0.045), 0.026, "dark", 8, None, 0.02); m.ball(0.034, (s_ * 0.4, 0.03, 0.216), "gold", None, 8, 6)
+    m.rod((0, 0.0, -0.4), (0, 1.62, -0.07), 0.024, "dark", 8, None, 0.02); m.ball(0.032, (0, 0.03, -0.394), "gold", None, 8, 6)
+    m.box((0.4, 0.09, 0.05), (0, 1.66, -0.05), "dark", 0.012); m.lathe([(0.03, 0), (0.045, 0.03), (0.05, 0.07), (0.015, 0.13), (0.0, 0.17)], (0, 1.7, -0.05), "gold", 10)
+    m.box((1.0, 0.045, 0.12), (0, 0.83, 0.135), "dark", 0.012); m.box((1.0, 0.03, 0.02), (0, 0.865, 0.19), "dark", 0.006)
     return m
 
 
@@ -250,7 +356,7 @@ def goods_lemon(v=0):
 
 
 KIT = [("pillar", pillar()), ("truss", truss()), ("chandelier", chandelier()), ("dais", dais()), ("lectern", lectern()), ("plinth", plinth())] + [("crown%d" % i, crown(i)) for i in range(7)]
-KIT += [("veiled", veiled()), ("giantbase", giantbase()), ("press", press()), ("lemontree", lemontree()), ("lemons", lemons()), ("lemonswag", lemonswag()), ("settle", settle()), ("top_lemon", top_lemon()), ("goods_lemon", goods_lemon())]
+KIT += [("veiled", veiled()), ("giantbase", giantbase()), ("hanging", hanging()), ("canopy", canopy()), ("easel", easel()), ("press", press()), ("lemontree", lemontree()), ("lemons", lemons()), ("lemonswag", lemonswag()), ("settle", settle()), ("top_lemon", top_lemon()), ("goods_lemon", goods_lemon())]
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.context.scene.view_settings.view_transform = "Standard"
 objs = [m.obj(n) for n, m in KIT]

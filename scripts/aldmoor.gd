@@ -317,9 +317,10 @@ static func dress_keep(t, r: Rect2, H: float) -> void:
 		for z in range(int(z0), int(z0) + 4): g.dun.map[z * N + x] = 1
 	for x in [x0 + 0.06, x0 + W - 0.06]:
 		for z in [z0 + 6.0, z0 + 14.0]: Town.banner(t, Vector3(x, 3.4, z), PI / 2.0 if x < cx else -PI / 2.0, Vector2(1.2, 2.4))
-	Signs.board(t, "The King holds court in the plaza today.", Vector3(cx, 0.38, z0 + 2.87), 0.0, Color("#f6cf4e"), 3.4, 0.3)   # stood on the dais's steps, not floating (P1#16)
-	for v in [2.0, 7.0, 12.0, 17.0]:   # the chandeliers' light, and one over the throne
-		var l := OmniLight3D.new(); l.light_color = Color("#ffc888"); l.light_energy = 1.1; l.omni_range = 9.0; l.position = Vector3(cx, H - (0.6 if v < 3.0 else 1.6), z0 + v); t.add_child(l)
+	# the court's notice leans on its easel beside the carpet (hall_kit "easel"; on the dais's own solid tiles)
+	Signs.board(t, "The King holds court\nin the plaza today.", Vector3(cx + 1.72, 1.24, z0 + 3.75), 0.0, Color("#f6cf4e"), 1.2, 0.62).rotation.x = -0.154
+	for v in [3.4, 7.0, 12.0, 17.0]:   # the chandeliers' light, and one before the throne: its canopy and the hangings take it
+		var l := OmniLight3D.new(); l.light_color = Color("#ffc888"); l.light_energy = 1.1; l.omni_range = 9.0; l.position = Vector3(cx, H - 1.6, z0 + v); t.add_child(l)
 	_person(t, "Captain Veyra", "knight", "#3a4a8a", cx - 3.0, z0 + 6.0, "the captain of the guard", [], r)
 	_person(t, "Lady Seraphine", "noble", "#6a3a8a", cx + 3.0, z0 + 6.0, "a lady of the court", [], r)
 	_person(t, "the Royal Steward", "noble", "#3a3a6a", cx + 3.5, z0 + 12.0, "the Royal Steward", [], r)

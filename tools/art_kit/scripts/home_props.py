@@ -157,7 +157,7 @@ class M:
         ca = me.color_attributes.new("Col", "FLOAT_COLOR", "CORNER")
         for p, q, c in zip(me.polygons, s.slot, s.col):
             p.material_index = used.index(q); p.use_smooth = True
-            for li in p.loop_indices: ca.data[li].color = (c[0], c[1], c[2], 1.0)
+            for j, li in enumerate(p.loop_indices): ca.data[li].color = (*(c[j] if isinstance(c[0], tuple) else c), 1.0)   # one tint, or one for each corner
         me.color_attributes.active_color = ca
         me.validate(); me.update()
         import bmesh
@@ -186,6 +186,10 @@ def jug(m, x, y, z, k=1.0, col=CLAY):
     m.lathe([(0.045 * k, 0), (0.07 * k, 0.03 * k), (0.078 * k, 0.09 * k), (0.06 * k, 0.15 * k), (0.038 * k, 0.185 * k), (0.045 * k, 0.215 * k), (0.036 * k, 0.21 * k), (0.03 * k, 0.17 * k)], (x, y, z), "paint", 12, col, cap=False)
     m.lathe([(0.0, 0.17 * k), (0.03 * k, 0.17 * k)], (x, y, z), "soot", 10, cap=False)
     m.tube([(x + 0.04 * k, y + 0.2 * k, z), (x + 0.095 * k, y + 0.185 * k, z), (x + 0.11 * k, y + 0.13 * k, z), (x + 0.075 * k, y + 0.08 * k, z)], 0.009 * k, "paint", 6, col)
+
+def slab(m, P, z0, z1, slot, col=None):
+    """a flat shape cut out of a board: P its outline [(x, y)], left turns, from z0 to z1"""
+    n = len(P); m.add([(x, y, z1) for x, y in P] + [(x, y, z0) for x, y in P], [tuple(range(n)), tuple(reversed(range(n, 2 * n)))] + [(i, i + n, (i + 1) % n + n, (i + 1) % n) for i in range(n)], slot, col)
 
 def mug(m, x, y, z, col=None):
     m.lathe([(0.036, 0), (0.038, 0.09), (0.03, 0.088), (0.028, 0.06)], (x, y, z), "wood", 10, col, cap=False)
@@ -572,8 +576,13 @@ def throne(v=0):
         m.box((0.1, 0.09, D - 0.34), (x, 0.88, 0.02), "dark", 0.02); m.ball(0.068, (x, 0.9, D / 2 - 0.18), "gold", None, 10, 7); m.lathe([(0.05, 0), (0.035, 0.12), (0.05, 0.3), (0.045, 0.62)], (x, 0.2, D / 2 - 0.2), "dark", 10)
     m.box((W - 0.42, H - 0.75, 0.07), (0, 1.22, -D / 2 + 0.16), "dark", 0.01);
     m.at((0, 1.15, -D / 2 + 0.21), (math.pi / 2, 0, 0)); m.pad((W - 0.52, 0.09, 0.95), (0, 0, 0), "wool", (1, 1, 1), (8, 10), 0.35); m.at()
-    for i in range(5): a = math.pi * (0.14 + 0.72 * i / 4); m.box((0.19, 0.09, 0.09), (-math.cos(a) * 0.4, 1.78 + math.sin(a) * 0.24, -D / 2 + 0.16), "gold", 0.014, None, (0, 0, a - math.pi / 2))
-    m.at((0, 1.92, -D / 2 + 0.21), (math.pi / 2, 0, 0)); m.lathe([(0.1, 0), (0.09, 0.03), (0.0, 0.05)], (0, 0, 0), "gold", 12); m.at(); gem(m, 0, 1.9, -D / 2 + 0.25, 0.035, RED)
+    # the crest: one arched board from post to post, a gold rim along it, a fan of gold rays round the boss
+    z = -D / 2 + 0.16; arc = lambda a, rx, ry: (math.cos(a) * rx, 1.87 + math.sin(a) * ry)
+    slab(m, [arc(math.pi * i / 16, 0.45, 0.31) for i in range(17)], z - 0.035, z + 0.035, "dark")
+    m.tube([(*arc(math.pi * i / 16, 0.45, 0.31), z) for i in range(17)], 0.034, "gold", 8); m.box((0.92, 0.045, 0.09), (0, 1.885, z), "gold", 0.012)
+    for i in range(7): a = math.pi * (0.1 + 0.8 * i / 6); x, y = arc(a, 0.27, 0.185); m.box((0.04, 0.2, 0.03), (x, y, z + 0.04), "gold", 0.01, None, (0, 0, math.atan2(y - 1.87, x) - math.pi / 2), 0.4)
+    m.at((0, 1.95, z + 0.035), (math.pi / 2, 0, 0)); m.lathe([(0.1, 0), (0.09, 0.03), (0.0, 0.05)], (0, 0, 0), "gold", 14); m.at(); gem(m, 0, 1.95, z + 0.085, 0.035, RED)
+    m.lathe([(0.03, 0), (0.05, 0.03), (0.055, 0.07), (0.02, 0.12), (0.0, 0.17)], (0, 2.17, z), "gold", 10)
     return m
 
 def brazier(v=0):

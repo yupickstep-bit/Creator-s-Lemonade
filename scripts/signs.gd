@@ -41,11 +41,12 @@ static func board(par: Node3D, text: String, pos: Vector3, yaw := 0.0, c := Colo
 	return n
 
 
-## other words on a board (a ruin's name once you have learned it)
+## other words on a board (a ruin's name once you have learned it), sized to fit it in one line or more
 static func write(n: Node3D, text: String) -> void:
-	var s: Vector2 = n.get_meta("board")
+	var s: Vector2 = n.get_meta("board"); var L := text.split("\n"); var most := 1
+	for q in L: most = maxi(most, q.length())
 	for l in n.get_children():
-		if l is Label3D: l.text = text; l.pixel_size = minf(0.0034 * maxf(1.0, s.y / 0.56), (s.x - 0.16) / maxf(1.0, text.length() * 0.62 * 48.0))
+		if l is Label3D: l.text = text; l.pixel_size = minf(0.0034 * maxf(1.0, s.y / 0.56) / L.size(), (s.x - 0.16) / (most * 0.62 * 48.0))
 
 
 ## a signpost beside a thing out in the wild, its board at reading height; pos is the ground under it, yaw the way it faces

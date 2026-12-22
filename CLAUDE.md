@@ -447,7 +447,8 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   no textures of its own: slots wear the game's sets, times the vertex colours), merged into one mesh per material, with flames in
   hearths and forges. `Interiors.furniture(par, [{k, size, xf, goods, top}], o)` is the one call (houses, `WorkRooms.furnishing`,
   `Aldmoor.house_plan`, the Hall's tables, and `Aldmoor.furnish`: the castle's Great Hall, the Gilded Lemon and the Old Kings' Hall, laid
-  out in `homes_aldmoor.json` "rooms" with `hall_kit.glb` from `hall_props.py`); Low or a kind without a model draws `Interiors.parts`' boxes. Layouts: a set with
+  out in `homes_aldmoor.json` "rooms" with `hall_kit.glb` from `hall_props.py`; behind the throne the wall carries its `canopy` and
+  four `hanging`s, cloth worked in gold by `hung()`, and the court's notice leans on an `easel`); Low or a kind without a model draws `Interiors.parts`' boxes. Layouts: a set with
   `variants` stands for several, picked by the house's id (`Interiors.set_for`, never the global dice); `lay` says where the beds go
   (back, side, dorm, apart, along), `nook` screens them off behind a partition with a curtained gap (`P.nook.gate`; walkers go
   through `Interiors.via`); items stand on a `wall`, in the `mid`, or `by` a table, slide along to a free place and are left out when
@@ -538,6 +539,8 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
 - Signs, not floating text (owner): `scripts/signs.gd` — `Signs.board` (a wooden board, carved lettering on both faces:
   shop signs, stall boards, door plaques, coach posts), `Signs.post` (a signpost beside a thing out in the wild: a ruin's way in,
   a gate's portal, a cave, a home for sale), `Signs.posted` (a name across a lane) and `Signs.tag` (a small name over a person or a thing).
+  "\n" in a board's words makes a second line. The Old Kings' Hall has its names on boards over the statues (`Vast._name_board`), the
+  Sanctum's eleven gods are stone people (`Folk.to_stone`) with a name plate on the foot, the Ancient Dwarven Forge's name is on its hood.
 - A ruin says how dangerous it is inside (`Structs.way_lv`): in the door's prompt and, once you know its name, in the HUD line on its ground.
 - Village squares and the ground under wild houses and ruins are trodden earth with soft edges (`Wild._trodden`, drawn like a road); a
   kingdom keeps its stone. Under the open sky the fog takes the colour of the sky behind a thing (`fog_aerial_perspective`, sky.gd).

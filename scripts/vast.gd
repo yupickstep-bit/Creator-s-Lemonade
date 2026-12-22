@@ -1050,7 +1050,7 @@ func build_hall(t, x0: int, z0: int, W: int, Dd: int, H: float) -> void:
 		var face_yaw := PI / 2.0 if R.side == 0 else -PI / 2.0
 		g.dun.map[int(cz) * N + int(back)] = 1
 		if i >= GS.size():
-			_label(t, "This room waits for a giant no one has found yet.", Vector3(back, 2.4, cz), Color("#a89a86"))
+			_name_board(t, "This room waits for a giant\nno one has found yet.", x0, W, cz, R.side, 0.62)
 			continue
 		var G: Dictionary = GS[i]
 		var f := found(G.id)
@@ -1062,10 +1062,10 @@ func build_hall(t, x0: int, z0: int, W: int, Dd: int, H: float) -> void:
 			mdl.rotation.y = face_yaw
 			if G.id == "sleeper": mdl.rotation.x = -PI / 2.0; mdl.position.y = 1.2
 			t.add_child(mdl)
-			_label(t, G.name, Vector3(back, 3.2, cz), Color(G.col))
+			_name_board(t, G.name, x0, W, cz, R.side)
 		else:
 			more.append(["veiled", back - x0, cz - z0, 1 if R.side == 0 else 3, {"y": 0.5, "pass": 1}])
-			_label(t, "veiled", Vector3(back, 3.1, cz), Color("#a89a86"))
+			_name_board(t, "veiled", x0, W, cz, R.side)
 		# the lectern with the book, and the Old King's chest
 		more.append(["lectern", front - x0, cz - 1.2 - z0, 1 if R.side == 0 else 3, {"pass": 1}])
 		g.dun.map[int(cz - 1.2) * N + int(front)] = 1
@@ -1091,8 +1091,7 @@ func build_hall(t, x0: int, z0: int, W: int, Dd: int, H: float) -> void:
 	t.stations.append({"key": "gk:map", "n": "the Map of the Vast", "x": 18.6, "z": z0 + 8.5, "node": null})
 	_npc_town(t, "velmora", 22.0, z0 + 6.5)
 	Aldmoor.furnish(t, "kings", Rect2(x0, z0, W, Dd), H, -HomeKit.FLOOR, false, more)   # pillars, plinths and crowns, lecterns, the treasury's gold (its own tiles are solid already)
-	var lab := Label3D.new(); lab.text = "THE OLD KINGS' HALL"; lab.modulate = Color("#f6cf4e"); lab.outline_size = 10; lab.font_size = 56; lab.pixel_size = 0.004
-	lab.billboard = BaseMaterial3D.BILLBOARD_ENABLED; lab.position = Vector3(20, H - 1.2, z0 + 3.0); t.add_child(lab)
+	Signs.board(t, "THE OLD KINGS' HALL", Vector3(20, H - 1.4, z0 + 0.05), 0.0, Color("#f6cf4e"), 5.2, 0.8)   # high on the treasury's wall
 
 
 ## a chest of the Old Kings, its lid open once it is emptied. Returns the lid: its station's node (use() throws it open)
@@ -1104,9 +1103,9 @@ func _chest(t, at: Vector3, yaw: float, k: float, open: bool) -> Node3D:
 	return lid
 
 
-func _label(t, s: String, p: Vector3, c: Color) -> void:
-	var lab := Label3D.new(); lab.text = s; lab.modulate = c; lab.outline_size = 8; lab.font_size = 36; lab.pixel_size = 0.004
-	lab.billboard = BaseMaterial3D.BILLBOARD_ENABLED; lab.position = p; t.add_child(lab)
+## whose room this is, on a board on the alcove's back wall, over the statue
+func _name_board(t, s: String, x0: int, W: int, cz: float, side: int, h := 0.42) -> void:
+	Signs.board(t, s, Vector3(x0 + 0.05 if side == 0 else x0 + W - 0.05, 3.5, cz), PI / 2.0 if side == 0 else -PI / 2.0, Color("#f0d08a"), 2.6, h)
 
 
 ## one of the people who remember, in town or in the Hall

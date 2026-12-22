@@ -83,7 +83,7 @@ func _ready() -> void:
 			var c := Mounts.roll("horse", {"coat": ct, "tamed": 1.0}); M.rhc().horse.append(c); M.rhc().act = c.id
 			M.call_mount(); await _wait(30)
 			for pt in [0.0, -0.4]:
-				g.player.pitch = pt; await _wait(10); _snap("saddle_%s_%d" % [ct.substr(1), int(-pt * 100)])
+				g.player.pitch = pt; await _wait(10); await _snap("saddle_%s_%d" % [ct.substr(1), int(-pt * 100)])
 			M.dismount(true); await _wait(5)
 	if _want("sleep_frost") or _want("table_frost"): await _kingdom("frosthelm")
 	if _want("table_road") or _want("sleep_road") or _want("shop_road"): await _road_town(Realms.towns[0])
@@ -206,13 +206,17 @@ func _shot_at(from: Vector2, to: Vector2, pitch: float, name: String, n: int) ->
 		_stand(from); await _wait(1)
 	p.pitch = pitch; p.yaw = atan2(-(to.x - from.x), -(to.y - from.y))
 	await _wait(1)
-	_snap(name)
+	await _snap(name)
 
 
 func _snap(name: String) -> void:
+	RenderingServer.render_loop_enabled = true
+	for i in 4: await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(out.path_join(name + ".png"))
 	print("SHOT ", name)
 
 
+## nothing is drawn while things settle: a software renderer takes seconds a frame
 func _wait(n: int) -> void:
+	RenderingServer.render_loop_enabled = false
 	for i in n: await get_tree().process_frame
