@@ -11,6 +11,15 @@
  "coach": {
   "_rules": "Coaches follow the roads (Realms.routes), and the streets between a road's end and the post; within mend_m of a settlement or ruin, where the road's middle crosses a house floor, wall or standing stone, they go round by the street.",
   "mend_m": 40.0,
+  "team_z": {"horse": 2.42, "ox": 2.6},
+  "_team_z": "how far ahead of a carriage's middle its team stands: a step behind the splinter bar, their necks at the pole's end",
+  "harness": {
+   "_rules": "what the team wears (scripts/harness.gd), in the animal model's own metres: the bone it hangs on, where (at) and which way the neck runs there (dir). near_m: straps follow the animals only this close to the eye. Straps are [radius, sag] in metres.",
+   "horse": {"bone": "neck_01", "at": [0, 1.38, 0.63], "dir": [0, 0.6, 0.8], "bit": ["head", [0.1, 1.57, 1.3]]},
+   "ox": {"bone": "neck_01", "at": [0, 1.3, 0.571]},
+   "near_m": 45.0,
+   "trace": [0.011, 0.0], "rein": [0.006, 0.05], "strap": [0.01, 0.0]
+  },
   "seat": {"coach": [0.75, 2.25], "wagon": [0.95, 2.0]},
   "_seat": "where the rider sits on the driver's box, per vehicle: [metres ahead of the middle, eye height above the ground] (P2#18: in the cabin you saw its roof and panels)"
  }

@@ -275,9 +275,13 @@ func vmesh(kind: String) -> Node3D:
 		own.name = "model"; n.add_child(own)
 		for w in own.find_children("wheel_*", "Node3D", true, false): wheels.append(w)
 		if kind != "cart":
+			var tz := float(cfg().get("coach", {}).get("team_z", {}).get("horse", 2.42))
+			var team: Array = []
 			for s in [-0.35, 0.35]:
 				var hb2 := PackBeast.make("draft:horse")
-				if hb2 != null: hb2.position = Vector3(s, 0, 2.6); n.add_child(hb2)
+				if hb2 != null: hb2.position = Vector3(s, 0, tz); n.add_child(hb2)
+				team.append(hb2)
+			Harness.rig(own, team)   # collars, traces, reins and the pole's bar
 		n.set_meta("wheels", wheels); n.set_meta("model", MODELS[kind])
 		return n
 	match kind:

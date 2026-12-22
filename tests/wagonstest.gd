@@ -57,6 +57,28 @@ func _ready() -> void:
 			if str(body.mesh.surface_get_material(s).resource_name).begins_with("canvas") and sm is StandardMaterial3D and sm.albedo_texture != null:
 				canvas_ok = sm.albedo_color.is_equal_approx(Color(col).lerp(Color("#efe6d2"), 0.55))
 	check(canvas_ok, "  its canvas wears the linen texture in the realm's colour")
+	# a team is tied to its carriage: straps on a coach and on the trade wagon, and they follow a nodding head
+	for rig in [["coach", TR.vmesh("coach")], ["trade wagon", wm]]:
+		var nd: Node3D = rig[1]
+		if nd.get_parent() == null: g.add_child(nd)
+		var hs: Array = nd.find_children("harness", "", true, false)
+		check(hs.size() == 1, "the %s's team is harnessed" % rig[0])
+		if hs.is_empty(): continue
+		var h: Harness = hs[0]
+		h.draw()
+		var worst := 0.0; var short := 9.0
+		for s in h.straps:
+			var L: float = s[0].global_position.distance_to(s[1].global_position); worst = maxf(worst, L); short = minf(short, L)
+		check(h.straps.size() >= 9 and worst < 2.6 and short > 0.02, "  traces, reins and pole straps, each between two real spots (%d, %.2f to %.2f m)" % [h.straps.size(), short, worst])
+		var tie: Node3D = h.straps[0][1] if h.necks.is_empty() else h.necks[0]   # the ring on the first animal's neck
+		var at0 := nd.to_local(tie.global_position); var most := 0.0
+		for i in 6:
+			for b: PackBeast in nd.find_children("*", "PackBeast", true, false):   # stepping out (off screen their clips stand still)
+				b.set_process(false); b.anim.play("walk"); b.anim.advance(0.15)
+			await get_tree().process_frame
+			most = maxf(most, nd.to_local(tie.global_position).distance_to(at0))
+		check(most > 0.001, "  and the %s's moves with the animals' necks (%.3f m)" % [rig[0], most])
+		if nd != wm: nd.queue_free()
 	wm.queue_free()
 	p.x = Realms.KX - 50.0; p.z = Realms.KZ + 22.0
 	await frames(3)
@@ -99,6 +121,9 @@ func _ready() -> void:
 		check(not in_coach and not in_board, "  clear of his coach, its horses and the sign (%.1f, %.1f)" % [lx, lz])
 		p.x = P.cx; p.z = P.cz + 1.0
 		var t = g.talk_target()
+		for i in 40:   # a passer-by may be nearer than he is for a moment
+			if t != null and str(t.key) == "post:" + str(P.id): break
+			await frames(5); t = g.talk_target()
 		check(t != null and str(t.key) == "post:" + str(P.id) and t.extra.get("g", "") == "m", "  T talks to him (%s)" % (str(t.key) if t != null else "nobody"))
 		# walk round behind him: he turns to you
 		var y0: float = f.rotation.y

@@ -855,9 +855,12 @@ func wagon_mesh(col: String) -> Node3D:
 		m.set_meta("body", own.find_child("caravan_v2_body", true, false))
 		m.set_meta("wheels", own.find_children("wheel_*", "Node3D", true, false))
 		m.set_meta("model", "caravan_v2")
-		for sd in [-0.38, 0.38]:   # the oxen either side of the pole
+		var team: Array = []
+		for sd in [0.38, -0.38]:   # the oxen either side of the pole (the model's -X side first)
 			var ox2 := PackBeast.make("draft:ox")
-			if ox2 != null: ox2.position = Vector3(2.75, 0, sd); ox2.rotation.y = PI / 2.0; m.add_child(ox2)
+			if ox2 != null: ox2.position = Vector3(float(Transport.cfg().get("coach", {}).get("team_z", {}).get("ox", 2.6)), 0, sd); ox2.rotation.y = PI / 2.0; m.add_child(ox2)
+			team.append(ox2)
+		Harness.rig(own, team)   # their yoke, traces and lines
 		_box(m, Vector3(0.03, 0.75, 0.03), Vector3(-1.15, 2.2, 0.55), _m("wheel", Color("#3a2a1a")))   # a pennant at the back, in the realm's colour
 		_box(m, Vector3(0.36, 0.24, 0.02), Vector3(-0.96, 2.42, 0.55), _m("flag" + col, Color(col)))
 		return m
