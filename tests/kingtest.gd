@@ -33,9 +33,10 @@ func _ready() -> void:
 	p.x = K.x + 300.0; p.z = K.z
 	for i in 3: Kg.tick(0.05)
 	check(Kg.body != null and g.vast.far_need() > 1000.0, "he towers over the desert, seen from far off")
-	check(g.vast.lore_ok(g.vast.D.RLORE.filter(func(c): return c.id == "king2")[0]), "the Chronicle opens his chapter when you see him")
+	check(not g.vast.lore_ok(g.vast.D.RLORE.filter(func(c): return c.id == "king2")[0]), "seen from afar, his chapter stays blank: you have not stood in his shadow yet")
 	Kg.yell = 0.0; Kg.tick(0.05)
 	check(Kg.vi == 1 and g.vast.lore_ok(g.vast.D.RLORE.filter(func(c): return c.id == "king4")[0]), "\"Kneel, servant. Your king is speaking.\"")
+	check(g.vast.lore_ok(g.vast.D.RLORE.filter(func(c): return c.id == "king2")[0]), "and he called you servant: now the Chronicle opens his chapter (it said so before he ever spoke)")
 	Kg.tick(0.05)
 	check(Kg.near_n != null, "his chains and the pillars they hang from")
 	p.x = K.x + 200.0; p.z = K.z + 100.0

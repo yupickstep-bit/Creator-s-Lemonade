@@ -51,6 +51,14 @@ func _ready() -> void:
 	p.mats[gq.mat] = gq.n
 	Q.turn_in(0)
 	check(Q.gd().q.is_empty() and not p.mats.has(gq.mat), "the materials are handed over")
+	# F and E rank slaying quests ask for what lives round Aldmoor, named properly
+	var gentle: Array = StartArea.C().get("gentle_bodies", [])
+	var sl: Array = []
+	for i in 400:
+		var fq := Q.make_quest(i % 2)
+		if fq.t == "slay": sl.append(fq)
+	check(sl.size() > 5 and sl.all(func(fq): return gentle.has(fq.body) and str(fq.txt).ends_with("near Aldmoor")), "F/E slaying quests are for creatures near Aldmoor (%d)" % sl.size())
+	check(sl.all(func(fq): var w: String = str(fq.txt).split(" ")[2]; return w[0] == w[0].to_upper()), "their creatures' names are capitalised")
 	# a bounty out in the wild
 	var bq := Q.make_quest(3)
 	while bq.t != "bounty": bq = Q.make_quest(3)

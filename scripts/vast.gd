@@ -931,11 +931,11 @@ func open_book(id: String, page := 0) -> void:
 
 
 func draw_book(s, R: Rect2, x: float, y: float) -> void:
-	var W := minf(760.0, R.size.x - 80)
-	if (bk == "forge" or bk == "mine") and g.chron:   # two tabs: the history of the world, and your own
-		s._btn(Rect2(x, y - 26, 250, 24), "The Chronicle of Forgeborn", "vxtab", "forge", true, bk == "forge")
-		s._btn(Rect2(x + 258, y - 26, 180, 24), "Your Chronicle", "vxtab", "mine", true, bk == "mine")
-		y += 14
+	var W := minf(1080.0, R.size.x - 60)   # the page's full width (it used to keep to the left half)
+	if (bk == "forge" or bk == "mine") and g.chron:   # two tabs: the history of the world, and your own; the title goes under them
+		s._btn(Rect2(x, y - 20, 250, 26), "The Chronicle of Forgeborn", "vxtab", "forge", true, bk == "forge")
+		s._btn(Rect2(x + 258, y - 20, 180, 26), "Your Chronicle", "vxtab", "mine", true, bk == "mine")
+		y += 40
 		if bk == "mine": g.chron.draw(s, R, x, y); return
 	if bk == "forge":
 		var L: Array = D.RLORE
@@ -950,7 +950,13 @@ func draw_book(s, R: Rect2, x: float, y: float) -> void:
 		if not lore_ok(C):
 			s._wrap(Vector2(x, y), "This chapter is still blank. Some things in the Chronicle are only written once you have lived them.", 16, Color("#8a8494"), W)
 			return
-		for para in C.p: y = s._wrap(Vector2(x, y), para, 15, Color("#efe6d6"), W) + 10
+		var sz := 15   # a long chapter on a small screen: smaller letters before it runs off the page
+		while sz > 12:
+			var h := 0.0
+			for para in C.p: h += UIKit.wrap_lines(str(para), W, sz).size() * (sz + 5) + 10
+			if h <= R.end.y - 40.0 - y: break
+			sz -= 1
+		for para in C.p: y = s._wrap(Vector2(x, y), para, sz, Color("#efe6d6"), W) + 10
 		return
 	var G: Dictionary = D.GCHRON if bk == "chron" else giant(bk)
 	if G.is_empty(): return

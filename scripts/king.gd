@@ -235,8 +235,7 @@ func tick(dt: float) -> void:
 	elif near_n != null and d > 1100.0: near_n.queue_free(); near_n = null
 	if d < 2800.0 and not _seen:
 		_seen = true
-		if not _lore("king2"): g.say("Something vast stands in the mountains: a stone king, taller than the clouds, in chains. (Press L: the Chronicle)", Color("#e8c070"))
-		g.vast.lore_open("king2")
+		if not _lore("king2"): g.say("Something vast stands in the mountains: a stone king, taller than the clouds, in chains.", Color("#e8c070"))
 	if d < 1500.0:
 		yell -= dt
 		if yell <= 0.0:
@@ -244,7 +243,7 @@ func tick(dt: float) -> void:
 			var i := vi % VASE.size(); vi += 1
 			g.say("Vaseshamel, the Chained King: " + VASE[i], Color("#e8c070"))
 			g.shake(0.45 if d < 600.0 else 0.2); Sfx.play("drone", -6.0 if d < 600.0 else -12.0, 0.85)
-			if i == 0: g.vast.lore_open("king4")
+			if i == 0: g.vast.lore_open("king2"); g.vast.lore_open("king4")   # "Kneel, servant": now you have stood in his shadow and been called it
 	if d < 700.0:
 		mir -= dt
 		if mir <= 0.0 and mirs.is_empty(): mir = 40.0 + randf() * 45.0; mirage()

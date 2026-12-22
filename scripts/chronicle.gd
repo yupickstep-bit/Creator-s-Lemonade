@@ -145,7 +145,7 @@ func check() -> void:
 		c.deeds[e.id] = [-1 if fresh and e.id != "start" else day_n(), place(), int(c.n)]
 		if not fresh and told < 2 and e.id != "start":
 			told += 1
-			g.say("The Chronicle: " + str(e.t) + " (L)", Color("#e8d8b0"))
+			g.say("The Chronicle: " + str(e.t) + " (L)", Color("#e8d8b0"), true)
 	# the storylines: the day each step was done, and the chapter of the Chronicle of Forgeborn a finished one opens
 	var S: Dictionary = g.story.S()
 	for id in S.s:
@@ -284,7 +284,7 @@ func _remarks(dt: float) -> void:
 	if line == "": return
 	_said[best.fid] = now
 	var who: String = str(best.name).split(" ")[-1]
-	g.say(("%s %s" % [who, line]) if line.begins_with("(") else ("%s: \"%s\"" % [who, line]), Color("#d8c8a8"))
+	g.say(("%s %s" % [who, line]) if line.begins_with("(") else ("%s: \"%s\"" % [who, line]), Color("#d8c8a8"), true)   # passing talk: the side feed
 
 
 # ---------------------------------------------------------------- the pages (Your Chronicle, in the L book)
@@ -331,7 +331,7 @@ func step_line(id: String, st: Dictionary) -> String:
 
 
 func draw(s, R: Rect2, x: float, y: float) -> void:
-	var W := minf(780.0, R.size.x - 80)
+	var W := minf(1080.0, R.size.x - 60)
 	var T := tier()
 	s._txt(Vector2(x, y), "The Chronicle of " + Talk.char_name(), 26, Color("#e8d8b0"))
 	var sub := "Renown %d: %s" % [ren, str(T.get("name", "a stranger"))]

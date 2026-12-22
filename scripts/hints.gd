@@ -123,7 +123,7 @@ func look() -> void:
 	_bag0 = bn
 	if play_t > num("bag_after_s", 75.0): want("bag")
 	# the wild and its map
-	if g.in_wild and not g.in_cave: want("map")
+	if g.in_wild and not g.in_cave and not seen("map") and SafeZone.at(g, p.x, p.z, -SafeZone.pad()).is_empty(): want("map")   # not inside a town's walls
 	# a foe close by; a blow taken
 	if not g.in_town:
 		var fr := num("foe_r", 16.0)
@@ -155,16 +155,41 @@ func look() -> void:
 	if p.swim: want("swim")
 
 
+## the tip's (last) baseline: low in the middle, lifted over the lines drawn there while you ride, tame, travel or climb
+func top_y(V: Vector2) -> float:
+	var busy: bool = (g.mounts != null and g.mounts.riding()) or (g.transport != null and g.transport.hud_line() != "") \
+		or (g.player != null and g.player.mv != null and g.player.mv.hud_line() != "")
+	return V.y - (236.0 if busy else 150.0)
+
+
+const SIZE := 17
+
+
+func _lines(V: Vector2) -> PackedStringArray:
+	var s := "Tip: " + text(cur)
+	var mw := minf(V.x - 80.0, 760.0)
+	return UIKit.wrap_lines(s, mw, SIZE) if UIKit.measure(s, SIZE) > mw else PackedStringArray([s])
+
+
+func _y(V: Vector2, L: PackedStringArray) -> float:
+	return top_y(V) - float(L.size() - 1) * (SIZE + UIKit.n("font", "line_gap", 5))
+
+
+## where the tip's plate stands now, or an empty rect: the HUD keeps its lines and notices clear of it
+func plate_rect(V: Vector2) -> Rect2:
+	if cur == "" or not on(): return Rect2()
+	var L := _lines(V)
+	return UIKit.plate_rect(V.x / 2.0, _y(V, L), L, SIZE)
+
+
 ## the tip on screen, low in the middle on a wood plate (called from the HUD's _draw)
 func draw(ci: CanvasItem, V: Vector2) -> void:
 	if cur == "" or not on(): return
-	var s := text(cur)
 	var fd := num("fade_s", 0.6)
 	var a := clampf(minf(t / fd, (num("show_s", 7.5) - t) / fd), 0.0, 1.0)
-	var size := 17
-	var mw := minf(V.x - 80.0, 760.0)
-	var L := UIKit.wrap_lines("Tip: " + s, mw, size) if UIKit.measure("Tip: " + s, size) > mw else PackedStringArray(["Tip: " + s])
-	var y := V.y - 150.0 - float(L.size() - 1) * (size + UIKit.n("font", "line_gap", 5))
+	var size := SIZE
+	var L := _lines(V)
+	var y := _y(V, L)
 	UIKit.plate(ci, V.x / 2.0, y, L, size, a)
 	for ln in L:
 		var w := UIKit.measure(ln, size)

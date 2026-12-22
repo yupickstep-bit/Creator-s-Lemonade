@@ -271,7 +271,7 @@ static func end(ci: CanvasItem) -> Rect2:
 
 ## a full-screen menu whose content is taller (or wider) than its panel, as on a small screen, is drawn smaller so it
 ## all stays inside (never below ui_look.json fit_scale_min). Call shrink_begin after the panel and fixed corner text,
-## shrink_end after the content; input must map the pointer through unscale. The scale is the one the content needed
+## shrink_end after the content (it returns the area drawn); input must map the pointer through unscale. The scale is the one the content needed
 ## last frame, so a menu settles in a frame.
 static func shrink_begin(ci: CanvasItem, R: Rect2) -> void:
 	var id := ci.get_instance_id()
@@ -284,7 +284,7 @@ static func shrink_begin(ci: CanvasItem, R: Rect2) -> void:
 	begin(ci)
 
 
-static func shrink_end(ci: CanvasItem, R: Rect2) -> void:
+static func shrink_end(ci: CanvasItem, R: Rect2) -> Rect2:
 	var id := ci.get_instance_id()
 	if _sc.has(id): ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	_on.erase(id)
@@ -298,6 +298,7 @@ static func shrink_end(ci: CanvasItem, R: Rect2) -> void:
 		if need.y > room.y: s = minf(s, room.y / need.y)
 	s = maxf(s, float(C().get("fit_scale_min", 0.7)))
 	if absf(s - float(_want.get(id, 1.0))) > 0.004: _want[id] = s
+	return E   # the area drawn, in the menu's own (unscaled) space
 
 
 ## the menu is drawn at full size again (a page that never shrinks)

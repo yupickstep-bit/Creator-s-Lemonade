@@ -194,6 +194,15 @@ func _ready() -> void:
 	await frames(5)
 	var hs := Lm.hunt_spot(Lm.mission("millbrook"))
 	check(hs != Vector2.INF, "Tallyman Grisk waits by Millbrook (%d, %d)" % [hs.x, hs.y])
+	var badh: Array = []; var nh := 0
+	for m in Lm.all_missions():
+		if str(Lm.goal(m).get("t", "")) != "hunt": continue
+		nh += 1
+		var q := Lm.hunt_spot(m)
+		if q == Vector2.INF or not Lm.open_at(q) or SafeZone.near(g, q.x, q.y): badh.append("%s (%d, %d)" % [m.id, q.x, q.y])
+	check(nh >= 8 and badh.is_empty(), "all %d hunted foes wait on open ground you can walk to: no cliff, rock or water under or round them (icemere, emberfall and halo were in the cliffs) %s" % [nh, str(badh)])
+	# the shelf's pictures are kept between frames (loaded inside _draw and dropped, a texture is freed before the frame is drawn: white squares)
+	check(Lm.on_shelf().all(func(pp): return Lm.icon(str(pp.id)) != null and Lm.icon(str(pp.id)) == Lm._icons.get(str(pp.id))), "every potion on the shelf has its picture, kept by the shop")
 	p.x = hs.x + 20.0; p.z = hs.y
 	await frames(3)
 	Lm.t = 0.0; Lm.tick(0.1)
@@ -204,6 +213,7 @@ func _ready() -> void:
 	check(grisk != null and str(grisk.m.name) == "Tallyman Grisk", "come near and he is there, named")
 	if grisk != null:
 		check(grisk.max_hp > 0 and grisk.m.body == "goblin", "a goblin, tougher than most (%d hp)" % grisk.max_hp)
+		check(int(grisk.get_meta("lv")) <= Wild.level_at(hs.x, hs.y) + 1, "the first hunt is a fair fight for a new knight: level %d (the land's %d), %d hp" % [int(grisk.get_meta("lv")), Wild.level_at(hs.x, hs.y), grisk.max_hp])
 		g.quests.on_kill(grisk)
 	check(str(Lm.st("millbrook").st) == "ready", "kill him and the mission is done")
 	var AS := Lm.place("town:Ashford")

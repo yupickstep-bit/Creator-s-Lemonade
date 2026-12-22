@@ -1,7 +1,8 @@
 class_name Pets
 extends Node3D
 ## A pet (port of the original's PETS / petTick / petXP): a Wisp that zaps foes from range, a Wolf that pounces
-## and bites hard, or a Bat that darts in with many quick hits. It follows at your shoulder, fights beside you
+## and bites hard, or a Bat that darts in with many quick hits. It goes a few steps ahead of you and to one side,
+## where you can see it, keeps out of walls (Dungeon.move), runs at whatever is fighting you, fights beside you
 ## (never in Aldmoor), and grows a level every few kills, up to level 20. The Stablemaster in Aldmoor sells them.
 
 const PETS := {
@@ -10,6 +11,9 @@ const PETS := {
 	"bat": {"n": "Bat", "d": "darts at foes with many quick, light hits", "cd": 0.42, "rng": 5.0, "mult": 0.42, "c": "#c09ae8"},
 }
 const MAXL := 20
+const FOLLOW := Vector2(1.1, 4.0)   # where it walks: a little to your right and ahead (past Tactics' 3 m aim cone, between your hands in view)
+const ENGAGE_R := 9.0               # a foe fighting you this close: the pet goes for it
+const BODY_R := 0.25                # its size against walls
 
 var g
 var node: Node3D = null
@@ -23,6 +27,12 @@ var cd := 0.0
 var lunge := 0.0
 var lx := 0.0
 var lz := 0.0
+var x: float:   # Dungeon.move / free_spot move a body by its x and z
+	get: return px
+	set(v): px = v
+var z: float:
+	get: return pz
+	set(v): pz = v
 
 
 func pet():
@@ -94,6 +104,20 @@ func _build(k: String) -> void:
 			node.add_child(R.root)
 
 
+## the foe fighting you that matters most (Tactics' pick: one winding up at you, hurt, a shooter), within ENGAGE_R
+## of you; else the nearest awake one there
+func _foe():
+	var p = g.player
+	var ok := func(e): return e.ai != "spawner" and e.aggro
+	if g.tactics: return g.tactics.pick_target(p.x, p.z, ENGAGE_R, not g.in_wild, ok)
+	var best = null; var bd := ENGAGE_R
+	for e in g.enemies:
+		if not is_instance_valid(e) or e.dormant or e.hp <= 0.0 or not ok.call(e): continue
+		var d := Vector2(e.x - p.x, e.z - p.z).length()
+		if d < bd: bd = d; best = e
+	return best
+
+
 func clear() -> void:
 	if node != null: node.queue_free(); node = null
 	kind = ""; px = INF
@@ -107,14 +131,21 @@ func tick(dt: float) -> void:
 	if kind != P.kind or node == null: _build(P.kind)
 	var D: Dictionary = PETS[P.kind]
 	var p = g.player
-	var tx: float = p.x + cos(p.yaw) * 0.55 + sin(p.yaw) * 0.45
-	var tz: float = p.z - sin(p.yaw) * 0.55 + cos(p.yaw) * 0.45
-	if g.tactics:   # out of your swing and off the danger marks
-		var sp: Vector2 = g.tactics.ally_spot(Vector2(tx, tz)); tx = sp.x; tz = sp.y
-	if px == INF or Vector2(px - p.x, pz - p.z).length() > 6.0: px = tx; pz = tz
+	var fw := Vector2(-sin(p.yaw), -cos(p.yaw)); var rt := Vector2(cos(p.yaw), -sin(p.yaw))
+	var want: Vector2 = Vector2(p.x, p.z) + rt * FOLLOW.x + fw * FOLLOW.y   # ahead and to the side: in your view (it trotted behind your shoulder)
+	var foe = _foe() if not g.in_town else null
+	if foe != null:   # something is fighting you: go to it (the wolf to its far side, the wisp and the bat to their range)
+		if P.kind == "wolf" and g.tactics: want = g.tactics.far_spot(foe, px if px != INF else p.x, pz if px != INF else p.z)
+		else:
+			var away := Vector2(px - foe.x, pz - foe.z) if px != INF else Vector2(p.x - foe.x, p.z - foe.z)
+			want = Vector2(foe.x, foe.z) + (away.normalized() if away.length() > 0.01 else rt) * minf(float(D.rng) * 0.7, maxf(1.2, away.length()))
+	if g.tactics and not (foe != null and P.kind == "wolf"): want = g.tactics.ally_spot(want)   # out of your swing and off the danger marks (far_spot does it for the wolf)
+	var tx := want.x; var tz := want.y
+	if px == INF or Vector2(px - p.x, pz - p.z).length() > 14.0:   # left behind (or new): beside you at once
+		px = tx; pz = tz
+		if g.dun.collide(px, pz, BODY_R): g.dun.free_spot(self, BODY_R, false, 4.0)
 	if lunge > 0.0: lunge -= dt
-	else:
-		px += (tx - px) * min(1.0, dt * 5.0); pz += (tz - pz) * min(1.0, dt * 5.0)
+	else: g.dun.move(self, (tx - px) * minf(1.0, dt * 5.0), (tz - pz) * minf(1.0, dt * 5.0), BODY_R)   # walls stop it, as they stop you
 	var gy := Wild.gy(px, pz) if g.in_wild else 0.0
 	var hgt: float = 0.0 if P.kind == "wolf" else 0.75 + sin(g.time * (14.0 if P.kind == "bat" else 4.0)) * 0.06 + (p.jy if P.kind != "wolf" else 0.0)
 	node.position = Vector3(px, gy + hgt, pz)
@@ -130,7 +161,8 @@ func tick(dt: float) -> void:
 	cd -= dt
 	if cd > 0.0 or g.in_town: return
 	var best = null; var bd: float = D.rng
-	if g.tactics:   # the foe that matters most: one winding up at you, near you, hurt, a shooter (scripts/tactics.gd)
+	if foe != null and Vector2(foe.x - px, foe.z - pz).length() < float(D.rng) and (g.in_wild or g.dun.los(px, pz, foe.x, foe.z)): best = foe
+	elif g.tactics:   # the foe that matters most: one winding up at you, near you, hurt, a shooter (scripts/tactics.gd)
 		best = g.tactics.pick_target(px, pz, D.rng, not g.in_wild, func(e): return e.ai != "spawner")
 	else:
 		for e in g.enemies:
@@ -148,6 +180,7 @@ func tick(dt: float) -> void:
 			fs = fs.normalized() * wf if fs.length() > 0.01 else Vector2(px - best.x, pz - best.z).normalized() * wf
 			px = best.x + fs.x; pz = best.z + fs.y
 		else: px = best.x + (px - best.x) * 0.3; pz = best.z + (pz - best.z) * 0.3
+		if g.dun.collide(px, pz, BODY_R): g.dun.free_spot(self, BODY_R, false, 2.0)   # never lands in a wall
 		lunge = 0.25
 	else:
 		g.fx_line(node.position, Vector3(best.x, gy + 0.5, best.z), Color(D.c))

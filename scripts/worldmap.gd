@@ -35,6 +35,7 @@ var hot: Array = []                     # clickable homes: {rect, home}
 var hover = null
 var msg := ""
 var msg_t := 0.0
+const KEY_N := 11                       # rows in the key (_legend)
 
 
 func _ready() -> void:
@@ -144,7 +145,24 @@ func open() -> void:
 	visible = true; mouse_filter = Control.MOUSE_FILTER_STOP
 	ctr = Vector2(g.player.x, g.player.z) if g.in_wild else Vector2(Wild.WC, Wild.WC)
 	zoom = 0.18; msg = ""
+	var kb := known_box()   # a new player knows little: zoom in so the ground you know fills the view, not a dot in the dark
+	if kb.has_area():
+		var half := Vector2.ZERO   # how far the known ground reaches from the centre, each way
+		for c in [kb.position, kb.end]: half = half.max((c - ctr).abs())
+		zoom = clampf(minf(size.x / (2.0 * half.x + 1.0), size.y / (2.0 * half.y + 1.0)) * 0.8, 0.18, 1.2)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+## the box round every map cell you have seen (World2's fog of war), in tiles; empty with no fog
+func known_box() -> Rect2:
+	var W = g.world2
+	if W == null or W.fog_n <= 0: return Rect2()
+	var n: int = W.fog_n; var lo := Vector2i(n, n); var hi := Vector2i(-1, -1)
+	for j in n:
+		for i in n:
+			if W.fog[j * n + i] != 0: lo = Vector2i(mini(lo.x, i), mini(lo.y, j)); hi = Vector2i(maxi(hi.x, i), maxi(hi.y, j))
+	if hi.x < 0: return Rect2()
+	return Rect2(Vector2(lo) * World2.FOG_C, Vector2(hi - lo + Vector2i.ONE) * World2.FOG_C)
 
 
 func close() -> void:
@@ -231,7 +249,17 @@ func go_home(h: Dictionary) -> bool:
 ## an inked label on the map. Others call this too (vast, king, wyrm, world2): their colours become tinted ink.
 ## `title` letters it in Cinzel (land and kingdom names).
 func _txt(p: Vector2, s: String, sz: int, c: Color, center := true, title := false) -> void:
+	var w := UIKit.measure(s, sz) * (1.25 if title else 1.0)   # the title face runs wider
+	var r := Rect2(p.x - (w / 2.0 if center else 0.0), p.y - sz, w, sz * 1.3)
+	var K := key_rect().grow(6.0)
+	if r.intersects(K): p.x += K.end.x - r.position.x   # a label that would lie under the key slides out to its right
 	Atlas.label(self, p, s, sz, c, center, title)
+
+
+## where the key panel stands (_legend)
+func key_rect() -> Rect2:
+	var KP: Dictionary = Atlas.C().get("key", {})
+	return Rect2(float(KP.get("x", 52)), float(KP.get("y", 120)), float(KP.get("w", 190)), 36.0 + KEY_N * float(KP.get("row", 22)))
 
 
 ## lettering on the frame and panels (light on dark leather, the game's usual way)
@@ -474,7 +502,7 @@ func _legend() -> void:
 		["quest", "#ffffff", "Bounties"], ["home_own", "#ffd75a", "Your houses"], ["dot", "#9ae8ff", "Friends"]]
 	var KP: Dictionary = Atlas.C().get("key", {})
 	var x0 := float(KP.get("x", 52)); var y0 := float(KP.get("y", 120)); var w := float(KP.get("w", 190)); var row := float(KP.get("row", 22))
-	var h := 36.0 + items.size() * row
+	var h := 36.0 + items.size() * row   # KEY_N rows: key_rect keeps labels out from under it
 	var sb := Atlas.box("key_panel.png", int(KP.get("margin", 20)))
 	if sb: draw_style_box(sb, Rect2(x0, y0, w, h))
 	else: draw_rect(Rect2(x0, y0, w, h), Color(0, 0, 0, 0.5))

@@ -17,7 +17,7 @@
 		"button_edge": "#5a4630", "button_hot_edge": "#f0b04a", "button_off_edge": "#2a2622"},
 	"text": {"button": "#efe3c8", "button_off": "#6e665c", "button_hot": "#fff0c8"},
 	"plate_alpha": 0.85,
-	"fit_modes": {"dreamask": [760, 0], "rxask": [760, 0], "rxrest": [760, 0], "rxtrade": [640, 0]},
+	"fit_modes": {"dreamask": [760, 0], "rxask": [760, 0], "rxrest": [760, 0], "rxtrade": [640, 0], "tshop": [760, 0], "lemon": [900, 0], "lemon_rum": [900, 0], "lemon_info": [900, 0]},
 	"fit_min": [420, 200],
 	"fit_pad_bottom": 56,
 	"fit_scale_min": 0.7

@@ -118,7 +118,7 @@ func _qrow(q: Dictionary, i: int, act: String, x: float, y: float, R: Rect2) -> 
 	draw_rect(Rect2(x, y, w, 44), Color(1, 1, 1, 0.04))
 	_txt(Vector2(x + 18, y + 31), Q.GR[q.r], 22, Color(Q.GRC[q.r]), true)
 	_txt(Vector2(x + 40, y + 18), "%s: %s" % [Q.GQT[q.t], q.txt], 14, Color.WHITE)
-	var sub := "%d coins · %d guild points%s" % [q.coins, q.pts, (" · a %s item" % DB.RN[q.item]) if int(q.item) >= 0 else ""]
+	var sub := "%d coins · %d guild points%s" % [q.coins, q.pts, (" · %s %s item" % ["an" if "AEIOU".contains(DB.RN[q.item].left(1)) else "a", DB.RN[q.item]]) if int(q.item) >= 0 else ""]
 	if act == "a": sub += " · progress %d/%d" % [mini(q.have, q.n), q.n] if q.t != "gather" else " · you have %d" % g.player.mats.get(q.mat, 0)
 	_txt(Vector2(x + 40, y + 36), sub, 12, Color("#a8a2b4"))
 	var br := Rect2(x + w - 120, y + 8, 110, 28)

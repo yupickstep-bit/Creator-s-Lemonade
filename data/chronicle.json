@@ -63,6 +63,14 @@
 			"t": "You came up the stair of the Stair-Keep alone, and stood in the great hall of Castle Aldmoor, and the Chronicle began."
 		},
 		{
+			"id": "errand",
+			"ch": "come",
+			"k": "errand",
+			"n": 4,
+			"fame": 2,
+			"t": "On your first day King Aldric sent you down into the Depths, and you came back up. The Royal Treasury paid you for it."
+		},
+		{
 			"id": "lv5",
 			"ch": "come",
 			"k": "lv",

@@ -21,6 +21,8 @@ var g
 var t := 0.0
 var tab := "lemon"
 var _mode := ""
+var _spots := {}       # a hunt's spot per mission and place (hunt_spot), found once; not saved
+var _icons := {}   # potion id -> its icon (icon())
 var drink_cd := 0.0
 var _rng := RandomNumberGenerator.new()
 
@@ -415,13 +417,37 @@ func night() -> bool:
 	return h >= 20 or h < 6
 
 
-## where the named foe waits: by the town's road, or right among the old stones
+## where the named foe waits: by the town's road, or right among the old stones; on open ground you can walk to
+## (three spots once sat on cliff tiles: the foe stood inside the rock and never came out). Found once per place.
 func hunt_spot(m: Dictionary) -> Vector2:
 	var at := at_of(m)
 	var P := place(at)
 	if P.is_empty(): return Vector2.INF
+	var key := "%s@%d,%d" % [m.id, int(P.x), int(P.z)]
+	if _spots.has(key): return _spots[key]
 	var off := 0.0 if at.begins_with("ruin:") or at.begins_with("cave:") else 28.0
-	return SafeZone.out(g, Vector2(P.x + off, P.z + off * 0.5))   # near the place, never on a settlement's quiet ground
+	var q := open_near(SafeZone.out(g, Vector2(P.x + off, P.z + off * 0.5)))   # near the place, never on a settlement's quiet ground
+	_spots[key] = q
+	return q
+
+
+## the nearest point to q (rings out to 60 m) on open ground: no cliff, rock, tree, wall, water or chasm on its tile
+## or the eight round it, and off every settlement's quiet ground. q itself if there is none.
+func open_near(q: Vector2) -> Vector2:
+	for r in range(0, 61, 2):
+		var n := maxi(1, r * 3)
+		for i in n:
+			var c := q + Vector2.from_angle(TAU * float(i) / float(n)) * float(r)
+			if open_at(c) and (r == 0 or not SafeZone.near(g, c.x, c.y)): return c
+	return q
+
+
+func open_at(c: Vector2) -> bool:
+	for dz in [-1, 0, 1]:
+		for dx in [-1, 0, 1]:
+			var t: int = g.wild.tile(floori(c.x) + dx, floori(c.y) + dz)
+			if t in Wild.SOLID or t == Wild.T_WATER or t == Wild.T_CHASM: return false
+	return not g.wild.is_wall(c.x, c.y)
 
 
 func _hunt(m: Dictionary, G: Dictionary) -> void:
@@ -432,7 +458,7 @@ func _hunt(m: Dictionary, G: Dictionary) -> void:
 	var out: bool = g.enemies.any(func(e): return e.get_meta("lsm", "") == m.id)
 	if d < float(shop().get("spawn_r", 45.0)) and not out:
 		var H: Dictionary = shop().get("hunt", {})
-		var lv: int = Wild.level_at(at.x, at.y) + int(H.get("lv_add", 6))
+		var lv: int = Wild.level_at(at.x, at.y) + int(G.get("lv_add", H.get("lv_add", 6)))   # a mission may set its own (the first hunt is gentler)
 		var pool: Array = DB.MONS.filter(func(q): return not q.get("boss", false) and q.body == str(G.body))
 		if pool.is_empty(): pool = DB.MONS.filter(func(q): return not q.get("boss", false))
 		var md: Dictionary = (pool[absi(hash(m.id)) % pool.size()] as Dictionary).duplicate()
@@ -441,7 +467,7 @@ func _hunt(m: Dictionary, G: Dictionary) -> void:
 		g.floor_n = lv
 		var e = g.spawn(md, at.x + 0.5, at.y + 0.5)
 		g.floor_n = f0
-		e.hp *= float(H.get("hp_k", 4.0)); e.max_hp = e.hp; e.dmg *= float(H.get("dmg_k", 1.35))
+		e.hp *= float(G.get("hp_k", H.get("hp_k", 4.0))); e.max_hp = e.hp; e.dmg *= float(G.get("dmg_k", H.get("dmg_k", 1.35)))
 		e.set_meta("lsm", m.id); e.set_meta("lv", lv)
 		g.say("%s is here. (%s)" % [_cap(str(G.nm)), m.n], Color("#ffb070"))
 	elif d > float(shop().get("despawn_r", 90.0)) and out: _despawn(m.id)
@@ -655,12 +681,21 @@ func draw(s, R: Rect2, x: float, y: float) -> void:
 		"miss": _draw_miss(s, R, x, y, W)
 
 
+## a potion's picture, kept: a texture loaded inside _draw and dropped at its end is freed before the frame is drawn,
+## and the renderer then draws plain white in its place (the white squares on the shelf)
+func icon(id: String) -> Texture2D:
+	if not _icons.has(id):
+		var path := "res://assets/ui/lemon/%s.png" % id
+		_icons[id] = load(path) if ResourceLoader.exists(path) else null
+	return _icons[id]
+
+
 func _draw_lemon(s, R: Rect2, x: float, y: float, W: float) -> void:
 	y = s._wrap(Vector2(x, y), "Tansy Vell wipes the counter. \"Sour now, sweet by the wall's end. What'll it be?\"  R drinks the bottle marked ready.", 14, Color("#c8b890"), W) + 6
 	var rows := on_shelf()
-	var rh := minf(52.0, (R.end.y - 60.0 - y) / maxf(1.0, rows.size()))
+	var rh := clampf((s.size.y - 140.0 - (y - R.position.y)) / maxf(1.0, rows.size()), 30.0, 52.0)   # the tallest the panel may grow, not its height now (it fits what is drawn)
 	for p in rows:
-		var tex: Texture2D = load("res://assets/ui/lemon/%s.png" % p.id) if ResourceLoader.exists("res://assets/ui/lemon/%s.png" % p.id) else null
+		var tex := icon(str(p.id))
 		if tex: s.draw_texture_rect(tex, Rect2(x, y, rh - 4, rh - 4), false)
 		var n := have(p.id)
 		s._txt(Vector2(x + rh + 4, y + 16), "%s%s" % [p.n, ("  (you have %d)" % n) if n > 0 else ""], 16, Color(str(p.c)))
@@ -714,16 +749,17 @@ func _draw_info(s, R: Rect2, x: float, y: float, W: float) -> void:
 		y += 44
 
 
-func _draw_miss(s, R: Rect2, x: float, y: float, W: float) -> void:
+func _draw_miss(s, _R: Rect2, x: float, y: float, W: float) -> void:
 	var A := active()
 	if A.is_empty():
 		s._wrap(Vector2(x, y), "You are on no secret missions. Quiet Wren sells the whispers that start them.", 15, Color("#d8d0c0"), W)
 		return
-	for m in A:
-		if y > R.end.y - 100 and R.size.y > 300.0: break
+	for m in A:   # at most shop.active_max; on a small screen the window is drawn smaller (stations' shrink), so none is left out
+		var info := UIKit.wrap_lines(str(m.info), W - 190, 13)   # the whole story, wrapped (it was cut with "...")
 		s._txt(Vector2(x, y + 14), str(m.n), 17, Color("#ffe070"))
 		y += 20
-		s._txt(Vector2(x, y + 14), UIKit.cut(str(m.info), W - 180, 13), 13, Color("#c8c0b0")); y += 20
+		for ln in info: s._txt(Vector2(x, y + 14), ln, 13, Color("#c8c0b0")); y += 18
+		y += 2
 		s._txt(Vector2(x, y + 12), goal_text(m), 14, Color("#efe6d6"))
 		var rw: Array = []
 		for k in ["coins", "potion", "item", "fame", "info"]:

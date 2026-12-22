@@ -565,9 +565,18 @@ func first_steps() -> void:
 	say("You stand in the great hall of Castle Aldmoor. Go out through its doors: the King holds court in the plaza.", Color("#f6cf4e"))
 
 
-func say(t: String, col: Color = Color("#f3e6c8")) -> void:
-	msgs.append({"t": t, "c": col, "life": 5.0})
-	if msgs.size() > 5: msgs.pop_front()
+## a line for the player. Centre lines (danger, what matters now) stand at most three at a time: a new one waits
+## until the third before it has gone (its life counts the wait; the HUD shows a line only in its last `s` seconds),
+## and a line already up or waiting is not said twice. feed: a notice (journal, Chronicle, achievement, EXP, a new
+## creature) for the small list at the side (hud.gd _feed).
+func say(t: String, col: Color = Color("#f3e6c8"), feed: bool = false) -> void:
+	if msgs.any(func(m): return str(m.t) == t): return
+	feed = feed or t.begins_with("New creature:")   # the codex says it without the flag
+	var mine: Array = msgs.filter(func(m): return bool(m.get("feed", false)) == feed)
+	var wait := maxf(0.0, float(mine[-3].life)) if not feed and mine.size() >= 3 else 0.0
+	var s := 6.0 if feed else (3.5 if wait > 0.0 else 5.0)   # a backlog moves on faster
+	msgs.append({"t": t, "c": col, "life": wait + s, "s": s, "feed": feed})
+	if mine.size() >= (4 if feed else 6): msgs.erase(mine[0])
 
 
 func _clear() -> void:

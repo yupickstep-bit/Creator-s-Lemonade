@@ -82,6 +82,29 @@ func _ready() -> void:
 	var pr := UIKit.plate_rect(Vh.x / 2.0, 160.0, lines, 18)
 	check(lines.size() > 1 and pr.position.x >= 0.0 and pr.end.x <= Vh.x and pr.size.x <= pw + 2.0 * UIKit.n("pad", "plate_x", 14) + 0.5, "a long HUD message wraps onto a plate that stays on the screen (%d lines, %s)" % [lines.size(), str(pr)])
 	if shoot: await _shot("hud_msg")
+	# the centre lines (playtest: four or five stacked mid-screen): three at most, the rest wait their turn, a line
+	# already up is not said again, and notices (journal, Chronicle, achievements) go to the small feed at the side
+	g.msgs.clear()
+	for i in 6: g.say("Line %d of a crowd of messages." % i)
+	g.say("Line 0 of a crowd of messages.")
+	g.say("Journal: Lands — The Grassy Plains", Color("#e8d8a0"), true)
+	g.say("New creature: Giant Rat (#3)")
+	var up := func(): return g.msgs.filter(func(m): return not m.get("feed", false) and float(m.life) <= float(m.get("s", 5.0)))
+	check(up.call().size() == 3 and g.msgs.filter(func(m): return not m.get("feed", false)).size() == 6, "six lines at once: three stand, three wait their turn, and the repeat was dropped (%d up)" % up.call().size())
+	check(g.msgs.filter(func(m): return m.get("feed", false)).size() == 2, "a journal notice and a new creature go to the side feed, not the middle")
+	var most := 0; var last_up := false
+	for k in 160:   # the game's clock on them (Game._process: life -= dt)
+		for m in g.msgs: m.life -= 0.1
+		g.msgs = g.msgs.filter(func(m): return m.life > 0.0)
+		most = maxi(most, up.call().size())
+		if up.call().any(func(m): return str(m.t).begins_with("Line 5")): last_up = true
+	check(most <= 3 and last_up and g.msgs.is_empty(), "never more than three at a time, and the last waiting line still has its turn")
+	# keep clear of the quest tracker and the minimap
+	var tb := Rect2(Vh.x - 376.0, 188.0, 360.0, 300.0)
+	g.story.box = tb
+	var mb: Vector2 = g.hud.msg_box(Vh)
+	check(mb.x + mb.y / 2.0 + UIKit.n("pad", "plate_x", 14) <= tb.position.x and mb.x - mb.y / 2.0 >= 0.0, "the middle lines stay left of the quest tracker (%d..%d, tracker from %d)" % [int(mb.x - mb.y / 2.0), int(mb.x + mb.y / 2.0), int(tb.position.x)])
+	g.story.box = Rect2()
 	# the talk intro fits its page: grows for a long one, shrinks for a short one, never leaves the screen
 	var tu = g.talk_ui
 	if tu.has_method("pages"):
@@ -130,6 +153,27 @@ func menus() -> void:
 			S.open(m); await look("stations_" + m + tag, S); S.close()
 	S.tshop = {}
 	S.open("inn"); await look("stations_inn" + tag, S); S.close()
+	# a road town's shop and the Gilded Lemon: windows as big as what they show (they were the whole screen)
+	for sk in ["alch", "arms", "trink"]:
+		S.tshop = {"sk": sk, "bk": "plains", "k": str(Realms.K.keys()[0]), "id": "uifit_" + sk, "name": "The %s of Millbrook" % sk.capitalize()}
+		S.open("tshop"); await look("stations_tshop_" + sk + tag, S)
+		var Rt := _panel_rect(S)
+		check(Rt.size.x <= 800.0 and Rt.size.y < S.size.y - 60.0, "a road town's shop is a window round its wares (%s)%s" % [str(Rt.size), tag])
+		S.close()
+	S.tshop = {}
+	for id in ["millbrook", "tollman", "fernwick", "icemere"]: g.lemon.S().m[id] = {"st": "on", "have": 0, "step": 0, "day": 0}
+	for lm in [["lemon", "lemon"], ["lemon_rum", "rum"], ["lemon_info", "info"], ["lemon_info", "miss"]]:
+		S.open(lm[0]); await frames(1); g.lemon.tab = lm[1]
+		await look("stations_lemon_" + lm[1] + tag, S)
+		if lm[1] == "miss": check(S.buttons.filter(func(b): return b.act == "lmturn").size() == 4, "the missions page shows all four, their stories wrapped, not cut%s" % tag)
+		S.close()
+	g.lemon.S().m = {}
+	# the Chronicle (L): its tabs, then the chapter's title under them; the Storylines page with a rumour
+	for bk in ["forge", "mine"]:
+		g.vast.bk = bk; S.open("vbook"); await look("stations_chronicle_" + bk + tag, S); S.close()
+	g.story.S().s["ruler"] = {"st": 1, "i": 0, "q": 0}; g.story.sel = "ruler"
+	S.open("storylines"); await look("stations_storylines_rumour" + tag, S); S.close()
+	g.story.S().s.erase("ruler")
 	# the small windows fit what they show
 	S.open("dreamask"); await frames(4)
 	var R := _panel_rect(S)

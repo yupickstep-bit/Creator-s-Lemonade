@@ -88,7 +88,7 @@ func _draw() -> void:
 	y += 20
 	if not pl: _btn(Rect2(x, y, 200, 30), "Move your pledge here" if RD.pledge != "" else "Pledge your sword", "pledge", true, true)
 	_btn(Rect2(x + (210 if not pl else 0), y, 200, 30), "Donate %d coins" % (100 if g.player.coins < 100 else donate_amount()), "donate", g.player.coins >= 100)
-	y += 46
+	y += 58   # the heading below sits clear of the buttons
 	# the royal task
 	_txt(Vector2(x, y), "Royal task", 16, Color("#f6cf4e")); y += 22
 	var T: Dictionary = RD.task
@@ -123,11 +123,13 @@ func _draw() -> void:
 	var ids: Array = Realms.K.keys()
 	var cw := minf(64.0, (R.end.x - 20.0 - ax - 90.0) / maxf(1.0, ids.size()))   # the columns share the room to the panel's edge
 	ay += 8
-	for i in ids.size():
-		_txt(Vector2(ax + 90 + i * cw, ay), UIKit.cut(String(Realms.K[ids[i]].name).substr(0, 6), cw - 4.0, 12), 12, Color(Realms.RCOL[ids[i]]))
-	ay += 18
+	for i in ids.size():   # whole names over the columns, every other one a line lower so each may take two columns' room
+		var nm := String(Realms.K[ids[i]].name); var hw := minf(cw * 2.0 - 6.0, R.end.x - 20.0 - (ax + 90 + i * cw))
+		var hz := UIKit.fit_size(nm, hw, 12, 10)
+		_txt(Vector2(ax + 90 + i * cw, ay + (14.0 if i % 2 else 0.0)), UIKit.cut(nm, hw, hz), hz, Color(Realms.RCOL[ids[i]]))
+	ay += 32
 	for a in ids:
-		_txt(Vector2(ax, ay), String(Realms.K[a].name).substr(0, 10), 12, Color(Realms.RCOL[a]))
+		_txt(Vector2(ax, ay), UIKit.cut(String(Realms.K[a].name), 84.0, 12), 12, Color(Realms.RCOL[a]))
 		for j in ids.size():
 			var b: String = ids[j]
 			if a == b: _txt(Vector2(ax + 90 + j * cw, ay), "·", 12, Color("#6a6474")); continue

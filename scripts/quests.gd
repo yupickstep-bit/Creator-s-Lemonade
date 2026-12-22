@@ -67,8 +67,11 @@ func make_quest(r: int) -> Dictionary:
 			var bodies := {}
 			for m in DB.MONS:
 				if not m.get("boss", false) and m.body != "spawner": bodies[m.body] = true
-			q.body = bodies.keys().pick_random(); q.n = 10 + r * 6
-			q.txt = "Slay %d %s%s anywhere" % [q.n, DB.BODY.get(q.body, {}).get("n", q.body), "s" if q.n > 1 else ""]
+			# F and E rank: only what lives round Aldmoor (the gentle start's creatures, data/start_area.json)
+			var near: Array = (StartArea.C().get("gentle_bodies", []) as Array).filter(func(b): return bodies.has(b))
+			q.body = near.pick_random() if r < 2 and not near.is_empty() else bodies.keys().pick_random(); q.n = 10 + r * 6
+			var bn := str((DB.BODY.get(q.body, DB.WEAK.get(q.body, {})) as Dictionary).get("n", str(q.body).capitalize()))
+			q.txt = "Slay %d %s%s %s" % [q.n, bn, "s" if q.n > 1 and not bn.ends_with("s") else "", "near Aldmoor" if r < 2 and near.has(q.body) else "anywhere"]
 		"land":
 			q.bk = lands.pick_random(); q.n = 20 + r * 8
 			q.txt = "Slay %d monsters in the %s" % [q.n, Wild.WNAME[q.bk]]
@@ -159,7 +162,7 @@ func add_pts(n: int, why: String) -> void:
 	var r1 := rank()
 	if r1 >= 6: life_set("guildS", 1)
 	g.player.recompute()   # the rank's perks (damage, coin gain)
-	g.say("%s: +%d Guild points." % [why, n], Color("#f6cf4e"))
+	g.say("%s: +%d Guild points." % [why, n], Color("#f6cf4e"), true)
 	if r1 > r0:
 		g.say("The Guild marks your card: you are now a %s-rank adventurer!" % GR[r1], Color(GRC[r1]) if r1 < GRC.size() else Color("#f6cf4e"))
 		Sfx.play("stairs")
@@ -263,22 +266,21 @@ func jr_add(id: String) -> void:
 	var J := jr()
 	if J.has(id): return
 	J[id] = Time.get_unix_time_from_system()
-	g.say("Journal: %s — %s" % [JR[id][0], JR[id][1]], Color("#e8d8a0"))
+	g.say("Journal: %s — %s" % [JR[id][0], JR[id][1]], Color("#e8d8a0"), true)
 
 
 ## a torn page from a ruin's chest
 func jr_page() -> void:
 	for i in 16:
 		if not jr().has("page%d" % i):
-			jr_add("page%d" % i); g.say("You find a torn page. It is in your Journal now.", Color("#e8d8a0")); return
+			jr_add("page%d" % i); g.say("You find a torn page. It is in your Journal now.", Color("#e8d8a0"), true); return
 
 
 func _jr_tick() -> void:
-	if g.in_town: jr_add("land_plains")
-	if not g.in_wild: return
+	if not g.in_wild or g.in_cave: return
 	var p = g.player
 	var bk := Wild.land_at(p.x, p.z)
-	if bk != "sea": jr_add("land_" + bk)
+	if bk != "sea" and g.room == "": jr_add("land_" + bk)   # out in the land itself, not inside a house (Aldmoor's streets are not the plains)
 	for id in Realms.K:
 		var k: Dictionary = Realms.K[id]
 		if not k.get("home", false) and Vector2(k.x - p.x, k.z - p.z).length() < 40.0: jr_add("realm_" + id)
@@ -317,7 +319,7 @@ func _ach_tick() -> void:
 		if A.has(a[0]): continue
 		if int(L.get(a[3], 0)) >= int(a[4]):
 			A[a[0]] = Time.get_unix_time_from_system()
-			g.say("Achievement unlocked: %s — %s" % [a[1], a[2]], Color("#ffe040")); Sfx.play("stairs")
+			g.say("Achievement unlocked: %s — %s" % [a[1], a[2]], Color("#ffe040"), true); Sfx.play("stairs")
 
 
 func tick(dt: float) -> void:

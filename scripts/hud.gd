@@ -7,6 +7,9 @@ var font: Font
 var fps_t := 0.0
 var mini_ci: Control   # the minimap's own layer: a parchment picture, so the deep-blue theme leaves it alone (task #50)
 var _M: CanvasItem = self   # where the minimap's marks are drawn
+var _top := 0.0             # the left column's drop during a boss fight (the boss's bar takes the top)
+var _fx_y := 0.0            # the top of the bottom-left stack (level line, the Vast's badges): effect badges sit above it
+var _gy := 118.0            # where your lost belongings' lines start (under the left column)
 
 
 func _ready() -> void:
@@ -50,10 +53,17 @@ func _pw() -> float:
 	return minf(self.size.x - 60.0, UIKit.n("pad", "hud_w", 820))
 
 
+## the place name at the top left: shrunk, then cut, so it ends before the minimap
+func _title(s: String, c: Color) -> void:
+	var mw := size.x - 24.0 - 230.0
+	var z := UIKit.fit_size(s, mw, 22, 15)
+	_txt(Vector2(24, 36 + _top), UIKit.cut(s, mw, z), z, c)
+
+
 ## centred HUD text on a smoky plate (the [G] prompts, messages, the boss's name), so it reads over any scene
 ## Returns the plate's height.
 func _ptxt(p: Vector2, s: String, size: int, c: Color, align := HORIZONTAL_ALIGNMENT_CENTER, _w := 0.0) -> float:
-	var mw := _pw()
+	var mw := _w if _w > 0.0 else _pw()
 	var L := UIKit.wrap_lines(s, mw, size) if UIKit.measure(s, size) > mw else PackedStringArray([s])
 	UIKit.plate(self, p.x, p.y, L, size, c.a)
 	for ln in L:
@@ -154,46 +164,53 @@ func _draw() -> void:
 	draw_rect(Rect2(hb.position + Vector2(2, 2), Vector2((hb.size.x - 4) * k, hb.size.y - 4)), Color("#d23a3a").lerp(Color("#5fd35f"), k))
 	_txt(hb.position + Vector2(8, 17), "%d / %d" % [roundi(p.hp), roundi(p.max_hp)], 16, Color.WHITE)
 	# the Vast's effects, with the seconds left (GHUD)
-	var by := hb.position.y - 10.0
+	var by := hb.position.y - 30.0   # above the "Level N" line (_bars, V.y - 62)
+	_fx_y = V.y - 76.0
 	for b in g.vast.badges():
 		var bw: float = font.get_string_size(b[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 14
 		draw_rect(Rect2(24, by - 16, bw, 18), Color(0, 0, 0, 0.6)); draw_rect(Rect2(24, by - 16, 3, 18), b[1])
-		_txt(Vector2(32, by - 3), b[0], 13, b[1]); by -= 21
+		_txt(Vector2(32, by - 3), b[0], 13, b[1]); _fx_y = by - 16.0; by -= 21
 	# dash
 	var dk: float = clamp(1.0 - p.dash_cd / 0.85, 0.0, 1.0)
 	draw_rect(Rect2(24, V.y - 28, 300 * dk, 4), Color("#9fe4ff") if dk >= 1.0 else Color(0.6, 0.8, 1, 0.4))
-	# coins, floor, kills
+	# where you are and how dangerous its creatures are ("Danger N"; your own level is the "Level N" at the bottom);
+	# below ground, "Floor N of M". In a boss fight the column drops under the boss's name and bar.
+	_top = 40.0 if g.guard != null and is_instance_valid(g.guard) and g.boss_fight else 0.0
 	if g.in_town:
-		_txt(Vector2(24, 36), "Aldmoor  ·  " + g.town.place_name(p.x, p.z), 22, Color("#f6cf4e"))
-	elif g.in_cave and g.cave.has("gate"): _txt(Vector2(24, 36), g.gates.title(), 22, Color(g.gates.rank_info(g.gates.inside.get("shown", "E")).get("colour", "#e8d8b0")))
+		_title("Aldmoor  ·  " + g.town.place_name(p.x, p.z), Color("#f6cf4e"))
+	elif g.in_cave and g.cave.has("gate"): _title(g.gates.title(), Color(g.gates.rank_info(g.gates.inside.get("shown", "E")).get("colour", "#e8d8b0")))
 	elif g.in_cave and g.cave.has("realm"):
-		_txt(Vector2(24, 36), "%s  ·  depth %d  ·  level %d" % [(Divinity.name_of(g.cave.realm) if Divinity.is_dv(g.cave.realm) else (Orrin.OD[g.cave.realm].n if Orrin.is_od(g.cave.realm) else Wild.WNAME[g.cave.realm])), int(g.cave.depth) + 1, g.floor_n], 22, Color("#d0b0ff"))
+		_title("%s  ·  depth %d  ·  Danger %d" % [(Divinity.name_of(g.cave.realm) if Divinity.is_dv(g.cave.realm) else (Orrin.OD[g.cave.realm].n if Orrin.is_od(g.cave.realm) else Wild.WNAME[g.cave.realm])), int(g.cave.depth) + 1, g.floor_n], Color("#d0b0ff"))
 	elif g.in_cave and g.cave.has("st"):
 		var sp: Dictionary = Structs.by.get(g.cave.st, {})
-		_txt(Vector2(24, 36), "%s  ·  %s %d of %d  ·  level %d" % [sp.get("name", "?"), "floor" if Structs.T[sp.t]["in"][2] == "up" else "level", int(g.cave.fl) + 1, int(sp.get("nf", 1)), g.floor_n], 22, Color("#e8d8b0"))
-	elif g.in_cave: _txt(Vector2(24, 36), ("The Coin Cave  ·  level %d" % g.floor_n) if g.cave.get("coin", false) else ("A cave in the %s  ·  level %d" % [Wild.WNAME[g.cave.bk], g.floor_n]), 22, Color("#e8d8b0"))
+		_title("%s  ·  Floor %d of %d  ·  Danger %d" % [sp.get("name", "?"), int(g.cave.fl) + 1, int(sp.get("nf", 1)), g.floor_n], Color("#e8d8b0"))
+	elif g.in_cave: _title(("The Coin Cave  ·  Danger %d" % g.floor_n) if g.cave.get("coin", false) else ("A cave in the %s  ·  Danger %d" % [Wild.WNAME[g.cave.bk], g.floor_n]), Color("#e8d8b0"))
 	elif g.in_wild:
 		var where: String = Wild.WNAME[Wild.land_at(p.x, p.z)]
-		if g.realm_world.in_dun != "" and Realms.USE_LEGACY_DUNGEONS: where = Realms.K[g.realm_world.in_dun].dun.n
+		var safe := true   # inside a town's walls no creature comes: no danger shown
+		if g.realm_world.in_dun != "" and Realms.USE_LEGACY_DUNGEONS: where = Realms.K[g.realm_world.in_dun].dun.n; safe = false
 		elif g.realm_world.in_realm != "":
 			where = "Kingdom of " + Realms.K[g.realm_world.in_realm].name
 			var rn := RealmWorld.room_name(g.room)   # a walk-in house you stand in
 			if rn != "": where += "  ·  " + rn
-		elif Wild.deep: where = "The Chasms"
+		elif Wild.deep: where = "The Chasms"; safe = false
 		elif g.roads.town_at(p.x, p.z, 24.0) != null: where = g.roads.town_at(p.x, p.z, 24.0).name
 		elif not g.low.is_empty() and Vector2(p.x - Aldmoor.low_at(g).x + 30.0, p.z - Aldmoor.low_at(g).y).length() < 32.0: where = "Lower Aldmoor"
 		elif Aldmoor.in_ward(g, p.x, p.z): where = "Aldmoor · Outer Ward"
-		_txt(Vector2(24, 36), "%s  ·  level %d%s%s" % [where, g.floor_n, "  ·  swimming" if p.swim else "", g.roads.storm_hud()], 22, Color("#ff9a7a") if g.roads.storm.ph != "none" else Color("#c9e4a0"))
-	else: _txt(Vector2(24, 36), "Floor %d  ·  %s" % [g.floor_n, DB.biome_of(g.floor_n).n], 22, Color("#f3e6c8"))
+		else: safe = false
+		_title("%s%s%s%s" % [where, "" if safe else "  ·  Danger %d" % g.floor_n, "  ·  swimming" if p.swim else "", g.roads.storm_hud()], Color("#ff9a7a") if g.roads.storm.ph != "none" else Color("#c9e4a0"))
+	else: _title("Floor %d  ·  %s" % [g.floor_n, DB.biome_of(g.floor_n).n], Color("#f3e6c8"))
+	var ly := 62.0 + _top
+	_txt(Vector2(24, ly), "%d coins   %d kills   %d potion%s [H]" % [p.coins, p.kills, p.potions, "" if p.potions == 1 else "s"], 18, Color("#f6cf4e"))
 	if g.in_town or g.in_wild:
 		var wn: String = {"clear": "", "rain": " · rain", "snow": " · snow", "ash": " · falling ash", "dust": " · dust storm"}.get(g.sky.weather if g.sky.wx_k > 0.3 else "clear", "")
-		_txt(Vector2(24, 88), g.sky.clock_name() + wn, 16, Color("#c9c4d4"))
-	_txt(Vector2(24, 62), "%d coins   %d kills   %d potion%s [H]" % [p.coins, p.kills, p.potions, "" if p.potions == 1 else "s"], 18, Color("#f6cf4e"))
+		ly += 26.0; _txt(Vector2(24, ly), g.sky.clock_name() + wn, 16, Color("#c9c4d4"))
 	if g.people:
 		var bl: Array = []
 		for bk in [["rest", "Well Rested"], ["warm", "Warmed by the fire"], ["dmg", "Blessed"], ["spd", "Blessing of the Road"], ["xp", "Blessing of Learning"]]:
 			if g.people.buffs.has(bk[0]): bl.append("%s %d:%02d" % [bk[1], int(g.people.buffs[bk[0]]) / 60, int(g.people.buffs[bk[0]]) % 60])
-		if not bl.is_empty(): _txt(Vector2(24, 84), "  ·  ".join(bl), 14, Color("#9fd8ff"))
+		if not bl.is_empty(): ly += 22.0; _txt(Vector2(24, ly), "  ·  ".join(bl), 14, Color("#9fd8ff"))
+	_gy = maxf(118.0 + _top, ly + 28.0)
 	if g.story and not g.in_title: g.story.draw_tracker(self, V)   # the quest tracker (U): expeditions, storylines, the Divinity...
 	_hotbar(V, p)
 	if g.base: g.base.draw_hud(self, V)
@@ -233,11 +250,8 @@ func _draw() -> void:
 	if g.gates and g.gates.banner_t > 0.0 and not g.gates.banner_art:
 		var bc: Color = g.gates.banner_c; bc.a = clampf(g.gates.banner_t, 0.0, 1.0)
 		_txt(Vector2(V.x / 2, V.y * 0.32), g.gates.banner, 44, bc, HORIZONTAL_ALIGNMENT_CENTER, 0)
-	# messages
-	var y := 160.0
-	for m in g.msgs:
-		var col: Color = m.c; col.a = clamp(m.life, 0.0, 1.0)
-		y += _ptxt(Vector2(V.x / 2, y), m.t, 18, col) + 2.0   # the next message starts below this one's plate
+	_msgs(V)
+	_feed(V)
 	if g.in_wild and g.realm_world.army_left > 0:
 		_txt(Vector2(V.x / 2, 118), ("The horde: %d left" if g.realm_world.fight.get("kind", "") == "titan" else "Goblins left: %d") % g.realm_world.army_left, 20, Color("#ffb070"), HORIZONTAL_ALIGNMENT_CENTER, 0)
 	if g.in_wild and g.gates and not g.gates.brk_near.is_empty():
@@ -273,6 +287,58 @@ func _draw() -> void:
 		draw_rect(Rect2(Vector2.ZERO, V), Color(0.1, 0, 0, 0.6))
 		_txt(Vector2(V.x / 2, V.y / 2 - 20), "You fell on floor %d" % g.floor_n, 40, Color("#ff6a5a"), HORIZONTAL_ALIGNMENT_CENTER, 0)
 		_txt(Vector2(V.x / 2, V.y / 2 + 24), "%d kills · %d coins · Your Vault is safe · Press Enter for the title screen" % [p.kills, p.coins], 20, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 0)
+
+
+## where the centre lines go: [x of their middle, widest text]. Clear of the quest tracker's column and of the minimap;
+## if that leaves too little room in the middle, the column moves left.
+func msg_box(V: Vector2) -> Vector2:
+	var right := V.x - 12.0
+	if Settings.val("minimap"): right = V.x - 214.0   # the minimap's left edge, less a gap
+	if g.story and g.story.box.has_area(): right = minf(right, g.story.box.position.x - 12.0)
+	var pad := UIKit.n("pad", "plate_x", 14)
+	var w := minf(_pw(), right - 24.0 - 2.0 * pad)
+	return Vector2(minf(V.x / 2.0, right - pad - w / 2.0), w)
+
+
+## the centre lines (Game.say): at most three stand, each shown in the last `s` seconds of its life (the life before
+## that is its wait in the queue), fading in and out; never down onto the tip plate
+func _msgs(V: Vector2) -> void:
+	var box := msg_box(V)
+	var tip: Rect2 = g.hints.plate_rect(V) if g.get("hints") != null else Rect2()
+	var bottom: float = tip.position.y - 16.0 if tip.has_area() else V.y - 150.0   # above the tip's plate
+	var y := 160.0; var n := 0
+	for m in g.msgs:
+		var s: float = float(m.get("s", 5.0))
+		if bool(m.get("feed", false)) or float(m.life) > s or n >= 3: continue
+		var L := UIKit.wrap_lines(str(m.t), box.y, 18) if UIKit.measure(str(m.t), 18) > box.y else PackedStringArray([str(m.t)])
+		if n > 0 and y + L.size() * 23.0 > bottom: break
+		var col: Color = m.c; col.a = clampf(minf(float(m.life), (s - float(m.life)) * 4.0), 0.0, 1.0)
+		y += _ptxt(Vector2(box.x, y), str(m.t), 18, col, HORIZONTAL_ALIGNMENT_CENTER, box.y) + 2.0   # the next starts below this one's plate
+		n += 1
+
+
+## the side feed: notices (journal, Chronicle, achievements, EXP, new creatures) in small lines at the right, above
+## your gear, newest at the bottom; the oldest give way when the quest tracker leaves no room
+func _feed(V: Vector2) -> void:
+	var L: Array = g.msgs.filter(func(m): return bool(m.get("feed", false)))
+	var y := V.y - 146.0
+	var tip: Rect2 = g.hints.plate_rect(V) if g.get("hints") != null else Rect2()
+	if tip.has_area() and tip.end.x > V.x - 30.0 - minf(400.0, V.x * 0.34): y = minf(y, tip.position.y - 10.0)   # above a wide tip's plate
+	var top: float = (g.story.box.end.y + 18.0) if g.story and g.story.box.has_area() else 230.0
+	var mw := minf(400.0, V.x * 0.34)
+	for i in range(L.size() - 1, -1, -1):
+		var m: Dictionary = L[i]
+		var rows := UIKit.wrap_lines(str(m.t), mw, 13)
+		if rows.size() > 2: rows = PackedStringArray([rows[0], UIKit.cut(" ".join(rows.slice(1)), mw, 13)])
+		if y - (rows.size() - 1) * 16.0 - 13.0 < top: break
+		var col: Color = m.c; col.a = clampf(minf(float(m.life), (float(m.get("s", 6.0)) - float(m.life)) * 4.0), 0.0, 1.0)
+		var w := 0.0
+		for r in rows: w = maxf(w, UIKit.measure(r, 13))
+		var y0 := y - (rows.size() - 1) * 16.0
+		draw_rect(Rect2(V.x - 26.0 - w, y0 - 14.0, w + 12.0, rows.size() * 16.0 + 4.0), Color(0, 0, 0, 0.45 * col.a))
+		draw_rect(Rect2(V.x - 14.0, y0 - 14.0, 2.0, rows.size() * 16.0 + 4.0), Color(col, col.a))
+		for k in rows.size(): _txt(Vector2(V.x - 20.0, y0 + k * 16.0), rows[k], 13, col, HORIZONTAL_ALIGNMENT_RIGHT)
+		y = y0 - 22.0
 
 
 func _minimap(V: Vector2) -> void:
@@ -323,7 +389,7 @@ func _effects(V: Vector2, p) -> void:
 	var L: Array = p.effects()
 	for i in L.size():
 		var f: Dictionary = L[i]
-		var at := Vector2(24 + i * 40, V.y - 96)
+		var at := Vector2(24 + i * 40, _fx_y - 38.0)   # above the level line and the Vast's badges, never on them
 		_badge(at, 34, f.s, Color(f.c), f.t / max(f.t0, 0.01), 1)
 
 
@@ -538,7 +604,7 @@ func _bars(x0: float, y0: float, w: float, p) -> void:
 ## your lost belongings: how long they have and which way they lie
 func _graves(V: Vector2) -> void:
 	var L: Array = g.graves.lines()
-	var y := 118.0
+	var y := _gy
 	for o in L:
 		var c := Color("#9ae8ff")
 		if o.blink and int(Time.get_ticks_msec() / 400) % 2 == 0: c = Color("#ff9a7a")

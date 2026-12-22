@@ -18,6 +18,7 @@ var npcs := {}                # story person id -> {node, x, z}
 var qt := true                # the quest tracker is shown (U)
 var _last_p := Vector2.INF
 var _tames := -1
+var box := Rect2()            # where the quest tracker was drawn last frame (the HUD keeps its messages clear of it)
 
 ## when a storyline begins: any of these (fact or count, at least n)
 const SIG := {"ruler": [["level", 6], ["cleared", 5]], "adventurer": [["guild", 1], ["kill", 60]],
@@ -195,6 +196,22 @@ func who_plain(key: String) -> String:
 	return WHO.get(key, "someone")
 
 
+## who a rumour sends you to: the town person its words name (the Royal Steward asking after you), until they have
+## passed you on (q.led, an additive key) to the one who begins the story; else that one
+func lead_who(id: String) -> String:
+	var Dd: Dictionary = D.ALL[id]; var at: String = Dd.st[0].at
+	if (S().s.get(id, {}) as Dictionary).get("led") != null: return at
+	var h := str(Dd.get("hint", ""))
+	for k in WHO:
+		if k != at and h.containsn(str(WHO[k])): return k
+	return at
+
+
+## the Depths have been seen by this character (a floor stood on; an older save: a best floor past the first)
+func depths_seen() -> bool:
+	return C("depths") > 0.0 or int(g.prog.get("best", 0)) > 1
+
+
 func done(id: String) -> bool:
 	var q = S().s.get(id)
 	return q != null and int(q.st) == 3
@@ -207,6 +224,14 @@ func intercept(st: Dictionary, other: Callable) -> bool:
 	var key: String = STATION.get(st.key, "")
 	if st.key.begins_with("sty:"): key = st.key.substr(4)
 	if key == "": return false
+	if _errand_talk(key, other): return true
+	for id in S().s:   # the one a rumour named, who was only sent to find you
+		var rq: Dictionary = S().s[id]
+		if int(rq.st) != 1 or not D.ALL.has(id) or rq.get("led") != null or lead_who(id) != key: continue
+		rq.led = 1
+		var ob: Array = [["Other business", func(): close_dlg(); other.call()]] if other.is_valid() else []
+		_open(key, ["\"Yes, I have been asking after you. %s wants to see you; I was only sent to find you.\"" % who_plain(D.ALL[id].st[0].at)], [["I will go", func(): close_dlg()]] + ob)
+		return true
 	var L: Array = at_list(key).filter(func(id): return int(S().s[id].q) != 1 or st.key.begins_with("sty:"))
 	if L.is_empty() and not st.key.begins_with("sty:"): return false
 	talk(key, other if not st.key.begins_with("sty:") else Callable())
@@ -368,6 +393,11 @@ func tick(dt: float) -> void:
 		if not S().lands.has(L): S().lands[L] = 1
 		if L == "wyrm": add("wyrmtime", dt)
 	else: _last_p = Vector2.INF
+	if not g.in_wild and not g.in_town and not g.in_cave:   # on a floor of the Depths: seen, and how deep (the errand reads it)
+		S().c.depths = 1.0; S().c.dfloor = maxf(C("dfloor"), float(g.floor_n))
+	if er_st() == 1 and C("dfloor") >= float(errand().get("floor", 2)):
+		S().c.errand = 2.0
+		g.say("%s %s: done. Go back to King Aldric." % [errand().ic, errand().n], Color(errand().c))
 	var tm := int(g.life.get("tames", 0))
 	if _tames >= 0 and tm > _tames: add("tame", tm - _tames)
 	_tames = tm
@@ -390,7 +420,7 @@ func tick(dt: float) -> void:
 		if got != "":
 			s.s[got] = {"st": 1, "i": 0, "q": 0}; hint_t = 150.0
 			var Dd: Dictionary = D.ALL[got]
-			g.say("A rumour: " + str(Dd.get("hint", "A page has appeared in the Old Kings' Hall that was not there yesterday." if got == "origin" else who_plain(Dd.st[0].at) + " has been asking for you.")), Color("#e8d8b0"))
+			g.say("A rumour: " + rumour(got) + " (Quest tracker: Lead)", Color("#e8d8b0"))
 			Sfx.play("magic", -14.0)
 		else: hint_t = 20.0
 	for id in s.s:
@@ -408,6 +438,11 @@ func tick(dt: float) -> void:
 			Sfx.play("chest", -8.0)
 	_people()
 	_kd_tick()
+
+
+## a story's rumour, in words
+func rumour(id: String) -> String:
+	return str(D.ALL[id].get("hint", "A page has appeared in the Old Kings' Hall that was not there yesterday." if id == "origin" else who_plain(D.ALL[id].st[0].at) + " has been asking for you."))
 
 
 func _duel(id: String, d: Dictionary) -> void:
@@ -482,6 +517,51 @@ func near_station():
 	return null
 
 
+# ---------------------------------------------------------------- the King's errand: a first hour from the castle
+
+## story.json ERRAND: King Aldric sends a new knight down the Depths to stand on floor 2, and the Treasury pays.
+## The stage is prog.story.c.errand (additive): 0 not given, 1 given, 2 floor reached, 3 sent to the Treasury, 4 paid
+## (the Chronicle's deed "errand" reads it). Offered only to a character who has not yet been below the first floor.
+func errand() -> Dictionary: return D.get("ERRAND", {})
+func er_st() -> int: return int(C("errand"))
+func er_open() -> bool:
+	return er_st() == 0 and not errand().is_empty() and C("dfloor") < float(errand().get("floor", 2)) and int(g.prog.get("best", 0)) <= 1
+
+
+## the tracker's line for it, or []
+func errand_line() -> Array:
+	var E := errand()
+	if E.is_empty(): return []
+	var t := "%s %s" % [E.ic, E.n]
+	match er_st():
+		0: return [t, "King Aldric holds court in the plaza: talk to him", Color(E.c)] if er_open() else []
+		1: return [t, "Reach floor %d of the Depths (deepest so far: %d)" % [int(E.floor), int(C("dfloor"))], Color(E.c)]
+		2: return [t, "Done. Go back to King Aldric", Color(E.c)]
+		3: return [t, "Collect your pay from the Royal Steward at the Treasury", Color(E.c)]
+	return []
+
+
+## King Aldric gives it and hears how it went; the Steward pays. True if a conversation was opened.
+func _errand_talk(key: String, other: Callable) -> bool:
+	var E := errand(); var st := er_st()
+	if E.is_empty() or not ((key == E.at and (er_open() or st == 2)) or (key == E.pay_at and st == 3)): return false
+	var ob: Array = [["Other business", func(): close_dlg(); other.call()]] if other.is_valid() else []
+	if st == 0:
+		_open(key, E.say, [["I will", func():
+			S().c.errand = 1.0; close_dlg()
+			g.say("%s %s: %s." % [E.ic, E.n, str(E.prog) % int(E.floor)], Color(E.c))], ["Not now", func(): close_dlg()]] + ob)
+	elif st == 2:
+		_open(key, E.done, [["Continue", func():
+			S().c.errand = 3.0; close_dlg()
+			g.say("%s %s: the Royal Steward at the Treasury has your pay." % [E.ic, E.n], Color(E.c))]] + ob)
+	else:
+		var pay: Array = (E.pay as Array).map(func(l): return str(l) % int(E.coins) if str(l).contains("%d") else str(l))
+		_open(key, pay, [["Take the purse", func():
+			S().c.errand = 4.0; g.player.coins += int(E.coins); Sfx.play("coin"); close_dlg()
+			g.say("%s %s: +%d coins." % [E.ic, E.n, int(E.coins)], Color(E.c)); g.save_now()]] + ob)
+	return true
+
+
 # ---------------------------------------------------------------- the Kingdom page (the Ruler's Granary Ward)
 
 func kd() -> Dictionary:
@@ -538,7 +618,8 @@ func _kd_tick() -> void:
 func lines() -> Array:
 	var L: Array = []
 	if not g.wyrm.an.is_empty(): L.append(["Defeat Anelse", "%d min left or the blade returns" % ceili(float(g.wyrm.an.t) / 60.0), Color("#fff4d0")])
-	if g.in_wild: L.append(["The Forgeborn Depths", "Deepest cleared: floor %d · the Colossus waits on floor 100" % int(g.prog.get("best", 0)), Color("#ffcf6a")])
+	if g.in_wild:
+		if depths_seen(): L.append(["The Forgeborn Depths", "Deepest cleared: floor %d · the Colossus waits on floor 100" % int(g.prog.get("best", 0)), Color("#ffcf6a")])
 	elif not g.in_town and not g.in_cave: L.append(["Floor %d" % g.floor_n, "Find the stairs down" + (" · a big boss waits" if g.floor_n % 5 == 0 else ""), Color("#efe6d6")])
 	var GG: Dictionary = g.prog.get("rgod", {})
 	for id in GG:
@@ -556,20 +637,27 @@ func lines() -> Array:
 		if int(q.st) != 2 or not D.ALL.has(id): continue
 		var step = cur(id); if step == null: continue
 		A.append([D.ALL[id].ic + " " + step.t, prog_text(id) if int(q.q) == 1 else (("Return to " if int(q.q) == 2 else "Talk to ") + who_plain(step.at)), Color(D.ALL[id].c)])
+	var el := errand_line()
+	if not el.is_empty(): A.push_front(el)
+	for id in s.s:   # a rumour you have heard: who to find (it used to be a five-second line and then nothing)
+		if int(s.s[id].st) == 1 and D.ALL.has(id): A.append(["❔ Lead: " + who_plain(lead_who(id)), rumour(id), Color("#cbb898")])
 	if g.spec: A = g.spec.tracker() + A   # the traditions' questlines (Part 48)
 	return (L.slice(0, maxi(2, 6 - mini(3, A.size()))) + A.slice(0, 3)).slice(0, 6)
 
 
 func draw_tracker(h, V: Vector2) -> void:
+	box = Rect2()
 	if not qt or g.over: return
 	var L := lines()
 	if L.is_empty(): return
 	var y := 200.0
+	box = Rect2(V.x - 16.0, y - 12.0, 0.0, 8.0 + L.size() * 42.0 + 12.0)
 	h._txt(Vector2(V.x - 24 - h.font.get_string_size("QUESTS (U)", HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x, y), "QUESTS (U)", 11, Color("#9a8468"))
 	y += 8
 	for l in L:
 		var w: float = maxf(h.font.get_string_size(l[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x, h.font.get_string_size(l[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x) + 18
 		w = minf(w, 360.0)
+		box = box.merge(Rect2(V.x - 16 - w, y, w, 36))
 		h.draw_rect(Rect2(V.x - 16 - w, y, w, 36), Color(0, 0, 0, 0.45))
 		h.draw_rect(Rect2(V.x - 16, y, 3, 36), l[2])
 		h._txt(Vector2(V.x - 24 - minf(h.font.get_string_size(l[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x, w - 18), y + 14), l[0], 13, l[2])
@@ -619,8 +707,8 @@ func draw_page(s0, R: Rect2, x: float, y: float) -> void:
 	var q2: Dictionary = s.s[sel]; var D2: Dictionary = D.ALL[sel]
 	if int(q2.st) == 1:
 		s0._txt(Vector2(bx, y + 16), "A rumour", 20, Color("#cbb898"))
-		var yy: float = s0._wrap(Vector2(bx, y + 26), str(D2.get("hint", "Someone has been asking for you.")), 15, Color("#efe6d6"), W)
-		s0._txt(Vector2(bx, yy + 14), "Find %s to learn more." % who_plain(D2.st[0].at), 13, Color("#a89a86"))
+		var yy: float = s0._wrap(Vector2(bx, y + 44), rumour(sel), 15, Color("#efe6d6"), W)
+		s0._txt(Vector2(bx, yy + 14), "Find %s to learn more." % who_plain(lead_who(sel)).replace("The ", "the "), 13, Color("#a89a86"))
 		return
 	s0._txt(Vector2(bx, y + 16), D2.ic + " " + D2.n, 22, Color(D2.c))
 	var y2: float = s0._wrap(Vector2(bx, y + 40), D2.d, 14, Color("#efe6d6"), W) + 6

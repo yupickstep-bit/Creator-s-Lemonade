@@ -39,6 +39,7 @@
 		"visit_r": 14.0,
 		"creator_after": 5,
 		"hunt": {
+			"_": "a hunted foe: level = the land's + lv_add, health x hp_k, blows x dmg_k; a mission's goal may carry its own lv_add / hp_k / dmg_k (the first hunt, Tallyman Grisk, is gentler)",
 			"hp_k": 4.0,
 			"dmg_k": 1.35,
 			"size_k": 1.35,
@@ -328,7 +329,10 @@
 			"goal": {
 				"t": "hunt",
 				"nm": "Tallyman Grisk",
-				"body": "goblin"
+				"body": "goblin",
+				"lv_add": 1,
+				"hp_k": 2.5,
+				"dmg_k": 1.0
 			},
 			"at": "town:Millbrook",
 			"rw": {

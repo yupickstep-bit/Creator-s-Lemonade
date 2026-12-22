@@ -4,6 +4,7 @@ extends Control
 
 const GUPC := {6: 250, 7: 600, 8: 1200}
 const UPCH := [0.7, 0.55, 0.4, 0.25, 0.12]
+const PLAIN := ["Iron Sword", "Rusty Broadsword", "Rusty Saber", "Chipped Spear", "Plain Flail", "Rough Battleaxe"]   # the merchant's cheap melee weapon
 
 var g
 var font: Font
@@ -87,14 +88,30 @@ func ench_cost(it: Dictionary) -> int: return roundi(40 + g.best_floor * 12 + it
 func max_ench(it: Dictionary) -> int: return 3 if it.rar >= 3 else 2
 
 
-## a fresh stock for the merchant: a potion and 6-7 items, maybe a gem (port of makeStock)
+## a fresh stock for the merchant: a potion, a plain cheap melee weapon, 5-6 more items (no two of the same kind),
+## maybe a gem (port of makeStock)
 func make_stock() -> Array:
 	var f: int = max(1, g.best_floor)
 	var st: Array = [{"cat": "potion", "name": "Healing Potion", "rar": 1}]
-	var n := 6 + (1 if randf() < 0.5 else 0)
-	for k in n: st.append(DB.make_item(DB.roll_rar(0.3 + f * 0.04, f), f))
+	var plain: Array = DB.WEAPONS.filter(func(w): return int(w.rar) == 0 and str(w.name) in PLAIN)
+	var kinds := {}
+	if not plain.is_empty(): st.append(DB.make_weapon(plain.pick_random(), f, 0)); kinds[_kind(st[-1])] = true
+	var n := 5 + (1 if randf() < 0.5 else 0)
+	for k in n:
+		var it: Dictionary = {}
+		for tries in 6:   # "Runed Legwraps" and "Worn Runed Legwraps" side by side: roll again
+			it = DB.make_item(DB.roll_rar(0.3 + f * 0.04, f), f)
+			if not kinds.has(_kind(it)): break
+		kinds[_kind(it)] = true
+		st.append(it)
 	if f >= 5 and randf() < 0.7: st.append(DB.make_gem(DB.roll_rar(0.3 + f * 0.04, f, 1)))
 	return st
+
+
+## what kind of thing an item is, for telling two of a kind apart in a stock (an armor or trinket's base, a weapon's name)
+func _kind(it: Dictionary) -> String:
+	var B = it.get("bases")
+	return str(B[0]) if B is Array and not B.is_empty() else str(it.get("name", ""))
 
 
 # ---------------------------------------------------------------- your items
@@ -178,8 +195,7 @@ func _draw() -> void:
 	var x := R.position.x + 24; var y := R.position.y + 36
 	var p = g.player
 	_txt(Vector2(R.end.x - 24 - font.get_string_size("%d coins" % p.coins, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x, y), "%d coins" % p.coins, 18, Color("#f6cf4e"))
-	if fit: UIKit.begin(self); UIKit.unshrink(self)
-	else: UIKit.shrink_begin(self, R)   # a page too big for a small screen is drawn smaller to stay inside its panel
+	UIKit.shrink_begin(self, R)   # a page too big for a small screen is drawn smaller to stay inside its panel (a fitted window too, once it is as tall as the screen)
 	match mode:
 		"shop": _draw_shop(R, x, y)
 		"enchant": _draw_enchant(R, x, y)
@@ -221,11 +237,10 @@ func _draw() -> void:
 		"rxtrade": _draw_rxtrade(R, x, y)
 		"inn": _draw_inn(R, x, y)
 		"lemon", "lemon_rum", "lemon_info": g.lemon.draw(self, R, x, y)
+	var E := UIKit.shrink_end(self, R)
 	if fit:   # remember how tall this window's content was; _process redraws every frame, so the box fits on the next
-		var E := UIKit.end(self)
 		var h := E.end.y - R.position.y if E.has_area() else 0.0
 		if absf(h - float(fit_h.get(mode, 0.0))) > 0.5: fit_h[mode] = h
-	else: UIKit.shrink_end(self, R)
 	if msg != "": _txt(Vector2(R.get_center().x, R.end.y - 18), msg, 16, msg_c, true)
 	_txt(Vector2(R.position.x + 24, R.end.y - 18), "Esc to leave", 12, Color(1, 1, 1, 0.4))
 
@@ -257,7 +272,7 @@ func _picker(R: Rect2, title: String, filter := "") -> void:
 		if e.src != "bag": draw_rect(Rect2(r.position, Vector2(6, 6)), Color("#9fe4ff") if e.src == "hand" else Color("#7de07d"))
 		buttons.append({"rect": r, "act": "sel", "arg": {"src": e.src, "i": e.i}, "on": true})
 	if L.is_empty(): _txt(Vector2(x0, y0 + 30), "Nothing here.", 14, Color("#8a8494"))
-	_txt(Vector2(x0, y0 + 20 + (int(ceil(L.size() / 10.0)) + 0) * (cs + 4) + 14), "blue corner: in your hands · green: in your Armor Sack", 11, Color("#8a8494"))
+	_txt(Vector2(x0, y0 + 20 + maxi(1, int(ceil(L.size() / 10.0))) * (cs + 4) + 14), "blue corner: in your hands · green: in your Armor Sack", 11, Color("#8a8494"))   # under the row, or under "Nothing here."
 
 
 func _desc(it: Dictionary, x: float, y: float) -> float:
@@ -1350,8 +1365,7 @@ func _draw_tshop(R: Rect2, x: float, y: float) -> void:
 	y += 22
 	var blurb: String = {"trink": "Custom trinkets made in the %s, with that land's own blessing on top of their usual powers." % Wild.WNAME.get(sh.bk, "wilds"),
 		"alch": "Potions and elixirs. An elixir blesses you for a while.", "gem": "Cut gems for your wands: each teaches a spell.", "arms": "Weapons and armor from the local forges."}.get(sh.sk, "")
-	_txt(Vector2(x, y), blurb + " New stock every 30 minutes; better stock as the kingdom grows.", 13, Color("#c9c4d4"))
-	y += 24
+	y = _wrap(Vector2(x, y), blurb + " New stock every 30 minutes; better stock as the kingdom grows.", 13, Color("#c9c4d4"), R.size.x - 48) + 6
 	var L: Array = g.roads.stock(sh)
 	var TB: Array = g.prog.get("tbuy", [])
 	for k in L.size():
@@ -1570,8 +1584,8 @@ func _draw_places(R: Rect2, x: float, y: float) -> void:
 	var L: Array = D.keys().filter(func(id): return Structs.by.has(id)).map(func(id): return Structs.by[id])
 	var nex: int = L.filter(func(p): return D[p.id].get("ex", false)).size()
 	_txt(Vector2(x, y), "Discovery Journal", 26, Color("#e8d8b0"))
-	_txt(Vector2(x + maxf(260.0, UIKit.measure("Discovery Journal", 26) + 16), y), "%d places found · %d explored" % [L.size(), nex], 14, Color("#a89a86"))
-	y += 20
+	_txt(Vector2(x, y + 24), "%d places found · %d explored" % [L.size(), nex], 14, Color("#a89a86"))   # under the title: the tabs share its row
+	y += 36
 	var tabs: Array = [["all", "Everything"]]
 	for k in Structs.CAT: tabs.append([k, Structs.CAT[k][0]])
 	var tx := x
