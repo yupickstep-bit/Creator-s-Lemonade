@@ -93,6 +93,25 @@ func _ready() -> void:
 	TR.S()
 	check(T.port.s_old.n == "Fenwick Waystone" and T.port.s_old.t == "Waystone" and T.port.has("s_old"), "an older save's settlement portal shows as a waystone, same id")
 	T.port.erase("s_old")
+	# a long directory turns pages: every portal is on one of them, and every page fits its window
+	for i in 34: T.port["t_%d" % i] = {"id": "t_%d" % i, "n": "The Ancient Arch of Somewhere %d" % i, "t": "Ancient portal", "d": "", "x": i * 37.0, "z": 60.0}
+	TR.ui = {"kind": "portal", "o": SP}
+	get_window().size = Vector2i(1280, 800); await frames(2)
+	g.stations.open("trn")
+	var on_pages := {}; var turned := 0; var fits := true
+	while turned < 9:
+		for i in 4: g.stations.queue_redraw(); await frames(1)   # the window settles on its height
+		var tl := UIKit.unscale(g.stations, Vector2.ZERO)
+		var view := Rect2(tl, UIKit.unscale(g.stations, g.stations.size) - tl)   # the screen, in the page's own space
+		for b in g.stations.buttons:
+			if b.act == "trnpgo": on_pages[b.arg] = 1
+			fits = fits and view.encloses(b.rect)
+		var nx: Array = g.stations.buttons.filter(func(b): return b.act == "trnppage" and b.arg == 1 and b.on)
+		if nx.is_empty(): break
+		g.stations.act("trnppage", 1); turned += 1
+	check(on_pages.size() == 34 and turned == 2 and fits, "34 portals: %d of them over %d pages, all inside the screen (%s)" % [on_pages.size(), turned + 1, g.stations.size])
+	g.stations.close()
+	for i in 34: T.port.erase("t_%d" % i)
 	check(TR._dports().is_empty(), "no dungeon portals: the kingdom dungeons are retired")
 	TR.act("trnpgo", "s_aldmoor")
 	await frames(2)

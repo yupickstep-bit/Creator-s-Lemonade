@@ -522,17 +522,26 @@ func _colo_mega(t: int, M: Dictionary, awake: Array, nxt: String) -> Dictionary:
 
 func _colo_decor(t: int) -> void:
 	var M := _colo_mats()
+	var stone: Material = M.stone; var crack: Material = M.crack
+	if MegaArt.on():   # the rubble is the statue's own stone
+		var k := float(MegaArt.data().get("tiles", {}).get("colossus", 0.35))
+		stone = MegaArt.mat("stone", k, Color("#c8c2b8")); crack = MegaArt.mat("crack", k, Color("#c8c2b8"))
+	var rock: Mesh = WorldArt.base_mesh("rock_a")   # broken rock; plain blocks if the model is missing
 	# stone that already broke off the statue lies around its feet
 	var n := 6 + (mini(t - 1, 8) if t < 10 else 8) * 7
-	for k in n:
+	for i in n:
 		var a := randf() * TAU; var r := 3.0 + randf() * 5.0; var s := 0.2 + randf() * 0.55
-		var b := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(s, s * 0.7, s * 1.1); b.mesh = bm
-		b.material_override = M.stone if randf() < 0.85 else M.crack
-		b.position = Vector3(22.5 + cos(a) * r, s * 0.3, 15.5 + sin(a) * r); b.rotation = Vector3(randf() * 0.6, randf() * 3, randf() * 0.6)
+		var b := MeshInstance3D.new()
+		var sz := Vector3(s, s * 0.7, s * 1.1)
+		if rock != null: b.mesh = rock; b.scale = sz / rock.get_aabb().size
+		else: var bm := BoxMesh.new(); bm.size = sz; b.mesh = bm
+		b.material_override = stone if randf() < 0.85 else crack
+		b.position = Vector3(22.5 + cos(a) * r, 0.0 if rock != null else s * 0.3, 15.5 + sin(a) * r); b.rotation = Vector3(randf() * 0.6, randf() * 3, randf() * 0.6)
 		add_child(b)
 	for c in [[14, 30], [31, 30]]:
 		var l := OmniLight3D.new(); l.light_color = Color("#ff7a30"); l.light_energy = 1.2; l.omni_range = 16.0; l.position = Vector3(c[0], 3, c[1]); add_child(l)
-	var top := OmniLight3D.new(); top.light_color = Color("#cfd6e6"); top.light_energy = 1.5; top.omni_range = 26.0; top.position = Vector3(22.5, 8.2, 25); add_child(top)
+	var top := OmniLight3D.new(); top.light_color = Color("#cfd6e6"); top.light_energy = 1.5; top.omni_range = 26.0; top.position = Vector3(22.5, 7.0, 25)
+	top.light_specular = 0.0; add_child(top)   # no white glare on the ceiling over it
 
 
 ## how hard each attack hits: a slice of your max health (armor counts half), never less than a normal boss (coloHit)

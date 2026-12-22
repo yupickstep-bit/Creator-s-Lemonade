@@ -63,6 +63,7 @@ static func mat(set_name: String, k: float, tint := Color.WHITE) -> StandardMate
 		var et := _tex(set_name, "emission")
 		if et != null:
 			m.emission_enabled = true; m.emission_texture = et; m.emission = Color.WHITE; m.emission_energy_multiplier = float(S.emis)
+			m.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY   # add (the default) lights the whole surface white: the floor-10 Colossus's white arm
 	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	_mats[key] = m
 	return m

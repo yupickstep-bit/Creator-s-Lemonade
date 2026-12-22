@@ -4,12 +4,13 @@ extends RefCounted
 ## Wand Shop's magic anvil, and carriages (coach_v2, wagon_v2, caravan_v2, the Old Line's minecart_v2: wheels are their own
 ## nodes "wheel_*", turning about x), and the Old Line's track pieces (rail_track, rail_trestle, rail_turntable, rail_halt). Each model's material slots are named for what they're made of, and are dressed here with
 ## the game's own texture sets at the current quality, projected in the model's own space so they stay put when a
-## part moves (a chest's lid). make() returns null when a model is missing, so callers keep their old builds.
+## part moves (a chest's lid). Named spots in a model: a "flame_*" gets a burning flame; "tug_*", "rein_*" and "pole_tip" are
+## where scripts/harness.gd ties a team. make() returns null when a model is missing, so callers keep their old builds.
 
 const DIR := "res://assets/models/props/"
 ## slot name -> [texture set, tint]; "glow" is a plain glowing colour
 const SLOTS := {"wood": ["world/planks", Color(1, 1, 1)], "darkwood": ["world/dark_planks", Color(1, 1, 1)],
-	"iron": ["world/iron", Color(0.85, 0.85, 0.9)], "steel": ["world/iron", Color(0.5, 0.52, 0.58)],
+	"iron": ["world/iron", Color(0.5, 0.5, 0.54)], "steel": ["world/iron", Color(0.5, 0.52, 0.58)],
 	"gold": ["world/gold", Color(1, 1, 1)], "stone": ["world/town_stone", Color(0.92, 0.92, 0.94)], "granite": ["lands/blank_stone", Color(1.0, 1.0, 1.02)],
 	"canvas": ["people/linen", Color(0.95, 0.9, 0.8)],
 	"rust": ["world/rusted_iron", Color(1, 1, 1)], "bone": ["people/bone", Color(1, 0.97, 0.9)],
@@ -37,6 +38,9 @@ static func make(id: String, glow := Color("#b05cff"), dir := DIR, tints := {}) 
 			var nm := str(sm.resource_name).to_lower() if sm != null else ""
 			if (id in GRANITE or dir != DIR) and nm.begins_with("stone"): nm = "granite"
 			m.set_surface_override_material(s, _mat(nm, glow, tints))
+	for w in n.find_children("flame_*", "Node3D", true, false):   # a lantern's wick: the game's own flame burns on it, as big as the lantern is
+		var sz: float = 0.17 * (w as Node3D).scale.x
+		var fl := Dungeon.flame(sz); fl.name = "fire"; fl.position.y = sz * 0.32; (w as Node3D).scale = Vector3.ONE; w.add_child(fl)
 	return n
 
 

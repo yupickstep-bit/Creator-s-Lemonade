@@ -82,6 +82,9 @@ func _ready() -> void:
 		ok = ok and arm_m.resource_name == ("mega_flesh" if t >= 2 else "mega_crack") and head_m.resource_name == ("mega_flesh" if t >= 10 else "mega_stone")
 		check(ok and (P.has("wings") == (t >= 10)), "the Colossus, tier %d: new model, parts at their pivots, woken parts are flesh" % t)
 		B.g.free()
+	for st in ["crack", "flesh"]:   # a glow map is multiplied, never added to white (the floor-10 Colossus's arm was a bright white slit)
+		var gm := MegaArt.mat(st, 0.35)
+		check(not gm.emission_enabled or gm.emission_operator == BaseMaterial3D.EMISSION_OP_MULTIPLY, "the %s set glows only where its map says" % st)
 	# the Wyrmreach
 	var W: Wyrm = g.wyrm
 	Wyrm.ensure()

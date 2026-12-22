@@ -260,6 +260,7 @@ func _box(par: Node3D, s: Vector3, p: Vector3, c: Color) -> MeshInstance3D:
 
 
 ## which of our own models (scripts/prop_kit.gd) draws each wheeled kind; the box build below is only the fallback
+const PORT_ROWS := 12   # portals on one page of the Portal Directory
 const MODELS := {"coach": "coach_v2", "wagon": "wagon_v2", "caravan": "caravan_v2", "cart": "minecart_v2"}
 
 
@@ -1040,6 +1041,7 @@ func act(a: String, arg) -> void:
 		"trnpgo":
 			var Q2 = T.own if arg == "own" else T.port.get(arg)
 			if Q2 != null: st.close(); port_to(Q2.x, Q2.z, "You step out at %s." % Q2.get("n", "your portal stone"))
+		"trnppage": ui.pg = maxi(0, int(ui.get("pg", 0)) + int(arg))   # draw() holds it to the last page
 		"trnpone":
 			var Q3: Dictionary = ui.o
 			if Q3.get("one", false): T.seen["hid:" + Q3.id] = 1; st.close(); port_to(Q3.tx, Q3.tz, "The arch lets go of you somewhere far away. There is no arch on this side.")
@@ -1173,8 +1175,10 @@ func draw(st, R: Rect2, x: float, y: float) -> void:
 			y = st._wrap(Vector2(x, y + 22), "You stand at %s. Portals open only onto other portals you have woken." % Q.n, 13, Color("#a8a2b4"), W) + 6
 			var L: Array = T.port.values().filter(func(q): return q.id != Q.id)
 			if T.own != null and Q.id != "own": L.append({"id": "own", "n": "Your portal stone", "t": "Your own portal", "d": "Set down by you.", "x": T.own.x, "z": T.own.z})
-			var short := L.size() > 8   # the window fits its rows (ui_look fit_modes): a long directory gets one line each
-			for q in L:
+			var short := L.size() > 8   # the window fits its rows (ui_look fit_modes): a long directory gets one line each, a longer one pages
+			var pages := maxi(1, ceili(L.size() / float(PORT_ROWS)))
+			var pg := clampi(int(ui.get("pg", 0)), 0, pages - 1); ui.pg = pg
+			for q in L.slice(pg * PORT_ROWS, (pg + 1) * PORT_ROWS):
 				row.call(y, 30 if short else 40)
 				st._txt(Vector2(x + 10, y + 17 + (2 if short else 0)), q.n + "   ", 15, Color.WHITE)
 				var tx: float = x + 10 + st.font.get_string_size(q.n + "   ", HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
@@ -1184,6 +1188,12 @@ func draw(st, R: Rect2, x: float, y: float) -> void:
 					st._txt(Vector2(x + 10, y + 34), "%s %d paces %s." % [q.d, roundi(Vector2(q.x - Q.x, q.z - Q.z).length()), dir_name(q.x - Q.x, q.z - Q.z)], 12, Color("#a89a86"))
 				st._btn(Rect2(x + W - 160, y + (2 if short else 8), 150, 26), "Step through", "trnpgo", q.id)
 				y += 34 if short else 44
+			if pages > 1:
+				y += 4
+				st._btn(Rect2(x, y, 110, 26), "Previous", "trnppage", -1, pg > 0)
+				st._btn(Rect2(x + W - 110, y, 110, 26), "Next", "trnppage", 1, pg < pages - 1)
+				st._txt(Vector2(x + 126, y + 18), "Page %d of %d  ·  %d portals woken" % [pg + 1, pages, L.size()], 14, Color("#c8bca8"))
+				y += 32
 			if L.is_empty(): y = st._wrap(Vector2(x, y + 10), "No other portal is awake yet. Waystones stand by coach posts, dungeon portals by the great dungeons, and ancient ones out in the wilds.", 14, Color("#a8a2b4"), W)
 			y += 12
 			st._txt(Vector2(x, y + 14), ("Your portal stone stands %d paces %s. Move it from the Movement page." % [roundi(Vector2(T.own.x - Q.x, T.own.z - Q.z).length()), dir_name(T.own.x - Q.x, T.own.z - Q.z)]) if T.own != null else "You can set one portal stone of your own anywhere in the open world, from the Movement page (1500 coins).", 13, Color("#c8bca8"))

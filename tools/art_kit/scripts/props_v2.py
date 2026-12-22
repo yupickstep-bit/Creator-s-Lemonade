@@ -76,6 +76,45 @@ def preview(name, target, dist):
     bpy.data.objects.remove(cam)
 
 
+MATS["bone"] = (0.9, 0.85, 0.72); MATS["leather"] = (0.3, 0.18, 0.1)
+
+
+def spot(name, at, size=1.0):
+    """a named empty: a place the game looks up (scripts/prop_kit.gd puts a flame on every "flame_*"; scripts/harness.gd ties straps to the rest)"""
+    e = bpy.data.objects.new(name, None); e.location = at; e.scale = (size, size, size); bpy.context.scene.collection.objects.link(e)
+    return e
+
+
+def lantern(P, x, y, z, s, name, arm=None):
+    """an open iron lantern hung at (x, y, z) (its middle): base, four corner posts, a pyramid cap with a ring, a candle; the
+    flame itself is the game's (a "flame_*" spot on the wick). arm: (x, y, z) of the bracket's foot on the wall or carriage."""
+    w = 0.11 * s; h = 0.17 * s; t = 0.016 * s
+    P.append(box((w * 2.4, w * 2.4, 0.03 * s), (x, y, z - h), "iron", 0.004 * s))
+    P.append(box((w * 1.6, w * 1.6, 0.03 * s), (x, y, z - h - 0.03 * s), "iron", 0.004 * s))
+    P.append(box((w * 2.3, w * 2.3, 0.025 * s), (x, y, z + h), "iron", 0.004 * s))
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            P.append(box((t, t, h * 2), (x + sx * w, y + sy * w, z), "iron", 0.0))
+    for zz in (-0.55, 0.62):                                                              # a thin guard round it, low and high
+        for sx in (-1, 1):
+            P.append(box((t * 0.6, w * 2, t * 0.6), (x + sx * w, y, z + h * zz), "iron", 0.0))
+            P.append(box((w * 2, t * 0.6, t * 0.6), (x, y + sx * w, z + h * zz), "iron", 0.0))
+    P.append(cyl(w * 1.75, 0.1 * s, (x, y, z + h + 0.06 * s), "iron", rot=(0, 0, math.pi / 4), verts=4, r2=0.03 * s))
+    P.append(cyl(0.02 * s, 0.05 * s, (x, y, z + h + 0.13 * s), "iron", verts=10))
+    bpy.ops.mesh.primitive_torus_add(major_radius=0.03 * s, minor_radius=0.007 * s, location=(x, y, z + h + 0.175 * s), rotation=(math.pi / 2, 0, 0), major_segments=14, minor_segments=6)
+    r = bpy.context.active_object; r.data.materials.append(mat("iron")); P.append(r)
+    P.append(cyl(0.028 * s, h * 0.9, (x, y, z - h * 0.55), "bone", verts=12))               # the candle
+    spot(name, (x, y, z - h * 0.1), s)
+    if arm is not None:                                                                    # the bracket: a bar out to the ring, a brace under it
+        a = Vector(arm); top = Vector((x, y, z + h + 0.21 * s)); a.z = top.z
+        d = top - a; L = d.length + 0.03 * s
+        rz = math.atan2(d.y, d.x)
+        P.append(box((L, 0.03 * s, 0.03 * s), a + d * 0.5 + d.normalized() * 0.015 * s, "iron", 0.004 * s, rot=(0, 0, rz)))
+        b0 = a + Vector((0, 0, -0.3 * s)); b1 = a + d * 0.62; bd = b1 - b0
+        P.append(cyl(0.011 * s, bd.length, (b0 + b1) / 2, "iron", rot=bd.to_track_quat("Z", "Y").to_euler(), verts=8))
+        P.append(box((0.02 * s, 0.09 * s, 0.4 * s), a + Vector((0, 0, -0.14 * s)), "iron", 0.004 * s, rot=(0, 0, rz)))
+
+
 # ------------------------------------------------------------------ chests
 def chest(name, wood, band, rich):
     reset()
@@ -251,7 +290,33 @@ def undercarriage(P):
         P.append(box((0.08, 2.5, 0.1), (sx * 0.38, -0.05, 0.52), "wood", 0.01))          # beams
     P.append(box((1.5, 0.08, 0.08), (0, 0.75, 0.48), "iron", 0.01))                     # rear axle
     P.append(box((1.5, 0.08, 0.08), (0, -0.85, 0.38), "iron", 0.01))                    # front axle
-    P.append(box((0.08, 1.2, 0.06), (0, -1.75, 0.55), "wood", 0.01))                    # the pole to the horses
+    # what the team pulls by: the pole between them, the splinter bar braced to the axle, and a swingletree behind each
+    # animal. The "tug_*" spots are the swingletrees' ends (traces), "pole_tip" the pole's end (scripts/harness.gd)
+    P.append(cyl(0.045, 2.24, (0, -1.96, 0.5), "wood", rot=(math.pi / 2 + 0.03, 0, 0), verts=12, r2=0.032))
+    P.append(cyl(0.042, 0.14, (0, -3.02, 0.535), "iron", rot=(math.pi / 2, 0, 0), verts=12))
+    spot("pole_tip", (0, -3.02, 0.535))
+    P.append(box((1.2, 0.08, 0.07), (0, -1.36, 0.5), "wood", 0.012))
+    P.append(box((0.16, 0.12, 0.1), (0, -1.36, 0.5), "iron", 0.01))
+    k = 0
+    for sx in (-1, 1):
+        d = Vector((sx * 0.38, -0.85, 0.47)) - Vector((sx * 0.5, -1.36, 0.49))
+        P.append(cyl(0.014, d.length, (sx * 0.44, -1.105, 0.48), "iron", rot=d.to_track_quat("Z", "Y").to_euler(), verts=8))
+        P.append(box((0.03, 0.12, 0.03), (sx * 0.36, -1.44, 0.5), "iron", 0.0))
+        P.append(cyl(0.024, 0.46, (sx * 0.36, -1.5, 0.5), "wood", rot=(0, math.pi / 2, 0), verts=10))
+        for se in (-1, 1):
+            P.append(cyl(0.03, 0.03, (sx * 0.36 + se * 0.22, -1.5, 0.5), "iron", rot=(0, math.pi / 2, 0), verts=10))
+            P.append(box((0.018, 0.06, 0.018), (sx * 0.36 + se * 0.22, -1.54, 0.5), "iron", 0.0))
+            spot("tug_%d" % k, (sx * 0.36 + se * 0.22, -1.57, 0.5)); k += 1
+
+
+def rein_rail(P, y, z, foot):
+    """a low iron rail before the driver, the reins drawn through its two rings ("rein_*" spots); foot: how far down its posts go"""
+    P.append(cyl(0.014, 0.5, (0, y, z), "iron", rot=(0, math.pi / 2, 0), verts=8))
+    for i, sx in enumerate((-1, 1)):
+        P.append(cyl(0.012, foot, (sx * 0.24, y, z - foot / 2), "iron", verts=8))
+        bpy.ops.mesh.primitive_torus_add(major_radius=0.026, minor_radius=0.006, location=(sx * 0.1, y, z + 0.034), rotation=(math.pi / 2, 0, 0), major_segments=14, minor_segments=6)
+        r = bpy.context.active_object; r.data.materials.append(mat("iron")); P.append(r)
+        spot("rein_%d" % i, (sx * 0.1, y, z + 0.034))
     for sx in (-1, 1):                                                                   # leaf springs
         P.append(box((0.07, 0.5, 0.04), (sx * 0.38, 0.75, 0.6), "iron", 0.01, rot=(0.0, 0, 0)))
         P.append(box((0.07, 0.4, 0.04), (sx * 0.38, -0.85, 0.5), "iron", 0.01))
@@ -298,8 +363,8 @@ def coach():
     P.append(box((1.0, 0.3, 0.05), (0, -1.05, 1.0), "wood", 0.01, rot=(0.5, 0, 0)))     # footboard
     for sx in (-1, 1):
         P.append(box((0.04, 0.04, 0.5), (sx * 0.55, -0.6, 1.25), "iron", 0.0))
-        P.append(box((0.12, 0.12, 0.16), (sx * 0.66, -0.55, 1.6), "iron", 0.01))
-        P.append(box((0.08, 0.08, 0.1), (sx * 0.66, -0.55, 1.6), "glow", 0.0))
+        lantern(P, sx * 0.72, -0.62, 1.42, 0.62, "flame_%d" % (sx > 0), (sx * 0.53, -0.62, 0))
+    rein_rail(P, -1.2, 1.3, 0.24)
     # a boot at the back for trunks
     P.append(box((1.1, 0.35, 0.4), (0, 1.08, 0.9), "darkwood", 0.03))
     P.append(box((1.12, 0.37, 0.04), (0, 1.08, 1.1), "iron", 0.005))
@@ -323,6 +388,7 @@ def wagon(name, canvas):
     P.append(box((1.3, 0.05, 0.34), (0, -1.15, 0.88), "wood", 0.008))
     P.append(box((1.1, 0.3, 0.08), (0, -0.95, 1.2), "wood", 0.015))                     # bench
     P.append(box((1.1, 0.06, 0.3), (0, -0.8, 1.35), "wood", 0.015))
+    rein_rail(P, -1.2, 1.2, 0.3)
     if canvas:
         for yy in (-0.9, -0.3, 0.3, 0.9):                                               # hoops
             bpy.ops.mesh.primitive_torus_add(major_radius=0.66, minor_radius=0.025, location=(0, yy, 1.05), rotation=(math.pi / 2, 0, 0),
@@ -356,6 +422,91 @@ def wagon(name, canvas):
 if os.environ.get("PROPS_ONLY", "") in ("", "carriages"):
     coach(); wagon("wagon_v2", False); wagon("caravan_v2", True)
 print("CARRIAGES DONE")
+
+
+# ------------------------------------------------------------------ what the team wears (scripts/harness.gd): a horse collar with its hames, in the
+# horse model's own metres, round the neck's root, standing in the plane the game turns onto the neck bone (Z up, front -Y); an ox yoke for two,
+# in the game's metres, its beam's underside at z = 0
+def ring_path(pts, r, m, name="r"):
+    """a round tube along a closed run of points"""
+    cu = bpy.data.curves.new(name, "CURVE"); cu.dimensions = "3D"; cu.bevel_depth = r; cu.bevel_resolution = 3
+    sp = cu.splines.new("POLY"); sp.points.add(len(pts) - 1); sp.use_cyclic_u = True
+    for i, p in enumerate(pts): sp.points[i].co = (p[0], p[1], p[2], 1.0)
+    o = bpy.data.objects.new(name, cu); bpy.context.scene.collection.objects.link(o)
+    bpy.context.view_layer.objects.active = o; bpy.ops.object.select_all(action="DESELECT"); o.select_set(True)
+    bpy.ops.object.convert(target="MESH"); o = bpy.context.active_object
+    o.data.materials.clear(); o.data.materials.append(mat(m))
+    return o
+
+
+def collar():
+    reset()
+    P = []
+    egg = lambda a, k, y: (math.sin(a) * (0.225 + k) * (1.0 + 0.1 * math.cos(a) * -1), y, (math.cos(a) * (0.225 + k) if math.cos(a) > 0 else math.cos(a) * (0.27 + k)))
+    N = 28
+    P.append(ring_path([egg(i / N * math.tau, 0.03, 0.0) for i in range(N)], 0.055, "leather"))      # the padded roll
+    P.append(ring_path([egg(i / N * math.tau, 0.055, -0.045) for i in range(N)], 0.03, "leather"))    # the rim before it
+    for sx in (-1, 1):                                                                              # the hames: a curved iron either side, a knob on top
+        for i in range(9):
+            a0 = sx * (0.12 + i * 0.29); a1 = sx * (0.12 + (i + 1) * 0.29)
+            p0 = Vector(egg(a0, 0.088, -0.03)); p1 = Vector(egg(a1, 0.088, -0.03)); d = p1 - p0
+            P.append(cyl(0.017, d.length + 0.012, (p0 + p1) / 2, "iron", rot=d.to_track_quat("Z", "Y").to_euler(), verts=8))
+        t = Vector(egg(sx * 0.12, 0.088, -0.03))
+        P.append(cyl(0.014, 0.1, t + Vector((sx * 0.012, 0, 0.05)), "iron", rot=(0, sx * 0.2, 0), verts=8))
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.028, location=t + Vector((sx * 0.022, 0, 0.11)), segments=10, ring_count=8)
+        P.append(bpy.context.active_object); P[-1].data.materials.append(mat("gold"))
+        for nm, a, r in (("terret", 0.62, 0.03), ("tug", 1.95, 0.035)):                             # the rein's ring up top, the trace's low on the side
+            q = Vector(egg(sx * a, 0.088, -0.03)); out = Vector((q.x, 0, q.z)).normalized()
+            q += out * (r + 0.006)
+            bpy.ops.mesh.primitive_torus_add(major_radius=r, minor_radius=0.008, location=q, rotation=(math.pi / 2, 0, 0), major_segments=14, minor_segments=6)
+            P.append(bpy.context.active_object); P[-1].data.materials.append(mat("iron"))
+            spot("%s_%d" % (nm, sx > 0), q)
+    spot("breast", Vector(egg(math.pi, 0.1, -0.03)))
+    P.append(box((0.12, 0.05, 0.05), Vector(egg(math.pi, 0.088, -0.03)), "leather", 0.01))           # the strap that shuts it
+    join(P, "collar")
+    export("harness_collar"); preview("harness_collar", (0, 0, 0), 1.4)
+
+
+def yoke():
+    reset()
+    P = []
+    P.append(cyl(0.042, 1.2, (0, 0, 0.045), "wood", rot=(0, math.pi / 2, 0), verts=14))
+    for sx in (-1, 1):
+        P.append(cyl(0.058, 0.32, (sx * 0.38, 0, 0.055), "wood", rot=(0, math.pi / 2, 0), verts=14))      # thicker over each neck
+        P.append(cyl(0.05, 0.03, (sx * 0.6, 0, 0.045), "iron", rot=(0, math.pi / 2, 0), verts=14))
+        for i in range(12):                                                                             # the bow: a bent rod down round the neck
+            f = lambda k: Vector((sx * 0.38 + math.cos(k / 12 * math.pi) * 0.155, 0, 0.02 - math.sin(k / 12 * math.pi) * 0.32))
+            p0 = f(i); p1 = f(i + 1); d = p1 - p0
+            P.append(cyl(0.014, d.length + 0.01, (p0 + p1) / 2, "wood", rot=d.to_track_quat("Z", "Y").to_euler(), verts=8))
+        for se in (-1, 1):
+            P.append(cyl(0.012, 0.07, (sx * 0.38 + se * 0.155, 0, 0.12), "iron", verts=8))
+            spot("tug_%d" % ((sx > 0) * 2 + (se > 0)), (sx * 0.38 + se * 0.16, 0, -0.06))
+        bpy.ops.mesh.primitive_torus_add(major_radius=0.026, minor_radius=0.006, location=(sx * 0.38, 0, 0.135), rotation=(math.pi / 2, 0, 0), major_segments=14, minor_segments=6)
+        P.append(bpy.context.active_object); P[-1].data.materials.append(mat("iron"))
+        spot("terret_%d" % (sx > 0), (sx * 0.38, 0, 0.135))
+    bpy.ops.mesh.primitive_torus_add(major_radius=0.05, minor_radius=0.011, location=(0, 0, -0.03), rotation=(0, math.pi / 2, 0), major_segments=18, minor_segments=6)
+    P.append(bpy.context.active_object); P[-1].data.materials.append(mat("iron"))                       # the ring the pole hangs in
+    spot("pole_ring", (0, 0, -0.08))
+    join(P, "yoke")
+    export("harness_yoke"); preview("harness_yoke", (0, 0, 0), 1.8)
+
+
+def neck_bar():
+    """the horses' bar across the pole's end, a strap from it up to each collar (straps drawn by the game)"""
+    reset()
+    P = [cyl(0.022, 0.86, (0, 0, 0), "wood", rot=(0, math.pi / 2, 0), verts=12)]
+    P.append(box((0.07, 0.1, 0.07), (0, 0, 0), "iron", 0.01))
+    for i, sx in enumerate((-1, 1)):
+        P.append(cyl(0.028, 0.03, (sx * 0.42, 0, 0), "iron", rot=(0, math.pi / 2, 0), verts=12))
+        P.append(cyl(0.027, 0.03, (sx * 0.36, 0, 0), "iron", rot=(0, math.pi / 2, 0), verts=12))
+        spot("bar_%d" % i, (sx * 0.36, 0, 0))
+    join(P, "neck_bar")
+    export("harness_bar"); preview("harness_bar", (0, 0, 0), 1.4)
+
+
+if os.environ.get("PROPS_ONLY", "") in ("", "harness"):
+    collar(); yoke(); neck_bar()
+print("HARNESS DONE")
 
 
 # ------------------------------------------------------------------ waystone: a carved standing stone (replaces the settlement portals)
@@ -478,7 +629,7 @@ def gatehouse():
         # a torch bracket on the town side
         P.append(box((0.3, 0.06, 0.06), (1.1, sy * 1.75, 3.1), "iron", 0.0))
         P.append(cyl(0.06, 0.3, (1.22, sy * 1.75, 3.25), "darkwood", verts=8))
-        P.append(box((0.12, 0.12, 0.16), (1.22, sy * 1.75, 3.45), "glow", 0.0))
+        spot("flame_%d" % (sy > 0), (1.22, sy * 1.75, 3.42), 2.0)
     # merlons over the arch
     for cy in (-1.2, -0.4, 0.4, 1.2):
         for fx in (-0.5, 0.5):
@@ -590,11 +741,9 @@ def castle_doors():
     # two low steps up to it
     P.append(box((5.4, 1.3, 0.08), (0, 0.65, 0.04), "stone", 0.01))
     P.append(box((4.6, 0.8, 0.16), (0, 0.4, 0.08), "stone", 0.01))
-    # lanterns on iron arms
-    for sx in (-1, 1):
-        P.append(box((0.05, 0.45, 0.05), (sx * 2.05, 0.4, 3.2), "iron", 0.0))
-        P.append(box((0.2, 0.2, 0.28), (sx * 2.05, 0.65, 3.05), "iron", 0.01))
-        P.append(box((0.14, 0.14, 0.2), (sx * 2.05, 0.65, 3.05), "glow", 0.0))
+    # a lantern on an iron arm between each pair of columns
+    for i, sx in enumerate((-1, 1)):
+        lantern(P, sx * 2.05, 0.92, 3.05, 1.35, "flame_%d" % i, (sx * 2.05, 0.03, 0))
     join(P, "castle_entry")
     # the double doors: tall, studded, with iron strap hinges and ring pulls
     for nm, sx in (("door_l", -1), ("door_r", 1)):
