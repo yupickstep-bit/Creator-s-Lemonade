@@ -26,6 +26,7 @@ const LOOPED := ["idle", "walk", "run", "sneak", "talk", "rider_idle", "rider_ga
 const MAIN_WEAR := ["robe_divine", "robe", "dress", "gambeson", "tunic", "tunic_sleeveless", "jerkin", "shirt", "shirt_short"]
 const SEAT := 0.31        # how high a chair's, stool's or bench's seat is over the floor (homes.json items, lowered by their hk)
 const PILLOW := 0.71      # from a bed's middle to the middle of its pillow
+const BED_FOOT := 0.88    # and to where the bed's own cover ends
 const SLEEPS := ["sleep_back", "sleep_side", "sleep_curl"]
 const TRIM_WEAR := ["cloak", "sash", "hood", "cap", "belt", "scarf"]
 ## forged armour (bases "f<arm>_<class>") -> its worn model, by blueprint id, else by its class
@@ -626,7 +627,7 @@ func _to_bed(wool: Color) -> void:
 	ap.play("folk/" + clip)
 	var vis := VisibleOnScreenNotifier3D.new(); vis.aabb = AABB(Vector3(-0.7, 0.0, -0.3), Vector3(1.4, 0.8, 2.4)); abed.add_child(vis)
 	var lod := ANIM_LOD.new(); lod.mixer = ap; lod.body = self; lod.on_screen = vis; abed.add_child(lod)
-	var c := MeshInstance3D.new(); c.name = "Blanket"; c.mesh = _cover(clip, sex, S, float(hd[1]))
+	var c := MeshInstance3D.new(); c.name = "Blanket"; c.mesh = _cover(clip, sex, S, float(hd[1]), snappedf((BED_FOOT + PILLOW) / (scale.y * k), 0.03))
 	c.set_surface_override_material(0, HomeKit.mat("wool", wool)); c.set_surface_override_material(1, HomeKit.mat("cloth", wool))
 	c.position.y = 0.012; c.scale = Vector3.ONE * k; abed.add_child(c)
 	var t := ap.get_animation("folk/" + clip).length / 2.0   # it rises and falls with the chest
@@ -638,8 +639,10 @@ func _to_bed(wool: Color) -> void:
 
 ## the blanket over a sleeping clip: the measured heights (folk_sleep.json) as a sheet, seen from both sides, and the
 ## linen turned down over its top edge
-static func _cover(clip: String, sex: String, S: Dictionary, head_u: float) -> ArrayMesh:
-	if _covers.has(clip + sex): return _covers[clip + sex]
+static func _cover(clip: String, sex: String, S: Dictionary, head_u: float, foot: float) -> ArrayMesh:
+	var key := "%s%s%.2f" % [clip, sex, foot]
+	if _covers.has(key): return _covers[key]
+	var fit := maxf(0.05, (foot - head_u) / -float(_sleep_d.foot))   # past the soles it is drawn out, or in, to the bed's foot: a small sleeper's left a third of the bed bare
 	var D := _sleep_d; var nx := int(D.nx); var nu := int(D.nu); var H: Array = S.h
 	var out := ArrayMesh.new()
 	for part: Array in [[0, nu - 1, 0.0], [0, 2, 0.007]]:   # rows, and how far over the blanket
@@ -649,6 +652,7 @@ static func _cover(clip: String, sex: String, S: Dictionary, head_u: float) -> A
 			for i in rows:
 				for j in nx:
 					var v := Vector2(lerpf(-float(D.w), float(D.w), j / float(nx - 1)), head_u - lerpf(float(D.top), float(D.foot), i / float(nu - 1)))
+					if v.y > head_u: v.y = head_u + (v.y - head_u) * fit
 					st.set_color(Color.WHITE); st.set_uv(v); st.set_smooth_group(side)
 					st.add_vertex(Vector3(v.x, float(H[i * nx + j]) + float(part[2]) * (1.0 if side == 0 else -1.6) - side * 0.008, v.y - (float(part[2]) if i == 0 else 0.0)))
 			for i in rows - 1:
@@ -656,7 +660,7 @@ static func _cover(clip: String, sex: String, S: Dictionary, head_u: float) -> A
 					var a := side * rows * nx + i * nx + j
 					for q: int in ([a, a + 1, a + nx, a + 1, a + nx + 1, a + nx] if side == 0 else [a, a + nx, a + 1, a + 1, a + nx, a + nx + 1]): st.add_index(q)
 		st.generate_normals(); st.generate_tangents(); st.commit(out)
-	_covers[clip + sex] = out
+	_covers[key] = out
 	return out
 
 

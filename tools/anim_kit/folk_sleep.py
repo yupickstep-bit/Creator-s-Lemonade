@@ -9,8 +9,8 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, "..", "..")
 CLIPS = ["sleep_back", "sleep_side", "sleep_curl"]
-CELL = 0.02; W = 0.58; TOP = 1.27; FOOT = -0.16     # the cover: half width (the bed's, about the head), its edge under the arms, past the feet
-NX = 17; NU = 23                                    # points across and along
+CELL = 0.02; W = 0.58; TOP = 1.27; FOOT = -0.46     # the cover: half width (the bed's, about the head), its edge under the arms, the foot of the bed (Folk._cover fits it to each)
+NX = 17; NU = 28                                    # points across and along
 THICK = 0.045                                       # over the skin: a nightshirt and a wool blanket
 
 

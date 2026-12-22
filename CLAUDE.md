@@ -345,10 +345,11 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   Seats, tables and counters are drawn lower (`hk` in homes.json items) because the folk are 1.4 m tall; `Folk.SEAT` matches.
   Sleepers (`SLEEPS`: back, side, curled) are a second body in a nightshirt, eyes shut, under a blanket in the house's own wool that
   fits how they lie: `data/folk_sleep.json`, measured by `tools/anim_kit/folk_sleep.py`; run it after `folk_clips.py` if a sleep clip
-  changes. A child or teen (`age_teen`) is the grown body made smaller with a bigger head (`PeopleKit.build_look`: the shape key moves
+  changes (`Folk._cover` draws it out to the foot of the bed). A child or teen (`age_teen`) is the grown body made smaller with a bigger head (`PeopleKit.build_look`: the shape key moves
   the mesh but not the bones), and `PeopleKit.SOCKET` moves the eyes with an elder's or a broad face. Keepers use `work_counter` (palms on the counter) among their work, brought to the counter's height at any size by `FolkLayers._palm` (`folk_anims.json` palm); a guard's spear stays upright (`FolkLayers._carry`).
   A run's planted foot is solved for (`folk_clips.py` `thigh`), so `walk_v` is the clip's own speed. The five rulers' looks are aliases in
   `folk_looks.json`; King Haldor's long beard and fur mantle come from `tools/art_kit/scripts/ruler_parts.py`.
+  The Gilded Lemon's three have aliases too. Long hair lies over the clothes: `hair_over_cloth.py` (run once on the original part).
   `--folkanimtest` holds hands below the shoulders, seats, sleepers and the spear; pictures `PEOPLE_SHOTS=<names> --peopleshots`
   (sleepers, tables, keepers, the pavilion, Sandhaven's market row, the bailey).
 - Our own props (`scripts/prop_kit.gd` `PropKit.make(id)`, models from `tools/art_kit/scripts/props_v2.py` in

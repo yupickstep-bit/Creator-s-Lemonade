@@ -255,6 +255,7 @@ func _ready() -> void:
 	check(str(ap.current_animation).contains("sleep_") and (hw - Vector3(3, 0.5, 4)).dot(up_bed) > 0.5 and hw.y > 0.5 and hw.y < 0.8, "lying down (%s), the head on the pillow (%.2f m up the bed, %.2f m over it)" % [ap.current_animation, (hw - Vector3(3, 0.5, 4)).dot(up_bed), hw.y - 0.5])
 	var bl := hm.abed.get_node("Blanket") as MeshInstance3D; var bb := bl.mesh.get_aabb()
 	check(bb.size.y > 0.2 and bb.size.y < 0.8 and bl.get_surface_override_material(0) != null and bl.get_surface_override_material(1) != null, "under a blanket that follows the body (%.2f m high)" % bb.size.y)
+	check(absf(-Folk.PILLOW + bb.end.z * bl.scale.z * hm.scale.y - Folk.BED_FOOT) < 0.04, "that reaches the foot of the bed (%.2f m from its middle)" % (-Folk.PILLOW + bb.end.z * bl.scale.z * hm.scale.y))
 	hm.home_pose("")
 	check(hm.abed == null and hm.model.visible and not hm.still, "and up again in the morning")
 	# the eyeballs have no shape keys of their own: they follow an elder's face; a child is a small grown body, whole
