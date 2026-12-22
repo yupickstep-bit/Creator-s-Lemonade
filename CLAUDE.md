@@ -543,7 +543,8 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   Damage by condition: below ground `wear`, above it `Structs.Kit.wear` (`outside`): ragged tops where walls broke, stones
   fallen out with a heap at the foot, lost merlons and cracks (pieces
   of the kit, as many as the place has stone for), moss and soot (decals, `Structs.wear_of`). Its own dice and
-  never solid, so shapes and solids stay. `--ruinfloortest` (`PLACES=99` walks every ruin floor); pictures `--ruinshots`.
+  never solid, so shapes and solids stay. Above ground every wild structure wears one stone (`Structs._vmat`, strength 3: at 1 it stood black
+  in daylight). `--ruinfloortest` (`PLACES=99` walks every ruin floor); pictures `--ruinshots`.
 - Signs, not floating text (owner): `scripts/signs.gd` — `Signs.board` (a wooden board, carved lettering on both faces:
   shop signs, stall boards, door plaques, coach posts), `Signs.post` (a signpost beside a thing out in the wild: a ruin's way in,
   a gate's portal, a cave, a home for sale), `Signs.posted` (a name across a lane) and `Signs.tag` (a small name over a person or a thing).

@@ -1701,8 +1701,9 @@ func build(p: Dictionary) -> void:
 	p.cond = c0
 	var n := Node3D.new(); n.name = "rst_" + p.id; n.position = Vector3(p.x + 0.5, 0.0, p.z + 0.5); n.rotation.y = p.rot; add_child(n)
 	if _vmat == null:
-		# the towns' stone, tinted by each piece's own colour (P3#6: one flat vertex colour made every ruin a plain box)
-		_vmat = Art.surface_vc("castle", 0.35, 1.0).duplicate(); _vmat.vertex_color_is_srgb = true; _vmat.roughness = 0.92
+		# the towns' stone, tinted by each piece's own colour (P3#6: one flat vertex colour made every ruin a plain box),
+		# and as light as theirs: at a third of that every ruin and the Great Hollow Tree stood black against the far land
+		_vmat = Art.surface_vc("castle", 0.35, 3.0).duplicate(); _vmat.vertex_color_is_srgb = true; _vmat.roughness = 0.92
 	if not K.V.is_empty():
 		var arr := []; arr.resize(Mesh.ARRAY_MAX)
 		arr[Mesh.ARRAY_VERTEX] = K.V; arr[Mesh.ARRAY_NORMAL] = K.N; arr[Mesh.ARRAY_COLOR] = K.CL; arr[Mesh.ARRAY_INDEX] = K.I
