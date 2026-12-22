@@ -1,7 +1,8 @@
 extends Node
 ## Works out data/rail_ways.json: every Old Line halt whose straight lines are all refused (settlements, ruins, hills)
 ## gets one line to the nearest halt it can reach, straight or by a bend or two (max_way_m). A halt with none left is
-## not built (Transport.build_site). Run again if the world plan or the rail rules change: -- --railbake
+## not built (Transport.build_site). It also writes down where every halt stands and which straight lines run, so the land
+## can be cleared along them (Transport.clear_track) without moving a halt. Run again if the world plan or the rail rules change: -- --railbake
 var g
 var TR: Transport
 const CELL := 8.0
@@ -9,6 +10,7 @@ const CELL := 8.0
 
 func _ready() -> void:
 	g = get_parent()
+	Transport._plan = {"halts": {}, "straight": {}, "ways": {}, "by": {}}   # as if nothing were baked: the world's own trees and rocks decide
 	await get_tree().process_frame
 	Saves.delete_slot(5)
 	g.new_game(5)
@@ -17,18 +19,24 @@ func _ready() -> void:
 	g.enter_wild()
 	for i in 3: await get_tree().process_frame
 	TR = g.transport
-	Transport._ways = {"": []}
 	var H := {}
-	for j in 26:
-		for i in 26:
+	var span := ceili(Wild.WSIZE / float(Move.SITE_K.rail[0]))   # every halt in the world
+	for j in span:
+		for i in span:
 			var s = TR.rail_at(i, j)
 			if s != null: H[Vector2i(i, j)] = s
-	var has := {}
-	for c in H: has[c] = not TR.lines_of(H[c]).is_empty()
+	var has := {}; var straight: Array = []
+	for c in H:
+		var LN: Array = TR.lines_of(H[c])
+		has[c] = not LN.is_empty()
+		for e in LN:
+			if e.o.si > c.x or e.o.sj > c.y: straight.append("%d:%d|%d:%d" % [c.x, c.y, e.o.si, e.o.sj])
 	var W := {}; var bare: Array = []; var longest := 0.0
 	var cap := float(Transport.cfg().rail.get("max_way_m", 460.0))
+	# shortcut: ways round are only looked for among the first 26 by 26 cells (the middle lands), 20 minutes of work; widen
+	# it if halts missing in the far lands ever matter
 	for c: Vector2i in H:
-		if has[c]: continue
+		if has[c] or c.x > 25 or c.y > 25: continue
 		var a := Vector2(H[c].x, H[c].z)
 		var L: Array = []
 		for dj in range(-2, 3):
@@ -53,7 +61,10 @@ func _ready() -> void:
 	f.store_string("{\n \"_about\": \"The Old Line's ways round, worked out by -- --railbake (tests/railbake.gd): a halt whose straight lines are all refused gets one line to the nearest halt it can reach. halt cell | halt cell: the bends between them, world metres.\",\n \"ways\": {\n")
 	var ks := W.keys()
 	for i in ks.size(): f.store_string("  \"%s\": %s%s\n" % [ks[i], JSON.stringify(W[ks[i]]), "," if i < ks.size() - 1 else ""])
-	f.store_string(" }\n}\n"); f.close()
+	f.store_string(" },\n \"_halts\": \"every halt's tile, and the straight lines between neighbours that may run\",\n")
+	var hs := {}
+	for c in H: hs["%d:%d" % [c.x, c.y]] = [floori(H[c].x), floori(H[c].z)]
+	f.store_string(" \"halts\": %s,\n \"straight\": %s\n}\n" % [JSON.stringify(hs), JSON.stringify(straight)]); f.close()
 	get_tree().quit()
 
 

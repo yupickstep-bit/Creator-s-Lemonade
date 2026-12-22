@@ -77,7 +77,13 @@ func _ready() -> void:
 	S.read(P.id); await frames(2); g.stations.close()
 	check(S.dd()[P.id].get("lore", false), "reading it copies it into the journal")
 	# inside
+	# a signpost by its way in, no words in the air; how dangerous it is inside is said outside, and is true
+	var B0: Dictionary = S.built[P.id]
+	var door: Array = B0.st.filter(func(s): return s.key == "door")
+	check(B0.has("sign") and B0.sign.find_children("*", "Label3D", true, false).all(func(l): return l.billboard == BaseMaterial3D.BILLBOARD_DISABLED and l.text == (P.name if S.known(P.id) else "Way in")), "a signpost by the way in, no floating words")
+	check(S.here(P.x, P.z).get("id", "") == P.id and S.here(P.x + 90.0, P.z).is_empty(), "the HUD names the ruin you stand at")
 	S.enter(P.id)
+	check(not door.is_empty() and str(door[0].n).ends_with("Danger %d" % g.floor_n), "the danger said outside is the danger inside: \"%s\", first floor %d" % [door[0].n, g.floor_n])
 	await frames(3)
 	check(g.in_cave and g.cave.get("st", "") == P.id and int(g.cave.fl) == 0, "inside %s, floor 1 of %d" % [P.name, P.nf])
 	var nx: Array = S.inside.filter(func(o): return o.key == "next")

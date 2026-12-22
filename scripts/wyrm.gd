@@ -250,11 +250,6 @@ func _cone(r: float, h: float) -> CylinderMesh:
 	var c := CylinderMesh.new(); c.top_radius = 0.0; c.bottom_radius = r; c.height = h; c.radial_segments = 6; return c
 
 
-func _label(par: Node3D, t: String, p: Vector3, c: Color) -> void:
-	var lab := Label3D.new(); lab.text = t; lab.modulate = c; lab.outline_size = 10; lab.font_size = 64; lab.pixel_size = 0.012
-	lab.billboard = BaseMaterial3D.BILLBOARD_ENABLED; lab.position = p; par.add_child(lab)
-
-
 ## a nest's ring of bone spikes and its god's things, or Anelse and her plaza
 func _build(q: Dictionary) -> Node3D:
 	var n := Node3D.new(); add_child(n)
@@ -299,7 +294,7 @@ func _build(q: Dictionary) -> Node3D:
 					var c2 := CylinderMesh.new(); c2.top_radius = 2.2; c2.bottom_radius = 3.0; c2.height = 34.0; c2.radial_segments = 6
 					_mesh(n, c2, Vector3(cos(a) * 36.0, 17.0, sin(a) * 36.0), bone)
 					_mesh(n, _cone(2.6, 6.0), Vector3(cos(a) * 36.0, 37.0, sin(a) * 36.0), gold)
-		_label(n, str(q.name).to_upper(), Vector3(0, 5.0, 60.0), Color(RGOD[id].col))
+		Signs.posted(n, str(q.name), Vector3(0, Wild.gy(q.x + 0.5, q.z + 60.5) - y0, 60.0), 0.0, Color(RGOD[id].col))
 	else:
 		# Anelse: a tall stone angel, hands on the hilt of a sword of light
 		var stone := _mat(Color("#cfc8bc")); var light := _mat(Color("#fff4d0"), 2.5)
@@ -316,7 +311,7 @@ func _build(q: Dictionary) -> Node3D:
 			ang.name = "angel"; ang.scale = Vector3.ONE * k; n.add_child(ang)
 			MegaArt.dress(ang, "anelse", {"stone": MegaArt.slot_mat("stone", "anelse").duplicate(), "glow": light}, true)
 			var l2 := OmniLight3D.new(); l2.light_color = Color("#fff4d0"); l2.light_energy = 2.0; l2.omni_range = 12.0; l2.position = Vector3(0, 5.0, 2.4); ang.add_child(l2)
-			_label(n, "ANELSE'S NEST", Vector3(0, 3.6, 27.0), Color("#fff4d0"))
+			Signs.posted(n, "Anelse's Nest", Vector3(0, Wild.gy(q.x + 0.5, q.z + 27.5) - y0, 27.0), 0.0, Color("#fff4d0"))
 			return n
 		var body := Node3D.new(); body.name = "angel"; n.add_child(body)
 		var B := func(s: Vector3, p: Vector3, m: Material, r := Vector3.ZERO) -> void:
@@ -331,7 +326,7 @@ func _build(q: Dictionary) -> Node3D:
 		B.call(Vector3(0.25, 5.4, 0.12), Vector3(0, 3.0, 1.9), light)
 		B.call(Vector3(1.4, 0.2, 0.25), Vector3(0, 5.8, 1.9), light)
 		var l := OmniLight3D.new(); l.light_color = Color("#fff4d0"); l.light_energy = 2.0; l.omni_range = 12.0; l.position = Vector3(0, 5.0 * k, 2.4 * k); body.add_child(l)
-		_label(n, "ANELSE'S NEST", Vector3(0, 3.6, 27.0), Color("#fff4d0"))
+		Signs.posted(n, "Anelse's Nest", Vector3(0, Wild.gy(q.x + 0.5, q.z + 27.5) - y0, 27.0), 0.0, Color("#fff4d0"))
 	return n
 
 

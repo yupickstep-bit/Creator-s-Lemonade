@@ -653,6 +653,9 @@ const SITE_K := {"spire": [230, 0.75, 1], "cache": [170, 0.8, 2], "thermal": [15
 	"aportal": [520, 0.7, 5], "hportal": [900, 0.6, 6], "dock": [200, 0.9, 7], "lift": [380, 0.75, 8], "rail": [300, 0.8, 9]}
 
 func site_at(kind: String, si: int, sj: int):
+	if kind == "rail" and not Transport.plan().halts.is_empty():   # the Old Line is baked, halts and all (data/rail_ways.json)
+		var q = Transport.plan().halts.get(Vector2i(si, sj))
+		return {"key": "rail:%d:%d" % [si, sj], "x": q.x, "z": q.y, "si": si, "sj": sj} if q != null else null
 	var SS: int = SITE_K[kind][0]
 	var pr: float = SITE_K[kind][1]
 	var id: int = SITE_K[kind][2]
@@ -723,8 +726,7 @@ func _build_rings(s: Dictionary) -> Dictionary:
 		var m := StandardMaterial3D.new(); m.albedo_color = Color("#f6cf4e"); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mi.material_override = m
 		mi.position = Vector3(x - s.x, y, z - s.z); mi.rotation = Vector3(PI / 2.0, -a, 0); n.add_child(mi)
 		L.append({"x": x, "y": y0 + y, "z": z, "m": m})
-	var lab := Label3D.new(); lab.text = "SKY RINGS"; lab.modulate = Color("#f6cf4e"); lab.outline_size = 10; lab.font_size = 48; lab.pixel_size = 0.01
-	lab.billboard = BaseMaterial3D.BILLBOARD_ENABLED; lab.position = Vector3(0, 6.0, 0); n.add_child(lab)
+	Signs.post(n, "Sky rings", Vector3.ZERO, 0.0, Color("#f6cf4e"), 1.3)
 	return {"key": s.key, "x": s.x, "z": s.z, "node": n, "rs": L, "i": 0, "on": false, "t": 0.0}
 
 
@@ -803,8 +805,7 @@ func _build_spire(s: Dictionary) -> Dictionary:
 	var flm := StandardMaterial3D.new(); flm.albedo_color = Color("#8a8a8a") if done else Color("#f6cf4e")
 	if not done: flm.emission_enabled = true; flm.emission = Color("#7a5a10")
 	fl.material_override = flm; fl.position.y = h + 0.6; n.add_child(fl)
-	var lab := Label3D.new(); lab.text = "STONE SPIRE" + (" (CLIMBED)" if done else ""); lab.modulate = Color("#e8dcc0"); lab.outline_size = 10; lab.font_size = 48; lab.pixel_size = 0.006
-	lab.billboard = BaseMaterial3D.BILLBOARD_ENABLED; lab.position.y = 3.2; n.add_child(lab)
+	Signs.post(n, "Stone spire" + ("  ·  climbed" if done else ""), Vector3(0.4, 0, r + 0.9), 0.0, Color("#e8dcc0"), 1.7)
 	# the spire is solid: you climb it, you don't walk through it
 	return {"key": s.key, "x": s.x, "z": s.z, "r": r, "h": h, "ledges": ledges, "node": n, "flag": flm}
 

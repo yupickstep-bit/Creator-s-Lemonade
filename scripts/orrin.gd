@@ -587,16 +587,11 @@ func _burrow(dt: float, p) -> void:
 
 # ---------------------------------------------------------------- people, doors and small things near you (orqSites)
 
-func _label(par: Node3D, txt: String, at: Vector3, c: Color) -> void:
-	var l := Label3D.new(); l.text = txt; l.modulate = c; l.outline_size = 10; l.font_size = 48; l.pixel_size = 0.004
-	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED; l.position = at; par.add_child(l)
-
-
 func _person(id: String, x: float, z: float) -> void:
 	var P: Array = PEOPLE[id]
 	var f := Folk.make(P[2], "", "", 1.0, hash(id), {"halewyn": "measurer", "ysolde": "hand_keeper"}.get(id, ""))
 	f.position = Vector3(x, Wild.gy(x, z), z); f.player_ref = g.player; add_child(f)
-	_label(f, P[0], Vector3(0, 2.4, 0), Color("#f6cf4e"))
+	Signs.tag(f, P[0], Vector3(0, 2.1, 0))
 	people[id] = {"node": f, "x": x, "z": z}
 
 
@@ -637,7 +632,7 @@ func _sites(p) -> void:
 			var n2 := Node3D.new(); n2.position = Vector3(at.x, Wild.gy(at.x, at.y), at.y); add_child(n2)
 			var a := MeshInstance3D.new(); a.mesh = B(1.6, 2.4, 0.5); var am := StandardMaterial3D.new(); am.albedo_color = Color("#0a0806"); a.material_override = am; a.position.y = 1.2; n2.add_child(a)
 			var lm := MeshInstance3D.new(); lm.mesh = Sp(0.16, 6); var lmm := StandardMaterial3D.new(); lmm.albedo_color = Color("#ffc060"); lmm.emission_enabled = true; lmm.emission = Color("#ffa030"); lm.material_override = lmm; lm.position = Vector3(1.1, 2, 0); n2.add_child(lm)
-			_label(n2, OD[key].lab, Vector3(0, 3.0, 0), Color("#ffe0a0"))
+			Signs.board(n2, OD[key].lab, Vector3(0, 2.62, 0), 0.0, Color("#ffe0a0"), 2.4, 0.42)   # over the door
 			doors[key] = {"node": n2, "x": at.x, "z": at.y}
 		elif doors.has(key) and d > 260.0: doors[key].node.queue_free(); doors.erase(key)
 	# the Burrower Queen's nest
@@ -645,7 +640,7 @@ func _sites(p) -> void:
 	if dn < 220.0 and nest_n == null:
 		var n3 := Node3D.new(); n3.position = Vector3(N.x, Wild.gy(N.x, N.y), N.y); add_child(n3)
 		var ring := MeshInstance3D.new(); var tm := TorusMesh.new(); tm.inner_radius = 6.6; tm.outer_radius = 11.4; ring.mesh = tm; ring.material_override = _m("#6a6250"); ring.position.y = 0.6; n3.add_child(ring)
-		_label(n3, "A COLLAPSED BURROW", Vector3(10, 2.6, 0), Color("#d8c8a0"))
+		Signs.post(n3, "A collapsed burrow", Vector3(12.6, Wild.gy(N.x + 12.6, N.y) - n3.position.y, 0), PI / 2.0, Color("#d8c8a0"), 2.0)
 		nest_n = {"node": n3, "x": N.x + 10, "z": N.y}
 	elif nest_n != null and dn > 280.0: nest_n.node.queue_free(); nest_n = null
 	# Orrel's figures: the top of the Stair, four towers from the water

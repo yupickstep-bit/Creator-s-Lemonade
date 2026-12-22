@@ -323,7 +323,7 @@ func close_gate(q: Dictionary, why: String) -> void:
 		get_tree().create_timer(1.3).timeout.connect(func(): if is_instance_valid(n): n.queue_free())
 
 
-## the portal: an upright swirling ring coloured by its shown rank, a light, a stone threshold and its name
+## the portal: an upright swirling ring coloured by its shown rank, a light, a stone threshold and a signpost
 func build(q: Dictionary) -> void:
 	var ri := rank_info(q.shown)
 	var sz: float = float(ri.get("size", 1.0))
@@ -348,9 +348,8 @@ func build(q: Dictionary) -> void:
 	n.add_child(stone)
 	var l := OmniLight3D.new(); l.light_color = col; l.light_energy = float(PO.get("light", 1.0)) * (1.0 + sz); l.omni_range = 7.0 * sz; l.position.y = 1.9 * sz
 	l.shadow_enabled = false; n.add_child(l)
-	var lab := Label3D.new(); lab.text = "Rank %s Gate\n%s" % [q.shown, theme_name(q)]
-	lab.modulate = col; lab.outline_size = 10; lab.font_size = 52; lab.pixel_size = 0.004
-	lab.billboard = BaseMaterial3D.BILLBOARD_ENABLED; lab.position.y = 4.1 * sz; n.add_child(lab)
+	var at := Vector2(1.9 * sz + 0.9, 0.7).rotated(-face)   # the Guild's signpost beside it
+	Signs.post(n, "Rank %s  ·  %s" % [q.shown, theme_name(q)], Vector3(1.9 * sz + 0.9, Wild.gy(q.x + at.x, q.z + at.y) - n.position.y, 0.7), -0.25, col.lightened(0.25), 2.0)
 	add_child(n)
 	GatePortal.open(m, n)
 	built[q.id] = n; mats[q.id] = m
@@ -1487,6 +1486,11 @@ func _card_style(rk: String, a: float) -> StyleBoxTexture:
 	var st: StyleBoxTexture = _styles[rk]
 	st.modulate_color = Color(1, 1, 1, a)
 	return st
+
+
+## the masters still standing behind this gate, in hall order (two in a combined gate): the HUD draws a bar for each
+func masters() -> Array:
+	return g.enemies.filter(func(e): return e.has_meta("gboss") and e.hp > 0.0)
 
 
 ## the master's health marks: where its next phases begin (0..1 along its bar), for the HUD's boss bar

@@ -198,7 +198,9 @@ func _draw() -> void:
 		elif not g.low.is_empty() and Vector2(p.x - Aldmoor.low_at(g).x + 30.0, p.z - Aldmoor.low_at(g).y).length() < 32.0: where = "Lower Aldmoor"
 		elif Aldmoor.in_ward(g, p.x, p.z): where = "Aldmoor · Outer Ward"
 		else: safe = false
-		_title("%s%s%s%s" % [where, "" if safe else "  ·  Danger %d" % g.floor_n, "  ·  swimming" if p.swim else "", g.roads.storm_hud()], Color("#ff9a7a") if g.roads.storm.ph != "none" else Color("#c9e4a0"))
+		var ruin: Dictionary = g.structs.here(p.x, p.z) if not safe and g.structs else {}   # on a ruin's ground: how dangerous it is inside
+		if not ruin.is_empty(): where = str(ruin.name)
+		_title("%s%s%s%s" % [where, "" if safe else "  ·  Danger %d" % (Structs.way_lv(ruin) if not ruin.is_empty() else g.floor_n), "  ·  swimming" if p.swim else "", g.roads.storm_hud()], Color("#ff9a7a") if g.roads.storm.ph != "none" else Color("#c9e4a0"))
 	else: _title("Floor %d  ·  %s" % [g.floor_n, DB.biome_of(g.floor_n).n], Color("#f3e6c8"))
 	var ly := 62.0 + _top
 	_txt(Vector2(24, ly), "%d coins   %d kill%s   %d potion%s [H]" % [p.coins, p.kills, "" if p.kills == 1 else "s", p.potions, "" if p.potions == 1 else "s"], 18, Color("#f6cf4e"))
@@ -237,14 +239,17 @@ func _draw() -> void:
 	if g.extras.rush != null and not g.extras.rush.done and not g.extras.rush.boss:
 		_txt(Vector2(V.x / 2, 28), "MOB RUSH · wave %d of 3 · %d left" % [g.extras.rush.wave, g.enemies.size() + g.extras.rush.queue], 18, Color("#ff9a5a"), HORIZONTAL_ALIGNMENT_CENTER, 0)
 	if g.guard != null and is_instance_valid(g.guard) and g.boss_fight:
-		var e = g.guard
-		var bb := Rect2(V.x / 2 - 260, 34, 520, 16)
-		_ptxt(Vector2(V.x / 2, 28), e.m.name, 20, Color("#ffdf6b"))   # the name's plate first, so the bar sits on top of it
-		draw_rect(bb, Color(0, 0, 0, 0.65))
-		draw_rect(Rect2(bb.position + Vector2(2, 2), Vector2((bb.size.x - 4) * clamp(e.hp / e.max_hp, 0.0, 1.0), 12)), Color("#c22a3a"))
-		if g.gates:   # a gate master's bar is notched where its next phases begin
-			for ph in g.gates.phase_marks():
-				draw_rect(Rect2(bb.position.x + 2 + (bb.size.x - 4) * float(ph) - 1, bb.position.y, 2, bb.size.y), Color("#ffdf6b"))
+		var two: Array = g.gates.masters() if g.gates and g.guard.has_meta("gboss") else []   # a combined gate's twin masters: a bar each, side by side
+		if two.size() < 2: two = [g.guard]
+		for n in two.size():
+			var e = two[n]
+			var bb := Rect2(V.x / 2 - 260, 34, 520, 16) if two.size() == 1 else Rect2(V.x / 2 - 310 + n * 320, 34, 300, 16)
+			_ptxt(Vector2(bb.get_center().x, 28), e.m.name, 20 if two.size() == 1 else 17, Color("#ffdf6b"), HORIZONTAL_ALIGNMENT_CENTER, bb.size.x)   # the name's plate first, so the bar sits on top of it
+			draw_rect(bb, Color(0, 0, 0, 0.65))
+			draw_rect(Rect2(bb.position + Vector2(2, 2), Vector2((bb.size.x - 4) * clamp(e.hp / e.max_hp, 0.0, 1.0), 12)), Color("#c22a3a"))
+			if g.gates:   # a gate master's bar is notched where its next phases begin
+				for ph in g.gates.phase_marks():
+					draw_rect(Rect2(bb.position.x + 2 + (bb.size.x - 4) * float(ph) - 1, bb.position.y, 2, bb.size.y), Color("#ffdf6b"))
 	if g.gates: g.gates.draw_card(self, V)
 	# a gate's big moments: GATE CLEARED, the master's new phase
 	if g.gates and g.gates.banner_t > 0.0 and not g.gates.banner_art:

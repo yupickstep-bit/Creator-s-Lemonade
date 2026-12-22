@@ -4,8 +4,8 @@ extends Node
 ## post, a ruin, King Aldric's dais, the keep's throne, the Hall of Trophies and the coach post's page. Needs a display:
 ##   SHOTS_DIR=/tmp/x xvfb-run -a -s "-screen 0 1280x800x24" godot --path . --rendering-driver vulkan --resolution 1280x800 -- --worldfixshots
 ## SHOTS_ONLY=<a,b> takes only those; SHOTS_QUALITY=<potato|light|full|high> sets the quality first. Batch 2 of the play-through
-## added castle_door, castle_lantern, coach_ / wagon_ / trade_ + side, front or box, directory, colossus10, gate_<outdoor or cave scene>
-## and crypt (the built Drowned Crypt), all off the default list (name them).
+## added castle_door, castle_lantern, coach_ / wagon_ / trade_ + side, front or box, directory, colossus10, gate_<outdoor or cave scene> (gate_<a>+<b> a combined gate)
+## and crypt (the built Drowned Crypt), or SHOTS_AT="name:x:z:yaw degrees:pitch;..." (any place out in the wild, SHOTS_HUD=1 with the HUD), all off the default list (name them).
 var g
 var out := ""
 var only: PackedStringArray = []
@@ -14,16 +14,20 @@ func _want(n: String) -> bool: return only.is_empty() or n in only
 func _asked(n: String) -> bool: return n in only
 
 
-## one gate of a landscape ("" = the built Drowned Crypt), always the same seed: its start room, its biggest room across, the master's hall
+## one gate of a landscape ("" = the built Drowned Crypt; "a+b" = a combined gate, with the twin masters' bars), always the same
+## seed: its start room, its biggest room across, the master's hall
 func _gate(scape: String) -> void:
 	var p = g.player
+	var two := scape.get_slice("+", 1) if scape.contains("+") else ""
+	scape = scape.get_slice("+", 0)
 	var SC := GateScape.scene_by_id(scape)
 	var th := "drowned_crypt" if scape == "" else (str(SC.themes[0]) if SC.has("themes") else "bone_ossuary")
 	if OS.get_environment("SHOTS_THEME") != "": th = OS.get_environment("SHOTS_THEME")
 	var Q: Dictionary = g.gates.debug_spawn("D", th, {"red": false, "double": false, "mismatch": false, "scape": scape})
 	Q.seed = 424242
+	if two != "": Q.mix = 1; Q.scape2 = two; Q.theme2 = str(GateScape.scene_by_id(two).themes[0])
 	g.gates.enter(Q); if g.hud: g.hud.visible = false
-	var nm := "gate_" + scape if scape != "" else "crypt"
+	var nm := ("gate_" + scape if scape != "" else "crypt") + ("_" + two if two != "" else "")
 	await _wait(20); await _shot(nm + "_1")
 	var best: Dictionary = g.gates.D.rooms[1]; var hall: Dictionary = best
 	for r in g.gates.D.rooms:
@@ -35,6 +39,10 @@ func _gate(scape: String) -> void:
 	await _wait(12); await _shot(nm + "_3")
 	p.x = hall.cx + 0.5; p.z = hall.z + hall.h - 1.5; p.yaw = 0.0; p.pitch = 0.2
 	await _wait(12); await _shot(nm + "_4")
+	if two != "":
+		g.hud.visible = true; g.boss_fight = true
+		await _wait(6); await _shot(nm + "_5_bars")
+		g.boss_fight = false; g.hud.visible = false
 	g.gates.leave(); await _wait(15)
 
 func _ready() -> void:
@@ -137,6 +145,19 @@ func _ready() -> void:
 		if not sc.begins_with("gate_") or sc == "gate_start": continue
 		await _gate(sc.trim_prefix("gate_"))
 	if _asked("crypt"): await _gate("")
+	# anywhere at all: SHOTS_AT="name:x:z:yaw degrees:pitch;..."
+	var places := OS.get_environment("SHOTS_AT")
+	if places == "" and FileAccess.file_exists(out.path_join("at.txt")): places = FileAccess.get_file_as_string(out.path_join("at.txt")).replace("\n", "")
+	if places != "":
+		if g.hud: g.hud.visible = OS.get_environment("SHOTS_HUD") != ""
+		for a in places.split(";", false):
+			var P := a.split(":")
+			p.x = float(P[1]); p.z = float(P[2]); p.yaw = deg_to_rad(float(P[3])); p.pitch = float(P[4])
+			g.wild.stream(p.x, p.z, true)
+			if P[0].begins_with("portal"): g.gates.debug_spawn("C", "rootwarren", {"red": false, "double": false, "mismatch": false})
+			for i in 16: g.structs.tick(0.3); await get_tree().process_frame
+			p.x = float(P[1]); p.z = float(P[2]); p.yaw = deg_to_rad(float(P[3])); p.pitch = float(P[4]); g.enemies.clear()
+			await _wait(8); await _shot(P[0])
 	if _want("forest_canopy"):
 		var K: Dictionary = Realms.K.thornwood
 		var c := Vector2(float(K.x) + 40.0, float(K.z) + 60.0)
@@ -211,10 +232,13 @@ func _ready() -> void:
 	print("WORLDFIXSHOTS DONE -> " + out)
 	get_tree().quit()
 
+## nothing is drawn while things settle: a software renderer takes seconds a frame
 func _wait(n: int) -> void:
+	RenderingServer.render_loop_enabled = false
 	for i in n: await get_tree().process_frame
 
 func _shot(name: String) -> void:
-	await RenderingServer.frame_post_draw
+	RenderingServer.render_loop_enabled = true
+	for i in 4: await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(out.path_join(name + ".png"))
 	print("shot " + name)

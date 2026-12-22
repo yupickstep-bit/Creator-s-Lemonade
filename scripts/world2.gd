@@ -549,8 +549,7 @@ func camp_fallen_build(C: Dictionary, n: Node3D) -> void:
 	for q in [Vector2(-4, -4), Vector2(4, -4), Vector2(-4, 4), Vector2(4, 4)]:
 		var pole := MeshInstance3D.new(); var pb := BoxMesh.new(); pb.size = Vector3(0.18, 2.2, 0.18); pole.mesh = pb; pole.material_override = ash
 		pole.position = Vector3(q.x, 1.1, q.y); pole.rotation.z = 0.3; n.add_child(pole)
-	var lab := Label3D.new(); lab.text = ("The fallen warcamp of " + C.name).to_upper(); lab.modulate = Color("#ff7a5a"); lab.outline_size = 12; lab.font_size = 56; lab.pixel_size = 0.008
-	lab.billboard = BaseMaterial3D.BILLBOARD_ENABLED; lab.position = Vector3(0, 5.0, 23.0); n.add_child(lab)
+	Signs.posted(n, "The fallen warcamp of " + C.name, Vector3(0, 0, 23.0), 0.0, Color("#ff7a5a"), 4.4)
 	if g.enemies.any(func(e): return e.get_meta("occ", "") == C.id): return
 	var lv: int = Wild.level_at(C.x, C.z) + 4
 	for i in 10:

@@ -94,7 +94,7 @@ func clear() -> void:
 	ruin_on.clear()
 
 
-## the cave mouth: a rock lintel over the tunnel, torches, darkness inside and a name
+## the cave mouth: a rock lintel over the tunnel, torches, darkness inside and a signpost
 func _build_cave(c: Dictionary) -> void:
 	var n := Node3D.new(); n.position = Vector3(c.x + 0.5, Wild.gy(c.x, c.z + 4), c.z + 0.5); add_child(n); built["c:" + c.id] = n
 	var B: Dictionary = Wild.WBIO[c.bk]
@@ -105,13 +105,12 @@ func _build_cave(c: Dictionary) -> void:
 	for sx in [-1.3, 1.3]:
 		var l := OmniLight3D.new(); l.light_color = Color("#ffa050"); l.light_energy = 1.2; l.omni_range = 6.0; l.position = Vector3(sx, 1.9, 4.6); n.add_child(l)
 		_box(n, Vector3(0.12, 0.3, 0.12), Vector3(sx, 1.8, 4.7), _m(Color("#ffb040"), true))
-	_label(n, "CAVE", Vector3(0, 4.2, 4.8), Color("#e8d8b0"), 0.006)
+	Signs.post(n, "Cave", Vector3(2.7, Wild.gy(c.x + 3.2, c.z + 6.1) - n.position.y, 5.6), 0.0, Color("#e8d8b0"), 1.0)
 
 
-## a ruin: a label, and its chest and guardians come out when you're near
+## a ruin: its chest and guardians come out when you're near
 func _build_ruin(r: Dictionary) -> void:
 	var n := Node3D.new(); n.position = Vector3(r.x + 0.5, 0, r.z + 0.5); add_child(n); built["r:" + r.id] = n
-	_label(n, "ANCIENT RUIN", Vector3(0, 4.0, 0), Color("#c8c0a8"), 0.006)
 
 
 func _ruin_start(r: Dictionary) -> void:
@@ -179,8 +178,6 @@ func _build_home(h: Dictionary) -> void:
 	_box(n, Vector3(2.2, 0.4, 1.2), Vector3(2.2, 0.2, 2.2), _m(Color("#8a2a2a")))  # the bed
 	_box(n, Vector3(0.6, 0.3, 1.0), Vector3(1.4, 0.45, 2.2), _m(Color("#e8e0d0")))
 	_box(n, Vector3(1.4, 0.7, 0.8), Vector3(7.6, 0.35, 1.5), wood)          # a table
-	var sign := _label(n, "", Vector3(5, 3.9, 10.3), Color.WHITE, 0.0045)
-	sign.name = "Sign"
 	_sign(h)
 	stations.append({"key": "hclaim", "n": "", "x": h.x + 5.0, "z": h.z + 10.8, "home": h, "bkey": key})
 	stations.append({"key": "hchest", "n": "", "x": h.x + 5.0, "z": h.z + 2.5, "home": h, "bkey": key})
@@ -207,7 +204,9 @@ func decor(h: Dictionary) -> void:
 		var x := 1.6 + i * 0.95
 		_box(D, Vector3(0.7, 0.55, 0.08), Vector3(x, 2.1, 1.06), _m(Color("#6a4a2a")))
 		_box(D, Vector3(0.4, 0.36, 0.12), Vector3(x, 2.15, 1.14), _m(Color(str(T[i].get("c", "#c0c0c0"))), true))
-		if i < 4: _label(D, str(T[i].name).trim_prefix("The ").split(" ")[0].split(",")[0].to_upper(), Vector3(x, 1.7, 1.2), Color("#f6cf4e"), 0.0035)
+		if i < 4:   # on a small plate under the trophy
+			var tl := _label(D, str(T[i].name).trim_prefix("The ").split(" ")[0].split(",")[0].to_upper(), Vector3(x, 1.93, 1.105), Color("#f6cf4e"), 0.0016)
+			tl.billboard = BaseMaterial3D.BILLBOARD_DISABLED; tl.outline_size = 4
 	# the weapon rack on the east wall: what you keep in your Vault
 	for yy in [1.1, 2.0]: _box(D, Vector3(0.2, 0.12, 2.6), Vector3(8.7, yy, 4.6), wood)
 	var ws: Array = g.vault.filter(func(it): return it is Dictionary and it.get("cat", "") == "atk").slice(0, 4)
@@ -247,11 +246,10 @@ func garden_n(h: Dictionary) -> int:
 func _sign(h: Dictionary) -> void:
 	var n = built.get("h:" + h.id)
 	if n == null: return
-	var l: Label3D = n.get_node("Sign")
-	var own := home_owned(h.id)
-	l.text = ("YOUR HOUSE: " + h.name) if own else (h.name + " · FREE TO CLAIM")
-	l.text = l.text.to_upper()
-	l.modulate = Color("#8aff9a") if own else Color("#f6cf4e")
+	if n.has_node("Sign"): n.get_node("Sign").free()
+	var own := home_owned(h.id)   # a signpost beside the door
+	Signs.post(n, ("Your house: " + h.name) if own else (h.name + "  ·  free to claim"), Vector3(7.0, Wild.gy(h.x + 7.0, h.z + 10.9), 10.9), 0.0,
+		Color("#8aff9a") if own else Color("#f6cf4e"), 2.2).name = "Sign"
 
 
 ## a great forge: a stone hearth under a broken arch, its crystal burning in the land's colour
@@ -270,7 +268,7 @@ func _build_forge(f: Dictionary) -> void:
 	var gl := MeshInstance3D.new(); var sm := SphereMesh.new(); sm.radius = 0.55; sm.height = 1.1; gl.mesh = sm
 	gl.material_override = _m(col, true); gl.position = Vector3(0, 2.2, -1.2); n.add_child(gl); n.set_meta("glow", gl)
 	var l := OmniLight3D.new(); l.light_color = col; l.light_energy = 2.0; l.omni_range = 12.0; l.position = Vector3(0, 2.6, -0.6); n.add_child(l)
-	_label(n, st.n.to_upper(), Vector3(0, 7.0, 0), col, 0.008)
+	Signs.board(n, st.n, Vector3(-0.4, 5.0, -1.26), 0.0, col.lightened(0.3), 4.2, 0.6)   # on the arch's lintel
 	stations.append({"key": "rforge", "n": st.n, "x": f.x + 0.5, "z": f.z + 2.4, "site": f.site, "bkey": "f:" + f.site, "home": {}})
 
 

@@ -495,7 +495,7 @@ static func door_at(p: Dictionary) -> Vector2:
 	return s if s != Vector2.INF and has_way(T[p.t]) else entry_at(p)
 
 
-## the doorway seen from outside (the name label stands here), in the place's own frame
+## the doorway seen from outside (the signpost stands beside it), in the place's own frame
 static func entry_at(p: Dictionary) -> Vector2:
 	var TT: Dictionary = T[p.t]; var o: Dictionary = TT.get("o", {})
 	if LEGDOOR.has(TT.kit): return LEGDOOR[TT.kit]
@@ -1732,10 +1732,13 @@ func build(p: Dictionary) -> void:
 	var R := rnd(p.seed + 3)
 	if has_way(TT):
 		var dw := world_of(p, door_at(p))
-		var ew := world_of(p, entry_at(p))
-		var lab := Label3D.new(); lab.text = (p.name if known(p.id) else "A way in").to_upper(); lab.modulate = Color("#f6cf4e"); lab.outline_size = 10; lab.font_size = 56; lab.pixel_size = 0.005
-		lab.billboard = BaseMaterial3D.BILLBOARD_ENABLED; lab.position = Vector3(ew.x, Wild.gy(ew.x, ew.y) + 2.8, ew.y); add_child(lab); B.label = lab
-		B.st.append({"key": "door", "x": dw.x, "z": dw.y, "n": "go into " + (p.name if known(p.id) else "the way in"), "id": p.id})
+		# a signpost to one side of the doorway, facing whoever comes up to it
+		var eo := entry_at(p); eo = eo.normalized() if eo.length() > 0.5 else Vector2(0, 1)
+		for off: Vector2 in [Vector2(1.9, 0.5), Vector2(-1.9, 0.5), Vector2(2.6, 1.2), Vector2(-2.6, 1.2)]:
+			var sw := world_of(p, entry_at(p) + Vector2(eo.y, -eo.x) * off.x + eo * off.y)
+			if g.wild.collide(sw.x, sw.y, 0.3) and off.x != -2.6: continue
+			B.sign = Signs.post(self, p.name if known(p.id) else "Way in", Vector3(sw.x, Wild.gy(sw.x, sw.y), sw.y), atan2(eo.x, eo.y) + float(p.rot), Color("#f0d08a"), 2.0); break
+		B.st.append({"key": "door", "x": dw.x, "z": dw.y, "n": way_words(p), "id": p.id})
 		if TT.has("in"):   # walk onto the way down (or up) to go in; re-armed once you are off it
 			B.way = dw
 			B.armed = g.player == null or Vector2(g.player.x - dw.x, g.player.z - dw.y).length() > sn("way_arm", 2.2)
@@ -1885,7 +1888,7 @@ func unbuild(id: String) -> void:
 	Interiors.drop("rst:" + id); Interiors.forget_streets("rst:" + id)
 	for xn in B.get("xn", []):
 		if is_instance_valid(xn): xn.queue_free()
-	for k in ["label", "plq", "post"]:
+	for k in ["sign", "plq", "post"]:
 		if B.has(k) and is_instance_valid(B[k]): B[k].queue_free()
 	for f in B.folk:
 		if is_instance_valid(f.node): f.node.queue_free()
@@ -1995,10 +1998,10 @@ func see(p: Dictionary, d: float) -> void:
 		g.life.found = int(g.life.get("found", 0)) + 1
 		g.quests.life_add("rstex")
 		var B = built.get(p.id)
-		if B != null and B.has("label"): B.label.text = p.name.to_upper()
 		if B != null:
+			if B.has("sign"): Signs.write(B.sign, p.name)
 			for s in B.st:
-				if s.key == "door": s.n = "go into " + p.name
+				if s.key == "door": s.n = way_words(p)
 
 
 ## its history: who built it, what happened, where they went (rstLore)
@@ -2043,6 +2046,24 @@ func unseal(p: Dictionary) -> bool:
 	return false
 
 
+## how dangerous it is inside, on the first floor (it said the land's own number outside, 3 or 8 too low)
+static func way_lv(p: Dictionary) -> int:
+	var TT: Dictionary = T[p.t]
+	return int(Lands.L(str(TT.realm)).lv) if TT.has("realm") else Wild.level_at(p.x, p.z) + (8 if TT.has("rare") else 3)
+
+
+func way_words(p: Dictionary) -> String:
+	return "go into %s  ·  Danger %d" % [p.name if known(p.id) else "the way in", way_lv(p)]
+
+
+## the ruin with a way in on whose ground (x, z) lies, if you know its name; else {}
+func here(x: float, z: float) -> Dictionary:
+	for id in built:
+		var p: Dictionary = by[id]
+		if has_way(T[p.t]) and known(id) and Vector2(x - float(p.x), z - float(p.z)).length() < float(T[p.t].r) + 4.0: return p
+	return {}
+
+
 func enter(id: String, fl := 0) -> void:
 	var p: Dictionary = by[id]; var TT: Dictionary = T[p.t]
 	if TT.has("realm"):
@@ -2054,7 +2075,7 @@ func enter(id: String, fl := 0) -> void:
 	if TT.has("locked") and not dd().get(id, {}).get("unsealed", false) and not unseal(p): return
 	var e := mark(id); e.ex = true; e["in"] = true
 	var ex := world_of(p, exit_at(p))   # where the stairs out lead: in the room, or outside the hole, turned with the place
-	var lv := Wild.level_at(p.x, p.z) + (8 if TT.has("rare") else 3)
+	var lv := way_lv(p)
 	g._clear()
 	if g.in_wild: g.leave_wild()
 	g.in_cave = true
@@ -2255,8 +2276,10 @@ func _puzzle(p: Dictionary, r: Dictionary, R: RandomNumberGenerator) -> void:
 		else:
 			var bm := BoxMesh.new(); bm.size = Vector3(0.5, 1.4, 0.5); node.mesh = bm; node.position = Vector3(x, 0.7, z)
 		node.material_override = m; add_child(node)
-		var lab := Label3D.new(); lab.text = ["LOW", "MID", "HIGH"][i] if k == "bells" else GLY[0]; lab.modulate = Color("#ffe0a0"); lab.font_size = 64; lab.pixel_size = 0.006
-		lab.billboard = BaseMaterial3D.BILLBOARD_ENABLED; lab.position = Vector3(0, 1.4 if k != "bells" else 0.8, 0); node.add_child(lab)
+		var lab: Label3D = null
+		if k != "bells":   # the sign is cut in the stone's face (the bells' prompts name them)
+			lab = Label3D.new(); lab.text = GLY[0]; lab.modulate = Color("#ffe0a0"); lab.font_size = 64; lab.pixel_size = 0.006; lab.double_sided = false
+			lab.position = Vector3(0, 0.35, 0.255); node.add_child(lab)
 		inside.append({"key": "puz", "x": x, "z": z + 0.6, "n": ("strike the %s bell" % ["low", "middle", "high"][i]) if k == "bells" else "turn the " + Z.obj, "i": i, "node": node, "lab": lab})
 	var cx: float = r.x + r.w / 2.0; var cz: float = r.z + r.h - 1
 	var mur := MeshInstance3D.new(); var mb := BoxMesh.new(); mb.size = Vector3(1.6, 1.2, 0.2); mur.mesh = mb
@@ -2516,8 +2539,7 @@ func _rx_stations(p: Dictionary, B: Dictionary) -> void:
 		B.st.append({"key": "rxrest", "x": at.x, "z": at.y, "n": ("see the restoration under way at " if r.get("s", "") == "work" else "see what it would take to restore ") + p.name, "id": p.id})
 		var post := MeshInstance3D.new(); var pm := BoxMesh.new(); pm.size = Vector3(0.12, 1.6, 0.12); post.mesh = pm
 		var mm := StandardMaterial3D.new(); mm.albedo_color = Color("#8a6a40"); post.material_override = mm; post.position = Vector3(at.x, Wild.gy(at.x, at.y) + 0.8, at.y); add_child(post)
-		var lab := Label3D.new(); lab.text = "RESTORATION UNDER WAY" if r.get("s", "") == "work" else "COULD BE RESTORED"; lab.modulate = Color("#e8d8b0"); lab.font_size = 48; lab.pixel_size = 0.0045
-		lab.outline_size = 8; lab.billboard = BaseMaterial3D.BILLBOARD_ENABLED; lab.position = Vector3(0, 1.3, 0); post.add_child(lab)
+		Signs.board(post, "Restoration under way" if r.get("s", "") == "work" else "Could be restored", Vector3(0, 0.98, 0), atan2(at.x - p.x - 0.5, at.y - p.z - 0.5), Color("#e8d8b0"), 1.5, 0.36)   # on top of the post, facing away from the ruin
 		B.post = post
 		if r.get("s", "") == "work":
 			# scaffolding

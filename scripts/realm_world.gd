@@ -386,13 +386,14 @@ func boss_down(e) -> void:
 
 # ---------------------------------------------------------------- the Titans and the plains' great bosses (port of titanStart/titanTick/titanDown, lairStart/lairTick, wildBossDown)
 
-const LAIRNAME := {"goblin": "THE GOBLIN WARCAMP", "orc": "UZGAR'S STOCKADE", "dragon": "THE DRAGON'S CRAGS", "devil": "THE DEVIL'S PIT"}
+const LAIRNAME := {"goblin": "The Goblin Warcamp", "orc": "Uzgar's Stockade", "dragon": "The Dragon's Crags", "devil": "The Devil's Pit"}
 const LAIRLOOT := {"goblin": [["plains.trophy.0", 6], ["plains.trophy.1", 1]], "orc": [["plains.trophy.2", 1], ["plains.ore.3", 3]], "dragon": [["plains.trophy.3", 1], ["plains.stone.4", 2]], "devil": [["plains.trophy.4", 1], ["plains.feather.4", 1]]}
 
 
 func _arena(key: String, x: float, z: float, name: String, c: Color) -> void:
 	var n := Node3D.new(); n.name = key; add_child(n); giants[key] = n
-	_label(n, name, Vector3(x, 9.0, z), c, 0.012)
+	var way := (Vector2(Realms.WC, Realms.WC) - Vector2(x, z)).normalized()   # a sign across the way in from Aldmoor's side
+	Signs.posted(n, name, Vector3(x + way.x * 13.0, 0, z + way.y * 13.0), atan2(way.x, way.y), c, 4.2)
 	for k in 4:
 		var a := k * TAU / 4 + PI / 4
 		var bp := Vector3(x + cos(a) * 9.0, 0, z + sin(a) * 9.0)
@@ -407,7 +408,7 @@ func _giants_tick(dt: float) -> void:
 		if T.x < 0: continue
 		var key = "t:" + T.id
 		var d := Vector2(p.x - T.x, p.z - T.z).length()
-		if not giants.has(key) and d < 200.0: _arena(key, T.x + 0.5, T.z + 0.5, T.arena, Color(T.c).lightened(0.3))
+		if not giants.has(key) and d < 200.0: _arena(key, T.x + 0.5, T.z + 0.5, String(T.arena).capitalize(), Color(T.c).lightened(0.3))
 		elif giants.has(key) and d > 300.0: giants[key].queue_free(); giants.erase(key)
 		if d < 22.0 and fight.is_empty():
 			if Realms.titan_dead(g, T.id):

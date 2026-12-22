@@ -355,6 +355,7 @@ static func gen_data(ci: int, cj: int) -> Dictionary:
 				var lx := wx - KX; var lz := wz - KZ
 				tiles[i] = T_KOPEN if (lx <= 2 and lz >= 21 and lz <= 23) else T_KING
 			if wx < 4 or wz < 4 or wx >= WSIZE - 4 or wz >= WSIZE - 4: tiles[i] = T_CLIFF
+	Transport.clear_track(ci, cj, tiles)
 	# felled trees and broken rocks stay gone until they grow back (Part 44: scripts/base.gd)
 	var HV: Dictionary = Base.harv
 	for hk in HV:
@@ -495,7 +496,7 @@ static func _shape(D: Dictionary) -> void:
 				var lx := gx - ni * CH; var lz := gz - nj * CH
 				c = ND.tiles[lz * CH + lx]; li = ND.land[(lz / GB) * (CH / GB) + lx / GB]
 			cls[j * W + i] = _wclass(c, li)
-			road[j * W + i] = 1 if c == T_PATH or c == T_KOPEN or c == T_BRIDGE else 0
+			road[j * W + i] = 1 if c == T_PATH or c == T_KOPEN or c == T_BRIDGE or _trodden(c, gx, gz) else 0
 			sea[j * W + i] = 1 if li == 0 else 0
 			lw[j * W + i] = LWAVE[li] if li < LWAVE.size() else 0.0
 	# how much road touches each corner, the next chunks' tiles counted too (a road used to be cut off square at a border)
@@ -816,7 +817,7 @@ func _near_faded(m: Mesh) -> Mesh:
 	var o: ArrayMesh = m.duplicate()
 	for i in o.get_surface_count():
 		var sm := o.surface_get_material(i)
-		if not (sm is ShaderMaterial and bool((sm as ShaderMaterial).get_shader_parameter("is_leaf"))): continue
+		if not (sm is ShaderMaterial and (sm as ShaderMaterial).get_shader_parameter("is_leaf") == true): continue
 		if not _faded.has(sm):
 			var fm: ShaderMaterial = sm.duplicate()
 			fm.set_shader_parameter("near_fade", float(WorldArt.cfg().get("leaf_near_m", 2.4)))
@@ -1055,6 +1056,7 @@ func _build_job(ci: int, cj: int, ep: int) -> void:
 				var uc := Color("#3a2a18").srgb_to_linear()
 				for q in [Vector3(wx, -0.3, wz), Vector3(wx, -0.3, wz + 1), Vector3(wx + 1, -0.3, wz), Vector3(wx + 1, -0.3, wz), Vector3(wx, -0.3, wz + 1), Vector3(wx + 1, -0.3, wz + 1)]: gv.append(q); gc.append(uc)
 			var col: Color
+			var trod := _trodden(t, wx, wz)
 			var mt := _lat_at(D.lm, LN, x + 0.5, z + 0.5)
 			match t:
 				T_WATER, T_LAVA: col = Color(B.path).darkened(0.25)
@@ -1072,6 +1074,7 @@ func _build_job(ci: int, cj: int, ep: int) -> void:
 					var tt: float = clamp(vnoise(wx * 0.09, wz * 0.09, B.seed) * 1.2 - 0.1 + (h - 0.5) * 0.06, 0.0, 0.999) * n
 					var gi := int(tt)
 					col = Color(B.grass[gi]).lerp(Color(B.grass[mini(n, gi + 1)]), tt - gi)
+			if trod: col = Color(B.path)
 			# mountains go to rock and then snow as they rise
 			if mt > 1.2 and t != T_WATER and t != T_LAVA:
 				var hh: float = (a + b + c + d) / 4.0
@@ -1106,8 +1109,15 @@ func _build_job(ci: int, cj: int, ep: int) -> void:
 						_: ia = 2; ib = 0
 					var TT := [Vector3(wx, a, wz), Vector3(wx + 1, b, wz), Vector3(wx, c, wz + 1), Vector3(wx + 1, d, wz + 1)]
 					for p in [TT[ia], TT[ib], U[ia], TT[ib], U[ib], U[ia], TT[ia], U[ia], TT[ib], TT[ib], U[ia], U[ib]]: gv.append(p); gc.append(ucol)
+					if ncl != 0: continue
+					# a kerb beam along the open side and a post in the water every few metres: from the bank it was a flat brown strip
+					var outw := Vector3(dd.x, 0, dd.y)
+					_beam(gv, gc, TT[ia] - outw * 0.1, TT[ib] - outw * 0.1, 0.14, 0.18, Color("#5a452e").srgb_to_linear())
+					if posmod(wx + wz, 4) == 0:
+						var pm: Vector3 = (TT[ia] + TT[ib]) / 2.0 + outw * 0.12; var pd: Vector3 = (TT[ib] - TT[ia]).normalized() * 0.1; pm.y -= 2.5
+						_beam(gv, gc, pm - pd, pm + pd, 0.2, 3.3, Color("#4c3a28").srgb_to_linear())
 			var P0 := Vector3(wx, a, wz); var P1 := Vector3(wx + 1, b, wz); var P2 := Vector3(wx, c, wz + 1); var P3 := Vector3(wx + 1, d, wz + 1)
-			if pg and not t in [T_KING, T_PLAZA, T_HOUSE, T_WALL, T_DFLOOR, T_DWALL, T_BRIDGE, T_HFLOOR, T_HWALL]:
+			if pg and (trod or not t in [T_KING, T_PLAZA, T_HOUSE, T_WALL, T_DFLOOR, T_DWALL, T_BRIDGE, T_HFLOOR, T_HWALL]):
 				# natural ground: the land's own surfaces (scripts/world/land_terrain.gdshader), masks per corner
 				if not lg.has(li): lg[li] = [PackedVector3Array(), PackedColorArray(), PackedVector2Array(), PackedVector2Array(), PackedVector3Array()]
 				var G: Array = lg[li]
@@ -1355,6 +1365,26 @@ func stream(wx: float, wz: float, sync := false) -> void:
 			if abs(ci4 - ci0) > RADIUS + 3 or abs(cj4 - cj0) > RADIUS + 3: data.erase(k4)
 
 
+## the sides and top of a beam lying from a to b, w wide and h high above them (a short one is a post)
+static func _beam(gv: PackedVector3Array, gc: PackedColorArray, a: Vector3, b: Vector3, w: float, h: float, c: Color) -> void:
+	var s := (b - a).cross(Vector3.UP).normalized() * w * 0.5; var u := Vector3(0, h, 0)
+	var q := [a - s, a + s, b + s, b - s]
+	for i in 4:
+		var p: Vector3 = q[i]; var r: Vector3 = q[(i + 1) % 4]
+		for v: Vector3 in [p, p + u, r, r, p + u, r + u]: gv.append(v); gc.append(c)
+	for i in [0, 2, 1, 0, 3, 2]: gv.append(q[i] + u); gc.append(c)
+
+
+## a village's square and the ground under its houses and under a ruin's rooms: trodden earth, soft at its edges like a road.
+## As flat pale and wood-brown squares it stuck out round every wall that isn't square to the map. A kingdom keeps its stone
+static func _trodden(t: int, x: int, z: int) -> bool:
+	if t != T_PLAZA and t != T_HFLOOR and t != T_HOUSE and t != T_HWALL: return false
+	for id in Realms.K:
+		var k: Dictionary = Realms.K[id]
+		if k.has("x0") and x >= k.x0 and z >= k.z0 and x < k.x0 + 44 and z < k.z0 + 44: return false
+	return true
+
+
 ## Aldmoor seen from outside: its walls, towers and the main gate on the west side
 func _build_castle() -> void:
 	castle = Node3D.new(); add_child(castle)
@@ -1386,8 +1416,7 @@ func _build_castle() -> void:
 		add.call(Vector3(5, H + 4.0, 5), Vector3(c.x, (H + 4.0) / 2, c.y), wm)
 	for tz2 in [KZ + 20.5, KZ + 24.5]:
 		var l := OmniLight3D.new(); l.light_color = Color("#ffc070"); l.light_energy = 1.0; l.omni_range = 6.0; l.position = Vector3(KX - 0.6, 3.2, tz2); castle.add_child(l)
-	var lab := Label3D.new(); lab.text = "Aldmoor"; lab.modulate = Color("#f6cf4e"); lab.outline_size = 14; lab.font_size = 72; lab.pixel_size = 0.01
-	lab.billboard = BaseMaterial3D.BILLBOARD_ENABLED; lab.position = Vector3(KX - 1, 8.5, KZ + 22.5); castle.add_child(lab)
+	Signs.board(castle, "Aldmoor", Vector3(KX - 0.57, 6.15, KZ + 22.5), -PI / 2.0, Color("#f6cf4e"), 2.4, 1.0)   # over the gate, between its towers
 
 
 ## when the game closes, let running builds finish before this node goes (they only make arrays now, so waiting is safe)

@@ -98,6 +98,7 @@ static var _links := {}
 ## whether the Old Line runs straight between two halts (P2#7, P2#8: track crossed squares, shop floors, walls and
 ## villages, and climbed near-vertical slopes)
 func link_ok(A: Dictionary, B: Dictionary) -> bool:
+	if A.has("si") and B.has("si") and not plan().straight.is_empty(): return plan().straight.has(Vector4i(A.si, A.sj, B.si, B.sj))
 	var key := "%s|%s" % ([A.key, B.key] if str(A.key) < str(B.key) else [B.key, A.key])
 	if not _links.has(key): _links[key] = way_ok(PackedVector2Array([Vector2(A.x, A.z), Vector2(B.x, B.z)]))
 	return _links[key]
@@ -153,21 +154,58 @@ static func rounded(w: PackedVector2Array) -> PackedVector2Array:
 	return w
 
 
-static var _ways := {}
-## the Old Line's ways round (data/rail_ways.json, made by `-- --railbake`): 100 halts had every straight line refused, so
-## these go to the nearest halt that can be reached, by a bend or two. cell -> [[the other halt's cell, points between]]
-static func ways() -> Dictionary:
-	if _ways.is_empty():
+static var _plan := {}
+static var _plan_mtx := Mutex.new()
+## the Old Line as it was baked (data/rail_ways.json, `-- --railbake`): where every halt stands, which straight lines run,
+## and the ways round (100 halts had every straight line refused, so these go to the nearest halt that can be reached, by
+## a bend or two). {halts: cell -> Vector2, straight: Vector4i(cell, cell) -> true, ways: cell -> [[the other halt's cell,
+## points between]], by: chunk -> the pieces of line [from, to] that cross it}. Worker threads ask too (Wild.gen_data).
+static func plan() -> Dictionary:
+	if not _plan.is_empty(): return _plan
+	_plan_mtx.lock()
+	if _plan.is_empty():
 		var f := FileAccess.open("res://data/rail_ways.json", FileAccess.READ)
 		var d = JSON.parse_string(f.get_as_text()) if f != null else null
-		_ways = {"": []}
-		for k: String in (d.get("ways", {}) if d is Dictionary else {}):
-			var c := k.split("|"); var P := PackedVector2Array()
-			for q in d.ways[k]: P.append(Vector2(float(q[0]), float(q[1])))
-			var a := Vector2i(int(c[0].get_slice(":", 0)), int(c[0].get_slice(":", 1))); var b := Vector2i(int(c[1].get_slice(":", 0)), int(c[1].get_slice(":", 1)))
-			var Q := P.duplicate(); Q.reverse()
-			_ways.get_or_add(a, []).append([b, P]); _ways.get_or_add(b, []).append([a, Q])
-	return _ways
+		var B: Dictionary = d if d is Dictionary else {}
+		var P := {"halts": {}, "straight": {}, "ways": {}, "by": {}, "clear": float(cfg().get("rail", {}).get("clear_m", 2.0))}
+		var cell := func(s: String) -> Vector2i: return Vector2i(int(s.get_slice(":", 0)), int(s.get_slice(":", 1)))
+		for k: String in B.get("halts", {}): P.halts[cell.call(k)] = Vector2(float(B.halts[k][0]) + 0.5, float(B.halts[k][1]) + 0.5)
+		var lines: Array = []
+		for k: String in B.get("straight", []):
+			var a: Vector2i = cell.call(k.get_slice("|", 0)); var b: Vector2i = cell.call(k.get_slice("|", 1))
+			P.straight[Vector4i(a.x, a.y, b.x, b.y)] = true; P.straight[Vector4i(b.x, b.y, a.x, a.y)] = true
+			lines.append(PackedVector2Array([P.halts[a], P.halts[b]]))
+		for k: String in B.get("ways", {}):
+			var a: Vector2i = cell.call(k.get_slice("|", 0)); var b: Vector2i = cell.call(k.get_slice("|", 1)); var W := PackedVector2Array()
+			for q in B.ways[k]: W.append(Vector2(float(q[0]), float(q[1])))
+			var Q := W.duplicate(); Q.reverse()
+			P.ways.get_or_add(a, []).append([b, W]); P.ways.get_or_add(b, []).append([a, Q])
+			if P.halts.has(a) and P.halts.has(b): W = W.duplicate(); W.insert(0, P.halts[a]); W.append(P.halts[b]); lines.append(rounded(W))
+		var CH := float(Wild.CH)
+		for w: PackedVector2Array in lines:
+			for i in w.size() - 1:
+				var r := Rect2(w[i], Vector2.ZERO).expand(w[i + 1]).grow(8.0)
+				for cj in range(floori(r.position.y / CH), floori(r.end.y / CH) + 1):
+					for ci in range(floori(r.position.x / CH), floori(r.end.x / CH) + 1):
+						var c := Vector2(ci + 0.5, cj + 0.5) * CH
+						if c.distance_to(Geometry2D.get_closest_point_to_segment(c, w[i], w[i + 1])) < CH * 0.71 + 8.0: P.by.get_or_add(Wild.chunk_key(ci, cj), []).append([w[i], w[i + 1]])
+		_plan = P
+	_plan_mtx.unlock()
+	return _plan
+
+
+static func ways() -> Dictionary: return plan().ways
+
+
+## the Old Line keeps its way clear: no tree or rock stands within clear_m of the track (Wild.gen_data; carts drove through them)
+static func clear_track(ci: int, cj: int, tiles: PackedByteArray) -> void:
+	var L: Array = plan().by.get(Wild.chunk_key(ci, cj), [])
+	if L.is_empty(): return
+	var m: float = plan().clear
+	for i in tiles.size():
+		if tiles[i] != Wild.T_TREE and tiles[i] != Wild.T_ROCK: continue
+		var q := Vector2(ci * Wild.CH + i % Wild.CH + 0.5, cj * Wild.CH + i / Wild.CH + 0.5)
+		if L.any(func(s): return q.distance_to(Geometry2D.get_closest_point_to_segment(q, s[0], s[1])) < m): tiles[i] = Wild.T_GRASS
 
 
 ## the lines that run from a halt: [{o: the halt at the other end, way: world points from here to there}]
@@ -206,7 +244,7 @@ func coach_route(A: Dictionary, B: Dictionary) -> Array:
 	var pts: Array = []
 	for i in range(la.size() - 1, maxi(0, k - 1) - 1, -1): pts.append(la[i])
 	for i in range(k, lb.size()): pts.append(lb[i])
-	return _mend(pts).map(func(q: Vector2) -> Dictionary: return {"x": q.x, "z": q.y})
+	return _ease(_mend(pts)).map(func(q: Vector2) -> Dictionary: return {"x": q.x, "z": q.y})
 
 
 ## from the junction to a post: its realm's road, then from the road's end by the streets to the post
@@ -218,7 +256,13 @@ func _leg(P: Dictionary) -> Array:
 	else:
 		for q in r: L.append(q)
 	if L.is_empty(): return [Vector2(P.x, P.z)]
-	var st := _street(L[-1], Vector2(P.x, P.z))
+	# the post may stand beside the road rather than at its end (Aldmoor's does): leave the road a little before it draws
+	# level, not at the gate and back
+	var at := Vector2(P.x, P.z); var n := L.size() - 1
+	for i in range(L.size() - 1, maxi(0, L.size() - 25), -1):
+		if L[i].distance_to(at) < L[n].distance_to(at): n = i
+	if n < L.size() - 1: L = L.slice(0, maxi(1, n - 2))
+	var st := _street(L[-1], at)
 	L.append_array(st if not st.is_empty() else [Vector2(P.x, P.z)])
 	return L
 
@@ -261,6 +305,49 @@ func _mend(L: Array) -> Array:
 		var st := _street(out[-1], dense[j])
 		if st.size() > 2: out.append_array(st.slice(1, st.size() - 1))
 		i = j
+	return out
+
+
+## the ways round stitched on by _mend and _street go tile by tile and join the road at right angles: pull straight every
+## out-and-back a coach has room to drive past, then round the corners. Ground is only looked at where the points stand
+## a metre apart (by a settlement or ruin, as in _mend) and at sharp turns; no point moves onto a wall, a floor or water.
+func _ease(L: Array) -> Array:
+	var C: Dictionary = cfg().get("coach", {})
+	var far := float(C.get("pull_m", 24.0))
+	var seen := {}
+	var bad := func(q: Vector2) -> bool:
+		var c := Vector2i(q.floor())
+		if not seen.has(c): seen[c] = _blocked(q) or g.wild.tile(c.x, c.y) == Wild.T_WATER
+		return seen[c]
+	var pull := func(i: int) -> Vector2:   # the straight that saves most from point i: [how many points on, metres saved]
+		var best := Vector2(1, 0); var run := 0.0
+		for k in range(1, L.size() - i):
+			run += L[i + k].distance_to(L[i + k - 1])
+			if run > far: break
+			var a: Vector2 = L[i]; var b: Vector2 = L[i + k]; var d := a.distance_to(b)
+			if run - d < maxf(best.y, d * 0.12 + 0.5): continue
+			var side := (b - a).normalized().orthogonal() * 0.9; var m := maxi(1, ceili(d * 2.0))
+			if range(1, m).any(func(e: int) -> bool: var q := a.lerp(b, float(e) / m); return bad.call(q) or bad.call(q + side) or bad.call(q - side)): continue
+			best = Vector2(k, run - d)
+		return best
+	var out: Array = [L[0]]
+	var i := 0
+	var now: Vector2 = pull.call(0)
+	while i < L.size() - 1:
+		var next: Vector2 = pull.call(i + 1) if i + 1 < L.size() - 1 else Vector2(1, 0)
+		if now.x > 1.0 and now.y >= next.y:   # a later start would save less: drive straight across from here
+			var d: float = L[i].distance_to(L[i + int(now.x)])
+			for e in range(1, maxi(1, roundi(d))): out.append(L[i].lerp(L[i + int(now.x)], e / roundf(d)))
+			i += int(now.x); out.append(L[i])
+			now = pull.call(i) if i < L.size() - 1 else Vector2(1, 0)
+		else: i += 1; out.append(L[i]); now = next
+	for t in int(C.get("ease", 24)):
+		var was := out.duplicate()
+		for k in range(1, was.size() - 1):
+			var a: Vector2 = was[k] - was[k - 1]; var b: Vector2 = was[k + 1] - was[k]
+			if maxf(a.length(), b.length()) > 1.8 and absf(a.angle_to(b)) < 0.35: continue   # out on the road the points stand 3 m apart and the road is its own curve
+			var q: Vector2 = (was[k - 1] + was[k] * 2.0 + was[k + 1]) / 4.0
+			if not (bad.call(q) or bad.call((q + out[k - 1]) / 2.0) or bad.call((q + was[k + 1]) / 2.0)): out[k] = q
 	return out
 
 
@@ -548,7 +635,7 @@ func _posts_tick() -> void:
 	for D in _dports():
 		var d2 := Vector2(D.x - p.x, D.z - p.z).length()
 		if d2 < 150.0 and D.node == null:
-			var n2 := portal_mesh(Color("#d86a5a")); _label(n2, "Dungeon portal", 3.6, Color("#ff9a8a"))
+			var n2 := portal_mesh(Color("#d86a5a")); Signs.post(n2, "Dungeon portal", Vector3(2.0, 0, 0.6), 0.0, Color("#ff9a8a"), 1.5)
 			D.node = _place(n2, D.x, D.z); _spot_add("portal", D.x, D.z + 0.8, "use the dungeon portal", D)
 		elif D.node != null and d2 > 190.0:
 			D.node.queue_free(); D.node = null; _spots_drop(D)
@@ -578,7 +665,7 @@ func build_site(kind: String, s: Dictionary):
 		"aportal":
 			var P := {"id": "a_%d_%d" % [s.si, s.sj], "n": "The %s Arch" % name_of(s.si, s.sj, 3), "t": "Ancient portal", "x": s.x, "z": s.z, "fee": 600, "lv": 8,
 				"d": "An old arch in the %s wilds." % Wild.WNAME.get(land, land)}
-			var n := portal_mesh(Color("#b08aff")); _label(n, "Ancient portal", 3.6, Color("#d8b8ff"))
+			var n := portal_mesh(Color("#b08aff")); Signs.post(n, "Ancient portal", Vector3(2.0, 0, 0.6), 0.0, Color("#d8b8ff"), 1.5)
 			var A := {"kind": kind, "key": s.key, "x": s.x, "z": s.z, "node": _place(n, s.x, s.z)}
 			P._site = A; _spot_add("portal", s.x, s.z + 0.8, "use the ancient portal", P)
 			return A
@@ -600,7 +687,7 @@ func build_site(kind: String, s: Dictionary):
 			for tt in [0.2, 0.8]:
 				var po := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = 0.09; cm.bottom_radius = 0.09; cm.height = 1.4; po.mesh = cm; po.material_override = _m(Color("#6a4a2e"))
 				po.position = Vector3(dx * tt + 0.6, 0.5, dz * tt); n3.add_child(po)
-			_label(n3, D.n, 2.2, Color("#9fd8ff"))
+			Signs.post(n3, D.n, Vector3(-1.4, 0, 0.3), 0.0, Color("#9fd8ff"), 1.7)
 			var A3 := {"kind": kind, "key": s.key, "x": s.x, "z": s.z, "node": _place(n3, s.x, s.z), "dock": D}
 			D._site = A3; _spot_add("dock", s.x, s.z, "use the landing", D)
 			return A3
@@ -790,7 +877,7 @@ func _own_tick() -> void:
 	if o is Dictionary:
 		var d := Vector2(o.x - p.x, o.z - p.z).length()
 		if d < 120.0 and own_node == null:
-			var n := portal_mesh(Color("#f6cf4e")); n.scale = Vector3.ONE * 0.8; _label(n, "Your portal stone", 3.0)
+			var n := portal_mesh(Color("#f6cf4e")); n.scale = Vector3.ONE * 0.8
 			own_node = _place(n, o.x, o.z)
 			_spot_add("portal", o.x, o.z + 0.7, "use your portal stone", {"id": "own", "n": "Your portal stone", "t": "Your own portal", "x": o.x, "z": o.z, "d": "Set down by you."})
 		elif own_node != null and d > 160.0:
@@ -836,7 +923,7 @@ func _caravan_tick(dt: float) -> void:
 
 
 func spawn_caravan(c: Vector2) -> void:
-	var n := vmesh("caravan"); _label(n, "Trading caravan", 2.6, Color("#ffb07a")); add_child(n)
+	var n := vmesh("caravan"); add_child(n)
 	var b := randf() * TAU
 	car = {"node": n, "x": c.x, "z": c.y, "dx": cos(b), "dz": sin(b), "t": 240.0}
 	car.spot = _spot_add("caravan", c.x + 1.4, c.y, "trade with the caravan (traversal gear)", null)

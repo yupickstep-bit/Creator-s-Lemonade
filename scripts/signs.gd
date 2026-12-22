@@ -32,11 +32,27 @@ static func board(par: Node3D, text: String, pos: Vector3, yaw := 0.0, c := Colo
 	for sy in [-1.0, 1.0]:   # iron edging along the top and bottom
 		var e := MeshInstance3D.new(); var em := BoxMesh.new(); em.size = Vector3(w + 0.02, 0.035, 0.085); e.mesh = em; e.material_override = trim
 		e.position.y = sy * h / 2.0; n.add_child(e)
-	var px := minf(0.0034, (w - 0.16) / maxf(1.0, text.length() * 0.62 * 48.0))
+	n.set_meta("board", Vector2(w, h))
 	for side in [1.0, -1.0]:
-		var l := Label3D.new(); l.text = text; l.font = UIFont.title(); l.font_size = 48; l.pixel_size = px; l.modulate = c
+		var l := Label3D.new(); l.font = UIFont.title(); l.font_size = 48; l.modulate = c
 		l.outline_size = 3; l.outline_modulate = Color("#1a1008"); l.double_sided = false
 		l.position = Vector3(0, 0, side * 0.04); l.rotation.y = 0.0 if side > 0 else PI; n.add_child(l)
+	write(n, text)
+	return n
+
+
+## other words on a board (a ruin's name once you have learned it)
+static func write(n: Node3D, text: String) -> void:
+	var s: Vector2 = n.get_meta("board")
+	for l in n.get_children():
+		if l is Label3D: l.text = text; l.pixel_size = minf(0.0034 * maxf(1.0, s.y / 0.56), (s.x - 0.16) / maxf(1.0, text.length() * 0.62 * 48.0))
+
+
+## a signpost beside a thing out in the wild, its board at reading height; pos is the ground under it, yaw the way it faces
+static func post(par: Node3D, text: String, pos: Vector3, yaw := 0.0, c := Color("#f0d08a"), w := 1.7) -> Node3D:
+	var n := board(par, text, pos + Vector3(0, 1.6, 0), yaw, c, w, 0.4)
+	var p := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(0.11, 1.8, 0.11); p.mesh = bm; p.material_override = _board_mat()
+	p.position.y = -1.1; n.add_child(p)   # its top is under the board, its foot 0.4 m in the ground
 	return n
 
 

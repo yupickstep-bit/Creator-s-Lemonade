@@ -127,11 +127,13 @@ func _ready() -> void:
 			await frames(3)
 			check(not b2.dormant, "the second master wakes with the first")
 			var had_guard: bool = g.guard != null and g.guard in bosses
+			check(GT.masters() == bosses, "the HUD has a bar for each of the two masters")
 			var first: Enemy = g.guard if g.guard in bosses else b0
 			var other: Enemy = b2 if first == b0 else b0
 			first.hp = 0.0
 			await frames(4)
 			check(MQ.state == "inside" and g.guard == other and g.boss_fight, "one master falls: the gate holds, %s takes the bar" % other.m.name)
+			check(GT.masters() == [other], "one bar is left, the survivor's")
 			check(had_guard, "the boss bar had one of the two masters to start with")
 			other.hp = 0.0
 			await frames(4)

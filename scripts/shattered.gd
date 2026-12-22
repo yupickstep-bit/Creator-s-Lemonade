@@ -252,12 +252,10 @@ func build(C: Dictionary) -> void:
 	var fire := OmniLight3D.new(); fire.light_color = Color("#ff9a30"); fire.light_energy = 1.6; fire.omni_range = 9.0; fire.position = Vector3(0, 1.0, 2); n.add_child(fire)
 	var fm := MeshInstance3D.new(); var fcm := CylinderMesh.new(); fcm.top_radius = 0.0; fcm.bottom_radius = 0.6; fcm.height = 1.1; fm.mesh = fcm
 	var fmat := StandardMaterial3D.new(); fmat.albedo_color = Color("#ff9a30"); fmat.emission_enabled = true; fmat.emission = Color("#ff7a20"); fm.material_override = fmat; fm.position = Vector3(0, 0.55, 2); n.add_child(fm)
-	var lab := Label3D.new(); lab.text = ("Warcamp of " + C.name).to_upper(); lab.modulate = col.lightened(0.3); lab.outline_size = 12; lab.font_size = 56; lab.pixel_size = 0.008
-	lab.billboard = BaseMaterial3D.BILLBOARD_ENABLED; lab.position = Vector3(0, 5.0, 23.0); n.add_child(lab)
+	Signs.posted(n, "Warcamp of " + C.name, Vector3(0, 0, 23.0), 0.0, col.lightened(0.3), 4.4)
 	# the prince before the great tent
 	var pr := _folk(n, "noble", C.c, "#f6cf4e", Vector3(0, 0.0, -6), 1.1, C.name)
-	var pl := Label3D.new(); pl.text = C.name; pl.modulate = Color("#f6cf4e"); pl.outline_size = 10; pl.font_size = 48; pl.pixel_size = 0.004
-	pl.billboard = BaseMaterial3D.BILLBOARD_ENABLED; pl.position = Vector3(0, 2.5, -6); n.add_child(pl)
+	Signs.tag(n, C.name, Vector3(0, 2.3, -6))
 	stations.append({"key": "prince", "n": C.name, "x": C.x + 0.5, "z": C.z - 5.0, "camp": C.id, "node": pr})
 	# soldiers come out to guard it
 	var st := camp_state(C.id)

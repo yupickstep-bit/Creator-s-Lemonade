@@ -63,6 +63,12 @@ func _ready() -> void:
 		if TR._blocked(q) or g.wild.in_water(q.x, q.y): off += 1
 	check(rt.size() > 100 and Lr > Vector2(home.x - thorn.x, home.z - thorn.z).length() and off == 0 and Vector2(rt[-1].x - thorn.x, rt[-1].z - thorn.z).length() < 0.1,
 		"the coach takes the road to Thornwood: %d points, %.0f m, %d over walls, trees, house floors or water (worked out in %d ms)" % [rt.size(), Lr, off, rms])
+	# and drives it smoothly: no zigzag round the post, no driving out and back (it had turns of 90-180 degrees)
+	var rp := PackedVector2Array(rt.map(func(q): return Vector2(q.x, q.z)))
+	rp = Transport.along(rp, 0.0, Lr, roundi(Lr))
+	var worst := 0.0
+	for i in range(3, rp.size() - 3): worst = maxf(worst, absf(rad_to_deg((rp[i] - rp[i - 3]).angle_to(rp[i + 3] - rp[i]))))
+	check(worst < 60.0, "the coach's sharpest bend, 3 m before to 3 m after: %.0f degrees" % worst)
 	# a short route all the way
 	var ended = [false]
 	TR.start_ride({"kind": "cart", "pts": [{"x": p.x, "z": p.z}, {"x": p.x, "z": p.z - 12.0}], "v": 18.0, "hop": true, "name": "test", "end": func(): ended[0] = true})
@@ -218,19 +224,26 @@ func _ready() -> void:
 			for i in mm.instance_count:
 				laid += 1; steep = maxf(steep, rad_to_deg(asin(clampf(mm.get_instance_transform(i).basis.z.normalized().y, -1.0, 1.0))))
 		check(laid > 10 and absf(steep) < 35.0, "laid as you come near: %d lengths, the steepest %.0f degrees" % [laid, steep])
+		# a cart never drives through a tree or a rock
+		var hit := 0; var far := 0
+		for e in TR.lines_of(rs):
+			var ln := Transport.way_len(e.way)
+			for q: Vector2 in Transport.along(e.way, 0.0, ln, roundi(ln)):
+				far += 1
+				if g.wild.tile(floori(q.x), floori(q.y)) in [Wild.T_TREE, Wild.T_ROCK]: hit += 1
+		check(far > 100 and hit == 0, "no tree or rock on the track out of it (%d of %d m)" % [hit, far])
 		check(Transport.lift(PackedFloat32Array([0, 0, 0, 0]), 4.0, 0.25) == 0.0 and Transport.lift(PackedFloat32Array([0, 0, 12, 0, 0]), 4.0, 0.25) > 3.0, "a line over a sharp hill would stand high over the ground: it isn't laid")
 		var TW: Dictionary = Realms.towns[0]
 		check(not TR.link_ok({"key": "t:a", "x": float(TW.x) - 70.0, "z": float(TW.z)}, {"key": "t:b", "x": float(TW.x) + 70.0, "z": float(TW.z)}), "P2#7: no line runs through %s" % TW.name)
 		# a halt whose straight lines are all refused gets one way round; one with none left isn't built
 		var W0: Dictionary = Transport.ways(); var bad := 0; var bent = null
 		for c in W0:
-			if c is String: continue
 			var h = TR.rail_at(c.x, c.y)
 			if h == null: bad += 1; continue
 			var LN: Array = TR.lines_of(h)
 			if LN.is_empty() or LN.any(func(e): return not TR.way_ok(e.way)): bad += 1
 			if bent == null and LN.size() == 1 and LN[0].way.size() > 4: bent = h
-		check(W0.size() > 60 and bad == 0, "every way round still keeps off settlements, ruins and cliffs (%d halts on one, %d bad)" % [W0.size() - 1, bad])
+		check(W0.size() > 60 and bad == 0, "every way round still keeps off settlements, ruins and cliffs (%d halts on one, %d bad)" % [W0.size(), bad])
 		if bent != null:
 			var q0: int = TR.track_q.size(); var B = TR.build_site("rail", bent)
 			check(B != null and TR.track_q.size() > q0, "a halt with only a way round is built and its bent track laid")
