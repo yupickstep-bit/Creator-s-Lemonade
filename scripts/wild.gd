@@ -219,7 +219,7 @@ static func level_at(x: float, z: float) -> int:
 
 
 ## raw height at a lattice point: rolling hills (hillN) and ridged mountains, flattened by water, the road and Aldmoor
-static func lat_raw(ix: int, iz: int) -> Vector2:
+static func lat_raw(ix: int, iz: int, near: Array = Realms.spots) -> Vector2:
 	var x := float(ix * LAT); var z := float(iz * LAT)
 	var bi := (ix * LAT) >> 2; var bj := (iz * LAT) >> 2
 	var li := land_of_block(bi, bj)
@@ -240,7 +240,7 @@ static func lat_raw(ix: int, iz: int) -> Vector2:
 	var mt := smoothstep(0.8, 0.97, ridge) * smoothstep(0.5, 0.62, fbm(x / 420.0, z / 420.0, 1241)) * 16.0
 	# keep Aldmoor and its road flat
 	var dk := Vector2(x - (KX + 40), z - (KZ + 40)).length()
-	var safe: float = min(smoothstep(60.0, 110.0, dk), Realms.flat(x, z, ix, iz))
+	var safe: float = min(smoothstep(60.0, 110.0, dk), Realms.flat(x, z, ix, iz, near))
 	return Vector2(hill * shore * safe, mt * shore * safe)
 
 
@@ -618,14 +618,14 @@ var ground_jobs := {}      # chunk key -> its worker task
 ## is the land from (x0, z0) to (x1, z1) known? What isn't is made on a worker thread and known a moment later; tile() and
 ## is_wall() would make it here and now, up to 70 ms a chunk, which was felt as a stutter all the way across country.
 ## Two at a time: what you see (stream) comes first.
-func has_ground(x0: float, z0: float, x1: float, z1: float) -> bool:
+func has_ground(x0: float, z0: float, x1: float, z1: float, most := 2) -> bool:
 	var ok := true
 	for cj in range(maxi(0, floori(z0) / CH), mini(WSIZE - 1, floori(z1)) / CH + 1):
 		for ci in range(maxi(0, floori(x0) / CH), mini(WSIZE - 1, floori(x1)) / CH + 1):
 			var k := chunk_key(ci, cj)
 			if data.has(k): continue
 			ok = false
-			if not jobs.has(k) and not ground_jobs.has(k) and ground_jobs.size() < 2: ground_jobs[k] = WorkerThreadPool.add_task(_ground_job.bind(ci, cj, epoch))
+			if not jobs.has(k) and not ground_jobs.has(k) and ground_jobs.size() < most: ground_jobs[k] = WorkerThreadPool.add_task(_ground_job.bind(ci, cj, epoch))
 	return ok
 
 

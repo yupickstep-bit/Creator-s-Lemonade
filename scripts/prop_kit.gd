@@ -55,11 +55,13 @@ static func baked_mesh(id: String, glow := Color("#ffc060")) -> Mesh:
 	var n := make(id, glow)
 	if n == null: return null
 	var mis := n.find_children("*", "MeshInstance3D", true, false)
-	var out: Mesh = null
+	var out: ArrayMesh = null
 	if not mis.is_empty():
-		var mi := mis[0] as MeshInstance3D
-		out = mi.mesh.duplicate()
-		for s in out.get_surface_count(): out.surface_set_material(s, mi.get_surface_override_material(s))
+		var mi := mis[0] as MeshInstance3D; var xf := mi.transform; var q := mi.get_parent()
+		while q != n: xf = q.transform * xf; q = q.get_parent()
+		for s in mi.mesh.get_surface_count():   # where the model stands in its scene: without it the track lay 4 cm low, 0.8 m along and a hair askew, so its joints jogged and its gravel was buried
+			var st := SurfaceTool.new(); st.append_from(mi.mesh, s, xf); out = st.commit(out)
+			out.surface_set_material(s, mi.get_surface_override_material(s))
 	n.free()
 	_meshes[k] = out
 	return out

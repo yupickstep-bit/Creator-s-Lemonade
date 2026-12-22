@@ -288,7 +288,7 @@ func _far_ring(cx: float, cz: float) -> void:
 		if not WorkerThreadPool.is_task_completed(far_job) and far_c != null: return   # still on the last one: asked again next frame
 		WorkerThreadPool.wait_for_task_completion(far_job)
 	far_c = Vector2(cx, cz)
-	far_job = WorkerThreadPool.add_task(_far_plant.bind(cx, cz))
+	far_job = WorkerThreadPool.add_task(_far_plant.bind(cx, cz), true)   # in the fast lane: the slow one has a single worker on four cores, and the ground at your feet is made there
 
 
 ## the map's own bright colours, turned to those of the ground textures seen from far off (land_art.json `far`): the far
@@ -327,12 +327,13 @@ func _far_set(land: Array, bufs: Dictionary) -> void:
 ## 8 m; none in water, on roads or in a settlement)
 func _far_plant(cx: float, cz: float) -> void:
 	var gn := int(FAR_R * 2.0 / FAR_G) + 1; var ox := cx - FAR_R; var oz := cz - FAR_R; var S := float(g.worldmap.SZ * g.worldmap.TPP)
+	var near: Array = Realms.spots.filter(func(sp) -> bool: return absf(sp[0] - cx) < FAR_R + sp[3] and absf(sp[1] - cz) < FAR_R + sp[3])   # asked of every one in the world this took seconds
 	var H := PackedFloat32Array(); H.resize(gn * gn)
 	var V := PackedVector3Array(); V.resize(gn * gn); var N := PackedVector3Array(); N.resize(gn * gn); var U := PackedVector2Array(); U.resize(gn * gn)
 	for j in gn:
 		for i in gn:
 			var x := ox + i * FAR_G; var z := oz + j * FAR_G
-			var v := Wild.lat_raw(int(x) / Wild.LAT, int(z) / Wild.LAT)
+			var v := Wild.lat_raw(int(x) / Wild.LAT, int(z) / Wild.LAT, near)
 			H[j * gn + i] = (v.x + v.y) * smoothstep(FAR_R, FAR_R * 0.85, maxf(absf(x - cx), absf(z - cz)))
 			V[j * gn + i] = Vector3(x, H[j * gn + i] - 0.4, z); U[j * gn + i] = Vector2(x, z) / S
 	var I := PackedInt32Array()
@@ -353,7 +354,7 @@ func _far_plant(cx: float, cz: float) -> void:
 			var td := minf(0.95, (0.04 if t < 0.5 else minf(0.95, (t - 0.5) * 3.2)) * float(B.trees) + (0.06 if float(B.trees) > 1.0 else 0.0))   # Wild.gen_data's own
 			var h := Wild.wh2(bi, bj, 977); var wood := td > 0.3
 			if h > td * (1.7 if wood else 4.0): continue
-			if Vector2(x - Wild.KX - 40.0, z - Wild.KZ - 40.0).length() < 64.0 or Realms.flat(x, z, int(x) / Wild.LAT, int(z) / Wild.LAT) < 0.15: continue
+			if Vector2(x - Wild.KX - 40.0, z - Wild.KZ - 40.0).length() < 64.0 or Realms.flat(x, z, int(x) / Wild.LAT, int(z) / Wild.LAT, near) < 0.15: continue
 			var h2 := Wild.wh2(bi, bj, 978); x += (h2 - 0.5) * 5.0; z += (fmod(h2 * 7.0, 1.0) - 0.5) * 5.0
 			var u := (x - ox) / FAR_G; var w := (z - oz) / FAR_G; var a := clampi(int(u), 0, gn - 2); var b := clampi(int(w), 0, gn - 2); u -= a; w -= b
 			var y := lerpf(lerpf(H[b * gn + a], H[b * gn + a + 1], u), lerpf(H[(b + 1) * gn + a], H[(b + 1) * gn + a + 1], u), w) - 0.5

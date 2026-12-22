@@ -173,6 +173,8 @@ func _ready() -> void:
 			TR._track_tick()
 		var mms: Array = n.get_children().filter(func(c): return c is MultiMeshInstance3D)
 		var track := PropKit.baked_mesh("rail_track"); var tres := PropKit.baked_mesh("rail_trestle")
+		var tb := track.get_aabb()
+		check(absf(tb.get_center().x) < 0.01 and absf(tb.get_center().z) < 0.01 and absf(tb.end.y - 0.15) < 0.01, "a length of track lies where its model does: rails 15 cm up, its ends a length apart (%s)" % tb)
 		var cnt := 0
 		var all_ours := not mms.is_empty()
 		for mi in mms:

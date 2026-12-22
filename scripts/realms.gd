@@ -661,9 +661,10 @@ static func stamp(ci: int, cj: int, tiles: PackedByteArray) -> void:
 
 
 ## how much the hills flatten here: 0 at kingdoms, dungeons, arenas, lairs and roads, 1 far from them
-static func flat(x: float, z: float, ix: int, iz: int) -> float:
+## (near: only the spots that can reach there, for a caller who asks for a whole stretch of land: World2._far_plant)
+static func flat(x: float, z: float, ix: int, iz: int, near: Array = spots) -> float:
 	var f := 1.0
-	for sp in spots:
+	for sp in near:
 		var dx: float = x - sp[0]; var dz: float = z - sp[1]
 		if abs(dx) > sp[3] or abs(dz) > sp[3]: continue
 		f = min(f, smoothstep(sp[2], sp[3], sqrt(dx * dx + dz * dz)))

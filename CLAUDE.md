@@ -556,6 +556,8 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   The far land wears each land's `far` colour (`land_art.json`: its ground textures' mean; change them with the textures), painted on a worker.
   Out to `World2.FAR_R` (512 m) it has the world's own hills (`far_land`, from `Wild.lat_raw`) and groves where Wild grows trees (`far_trees.glb` from
   `far_trees.py`: one MultiMesh a shape, crown colours `far_trees` in `land_art.json`); beyond that it is flat and bare.
+  On four cores Godot gives plain `add_task` work ONE worker, the one that makes the ground at your feet: anything long goes in the
+  fast lane (`add_task(..., true)`, as `World2._far_ring` does), and asks `Realms.flat` / `Wild.lat_raw` with only the `spots` near it.
 - Monster weapons and shots (owner): `scripts/monster_gear.gd` (`MonsterGear`), `data/monster_gear.json`, models from
   `tools/art_kit/scripts/monster_gear.py` in `assets/models/monster_gear`. Bodies hold their weapon on `hand.R` (sized to the
   body once in the world, `_fit`); shots with a `tx` fly as real things (dagger, arrow, axe, bone, rock/boulder, web, bomb),
@@ -627,7 +629,7 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   steps, three tiles clear); a road that meets nothing is unchanged. A minecart ride keeps both its halts standing
   (`ride.halts`) and each lays its half of the line (`TRACK_FAR`), so the rails never end in the open.
   Track and cart lean with the ground, along and across (`_lay_chunk`, `_ride_tick`), and no tuft or pebble grows between the rails
-  (`Transport.on_track`).
+  (`Transport.on_track`). `PropKit.baked_mesh` bakes in where the model's mesh stands (the track lay 4 cm low and 0.8 m along without it).
 - `mega_models.py` must export materials ("EXPORT"): without slot names every giant fell back to plain stone (`--megatest`
   checks the names).
 - Not built (owner to decide): a separate Hunter rank,

@@ -675,7 +675,7 @@ func site_near(kind: String, si: int, sj: int, r: float):
 				if _fits(kind, c): break
 		_near[key] = site_at(kind, si, sj)
 	var s = _near[key]
-	return s if s != null and Vector2(s.x - p.x, s.z - p.z).length() <= r and g.wild.has_ground(s.x, s.z, s.x, s.z) else null
+	return s if s != null and Vector2(s.x - p.x, s.z - p.z).length() <= r and g.wild.has_ground(s.x, s.z, s.x, s.z, 3 if r == INF else 2) else null   # (a place a ride goes to doesn't wait its turn)
 
 
 func site_at(kind: String, si: int, sj: int):
