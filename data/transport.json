@@ -6,6 +6,8 @@
   "max_grade_deg": 14.0,
   "lift_m": 3.0,
   "sample_m": 4.0,
+  "max_way_m": 460.0,
+  "_max_way": "a halt whose straight lines are all refused gets one line to the nearest halt it can reach within this length, straight or with a bend or two (data/rail_ways.json, made by -- --railbake); a halt nothing reaches is not built",
   "lay_per_tick": 3
  },
  "coach": {

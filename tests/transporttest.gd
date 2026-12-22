@@ -221,6 +221,31 @@ func _ready() -> void:
 		check(Transport.lift(PackedFloat32Array([0, 0, 0, 0]), 4.0, 0.25) == 0.0 and Transport.lift(PackedFloat32Array([0, 0, 12, 0, 0]), 4.0, 0.25) > 3.0, "a line over a sharp hill would stand high over the ground: it isn't laid")
 		var TW: Dictionary = Realms.towns[0]
 		check(not TR.link_ok({"key": "t:a", "x": float(TW.x) - 70.0, "z": float(TW.z)}, {"key": "t:b", "x": float(TW.x) + 70.0, "z": float(TW.z)}), "P2#7: no line runs through %s" % TW.name)
+		# a halt whose straight lines are all refused gets one way round; one with none left isn't built
+		var W0: Dictionary = Transport.ways(); var bad := 0; var bent = null
+		for c in W0:
+			if c is String: continue
+			var h = TR.rail_at(c.x, c.y)
+			if h == null: bad += 1; continue
+			var LN: Array = TR.lines_of(h)
+			if LN.is_empty() or LN.any(func(e): return not TR.way_ok(e.way)): bad += 1
+			if bent == null and LN.size() == 1 and LN[0].way.size() > 4: bent = h
+		check(W0.size() > 60 and bad == 0, "every way round still keeps off settlements, ruins and cliffs (%d halts on one, %d bad)" % [W0.size() - 1, bad])
+		if bent != null:
+			var q0: int = TR.track_q.size(); var B = TR.build_site("rail", bent)
+			check(B != null and TR.track_q.size() > q0, "a halt with only a way round is built and its bent track laid")
+			if B != null:
+				TR.ui = {"kind": "rail", "o": B.rail}; var L1: Dictionary = TR.lines_of(bent)[0]
+				TR.act("trnrail", "%d:%d" % [L1.o.si - bent.si, L1.o.sj - bent.sj])
+				check(TR.busy() and TR.ride.pts.size() == L1.way.size() + 1, "and the cart follows the bends")
+				TR.ride_end(true); B.node.queue_free(); TR._spots_drop(B)
+			p.x = rs.x + 3.0; p.z = rs.z + 3.0
+		var none = null
+		for sj in range(1, 24):
+			for si in range(1, 24):
+				var h = TR.rail_at(si, sj)
+				if none == null and h != null and TR.lines_of(h).is_empty(): none = h
+		check(none != null and TR.build_site("rail", none) == null and TR.bare.has(none.key), "a halt no line reaches isn't built")
 		TR.ui = {"kind": "rail", "o": A.rail}
 		g.stations.open("trn"); await frames(2); g.stations.close()
 		for nb in [[1, 0], [0, 1], [-1, 0], [0, -1]]:

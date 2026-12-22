@@ -378,6 +378,10 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   lengths (a `rail_trestle` over water) laid over the ground to halfway along each line as chunked MultiMeshes
   (`PropKit.baked_mesh`). Models: `props_v2.py` (`PROPS_ONLY=rail`); slots `timber`, `gravel`, `rust`, `shadow`. There are
   no rail tunnels in the game. Nothing saved changes. `--wagonstest`; pictures `--wagonshots`.
+  Which lines run: `Transport.way_ok` keeps track off settlements, ruins and cliffs, which left 100 of the 500 halts with
+  no line. `data/rail_ways.json` (made by `-- --railbake`, rerun it if the world plan or the rail numbers change) adds 60
+  ways round that reach 75 of them, each to the nearest halt it can (`Transport.ways`, corners rounded); the 25 nothing can reach are not
+  built (`bare`). `lines_of(halt)` is the one list the halt, its page and the ride use.
 - Lefisha's statue is grey stone and holds still (`Folk.to_stone`, `still`); the eleven marks are a carved rune stone
   (`tools/art_kit/scripts/rune_ring.py`). Only `Folk` station nodes turn to watch you (`Town.tick`, `RealmWorld`,
   `Shattered`): the rune stone, the shrine and the magic anvil's mote used to spin with you (owner: "i want it a statue").

@@ -165,9 +165,8 @@ func _ready() -> void:
 		check(lab.any(func(l): return l.text == str(A.rail.n)), "the halt's name is on a board under the shelter")
 		# its track is laid as the ground under it is made (P2#8): make all that ground here, then let it be laid
 		for Q in TR.track_q:
-			var a0: Vector2 = Vector2(Q[1], Q[2]) + Q[4] * (Transport.TRACK_R0 + int(Q[5]) * float(Q[7]))
 			for k in 5:
-				var q: Vector2 = a0 + Q[4] * (int(Q[6]) * float(Q[7]) * k / 4.0)
+				var q: Vector2 = (Q[4][Q[5]] as Vector2).lerp(Q[4][Q[5] + Q[6]], k / 4.0)
 				Wild._shape(g.wild.get_data(floori(q.x) / Wild.CH, floori(q.y) / Wild.CH))
 		for i in 200:
 			if TR.track_q.is_empty(): break
@@ -180,9 +179,7 @@ func _ready() -> void:
 			if mi.multimesh.mesh != track and mi.multimesh.mesh != tres: all_ours = false
 			cnt += mi.multimesh.instance_count
 		var want := 0.0
-		for d in [[1, 0], [0, 1], [-1, 0], [0, -1]]:
-			var o2 = mv.site_at("rail", found.si + d[0], found.sj + d[1])
-			if o2 != null and TR.link_ok(found, o2): want += (minf(Vector2(o2.x - found.x, o2.z - found.z).length() / 2.0, 170.0) - Transport.TRACK_R0) / Transport.TRACK_LEN
+		for e in TR.lines_of(found): want += (minf(Transport.way_len(e.way) / 2.0, 170.0) - Transport.TRACK_R0) / Transport.TRACK_LEN
 		check(all_ours and absi(cnt - roundi(want)) <= 4, "every line is laid with our track to halfway (%d lengths, %d expected)" % [cnt, roundi(want)])
 		# the pieces lie on the ground and follow the line
 		var on_ground := true
@@ -194,10 +191,7 @@ func _ready() -> void:
 		check(on_ground, "the track lies on the ground (pitched to its slope)")
 		var sp2: Array = TR.spots.filter(func(s): return s.kind == "rail" and is_same(s.o, A.rail))
 		check(sp2.size() == 1 and hl != null and Vector2(sp2[0].x - (found.x + hl.position.x), sp2[0].z - (found.z + hl.position.z)).length() < 0.1, "you use the halt from its platform")
-		var lines: Array = []
-		for d in [[1, 0], [0, 1], [-1, 0], [0, -1]]:
-			var o3 = mv.site_at("rail", found.si + d[0], found.sj + d[1])
-			if o3 != null and TR.link_ok(found, o3): lines.append(Vector2(o3.x - found.x, o3.z - found.z))
+		var lines: Array = TR.lines_of(found).map(func(e): return e.way[1] - e.way[0])
 		var clear: float = TR._halt_clear(Vector2(hl.position.x, hl.position.z), hl.rotation.y - PI, lines) if hl != null else -1.0
 		check(clear > 0.0, "the platform stands clear of every line (%.2f m)" % clear)
 		# riding a cart: our cart, wheels turning

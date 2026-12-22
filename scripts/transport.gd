@@ -27,6 +27,7 @@ var boat := {}       # you're in your boat: {k, v, sp, stuck, node, d}
 var posts: Array = []
 var dports: Array = []
 var sites: Array = []    # transport sites built near you: {kind, key, node, ...}
+var bare := {}           # Old Line halts no line can reach (keys): not built
 var spots: Array = []    # things G can use: {kind, x, z, label, o}
 var car := {}
 var car_t := 120.0
@@ -94,31 +95,94 @@ static func cfg() -> Dictionary:
 
 
 static var _links := {}
-## whether the Old Line runs between two neighbouring halts (P2#7, P2#8: track crossed squares, shop floors, walls and
-## villages, and climbed near-vertical slopes): it keeps off every settlement, village and ruin, and over the hills a
-## gentle line would never stand more than lift_m above the ground. From the world's own lattice: no chunk is made.
+## whether the Old Line runs straight between two halts (P2#7, P2#8: track crossed squares, shop floors, walls and
+## villages, and climbed near-vertical slopes)
 func link_ok(A: Dictionary, B: Dictionary) -> bool:
 	var key := "%s|%s" % ([A.key, B.key] if str(A.key) < str(B.key) else [B.key, A.key])
-	if _links.has(key): return _links[key]
+	if not _links.has(key): _links[key] = way_ok(PackedVector2Array([Vector2(A.x, A.z), Vector2(B.x, B.z)]))
+	return _links[key]
+
+
+## whether track can run along w (world points): it keeps off every settlement, village and ruin, and over the hills a
+## gentle line would never stand more than lift_m above the ground. From the world's own lattice: no chunk is made.
+func way_ok(w: PackedVector2Array) -> bool:
 	var R: Dictionary = cfg().get("rail", {})
-	var a := Vector2(A.x, A.z); var b := Vector2(B.x, B.z)
-	var n := maxi(2, ceili(a.distance_to(b) / float(R.get("sample_m", 4.0))))
+	var L := way_len(w)
+	var n := maxi(2, ceili(L / float(R.get("sample_m", 4.0))))
 	var clear := float(R.get("settle_clear_m", 4.0))
-	var ok := true
+	var P := along(w, 0.0, L, n)
 	var hs := PackedFloat32Array(); hs.resize(n + 1)
 	for i in n + 1:
-		var q := a.lerp(b, float(i) / n)
-		if i > 0 and i < n and not SafeZone.at(g, q.x, q.y, clear - SafeZone.pad()).is_empty(): ok = false; break
+		var q := P[i]
+		if i > 0 and i < n and not SafeZone.at(g, q.x, q.y, clear - SafeZone.pad()).is_empty(): return false
 		var v := Wild.lat_raw(roundi(q.x / Wild.LAT), roundi(q.y / Wild.LAT))
 		hs[i] = v.x + v.y
-	if ok:   # every place of the world plan with walls (ruins, abandoned villages) the quiet ground leaves out
-		var TT: Dictionary = Structs.types()
-		for P in Structs.list:
-			var c := Vector2(float(P.x), float(P.z))
-			if c.distance_to(Geometry2D.get_closest_point_to_segment(c, a, b)) < float(TT.get(str(P.t), {}).get("r", 12.0)) + clear: ok = false; break
-	if ok: ok = lift(hs, a.distance_to(b) / n, tan(deg_to_rad(float(R.get("max_grade_deg", 14.0))))) <= float(R.get("lift_m", 3.0))
-	_links[key] = ok
-	return ok
+	# every place of the world plan with walls (ruins, abandoned villages) the quiet ground leaves out
+	var TT: Dictionary = Structs.types()
+	for S0 in Structs.list:
+		var c := Vector2(float(S0.x), float(S0.z)); var r := float(TT.get(str(S0.t), {}).get("r", 12.0)) + clear
+		for i in w.size() - 1:
+			if c.distance_to(Geometry2D.get_closest_point_to_segment(c, w[i], w[i + 1])) < r: return false
+	return lift(hs, L / n, tan(deg_to_rad(float(R.get("max_grade_deg", 14.0))))) <= float(R.get("lift_m", 3.0))
+
+
+static func way_len(w: PackedVector2Array) -> float:
+	var L := 0.0
+	for i in w.size() - 1: L += w[i].distance_to(w[i + 1])
+	return L
+
+
+## n + 1 points evenly spaced along w, from s0 to s1 metres
+static func along(w: PackedVector2Array, s0: float, s1: float, n: int) -> PackedVector2Array:
+	var out := PackedVector2Array(); out.resize(n + 1)
+	var i := 0; var at := 0.0   # w[i] lies at metres along
+	for k in n + 1:
+		var s := s0 + (s1 - s0) * k / n
+		while i < w.size() - 2 and s > at + w[i].distance_to(w[i + 1]): at += w[i].distance_to(w[i + 1]); i += 1
+		out[k] = w[i].move_toward(w[i + 1], s - at)
+	return out
+
+
+## a way with its corners rounded off (the ends stay)
+static func rounded(w: PackedVector2Array) -> PackedVector2Array:
+	for k in 3:
+		if w.size() < 3: break
+		var o := PackedVector2Array([w[0]])
+		for i in range(1, w.size() - 1): o.append(w[i].lerp(w[i - 1], 0.25)); o.append(w[i].lerp(w[i + 1], 0.25))
+		o.append(w[-1]); w = o
+	return w
+
+
+static var _ways := {}
+## the Old Line's ways round (data/rail_ways.json, made by `-- --railbake`): 100 halts had every straight line refused, so
+## these go to the nearest halt that can be reached, by a bend or two. cell -> [[the other halt's cell, points between]]
+static func ways() -> Dictionary:
+	if _ways.is_empty():
+		var f := FileAccess.open("res://data/rail_ways.json", FileAccess.READ)
+		var d = JSON.parse_string(f.get_as_text()) if f != null else null
+		_ways = {"": []}
+		for k: String in (d.get("ways", {}) if d is Dictionary else {}):
+			var c := k.split("|"); var P := PackedVector2Array()
+			for q in d.ways[k]: P.append(Vector2(float(q[0]), float(q[1])))
+			var a := Vector2i(int(c[0].get_slice(":", 0)), int(c[0].get_slice(":", 1))); var b := Vector2i(int(c[1].get_slice(":", 0)), int(c[1].get_slice(":", 1)))
+			var Q := P.duplicate(); Q.reverse()
+			_ways.get_or_add(a, []).append([b, P]); _ways.get_or_add(b, []).append([a, Q])
+	return _ways
+
+
+## the lines that run from a halt: [{o: the halt at the other end, way: world points from here to there}]
+func lines_of(s: Dictionary) -> Array:
+	var out: Array = []
+	var a := Vector2(s.x, s.z)
+	for nb in [[1, 0], [0, 1], [-1, 0], [0, -1]]:
+		var o = rail_at(s.si + nb[0], s.sj + nb[1])
+		if o != null and a.distance_to(Vector2(o.x, o.z)) > 4.0 and link_ok(s, o): out.append({"o": o, "way": PackedVector2Array([a, Vector2(o.x, o.z)])})
+	for e: Array in ways().get(Vector2i(s.si, s.sj), []):
+		var o = rail_at(e[0].x, e[0].y)
+		if o == null: continue
+		var w := PackedVector2Array([a]); w.append_array(e[1]); w.append(Vector2(o.x, o.z))
+		out.append({"o": o, "way": rounded(w)})
+	return out
 
 
 ## how high (m) a line no steeper than grade must stand over ground heights hs (spaced step m) to never cut into it
@@ -501,7 +565,7 @@ func _sites_tick() -> void:
 		for sj in range(floori((p.z - 150) / SS), floori((p.z + 150) / SS) + 1):
 			for si in range(floori((p.x - 150) / SS), floori((p.x + 150) / SS) + 1):
 				var key := "%s:%d:%d" % [kind, si, sj]
-				if sites.any(func(a): return a.key == key): continue
+				if bare.has(key) or sites.any(func(a): return a.key == key): continue
 				var s = mv.site_at(kind, si, sj)
 				if s == null or Vector2(s.x - p.x, s.z - p.z).length() > 150.0: continue
 				var A = build_site(kind, s)
@@ -564,13 +628,11 @@ func build_site(kind: String, s: Dictionary):
 				_spot_add("lift", st[i].x, st[i].z + 0.9, "ride the cable lift (%s)" % st[i].n, o)
 			return A4
 		"rail":
+			var ways_out: Array = lines_of(s).map(func(e): return e.way)
+			if ways_out.is_empty(): bare[s.key] = true; return null   # no line can reach it: no halt stands here
 			var Stn := {"key": s.key, "si": s.si, "sj": s.sj, "x": s.x, "z": s.z, "n": name_of(s.si, s.sj, 13) + " Halt"}
 			var n5 := Node3D.new()
-			var lines: Array = []   # to each neighbouring halt
-			for nb in [[1, 0], [0, 1], [-1, 0], [0, -1]]:
-				var o2 = rail_at(s.si + nb[0], s.sj + nb[1])
-				if o2 != null and Vector2(o2.x - s.x, o2.z - s.z).length() > 4.0 and link_ok(s, o2): lines.append(Vector2(o2.x - s.x, o2.z - s.z))
-			var at := _halt(n5, s.x, s.z, lines, Stn.n)
+			var at := _halt(n5, s.x, s.z, ways_out, Stn.n)
 			if at == Vector2.INF:   # the old build, if our models are missing
 				at = Vector2(0, 1.7)
 				_box(n5, Vector3(3, 0.16, 3), Vector3(0, 0.08, 0), Color("#6a5034"))
@@ -578,7 +640,8 @@ func build_site(kind: String, s: Dictionary):
 				_box(n5, Vector3(0.1, 1.8, 0.1), Vector3(-1.2, 0.9, -1.2), Color("#4a3a26"))
 				var lm := MeshInstance3D.new(); var sm := SphereMesh.new(); sm.radius = 0.14; sm.height = 0.28; lm.mesh = sm
 				var em := StandardMaterial3D.new(); em.albedo_color = Color("#ffc060"); em.emission_enabled = true; em.emission = Color("#ffc060"); lm.material_override = em; lm.position = Vector3(-1.2, 1.9, -1.2); n5.add_child(lm)
-				for L in lines:
+				for w: PackedVector2Array in ways_out:
+					var L: Vector2 = w[1] - w[0]
 					var L2: float = L.length(); var seg := minf(L2 / 2.0 + 2.0, 170.0)
 					for off in [-0.25, 0.25]:
 						var r := _box(n5, Vector3(0.07, 0.07, seg), Vector3(L.x / L2 * seg / 2.0 + L.y / L2 * off, 0.1, L.y / L2 * seg / 2.0 - L.x / L2 * off), Color("#6a6a70"))
@@ -600,7 +663,8 @@ const TRACK_R0 := 1.12    # the turntable's stone ring: track starts here
 ## it, the platform and its shelter off to a side no line runs through, the name board under the shelter, and track
 ## (sleepers, rails, a gravel bed; a trestle over water) out to halfway along each line, laid over the ground.
 ## Returns where you stand to use it (local to the halt), or INF when the models are missing (the old build is used).
-func _halt(n: Node3D, x: float, z: float, lines: Array, nm: String) -> Vector2:
+func _halt(n: Node3D, x: float, z: float, ways_out: Array, nm: String) -> Vector2:
+	var lines: Array = ways_out.map(func(w): return w[1] - w[0])   # the way each line leaves
 	var tt: Node3D = PropKit.make("rail_turntable", Color("#ff8a40"))
 	var pl: Node3D = PropKit.make("rail_halt", Color("#ffc060"))
 	if tt == null or pl == null or PropKit.baked_mesh("rail_track") == null:
@@ -624,7 +688,7 @@ func _halt(n: Node3D, x: float, z: float, lines: Array, nm: String) -> Vector2:
 	Signs.board(pl, nm, Vector3(0, 1.98, 0.45), 0.0, Color("#ffd8a0"), 1.9, 0.34)   # hung under the shelter's front beam
 	var lamp := OmniLight3D.new(); lamp.light_color = Color("#ffc060"); lamp.light_energy = 0.8; lamp.omni_range = 6.0
 	lamp.position = Vector3(-1.6, 2.15, 0.82); pl.add_child(lamp)   # the lantern on the lamp post
-	for L in lines: _lay_track(n, x, z, y0, L)
+	for w in ways_out: _lay_track(n, x, z, y0, w)
 	return d
 
 
@@ -646,12 +710,13 @@ func _halt_clear(c: Vector2, a: float, lines: Array) -> float:
 ## rail_trestle where it crosses water; drawn as MultiMeshes of TRACK_CHUNK lengths (so far ones cull and use their LOD)
 ## The lengths are laid a chunk of TRACK_CHUNK at a time, once the ground under them is known (P2#8: far out the ground
 ## wasn't made yet and read as height 0, so the track stood up like a pillar into the sky)
-var track_q: Array = []   # [node, x, z, y0, u, first length, lengths, step]
-func _lay_track(n: Node3D, x: float, z: float, y0: float, L: Vector2) -> void:
-	var u := L.normalized(); var run := minf(L.length() / 2.0, 170.0) - TRACK_R0
-	if run < 0.5: return
-	var cnt := maxi(1, roundi(run / TRACK_LEN)); var step := run / cnt
-	for i0 in range(0, cnt, TRACK_CHUNK): track_q.append([n, x, z, y0, u, i0, mini(TRACK_CHUNK, cnt - i0), step])
+var track_q: Array = []   # [node, x, z, y0, world points between the lengths, first length, lengths]
+func _lay_track(n: Node3D, x: float, z: float, y0: float, w: PackedVector2Array) -> void:
+	var r1 := minf(way_len(w) / 2.0, 170.0)
+	if r1 - TRACK_R0 < 0.5: return
+	var cnt := maxi(1, roundi((r1 - TRACK_R0) / TRACK_LEN))
+	var P := along(w, TRACK_R0, r1, cnt)
+	for i0 in range(0, cnt, TRACK_CHUNK): track_q.append([n, x, z, y0, P, i0, mini(TRACK_CHUNK, cnt - i0)])
 
 
 func _ground_ready(q: Vector2) -> bool:
@@ -666,20 +731,18 @@ func _track_tick() -> void:
 	for Q in track_q:
 		var n = Q[0]
 		if not is_instance_valid(n) or not n.is_inside_tree(): continue   # the halt was taken down
-		var x: float = Q[1]; var z: float = Q[2]; var u: Vector2 = Q[4]; var step: float = Q[7]
-		var a := Vector2(x, z) + u * (TRACK_R0 + int(Q[5]) * step); var b := a + u * (int(Q[6]) * step)
+		var a: Vector2 = Q[4][Q[5]]; var b: Vector2 = Q[4][Q[5] + Q[6]]
 		if left <= 0 or not _ground_ready(a) or not _ground_ready(b) or not _ground_ready((a + b) / 2.0): keep.append(Q); continue
 		left -= 1
-		_lay_chunk(n, x, z, Q[3], u, Q[5], Q[6], step)
+		_lay_chunk(n, Q[1], Q[2], Q[3], Q[4], Q[5], Q[6])
 	track_q = keep
 
 
-func _lay_chunk(n: Node3D, x: float, z: float, y0: float, u: Vector2, i0: int, cnt: int, step: float) -> void:
-	var yaw := atan2(u.x, u.y)
+func _lay_chunk(n: Node3D, x: float, z: float, y0: float, P: PackedVector2Array, i0: int, cnt: int) -> void:
 	var xf: Array = [[], []]   # transforms for [track, trestle]
 	for i in range(i0, i0 + cnt):
-		var r0 := TRACK_R0 + i * step; var r1 := r0 + step
-		var pa := Vector2(x, z) + u * r0; var pb := Vector2(x, z) + u * r1; var pm := (pa + pb) / 2.0
+		var pa := P[i]; var pb := P[i + 1]; var pm := (pa + pb) / 2.0
+		var yaw := atan2(pb.x - pa.x, pb.y - pa.y); var step := pa.distance_to(pb)
 		var wet: bool = g.wild.in_water(pm.x, pm.y)
 		var ya := Wild.gy(pa.x, pa.y); var yb := Wild.gy(pb.x, pb.y)
 		var pitch := atan2(yb - ya, step)
@@ -1080,16 +1143,19 @@ func act(a: String, arg) -> void:
 		"trnrail":
 			var Stn: Dictionary = ui.o
 			var dd: PackedStringArray = str(arg).split(":")
-			var o2 = rail_at(Stn.si + int(dd[0]), Stn.sj + int(dd[1]))
-			if o2 == null or not link_ok(Stn, o2): return
+			var L0: Array = lines_of(Stn).filter(func(e): return e.o.si == Stn.si + int(dd[0]) and e.o.sj == Stn.sj + int(dd[1]))
+			if L0.is_empty(): return
+			var o2: Dictionary = L0[0].o; var w: PackedVector2Array = L0[0].way
 			st.close()
 			var nm := name_of(o2.si, o2.sj, 13) + " Halt"; var okey: String = o2.key
-			var L: float = Vector2(o2.x - Stn.x, o2.z - Stn.z).length()
+			var L := way_len(w)
+			var pts: Array = [{"x": g.player.x, "z": g.player.z}]
+			for q in w: pts.append({"x": q.x, "z": q.y})
 			var endf4 := func():
 				if not S().seen.has(okey): S().seen[okey] = nm
 				g.life.railm = int(g.life.get("railm", 0)) + roundi(L)
 				g.say("The cart rolls into %s." % nm, Color("#ffd8a0"))
-			start_ride({"kind": "cart", "pts": [{"x": g.player.x, "z": g.player.z}, {"x": Stn.x, "z": Stn.z}, {"x": o2.x, "z": o2.z}], "v": 24.0 if T.get("cartUp", false) else 18.0,
+			start_ride({"kind": "cart", "pts": pts, "v": 24.0 if T.get("cartUp", false) else 18.0,
 				"wheels": true, "hop": true, "name": nm, "end": endf4})
 		"trncartup":
 			if not T.get("cartUp", false) and pay(1200): T.cartUp = true
@@ -1238,14 +1304,11 @@ func draw(st, R: Rect2, x: float, y: float) -> void:
 			var Stn: Dictionary = o
 			st._txt(Vector2(x, y), Stn.n, 26, Color("#ffcf9a"))
 			y = st._wrap(Vector2(x, y + 22), "A halt on the Old Line, the miners' railway nobody runs any more. The carts still roll. Throw the switch for the line you want.", 13, Color("#a8a2b4"), W) + 6
-			var anyr := false
-			for nb in [[1, 0, "East"], [0, 1, "South"], [-1, 0, "West"], [0, -1, "North"]]:
-				var o4 = rail_at(Stn.si + nb[0], Stn.sj + nb[1])
-				if o4 == null or not link_ok(Stn, o4): continue
-				anyr = true; row.call(y)
-				st._txt(Vector2(x + 10, y + 20), "%s line to %s  ·  %d paces%s" % [nb[2], name_of(o4.si, o4.sj, 13) + " Halt", roundi(Vector2(o4.x - Stn.x, o4.z - Stn.z).length()), "" if T.seen.has(o4.key) else "  ·  you have not been there"], 14, Color.WHITE)
-				st._btn(Rect2(x + W - 110, y + 3, 100, 24), "Ride", "trnrail", "%d:%d" % [nb[0], nb[1]]); y += 34
-			if not anyr: st._txt(Vector2(x, y + 16), "The rails from here are all torn up.", 14, Color("#a8a2b4")); y += 30
+			for e: Dictionary in lines_of(Stn):
+				var o4: Dictionary = e.o
+				row.call(y)
+				st._txt(Vector2(x + 10, y + 20), "%s line to %s  ·  %d paces%s" % [dir_name(o4.x - Stn.x, o4.z - Stn.z).capitalize().replace(" ", "-"), name_of(o4.si, o4.sj, 13) + " Halt", roundi(way_len(e.way)), "" if T.seen.has(o4.key) else "  ·  you have not been there"], 14, Color.WHITE)
+				st._btn(Rect2(x + W - 110, y + 3, 100, 24), "Ride", "trnrail", "%d:%d" % [o4.si - Stn.si, o4.sj - Stn.sj]); y += 34
 			y += 12
 			if T.get("cartUp", false): st._txt(Vector2(x, y + 16), "Your greased axle-box makes every cart faster.", 13, Color("#7de07d"))
 			else: st._btn(Rect2(x, y + 4, 420, 26), "Buy a greased axle-box (1200 coins): carts run a third faster", "trncartup", null, p.coins >= 1200)
