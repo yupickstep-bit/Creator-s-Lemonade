@@ -379,6 +379,11 @@ func far_tick() -> void:
 	# the hole where the detailed ground is
 	var ci := floori(p.x / Wild.CH); var cj := floori(p.z / Wild.CH); var r := Wild.RADIUS
 	var hole := Vector4((ci - r) * Wild.CH, (cj - r) * Wild.CH, (ci + r + 1) * Wild.CH, (cj + r + 1) * Wild.CH)
+	for d in range(-r, r + 1):   # the outermost pieces of it still being made: the far land fills in, or you saw the sky through the ground
+		if not g.wild.built.has(Wild.chunk_key(ci - r, cj + d)): hole.x = (ci - r + 1) * Wild.CH
+		if not g.wild.built.has(Wild.chunk_key(ci + r, cj + d)): hole.z = (ci + r) * Wild.CH
+		if not g.wild.built.has(Wild.chunk_key(ci + d, cj - r)): hole.y = (cj - r + 1) * Wild.CH
+		if not g.wild.built.has(Wild.chunk_key(ci + d, cj + r)): hole.w = (cj + r) * Wild.CH
 	far_mat.set_shader_parameter("hole", hole); tree_mat.set_shader_parameter("hole", hole)
 
 
