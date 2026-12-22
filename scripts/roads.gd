@@ -202,12 +202,7 @@ func build_town(T: Dictionary) -> void:
 	Signs.posted(n, T.name, Vector3(x + 0.5, Wild.gy(x + 0.5, z + 12.0), z + 12.0))   # over the lane where you come in from the south
 	for q in [Vector2(-6, 6), Vector2(6, 6), Vector2(-6, -7), Vector2(6, -7)]:
 		_box(n, Vector3(0.12, 2.4, 0.12), Vector3(x + q.x, y0 + 1.2, z + q.y), HouseKit.mat("trim"))
-		# a small lantern: a dim flame between an iron foot and cap (it was a bright yellow cube)
-		_box(n, Vector3(0.13, 0.2, 0.13), Vector3(x + q.x, y0 + 2.54, z + q.y), _m("lantern", Color("#ffcf80"), Color("#a8641c")))
-		var iron := HouseKit.mat("trim")
-		for b2 in [[Vector3(0.24, 0.04, 0.24), 2.42], [Vector3(0.26, 0.05, 0.26), 2.67], [Vector3(0.12, 0.06, 0.12), 2.72]]: _box(n, b2[0], Vector3(x + q.x, y0 + float(b2[1]), z + q.y), iron)
-		for cx in [-0.09, 0.09]:
-			for cz in [-0.09, 0.09]: _box(n, Vector3(0.02, 0.22, 0.02), Vector3(x + q.x + cx, y0 + 2.54, z + q.y + cz), iron)
+		HouseKit.lantern(n, Vector3(x + q.x, y0 + 2.54, z + q.y))   # (it was a bright yellow cube)
 
 
 static func _v3(q: Vector2, y: float) -> Vector3: return Vector3(q.x, y, q.y)

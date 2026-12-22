@@ -46,6 +46,25 @@ static func _box(par: Node3D, size: Vector3, pos: Vector3, m: Material, ry := 0.
 	return mi
 
 
+static var _lantern: ArrayMesh = null
+
+## a small lantern (doors, street posts): a dim flame between an iron foot and cap; `at` is its middle. One mesh for all
+static func lantern(par: Node3D, at: Vector3) -> void:
+	if _lantern == null:
+		var gl := StandardMaterial3D.new(); gl.albedo_color = Color("#ffcf80"); gl.emission_enabled = true; gl.emission = Color("#a8641c"); gl.emission_energy_multiplier = 1.4
+		var iron := StandardMaterial3D.new(); iron.albedo_color = Color("#2a2622"); iron.roughness = 0.6
+		var P := [[Vector3(0.13, 0.2, 0.13), Vector3.ZERO], [Vector3(0.24, 0.04, 0.24), Vector3(0, -0.12, 0)], [Vector3(0.26, 0.05, 0.26), Vector3(0, 0.13, 0)], [Vector3(0.12, 0.06, 0.12), Vector3(0, 0.18, 0)]]
+		for cx in [-0.09, 0.09]:
+			for cz in [-0.09, 0.09]: P.append([Vector3(0.02, 0.22, 0.02), Vector3(cx, 0, cz)])
+		_lantern = ArrayMesh.new()
+		for part in [[P.slice(0, 1), gl], [P.slice(1), iron]]:
+			var st := SurfaceTool.new()
+			for b in part[0]:
+				var bm := BoxMesh.new(); bm.size = b[0]; st.append_from(bm, 0, Transform3D(Basis(), b[1]))
+			st.commit(_lantern); _lantern.surface_set_material(_lantern.get_surface_count() - 1, part[1])
+	var mi := MeshInstance3D.new(); mi.mesh = _lantern; mi.position = at; par.add_child(mi); _small(mi)
+
+
 ## trim: it casts no shadow and is not drawn from far off, so a street of houses stays cheap
 static func _small(mi: MeshInstance3D, fade := true) -> void:
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -142,13 +161,10 @@ static func build(par: Node3D, x: float, z: float, w: float, d: float, y0: float
 			Vector3(fx - nv.x * wt / 2.0, y0 + 0.04, fz - nv.y * wt / 2.0), mat("wood", Color("#7a6248")))
 		sl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if o.get("lamp", true):
-		if not _mats.has("_lamp"):
-			var lm := StandardMaterial3D.new(); lm.albedo_color = Color("#ffcf80"); lm.emission_enabled = true; lm.emission = Color("#c8802a"); lm.emission_energy_multiplier = 1.6
-			_mats["_lamp"] = lm
 		# it hangs over the door, clear of the windows either side
 		var lp := Vector3(fx + nv.x * 0.42, y0 + dh + 0.36, fz + nv.y * 0.42)
 		_small(_box(n, Vector3(0.05, 0.05, 0.44), Vector3(fx + nv.x * 0.22, lp.y + 0.2, fz + nv.y * 0.22), mat("trim"), ry))
-		_small(_box(n, Vector3(0.15, 0.24, 0.15), lp, _mats["_lamp"]))
+		lantern(n, lp)
 	# windows on the door's wall, either side, with shutters
 	var span := w if side in ["n", "s"] else d
 	if o.get("windows", true) and span >= 4.0 and not (hollow and o.get("glass", false)):

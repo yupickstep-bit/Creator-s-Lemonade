@@ -568,6 +568,10 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   Weapon icons: `icon_bolden.py` made them thick and bright from the pack's originals; a big icon drawn small goes through
   `ItemArt.soft` (the canvas filter is nearest, thin lines vanished; `assets/icons` import with mipmaps). Place names stand on
   boards (`Signs.posted`). `Lemonade.danger` = the level a hunted foe comes at, shown wherever the hunt is named.
+  Lamps are `HouseKit.lantern` (doors, Aldmoor's and the road towns' posts). A chunk's road mask `pm` is made in `Wild._shape` with
+  the next chunks' tiles, so roads join at the borders; a land's `tint` colours its grass only. What a caller raises behind a
+  gate wears that gate's look (`Game._summon_look`). `--watertest`'s "view moves smoothly" depends on the frame rate: on a busy
+  machine run it with `--fixed-fps 60`.
 - `mega_models.py` must export materials ("EXPORT"): without slot names every giant fell back to plain stone (`--megatest`
   checks the names).
 - Not built (owner to decide): a separate Hunter rank,

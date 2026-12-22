@@ -193,7 +193,7 @@ static func soft_mat(kind: String, c: Color) -> StandardMaterial3D:
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED; m.billboard_keep_scale = true
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	var hot := tune("soft_tune", "hot", 1.4)   # a little over white, so the middle blooms
+	var hot := 0.55 if kind == "puff" else tune("soft_tune", "hot", 1.4)   # a little over white, so the middle blooms (dust doesn't)
 	m.albedo_color = Color(hot, hot, hot, tune("soft_tune", "flame_a", 0.75) if kind == "flame" else 1.0)
 	m.albedo_texture = _flame_tex(int(k.get_slice("|", 1))) if kind == "flame" else _orb_tex(c, kind == "puff")
 	_soft[k] = m
@@ -204,7 +204,7 @@ static func _orb_tex(c: Color, puff: bool) -> Texture2D:
 	var gr := Gradient.new()
 	if puff:
 		gr.offsets = PackedFloat32Array([0.0, 0.45, 1.0])
-		gr.colors = PackedColorArray([Color(c, 0.5), Color(c, 0.3), Color(c, 0.0)])
+		gr.colors = PackedColorArray([Color(c, 0.42), Color(c, 0.22), Color(c, 0.0)])
 	else:
 		gr.offsets = PackedFloat32Array([0.0, 0.16, 0.36, 0.65, 1.0])
 		gr.colors = PackedColorArray([c.lerp(Color.WHITE, 0.85), c.lerp(Color.WHITE, 0.6), Color(c, 0.75), Color(c, 0.22), Color(c, 0.0)])

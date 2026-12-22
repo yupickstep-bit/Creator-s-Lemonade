@@ -91,6 +91,26 @@ func _ready() -> void:
 			p.pitch = pt; await _wait(20); await _shot("ride_%d" % int(absf(pt) * 100))
 		p.pitch = -0.15; p.wcd = [0.0, 0.0]; p.try_fire(g, 0); await _wait(5); await _shot("ride_swing")
 		await _wait(40); await _shot("ride_after")
+	if _want("road"):   # the plains' road by the West Gate, from the side of it
+		if not g.in_wild: g.enter_wild(); await _wait(10)
+		g.mounts.dismount(true); p.x = Wild.KX - 6.0; p.z = Wild.KZ + 22.0; p.yaw = PI / 2.0; p.pitch = -0.12; await _wait(30); await _shot("road")
+	if _want("town"):   # a road town's sign and lamps, by day and by night
+		if not g.in_wild: g.enter_wild(); await _wait(10)
+		var T: Dictionary = Realms.towns[0]
+		p.x = T.x + 0.5; p.z = T.z + 17.0; p.yaw = 0.0; p.pitch = 0.0; await _wait(60); await _shot("town_sign")
+		p.x = T.x + 4.6; p.z = T.z + 8.4; p.yaw = -0.7; await _wait(12); await _shot("town_lamp")
+		p.x = T.x - 6.9; p.z = T.z - 5.6; p.yaw = 0.35; p.pitch = 0.35; await _wait(12); await _shot("lantern")
+	if _want("thermal"):
+		if not g.in_wild: g.enter_wild(); await _wait(10)
+		g.mounts.dismount(true); p.x = Wild.KX - 6.0; p.z = Wild.KZ + 22.0; await _wait(20)
+		var th: Dictionary = g.player.mv._build_thermal({"key": "t", "x": p.x - 26.0, "z": p.z})
+		p.yaw = PI / 2.0; p.pitch = 0.25; await _wait(10); await _shot("thermal_day")
+		g.sky.tod = 0.75; await _wait(30); await _shot("thermal_night"); g.sky.tod = 0.2
+		th.node.queue_free()
+	if _want("inv"):
+		p.bag = []
+		for i in 24: p.bag.append(DB.make_weapon(DB.WEAPONS[(i * 13) % DB.WEAPONS.size()], 1 + i % 6))
+		g.inv.open() if g.inv.has_method("open") else g.inv.toggle(); await _wait(6); await _shot("inv")
 	print("PLAYFIX2SHOTS OK")
 	get_tree().quit()
 

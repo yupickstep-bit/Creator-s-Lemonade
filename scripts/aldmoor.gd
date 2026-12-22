@@ -145,11 +145,10 @@ static func dress(t) -> void:
 	var g = t.g
 	var wood: Material = t._surf("wood", Color.WHITE, 0.6)
 	var dark: Material = t._surf("wood", Color("#b09880"), 0.6)
-	var lamp := StandardMaterial3D.new(); lamp.albedo_color = Color("#ffc878"); lamp.emission_enabled = true; lamp.emission = Color("#ffc878"); lamp.emission_energy_multiplier = 2.0
 	# lamp posts on the kerbs of the Gate Road, the lanes and the plaza's corners
 	for q: Vector2 in AldmoorMap.LAMPS:
 		t._box(Vector3(0.1, 2.4, 0.1), Vector3(q.x, 1.2, q.y), dark)
-		t._box(Vector3(0.24, 0.3, 0.24), Vector3(q.x, 2.5, q.y), lamp)
+		HouseKit.lantern(t, Vector3(q.x, 2.54, q.y))
 	# Market Row: three stalls of produce
 	for st in AldmoorMap.STALLS:
 		t._box(Vector3(1.4, 0.12, 0.9), Vector3(st[0], 0.8, st[1]), wood)   # all on its one solid tile (task 43)

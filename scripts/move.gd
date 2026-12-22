@@ -762,7 +762,7 @@ void fragment() {
 	float ends = smoothstep(0.0, 0.25, UV.y) * smoothstep(1.0, 0.8, UV.y);
 	float wisp = 0.55 + 0.45 * sin(UV.x * 31.0 + sin(UV.y * 9.0 + TIME * 0.7) * 2.0) * sin(UV.y * 14.0 + TIME * 1.6);
 	ALBEDO = tint;
-	ALPHA = 0.1 * edge * ends * wisp;
+	ALPHA = 0.26 * edge * ends * wisp;
 }"
 static var _thermal_sh: Shader = null
 ## a warm column of rising air: a faint shimmer; gliders and wings ride it up (MVSITE.thermal)

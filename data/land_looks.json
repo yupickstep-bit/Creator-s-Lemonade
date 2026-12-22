@@ -4,7 +4,7 @@
    "name": "Grassy Plains",
    "ground": "lands/meadow_grass",
    "ground2": "lands/sparse_grass",
-   "path": "lands/grass_path",
+   "path": "world/sand",
    "shore": "world/sand",
    "cliff": "world/cliff_rock",
    "fog": "#8a9aa8",

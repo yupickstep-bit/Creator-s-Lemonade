@@ -95,6 +95,9 @@ func _ready() -> void:
 	await frames(2)
 	check(lord.kids == 0, "and may call more once they fall")
 	clear_foes()
+	g.gates.inside = {"theme": "ember_foundry"}
+	check(g._summon_look(mon("skull")).name == "Ember Skull", "what is raised behind a gate belongs there")
+	g.gates.inside = {}
 	# ---- a punch lands as the fist gets there
 	for i in 9: p.hot[i] = null
 	p.lhand = null; p.sync_hands()
@@ -175,6 +178,16 @@ func _ready() -> void:
 	g.mounts.dismount(true); await frames(2)
 	for i in 20: g._update_view_model(0.05)
 	check(g.rein_k == 0.0, "on foot again they are back in the guard")
+	# ---- a road runs on across a chunk's border
+	var cut := 0; var roads := 0
+	var cj0 := int(Wild.KZ + 22) / Wild.CH; var ci0 := int(Wild.KX) / Wild.CH - 1
+	for back in 4:
+		var A0 := Wild.gen_data(ci0 - back, cj0); var B0 := Wild.gen_data(ci0 - back, cj0 + 1)
+		Wild._shape(A0); Wild._shape(B0)
+		for i in Wild.CH + 1:
+			if A0.pm[Wild.CH * (Wild.CH + 1) + i] > 0.0: roads += 1
+			if A0.pm[Wild.CH * (Wild.CH + 1) + i] != B0.pm[i]: cut += 1
+	check(cut == 0 and roads > 0, "a road is the same from both sides of a chunk's border (%d corners)" % roads)
 	# ---- town names are on boards, not floating
 	var T: Dictionary = Realms.towns[0]
 	g.roads.build_town(T)

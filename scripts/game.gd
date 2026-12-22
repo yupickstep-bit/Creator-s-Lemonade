@@ -1762,8 +1762,19 @@ func summon(e: Enemy, body: String, n: int) -> void:
 		var a := randf() * TAU
 		var x := e.x + cos(a) * (e.cr + 0.8); var z := e.z + sin(a) * (e.cr + 0.8)
 		if not dun.is_wall(x, z) and dun.los(e.x, e.z, x, z) and not dun.collide(x, z, 0.3):   # never beyond a wall
-			var s := spawn(pool.pick_random(), x, z); s.aggro = true; s.minion = true
+			var s := spawn(_summon_look(pool.pick_random()), x, z); s.aggro = true; s.minion = true
 			s.spawned_by = weakref(e); e.kids += 1
+
+
+## behind a gate, what a caller raises looks and is named like the rest of that gate's monsters
+func _summon_look(m: Dictionary) -> Dictionary:
+	if gates == null or gates.inside.is_empty(): return m
+	var kind: String = {"skull": "_floater", "spider": "_crawler", "goblin": "_thrall"}.get(str(m.body), "")
+	for GM in (gates.theme_info(str(gates.inside.get("theme", ""))).get("models", {}) as Dictionary).values():
+		if kind != "" and str(GM[0]).ends_with(kind):
+			var o := m.duplicate(); o.gmodel = str(GM[0]); o.name = str(GM[1])
+			return o
+	return m
 
 
 func _ring_out(e: Enemy, n: int, spd: float, y: float, at := Vector2.INF) -> void:
@@ -2460,7 +2471,9 @@ func fx_punch(a: float, R: float, side: float, e: Enemy = null) -> void:
 	if e != null:
 		var d := Vector2(e.x - player.x, e.z - player.z).length()
 		var y: float = eye.y + A.y / maxf(0.2, Vector2(A.x, A.z).length()) * d
-		at = Vector3(e.x, clampf(y, e.eye_y(time) - e.m.s * 0.35, e.eye_y(time) + e.m.s * 0.25), e.z) - Vector3(e.x - player.x, 0, e.z - player.z) / maxf(0.01, d) * e.cr * 0.9 + rt * side * 0.06
+		y = clampf(y, e.eye_y(time) - e.m.s * 0.35, e.eye_y(time) + e.m.s * 0.25)
+		# back from the foe along your line of sight, so it shows on its chest and not down by its knees
+		at = Vector3(e.x, y, e.z).lerp(eye, clampf(e.cr * 0.9 / maxf(0.01, d), 0.0, 0.6)) + rt * side * 0.06
 	var mi := MonsterGear.glow("puff", Color("#efe4d2"))
 	mi.position = at + Vector3(0, Wild.gy(at.x, at.z), 0)
 	mi.set_meta("a", 0.0 if e != null else 0.55)   # how see-through it starts

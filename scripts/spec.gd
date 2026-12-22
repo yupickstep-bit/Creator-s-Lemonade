@@ -133,7 +133,7 @@ func xp(k: String, n: float, quiet := false) -> void:
 	if up > 0 and not quiet:
 		var A: Dictionary = D.RSPEC[k]
 		var now: Array = SK.values().filter(func(s): return s.sp == k and s.lv == int(x.L)).map(func(s): return s.n)
-		g.say("%s %s: level %d.%s Press F9 for Skills." % [A.ic, A.xpn, int(x.L), (" New to learn: " + ", ".join(now) + ".") if not now.is_empty() else ""], Color(A.c))
+		g.say("%s %s: level %d.%s Press F9 for Skills." % [A.ic, A.xpn, int(x.L), (" New to learn: " + ", ".join(now) + ".") if not now.is_empty() else ""], Color(A.c), true)   # in the side feed: the first step outside put four lines across the view
 		Sfx.play("level", -8.0)
 
 

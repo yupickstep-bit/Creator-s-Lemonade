@@ -478,6 +478,7 @@ static func _shape(D: Dictionary) -> void:
 	var cls := PackedByteArray(); cls.resize(W * W)
 	var sea := PackedByteArray(); sea.resize(W * W)
 	var lw := PackedFloat32Array(); lw.resize(W * W)
+	var road := PackedByteArray(); road.resize(W * W)
 	var near := {}
 	for j in W:
 		for i in W:
@@ -494,8 +495,16 @@ static func _shape(D: Dictionary) -> void:
 				var lx := gx - ni * CH; var lz := gz - nj * CH
 				c = ND.tiles[lz * CH + lx]; li = ND.land[(lz / GB) * (CH / GB) + lx / GB]
 			cls[j * W + i] = _wclass(c, li)
+			road[j * W + i] = 1 if c == T_PATH or c == T_KOPEN or c == T_BRIDGE else 0
 			sea[j * W + i] = 1 if li == 0 else 0
 			lw[j * W + i] = LWAVE[li] if li < LWAVE.size() else 0.0
+	# how much road touches each corner, the next chunks' tiles counted too (a road used to be cut off square at a border)
+	var pm := PackedFloat32Array(); pm.resize((CH + 1) * (CH + 1))
+	for j in CH + 1:
+		for i in CH + 1:
+			var q0 := (j + P) * W + i + P
+			pm[j * (CH + 1) + i] = minf(1.0, float(road[q0] + road[q0 - 1] + road[q0 - W] + road[q0 - W - 1]) * 0.5)
+	D.pm = pm
 	# the waterline: corners with water on one side and ground on the other; then a two-pass chamfer distance
 	var C := W + 1
 	var dist := PackedFloat32Array(); dist.resize(C * C)
@@ -950,16 +959,9 @@ func _build_job(ci: int, cj: int, ep: int) -> void:
 	var lg := {}
 	var PM := PackedFloat32Array(); var RM := PackedFloat32Array(); var SM := PackedFloat32Array()
 	if pg:
-		PM.resize((CH + 1) * (CH + 1)); RM.resize(PM.size()); SM.resize(PM.size())
+		PM = D.pm; RM.resize(PM.size()); SM.resize(PM.size())
 		for j in CH + 1:
 			for i in CH + 1:
-				var np := 0; var nt := 0
-				for q in [Vector2i(i - 1, j - 1), Vector2i(i, j - 1), Vector2i(i - 1, j), Vector2i(i, j)]:
-					if q.x < 0 or q.y < 0 or q.x >= CH or q.y >= CH: continue
-					var tq: int = D.tiles[q.y * CH + q.x]
-					nt += 1
-					if tq == T_PATH or tq == T_KOPEN or tq == T_BRIDGE: np += 1
-				PM[j * (CH + 1) + i] = clampf(float(np) / maxf(1.0, float(nt)) * 2.0, 0.0, 1.0)
 				RM[j * (CH + 1) + i] = clampf((_lat_at(D.lm, LN, i, j) - 1.2) / 2.5, 0.0, 1.0)
 				SM[j * (CH + 1) + i] = clampf((H[j * (CH + 1) + i] - 10.0) / 2.0, 0.0, 1.0) if RM[j * (CH + 1) + i] > 0.0 else 0.0
 	for z in CH:
