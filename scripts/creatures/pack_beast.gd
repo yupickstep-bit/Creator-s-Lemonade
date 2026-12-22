@@ -145,7 +145,8 @@ func set_gear(id: String, on: bool) -> void:
 	if MountHorse._data.is_empty():
 		MountHorse._data = JSON.parse_string(FileAccess.open("res://data/mounts.json", FileAccess.READ).get_as_text())
 	var G: Dictionary = MountHorse._data.get("mount_horse", {}).get("gear", {}).get(id, {})
-	var ps := _scene(str(G.get("file", "")))
+	var file := str(G.get("file", "")); var own := file.replace("/mount_horse/", "/%s/" % model_id)
+	var ps := _scene(own if ResourceLoader.exists(own) else file)   # a bridle is made for each head (tools/art_kit/scripts/bridle.py)
 	if ps == null: return
 	var part := ps.instantiate(); var holder := Node3D.new(); holder.name = "gear_" + id; skeleton.add_child(holder)
 	for mi in part.find_children("*", "MeshInstance3D", true, false):
