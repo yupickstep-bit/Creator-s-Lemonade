@@ -175,7 +175,7 @@
    "loop": false,
    "note": "an overhand throw: the thing leaves the hand at hit",
    "raise": 0.38,
-   "hit": 0.54,
+   "hit": 0.57,
    "open": 0.94,
    "stop": true
   },
