@@ -489,7 +489,7 @@ func labels() -> Array:
 		elif c.get("buttons") is Array:
 			for q in c.buttons:
 				if not q.get("on", true): continue
-				var r: Rect2 = UIKit.to_screen(c, q.rect) if c == g.stations else q.rect   # (the others keep it as it lands)
+				var r: Rect2 = UIKit.to_screen(c, q.rect) if c == g.stations else c.get_global_transform() * q.rect   # (the others keep it as it lands on them; a low screen draws the whole creator smaller)
 				L.append({"s": _word(c, q, r), "at": r.get_center() * k, "act": str(q.get("act", q.get("f", ""))), "arg": q.get("arg")})
 	return L
 
