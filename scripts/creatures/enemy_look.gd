@@ -44,7 +44,7 @@ var sk_on := false           # an attack's clip is playing (strike()): it lasts 
 var sk_p: Array = []         # its pace: [up to this second of the attack, how fast the clip runs], ...
 var hit_cd := 0.0
 var dead := false
-var _fall := {}              # on its way down (_falling): {feel, f: CombatFeel.fall_of, t: down by then at the latest, sk, bone: what is watched, y: when it is down to here}
+var _fall := {}              # on its way down (_falling): {feel, f: CombatFeel.fall_of, lead: how long before it lands its sound begins, t: which is by then at the latest, sk, bone: what is watched, y: how high it is, low: as high as it ends, v: how fast it falls}
 var _fl0 := 0.0
 var _last_pos := Vector3.INF
 var _over := false
@@ -549,6 +549,7 @@ func leave_body() -> void:
 	en.remove_child(self)
 	par.add_child(self)
 	global_transform = gt
+	for q in get_children(): if q.get_script() == LOD_SCRIPT: q.set("on_screen", null)   # (moved to a new parent the engine never calls it on the screen again while you go on looking at it: it stood there dead)
 	set_look(Color.WHITE, 0.0)
 	lag = 0.0; _bound = 0.0
 	if model != null: model.rotation.x = _rx0; model.position.y = _ly   # it falls from where it stood, not mid-bound
@@ -561,18 +562,18 @@ func leave_body() -> void:
 	if _has(cn):
 		_play(cn, bl("death", 0.2))
 		if anim and anim.has_animation(cn): ln = anim.get_animation(cn).length
-	_fall = {"feel": par.feel, "f": par.feel.fall_of(en), "t": minf(ln * 0.7, 1.2), "bone": -1}
-	if drop > 0.0: _fall.t = 0.45 - CombatFeel.at("fall.lead", float(_fall.f.heavy))
-	elif model != null:   # its chest is watched as it falls, or what stands highest in a body without one
+	var f: Dictionary = par.feel.fall_of(en); var lead := CombatFeel.at("fall.lead", float(f.heavy))
+	_fall = {"feel": par.feel, "f": f, "lead": lead, "t": minf(ln * 0.81, 1.4) - lead, "bone": -1, "v": 0.0}
+	if drop > 0.3: _fall.t = 0.45 - lead
+	elif model != null:   # its trunk is watched as it falls, or what stands highest in a body without one
 		var S := model.find_children("*", "Skeleton3D", true, false)
 		if not S.is_empty():
-			var sk := S[0] as Skeleton3D; var hi := -INF; var b := sk.find_bone("chest")
+			var sk := S[0] as Skeleton3D; var hi := -INF; var b := -1
+			for k in ["chest", "spine_02", "body", "core"]: if b < 0: b = sk.find_bone(k)
 			for i in range(sk.get_bone_count()) if b < 0 else [b]:
 				var y: float = (sk.global_transform * sk.get_bone_global_pose(i).origin).y - global_position.y
 				if y > hi: hi = y; _fall.bone = i
-			_fall.sk = sk
-			_fall.y = global_position.y + hi * CombatFeel.at("fall.start", float(_fall.f.heavy))
-			if hi < 0.45: _fall.bone = -1; _fall.t = 0.1   # (it lies low as it is)
+			_fall.sk = sk; _fall.y = hi; _fall.low = hi * 0.2   # (low: a trunk lying down is still this high)
 	en = null
 	var tw := create_tween()
 	if drop > 0.0: tw.tween_property(self, "position:y", -drop, 0.45).as_relative().set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
@@ -587,7 +588,9 @@ func _falling(dt: float) -> void:
 	var p := global_position
 	if _fall.bone >= 0 and is_instance_valid(_fall.sk):
 		var c: Vector3 = _fall.sk.global_transform * _fall.sk.get_bone_global_pose(_fall.bone).origin
-		if _fall.t > 0.0 and c.y > _fall.y: return
+		var y := c.y - p.y
+		_fall.v = lerpf(_fall.v, (_fall.y - y) / maxf(dt, 0.001), 1.0 - exp(-dt * 35.0)); _fall.y = y   # how fast it comes down
+		if _fall.t > 0.0 and (_fall.v < 0.2 or y - _fall.low > _fall.v * _fall.lead): return
 		p.x = c.x; p.z = c.z
 	elif _fall.t > 0.0: return
 	var q := _fall; _fall = {}

@@ -299,7 +299,7 @@ func body_down(at_p: Vector3, f: Dictionary) -> void:
 	g.later(at("fall.lead", h, Vector2(0.21, 0.3)), func():
 		if g.in_title: return
 		var big: bool = f.w >= num("fall.ground", 1.6)
-		g.kit.play("slam" if big else "puff", at_p, {"look": "stone", "k": minf(f.w, 3.5) * num("fall.dust", 1.1) * (0.4 if big else 1.0), "quiet": true, "world": true}))
+		g.kit.play("slam" if big else "puff", at_p, {"look": "stone", "k": minf(f.w, 3.5) * at("fall.dust", h, Vector2(1.9, 1.1)) * (0.4 if big else 1.0), "quiet": true, "world": true}))
 
 
 # ---------------------------------------------------------------- what a foe is made of

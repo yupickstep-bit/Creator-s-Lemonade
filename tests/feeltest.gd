@@ -299,7 +299,7 @@ func _wall() -> Array:
 	var best := [Vector2.ZERO, INF]
 	for q in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]:
 		var L := 0.0
-		while not g.dun.is_wall(g.player.x + q.x * L, g.player.z + q.y * L) and L < 40.0: L += 0.05
+		while L < 40.0 and not [-0.6, 0.0, 0.6].all(func(k): return g.dun.is_wall(g.player.x + q.x * L - q.y * k, g.player.z + q.y * L + q.x * k)): L += 0.05   # (as broad as you: round a pillar you would slip)
 		if L < best[1]: best = [q, L]
 	return best
 
@@ -365,15 +365,20 @@ func _bodies() -> void:
 		for i in 40:   # (until its model stands there)
 			await frames(1)
 			if e.look != null and e.look.model != null: break
-		var F: Dictionary = g.feel.fall_of(e)
+		var F: Dictionary = g.feel.fall_of(e); var lk = e.look
 		_heard(); g.kill(e)
 		var early := _heard().any(func(n): return str(n).begins_with("body_"))
-		var t0: float = g.time; var n := ""
-		while g.time - t0 < 1.8 and n == "":
+		var t0: float = g.time; var n := ""; var at := 0.0; var H := []   # H: [when, how high its chest is]
+		var bone: int = lk._fall.get("bone", -1); var sk = lk._fall.get("sk")
+		while g.time - t0 < 1.8:
 			await frames(1)
-			for h in _heard(): if str(h).begins_with("body_"): n = str(h)
-		if q[1] == "": check(n == "" and F.w == 0.0, "nothing of a %s falls" % q[0])
-		else: check(n.begins_with(q[1]) and not early and g.time - t0 > 0.05, "a dead %s (weight %.1f) lands %.2f s after your blow: %s" % [q[0], F.w, g.time - t0, n])
+			for h in _heard(): if n == "" and str(h).begins_with("body_"): n = str(h); at = g.time - t0
+			if is_instance_valid(sk) and bone >= 0: H.append([g.time - t0, (sk.global_transform * sk.get_bone_global_pose(bone).origin).y])
+		if q[1] == "": check(n == "" and F.w == 0.0, "nothing of a %s falls" % q[0]); continue
+		check(n.begins_with(q[1]) and not early and at > 0.05, "a dead %s (weight %.1f) lands with a sound of its weight: %s" % [q[0], F.w, n])
+		var lo: float = H.map(func(k): return k[1]).min(); var hi: float = H[0][1]
+		var land: float = H.filter(func(k): return k[1] < lo + (hi - lo) * 0.15)[0][0]; at += CombatFeel.at("fall.lead", float(F.heavy))
+		check(lo < hi * 0.5 and absf(at - land) < 0.16, "its chest goes down from %.2f to %.2f m in %.2f s, and the thump comes with it (%+.2f s)" % [hi, lo, land, at - land])
 	clear_foes()
 
 

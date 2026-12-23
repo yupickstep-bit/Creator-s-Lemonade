@@ -231,7 +231,7 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   of your health: red edges (`edges`), kick, hands, push (`Player.thrown`: never into a wall, water or off an edge), dulled sound, impact; blows close
   together add up into the next one felt (`gap`). `near`: below 30 % heart, colour, muffle. The bus "Body" is your own body's sounds: only "SFX" is ever
   dulled (`_muffle`). `swing`: a blow is heard as it goes (`whoosh`, loudest as it lands); one that meets nothing is only air, or what a wall answers
-  (`on_air`). `fall`: `EnemyLook._falling` watches a dead body's chest and `body_down` gives the thud and dust as it lands. `words`: `Game.say_p` writes
+  (`on_air`). `fall`: `EnemyLook._falling` watches a dead body's trunk come down and `body_down` gives the thud and dust as it lands. `words`: `Game.say_p` writes
   small beside the crosshair; `numbers.warn` words stay only over a monster without a table, and no switch hides them. `death`: `Game.dying` counts while you
   go down (`_go_down`, `Player.fall`), then `_fallen` brings `die()`, which itself takes no time; a test that sets your health to 0 sets
   `CombatFeel.D().death.s` to 0 first.
