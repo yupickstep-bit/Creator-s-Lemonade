@@ -463,6 +463,12 @@ func minutes_left(q: Dictionary) -> int:
 	return maxi(0, ceili((float(q.t1) - float(S().t)) / 60.0))
 
 
+## the master stands above the gate's monsters, more so the deeper its hall lies
+func master_lv(q: Dictionary, depth: int) -> int:
+	var FO := foes(); var el: Array = rank_info(q.rank).get("enemy_level", [1, 10])
+	return clampi(int(q.lv) + int(FO.get("boss_level_bonus", 2)) + floori(depth * float(FO.get("level_per_depth", 0.6))), int(el[0]), int(el[1]))
+
+
 func draw(st, Rc: Rect2, x: float, y: float) -> void:
 	var q: Dictionary = ui
 	if q.is_empty(): return
@@ -475,7 +481,8 @@ func draw(st, Rc: Rect2, x: float, y: float) -> void:
 	var lvtxt := ("%d+" % rl[0]) if int(rl[1]) >= 999 else ("%d to %d" % [rl[0], rl[1]])
 	var lines := [
 		"Recommended level: %s  (you are level %d)" % [lvtxt, int(Skills.sk(g).L)],
-		"Monster level: about %d  ·  Rooms: %d  ·  %s" % [q.lv, q.rooms, ("Its masters: %s and %s" % [T.get("boss", "?"), theme_info(str(q.theme2)).get("boss", "?")]) if is_mix(q) else "Its master: %s" % T.get("boss", "?")],
+		"Monster level: about %d, its master%s about %d  ·  Rooms: %d" % [q.lv, "s'" if is_mix(q) else "'s", master_lv(q, int(q.rooms) / 2), q.rooms],
+		("Its masters: %s and %s" % [T.get("boss", "?"), theme_info(str(q.theme2)).get("boss", "?")]) if is_mix(q) else "Its master: %s" % T.get("boss", "?"),
 		"Your Hunter rank (Guild rank): %s  ·  clearing it pays %d Guild points" % [Quests.GR[g.quests.rank()], int(rank_info(q.shown).get("guild_pts", 0))],
 		"It closes in %d minute%s." % [minutes_left(q), "" if minutes_left(q) == 1 else "s"],
 	]
@@ -706,7 +713,7 @@ func _fill(q: Dictionary, L: Dictionary) -> void:
 				var l := OmniLight3D.new(); l.light_color = Color("#ffb070"); l.light_energy = 1.4; l.omni_range = 6.0
 				l.position = Vector3(r.cx + 0.5, 1.2, r.cz + 0.5); g.dun.add_child(l)
 			"boss":
-				var blv := clampi(int(q.lv) + int(FO.get("boss_level_bonus", 2)) + floori(int(r.get("depth", 0)) * float(FO.get("level_per_depth", 0.6))), int(el[0]), int(el[1]))
+				var blv := master_lv(q, int(r.get("depth", 0)))
 				var e = _mon(q, "boss", boss_def(q.theme), Vector2(r.cx + 0.5, r.cz + 0.5), blv)
 				if e != null:
 					master_cap(e, q, blv)

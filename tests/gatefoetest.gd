@@ -60,6 +60,8 @@ func _ready() -> void:
 	check(elites.all(func(e): return GT.foes().modifiers[e.get_meta("mods")[0]].name in e.m.name), "named for them (%s)" % (elites[0].m.name if not elites.is_empty() else "-"))
 	var B: Array = g.enemies.filter(func(e): return e.has_meta("gboss"))
 	check(B.size() == 1 and B[0].m.name == "The Sporemother" and B[0].look != null and B[0].look.id == "boss_rootmother", "its master is the Sporemother, in her own model")
+	# (it told only the monsters' level: at level 4 the page said "about 1", and a master of level 4 took 66 s to fall)
+	check(absi(GT.master_lv(Q, int(Q.rooms) / 2) - int(B[0].get_meta("lv"))) <= 1, "the gate's page tells its level before you go in: about %d, and it is %d (the monsters at the door: %d)" % [GT.master_lv(Q, int(Q.rooms) / 2), int(B[0].get_meta("lv")), int(Q.lv)])
 	var rfb := Gates.ref_mon(T, int(B[0].get_meta("lv")))
 	var bhp := own_hp(B[0])
 	check(bhp <= rfb.x * float(FR.boss_cap[0]) + 0.5 and bhp >= rfb.x * 8.0 and B[0].dmg <= rfb.y * float(FR.boss_cap[1]) + 0.01, "the master is held to %sx an ordinary monster's health and %sx its blows (P3#17: %.0f HP = %.1fx, %.1f a blow = %.1fx)" % [str(FR.boss_cap[0]), str(FR.boss_cap[1]), bhp, bhp / rfb.x, B[0].dmg, B[0].dmg / rfb.y])
