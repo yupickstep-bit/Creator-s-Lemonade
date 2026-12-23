@@ -101,13 +101,12 @@ func natural() -> String:
 	var F: Dictionary = g.realm_world.fight
 	if F.get("kind", "") == "titan": return "titan"
 	var C = g.extras.colo
-	if C != null and C.get("st", "sleep") != "sleep": return "colossus"
+	if C != null and C.get("st", "sleep") != "sleep": return "final" if g.floor_n == int(DB.mt("final_floor", 20)) else "colossus"
 	var G = g.guard
 	if g.boss_fight and G != null and is_instance_valid(G):
 		if G.m.get("levi", false) or G.has_meta("levi"): return "levi"
 		if F.get("kind", "") == "lair": return {"goblin": "goblins", "devil": "devil", "dragon": "dragon"}.get(F.id, "boss")
 		if str(G.m.get("body", "")) == "dragon": return "dragon"
-		if not g.in_wild and g.floor_n >= 100: return "final"
 		return "boss"
 	if F.get("kind", "") == "lair": return {"goblin": "goblins", "devil": "devil", "dragon": "dragon"}.get(F.id, "war")
 	var R = g.extras.rush

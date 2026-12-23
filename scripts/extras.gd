@@ -14,6 +14,7 @@ const COLO_POW := [["Quake Ring", "Shockwaves roll across the floor. Jump over t
 	["Leap Smash", "It can walk now, and leaps onto you from across the room."], ["Stonelings", "Its hips are free: it shakes loose stone minions."],
 	["Core Beam", "Its chest is open: a low beam sweeps the room. Jump over it."], ["Spike Volley", "Its back is free: it fires rings of burning spikes."],
 	["Eye of Ruin", "Its head is free: homing fire orbs and lava where you stand."], ["Meteor Storm", "Fully awakened: meteors, wing gusts, and it never stops."]]
+const COLO_MOVE := ["quake", "slamR", "boulder", "fissure", "leap", "summon", "beam", "spikes", "orbs", "meteor"]   # the move each of those is
 
 var g
 var traps: Array = []
@@ -326,14 +327,19 @@ func rush_tick(dt: float) -> void:
 				g.say(b.name + " enters the arena!", Color("#ff6a5a")); g.shake(0.5)
 
 
-# ---------------------------------------------------------------- THE COLOSSUS: every 10th floor, waking a little more each time
+# ---------------------------------------------------------------- THE COLOSSUS: every 10th floor, waking further as you fight it
 
+## how deep it stands: how hard it hits and what it leaves go by this. What it can do goes by its stage (colo.t, 1-10)
 func colo_tier() -> int:
 	return clampi(g.floor_n / 10, 1, 10)
 
 
+## data/monsters.json _tune.colossus: "stages" by floor (the one it begins at, the one it ends at; past the list it is
+## fully awake from the start), one more for each equal share of its health
 func colo_floor() -> void:
-	var t := colo_tier()
+	var D: Dictionary = DB.mt("colossus", {})
+	var S: Array = (D.stages as Dictionary).get(str(g.floor_n), [10, 10])
+	var t := int(S[0])
 	var pil: Array = []
 	for c in [[10, 9], [32, 9], [10, 19], [32, 19], [10, 29], [32, 29]]:
 		for d in [[0, 0], [1, 0], [0, 1], [1, 1]]: pil.append(Vector2i(c[0] + d[0], c[1] + d[1]))
@@ -342,19 +348,18 @@ func colo_floor() -> void:
 	g.dun.build(DB.biome_of(g.floor_n))
 	g.player.x = 22.5; g.player.z = 38.5; g.player.yaw = 0.0; g.player.pitch = 0.12
 	g.env.fog_depth_end = 34.0
-	var named: Dictionary = DB.BOSSES[(g.floor_n / 5 - 1) % DB.BOSSES.size()]
-	var base := {"no": 4200 + t, "name": COLO_NAMES[t - 1], "body": "golem", "el": "fire", "c": "#4a4640", "acc": "#ff3a1a",
-		"hp": float(named.hp) * 1.1 * 2.4 * (1.0 + t * 0.1), "dmg": float(named.dmg) * 2.4 * (1.0 + t * 0.05), "s": 7.6,
+	var base := {"no": 4200 + colo_tier(), "name": COLO_NAMES[t - 1], "body": "golem", "el": "fire", "c": "#4a4640", "acc": "#ff3a1a",
+		"hp": 1.0, "dmg": float(D.dmg) * (1.0 + colo_tier() * 0.05), "s": 7.6,
 		"boss": true, "colo": true, "rate": 2.0, "shot": "boss", "fly": false, "elder": false}
 	var e = g.spawn(base, 22.5, 15.5)
 	e.ai = "colo"; e.dormant = true; e.cr = 2.35; e.body_mesh.visible = false; e.shadow_mi.visible = false
-	e.hp *= 1.1; e.max_hp = e.hp
+	e.hp = DB.boss_hp("colossus", g.floor_n); e.max_hp = e.hp
 	g.guard = e
 	g.stairs_sealed = true
 	var built := _colo_build(t)
 	built.g.position = Vector3(e.x, 0, e.z); add_child(built.g)
-	colo = {"e": e, "g": built.g, "P": built.P, "t": t, "yaw": 0.0, "st": "sleep", "T": 0.0, "cd": 3.0, "last": "", "waves": [], "bits": [],
-		"walk": 0.0, "lift": 0.0, "dead": false, "std_dmg": e.dmg, "enr": false, "ab": "", "dur": 1.0, "done": 0.0}
+	colo = {"e": e, "g": built.g, "P": built.P, "t": t, "first": t, "top": int(S[1]), "new": COLO_MOVE[t - 1], "yaw": 0.0, "st": "sleep", "T": 0.0, "cd": 3.0, "last": "", "waves": [], "bits": [],
+		"walk": 0.0, "lift": 0.0, "dead": false, "std_dmg": e.dmg, "enr": false, "ab": "", "dur": 1.8, "done": 0.0, "shed": true}
 	_colo_decor(t)
 	g.say("Floor %d. %s towers over the hall. %s" % [g.floor_n, COLO_NAMES[t - 1], "It looks like nothing but stone..." if t == 1 else ("It is fully awake." if t >= 10 else "Part of it is no longer stone.")], Color("#ffb070"))
 
@@ -414,7 +419,7 @@ func _colo_mats() -> Dictionary:
 func _colo_build(t: int) -> Dictionary:
 	var M := _colo_mats()
 	var awake: Array = COLO_PARTS.duplicate() if t >= 10 else COLO_PARTS.slice(0, t - 1)
-	var nxt: String = COLO_PARTS[t - 1] if t < 10 else ""
+	var nxt: String = COLO_PARTS[t - 1] if t <= COLO_PARTS.size() else ""   # at 9 every part is awake: only its wings are left
 	var mat_for := func(k: String): return M.flesh if k in awake else (M.crack if k == nxt else M.stone)
 	var mg := _colo_mega(t, M, awake, nxt)
 	if not mg.is_empty(): return mg
@@ -490,12 +495,13 @@ func _colo_mega(t: int, M: Dictionary, awake: Array, nxt: String) -> Dictionary:
 		var pn := MegaArt.part(root, nm)
 		MegaArt.set_part_mat(pn, mat_for.call(nm))
 		if nm in awake and pn is MeshInstance3D and (pn as MeshInstance3D).mesh != null:
-			# chunks of stone still clinging to freed parts
+			# chunks of stone still clinging to freed parts, in the same places each time it wakes further
 			var bb: AABB = (pn as MeshInstance3D).mesh.get_aabb()
+			var rng := RandomNumberGenerator.new(); rng.seed = hash(nm)
 			for c in 3:
-				var sz := 0.25 + randf() * 0.35
-				var ch := MeshInstance3D.new(); var cb := BoxMesh.new(); cb.size = Vector3(sz, sz * (0.6 + randf() * 0.8), sz); ch.mesh = cb; ch.material_override = MM.stone
-				ch.position = bb.position + Vector3(randf(), randf(), randf()) * bb.size; ch.rotation = Vector3(randf(), randf(), randf()); pn.add_child(ch)
+				var sz := 0.25 + rng.randf() * 0.35
+				var ch := MeshInstance3D.new(); var cb := BoxMesh.new(); cb.size = Vector3(sz, sz * (0.6 + rng.randf() * 0.8), sz); ch.mesh = cb; ch.material_override = MM.stone
+				ch.position = bb.position + Vector3(rng.randf(), rng.randf(), rng.randf()) * bb.size; ch.rotation = Vector3(rng.randf(), rng.randf(), rng.randf()); pn.add_child(ch)
 	P.core = MegaArt.part(root, "core")
 	MegaArt.set_part_mat(P.core, M.eye if "chest" in awake else M.eyeStone)
 	MegaArt.set_part_mat(MegaArt.part(root, "eyes"), M.eye if "head" in awake else M.eyeStone)
@@ -514,24 +520,31 @@ func _colo_mega(t: int, M: Dictionary, awake: Array, nxt: String) -> Dictionary:
 	return {"g": root, "P": P}
 
 
-func _colo_decor(t: int) -> void:
+## a lump of the statue's own stone
+func _colo_rock() -> MeshInstance3D:
 	var M := _colo_mats()
 	var stone: Material = M.stone; var crack: Material = M.crack
-	if MegaArt.on():   # the rubble is the statue's own stone
+	if MegaArt.on():
 		var k := float(MegaArt.data().get("tiles", {}).get("colossus", 0.35))
 		stone = MegaArt.mat("stone", k, Color("#c8c2b8")); crack = MegaArt.mat("crack", k, Color("#c8c2b8"))
 	var rock: Mesh = WorldArt.base_mesh("rock_a")   # broken rock; plain blocks if the model is missing
+	var s := 0.2 + randf() * 0.55
+	var b := MeshInstance3D.new()
+	var sz := Vector3(s, s * 0.7, s * 1.1)
+	if rock != null: b.mesh = rock; b.scale = sz / rock.get_aabb().size
+	else: var bm := BoxMesh.new(); bm.size = sz; b.mesh = bm
+	b.material_override = stone if randf() < 0.85 else crack
+	b.rotation = Vector3(randf() * 0.6, randf() * 3, randf() * 0.6)
+	add_child(b)
+	return b
+
+
+func _colo_decor(t: int) -> void:
 	# stone that already broke off the statue lies around its feet
 	var n := 6 + (mini(t - 1, 8) if t < 10 else 8) * 7
 	for i in n:
-		var a := randf() * TAU; var r := 3.0 + randf() * 5.0; var s := 0.2 + randf() * 0.55
-		var b := MeshInstance3D.new()
-		var sz := Vector3(s, s * 0.7, s * 1.1)
-		if rock != null: b.mesh = rock; b.scale = sz / rock.get_aabb().size
-		else: var bm := BoxMesh.new(); bm.size = sz; b.mesh = bm
-		b.material_override = stone if randf() < 0.85 else crack
-		b.position = Vector3(22.5 + cos(a) * r, 0.0 if rock != null else s * 0.3, 15.5 + sin(a) * r); b.rotation = Vector3(randf() * 0.6, randf() * 3, randf() * 0.6)
-		add_child(b)
+		var a := randf() * TAU; var r := 3.0 + randf() * 5.0
+		_colo_rock().position = Vector3(22.5 + cos(a) * r, 0.0, 15.5 + sin(a) * r)
 	for c in [[14, 30], [31, 30]]:
 		var l := OmniLight3D.new(); l.light_color = Color("#ff7a30"); l.light_energy = 1.2; l.omni_range = 16.0; l.position = Vector3(c[0], 3, c[1]); add_child(l)
 	var top := OmniLight3D.new(); top.light_color = Color("#cfd6e6"); top.light_energy = 1.5; top.omni_range = 26.0; top.position = Vector3(22.5, 7.0, 25)
@@ -541,7 +554,7 @@ func _colo_decor(t: int) -> void:
 ## how hard each attack hits: a slice of your max health (armor counts half), never less than a normal boss (coloHit)
 func colo_hit(frac: float) -> float:
 	var C = colo; var e = C.e; var st: Dictionary = g.player.st
-	e.dmg = max(C.std_dmg * frac * 2.5, g.player.max_hp * (100.0 + float(st.get("def", 0.0)) * 0.5) / 100.0 * frac * (1.0 + C.t * 0.03) * (1.15 if C.enr else 1.0))
+	e.dmg = max(C.std_dmg * frac * 2.5, g.player.max_hp * (100.0 + float(st.get("def", 0.0)) * 0.5) / 100.0 * frac * (1.0 + colo_tier() * 0.03) * (1.15 if C.enr else 1.0))
 	return e.dmg
 
 
@@ -569,6 +582,9 @@ func _colo_abilities(d: float) -> String:
 	if t >= 10:
 		L.append(["meteor", 3])
 		if d < 9: L.append(["gust", 2])
+	if L.any(func(a): return a[0] == C.new):   # a power it has just woken to comes first
+		var fresh: String = C.new; C.new = ""
+		return fresh
 	var pool := L.filter(func(a): return a[0] != C.last)
 	var tot := 0.0
 	for a in pool: tot += a[1]
@@ -759,16 +775,16 @@ func colo_tick(dt: float) -> void:
 		var d := Vector2(p.x - w.x, p.z - w.z).length()
 		if not w.hit and abs(d - w.r) < 0.45 and p.jy < 0.3: w.hit = true; p.hurt_by(w.dmg, "", e)
 		if w.r >= 28.0: w.m.queue_free(); C.waves.erase(w)
+	for b in C.bits:   # stone falling: off a part that wakes, or all of it at the end
+		b.vy -= 9.0 * dt
+		b.m.position += Vector3(b.vx, b.vy, b.vz) * dt
+		if b.m.position.y <= b.s / 2.0:
+			b.m.position.y = b.s / 2.0; b.vx *= 0.9; b.vz *= 0.9; b.rx *= 0.8; b.rz *= 0.8; b.vy = 0.0
+		b.m.rotation.x += b.rx * dt; b.m.rotation.z += b.rz * dt
 	if C.dead:
-		for b in C.bits:
-			b.vy -= 9.0 * dt
-			b.m.position += Vector3(b.vx, b.vy, b.vz) * dt
-			if b.m.position.y <= b.s / 2.0:
-				b.m.position.y = b.s / 2.0; b.vx *= 0.9; b.vz *= 0.9; b.rx *= 0.8; b.rz *= 0.8; b.vy = 0.0
-			b.m.rotation.x += b.rx * dt; b.m.rotation.z += b.rz * dt
 		P.light.light_energy = max(0.0, P.light.light_energy - dt * 0.6)
 		return
-	if not is_instance_valid(e) or e.hp <= 0.0:
+	if not is_instance_valid(e) or (e.hp <= 0.0 and not colo_holds(e)):
 		_colo_die(); return
 	C.lx = e.x; C.lz = e.z
 	var dx: float = p.x - e.x; var dz: float = p.z - e.z; var d2 := maxf(0.001, Vector2(dx, dz).length())
@@ -778,17 +794,25 @@ func colo_tick(dt: float) -> void:
 			C.st = "wake"; C.T = 0.0; g.boss_fight = true; e.dormant = false; e.aggro = true; g.shake(0.9)
 			g.say(e.m.name + " wakes!" + (" It has %d powers now." % t if t > 1 else ""), Color("#ff6a5a"))
 			g.play_music("calm")
-			g.later(3.2, func(): if colo != null and not colo.dead: g.say("New power: %s. %s" % COLO_POW[t - 1], Color("#ffb070")))
+			g.later(3.2, func(): if colo != null and not colo.dead and colo.t == t: g.say("New power: %s. %s" % COLO_POW[t - 1], Color("#ffb070")))
 	elif C.st == "wake":
 		C.T += dt
-		P.head.rotation.x = -0.25 * sin(min(1.0, C.T / 1.6) * PI)
-		if C.T > 1.8: C.st = "idle"; C.cd = 1.0
+		if not C.shed and C.T >= 0.4: _colo_shed(); P = C.P
+		var q: float = sin(min(1.0, C.T / (C.dur - 0.2)) * PI)
+		P.head.rotation.x = -0.25 * q
+		if C.t > C.first:   # it leans back, its free arms wide
+			P.up.rotation.x = -0.16 * q; P.armR.rotation.z = -0.55 * q
+			if C.t >= 3: P.armL.rotation.z = 0.55 * q
+			P.light.light_energy = lerpf(P.light.light_energy, 0.5 + C.t * 0.18, minf(1.0, dt * 3.0))
+		if C.T > C.dur: C.st = "idle"; C.cd = 1.0 if C.t == C.first else 0.4
 	elif p.hp > 0.0:
 		var ty := atan2(dx, dz)
 		var da := wrapf(ty - C.yaw, -PI, PI)
 		var turn: float = (0.45 if C.st == "act" else 1.1 + t * 0.06) * (0.5 if e.slow > 0.0 else 1.0)
 		C.yaw += clamp(da, -turn * dt, turn * dt)
-		if C.st == "idle":
+		if C.st == "idle" and C.t < C.first + int((1.0 - e.hp / e.max_hp) * (C.top - C.first + 1)):
+			_colo_wake()
+		elif C.st == "idle":
 			C.cd -= dt
 			var legs := 2 if t >= 5 else (1 if t >= 4 else 0)
 			if legs > 0 and d2 > 5.5:
@@ -809,6 +833,51 @@ func colo_tick(dt: float) -> void:
 	P.up.position.y = 2.6 + sin(g.time * 1.6) * 0.04
 	if P.has("wings") and C.ab != "gust":
 		for W in P.wings: W.rotation.y = sin(g.time * 1.2) * 0.15
+
+
+## a share of its health gone: it stops and roars. Whatever of it was still coming at you goes out: it does you no harm
+## until the beat is over
+func _colo_wake() -> void:
+	var C = colo; var e = C.e
+	C.t += 1; C.new = COLO_MOVE[C.t - 1]
+	C.st = "wake"; C.T = 0.0; C.dur = float((DB.mt("colossus", {}) as Dictionary).wake_s); C.shed = false
+	for w in C.waves: w.m.queue_free()
+	C.waves = []
+	for L: Array in [g.eshots, g.hazards]:
+		for q in L.duplicate():
+			if is_same(q.get("src"), e): q.mesh.queue_free(); L.erase(q)
+	g.player.burn = 0.0
+	e.voice("alert"); g.shake(0.4)
+
+
+## the stone cracks off the part that wakes and falls, and it has that part's power
+func _colo_shed() -> void:
+	var C = colo; var t: int = C.t
+	C.shed = true
+	var built := _colo_build(t)
+	built.g.transform = C.g.transform; add_child(built.g)
+	C.g.queue_free(); C.g = built.g; C.P = built.P
+	C.e.m.name = COLO_NAMES[t - 1]
+	var part: Node3D = MegaArt.part(C.g, COLO_PARTS[t - 2] if t < 10 else "back")   # (last of all its wings, out of its back)
+	var bb := AABB(Vector3(-1, 0, -1), Vector3(2, 2, 2))
+	if part is MeshInstance3D: bb = (part as MeshInstance3D).mesh.get_aabb()
+	else: part = C.P.up
+	for i in 16:
+		var b := _colo_rock()
+		b.global_position = part.global_transform * (bb.position + Vector3(randf(), randf(), randf()) * bb.size)
+		var a := randf() * TAU
+		C.bits.append({"m": b, "vx": cos(a) * (0.5 + randf() * 2.0), "vz": sin(a) * (0.5 + randf() * 2.0), "vy": randf() * 2.0,
+			"rx": (randf() - 0.5) * 6.0, "rz": (randf() - 0.5) * 6.0, "s": 0.0})
+	C.P.light.light_energy = 6.0   # the fire inside shows for a moment
+	Sfx.play("boom", -3.0, 0.6); g.shake(0.9)
+	g.say("New power: %s. %s" % COLO_POW[t - 1], Color("#ffb070"))
+
+
+## no one blow fells it before it has woken as far as it does on this floor: a last spark of its health holds until then
+func colo_holds(e) -> bool:
+	if colo == null or colo.dead or e != colo.e or colo.t >= colo.top: return false
+	e.hp = maxf(e.hp, 1.0)
+	return true
 
 
 ## it breaks apart: every block falls on its own (coloDie)
@@ -836,6 +905,6 @@ func _colo_die() -> void:
 		C.bits.append({"m": o, "vx": cos(a) * (0.8 + randf() * 2.5), "vz": sin(a) * (0.8 + randf() * 2.5), "vy": randf() * 2.5,
 			"rx": (randf() - 0.5) * 3.0, "rz": (randf() - 0.5) * 3.0, "s": min(bs.x, bs.y, bs.z)})
 	for k in 2: g.add_chest(ep.x + (1.6 if k else -1.6), ep.y + 1.5, k)
-	if C.t >= 5: g.add_chest(ep.x, ep.y + 3.0, 1)
+	if colo_tier() >= 5: g.add_chest(ep.x, ep.y + 3.0, 1)
 	g.stairs_sealed = false
 	g.say("%s crumbles! The stairs are open." % e.m.name, Color("#f6cf4e"))

@@ -128,6 +128,11 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   animation, pushes, collision, hitboxes and fights are unchanged; a missing file or `on: false` brings back the old build.
   A glow map must be multiplied (`emission_operator`): added to white emission it lights the whole surface (the floor-10 Colossus's white arm).
   Titans, the Leviathan and gate masters already wear pack models. `--megatest`.
+- The Depths' bosses (owner, 23 Dec 2026, `--bosstest`): a floor's boss has the health `_tune.boss_hp` (monsters.json,
+  `DB.boss_hp`) gives its kind there, whichever of the named ones stands on it; the bosses' own `hp` only counts outside.
+  Floor 20 (`final_floor`) is the end of the story: its Colossus brings the ending and Endless mode (`prog.endless`); the
+  floors below are Endless. The Colossus wakes further as you fight it (`_tune.colossus`: stages 1-5 on floor 10, 6-10 on
+  floor 20, fully awake below): `colo.t` is its stage (what it can do), `Extras.colo_tier()` its floor (how hard it hits).
   Close to: a second, finer layer of the giant's own set (`MegaArt.near_tex`, `near` by model; its light and dark only, faded
   out in the texture's own small mip levels, so nothing changes past some 50 m and Potato has none), and carved panels, chain and
   armour scales at reading height round the Chained King and the Standing Court (`MegaArt.foot`: `mega_foot.glb` from
@@ -642,7 +647,7 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   Every name goes through `worldmap._txt`, which keeps them off each other and off your arrow (`taken`): never letter the map another way.
   `--mapatlastest`; pictures `--mapshots`.
 - Play-test round 1 fixes (22 Dec 2026, `--playfix2test`, pictures `--playfix2shots`): `monsters.json` `_tune` holds
-  `lords` (floors 1-4: how much of their health and damage), `volley` (`Game.volley_k`: the first shot of one attacker's
+  `lords` (floors 1-8: how much of their damage), `volley` (`Game.volley_k`: the first shot of one attacker's
   volley hurts in full, the rest a little), `arrive` (no monsters near where you come in on floors 1-2) and `summons`
   (most a caller keeps, `Enemy.kids`). A holy shot no longer heals a boss, and bosses don't regenerate.
   `prog.best` is the deepest floor you stood on and rises as you play; `Deep.cleared()` is how many are behind you

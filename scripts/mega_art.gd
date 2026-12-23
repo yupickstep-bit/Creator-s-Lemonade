@@ -126,7 +126,7 @@ static func slot_mat(slot: String, model_id: String) -> StandardMaterial3D:
 ## (one entry per slot), so callers can tint or fade them.
 static func dress(root: Node, model_id: String, over := {}, shadows := false) -> Dictionary:
 	var used := {}
-	for mi in root.find_children("*", "MeshInstance3D", true, false):
+	for mi in root.find_children("*", "MeshInstance3D", true, false) + ([root] if root is MeshInstance3D else []):   # (a single part, like a wing of the Colossus, is a mesh itself)
 		var M := mi as MeshInstance3D
 		if M.mesh == null: continue
 		M.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

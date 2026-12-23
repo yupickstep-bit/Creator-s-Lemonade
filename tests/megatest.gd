@@ -80,15 +80,16 @@ func _ready() -> void:
 	eye.free()
 	# the Colossus: every waking tier
 	var X: Extras = g.extras
-	for t in [1, 5, 10]:
+	for t in [1, 5, 9, 10]:   # (at 9 every part is awake and there is none to crack next: it had no body on floor 90)
 		var B: Dictionary = X._colo_build(t)
 		var P: Dictionary = B.P
 		var ok: bool = B.g.has_meta("mega") and P.has("legR") and P.has("armL") and P.has("head") and P.has("core") and P.has("light")
 		ok = ok and is_equal_approx(P.up.position.y, 2.6) and P.armR.position.distance_to(Vector3(-2.45, 2.75, 0)) < 0.01
 		var arm_m: Material = (P.armR as MeshInstance3D).get_surface_override_material(0)
 		var head_m: Material = (P.head as MeshInstance3D).get_surface_override_material(0)
-		ok = ok and arm_m.resource_name == ("mega_flesh" if t >= 2 else "mega_crack") and head_m.resource_name == ("mega_flesh" if t >= 10 else "mega_stone")
+		ok = ok and arm_m.resource_name == ("mega_flesh" if t >= 2 else "mega_crack") and head_m.resource_name == ("mega_flesh" if t >= 9 else "mega_stone")
 		check(ok and (P.has("wings") == (t >= 10)), "the Colossus, tier %d: new model, parts at their pivots, woken parts are flesh" % t)
+		if t >= 10: check(P.wings.all(func(w): return w.get_surface_override_material(0) != null and w.get_surface_override_material(1).resource_name == "mega_flesh"), "its wings are dark skin on bones of flesh (they stayed the model's plain white)")
 		B.g.free()
 	for st in ["crack", "flesh"]:   # a glow map is multiplied, never added to white (the floor-10 Colossus's arm was a bright white slit)
 		var gm := MegaArt.mat(st, 0.35)

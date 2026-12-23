@@ -146,10 +146,14 @@
 			"ch": "deep",
 			"k": "best",
 			"n": 20,
-			"fame": 6,
-			"t": "You cleared the twentieth floor, where the first company wrote that the stone breathes.",
+			"fame": 25,
+			"t": "On the twentieth floor, where the first company wrote that the stone breathes, the Forgeborn woke at last and shattered into stone and ash under your hand. For the first time in a year the Depths were silent, and the bells of Aldmoor rang for you.",
 			"r": [
+				"You heard the bells. That was for $pname. The Forgeborn is dead, and the Depths are quiet.",
 				"Twenty floors down. The warden at the Stair-Keep has started writing $pname's name in red."
+			],
+			"g": [
+				"It's you! The bells were for you! My little one wants to touch your sword, if you don't mind."
 			]
 		},
 		{
@@ -188,7 +192,7 @@
 			"k": "best",
 			"n": 75,
 			"fame": 10,
-			"t": "You cleared the seventy-fifth floor. The Forgeborn's body down there was awake enough to look at you."
+			"t": "You cleared the seventy-fifth floor. The bodies of the Forgeborn down there are all awake, and they look at you."
 		},
 		{
 			"id": "best100",
@@ -196,12 +200,12 @@
 			"k": "best",
 			"n": 100,
 			"fame": 25,
-			"t": "On the hundredth floor the Forgeborn, fully awake at last, shattered into stone and ash under your hand, and for the first time in a year the Depths were silent. The bells of Aldmoor rang for you.",
+			"t": "You cleared the hundredth floor. Ten times the Forgeborn stood in your way, and ten times you left it in pieces behind you.",
 			"r": [
-				"You heard the bells. That was for $pname. The Forgeborn is dead, and the Depths are quiet."
+				"A hundred floors. The warden at the Stair-Keep has filled his book with $pname's name and asked the castle for a new one."
 			],
 			"g": [
-				"It's you! The bells were for you! My little one wants to touch your sword, if you don't mind."
+				"They say you went to where the maps stop, and the stairs still go down. Is that true?"
 			]
 		},
 		{

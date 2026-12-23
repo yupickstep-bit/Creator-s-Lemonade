@@ -1,11 +1,11 @@
 extends CanvasLayer
 class_name StoryPages
 ## Story pages with art (port of STORY, storyArt and showStory): a picture painted from blocks at 160 × 90 and
-## a line of text, page by page. "end" plays when the Forgeborn falls on floor 100 and opens Endless mode (the
+## a line of text, page by page. "end" plays when the Forgeborn falls on floor 20 and opens Endless mode (the
 ## owner took out the opening "intro" pages, 20 Dec 2026). Space, Enter or a click turns the page; Esc skips.
 
 const STORY := {
-	"end": [["fall", "On the hundredth floor, the Forgeborn, fully awake at last, shatters into stone and ash. For the first time in a year, the Depths are silent."],
+	"end": [["fall", "On the twentieth floor, the Forgeborn, fully awake at last, shatters into stone and ash. For the first time in a year, the Depths are silent."],
 		["party", "Above, the bells of Aldmoor ring. The people pour into the streets, singing the name of the knight who cleared the Depths."],
 		["depths", "Yet far below, something still stirs... Endless mode is now open at the Stair-Keep."]]}
 

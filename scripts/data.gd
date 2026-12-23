@@ -112,6 +112,18 @@ func boss_k(key: String, n: int, def: float) -> float:
 	return float(L[clampi(n, 0, L.size() - 1)]) if not L.is_empty() else def
 
 
+## the health of a Depths boss as it stands on its floor. kind: "lord", "named" or "colossus" (monsters.json _tune.boss_hp:
+## points of [floor, health]). Between two points it grows by the same factor every floor, so it never falls; below the
+## last one it goes on as the monsters' own does (diff)
+func boss_hp(kind: String, floor_n: int) -> float:
+	var L: Array = (MT["boss_hp"] as Dictionary)[kind]
+	var i := 1
+	while i < L.size() - 1 and floor_n > int(L[i][0]): i += 1
+	var a: Array = L[i - 1]; var b: Array = L[i]
+	if floor_n > int(b[0]): return float(b[1]) * diff(floor_n) / diff(int(b[0]))
+	return float(a[1]) * pow(float(b[1]) / float(a[1]), (floor_n - float(a[0])) / (float(b[0]) - float(a[0])))
+
+
 ## a burst-move number (charge_v, leap_v, roll_v, zig_fwd, zig_side, under_k, hop_k), or a top-level one (elder_k, boss_k)
 func mv(k: String, def: float) -> float:
 	var M: Dictionary = SPEED.get("moves", {})

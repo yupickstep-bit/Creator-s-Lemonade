@@ -220,7 +220,7 @@ func _ready() -> void:
 	var ended := [false]
 	check(not StoryPages.STORY.has("intro"), "no intro pages: the owner took them out")
 	g.pages.show_story("end", func(): ended[0] = true)
-	check(g.pages.on and g.pages.txt.text.begins_with("On the hundredth floor"), "the ending's first page")
+	check(g.pages.on and g.pages.txt.text.begins_with("On the twentieth floor"), "the ending's first page")
 	g.pages.next(); g.pages.next()
 	check(g.pages.on and g.pages.btn.text == "Begin", "page 3 of 3")
 	g.pages.next()

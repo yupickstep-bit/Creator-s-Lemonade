@@ -75,7 +75,7 @@ kingdoms, Titans, the Shattered Plains, caves and ruins, guild quests, multiplay
 | Dodge roll with invulnerable frames (Shift) | Done | Part 23: tap Shift to roll, hold it to sprint |
 | Punching with bare hands (Way of the Empty Hand) | Done | Part 22: punching; Part 48: the Way of the Empty Hand, its combos and its Oath |
 | Satan | Done | Part 47: a red door at the Stair-Keep. Three contracts at a time (kill monsters, Titans, bosses, Elder Beasts, climb floors), each harder than the last; fulfil one for a piece of Infernal gear |
-| Floor 20 cap and the floor picker at the Stair-Keep on the plains | Done | Part 47: the Stair-Keep's lift picks any floor you have reached. The Floor 20 cap is left out on purpose: Endless mode (Part 43) and the 100 floors replace it |
+| Floor 20 cap and the floor picker at the Stair-Keep on the plains | Done | Part 47: the Stair-Keep's lift picks any floor you have reached. The story ends on floor 20 (since 23 Dec 2026), but the way down is not capped there: the floors below are Endless mode |
 | Gates of Aldmoor shut until Floor 10 is cleared | Done | Part 49: the original's newest build keeps the gates open from the start (rOpen returns true) and only has the King cry the news at Floor 10; the port now does the same (Part 47 had shut them) |
 | Monster bodies | Partial | Port: puffed pixel bodies. Original also has sculpted, skinned monsters (Full/High) and the "grim look" |
 | Sounds per attack and per weapon kind | Done | Part 47: slash, stab, smash, whip and punch for melee; bow, throw, zap, boom and hum for the rest; a deeper ring for a Shardblade |
@@ -299,7 +299,7 @@ kingdoms, Titans, the Shattered Plains, caves and ruins, guild quests, multiplay
 | **The opening cutscene**: a narrated flight over the world | Removed | Part 42 built it; the owner took it out on 20 Dec 2026 (`scripts/cine.gd` deleted) |
 | The tutorial in Aldmoor | Done | Not ported on purpose: the original removed it (#67) |
 | A new game that starts inside | Done | Part 43: a new world opens in the great hall of Castle Aldmoor (`Game.first_steps`) |
-| Story pages with art, and Endless mode | Done | Part 43: the original's pixel pictures (the fall, the feast, the Depths; the four intro pages were taken out on 20 Dec 2026) and text, page by page; the ending when the Forgeborn falls on floor 100, which opens Endless mode |
+| Story pages with art, and Endless mode | Done | Part 43: the original's pixel pictures (the fall, the feast, the Depths; the four intro pages were taken out on 20 Dec 2026) and text, page by page; the ending when the Forgeborn falls on floor 20 (floor 100 until 23 Dec 2026), which opens Endless mode |
 | **Ten storylines** that begin on their own, with decisions and endings | Done | Part 42: 134 steps, rumours, story people in town and out in the lands, decisions, duels, endings with boons and titles; eight crossovers and What the Stones Remember |
 | The Storylines page | Done | Part 42 (O) |
 | The Ninth Name (Orrin's Silence storyline) | Done | Part 43: eight steps with Halewyn and Ysolde, the Hollow Heart, the Burrower Queen, the Warden of the Wall, the Ninth Plinth, three endings (keep the silence, say it, write it down) with titles, rewards and the Ninth of the Vast; Orrel's errands; on the quest tracker |

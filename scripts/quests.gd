@@ -15,7 +15,7 @@ var ACH: Array = [
 	["slay1k", "Reaper", "Slay 1,000 monsters", "kills", 1000], ["slay10k", "Extinction", "Slay 10,000 monsters", "kills", 10000],
 	["f5", "Into the Dark", "Reach floor 5", "maxFloor", 5], ["f10", "Deep Delver", "Reach floor 10", "maxFloor", 10],
 	["f20", "Abyss Walker", "Reach floor 15", "maxFloor", 15], ["f30", "Unbroken", "Reach floor 20, where the Colossus sleeps", "maxFloor", 20],
-	["f50", "Legend of the Depths", "Defeat the Colossus on floor 20", "maxFloor", 21], ["f101", "Endless", "Reach floor 100", "maxFloor", 100],
+	["f50", "Legend of the Depths", "Defeat the Colossus on floor 20", "endless", 1], ["f101", "Endless", "Reach floor 100", "maxFloor", 100],
 	["boss1", "Giant Slayer", "Defeat a boss", "bosses", 1], ["boss10", "Boss Hunter", "Defeat 10 bosses", "bosses", 10],
 	["titan", "Titanfall", "Bring down a Titan", "titans", 1], ["rush", "Survivor", "Survive a Mob Rush", "rushes", 1],
 	["dash", "Nimble", "Dash 100 times", "dashes", 100], ["secret", "Explorer", "Find a secret room", "secrets", 1],

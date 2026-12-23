@@ -19,7 +19,7 @@ var shown: Array = []      # what the item list shows: [kind, key]
 const KINDS := ["Weapons", "Armour", "Trinkets", "Gems"]
 const TIMES := [["Dawn", 0.02], ["Noon", 0.25], ["Dusk", 0.48], ["Midnight", 0.75]]
 const WEATHER := ["clear", "rain", "snow", "ash", "dust"]
-const FLOORS := [1, 5, 10, 25, 50, 75, 100]
+const FLOORS := [1, 5, 10, 20, 25, 50, 75, 100]
 
 
 func _init() -> void:

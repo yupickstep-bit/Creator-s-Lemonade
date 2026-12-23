@@ -739,11 +739,12 @@ func start_floor() -> void:
 	if named:
 		gm = DB.BOSSES[(floor_n / 5 - 1) % DB.BOSSES.size()].duplicate()
 		var bn: int = maxi(0, (floor_n - 5) / 10)   # the first named boss (floor 5) is gentler; later ones keep x2.4 (monsters.json _tune)
-		gm.hp *= DB.boss_k("hp_k", bn, 2.64); gm.dmg *= DB.boss_k("dmg_k", bn, 2.4); gm.s = float((DB.mt("named_boss", {}) as Dictionary).get("s", 3.2))
+		gm.dmg *= DB.boss_k("dmg_k", bn, 2.4); gm.s = float((DB.mt("named_boss", {}) as Dictionary).get("s", 3.2))
 	else:
 		gm = DB.make_guardian(floor_n)
 	guard = spawn(gm, boss_r.cx + 0.5, boss_r.cz + 0.5)
 	guard.dormant = true
+	guard.hp = DB.boss_hp("named" if named else "lord", floor_n); guard.max_hp = guard.hp   # by the floor, whichever of them stands here
 	if not named: soften(guard, floor_n)
 	stairs_sealed = named
 	# chests
@@ -1507,6 +1508,7 @@ func hit(e: Enemy, d: float, w: Dictionary, no_chain := false) -> void:
 
 
 func kill(e: Enemy) -> void:
+	if extras.colo_holds(e): return   # the Colossus still has further to wake
 	enemies.erase(e)
 	player.kills += 1
 	pets.on_kill()
@@ -1586,10 +1588,11 @@ func kill(e: Enemy) -> void:
 				T[e.m.body] = 1; prog.trophies = T; player.recompute()
 				var bname: String = e.m.name   # (the lambda must not hold the enemy: it is freed before it runs)
 				later(2.5, func(): say("A trophy of %s will stand in the Hall of Trophies: +3%% damage forever!" % bname, Color("#ffb347")))
-		if floor_n >= 100 and not in_cave and not in_wild and not prog.has("endless"):
+		var last: int = DB.mt("final_floor", 20)
+		if e.m.has("colo") and floor_n >= last and not prog.has("endless"):   # (deeper: a save that was already past it)
 			# the Forgeborn falls: the ending's pages, and Endless mode opens (showStory('end'))
 			prog.endless = 1; quests.life_add("endless")
-			later(3.0, func(): pages.show_story("end", func(): say("Endless mode is open: the Stair-Keep goes on past floor 100, and the floors keep getting harder.", Color("#ffcf6a"))))
+			later(3.0, func(): pages.show_story("end", func(): say("Endless mode is open: the Stair-Keep goes on past floor %d, and the floors keep getting harder." % last, Color("#ffcf6a"))))
 		play_music("dun2")
 	e.leave_body()
 	e.queue_free()
@@ -2077,11 +2080,9 @@ func volley_k(src) -> float:
 	return 1.0
 
 
-## the lords of the first floors are gentler (monsters.json _tune.lords, by floor)
+## the lords of the first floors hit softer (monsters.json _tune.lords, by floor)
 func soften(e: Enemy, f: int) -> void:
-	var L: Dictionary = DB.mt("lords", {})
-	var H: Array = L.get("hp_k", []); var D: Array = L.get("dmg_k", [])
-	if f >= 1 and f <= H.size(): e.hp *= float(H[f - 1]); e.max_hp *= float(H[f - 1])
+	var D: Array = (DB.mt("lords", {}) as Dictionary).get("dmg_k", [])
 	if f >= 1 and f <= D.size(): e.dmg *= float(D[f - 1])
 
 
