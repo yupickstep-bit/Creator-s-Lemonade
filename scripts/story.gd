@@ -642,6 +642,7 @@ func lines() -> Array:
 	for id in s.s:   # a rumour you have heard: who to find (it used to be a five-second line and then nothing)
 		if int(s.s[id].st) == 1 and D.ALL.has(id): A.append(["❔ Lead: " + who_plain(lead_who(id)), rumour(id), Color("#cbb898")])
 	if g.spec: A = g.spec.tracker() + A   # the traditions' questlines (Part 48)
+	if g.powers: A = g.powers.tracker() + A   # the powers' missions
 	return (L.slice(0, maxi(2, 6 - mini(3, A.size()))) + A.slice(0, 3)).slice(0, 6)
 
 

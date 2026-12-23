@@ -656,7 +656,7 @@ func _ride_tick(dt: float) -> void:
 				var tk: float = {"loyal": 1.3, "curious": 1.15, "independent": 0.75}.get(Breed.genes(o.c).tmp, 1.0)
 				o.c.bond = min(1.0, float(o.c.get("bond", 0.0)) + dt / 1800.0 * tk)
 		if S0.ab == "heal":
-			p.hp = min(p.max_hp, p.hp + p.max_hp * 0.02 * dt); p.burn = 0.0; p.pT = 0.0
+			p.mend(p.max_hp * 0.02 * dt); p.burn = 0.0; p.pT = 0.0
 		if S0.ab == "shadow":
 			for e in g.enemies:
 				if e.aggro and Vector2(e.x - p.x, e.z - p.z).length() > 5.0 and not e.m.get("boss", false): e.aggro = false

@@ -96,7 +96,7 @@ func drink(id: String) -> String:
 	var bits: Array = []
 	if p.has("heal"):
 		var h := minf(pl.max_hp - pl.hp, pl.max_hp * float(p.heal))
-		pl.hp = minf(pl.max_hp, pl.hp + pl.max_hp * float(p.heal))
+		pl.mend(pl.max_hp * float(p.heal))
 		bits.append("+%d HP" % roundi(h))
 	if p.has("mana"): pl.mana = pl.mana_max(); bits.append("mana full")
 	if p.get("cure", false) or p.has("heal"): pl.burn = 0.0; pl.pT = 0.0

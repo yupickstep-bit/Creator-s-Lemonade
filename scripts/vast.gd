@@ -161,7 +161,7 @@ func _fx_tick(dt: float) -> void:
 		fx[k] = float(fx[k]) - dt
 		if fx[k] <= 0.0: fx.erase(k)
 	var p = g.player
-	if fx_on("abyss") or fx_on("whisper") or fx_on("starlit") or fx_on("dream"): p.hp = minf(p.max_hp, p.hp + p.max_hp * 0.015 * dt)
+	if fx_on("abyss") or fx_on("whisper") or fx_on("starlit") or fx_on("dream"): p.mend(p.max_hp * 0.015 * dt)
 	if fx_on("drag") or fx_on("hunger"): p.hp = maxf(1.0, p.hp - p.max_hp * 0.03 * dt)
 	if fx_on("hunger") and eye != null:
 		var v := Vector2(eye.x - p.x, eye.z - p.z)

@@ -112,6 +112,7 @@ func _ready() -> void:
 	blades = Blades.new(); blades.g = self; add_child(blades)   # Anelse Blades (Part 47)
 	deep = Deep.new(); deep.g = self; add_child(deep)
 	spec = Spec.new(); spec.g = self; add_child(spec)   # the 13 specialization traditions (Part 48)
+	powers = Powers.new(); powers.g = self; add_child(powers)   # the 71 powers (scripts/powers.gd)
 	split = Split.new(); split.g = self; add_child(split)   # two players on one screen (Part 50)
 	world2 = World2.new(); world2.g = self; add_child(world2)   # the map you uncover, the far view, rain, the signpost, the gate, animals, camps, companions (Part 49)
    # the Sleeper Below, Satan, the gates of Aldmoor (Part 47)   # the loading screen, key rebinding, save backups, the reach arc (Part 46)   # alpha and water monsters, Mythical items, the Coin Cave (Part 45)
@@ -432,6 +433,7 @@ var final: Final
 var blades: Blades
 var deep: Deep
 var spec: Spec
+var powers: Powers
 var world2: World2
 var split: Split
 var pages: StoryPages
@@ -613,6 +615,7 @@ func _clear() -> void:
 	enemies = []; pshots = []; eshots = []; fx = []; pickups = []; pending = []
 	guard = null; boss_fight = false
 	if tactics: tactics.reset()
+	if powers: powers.on_clear()
 	if graves: graves.reset_view()
 	death_t = 0.0
 
@@ -864,7 +867,8 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_P: if not over: stations.open("people")
 			KEY_K: if not over: stations.open("discover")
 			KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9:
-				# holding a wand, 1-5 cast its spells; otherwise they pick a hotbar slot
+				# with the powers' key held, 1-4 use them; holding a wand, 1-5 cast its spells; otherwise they pick a hotbar slot
+				if powers.number(e.physical_keycode - KEY_1): return
 				if e.physical_keycode > KEY_5 or over or not Wands.cast(self, e.physical_keycode - KEY_1): _hot_pick(e.physical_keycode - KEY_1)
 			KEY_TAB: swap_hand()
 			KEY_E: if not over: inv.open()            # E opens the inventory, G talks and uses (the original's keys)
@@ -963,6 +967,7 @@ func _frame(dt: float) -> void:
 	blades.tick(dt)
 	deep.tick(dt)
 	spec.tick(dt)
+	powers.tick(dt)
 	world2.tick(dt)
 	quests.tick(dt)
 	gates.banner_t -= dt; gates.card_t -= dt   # the gates' banner and clear screen fade wherever you are
@@ -997,17 +1002,18 @@ func _frame(dt: float) -> void:
 	_update_view_model(dt)
 	_trail_tick(dt)
 	if tactics: tactics.tick(wdt)
-	for e in enemies: e.tick(wdt, self)
+	for e in enemies: powers.tick_foe(e, wdt)
 	_tick_pshots(dt)
 	player.ab_tick(dt, self)
-	extras.trap_tick(wdt)
+	var tdt := wdt * powers.time_things()   # (Time Break holds what they threw and laid, and their traps)
+	extras.trap_tick(tdt)
 	extras.doors_tick(dt)
 	extras.secret_tick()
 	extras.rush_tick(wdt)
-	extras.colo_tick(wdt)
-	_tick_eshots(wdt)
-	_tick_hazards(wdt)
-	_tick_timers(wdt)
+	extras.colo_tick(wdt * powers.time_big())
+	_tick_eshots(tdt)
+	_tick_hazards(tdt)
+	_tick_timers(tdt)
 	_tick_pending(dt)
 	for e in enemies.duplicate():
 		if e.hp <= 0.0: kill(e)
@@ -1074,6 +1080,7 @@ func die() -> void:
 		prog.best = max(int(prog.get("best", 0)), floor_n)   # only a real Depths floor counts (not a land's or a gate's level)
 		stock = []   # the merchant restocks, as when you walk back up: a plain weapon waits, for yours is down there
 	var G: Dictionary = graves.make(where, keep)
+	if powers: powers.on_die()
 	player.hp = player.max_hp; player.burn = 0.0; player.pT = 0.0; player.pd = 0.0; player.slow_t = 0.0
 	player.inv = 2.0; player.phx = false; player.dash_t = -1.0
 	player.stam = player.stam_max(); player.mana = player.mana_max(); player.exh = false
@@ -1270,7 +1277,7 @@ func _player_fire(w: Dictionary) -> void:
 			for j in (3 if pat == "chain" else 1) + (2 if pierce else 0):
 				pts.append(Vector3(cur.x, cur.eye_y(time), cur.z))
 				hit(cur, d * (1.0 if j == 0 else 0.75), w)
-				if pat == "siphon": player.hp = min(player.max_hp, player.hp + d * 0.15)
+				if pat == "siphon": player.mend(d * 0.15, true)
 				cur = nearest(cur.x, cur.z, 3.5, seen, true)
 				if cur == null: break
 				seen.append(cur)
@@ -1402,7 +1409,7 @@ func _tick_pshots(dt: float) -> void:
 			if Vector2(e.x - cp.x, e.z - cp.z).length() < e.cr + q.r and abs(e.eye_y(time) - cp.y) < e.m.s * 0.6 + 0.2:
 				q.hs.append(e)
 				if feel: feel.src_player = true
-				hit(e, q.d, q.w); q.pc -= 1
+				hit(e, q.d, q.w, q.get("spark", false)); q.pc -= 1
 				if feel: feel.src_player = false
 				if q.get("split", false):
 					q.split = false
@@ -1440,6 +1447,7 @@ func hit(e: Enemy, d: float, w: Dictionary, no_chain := false) -> void:
 	if w.has("forged"): d = Forge.weapon_hit(self, w.get("_src", w), d)   # forged weapons wear; broken, half as hard
 	if w.has("sb"): d *= blades.mul(w)   # an untrained Anelse Blade glances off; a bonded one bites
 	if w.name != "ability": d = spec.on_hit(e, d, w)   # sneaking, marks, dragons, bare hands (Part 48)
+	d = powers.mul(e, d, w, no_chain)
 	var Mx: Dictionary = e.M if e.M else Enemy.NOFX
 	if w.get("name", "") != "ability": d *= mounts.dmg_mul() * people.dmg_mul() * vast.dmg_mul()   # a Frost Wolf's pack hunting
 	d *= Mx.get("in", 1.0)
@@ -1455,15 +1463,15 @@ func hit(e: Enemy, d: float, w: Dictionary, no_chain := false) -> void:
 	var is_ab: bool = w.name == "ability"
 	var BX: Dictionary = {} if is_ab else player.bst_of(w)
 	var SX: Dictionary = {} if is_ab else player.sock_fx(w)
-	var crit: float = (float(player.st.get("crit", 0.05)) if is_ab else player.w_crit(w)) + Mx.get("critIn", 0.0)
+	var crit: float = (float(player.st.get("crit", 0.05)) if is_ab else player.w_crit(w)) + Mx.get("critIn", 0.0) + powers.sure(w, no_chain)
 	if randf() < crit:
-		d *= 2.0 + (0.0 if is_ab else float(w.get("cs", {}).get("critd", 0.0))); col = Color("#ffd34d")
+		d *= 2.0 + (0.0 if is_ab else float(w.get("cs", {}).get("critd", 0.0)) + powers.critd()); col = Color("#ffd34d")
 	for el in w.get("elems", []):
 		match el:
 			"fire": e.burn = 3.0; e.bd = max(e.bd, d * 0.3)
 			"frost": e.slow = 1.5
 			"poison": e.pT = 4.0; e.pd = min(e.pd + d * 0.12, d * 1.5)
-			"holy": player.hp = min(player.max_hp, player.hp + 0.6)
+			"holy": player.mend(0.6, true)
 			"void":
 				if randf() < 0.2: d *= 2.0; col = Color("#c9a3ff")
 			"shock":
@@ -1494,7 +1502,7 @@ func hit(e: Enemy, d: float, w: Dictionary, no_chain := false) -> void:
 	# Ember ability, gems, trinket boosts, lifesteal
 	if player.A.has("ember") and randf() < min(0.5, 0.12 * player.A.ember): e.burn = 3.0; e.bd = max(e.bd, d * 0.3)
 	if SX.get("twin", 0.0) > 0.0 and randf() < min(0.6, SX.twin): e.hp -= d; pop_text(e, "×2", Color("#ffd84a"))
-	if SX.get("leech", 0.0) > 0.0: player.hp = min(player.max_hp, player.hp + d * SX.leech)
+	if SX.get("leech", 0.0) > 0.0: player.mend(d * SX.leech, true)
 	if randf() < min(0.8, SX.get("ember", 0.0) + BX.get("burn", 0.0)): e.burn = 3.0; e.bd = max(e.bd, d * 0.35)
 	if randf() < min(0.8, SX.get("frost", 0.0) + BX.get("chill", 0.0)): e.slow = max(e.slow, 1.6)
 	if randf() < min(0.8, SX.get("venom", 0.0) + BX.get("venom", 0.0)): e.pT = 4.0; e.pd = max(e.pd, d * 0.15)
@@ -1504,13 +1512,14 @@ func hit(e: Enemy, d: float, w: Dictionary, no_chain := false) -> void:
 			fx_line(Vector3(e.x, e.eye_y(time), e.z), Vector3(nz.x, nz.eye_y(time), nz.z), Color("#ffe88a"))
 			hit(nz, d * 0.6, w, true)
 	if SX.get("fortune", 0.0) > 0.0 and e.hp <= 0.0: drop_coins((6.0 + floor_n * 3.0) * SX.fortune * 4.0, e.x, e.z)
-	player.hp = min(player.max_hp, player.hp + d * (float(player.st.get("ls", 0.0)) + float(w.get("cs", {}).get("ls", 0.0))))
+	player.mend(d * powers.steal(float(player.st.get("ls", 0.0)) + float(w.get("cs", {}).get("ls", 0.0))), true)
 	# trinket stacks and weapon enchantments
 	for k in player.procs:
 		if randf() < player.procs[k]: e.add_stack(k, d, self)
 	for k in w.get("ench", []):
 		var F: Dictionary = DB.FXD.get(k, {})
 		if not F.is_empty() and randf() < F.ch * (1.0 + BX.get("fx", 0.0)): e.add_fx(k, d, self)
+	powers.after_hit(e, d, w)
 
 
 func kill(e: Enemy) -> void:
@@ -1527,7 +1536,7 @@ func kill(e: Enemy) -> void:
 	var elder: bool = e.m.get("elder", false)
 	var luck: float = player.st.get("luck", 0.0)
 	# Vigor heals and Swiftness speeds you up on every kill
-	if player.A.has("vigor"): player.hp = min(player.max_hp, player.hp + 2.0 * player.A.vigor)
+	if player.A.has("vigor"): player.mend(2.0 * player.A.vigor)
 	if player.A.has("swift"): player.swift_t = 2.0
 	# EXP: stronger monsters give much more, bosses ten times, elders three (rXpKill)
 	Wands.mat_drop(self, e)
@@ -1552,6 +1561,7 @@ func kill(e: Enemy) -> void:
 	blades.on_kill(e)
 	deep.on_kill(e)
 	spec.on_kill(e)
+	powers.on_kill(e)
 	world2.on_kill(e)
 	quests.on_kill(e)
 	if in_cave and e == guard: quests.life_add("caves")   # a gate's master counts too (owner's answer 7)
@@ -2130,6 +2140,7 @@ func _tick_eshots(dt: float) -> void:
 			if not q.get("flame", false) and feel and feel.dodged(q.src):
 				q.miss = true   # you rolled through it: it flies on past (no web, no slow)
 				continue
+			if powers.catches(q): continue   # caught, or bounced: it is your shot now
 			q.l = 0.0; q.hitP = true
 			if q.get("flame", false):
 				if flame_cd <= 0.0: flame_cd = 0.12; player.hurt_by(q.d, q.el, q.src)
@@ -2332,7 +2343,7 @@ func _tick_pickups(dt: float) -> void:
 				p.node.position.y = 0.3 + sin(time * 3.0 + p.ph) * 0.06 + Wild.gy(p.x, p.z)
 				if not (p.node is Sprite3D): p.node.rotation.y = time * 1.8 + p.ph   # the model turns slowly as it bobs
 				if d < 0.5 and player.hp < player.max_hp:
-					player.hp = min(player.max_hp, player.hp + player.max_hp * 0.2); Sfx.play("coin", -8.0, 0.6)
+					player.mend(player.max_hp * 0.2); Sfx.play("coin", -8.0, 0.6)
 					p.node.queue_free(); pickups.erase(p)
 			"item":
 				p.node.rotation.y = time * 1.5

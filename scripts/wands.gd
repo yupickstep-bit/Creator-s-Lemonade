@@ -166,7 +166,7 @@ static func cast(g, slot: int) -> bool:
 		return true
 	if sp[1] == "heal":
 		var h: float = p.max_hp * (0.18 + int(gem.rar) * 0.03) * (1.0 + Skills.skill(g, "fth") * 0.01)
-		p.hp = min(p.max_hp, p.hp + h)
+		p.mend(h)
 		g.fx_ring(Vector3(p.x, 0.05, p.z), 1.4, Color("#fff4b0")); Sfx.play("coin", -6.0, 0.6)
 		g.say("%s: +%d health" % [sp[0], roundi(h)], Color("#fff4b0"))
 		return true

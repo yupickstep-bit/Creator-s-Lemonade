@@ -988,7 +988,7 @@ func fx_tick(dt: float, g) -> Dictionary:
 				if s.t <= 0.0 and s.get("acc", 0.0) > 0.0:
 					hp -= s.acc; g.pop_text(self, "-%d" % roundi(s.acc), Color(F.c)); s.acc = 0.0
 			"leech":
-				var v2: float = dot.call(F.p); g.player.hp = min(g.player.max_hp, g.player.hp + v2 * 0.5)
+				var v2: float = dot.call(F.p); g.player.mend(v2 * 0.5, true)
 			"soul": dot.call(F.p); R.rate *= 0.5
 			"stun", "sleep", "suspend": R.stun = true
 			"freeze": R.stun = true; R["in"] *= 1.2
