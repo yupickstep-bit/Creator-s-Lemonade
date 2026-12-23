@@ -138,7 +138,7 @@ func _ready() -> void:
 	sword = DB.make_weapon(DB.weapon_by_name("Iron Sword"), 1, 0)
 	seed(11)
 	var only := OS.get_environment("PW")
-	for part in ["tables", "purse", "slots", "each", "stacking", "fusions", "loops", "bosses", "walls", "missions", "saves", "keys"]:
+	for part in ["tables", "purse", "slots", "each", "stacking", "fusions", "loops", "bosses", "walls", "missions", "looks", "page", "saves", "keys"]:
 		if only != "" and not (part in only.split(",")): continue
 		var t0 := Time.get_ticks_msec()
 		await call(part)
@@ -229,8 +229,8 @@ func probe(id: String, r: int) -> float:
 			return lost([e]) / 200.0 - 1.0
 		"lifedrinker": wear([id], r); p.hp = 10.0; var e = foe(); var d := blow(e); return (p.hp - 10.0) / d
 		"quick_soul":
-			wear([id, "skyfall"], r); var c := 1.0 - P.cd_of("skyfall") / lerpf(24.0, 18.0, (r - 1) / 4.0)
-			P.cd["skyfall"] = 10.0; P.on_kill(foe()); check(absf(P.cd["skyfall"] - 9.0) < 0.01, "quick_soul: a kill takes a second off"); return c
+			wear([id, "skyfall"], r); var o = foe(); o.set_meta("pw_hit", true); var c := 1.0 - P.cd_of("skyfall") / lerpf(24.0, 18.0, (r - 1) / 4.0)
+			P.cd["skyfall"] = 10.0; P.on_kill(o); check(absf(P.cd["skyfall"] - 9.0) < 0.01, "quick_soul: a kill takes a second off"); return c
 		"overflow":
 			wear([id, "guardian_shell", "stonebreaker"], r); var a := P.mult(null, true); P.use(1); var b := P.mult(null, true); step(6.2); check(is_equal_approx(P.mult(null, true), a), "overflow ends"); return b / a - 1.0
 		"endless_breath": var a: float = p.stam_max(); wear([id], r); return p.stam_max() / a - 1.0
@@ -292,7 +292,7 @@ func probe(id: String, r: int) -> float:
 			var L: Array = g.enemies.duplicate(); var e = foe(0.3, 0.0, 1.0); P.ignite(e, 100.0); e.hp = 0.0; step(0.3)
 			for o in L: n += 1 if o.burn > 0.0 and o.bd > 0.0 else 0
 			return n
-		"chain_reaction": wear([id], r); var o = foe(2.0); var e = foe(1.0, 0.0, 100.0); e.hp = 0.0; step(0.3); return lost([o]) / 100.0
+		"chain_reaction": wear([id], r); var o = foe(2.0); var e = foe(1.0, 0.0, 100.0); e.set_meta("pw_hit", true); e.hp = 0.0; step(0.3); return lost([o]) / 100.0
 		"mirror_skin", "catching_hands":
 			wear([id], r); var n := 0
 			if id == "catching_hands": P.use(0)
@@ -350,8 +350,7 @@ func shot(e) -> void:
 
 
 func probe_ally(id: String, r: int) -> float:
-	if P.allies == null: return -1.0
-	return P.allies.probe(self, id, r) if P.allies.has_method("probe") else 0.0
+	return helpers().probe(self, id, r) if P.allies != null else -1.0
 
 
 func each() -> void:
@@ -398,7 +397,7 @@ func fusions() -> void:
 				var e = foe(4.0, 2.8); P.use(0); P.use(1); step(1.0); check(lost([e]) > 0.0 and e.stunT > 0.0, "    the wave is three times as wide, and knocks down")
 			"army_of_one", "lingering_night":
 				if P.allies == null: skip("    " + f); continue
-				check(P.allies.fusion_ok(self, f), "    %s" % q.d)
+				check(helpers().fusion_ok(self, f), "    %s" % q.d)
 			"headhunter":
 				var e = foe(6.0, 0.0, 100.0); P.use(0); step(DT); p.st.crit = 0.0; var h: float = e.hp; g.feel.src_player = true; g.hit(e, 1.0, p.weapons[0]); g.feel.src_player = false
 				check(absf((h - e.hp) / (4.0 * (2.0 + P.critd())) - 1.0) < 0.05, "    the blow out of the blink always crits"); e.hp = 0.0; step(DT); check(not P.cd.has("blink_strike"), "    and a kill makes it ready again")
@@ -444,7 +443,7 @@ func loops() -> void:
 			worst = maxf(worst, (Time.get_ticks_usec() - t) / 1000.0)
 		check(P.acts.size() < 200 and Time.get_ticks_msec() - t0 < 20000, "%s: %d of %d left, the longest twentieth of a second took %.0f ms" % [", ".join(s), g.enemies.size(), n0, worst])
 	fresh(); wear(["chain_reaction"])
-	var o = foe(2.0); var e = foe(1.0, 0.0, 1e9); e.hp = 0.0; step(0.3)
+	var o = foe(2.0); var e = foe(1.0, 0.0, 1e9); e.set_meta("pw_hit", true); e.hp = 0.0; step(0.3)
 	check(absf(lost([o]) / (20.0 * base()) - 1.0) < 0.01, "a blast is never more than 20 of your blows")
 
 
@@ -490,9 +489,26 @@ func walls() -> void:
 
 # ---------------------------------------------------------------- missions
 
-func missions() -> void:
-	if P.mis == null: skip("the missions (their part isn't here yet)"); return
-	P.mis.check_all(self)
+func missions() -> void: await more("missions")
+func looks() -> void: await more("looks")
+func page() -> void: await more("page")
+
+
+## the checks of what fights beside you: tests/powers_allies.gd
+var _al = null
+func helpers():
+	if _al == null: _al = load("res://tests/powers_allies.gd").new(); add_child(_al)
+	return _al
+
+
+## a part with a file of its own: tests/powers_<name>.gd, func run(t) with t = this node
+func more(nm: String) -> void:
+	var f := "res://tests/powers_%s.gd" % nm
+	if not FileAccess.file_exists(f): skip(nm + " (that part isn't here yet)"); return
+	var n = load(f).new(); add_child(n)
+	fresh()
+	await n.run(self)
+	n.queue_free(); fresh()
 
 
 # ---------------------------------------------------------------- saves
