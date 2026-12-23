@@ -1,0 +1,29 @@
+{
+	"_doc": "The Sporemother: the ground is her. Arms like roots, slow and long; roots like arms, quick and from below. What she breathes hangs where she breathed it. Keep moving and she has to follow; stand still and you are planted.",
+	"look": "boss_rootmother", "stand": 2.8, "turn": 2.0, "poise": 150, "moves": {"circle": 3.0, "in": 1.5, "off": 1.0, "hold": 4.0}, "pause": [0.6, 1.9], "big": true, "most_hit": [[1, 0.3], [5, 0.38], [10, 0.44], [20, 0.5]], "phase": {},
+	"dmg_k": [[10, 1.0], [20, 1.1], [40, 1.05], [80, 1.1]], "hp_k": [[1, 1.4], [3, 1.6], [5, 2.0], [10, 5.0], [20, 5.5], [40, 7.0], [80, 6.0]],
+	"attacks": [
+		{"name": "grasp", "use": ["quick"], "range": [0, 3.3], "angle": 55, "windup": 0.68, "active": 0.15, "recovery": 0.85, "damage": 1.0, "poise": 42, "cooldown": 1.3, "weight": 1.0,
+			"clip": "attack_grasp", "raise": 0.3, "hit": 0.53, "reach": 2.4, "arc": 58, "lunge": 1.2, "lunge_t": 0.24, "end": 1.5, "cue": "cue_wet_quick", "snd": "swing_heavy"},
+		{"name": "grasps", "use": ["quick"], "range": [0, 3.2], "angle": 55, "windup": 0.7, "active": 0.15, "recovery": 0.9, "damage": 0.8, "poise": 36, "cooldown": 4.2, "weight": 1.0, "next": [["grasps_2", 0.9]],
+			"clip": "attack_grasp", "raise": 0.3, "hit": 0.53, "reach": 2.4, "arc": 58, "lunge": 1.1, "lunge_t": 0.22, "end": 1.5, "cue": "cue_wet_quick", "snd": "swing_heavy"},
+		{"name": "grasps_2", "range": [0, 3.3], "angle": 65, "windup": 0.55, "active": 0.15, "recovery": 0.95, "damage": 0.85, "poise": 36, "weight": 0, "next": [["roots", 0.7]],
+			"clip": "attack_grasp", "raise": 0.3, "hit": 0.53, "reach": 2.4, "arc": 58, "lunge": 1.1, "lunge_t": 0.22, "end": 1.5, "snd": "swing_heavy"},
+		{"name": "slam", "use": ["delayed"], "kind": "pound", "range": [0, 3.8], "angle": 45, "windup": 1.35, "active": 0.15, "recovery": 1.65, "damage": 2.0, "poise": 100, "cooldown": 7.0, "weight": 0.8, "armor": true,
+			"clip": "attack_root_slam", "raise": 0.3, "hit": 0.53, "ahead": 2.0, "R": 1.9, "land": {"what": "cloud", "R": 1.6, "life": 3.5, "damage": 0.1, "look": "poison"}, "cue": "cue_wet_heavy", "snd": "body_heavy"},
+		{"name": "roots", "use": ["ranged"], "kind": "spikes", "range": [1.0, 11.0], "angle": 45, "windup": 0.95, "active": 0.1, "recovery": 1.15, "damage": 1.2, "poise": 50, "cooldown": 4.8, "weight": 1.1,
+			"clip": "attack_root_slam", "raise": 0.3, "hit": 0.53, "pat": "line", "n": 9, "step": 1.1, "gap": 0.08, "R": 0.75, "model": "thorn", "cue": "cue_wet_heavy", "cue_vol": -8, "snd": "spike"},
+		{"name": "under", "use": ["ranged", "delayed"], "kind": "spikes", "range": [2.0, 13.0], "angle": 90, "windup": 0.95, "active": 0.1, "recovery": 1.2, "damage": 1.2, "poise": 50, "cooldown": 7.0, "weight": 0.9,
+			"clip": "attack_root_slam", "raise": 0.3, "hit": 0.53, "pat": "under", "n": 4, "gap": 0.5, "R": 1.1, "fuse": 0.85, "model": "thorn", "cue": "cue_wet_quick", "snd": "spike"},
+		{"name": "spores", "use": ["ranged"], "kind": "shot", "range": [2.5, 13.0], "angle": 60, "windup": 0.9, "active": 0.1, "recovery": 1.05, "damage": 0.6, "poise": 10, "cooldown": 7.0, "weight": 0.8,
+			"clip": "attack_spore_burst", "raise": 0.3, "hit": 0.53, "bolt": "poison", "n": 3, "fan": 80, "gap": 0.2, "v": 5.0, "home": 1.2, "land": {"what": "cloud", "R": 0.8, "life": 2.0, "damage": 0.08}, "cue": "cue_wet_quick", "snd": "acid_spit"},
+		{"name": "burst", "use": ["around", "quick"], "kind": "pound", "range": [0, 2.4], "angle": 180, "windup": 0.85, "active": 0.14, "recovery": 1.2, "damage": 0.9, "poise": 40, "cooldown": 6.5, "weight": 1.0,
+			"clip": "attack_spore_burst", "raise": 0.3, "hit": 0.53, "R": 2.8, "over": 9.0, "look": "poison", "land": {"what": "cloud", "R": 2.2, "life": 3.0, "damage": 0.1}, "cue": "cue_wet_quick", "snd": "blast_small"},
+		{"name": "creep", "use": ["gap"], "kind": "charge", "range": [4.0, 12.0], "angle": 45, "windup": 0.85, "active": 0.5, "recovery": 1.25, "damage": 1.2, "poise": 60, "cooldown": 7.0, "weight": 0.9,
+			"clip": "attack_grasp", "raise": 0.3, "hit": 0.53, "v": 6.5, "past": 1.0, "wall": 0.0, "cue": "cue_wet_quick", "snd": "body_heavy"},
+		{"name": "children", "use": ["ranged"], "kind": "call", "range": [1.0, 14.0], "angle": 180, "windup": 1.2, "active": 0.1, "recovery": 1.2, "damage": 0, "poise": 0, "cooldown": 24.0, "weight": 0.8, "phase": 2,
+			"clip": "attack_spore_burst", "raise": 0.3, "hit": 0.53, "body": "shroom", "n": 2, "far": 3.0, "cue": "cue_wet_heavy"},
+		{"name": "garden", "use": ["ranged", "delayed"], "kind": "spikes", "range": [0, 10.0], "angle": 180, "windup": 1.2, "active": 0.1, "recovery": 1.5, "damage": 1.2, "poise": 50, "cooldown": 10.0, "weight": 1.1, "phase": 2, "armor": true,
+			"clip": "attack_root_slam", "raise": 0.3, "hit": 0.53, "pat": "ring", "n": 6, "each": 3, "step": 1.6, "gap": 0.3, "R": 0.85, "model": "thorn", "cue": "cue_wet_heavy", "snd": "spike"}
+	]
+}

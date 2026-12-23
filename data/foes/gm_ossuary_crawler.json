@@ -1,0 +1,9 @@
+{
+	"_doc": "The Skull Crawler: it spits teeth, three at a time.",
+	"like": "gm_crawler", "look": "gm_ossuary_crawler", "dmg_k": 1.16,
+	"hp_k": [[1, 1.82], [3, 4.1], [5, 5.0], [10, 14.8], [20, 14.8], [40, 19.3], [80, 15.9]],
+	"with": [
+		{"name": "teeth", "use": ["ranged"], "kind": "shot", "range": [2.0, 8.0], "angle": 35, "windup": 0.75, "active": 0.1, "recovery": 0.85, "damage": 0.55, "poise": 8, "cooldown": 4.0, "weight": 0.9,
+			"clip": "attack", "raise": 0.3, "hit": 0.53, "bolt": "tx:bone", "size": 0.6, "n": 3, "fan": 26, "gap": 0.05, "v": 9.5, "cue": "cue_bone_quick", "snd": "swing_light"}
+	]
+}

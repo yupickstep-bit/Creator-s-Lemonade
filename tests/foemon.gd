@@ -1,0 +1,69 @@
+extends RefCounted
+## A monster by a short name, for the tests and tools about their attacks (striketest, foeduel, foeshots):
+##   body | body.gear (goblin.archer) | gm_<theme>_<kind> | name:<part of a boss's name> | master:<gate theme id>,
+##   then +elder, +elite, +lord (a floor's lord on that body), +<element>.
+static func spec(s: String) -> Dictionary:
+	var L := s.split("+", false); var o := {"id": L[0], "gear": "", "elder": false, "elite": false, "lord": false, "el": ""}
+	for i in range(1, L.size()):
+		if L[i] in ["elder", "elite", "lord"]: o[L[i]] = true
+		else: o.el = L[i]
+	if not ":" in o.id and "." in o.id: o.gear = o.id.get_slice(".", 1); o.id = o.id.get_slice(".", 0)
+	return o
+
+
+static func plain(body: String, el := "", elder := false) -> Dictionary:
+	for m in DB.MONS:
+		if m.get("body", "") == body and not m.get("boss", false) and bool(m.get("elder", false)) == elder and (elder or str(m.get("el", "")) == el): return m
+	return {}
+
+
+static func mon(g, s: String, floor_n := 3) -> Dictionary:
+	var o := spec(s)
+	if o.id.begins_with("name:"):
+		for m in DB.BOSSES: if str(m.name).to_lower().contains(o.id.substr(5).to_lower()): return m.duplicate()
+		return {}
+	if o.id.begins_with("master:"): return g.gates.boss_def(o.id.substr(7))
+	if o.id.begins_with("gm_"):
+		for T in g.gates.TH.get("themes", []):
+			for b in T.get("models", {}):
+				if str(T.models[b][0]) == o.id: return g.gates.gate_look(T, plain(str(b), "", o.elder))
+		return {}
+	if o.lord:
+		var m := DB.make_guardian(floor_n); var B: Dictionary = DB.BODY[o.id] if DB.BODY.has(o.id) else DB.WEAK[o.id]
+		m.body = o.id; m.el = o.el; m.name = "Garm the %s Lord" % B.n; m.fly = B.get("fly", false); m.c = B.c
+		return m
+	return plain(o.id, o.el, o.elder)
+
+
+## set down at a spot, awake or not; ready to fight by its table
+static func put(g, s: String, x: float, z: float, floor_n := 3):
+	var o := spec(s); var m := mon(g, s, floor_n)
+	if m.is_empty(): return null
+	if o.id.begins_with("name:"): m.dmg *= DB.boss_k("dmg_k", maxi(0, (floor_n - 5) / 10), 2.4); m.s = float((DB.mt("named_boss", {}) as Dictionary).get("s", 3.2))
+	var e = g.spawn(m, x, z)
+	e.x = x; e.z = z
+	if o.id.begins_with("name:"):   # as the Depths set it down
+		e.hp = DB.boss_hp("named", floor_n); e.max_hp = e.hp
+	elif o.id.begins_with("master:"): g.gates.master_cap(e, {"rank": "C", "theme": o.id.substr(7)}, floor_n)
+	elif o.lord:
+		e.hp = DB.boss_hp("lord", floor_n); e.max_hp = e.hp; g.soften(e, floor_n)
+	if o.gear != "":
+		e.gear = o.gear
+		if e.look != null and e.look.model != null:
+			var old = e.look.model.find_child("gear", true, false)
+			if old: old.free()
+			MonsterGear.hold(e.look.model, str(m.body), o.gear, e.look.box_h)
+	if o.elite: g.gates.make_elite(e, [])
+	g.strikes.ask(e)
+	return e
+
+
+## the short name of whoever fights by a table in data/foes ("" = no monster is made for it alone)
+static func who(g, file: String) -> String:
+	if not file.begins_with("big_"):
+		for m in DB.MONS: if bool(m.get("elder", false)) and EnemyLook.resolve(m) == file and str(m.body) != file: return str(m.body) + "+elder"   # a model only the old ones wear
+		return file
+	var id := file.substr(4)
+	for m in DB.BOSSES: if str(m.body) == id: return "name:" + str(m.name)
+	for T in g.gates.TH.get("themes", []): if EnemyLook.resolve(g.gates.boss_def(str(T.id))) == id: return "master:" + str(T.id)
+	return ""

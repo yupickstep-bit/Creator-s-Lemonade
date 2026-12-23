@@ -14,6 +14,10 @@ func frames(n: int) -> void:
 		g.player.hp = g.player.max_hp   # the test hunter doesn't die
 		await get_tree().process_frame
 
+## its health before its table of attacks makes the fight longer (an ordinary monster's does that too)
+func own_hp(e) -> float: return e.max_hp / Strikes.at_level(e.sk_row.get("hp_k", []), g.strikes.lv_of(e), 1.0)
+
+
 func _ready() -> void:
 	g = get_parent()
 	await get_tree().process_frame
@@ -57,7 +61,8 @@ func _ready() -> void:
 	var B: Array = g.enemies.filter(func(e): return e.has_meta("gboss"))
 	check(B.size() == 1 and B[0].m.name == "The Sporemother" and B[0].look != null and B[0].look.id == "boss_rootmother", "its master is the Sporemother, in her own model")
 	var rfb := Gates.ref_mon(T, int(B[0].get_meta("lv")))
-	check(B[0].max_hp <= rfb.x * float(FR.boss_cap[0]) + 0.5 and B[0].max_hp >= rfb.x * 8.0 and B[0].dmg <= rfb.y * float(FR.boss_cap[1]) + 0.01, "the master is held to %sx an ordinary monster's health and %sx its blows (P3#17: %.0f HP = %.1fx, %.1f a blow = %.1fx)" % [str(FR.boss_cap[0]), str(FR.boss_cap[1]), B[0].max_hp, B[0].max_hp / rfb.x, B[0].dmg, B[0].dmg / rfb.y])
+	var bhp := own_hp(B[0])
+	check(bhp <= rfb.x * float(FR.boss_cap[0]) + 0.5 and bhp >= rfb.x * 8.0 and B[0].dmg <= rfb.y * float(FR.boss_cap[1]) + 0.01, "the master is held to %sx an ordinary monster's health and %sx its blows (P3#17: %.0f HP = %.1fx, %.1f a blow = %.1fx)" % [str(FR.boss_cap[0]), str(FR.boss_cap[1]), bhp, bhp / rfb.x, B[0].dmg, B[0].dmg / rfb.y])
 	if not elites.is_empty():   # P3#7: the marks sit just above the model's real head, shrink up close and fade out inside 4 m
 		var el0 = elites[0]
 		var hd: Node3D = el0.get_node_or_null(EliteMarks.HOLDER)
@@ -111,7 +116,7 @@ func _ready() -> void:
 		var bs: Enemy = g.enemies.filter(func(e): return e.has_meta("gboss"))[0]
 		var FRk: Dictionary = GT.foes().by_rank[rk]
 		var rfk := Gates.ref_mon(GT.theme_info("ember_foundry"), int(bs.get_meta("lv")))
-		check(bs.max_hp <= rfk.x * float(FRk.boss_cap[0]) + 0.5 and bs.dmg <= rfk.y * float(FRk.boss_cap[1]) + 0.01, "rank %s: Kaldrek has %.0f HP (%.1fx an ordinary monster) and %.1f a blow (%.1fx)" % [rk, bs.max_hp, bs.max_hp / rfk.x, bs.dmg, bs.dmg / rfk.y])
+		check(own_hp(bs) <= rfk.x * float(FRk.boss_cap[0]) + 0.5 and bs.dmg <= rfk.y * float(FRk.boss_cap[1]) + 0.01, "rank %s: Kaldrek has %.0f HP (%.1fx an ordinary monster) and %.1f a blow (%.1fx)" % [rk, own_hp(bs), own_hp(bs) / rfk.x, bs.dmg, bs.dmg / rfk.y])
 		GT.debug_to_boss(); bs.dormant = false; bs.aggro = true
 		bs.set_meta("gmin_t", 0.0)
 		await frames(3)

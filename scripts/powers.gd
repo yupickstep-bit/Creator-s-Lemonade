@@ -542,6 +542,8 @@ func sure(w: Dictionary, no_chain: bool) -> float:
 ## Game.hit: the share of the damage you take back as health. Blood Engine doubles it when you are under half
 func steal(ls: float) -> float:
 	return maxf(ls, minf(0.3, ls * float(FU.blood_engine.heal))) if fused("blood_engine") and g.player.hp < g.player.max_hp * 0.5 else ls
+## FoeMind.sip: and this much more of your full health a second may come back that way: as much as Lifedrinker drinks of a blow
+func thirst() -> float: return steal(stat("ls"))
 
 
 ## Game.hit, at its end: your blow landed for d. What it sets off

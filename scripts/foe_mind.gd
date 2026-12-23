@@ -19,6 +19,8 @@ var _jy0 := 0.0
 var _land_t := 0.0
 var _search := 1        # ways it may still look for in this frame
 var _tags := {}         # debug: monster -> [its label, its hit area]
+var fight_t := 0.0      # above 0 you are in a fight: something near is after you, or was a moment ago
+var sips := 1.0         # how full the cup of life is that your blows may still give you back (sip)
 
 
 static func num(k: String, def := 0.0) -> float: return Strikes.num("mind." + k, def)
@@ -27,6 +29,21 @@ static func num(k: String, def := 0.0) -> float: return Strikes.num("mind." + k,
 ## you can't be seen: the Shadow Cloak while you stand still, the Veil of Dusk
 func hidden() -> bool:
 	return g.myth.hidden() or g.spec.veil > g.spec.clock
+
+
+## in a fight you mend slower by yourself: a wound counts until you drink or it is over
+func rest_k() -> float: return Strikes.num("you.regen_k", 1.0) if fight_t > 0.0 else 1.0
+
+
+## how much of the life a blow would give you back you really get (Player.mend): 'steal_s' of your full health a second at most, a
+## Lifedrinker more (Powers.thirst); what you don't take waits for you, 'steal_hold' seconds of it
+func sip(n: float) -> float:
+	var p = g.player
+	var cup: float = (Strikes.num("you.steal_s", 0.0) + g.powers.thirst()) * p.max_hp * Strikes.num("you.steal_hold", 2.0)
+	if cup <= 0.0: return n
+	n = minf(n, cup * sips)
+	sips -= (n if g.powers.stat("over") > 0.0 else minf(n, maxf(0.0, p.max_hp - p.hp))) / cup   # (whole, you use nothing up)
+	return n
 
 
 ## one of those that never lose you and have no home to go to: bosses, what a caller raised, scripted fights
@@ -50,7 +67,9 @@ func tick(dt: float) -> void:
 	if p.roll_t >= 0.0 and _roll0 < 0.0: _saw("roll")
 	if p.drink_t > 0.0 and _drink0 <= 0.0: _saw("drink")
 	_roll0 = p.roll_t; _drink0 = p.drink_t
+	fight_t -= dt; sips = minf(1.0, sips + dt / Strikes.num("you.steal_hold", 2.0))
 	for e in g.enemies:
+		if is_instance_valid(e) and e.aggro and e.hp > 0.0 and absf(e.x - p.x) + absf(e.z - p.z) < Strikes.num("you.fight_r", 16.0): fight_t = Strikes.num("you.fight_s", 3.0)
 		if not is_instance_valid(e) or e.sk_on != 1 or not e.aggro: continue
 		e.rolls = maxf(0.0, e.rolls - dt / Strikes.num("react.roll_fade", 8.0))
 		var to := Vector2(p.x - e.x, p.z - e.z)
@@ -234,8 +253,10 @@ func _saw(what: String) -> void:
 ## a monster whose table has a "phase" (bosses): at half its health a short beat, and from then on it has its second
 ## phase's attacks, longer combinations and shorter pauses
 func _phase(e) -> void:
-	if e.bph > 1 or not e.sk_row.has("phase") or e.hp > e.max_hp * Strikes.num("phase.at", 0.5) or e.sk_ph in [1, 2] or e.stag > 0.0: return
-	e.bph = 2
+	# a gate's master turns at its own marks too (Gates._boss_tick)
+	var to: int = maxi(int(e.get_meta("gph", 0)) + 1, 2 if e.hp <= e.max_hp * Strikes.num("phase.at", 0.5) else 1)
+	if e.bph >= to or not e.sk_row.has("phase") or e.sk_ph in [1, 2] or e.stag > 0.0: return
+	e.bph = to
 	var q: Dictionary = {"name": "phase", "kind": "none", "armor": true, "active": 0.0, "recovery": 0.3, "windup": Strikes.num("phase.time", 1.6), "clip": "fight/phase" if e.look != null and e.look.fights else "roar", "cue": "phase_roar"}
 	q.merge(e.sk_row.phase, true)
 	g.strikes.begin(e, q, true)

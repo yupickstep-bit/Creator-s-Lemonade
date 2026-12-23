@@ -1,0 +1,21 @@
+{
+	"_doc": "The Goblin Bomber: mad and generous. It lobs one bomb where you are going, or three at once after a long wind-up; the mark shows where. Stay on it: up close it only has its claws, and it wants out.",
+	"look": "goblin", "stand": 5.0, "turn": 4.0, "run": 1.1, "poise": 22, "dmg_k": 1.45, "moves": {"circle": 5.0, "in": 0.8, "off": 2.5, "hold": 2.0},
+	"hp_k": [[1, 1.6], [3, 5.4], [5, 6.6], [10, 19.5], [20, 19.5], [40, 25.5], [80, 21.0]],
+	"attacks": [
+		{"name": "bomb", "use": ["ranged"], "kind": "lob", "range": [1.8, 9.5], "angle": 35, "windup": 0.75, "active": 0.1, "recovery": 0.9, "damage": 1.3, "poise": 35, "cooldown": 2.5, "weight": 1.0,
+			"clip": "fight/throw", "bolt": "tx:bomb", "R": 1.2, "air": 0.85, "lead": 0.6, "cue": "cue_throw", "snd": "swing_light"},
+		{"name": "bombs", "use": ["delayed"], "kind": "lob", "range": [2.5, 9.0], "angle": 35, "windup": 1.2, "active": 0.1, "recovery": 1.4, "damage": 1.2, "poise": 35, "cooldown": 8.0, "weight": 0.6, "armor": true,
+			"clip": "fight/cast_up", "bolt": "tx:bomb", "n": 3, "gap": 0.16, "spread": 1.7, "R": 1.15, "air": 0.95, "cue": "cue_heavy", "cue_vol": -9, "snd": "swing_light"},
+		{"name": "claw", "use": ["quick"], "range": [0, 1.8], "angle": 50, "windup": 0.45, "active": 0.12, "recovery": 0.55, "damage": 0.9, "poise": 15, "cooldown": 1.2, "weight": 1.0,
+			"clip": "fight/swipe_l", "reach": 1.05, "arc": 50, "lunge": 0.9, "lunge_t": 0.18, "end": 0.9, "back": 1.6, "cue": "cue_quick", "snd": "claw"},
+		{"name": "claws", "use": ["quick"], "range": [0, 1.8], "angle": 50, "windup": 0.5, "active": 0.12, "recovery": 0.6, "damage": 0.75, "poise": 14, "cooldown": 4.0, "weight": 0.8, "next": [["claws_2", 0.85]],
+			"clip": "fight/swipe_l", "reach": 1.05, "arc": 50, "lunge": 0.8, "lunge_t": 0.18, "end": 0.9, "cue": "cue_combo", "snd": "claw"},
+		{"name": "claws_2", "range": [0, 1.9], "angle": 70, "windup": 0.4, "active": 0.12, "recovery": 0.7, "damage": 0.8, "poise": 16, "weight": 0,
+			"clip": "fight/swipe_r", "reach": 1.05, "arc": 50, "lunge": 0.8, "lunge_t": 0.18, "end": 0.9, "back": 1.8, "snd": "claw"},
+		{"name": "shove", "use": ["quick"], "range": [0, 1.3], "angle": 55, "windup": 0.45, "active": 0.1, "recovery": 0.6, "damage": 0.45, "poise": 50, "cooldown": 4.0, "weight": 1.0,
+			"clip": "fight/shove", "reach": 1.0, "arc": 50, "lunge": 0.5, "lunge_t": 0.18, "end": 0.85, "push": 1.6, "back": 2.0, "cue": "cue_shove", "snd": "body_light"},
+		{"name": "turn", "use": ["around"], "range": [0, 1.6], "angle": [90, 180], "windup": 0.5, "active": 0.16, "recovery": 0.85, "damage": 0.9, "poise": 20, "cooldown": 3.5, "weight": 1.0,
+			"clip": "fight/spin", "reach": 1.15, "arc": 180, "lunge": 0.0, "cue": "cue_around", "snd": "claw"}
+	]
+}

@@ -10,7 +10,7 @@ class_name StrikeKinds
 ##   burrow  it goes to ground and comes along under it, the earth swells where it will be, it bursts out        v, down, most, lock, R
 ##   zone    something it leaves lying        what (pool, fire, cloud, web, mine), R, life, ahead, you (1: where you stand)
 ##   beam    a thread of light that follows you, holds still, then burns        len, wide, sweep (degrees)
-##   breath  a cone out of its mouth for as long as it breathes        reach, arc, turn, every, again
+##   breath  a cone out of its mouth for as long as it breathes        reach, arc, turn, every, again, scream (a cry instead: how wide)
 ##   call    others come: up out of the ground (ground 1), or running from far off        body, n, far, climb
 ##   wave    a front that tears straight on through the ground: jump it, or step aside        v, len, wide
 ##   ring    the same all round it, n of them        v, R, gap
@@ -431,7 +431,9 @@ func _breathe(e, q: Dictionary, o: Dictionary, dt: float) -> void:
 	e.sk_dir = e.sk_dir.rotated(clampf(e.sk_dir.angle_to(to), -tr, tr))
 	var R := num(q, "reach"); var open := _open(Vector2(from.x, from.z), e.sk_dir, R); var d := clampf(to.length(), 1.0, R)
 	var at := Vector3(from.x + e.sk_dir.x * d, Wild.gy(p.x, p.z) + Player.EYE - 0.4, from.z + e.sk_dir.y * d)
-	g.kit.breath(e, from, (at - from).normalized(), look(e, q), num(q, "size", _size(e)), open)
+	if q.has("scream"):   # a cry: rings of air instead of a stream
+		if not o.has("cried"): o.cried = true; g.kit.scream(from, (at - from).normalized(), float(q.scream), maxf(0.45, e.sk_act), 4)
+	else: g.kit.breath(e, from, (at - from).normalized(), look(e, q), num(q, "size", _size(e)), open)
 	o.tk = float(o.get("tk", 0.0)) - dt
 	if o.tk > 0.0 or to.length() > minf(open, R * (e.sk_t - e.sk_T) / 0.4) + 0.2 or absf(e.sk_dir.angle_to(to)) > deg_to_rad(num(q, "arc")) or not g.dun.los(e.x, e.z, p.x, p.z): return   # (it takes .4 s to reach out)
 	if _strike_you(e, S.blow(e, q) * (num(q, "again") if e.sk_spent else 1.0), e.el_now(), q, e.sk_dir): e.sk_spent = true; o.tk = num(q, "every")

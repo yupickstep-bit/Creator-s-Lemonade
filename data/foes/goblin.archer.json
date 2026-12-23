@@ -1,0 +1,23 @@
+{
+	"_doc": "The Goblin Archer: it wants the length of a room between you. Hear the string: a quick shot, a pair, a fan of three, and one long draw that hits like a bolt. Up close it kicks, stabs and runs.",
+	"look": "goblin", "stand": 6.0, "turn": 4.5, "run": 1.1, "poise": 22, "dmg_k": 1.45, "moves": {"circle": 5.0, "in": 0.8, "off": 2.5, "hold": 2.0},
+	"hp_k": [[1, 1.6], [3, 5.4], [5, 6.6], [10, 19.5], [20, 19.5], [40, 25.5], [80, 21.0]],
+	"attacks": [
+		{"name": "arrow", "use": ["ranged", "quick"], "kind": "shot", "range": [1.8, 13.0], "angle": 30, "windup": 0.7, "active": 0.1, "recovery": 0.6, "damage": 1.0, "poise": 12, "cooldown": 1.0, "weight": 1.0,
+			"clip": "shoot_bow", "raise": 0.5, "hit": 0.72, "bolt": "tx:arrow", "v": 14.0, "lead": 0.6, "cue": "cue_quick", "cue_vol": -12, "snd": "swing_light"},
+		{"name": "pair", "use": ["ranged"], "kind": "shot", "range": [2.5, 13.0], "angle": 30, "windup": 0.75, "active": 0.1, "recovery": 0.6, "damage": 0.7, "poise": 10, "cooldown": 4.0, "weight": 0.8, "next": [["pair_2", 0.9]],
+			"clip": "shoot_bow", "raise": 0.5, "hit": 0.72, "bolt": "tx:arrow", "v": 14.0, "lead": 0.4, "cue": "cue_combo", "cue_vol": -12, "snd": "swing_light"},
+		{"name": "pair_2", "kind": "shot", "range": [0, 14.0], "angle": 60, "windup": 0.5, "active": 0.1, "recovery": 0.9, "damage": 0.7, "poise": 10, "weight": 0,
+			"clip": "shoot_bow", "raise": 0.5, "hit": 0.72, "bolt": "tx:arrow", "v": 14.0, "lead": 0.9, "snd": "swing_light"},
+		{"name": "drawn", "use": ["delayed"], "kind": "shot", "range": [3.0, 14.0], "angle": 25, "windup": 1.3, "active": 0.1, "recovery": 1.3, "damage": 1.9, "poise": 35, "cooldown": 8.0, "weight": 0.5, "armor": true,
+			"clip": "shoot_bow", "raise": 0.5, "hit": 0.72, "bolt": "tx:arrow", "v": 19.0, "size": 1.25, "lead": 0.7, "open": 1.0, "cue": "cue_heavy", "cue_vol": -10, "snd": "swing_heavy"},
+		{"name": "three", "use": ["ranged"], "kind": "shot", "range": [2.0, 8.0], "angle": 35, "windup": 0.9, "active": 0.1, "recovery": 1.0, "damage": 0.75, "poise": 12, "cooldown": 7.0, "weight": 0.6,
+			"clip": "shoot_bow", "raise": 0.5, "hit": 0.72, "bolt": "tx:arrow", "v": 12.0, "n": 3, "fan": 26, "cue": "cue_combo", "cue_vol": -12, "snd": "swing_light"},
+		{"name": "kick", "use": ["quick"], "range": [0, 1.6], "angle": 55, "windup": 0.45, "active": 0.12, "recovery": 0.55, "damage": 0.5, "poise": 45, "cooldown": 3.0, "weight": 1.2,
+			"clip": "fight/shove", "reach": 1.05, "arc": 50, "lunge": 0.6, "lunge_t": 0.18, "end": 0.9, "push": 1.5, "back": 1.8, "cue": "cue_shove", "snd": "body_light"},
+		{"name": "stab", "use": ["quick"], "range": [0, 1.8], "angle": 45, "windup": 0.45, "active": 0.12, "recovery": 0.6, "damage": 0.9, "poise": 15, "cooldown": 1.5, "weight": 1.0,
+			"clip": "fight/stab", "reach": 1.15, "arc": 30, "lunge": 0.8, "lunge_t": 0.18, "end": 0.95, "back": 1.5, "cue": "cue_quick", "snd": "swing_light"},
+		{"name": "turn", "use": ["around"], "range": [0, 1.7], "angle": [90, 180], "windup": 0.5, "active": 0.16, "recovery": 0.85, "damage": 0.8, "poise": 25, "cooldown": 3.5, "weight": 1.0,
+			"clip": "fight/back_swing", "reach": 1.15, "arc": 180, "lunge": 0.0, "push": 0.9, "cue": "cue_around", "snd": "swing_light"}
+	]
+}

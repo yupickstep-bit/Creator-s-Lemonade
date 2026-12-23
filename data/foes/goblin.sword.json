@@ -1,0 +1,23 @@
+{
+	"_doc": "The Goblin with a blade: quick, dirty and never fair. It cuts and hops back, chops overhead when you wait for the quick cut, leaps at you from afar, and throws a knife when you turn to drink.",
+	"look": "goblin", "stand": 2.0, "turn": 4.5, "run": 1.15, "poise": 32, "dmg_k": 1.55, "moves": {"circle": 5.0, "in": 2.0, "off": 2.0, "hold": 1.5},
+	"hp_k": [[1, 1.7], [3, 6.1], [5, 7.5], [10, 22.1], [20, 22.1], [40, 28.9], [80, 23.8]],
+	"attacks": [
+		{"name": "cut", "use": ["quick"], "range": [0, 2.2], "angle": 50, "windup": 0.45, "active": 0.12, "recovery": 0.55, "damage": 1.0, "poise": 20, "cooldown": 0.9, "weight": 1.0,
+			"clip": "fight/swipe_r", "reach": 1.2, "arc": 50, "lunge": 1.0, "lunge_t": 0.2, "end": 0.95, "back": 0.9, "cue": "cue_quick", "snd": "swing_light", "streak": "steel"},
+		{"name": "cuts", "use": ["quick"], "range": [0, 2.1], "angle": 50, "windup": 0.5, "active": 0.12, "recovery": 0.6, "damage": 0.8, "poise": 16, "cooldown": 3.0, "weight": 0.9, "next": [["cuts_2", 0.85]],
+			"clip": "fight/swipe_r", "reach": 1.2, "arc": 50, "lunge": 0.9, "lunge_t": 0.18, "end": 0.95, "cue": "cue_combo", "snd": "swing_light", "streak": "steel"},
+		{"name": "cuts_2", "range": [0, 2.2], "angle": 70, "windup": 0.36, "active": 0.12, "recovery": 0.65, "damage": 0.8, "poise": 16, "weight": 0, "next": [["cuts_3", 0.6]],
+			"clip": "fight/swipe_l", "reach": 1.2, "arc": 50, "lunge": 0.9, "lunge_t": 0.18, "end": 0.95, "snd": "swing_light", "streak": "steel"},
+		{"name": "cuts_3", "range": [0, 2.3], "angle": 70, "windup": 0.46, "active": 0.12, "recovery": 0.85, "damage": 1.1, "poise": 24, "weight": 0,
+			"clip": "fight/stab", "reach": 1.35, "arc": 28, "lunge": 1.2, "lunge_t": 0.2, "end": 1.0, "snd": "swing_light", "streak": "steel"},
+		{"name": "chop", "use": ["delayed"], "range": [0, 2.3], "angle": 40, "windup": 1.0, "active": 0.14, "recovery": 1.25, "damage": 2.0, "poise": 55, "cooldown": 6.0, "weight": 0.55, "armor": true,
+			"clip": "fight/heavy_over", "reach": 1.3, "arc": 40, "lunge": 1.2, "lunge_t": 0.24, "end": 1.0, "cue": "cue_heavy", "snd": "swing_heavy", "streak": "steel"},
+		{"name": "leap", "use": ["gap"], "range": [2.0, 5.0], "angle": 35, "windup": 0.62, "active": 0.14, "recovery": 1.0, "damage": 1.35, "poise": 35, "cooldown": 4.5, "weight": 1.0,
+			"clip": "fight/leap_slam", "reach": 1.25, "arc": 32, "lunge": 4.0, "lunge_t": 0.42, "end": 1.0, "rise": 0.7, "cue": "cue_gap", "snd": "swing_heavy", "streak": "steel"},
+		{"name": "knife", "use": ["ranged"], "kind": "shot", "range": [3.0, 8.5], "angle": 30, "windup": 0.6, "active": 0.1, "recovery": 0.7, "damage": 0.7, "poise": 8, "cooldown": 8.0, "weight": 0.5,
+			"clip": "fight/throw", "bolt": "tx:dagger", "v": 12.0, "cue": "cue_throw", "snd": "swing_light"},
+		{"name": "turn", "use": ["around"], "range": [0, 1.7], "angle": [90, 180], "windup": 0.48, "active": 0.16, "recovery": 0.85, "damage": 1.0, "poise": 22, "cooldown": 3.5, "weight": 1.0,
+			"clip": "fight/back_swing", "reach": 1.25, "arc": 180, "lunge": 0.0, "cue": "cue_around", "snd": "swing_light", "streak": "steel"}
+	]
+}

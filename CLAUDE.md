@@ -138,6 +138,7 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   quarter turn from the last (`King.LINK` = the hole's length). His ribs stay above the plates at his foot, which follow the model's cut.
 - The Depths' bosses (owner, 23 Dec 2026, `--bosstest`): a floor's boss has the health `_tune.boss_hp` (monsters.json,
   `DB.boss_hp`) gives its kind there, whichever of the named ones stands on it; the bosses' own `hp` only counts outside.
+  A lord sleeps until you step into its hall (`Extras.doors_tick`) or shoot it; then the doors shut, but still let you in from outside.
   Floor 20 (`final_floor`) is the end of the story: its Colossus brings the ending and Endless mode (`prog.endless`); the
   floors below are Endless. The Colossus wakes further as you fight it (`_tune.colossus`: stages 1-5 on floor 10, 6-10 on
   floor 20, fully awake below): `colo.t` is its stage (what it can do), `Extras.colo_tier()` its floor (how hard it hits).
@@ -229,10 +230,15 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   `roads.gd` (wagon guards and war allies; `_foe_of` counts gate-break monsters), `shattered.gd` (camp soldiers), `world2.gd`
   (companion goal), `Enemy._move` (`target_for`), `Game._player_fire` (`evade_melee`). Setting `smartFoes` (and data `on`)
   turns it all off, and the old code paths run. Nothing is saved. `--tacticstest`.
-- Monsters with real attacks (owner, 23 Dec 2026: "readable but dangerous, patient, and punishing when the player gets greedy"; the
-  Knight first): a monster with a table in `data/foes/` has attacks (`scripts/strikes.gd` `Strikes`, `g.strikes`) and a mind
+- Monsters with real attacks (owner, 23 Dec 2026: "readable but dangerous, patient, and punishing when the player gets greedy"):
+  a monster with a table in `data/foes/` has attacks (`scripts/strikes.gd` `Strikes`, `g.strikes`) and a mind
   (`scripts/foe_mind.gd` `FoeMind`, `g.mind`); one without fights as before (touch, kit). A table is found by the model it wears, then
-  `gm_<kind>`, body.gear, body; a boss's by `name_<its name>`, `"big": true`. Numbers for all: `_shared.json` `tune` (`on: false` = everyone the old way).
+  `gm_<kind>`, body.gear, body; a boss's (`"big": true`) by `name_<its name>`, `big_<model>`, `big_<body>`. Every ordinary body, gate monster,
+  named boss and gate master has one. A floor lord needs none: `lord_of` grows its body's own table by its size and lays `tune.lord.table`
+  over it. The old way still: Titans and lair bosses (meta `giant`), the Colossus, Anelse, god dragons, whatever swims.
+  Numbers for all: `_shared.json` `tune` (`on: false` = everyone the old way). A table may be `like` another (its own keys laid over that
+  one's; write your own `look`), with rows more (`with`) or fewer (`without`). `hp_k` and `dmg_k` ([[level, times]]) are how long it lives and how
+  hard it hits there; a minion and the metas `own_hp_meta` keep the health they were given.
   An attack is a row of data: `range` (its skin to your middle), `angle`, `windup`, `active`, `recovery`, `damage`, `poise`, `cooldown`,
   `weight`, `phase`, `next` (its combination), `use` (quick, delayed, gap, ranged, around), clip, cue, its step (`lunge`, `end`). It
   draws back and hangs there, turning with you; its line is set `lock_s` before the blow; it touches you once, only in its active moment,
@@ -245,6 +251,9 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   More than a blow at arm's length is a row's `kind` (`scripts/strike_kinds.gd` `StrikeKinds`: its header says what each does; what a row
   leaves out stands in `_shared.json` `kinds`): shot, lob, charge, dive, burrow, zone, beam, breath, call, wave, ring, spikes, blink. Each
   can be stepped out of or jumped, none goes through a wall, and a stagger takes back whatever it had begun. `--strikekindstest`.
+  While something is after you (`FoeMind.fight_t`) wounds close by themselves at `you.regen_k` of the usual speed, and the life your blows
+  bring back comes to `you.steal_s` of your full health a second at most (`sip`, asked by `Player.mend`; Lifedrinker adds its own share).
+  In a test `tests/foemon.gd` makes any of them by a short name (`goblin.archer`, `gm_rime_hound+elite`, `name:Bloodhorn`, `master:riftbreach`, `rat+lord`).
   A potion takes `you.drink_s`, the flask in your left hand: a roll or a solid blow breaks it off and you keep it. A roll with nothing held goes
   back. Admin menu: "Show what monsters think". `--striketest` (it also walks every table: whole rows, no distance where nothing fits).
 - Enemies and walls (owner, task 43): every enemy mover uses `Enemy.wall_r()` (movement radius: the model's footprint

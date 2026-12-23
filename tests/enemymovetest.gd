@@ -46,6 +46,7 @@ func drive(e, n: int, r := -1.0) -> bool:
 	var ok := true
 	for i in n:
 		e.cd = 999.0; g.player.inv = 99.0
+		g.time += DT; g.mind.tick(DT)   # (its mind goes by the game's clock, and looks for a few ways a frame)
 		e.tick(DT, g)
 		if g.dun.collide(e.x, e.z, e.cr if r < 0.0 else r): ok = false
 	return ok
@@ -380,6 +381,7 @@ func _ready() -> void:
 	# 7. a worm comes up where you stand, against a wall: it rises beside the wall, not in it
 	put(14.7, 14.5)
 	var wm = foe("worm", 12.0, 14.5)
+	wm.sk_on = 0   # the old digging, of one without a table of attacks (the other's: --strikekindstest)
 	wm.wst = "rise"; wm.wT = 0.0001; wm.ex = 14.7; wm.ez = 14.5; wm.under = true
 	drive(wm, 1)
 	check(wm.wst == "up" and not g.dun.collide(wm.x, wm.z, wm.wall_r()) and wm.x < 15.0, "a burrowing worm rises clear of the wall beside you (x %.2f, r %.2f)" % [wm.x, wm.wall_r()])
@@ -402,7 +404,7 @@ func _ready() -> void:
 		var c = foe(b, 16.6, 26.5)
 		if b == "goblin": c.gear = "sword"   # (an archer goblin now stops at its range: task 44)
 		var okc := drive(c, 200, c.wall_r())
-		if not okc or c.x < 29.5: thru = false
+		if not okc or c.x < 33.0 - c.near - float(c.sk_row.get("stand", 1.6)) - 1.5: thru = false   # as near as it likes to stand
 		lst += "%s %.2f->x %.1f " % [b, c.wall_r(), c.x]
 		clear_foes()
 	check(thru, "with the pad, common bodies cross a 1-tile corridor without touching the rock (%s)" % lst)

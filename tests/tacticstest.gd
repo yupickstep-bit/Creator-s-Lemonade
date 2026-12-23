@@ -14,8 +14,17 @@ func frames(n: int) -> void:
 	for i in n: await get_tree().process_frame
 
 
+## that much of the game's own time (on a busy machine a frame counts for less than it took)
 func wait(s: float) -> void:
-	await get_tree().create_timer(s).timeout
+	var t: float = g.time + s
+	var end := Time.get_ticks_msec() + int(s * 30000.0)
+	while g.time < t and Time.get_ticks_msec() < end: await get_tree().process_frame
+
+
+## one that fights the old way, without a table of attacks (data/foes)
+func plain(e):
+	g.strikes._ask_t = 1e9; e.sk_on = 0; e.sk_row = {}
+	return e
 
 
 func mon(body: String) -> Dictionary:
@@ -268,13 +277,13 @@ func _ready() -> void:
 		check(p.hp >= php, "a knight waiting its turn doesn't hurt you by touch")
 		T._slot_t = 0.0
 	clear_foes(); await frames(1)
-	var bat = foe("bat", 3.0)
+	var bat = plain(foe("bat", 3.0))
 	await frames(2)
 	bat.back = 0.5
 	await frames(5)
 	check(bat.back < 0.5, "a bat in a pack still swoops back after a pass (its own move kept)")
 	clear_foes(); await frames(1)
-	var cu = foe("cultist", 1.5)
+	var cu = plain(foe("cultist", 1.5))
 	await frames(1)
 	put(cu, 1.5, 0.0); cu.t_move = 0.5
 	var cx: float = cu.x; var cz: float = cu.z

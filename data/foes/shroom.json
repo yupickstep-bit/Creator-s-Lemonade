@@ -1,0 +1,25 @@
+{
+	"_doc": "The Sporecap: it butts and shakes, and its spores hang in the air where they fall: do not stay in them. It sinks its roots before thorns run at you through the ground, and bursts in a cloud when you stand too long before it.",
+	"look": "shroom", "stand": 1.8, "turn": 2.6, "run": 1.2, "poise": 42, "dmg_k": 1.25, "moves": {"circle": 3.0, "in": 2.0, "off": 1.0, "hold": 4.0},
+	"hp_k": [[1, 1.5], [3, 4.7], [5, 5.7], [10, 16.8], [20, 16.8], [40, 22.0], [80, 18.1]],
+	"attacks": [
+		{"name": "butt", "use": ["quick"], "range": [0, 1.9], "angle": 45, "windup": 0.55, "active": 0.12, "recovery": 0.65, "damage": 1.0, "poise": 20, "cooldown": 1.0, "weight": 1.0,
+			"clip": "attack_cap_shake_cloud", "raise": 0.3, "hit": 0.53, "reach": 1.25, "arc": 45, "lunge": 0.85, "lunge_t": 0.22, "end": 1.05, "cue": "cue_wet_quick", "snd": "body_light"},
+		{"name": "sway", "use": ["quick"], "range": [0, 1.9], "angle": 45, "windup": 0.58, "active": 0.12, "recovery": 0.7, "damage": 0.85, "poise": 16, "cooldown": 4.0, "weight": 0.8, "next": [["sway_2", 0.8]],
+			"clip": "attack_cap_shake_cloud", "raise": 0.3, "hit": 0.53, "reach": 1.25, "arc": 50, "lunge": 0.8, "lunge_t": 0.2, "end": 1.05, "cue": "cue_wet_quick", "snd": "body_light"},
+		{"name": "sway_2", "range": [0, 2.0], "angle": 65, "windup": 0.48, "active": 0.12, "recovery": 0.95, "damage": 1.1, "poise": 25, "weight": 0, "next": [["puff", 0.5]],
+			"clip": "attack_cap_shake_cloud", "raise": 0.3, "hit": 0.53, "reach": 1.25, "arc": 50, "lunge": 0.9, "lunge_t": 0.2, "end": 1.05, "snd": "body_light"},
+		{"name": "puff", "kind": "zone", "range": [0, 2.4], "angle": 70, "windup": 0.55, "active": 0.1, "recovery": 1.0, "damage": 0.5, "poise": 10, "weight": 0,
+			"clip": "attack_cap_shake_cloud", "raise": 0.3, "hit": 0.53, "what": "cloud", "R": 1.3, "life": 3.0, "ahead": 1.0, "cue": "cue_wet_quick", "snd": "acid_spit"},
+		{"name": "burst", "use": ["delayed"], "kind": "pound", "range": [0, 2.2], "angle": 60, "windup": 1.15, "active": 0.14, "recovery": 1.5, "damage": 1.7, "poise": 50, "cooldown": 8.0, "weight": 0.5, "armor": true,
+			"clip": "attack_cap_shake_cloud", "raise": 0.3, "hit": 0.53, "R": 2.0, "over": 9.0, "land": {"what": "cloud", "R": 1.7, "life": 3.5, "damage": 0.1}, "cue": "cue_wet_heavy", "snd": "acid_hit"},
+		{"name": "stumble", "use": ["gap"], "range": [1.8, 4.2], "angle": 35, "windup": 0.7, "active": 0.12, "recovery": 1.0, "damage": 1.2, "poise": 30, "cooldown": 5.0, "weight": 0.9,
+			"clip": "attack_cap_shake_cloud", "raise": 0.3, "hit": 0.53, "reach": 1.25, "arc": 40, "lunge": 2.9, "lunge_t": 0.4, "end": 1.05, "cue": "cue_beast_gap", "snd": "body_light"},
+		{"name": "spores", "use": ["ranged"], "kind": "lob", "range": [2.4, 9.0], "angle": 40, "windup": 0.8, "active": 0.1, "recovery": 0.9, "damage": 0.6, "poise": 5, "cooldown": 6.0, "weight": 0.7,
+			"clip": "attack_spore_lob", "raise": 0.3, "hit": 0.53, "bolt": "poison", "R": 1.0, "land": {"what": "cloud", "R": 1.25, "life": 4.0, "damage": 0.1}, "cue": "cue_wet_quick", "snd": "acid_spit"},
+		{"name": "roots", "use": ["ranged"], "kind": "spikes", "range": [1.8, 7.0], "angle": 40, "windup": 1.0, "active": 0.1, "recovery": 1.1, "damage": 1.1, "poise": 25, "cooldown": 9.0, "weight": 0.6,
+			"clip": "plant_roots", "raise": 0.5, "hit": 0.95, "pat": "line", "n": 6, "model": "thorn", "cue": "cue_stone_quick", "snd": "debris"},
+		{"name": "shake", "use": ["around"], "range": [0, 1.5], "angle": [90, 180], "windup": 0.55, "active": 0.14, "recovery": 0.9, "damage": 0.9, "poise": 18, "cooldown": 4.0, "weight": 1.0,
+			"clip": "attack_cap_shake_cloud", "raise": 0.3, "hit": 0.53, "reach": 1.25, "arc": 180, "lunge": 0.0, "cue": "cue_wet_quick", "snd": "body_light"}
+	]
+}

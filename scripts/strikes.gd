@@ -21,6 +21,7 @@ static var _found := {}       # what a monster is -> its table
 var g
 var pv := Vector2.ZERO     # how you move over the ground, smoothed (m/s): a blow leads you
 var stat := {"begun": 0, "hit": 0, "miss": 0, "dodge": 0, "cut": 0, "broken": 0}   # counted for the tests and the tuning
+var tally = null      # a test sets a dictionary here: the same, attack by attack
 var force := ""            # tests: the name of the only attack to use
 var kinds: StrikeKinds     # shots, charges, breath: whatever is more than a blow at arm's length
 var _lp := Vector2.INF
@@ -66,6 +67,7 @@ static func roll(L, def := Vector2(0.5, 1.0)) -> float:
 
 ## a curve by level, [[level, value], ...], straight between its points
 static func at_level(C, lv: float, def := 1.0) -> float:
+	if C is float or C is int: return float(C)   # the same at every level
 	if not C is Array or C.is_empty(): return def
 	var a: Array = C[0]
 	for b in C:
@@ -80,11 +82,48 @@ static func at_level(C, lv: float, def := 1.0) -> float:
 static func table(key: String) -> Dictionary:
 	if not _tables.has(key):
 		var r := _read(DIR + key.replace(":", "_").replace(" ", "_").to_lower() + ".json")
-		if r.has("like"):
-			var base := table(str(r.like)).duplicate()
-			base.merge(r, true); r = base
+		if r.has("like"): r = over(table(str(r.like)), r)
 		_tables[key] = r if bool(r.get("on", true)) else {}
 	return _tables[key]
+
+
+## a table with another's keys laid over it. "with": attacks it has besides (one of the same name: only what that one says
+## differently), "without": names it leaves out
+static func over(base: Dictionary, r: Dictionary) -> Dictionary:
+	var o := base.duplicate()
+	for k in ["with", "without", "lord"]: o.erase(k)
+	o.merge(r, true)
+	var L: Array = (o.get("attacks", []) as Array).filter(func(q): return not str(q.name) in r.get("without", []))
+	for w in r.get("with", []):
+		var i := L.find_custom(func(q): return str(q.name) == str(w.name))
+		if i < 0: L.append(w)
+		else: L[i] = (L[i] as Dictionary).merged(w, true)
+	o.attacks = L
+	return o
+
+
+## a floor lord is its own kind grown big: the same attacks, reaching as much further as it is bigger, drawn back a little
+## longer, and what every lord has (_shared.json "lord") and its own kind's table adds ("lord"). DB.boss_hp says its health
+static func lord_of(r: Dictionary, body: String, s: float) -> Dictionary:
+	var S: Dictionary = val("lord", {})
+	var own := float((DB.BODY.get(body, DB.WEAK.get(body, {})) as Dictionary).get("s", 1.0))
+	var k := clampf(lerpf(1.0, s / own, float(S.get("grow", 0.5))), 1.0, float(S.get("grow_most", 2.0)))
+	var o := over(r, (S.get("table", {}) as Dictionary).merged(r.get("lord", {}), true))
+	o.big = true
+	o.stand = float(o.get("stand", num("stand", 1.6))) * k
+	o.turn = float(o.get("turn", 3.5)) * float(S.get("turn", 0.75))
+	var L: Array = []
+	for a in o.attacks:
+		var q: Dictionary = (a as Dictionary).duplicate()
+		var R: Array = q.range; q.range = [float(R[0]) * k, float(R[1]) * k]
+		for key in ["reach", "end", "lunge", "R", "ahead", "wide", "creep_to"]: if q.has(key): q[key] = float(q[key]) * k
+		if q.has("rise"): q.rise = float(q.rise) / k   # it is tall enough by itself
+		if not q.has("end") and not q.has("kind"): q.end = num("end", 1.1) * k
+		if not q.has("reach") and not q.has("kind"): q.reach = k
+		q.windup = float(q.windup) * float(S.get("windup", 1.1)); q.recovery = float(q.recovery) * float(S.get("recovery", 1.15))
+		L.append(q)
+	o.attacks = L
+	return o
 
 
 static func find(R: Dictionary, name: String) -> Dictionary:
@@ -99,16 +138,18 @@ func is_big(e) -> bool:
 
 func _find(e) -> Dictionary:
 	var big := is_big(e)
-	var id := str(e.look.id) if e.look != null else ""
+	var id := str(e.look.id).trim_suffix("_elder") if e.look != null else ""   # (a gate monster's elder wears its own model of the same kind)
 	var b := str(e.m.get("body", ""))
 	var key := "%s|%s|%s|%s|%s" % [big, id, b, e.gear, e.m.get("name", "") if big else ""]
 	if not _found.has(key):
 		_found[key] = {}
 		var L: Array = [id, "gm_" + id.get_slice("_", id.get_slice_count("_") - 1) if id.begins_with("gm_") else "", b + "." + e.gear, b]
-		if big: L.push_front("name_" + str(e.m.get("name", "")))
+		if big:   # its own by name, then by the model it wears, then by its body (a floor's lord is its body's ordinary one, grown)
+			L = ["name_" + str(e.m.get("name", "")), "big_" + id, "big_" + b] + (L if e.m.get("guardian", false) else [])
 		for k in L:
 			if str(k) == "" or ":" in str(k): continue   # ("people:knight" is a look, not a file)
 			var r := table(str(k))
+			if big and e.m.get("guardian", false) and not r.is_empty() and not r.get("big", false): r = lord_of(r, b, float(e.m.get("s", 1.0)))
 			# a table is written for a body's own movements ("look"): another model on that body doesn't take it
 			if r.is_empty() or bool(r.get("big", false)) != big or not id.begins_with(str(r.get("look", ""))): continue
 			_found[key] = r; break
@@ -127,8 +168,12 @@ func ask(e) -> void:
 	if e.sk_on == 0:
 		if e.sk_ph > 0: stop(e)
 		return
+	if row.get("ground", false) and e.fly:   # it fights standing on its feet
+		e.fly = false
+		if e.look != null: e.look.come_down()
 	if e.pz_max <= 0.0:   # the first time: the health this kind of fight needs, and its hidden bar
-		var k := 1.0 if e.minion else at_level(row.get("hp_k", []), lv_of(e))
+		var own: bool = e.minion or (D().get("own_hp_meta", []) as Array).any(func(q): return e.has_meta(str(q)))
+		var k := 1.0 if own else at_level(row.get("hp_k", []), lv_of(e))
 		e.max_hp *= k; e.hp *= k
 		e.pz_max = float(row.get("poise", num("poise.default", 45.0))) * at_level(val("poise.lv_k", []), lv_of(e)) * (num("poise.elite", 1.6) if e.has_meta("elite") or e.has_meta("alpha") or e.m.get("elder", false) else 1.0)
 		e.pz = e.pz_max
@@ -149,7 +194,7 @@ func blow(e, q: Dictionary) -> float:
 	var is_void: bool = e.el_now() == "void"
 	var past: float = 100.0 / (100.0 + def * ((g.gates.void_def() if g.gates else 0.0) if is_void else 1.0))   # what hurt_by will let past
 	var K := 100.0 * (1.0 + num("armour_lv", 0.12) * (lv - 1.0))
-	var dmg: float = e.dmg * float(q.get("damage", 1.0)) * at_level(e.sk_row.get("hit_k", val("hit_k")), lv) * float(e.M.get("out", 1.0))
+	var dmg: float = e.dmg * float(q.get("damage", 1.0)) * at_level(e.sk_row.get("dmg_k", 1.0), lv, 1.0) * at_level(e.sk_row.get("hit_k", val("hit_k")), lv) * float(e.M.get("out", 1.0))
 	dmg *= K / (K + def * (num("void_def", 0.5) if is_void else 1.0)) / past
 	return minf(dmg, at_level(e.sk_row.get("most_hit", val("most_hit")), lv, 0.4) * p.max_hp / past)
 
@@ -310,11 +355,22 @@ func begin(e, q: Dictionary, combo := false) -> bool:
 	if not combo and (not seen or heavy or randf() < float(SoundBank.tune("mon.attack_chance", 0.55))): e.voice("attack")
 	if heavy and g.feel: g.feel.warn(e, "lunge", T * 0.8)
 	if str(q.get("kind", "")) == "pound":   # an area blow: its mark on the ground fills until it lands
-		e.sk_at = Vector2(e.x, e.z) + e.sk_dir * float(q.get("ahead", 0.0))
+		var p = g.player
+		if q.has("leap") and g.dun.los(e.x, e.z, p.x, p.z):   # it means to come down where you stand now
+			var to := Vector2(p.x - e.x, p.z - e.z).limit_length(float(q.leap) + e.near)
+			e.sk_at = Vector2(e.x, e.z) + to
+		else: e.sk_at = Vector2(e.x, e.z) + e.sk_dir * float(q.get("ahead", 0.0))
 		g.hz({"x": e.sk_at.x, "z": e.sk_at.y, "R": float(q.R), "t": T, "dmg": 0.0, "show": true, "el": e.m.el, "src": e, "c": "#d9b38c",
 			"ground": true, "grow": true, "need": true, "cn": e.cancel_n})
-	stat.begun += 1
+	_count("begun", q)
 	return true
+
+
+func _count(what: String, q: Dictionary) -> void:
+	stat[what] += 1
+	if tally != null:
+		var k := "%s %s" % [q.get("name", "?"), what]
+		tally[k] = int(tally.get(k, 0)) + 1
 
 
 func _say(e, snd: String, vol: float) -> void:
@@ -326,7 +382,7 @@ func stop(e, cut := true) -> void:
 	if e.sk_ph <= 0: return
 	kinds.stop(e)
 	if cut:
-		if e.sk_ph < 3: stat.cut += 1; e.cancel_n += 1; e.cd = maxf(minf(e.cd, 2.0), 0.5)
+		if e.sk_ph < 3: _count("cut", e.sk); e.cancel_n += 1; e.cd = maxf(minf(e.cd, 2.0), 0.5)
 	e.sk_ph = 0; e.sk = {}; e.sk_t = 0.0
 
 
@@ -358,7 +414,7 @@ func tick_e(e, dt: float, d: float, ux: float, uz: float) -> void:
 			if not e.sk_let: e.sk_let = true; _let_go(e, q)
 			if not e.sk_spent and not other: _touch(e, q)
 			if e.sk_t >= e.sk_T + e.sk_act:
-				if not e.sk_spent: stat.miss += 1
+				if not e.sk_spent: _count("miss", q)
 				e.sk_ph = 3; e.sk_rest = num("rest_s", 1.0)   # the others' turn (tactics)
 	elif e.sk_ph == 3:
 		var after: float = e.sk_t - e.sk_T
@@ -376,8 +432,11 @@ func tick_e(e, dt: float, d: float, ux: float, uz: float) -> void:
 func _rise(e, q: Dictionary, lt: float) -> void:
 	var h := float(q.get("rise", 0.0))
 	if h <= 0.0 or e.sk_ph < 2: return
-	var k: float = (e.sk_t - (e.sk_T - lt)) / (lt / 0.6)   # it hits you a little past the top of its leap
-	if k > 0.0 and k < 1.0: e.bob = sin(k * PI) * h
+	if e.look: h = minf(h, maxf(0.1, g.dun.ceil_at(e.x, e.z) - e.look.half_h * 2.0 - 0.3))   # a big one has no room to leap high under a roof (it stretches, too)
+	var k: float = (e.sk_t - (e.sk_T - lt)) / (lt if q.has("lands") or str(q.get("kind", "")) == "pound" else lt / 0.52)   # it hits you at the top of its leap (a low body is in your sight then); a blow on the ground, as it comes down
+	if k <= 0.0 or k >= 1.0: return
+	e.bob = sin(k * PI) * h
+	if e.look and not e.look.fights: e.pitch = -sin(k * TAU) * num("leap_tip", 0.0) * minf(1.0, h)   # a beast springs nose first and comes down head first
 
 
 ## its line is set: from here on you can step out of it. It aims where you will be
@@ -391,6 +450,9 @@ func _set_line(e, q: Dictionary, lock: float, lt: float) -> void:
 	var L := to.length()
 	var off := deg_to_rad(num("snap_deg", 35.0))
 	if L > 0.05: e.sk_dir = fw.rotated(clampf(fw.angle_to(to), -off, off))   # never further round than its body can follow
+	if str(q.get("kind", "")) == "pound" and e.sk_at.distance_to(Vector2(e.x, e.z)) > 0.1:   # its mark is set: onto that, wherever you are by now
+		to = e.sk_at - Vector2(e.x, e.z); e.sk_dir = to.normalized()
+		if q.has("leap"): e.sk_go = maxf(0.0, to.length() - e.near - float(q.get("end", 0.0))); e.sk_gv = e.sk_go / maxf(0.05, lt); return   # (`end` = how far short of it, so a big body doesn't land in your face)
 	var most := float(q.get("lunge", 0.0 if q.has("kind") else 0.8)) * num("chase", 1.5)   # further if you are backing away
 	e.sk_go = clampf(L - e.near - float(q.get("end", num("end", 0.75))), 0.0, most)
 	e.sk_gv = minf(e.sk_go / maxf(0.05, lt), num("lunge_v", 13.0))
@@ -401,8 +463,14 @@ func _let_go(e, q: Dictionary) -> void:
 	match str(q.get("kind", "")):
 		"cast": e.sk_spent = true; g.attack(e, str(q.do))
 		"none": e.sk_spent = true
-		"pound": g.fx_ring(Vector3(e.sk_at.x, 0.05, e.sk_at.y), float(q.R), Color("#d9b38c")); g.shake(0.35)
+		"pound":
+			if AttackFx.on(): g.kit.play("slam", Vector3(e.sk_at.x, 0.0, e.sk_at.y), {"look": StrikeKinds.look(e, q), "k": float(q.R) * 0.7})
+			else: g.fx_ring(Vector3(e.sk_at.x, 0.05, e.sk_at.y), float(q.R), Color("#d9b38c"))
+			g.shake(0.2 * float(q.R))
 		_: if StrikeKinds.mine(q): kinds.let_go(e, q)
+	if q.has("land") and not StrikeKinds.mine(q):   # and what the blow leaves lying
+		var at: Vector2 = e.sk_at if str(q.get("kind", "")) == "pound" else Vector2(e.x, e.z) + e.sk_dir * (e.near + float(q.get("reach", 1.0)) * 0.7)
+		kinds._leave(e, blow(e, StrikeKinds.patch(q.land)), e.el_now(), str(q.land.get("look", StrikeKinds.look(e, q))), q.land, at.x, at.y)
 
 
 ## every frame of the active moment, until it has found you: does it touch you?
@@ -416,7 +484,7 @@ func _touch(e, q: Dictionary) -> void:
 		if d >= float(q.R) + 0.2: return
 	elif d > e.near + float(q.get("reach", 1.0)) or (d > 0.05 and absf(e.sk_dir.angle_to(to)) > deg_to_rad(float(q.get("arc", 50.0)))): return
 	if not g.dun.los(e.x, e.z, p.x, p.z): return   # never through a wall
-	if g.feel and g.feel.dodged(e): e.sk_spent = true; stat.dodge += 1; return   # (asked once: it also makes the perfect dodge)
+	if g.feel and g.feel.dodged(e): e.sk_spent = true; _count("dodge", q); return   # (asked once: it also makes the perfect dodge)
 	if p.inv > 0.0: return
 	e.sk_spent = true
 	land(e, blow(e, q), e.el_now(), q, to.normalized() if pound and d > 0.05 else e.sk_dir)
@@ -425,7 +493,7 @@ func _touch(e, q: Dictionary) -> void:
 ## it has found you: it hurts, it shoves you, and for a breath nothing else can. src: null when its monster has died since
 func land(src, dmg: float, el: String, q: Dictionary, way: Vector2) -> void:
 	var p = g.player; var po := float(q.get("poise", 30.0))
-	stat.hit += 1
+	_count("hit", q)
 	p.hurt_by(dmg, el, src)
 	p.jolt(way * float(q.get("push", num("push", 0.45) * po / 100.0)), po)
 	if q.has("slow"): p.slow_t = maxf(p.slow_t, float(q.slow)); p.slow0 = p.slow_t
@@ -481,6 +549,7 @@ func struck(e, w: Dictionary, heavy: bool, crit: bool) -> void:
 ## False: it is still on its way to you (its own way of moving, and tactics, as ever)
 func pace(e, dt: float, d: float, ux: float, uz: float, sp: float, sees: bool) -> bool:
 	if e.sk_on != 1 or not sees or e.retreat_t > 0.0 or e.under or not e.sk_row.get("pace", true): return false
+	if not e.retreated and e.hp < e.max_hp * Tactics.num("retreat.hp", 0.3) and g.tactics and not g.tactics.skip(e): return false   # badly hurt: tactics says first whether it falls back (once a life)
 	var st: float = e.near + (Tactics.num("slots.hold_ring", 2.6) if e.no_token else float(e.sk_row.get("stand", num("stand", 1.3))))
 	var own := Vector2.ZERO
 	if e.no_token and e.slot_a != INF:   # it waits its turn: about its own place round you (tactics)

@@ -64,6 +64,7 @@ func _ready() -> void:
 	var p = g.player
 	_table()
 	await _floors()
+	await _hall(p)
 	await _waking(p)
 	await _ending()
 	Saves.delete_slot(5)
@@ -98,6 +99,29 @@ func _floors() -> void:
 	var steps: Array = []
 	for q in [[1, 2], [2, 3], [3, 4], [4, 6], [6, 7], [7, 8], [8, 9]]: steps.append(snappedf(pow(dm[q[1]] / dm[q[0]], 1.0 / (q[1] - q[0])), 0.01))
 	check(steps.all(func(s): return s > 1.05 and s < 1.33) and steps.slice(3).all(func(s): return s < 1.25), "the lords' blows grow evenly over the first floors, with no step after the fourth: times %s a floor" % str(steps))
+
+
+# ---------------------------------------------------------------- a lord's hall
+
+## it sleeps while you look in from the passage, wakes as you step inside (or shoot it), and once shut its doors still let you in
+func _hall(p) -> void:
+	await floor_at(2)
+	var R = g.extras.boss_room; var e = g.guard
+	var d: Dictionary = g.dun.doors.filter(func(q): return q.room == R)[0]
+	var at := Vector2(d.x + 0.5, d.z + 0.5)
+	var way := (at - Vector2(clampf(at.x, R.x, R.x + R.w), clampf(at.y, R.z, R.z + R.h))).normalized()   # out of the hall
+	var stand := func(m: float) -> void: p.x = at.x + way.x * m; p.z = at.y + way.y * m
+	alone(e); e.x = at.x - way.x * 3.0; e.z = at.y - way.y * 3.0
+	stand.call(1.0); await run(0.6)
+	check(d.open > 0.9 and g.dun.los(e.x, e.z, p.x, p.z) and e.dormant and not d.lock, "a lord sleeps on while you look in through its doorway")
+	e.flash = 0.1; await run(0.1)
+	check(not e.dormant and d.lock, "shot from there it wakes, and its doors shut")
+	e.stunT = 99.0; stand.call(2.5); await run(1.0)
+	var was: float = d.open
+	stand.call(1.0); await run(0.4)
+	check(was < 0.1 and d.open > 0.5, "from outside they let you in")
+	g.extras.lock_boss_doors(false); e.dormant = true; e.stunT = 0.0; stand.call(-1.0); await run(1.0)
+	check(not e.dormant and d.lock and d.open < 0.1, "stepping in wakes it, and they slam behind you")
 
 
 # ---------------------------------------------------------------- the Colossus wakes as you fight it

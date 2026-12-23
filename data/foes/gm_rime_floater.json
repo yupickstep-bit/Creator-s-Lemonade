@@ -1,0 +1,11 @@
+{
+	"_doc": "The Frost Wraith: it breathes out, and the breath is a lance.",
+	"like": "gm_floater", "look": "gm_rime_floater", "dmg_k": 0.98, "stand": 3.8,
+	"hp_k": [[1, 1.76], [3, 4.0], [5, 4.8], [10, 14.3], [20, 14.3], [40, 18.7], [80, 15.4]],
+	"with": [
+		{"name": "lance", "use": ["ranged", "quick"], "kind": "breath", "range": [1.2, 6.2], "angle": 35, "windup": 0.95, "active": 0.9, "recovery": 1.05, "damage": 0.95, "poise": 15, "cooldown": 4.0, "weight": 1.2,
+			"clip": "attack", "raise": 0.3, "hit": 0.53, "reach": 6.5, "arc": 13, "turn": 40, "slow": 1.4, "cue": "cue_cast", "snd": "ice_cast"},
+		{"name": "shards", "use": ["ranged"], "kind": "shot", "range": [4.0, 11.0], "angle": 35, "windup": 0.8, "active": 0.1, "recovery": 0.9, "damage": 0.55, "poise": 10, "cooldown": 4.0, "weight": 0.7,
+			"clip": "attack", "raise": 0.3, "hit": 0.53, "bolt": "frost", "n": 3, "fan": 22, "gap": 0.06, "v": 9.5, "cue": "cue_cast", "snd": "ice_cast"}
+	]
+}

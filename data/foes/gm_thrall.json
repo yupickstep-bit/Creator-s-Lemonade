@@ -1,0 +1,20 @@
+{
+	"_doc": "The thralls behind the gates: they walk at you and do not stop. Claws, claws and claws again, both arms high before the blow that lays you out, and a lurch when you think you are out of reach.",
+	"look": "gm_", "stand": 1.9, "turn": 3.2, "run": 1.05, "poise": 46, "moves": {"circle": 4.0, "in": 2.0, "off": 0.8, "hold": 3.0},
+	"attacks": [
+		{"name": "claw", "use": ["quick"], "range": [0, 2.2], "angle": 50, "windup": 0.52, "active": 0.12, "recovery": 0.62, "damage": 1.0, "poise": 24, "cooldown": 1.0, "weight": 1.0,
+			"clip": "attack", "raise": 0.3, "hit": 0.53, "reach": 1.3, "arc": 50, "lunge": 0.9, "lunge_t": 0.2, "end": 1.1, "cue": "cue_quick", "snd": "claw", "streak": "steel"},
+		{"name": "claws", "use": ["quick"], "range": [0, 2.1], "angle": 50, "windup": 0.55, "active": 0.12, "recovery": 0.65, "damage": 0.8, "poise": 18, "cooldown": 3.5, "weight": 0.9, "next": [["claws_2", 0.85]],
+			"clip": "attack", "raise": 0.3, "hit": 0.53, "reach": 1.3, "arc": 50, "lunge": 0.9, "lunge_t": 0.18, "end": 1.1, "cue": "cue_combo", "snd": "claw", "streak": "steel"},
+		{"name": "claws_2", "range": [0, 2.2], "angle": 70, "windup": 0.42, "active": 0.12, "recovery": 0.7, "damage": 0.8, "poise": 18, "weight": 0, "next": [["claws_3", 0.6]],
+			"clip": "attack", "raise": 0.3, "hit": 0.53, "reach": 1.3, "arc": 50, "lunge": 0.9, "lunge_t": 0.18, "end": 1.1, "snd": "claw", "streak": "steel"},
+		{"name": "claws_3", "range": [0, 2.3], "angle": 70, "windup": 0.55, "active": 0.12, "recovery": 1.0, "damage": 1.15, "poise": 30, "weight": 0,
+			"clip": "attack", "raise": 0.3, "hit": 0.53, "reach": 1.35, "arc": 45, "lunge": 1.1, "lunge_t": 0.22, "end": 1.1, "snd": "claw", "streak": "steel"},
+		{"name": "fell", "use": ["delayed"], "range": [0, 2.3], "angle": 40, "windup": 1.15, "active": 0.14, "recovery": 1.4, "damage": 2.0, "poise": 70, "cooldown": 6.5, "weight": 0.55, "armor": true,
+			"clip": "attack", "raise": 0.3, "hit": 0.53, "reach": 1.4, "arc": 42, "lunge": 1.2, "lunge_t": 0.26, "end": 1.15, "cue": "cue_heavy", "snd": "swing_heavy", "streak": "steel"},
+		{"name": "lurch", "use": ["gap"], "range": [2.0, 4.8], "angle": 35, "windup": 0.7, "active": 0.14, "recovery": 1.05, "damage": 1.3, "poise": 40, "cooldown": 5.0, "weight": 1.0,
+			"clip": "attack", "raise": 0.3, "hit": 0.53, "reach": 1.35, "arc": 32, "lunge": 3.8, "lunge_t": 0.42, "end": 1.15, "cue": "cue_gap", "snd": "claw", "streak": "steel"},
+		{"name": "round", "use": ["around"], "range": [0, 1.8], "angle": [90, 180], "windup": 0.55, "active": 0.16, "recovery": 0.9, "damage": 1.0, "poise": 28, "cooldown": 4.0, "weight": 1.0,
+			"clip": "attack", "raise": 0.3, "hit": 0.53, "reach": 1.35, "arc": 180, "lunge": 0.0, "cue": "cue_around", "snd": "claw", "streak": "steel"}
+	]
+}

@@ -1,0 +1,23 @@
+{
+	"_doc": "The Slime: it throws its whole weight at you. A slap, two slaps and a flop; it swells before the big one and comes down where you stood, so do not stand there; from afar it spits, and the spit lies burning a while.",
+	"look": "slime", "stand": 1.7, "turn": 4.0, "run": 1.0, "poise": 32, "dmg_k": 1.05, "moves": {"circle": 3.0, "in": 2.5, "off": 1.0, "hold": 3.0},
+	"hp_k": [[1, 1.5], [3, 4.1], [5, 5.0], [10, 14.9], [20, 14.9], [40, 19.4], [80, 16.0]],
+	"attacks": [
+		{"name": "slap", "use": ["quick"], "range": [0, 1.9], "angle": 45, "windup": 0.5, "active": 0.1, "recovery": 0.6, "damage": 1.0, "poise": 15, "cooldown": 1.0, "weight": 1.0,
+			"clip": "attack_body_slam", "raise": 0.3, "hit": 0.53, "reach": 1.05, "arc": 45, "lunge": 1.0, "lunge_t": 0.22, "end": 0.75, "rise": 0.65, "cue": "cue_wet_quick", "snd": "body_light"},
+		{"name": "slaps", "use": ["quick"], "range": [0, 1.9], "angle": 45, "windup": 0.55, "active": 0.1, "recovery": 0.65, "damage": 0.8, "poise": 12, "cooldown": 3.5, "weight": 0.8, "next": [["slaps_2", 0.85]],
+			"clip": "attack_body_slam", "raise": 0.3, "hit": 0.53, "reach": 1.05, "arc": 45, "lunge": 0.9, "lunge_t": 0.2, "end": 0.75, "rise": 0.6, "cue": "cue_wet_quick", "snd": "body_light"},
+		{"name": "slaps_2", "range": [0, 1.9], "angle": 60, "windup": 0.42, "active": 0.1, "recovery": 0.65, "damage": 0.8, "poise": 12, "weight": 0, "next": [["flop", 0.55]],
+			"clip": "attack_body_slam", "raise": 0.3, "hit": 0.53, "reach": 1.05, "arc": 45, "lunge": 0.9, "lunge_t": 0.2, "end": 0.75, "rise": 0.6, "snd": "body_light"},
+		{"name": "flop", "range": [0, 2.1], "angle": 60, "windup": 0.6, "active": 0.12, "recovery": 1.05, "damage": 1.25, "poise": 30, "weight": 0,
+			"clip": "attack_body_slam", "raise": 0.3, "hit": 0.53, "reach": 1.1, "arc": 45, "lunge": 1.2, "lunge_t": 0.26, "end": 0.75, "rise": 0.9, "snd": "body_heavy"},
+		{"name": "crush", "use": ["delayed"], "kind": "pound", "range": [0, 3.2], "angle": 45, "windup": 1.2, "active": 0.12, "recovery": 1.45, "damage": 1.9, "poise": 60, "cooldown": 7.0, "weight": 0.5, "armor": true,
+			"clip": "attack_body_slam", "raise": 0.3, "hit": 0.53, "leap": 3.2, "R": 1.2, "lunge_t": 0.45, "rise": 1.3, "cue": "cue_wet_heavy", "snd": "body_heavy"},
+		{"name": "hop", "use": ["gap"], "range": [1.8, 4.6], "angle": 35, "windup": 0.65, "active": 0.12, "recovery": 0.95, "damage": 1.3, "poise": 25, "cooldown": 4.5, "weight": 1.0,
+			"clip": "attack_body_slam", "raise": 0.3, "hit": 0.53, "reach": 1.05, "arc": 35, "lunge": 3.6, "lunge_t": 0.42, "end": 0.75, "rise": 1.0, "cue": "cue_beast_gap", "snd": "body_light"},
+		{"name": "spit", "use": ["ranged"], "kind": "lob", "range": [2.2, 8.0], "angle": 35, "windup": 0.75, "active": 0.1, "recovery": 0.9, "damage": 0.8, "poise": 10, "cooldown": 5.0, "weight": 0.7,
+			"clip": "attack_acid_lob", "raise": 0.3, "hit": 0.53, "R": 0.9, "land": {"what": "pool", "R": 0.85, "life": 3.5, "damage": 0.1}, "cue": "cue_wet_quick", "snd": "acid_spit"},
+		{"name": "splat", "use": ["around"], "kind": "pound", "range": [0, 1.4], "angle": [90, 180], "windup": 0.6, "active": 0.12, "recovery": 0.9, "damage": 0.9, "poise": 20, "cooldown": 4.0, "weight": 1.0,
+			"clip": "attack_body_slam", "raise": 0.3, "hit": 0.53, "R": 1.35, "rise": 0.5, "lunge_t": 0.2, "cue": "cue_wet_quick", "snd": "body_light"}
+	]
+}

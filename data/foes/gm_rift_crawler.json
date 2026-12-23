@@ -1,0 +1,11 @@
+{
+	"_doc": "The Breach Skitter: a step here, a step there, and then the cut.",
+	"like": "gm_crawler", "look": "gm_rift_crawler", "dmg_k": 1.73,
+	"hp_k": [[1, 3.3], [3, 7.5], [5, 9.2], [10, 27.1], [20, 27.1], [40, 35.4], [80, 29.2]],
+	"with": [
+		{"name": "skip", "use": ["gap"], "kind": "blink", "range": [2.0, 7.0], "angle": 180, "windup": 0.45, "active": 0.1, "recovery": 0.6, "damage": 0, "poise": 0, "cooldown": 4.0, "weight": 1.2, "next": [["skip_cut", 1.0]],
+			"clip": "attack", "raise": 0.3, "hit": 0.53, "far": 1.3, "cue": "cue_cast", "cue_vol": -12},
+		{"name": "skip_cut", "range": [0, 3.0], "angle": 180, "windup": 0.5, "active": 0.12, "recovery": 0.85, "damage": 1.15, "poise": 22, "weight": 0,
+			"clip": "attack", "raise": 0.3, "hit": 0.53, "reach": 1.25, "arc": 45, "lunge": 1.1, "lunge_t": 0.2, "end": 1.0, "rise": 0.35, "cue": "cue_beast_quick", "snd": "claw"}
+	]
+}

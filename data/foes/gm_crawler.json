@@ -1,0 +1,20 @@
+{
+	"_doc": "The crawlers behind the gates: low, wide and armoured. They snap, snap twice and drive in, rear up before the weight comes down, and rush along the ground at whoever keeps away: a wall stops them hard.",
+	"look": "gm_", "stand": 1.9, "turn": 3.6, "run": 1.05, "poise": 44, "moves": {"circle": 5.0, "in": 2.0, "off": 1.0, "hold": 2.5},
+	"attacks": [
+		{"name": "snap", "use": ["quick"], "range": [0, 2.1], "angle": 48, "windup": 0.5, "active": 0.12, "recovery": 0.6, "damage": 1.0, "poise": 20, "cooldown": 1.0, "weight": 1.0,
+			"clip": "attack", "raise": 0.3, "hit": 0.53, "reach": 1.2, "arc": 45, "lunge": 1.0, "lunge_t": 0.2, "end": 1.0, "rise": 0.35, "cue": "cue_beast_quick", "snd": "claw"},
+		{"name": "snaps", "use": ["quick"], "range": [0, 2.0], "angle": 48, "windup": 0.52, "active": 0.12, "recovery": 0.62, "damage": 0.8, "poise": 16, "cooldown": 3.5, "weight": 0.9, "next": [["snaps_2", 0.85]],
+			"clip": "attack", "raise": 0.3, "hit": 0.53, "reach": 1.2, "arc": 45, "lunge": 0.9, "lunge_t": 0.18, "end": 1.0, "rise": 0.3, "cue": "cue_beast_quick", "snd": "claw"},
+		{"name": "snaps_2", "range": [0, 2.1], "angle": 70, "windup": 0.4, "active": 0.12, "recovery": 0.66, "damage": 0.8, "poise": 16, "weight": 0, "next": [["drive", 0.6]],
+			"clip": "attack", "raise": 0.3, "hit": 0.53, "reach": 1.2, "arc": 45, "lunge": 0.9, "lunge_t": 0.18, "end": 1.0, "rise": 0.3, "snd": "claw"},
+		{"name": "drive", "range": [0, 2.3], "angle": 70, "windup": 0.55, "active": 0.12, "recovery": 1.0, "damage": 1.15, "poise": 32, "weight": 0,
+			"clip": "attack", "raise": 0.3, "hit": 0.53, "reach": 1.25, "arc": 40, "lunge": 1.3, "lunge_t": 0.24, "end": 1.0, "rise": 0.4, "push": 0.7, "snd": "body_light"},
+		{"name": "weight", "use": ["delayed"], "kind": "pound", "range": [0, 2.3], "angle": 45, "windup": 1.15, "active": 0.14, "recovery": 1.4, "damage": 1.9, "poise": 70, "cooldown": 6.5, "weight": 0.55, "armor": true,
+			"clip": "attack", "raise": 0.3, "hit": 0.53, "ahead": 1.3, "R": 1.25, "rise": 0.6, "lunge_t": 0.24, "cue": "cue_beast_heavy", "snd": "body_heavy"},
+		{"name": "rush", "use": ["gap"], "kind": "charge", "range": [2.0, 7.5], "angle": 35, "windup": 0.75, "active": 0.5, "recovery": 1.0, "damage": 1.3, "poise": 45, "cooldown": 5.5, "weight": 1.0,
+			"clip": "attack", "raise": 0.3, "hit": 0.53, "v": 8.0, "past": 2.2, "wall": 1.6, "push": 0.9, "cue": "cue_beast_gap", "snd": "body_heavy"},
+		{"name": "round", "use": ["around"], "range": [0, 1.7], "angle": [90, 180], "windup": 0.55, "active": 0.16, "recovery": 0.9, "damage": 0.95, "poise": 24, "cooldown": 4.0, "weight": 1.0,
+			"clip": "attack", "raise": 0.3, "hit": 0.53, "reach": 1.25, "arc": 180, "lunge": 0.0, "rise": 0.2, "cue": "cue_beast_around", "snd": "claw"}
+	]
+}

@@ -153,19 +153,19 @@ func break_crack() -> void:
 # ---------------------------------------------------------------- doors
 
 func doors_tick(dt: float) -> void:
-	var dun = g.dun; var p = g.player
+	var dun = g.dun; var p = g.player; var R = boss_room
+	var out: bool = R == null or not Rect2(R.x, R.z, R.w, R.h).has_point(Vector2(p.x, p.z))   # (outside a hall that has shut, its doors still let you in)
 	for d in dun.doors:
 		var cx: float = d.x + 0.5; var cz: float = d.z + 0.5
 		var pd := Vector2(cx - p.x, cz - p.z).length()
 		var busy: bool = pd < 0.8 or g.enemies.any(func(e): return Vector2(cx - e.x, cz - e.z).length() < 0.8)
-		var want: bool = busy or (not d.lock and (pd < 1.7 or g.enemies.any(func(e): return e.aggro and Vector2(cx - e.x, cz - e.z).length() < 1.2)))
+		var want: bool = busy or (pd < 1.7 and (out or not d.lock)) or (not d.lock and g.enemies.any(func(e): return e.aggro and Vector2(cx - e.x, cz - e.z).length() < 1.2))
 		d.open = clamp(d.open + (3.0 if want else -2.2) * dt, 0.0, 1.0)
 		if d.mesh:
 			d.mesh.position.y = dun.WH / 2.0 + d.open * (dun.WH - 0.06)
 	# walking into the boss hall wakes its guardian and slams the doors (port of the bossR check)
 	var gd = g.guard
-	if gd != null and is_instance_valid(gd) and gd.dormant and boss_room != null and colo == null:
-		var R = boss_room
+	if gd != null and is_instance_valid(gd) and gd.dormant and R != null and colo == null:
 		if p.x > R.x + 0.35 and p.x < R.x + R.w - 0.35 and p.z > R.z + 0.35 and p.z < R.z + R.h - 0.35:
 			gd.dormant = false; gd.aggro = true; g.on_boss_wake(gd)
 

@@ -1,0 +1,11 @@
+{
+	"_doc": "The Spore Pod: it drifts close and bursts, and grows again. Its roots look for you from below.",
+	"like": "gm_floater", "look": "gm_roots_floater", "dmg_k": 1.09,
+	"hp_k": [[1, 1.2], [3, 2.7], [5, 3.3], [10, 9.8], [20, 9.8], [40, 12.8], [80, 10.5]],
+	"with": [
+		{"name": "burst", "use": ["delayed", "around"], "kind": "pound", "range": [0, 2.1], "angle": 180, "windup": 1.05, "active": 0.12, "recovery": 1.35, "damage": 1.4, "poise": 35, "cooldown": 7.0, "weight": 0.9, "armor": true,
+			"clip": "attack", "raise": 0.3, "hit": 0.53, "R": 1.8, "over": 9.0, "look": "poison", "land": {"what": "cloud", "R": 1.6, "life": 3.5, "damage": 0.1}, "cue": "cue_wet_heavy", "snd": "acid_hit"},
+		{"name": "roots", "use": ["ranged", "delayed"], "kind": "spikes", "range": [2.0, 9.0], "angle": 60, "windup": 0.9, "active": 0.1, "recovery": 1.05, "damage": 1.15, "poise": 25, "cooldown": 5.0, "weight": 1.0,
+			"clip": "attack", "raise": 0.3, "hit": 0.53, "pat": "under", "n": 3, "gap": 0.6, "R": 1.0, "fuse": 0.95, "model": "thorn", "cue": "cue_stone_quick", "snd": "debris"}
+	]
+}

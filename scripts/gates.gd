@@ -947,7 +947,7 @@ func _boss_tick(e, dt: float) -> void:
 		var EN: Dictionary = FO.get("enrage", {})
 		e.dmg *= float(EN.get("dmg", 1.25)); e.spd *= float(EN.get("spd", 1.15))
 		if e.look:
-			e.look.play_once("roar")
+			if not e.sk_row.has("phase"): e.look.play_once("roar")   # (one with a table draws itself up: FoeMind._phase)
 			BossEnrage.start(e.look, inside.rank, 1.6, BossEnrage.GLOW.get(str(e.look.id), Color("#ff4020")), false)
 		g.shake(0.5); Sfx.play("kill", -2.0, 0.5)
 		g.fx_ring(Vector3(e.x, 0.05, e.z), 3.0, Color(e.m.c))

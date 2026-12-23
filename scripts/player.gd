@@ -199,7 +199,7 @@ func tick(dt: float, g) -> void:
 	slow_t = max(0.0, slow_t - dt)
 	hurt = max(0.0, hurt - dt)
 	swift_t -= dt; ward_t -= dt; ret_t -= dt; pot_cd -= dt
-	if hp > 0.0: mend((float(st.get("regen", 0.0)) + (g_ref.people.regen_add() if g_ref and g_ref.people else 0.0)) * dt)
+	if hp > 0.0: mend((float(st.get("regen", 0.0)) + (g_ref.people.regen_add() if g_ref and g_ref.people else 0.0)) * dt * (g_ref.mind.rest_k() if g_ref and g_ref.mind else 1.0))
 	bars_tick(dt)
 	hvy_t = max(0.0, hvy_t - dt)
 	if roll_t >= 0.0:
@@ -438,6 +438,7 @@ func try_dash() -> void:
 ## enemy damage reaches you (port of hurtP's core: dash dodge, Sap, elements, holy healing)
 ## health back. What goes past full is lost, unless a power keeps it (Overheal). stolen: your blow took it out of a foe
 func mend(n: float, stolen := false) -> void:
+	if stolen and g_ref and g_ref.mind: n = g_ref.mind.sip(n)
 	var past := hp + n - max_hp
 	hp = minf(max_hp, hp + n)
 	if past > 0.0 and g_ref and g_ref.powers: g_ref.powers.spill(past, stolen)

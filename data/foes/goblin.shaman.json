@@ -1,0 +1,21 @@
+{
+	"_doc": "The Goblin Shaman: its curses follow you, slowly; keep walking and put something between you. When it kneels, thorns run at you through the ground. Get to it and it has only a stick.",
+	"look": "goblin", "stand": 5.5, "turn": 3.5, "run": 1.0, "poise": 26, "dmg_k": 1.45, "moves": {"circle": 5.0, "in": 0.8, "off": 2.5, "hold": 2.0},
+	"hp_k": [[1, 1.6], [3, 6.1], [5, 7.5], [10, 22.1], [20, 22.1], [40, 28.9], [80, 23.8]],
+	"attacks": [
+		{"name": "hex", "use": ["ranged", "quick"], "kind": "shot", "range": [2.0, 11.0], "angle": 35, "windup": 0.75, "active": 0.1, "recovery": 0.8, "damage": 0.9, "poise": 10, "cooldown": 1.6, "weight": 1.0,
+			"clip": "fight/cast_up", "v": 6.0, "home": 2.2, "cue": "cue_cast", "snd": "hex"},
+		{"name": "hexes", "use": ["ranged"], "kind": "shot", "range": [2.5, 11.0], "angle": 40, "windup": 1.0, "active": 0.1, "recovery": 1.1, "damage": 0.65, "poise": 10, "cooldown": 7.0, "weight": 0.7,
+			"clip": "fight/cast_up", "n": 3, "fan": 50, "gap": 0.16, "v": 5.5, "home": 2.6, "cue": "cue_cast", "snd": "hex"},
+		{"name": "thorns", "use": ["delayed"], "kind": "spikes", "range": [1.5, 8.0], "angle": 35, "windup": 1.1, "active": 0.1, "recovery": 1.35, "damage": 1.6, "poise": 40, "cooldown": 8.0, "weight": 0.7, "armor": true,
+			"clip": "fight/cast_ground", "pat": "line", "n": 7, "model": "thorn", "cue": "cue_heavy", "cue_vol": -9, "snd": "debris"},
+		{"name": "jab", "use": ["quick"], "range": [0, 1.9], "angle": 45, "windup": 0.48, "active": 0.12, "recovery": 0.6, "damage": 0.9, "poise": 18, "cooldown": 1.2, "weight": 1.0,
+			"clip": "fight/stab", "reach": 1.3, "arc": 30, "lunge": 0.8, "lunge_t": 0.18, "end": 1.0, "back": 1.6, "cue": "cue_quick", "snd": "swing_light"},
+		{"name": "staff", "use": ["quick"], "range": [0, 1.9], "angle": 50, "windup": 0.5, "active": 0.12, "recovery": 0.6, "damage": 0.75, "poise": 16, "cooldown": 4.0, "weight": 0.8, "next": [["staff_2", 0.85]],
+			"clip": "fight/swipe_r", "reach": 1.25, "arc": 50, "lunge": 0.8, "lunge_t": 0.18, "end": 1.0, "cue": "cue_combo", "snd": "swing_light"},
+		{"name": "staff_2", "range": [0, 2.0], "angle": 70, "windup": 0.42, "active": 0.12, "recovery": 0.8, "damage": 0.9, "poise": 30, "weight": 0,
+			"clip": "fight/shove", "reach": 1.2, "arc": 45, "lunge": 0.8, "lunge_t": 0.18, "end": 0.95, "push": 1.4, "back": 1.8, "snd": "body_light"},
+		{"name": "spin", "use": ["around"], "range": [0, 1.7], "angle": [90, 180], "windup": 0.52, "active": 0.16, "recovery": 0.9, "damage": 0.9, "poise": 25, "cooldown": 3.5, "weight": 1.0,
+			"clip": "fight/spin", "reach": 1.3, "arc": 180, "lunge": 0.0, "push": 0.8, "cue": "cue_around", "snd": "swing_heavy"}
+	]
+}

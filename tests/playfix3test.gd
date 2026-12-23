@@ -127,7 +127,7 @@ func _ready() -> void:
 		var e = null
 		while e == null or e.gear in ["archer", "bomb", "shaman"]:   # (two goblins in five keep their distance)
 			clear_foes(); e = g.spawn(mon(body), p.x + 3.0, p.z)
-		e.dormant = false; e.aggro = true; e.hp = 1e6; e.max_hp = 1e6
+		e.dormant = false; e.aggro = true; e.hp = 1e6; e.max_hp = 1e6; e.sk_on = 0   # (the old way of fighting: it presses in and touches. One with a table of attacks stands off between them)
 		var least := 9.0; var near_n := 0
 		for i in 900:
 			if near_n > 60: break

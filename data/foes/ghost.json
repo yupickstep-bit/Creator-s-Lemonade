@@ -1,0 +1,25 @@
+{
+	"_doc": "The Phantom: it does not hurry. It rakes with both hands, lets out a wail that chills whoever stands before it, and sends its faces after you, slowly. When it draws back into itself it is about to pass straight through you: step out of its line.",
+	"look": "people:ghost", "stand": 2.2, "turn": 3.2, "run": 1.05, "poise": 40, "dmg_k": 1.1, "moves": {"circle": 6.0, "in": 1.5, "off": 1.5, "hold": 2.0},
+	"hp_k": [[1, 1.64], [3, 3.7], [5, 4.5], [10, 13.3], [20, 13.3], [40, 17.4], [80, 14.3]],
+	"attacks": [
+		{"name": "rake", "use": ["quick"], "range": [0, 2.2], "angle": 50, "windup": 0.52, "active": 0.12, "recovery": 0.6, "damage": 1.0, "poise": 16, "cooldown": 1.0, "weight": 1.0,
+			"clip": "fight/claw_two", "reach": 1.25, "arc": 50, "lunge": 1.0, "lunge_t": 0.22, "end": 1.05, "cue": "cue_quick", "snd": "claw"},
+		{"name": "rakes", "use": ["quick"], "range": [0, 2.1], "angle": 50, "windup": 0.55, "active": 0.12, "recovery": 0.65, "damage": 0.75, "poise": 14, "cooldown": 3.5, "weight": 0.9, "next": [["rakes_2", 0.85]],
+			"clip": "fight/swipe_r", "reach": 1.25, "arc": 50, "lunge": 0.9, "lunge_t": 0.2, "end": 1.05, "cue": "cue_combo", "snd": "claw"},
+		{"name": "rakes_2", "range": [0, 2.2], "angle": 70, "windup": 0.42, "active": 0.12, "recovery": 0.7, "damage": 0.75, "poise": 14, "weight": 0, "next": [["rakes_3", 0.6]],
+			"clip": "fight/swipe_l", "reach": 1.25, "arc": 50, "lunge": 0.9, "lunge_t": 0.2, "end": 1.05, "snd": "claw"},
+		{"name": "rakes_3", "range": [0, 2.3], "angle": 70, "windup": 0.55, "active": 0.12, "recovery": 1.0, "damage": 1.15, "poise": 24, "weight": 0,
+			"clip": "fight/claw_two", "reach": 1.3, "arc": 50, "lunge": 1.1, "lunge_t": 0.22, "end": 1.05, "snd": "claw"},
+		{"name": "grasp", "use": ["delayed"], "range": [0, 2.3], "angle": 40, "windup": 1.15, "active": 0.14, "recovery": 1.4, "damage": 1.9, "poise": 40, "cooldown": 6.5, "weight": 0.55,
+			"clip": "fight/heavy_over", "reach": 1.35, "arc": 40, "lunge": 1.3, "lunge_t": 0.28, "end": 1.1, "slow": 1.5, "cue": "cue_heavy", "snd": "claw"},
+		{"name": "through", "use": ["gap"], "kind": "charge", "range": [2.0, 7.5], "angle": 40, "windup": 0.8, "active": 0.5, "recovery": 1.05, "damage": 1.2, "poise": 25, "cooldown": 6.0, "weight": 1.0,
+			"clip": "fight/shove", "v": 8.0, "past": 3.2, "wall": 0, "slow": 1.2, "cue": "cue_gap", "snd": "wail"},
+		{"name": "wail", "use": ["ranged"], "kind": "breath", "range": [1.0, 5.0], "angle": 40, "windup": 1.0, "active": 0.6, "recovery": 1.1, "damage": 0.7, "poise": 10, "cooldown": 9.0, "weight": 0.6,
+			"scream": 1.3, "clip": "fight/cast_up", "reach": 5.5, "arc": 30, "turn": 20, "every": 9.0, "slow": 2.0, "cue": "cue_cast", "snd": "wail"},
+		{"name": "faces", "use": ["ranged"], "kind": "shot", "range": [2.5, 10.0], "angle": 60, "windup": 0.9, "active": 0.1, "recovery": 1.0, "damage": 0.6, "poise": 8, "cooldown": 7.0, "weight": 0.7,
+			"clip": "fight/cast_up", "bolt": "ghost", "n": 3, "fan": 80, "gap": 0.2, "v": 4.2, "home": 2.0, "cue": "cue_cast", "snd": "wail"},
+		{"name": "turn", "use": ["around"], "range": [0, 1.8], "angle": [90, 180], "windup": 0.55, "active": 0.16, "recovery": 0.9, "damage": 0.95, "poise": 18, "cooldown": 4.0, "weight": 1.0,
+			"clip": "fight/spin", "reach": 1.25, "arc": 180, "lunge": 0.0, "cue": "cue_around", "snd": "claw"}
+	]
+}

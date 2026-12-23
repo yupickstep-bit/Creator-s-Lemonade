@@ -1,0 +1,9 @@
+{
+	"_doc": "The Watching Eye: the line it draws is thin as a hair. When it holds still, do not.",
+	"like": "gm_floater", "look": "gm_rift_floater", "dmg_k": 0.98, "stand": 4.2,
+	"hp_k": [[1, 1.76], [3, 4.0], [5, 4.8], [10, 14.3], [20, 14.3], [40, 18.7], [80, 15.4]],
+	"with": [
+		{"name": "stare", "use": ["ranged", "quick"], "kind": "beam", "range": [2.0, 12.0], "angle": 35, "windup": 0.95, "active": 0.15, "recovery": 0.85, "damage": 1.15, "poise": 25, "cooldown": 2.5, "weight": 1.2,
+			"clip": "attack", "raise": 0.3, "hit": 0.53, "len": 13.0, "wide": 0.45, "cue": "beam_charge", "cue_vol": -9, "snd": "beam"}
+	]
+}

@@ -1,0 +1,9 @@
+{
+	"_doc": "The Ossuary Ghoul: a skull leaves its hand and goes looking for you.",
+	"like": "gm_thrall", "look": "gm_ossuary_thrall", "dmg_k": 1.07,
+	"hp_k": [[1, 1.6], [3, 3.6], [5, 4.4], [10, 13.0], [20, 13.0], [40, 17.0], [80, 14.0]],
+	"with": [
+		{"name": "skull", "use": ["ranged"], "kind": "shot", "range": [2.4, 10.0], "angle": 60, "windup": 0.85, "active": 0.1, "recovery": 0.95, "damage": 0.9, "poise": 14, "cooldown": 4.5, "weight": 0.9,
+			"clip": "attack", "raise": 0.3, "hit": 0.53, "bolt": "skull", "v": 6.0, "home": 1.8, "cue": "cue_bone_heavy", "cue_vol": -10, "snd": "void_cast"}
+	]
+}

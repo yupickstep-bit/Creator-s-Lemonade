@@ -1,0 +1,9 @@
+{
+	"_doc": "The Rime Ghoul: it strikes the ground and the cold comes up through it, straight at you.",
+	"like": "gm_thrall", "look": "gm_rime_thrall", "dmg_k": 1.31,
+	"hp_k": [[1, 2.18], [3, 4.9], [5, 6.0], [10, 17.7], [20, 17.7], [40, 23.2], [80, 19.1]],
+	"with": [
+		{"name": "rime", "use": ["ranged", "delayed"], "kind": "spikes", "range": [1.8, 7.0], "angle": 35, "windup": 1.0, "active": 0.1, "recovery": 1.15, "damage": 1.15, "poise": 30, "cooldown": 6.0, "weight": 0.9,
+			"clip": "attack", "raise": 0.3, "hit": 0.53, "pat": "line", "n": 6, "slow": 1.4, "cue": "cue_stone_quick", "snd": "ice_cast"}
+	]
+}

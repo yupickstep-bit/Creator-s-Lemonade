@@ -1,0 +1,32 @@
+{
+	"_doc": "The demon lord (Azgoroth): fire, and the strength to throw it. Both claws, again and again; both arms up before the floor breaks; a breath that follows you slower than you can walk. When half of it is gone the sky joins in.",
+	"look": "demon", "stand": 2.6, "turn": 2.8, "run": 1.2, "poise": 140, "big": true, "dmg_k": [[10, 1.0], [15, 0.7], [25, 0.46], [35, 0.45]], "most_hit": [[1, 0.3], [5, 0.38], [10, 0.44], [20, 0.5]], "pause": [0.5, 1.7], "phase": {},
+	"attacks": [
+		{"name": "claw", "use": ["quick"], "range": [0, 3.0], "angle": 55, "windup": 0.56, "active": 0.13, "recovery": 0.7, "damage": 1.0, "poise": 40, "cooldown": 1.1, "weight": 1.0,
+			"clip": "fight/claw_two", "reach": 1.8, "arc": 56, "lunge": 1.6, "lunge_t": 0.22, "end": 1.3, "cue": "cue_quick", "snd": "claw"},
+		{"name": "rend", "use": ["quick"], "range": [0, 3.0], "angle": 50, "windup": 0.58, "active": 0.13, "recovery": 0.75, "damage": 0.75, "poise": 32, "cooldown": 3.8, "weight": 1.1, "next": [["rend_2", 0.9]],
+			"clip": "fight/claw_two", "reach": 1.8, "arc": 56, "lunge": 1.4, "lunge_t": 0.2, "end": 1.3, "cue": "cue_combo", "snd": "claw"},
+		{"name": "rend_2", "range": [0, 3.1], "angle": 65, "windup": 0.42, "active": 0.13, "recovery": 0.8, "damage": 0.75, "poise": 32, "weight": 0, "next": [["rend_3", 0.8]],
+			"clip": "fight/claw_two", "reach": 1.8, "arc": 56, "lunge": 1.4, "lunge_t": 0.2, "end": 1.3, "snd": "claw"},
+		{"name": "rend_3", "kind": "pound", "range": [0, 3.3], "angle": 65, "windup": 0.8, "active": 0.15, "recovery": 1.4, "damage": 1.5, "poise": 80, "weight": 0,
+			"clip": "fight/heavy_over", "ahead": 1.9, "R": 1.5, "look": "fire", "cue": "cue_quick", "snd": "swing_huge"},
+		{"name": "break", "use": ["delayed"], "kind": "pound", "range": [0, 3.6], "angle": 45, "windup": 1.3, "active": 0.15, "recovery": 1.55, "damage": 2.1, "poise": 110, "cooldown": 7.0, "weight": 0.7, "armor": true,
+			"clip": "fight/heavy_over", "ahead": 2.0, "R": 1.8, "look": "fire", "land": {"what": "pool", "R": 1.4, "life": 3.0, "damage": 0.1, "look": "fire"}, "cue": "cue_heavy", "snd": "swing_huge"},
+		{"name": "fall_on", "end": 1.3, "use": ["gap"], "kind": "pound", "range": [3.0, 9.0], "angle": 40, "windup": 0.85, "active": 0.15, "recovery": 1.4, "damage": 1.6, "poise": 100, "cooldown": 6.0, "weight": 1.1, "armor": false,
+			"clip": "fight/leap_slam", "leap": 9.0, "R": 1.8, "lunge_t": 0.5, "rise": 1.6, "look": "fire", "cue": "cue_gap", "snd": "swing_huge"},
+		{"name": "pitch", "use": ["ranged"], "kind": "shot", "range": [2.5, 14.0], "angle": 40, "windup": 0.75, "active": 0.1, "recovery": 0.85, "damage": 0.9, "poise": 25, "cooldown": 2.5, "weight": 1.0,
+			"clip": "fight/cast_up", "bolt": "fire", "size": 1.3, "v": 10.0, "land": {"what": "pool", "R": 1.0, "life": 3.0, "damage": 0.1, "look": "fire"}, "cue": "cue_cast", "snd": "fire_cast"},
+		{"name": "three", "use": ["ranged"], "kind": "shot", "range": [3.0, 14.0], "angle": 45, "windup": 0.95, "active": 0.1, "recovery": 1.0, "damage": 0.7, "poise": 20, "cooldown": 6.0, "weight": 0.8,
+			"clip": "fight/cast_up", "bolt": "fire", "n": 3, "fan": 34, "gap": 0.16, "v": 10.0, "cue": "cue_cast", "snd": "fire_cast"},
+		{"name": "breath", "use": ["ranged", "delayed"], "kind": "breath", "range": [0, 6.0], "angle": 45, "windup": 1.05, "active": 1.5, "recovery": 1.4, "damage": 0.8, "poise": 15, "cooldown": 9.0, "weight": 0.8, "armor": true,
+			"clip": "fight/roar", "hit": 0.5, "raise": 0.2, "look": "fire", "reach": 7.0, "arc": 26, "turn": 34, "cue": "cue_cast", "snd": "fire_breath"},
+		{"name": "off_me", "use": ["quick"], "kind": "pound", "range": [0, 1.4], "angle": 180, "windup": 0.6, "active": 0.12, "recovery": 0.9, "damage": 0.8, "poise": 70, "cooldown": 6.0, "weight": 0.8,
+			"clip": "fight/roar", "hit": 0.4, "raise": 0.15, "R": 2.0, "over": 9.0, "look": "fire", "push": 1.8, "cue": "cue_shove", "snd": "blast_small"},
+		{"name": "behind", "use": ["around"], "range": [0, 2.5], "angle": [85, 180], "windup": 0.58, "active": 0.18, "recovery": 1.0, "damage": 1.0, "poise": 45, "cooldown": 4.0, "weight": 1.2,
+			"clip": "fight/back_swing", "reach": 2.0, "arc": 180, "lunge": 0.0, "cue": "cue_around", "snd": "claw"},
+		{"name": "rain", "use": ["ranged", "delayed"], "kind": "spikes", "range": [0, 15.0], "angle": 180, "windup": 1.2, "active": 0.1, "recovery": 1.5, "damage": 1.4, "poise": 60, "cooldown": 11.0, "weight": 1.0, "phase": 2, "armor": true,
+			"clip": "fight/cast_up", "pat": "under", "drop": "meteor", "n": 6, "gap": 0.45, "R": 1.35, "fuse": 0.95, "look": "fire", "cue": "cue_heavy", "snd": "fire_cast"},
+		{"name": "hell_ring", "use": ["ranged", "around"], "kind": "shot", "range": [0, 9.0], "angle": 180, "windup": 1.1, "active": 0.1, "recovery": 1.4, "damage": 0.8, "poise": 25, "cooldown": 10.0, "weight": 0.9, "phase": 2, "armor": true,
+			"clip": "fight/cast_ground", "bolt": "fire", "n": 14, "fan": 334, "gap": 0.0, "v": 7.0, "cue": "cue_cast", "snd": "fire_cast"}
+	]
+}

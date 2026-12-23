@@ -1,0 +1,21 @@
+{
+	"_doc": "The Watcher: it only needs to look at you. A thin line finds you and follows; when it stops moving, move. The long look sweeps the whole room: cross under it early or late, never in the middle. It hates being touched and flares when you stand too near.",
+	"look": "eye", "stand": 4.6, "turn": 3.0, "run": 1.05, "poise": 36, "dmg_k": 1.05, "moves": {"circle": 5.0, "in": 0.6, "off": 2.0, "hold": 2.0},
+	"hp_k": [[1, 1.5], [3, 3.4], [5, 4.2], [10, 12.3], [20, 12.3], [40, 16.1], [80, 13.3]],
+	"attacks": [
+		{"name": "look", "use": ["ranged", "quick"], "kind": "beam", "range": [2.0, 12.0], "angle": 35, "windup": 0.95, "active": 0.15, "recovery": 0.8, "damage": 1.2, "poise": 25, "cooldown": 1.5, "weight": 1.0,
+			"clip": "attack_laser_fire", "raise": 0.3, "hit": 0.53, "len": 13.0, "wide": 0.45, "cue": "beam_charge", "cue_vol": -9, "snd": "beam"},
+		{"name": "sweep", "use": ["delayed"], "kind": "beam", "range": [2.0, 9.0], "angle": 40, "windup": 1.25, "active": 0.85, "recovery": 1.4, "damage": 1.6, "poise": 40, "cooldown": 9.0, "weight": 0.5, "armor": true,
+			"clip": "attack_laser_fire", "raise": 0.3, "hit": 0.53, "len": 10.0, "wide": 0.4, "sweep": 75, "cue": "beam_charge", "snd": "beam"},
+		{"name": "ram", "use": ["quick"], "range": [0, 2.2], "angle": 45, "windup": 0.5, "active": 0.12, "recovery": 0.6, "damage": 1.0, "poise": 20, "cooldown": 1.0, "weight": 1.0,
+			"clip": "attack_laser_aim", "raise": 0.3, "hit": 0.53, "reach": 1.15, "arc": 42, "lunge": 1.2, "lunge_t": 0.22, "end": 1.0, "back": 1.4, "cue": "cue_beast_quick", "snd": "body_light"},
+		{"name": "rams", "use": ["quick"], "range": [0, 2.1], "angle": 45, "windup": 0.52, "active": 0.12, "recovery": 0.65, "damage": 0.8, "poise": 16, "cooldown": 4.0, "weight": 0.8, "next": [["rams_2", 0.8]],
+			"clip": "attack_laser_aim", "raise": 0.3, "hit": 0.53, "reach": 1.15, "arc": 42, "lunge": 1.0, "lunge_t": 0.2, "end": 1.0, "cue": "cue_beast_quick", "snd": "body_light"},
+		{"name": "rams_2", "range": [0, 2.2], "angle": 65, "windup": 0.42, "active": 0.12, "recovery": 0.85, "damage": 1.0, "poise": 22, "weight": 0,
+			"clip": "attack_laser_aim", "raise": 0.3, "hit": 0.53, "reach": 1.15, "arc": 42, "lunge": 1.1, "lunge_t": 0.2, "end": 1.0, "back": 1.6, "snd": "body_light"},
+		{"name": "rush", "use": ["gap"], "range": [2.2, 5.0], "angle": 35, "windup": 0.65, "active": 0.12, "recovery": 0.95, "damage": 1.25, "poise": 25, "cooldown": 6.0, "weight": 0.6,
+			"clip": "attack_laser_aim", "raise": 0.3, "hit": 0.53, "reach": 1.15, "arc": 32, "lunge": 3.8, "lunge_t": 0.36, "end": 1.0, "back": 1.5, "cue": "cue_beast_gap", "snd": "body_heavy"},
+		{"name": "flare", "use": ["around"], "kind": "pound", "range": [0, 1.7], "angle": 180, "windup": 0.7, "active": 0.12, "recovery": 1.0, "damage": 0.95, "poise": 30, "cooldown": 6.0, "weight": 0.7,
+			"clip": "attack_laser_fire", "raise": 0.3, "hit": 0.53, "R": 1.7, "over": 9.0, "look": "ray", "cue": "beam_charge", "cue_vol": -9, "snd": "zap"}
+	]
+}

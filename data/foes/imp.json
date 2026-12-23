@@ -1,0 +1,25 @@
+{
+	"_doc": "The Imp: all teeth and temper. Claws, a stab and claws again; it goes up on its toes with both arms raised before the blow that breaks bones, comes down on you out of the air, and spits burning pitch when you keep away.",
+	"look": "imp", "stand": 1.9, "turn": 4.5, "run": 1.15, "poise": 40, "dmg_k": 1.2, "moves": {"circle": 5.0, "in": 2.0, "off": 2.0, "hold": 1.5},
+	"hp_k": [[1, 1.6], [3, 3.1], [5, 3.9], [10, 11.4], [20, 11.4], [40, 14.9], [80, 12.2]],
+	"attacks": [
+		{"name": "claw", "use": ["quick"], "range": [0, 2.1], "angle": 50, "windup": 0.45, "active": 0.12, "recovery": 0.55, "damage": 1.0, "poise": 18, "cooldown": 1.0, "weight": 1.0,
+			"clip": "fight/claw_two", "reach": 1.15, "arc": 50, "lunge": 0.9, "lunge_t": 0.2, "end": 0.95, "cue": "cue_quick", "snd": "claw"},
+		{"name": "claws", "use": ["quick"], "range": [0, 2.0], "angle": 50, "windup": 0.5, "active": 0.12, "recovery": 0.6, "damage": 0.75, "poise": 14, "cooldown": 3.0, "weight": 0.9, "next": [["claws_2", 0.85]],
+			"clip": "fight/claw_two", "reach": 1.15, "arc": 50, "lunge": 0.8, "lunge_t": 0.18, "end": 0.95, "cue": "cue_combo", "snd": "claw"},
+		{"name": "claws_2", "range": [0, 2.1], "angle": 70, "windup": 0.4, "active": 0.12, "recovery": 0.65, "damage": 0.75, "poise": 14, "weight": 0, "next": [["claws_3", 0.65]],
+			"clip": "fight/stab", "reach": 1.25, "arc": 30, "lunge": 0.9, "lunge_t": 0.18, "end": 1.0, "snd": "claw"},
+		{"name": "claws_3", "range": [0, 2.2], "angle": 70, "windup": 0.5, "active": 0.12, "recovery": 0.9, "damage": 1.1, "poise": 24, "weight": 0,
+			"clip": "fight/claw_two", "reach": 1.2, "arc": 50, "lunge": 1.1, "lunge_t": 0.2, "end": 0.95, "snd": "claw"},
+		{"name": "rend", "use": ["delayed"], "range": [0, 2.3], "angle": 40, "windup": 1.05, "active": 0.14, "recovery": 1.3, "damage": 2.0, "poise": 60, "cooldown": 6.0, "weight": 0.55, "armor": true,
+			"clip": "fight/heavy_over", "reach": 1.25, "arc": 42, "lunge": 1.2, "lunge_t": 0.24, "end": 1.0, "cue": "cue_heavy", "snd": "claw"},
+		{"name": "pounce", "use": ["gap"], "range": [2.0, 5.4], "angle": 35, "windup": 0.62, "active": 0.14, "recovery": 1.0, "damage": 1.3, "poise": 35, "cooldown": 4.5, "weight": 1.0,
+			"clip": "fight/leap_slam", "reach": 1.2, "arc": 32, "lunge": 4.4, "lunge_t": 0.42, "end": 1.0, "rise": 0.9, "cue": "cue_gap", "snd": "claw"},
+		{"name": "pitch", "use": ["ranged"], "kind": "shot", "range": [2.8, 10.0], "angle": 30, "windup": 0.75, "active": 0.1, "recovery": 0.8, "damage": 0.85, "poise": 12, "cooldown": 3.5, "weight": 0.7,
+			"clip": "fight/cast_up", "v": 9.0, "land": {"what": "pool", "R": 0.8, "life": 2.5, "damage": 0.1}, "cue": "cue_cast", "snd": "fire_cast"},
+		{"name": "embers", "use": ["ranged"], "kind": "shot", "range": [3.0, 10.0], "angle": 35, "windup": 0.9, "active": 0.1, "recovery": 1.0, "damage": 0.55, "poise": 8, "cooldown": 7.0, "weight": 0.5,
+			"clip": "fight/cast_up", "n": 3, "fan": 30, "gap": 0.12, "v": 9.5, "size": 0.8, "cue": "cue_cast", "snd": "fire_cast"},
+		{"name": "turn", "use": ["around"], "range": [0, 1.7], "angle": [90, 180], "windup": 0.5, "active": 0.16, "recovery": 0.85, "damage": 1.0, "poise": 22, "cooldown": 3.5, "weight": 1.0,
+			"clip": "fight/back_swing", "reach": 1.2, "arc": 180, "lunge": 0.0, "cue": "cue_around", "snd": "claw"}
+	]
+}

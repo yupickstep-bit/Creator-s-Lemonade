@@ -1,0 +1,9 @@
+{
+	"_doc": "The Drowned Thrall: it still has the sea in its lungs, and it gives it to you. The black water it throws lies where it falls and holds your feet.",
+	"like": "gm_thrall", "look": "gm_drowned_thrall", "dmg_k": 1.31,
+	"hp_k": [[1, 2.18], [3, 4.9], [5, 6.0], [10, 17.7], [20, 17.7], [40, 23.2], [80, 19.1]],
+	"with": [
+		{"name": "black_water", "use": ["ranged"], "kind": "lob", "range": [2.4, 9.0], "angle": 35, "windup": 0.85, "active": 0.1, "recovery": 1.0, "damage": 0.85, "poise": 20, "cooldown": 5.0, "weight": 0.8,
+			"clip": "attack", "raise": 0.3, "hit": 0.53, "bolt": "water", "R": 1.0, "land": {"what": "pool", "R": 1.0, "life": 3.5, "damage": 0.1, "look": "water"}, "cue": "cue_wet_heavy", "snd": "acid_spit"}
+	]
+}

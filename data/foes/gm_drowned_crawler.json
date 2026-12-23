@@ -1,0 +1,11 @@
+{
+	"_doc": "The Crypt Crab: watch the great claw. When it blows froth, get out of the way of its face.",
+	"like": "gm_crawler", "look": "gm_drowned_crawler", "dmg_k": 1.3,
+	"hp_k": [[1, 2.86], [3, 6.4], [5, 7.9], [10, 23.2], [20, 23.2], [40, 30.4], [80, 25.0]],
+	"with": [
+		{"name": "snap", "damage": 1.1,
+			"snd": "bite"},
+		{"name": "froth", "use": ["ranged", "delayed"], "kind": "breath", "range": [1.0, 3.8], "angle": 40, "windup": 0.9, "active": 1.0, "recovery": 1.1, "damage": 0.8, "poise": 15, "cooldown": 8.0, "weight": 0.7,
+			"clip": "attack", "raise": 0.3, "hit": 0.53, "look": "water", "reach": 4.0, "arc": 26, "turn": 30, "slow": 1.2, "cue": "cue_wet_quick", "snd": "acid_spit"}
+	]
+}

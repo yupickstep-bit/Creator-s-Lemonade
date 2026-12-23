@@ -196,6 +196,12 @@ func _build(m: Dictionary) -> bool:
 	return true
 
 
+## a body that flies comes down and stands on its own feet from now on (Strikes.ask: its table says "ground")
+func come_down() -> void:
+	position.y = -float(en.m.s) * 0.5 - (_boxes.get(id, AABB()) as AABB).position.y * scale.y
+	cur = ""; _play_loop("idle")
+
+
 func _ready() -> void:
 	_play_loop("idle")
 

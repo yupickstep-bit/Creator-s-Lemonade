@@ -1,0 +1,15 @@
+{
+	"_doc": "The elder Watcher: many eyes on one body. The look, the ram and the rush of its younger kin, a sweep that takes in more of the room, and now and then it opens all its eyes at once.",
+	"like": "eye", "look": "gazer",
+	"with": [
+		{"name": "look", "clip": "attack_eye_volley", "raise": 0.3, "hit": 0.5},
+		{"name": "sweep", "clip": "attack_laser_sweep", "raise": 0.3, "hit": 0.5, "sweep": 95},
+		{"name": "ram", "clip": "attack_eye_volley", "raise": 0.3, "hit": 0.5},
+		{"name": "rams", "clip": "attack_eye_volley", "raise": 0.3, "hit": 0.5},
+		{"name": "rams_2", "clip": "attack_eye_volley", "raise": 0.3, "hit": 0.5},
+		{"name": "rush", "clip": "attack_laser_sweep", "raise": 0.3, "hit": 0.5},
+		{"name": "flare", "clip": "attack_eye_volley", "raise": 0.3, "hit": 0.5},
+		{"name": "all_eyes", "use": ["ranged"], "kind": "shot", "range": [2.5, 10.0], "angle": 40, "windup": 0.95, "active": 0.1, "recovery": 1.2, "damage": 0.7, "poise": 12, "cooldown": 8.0, "weight": 0.6,
+			"clip": "attack_eye_volley", "raise": 0.3, "hit": 0.5, "bolt": "ray", "n": 5, "fan": 56, "gap": 0.08, "v": 7.5, "cue": "beam_charge", "cue_vol": -8, "snd": "zap"}
+	]
+}

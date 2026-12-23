@@ -1,0 +1,31 @@
+{
+	"_doc": "Ossric: a great many people, and none of them restful. The legs stab one after another; the skull comes down late. It spits ribs in a fan (stand close, or far to one side) and jumps when you run. Half broken, it plants a ring of itself round you.",
+	"look": "boss_ossuary_colossus", "stand": 2.8, "turn": 2.6, "run": 1.15, "poise": 140, "big": true, "most_hit": [[1, 0.3], [5, 0.38], [10, 0.44], [20, 0.5]], "pause": [0.5, 1.7], "phase": {},
+	"dmg_k": [[10, 0.85], [20, 0.93], [40, 0.88], [80, 0.93]], "hp_k": [[1, 1.4], [3, 1.6], [5, 2.0], [10, 5.0], [20, 5.5], [40, 7.0], [80, 6.0]],
+	"attacks": [
+		{"name": "stab", "use": ["quick"], "range": [0, 3.0], "angle": 45, "windup": 0.55, "active": 0.12, "recovery": 0.7, "damage": 1.0, "poise": 38, "cooldown": 1.1, "weight": 1.0,
+			"clip": "attack_leg_stab", "raise": 0.3, "hit": 0.53, "reach": 2.1, "arc": 36, "lunge": 1.4, "lunge_t": 0.22, "end": 1.4, "cue": "cue_bone_quick", "snd": "claw"},
+		{"name": "stabs", "use": ["quick"], "range": [0, 3.0], "angle": 50, "windup": 0.58, "active": 0.12, "recovery": 0.75, "damage": 0.75, "poise": 30, "cooldown": 3.8, "weight": 1.2, "next": [["stabs_2", 0.92]],
+			"clip": "attack_leg_stab", "raise": 0.3, "hit": 0.53, "reach": 2.1, "arc": 40, "lunge": 1.2, "lunge_t": 0.2, "end": 1.4, "cue": "cue_bone_quick", "snd": "claw"},
+		{"name": "stabs_2", "range": [0, 3.1], "angle": 65, "windup": 0.4, "active": 0.12, "recovery": 0.75, "damage": 0.75, "poise": 30, "weight": 0, "next": [["stabs_3", 0.85]],
+			"clip": "attack_leg_stab", "raise": 0.3, "hit": 0.53, "reach": 2.1, "arc": 40, "lunge": 1.2, "lunge_t": 0.2, "end": 1.4, "snd": "claw"},
+		{"name": "stabs_3", "range": [0, 3.2], "angle": 65, "windup": 0.5, "active": 0.13, "recovery": 1.2, "damage": 1.0, "poise": 45, "weight": 0,
+			"clip": "attack_bite", "raise": 0.3, "hit": 0.53, "reach": 2.0, "arc": 42, "lunge": 1.6, "lunge_t": 0.24, "end": 1.4, "snd": "bite"},
+		{"name": "skull_down", "use": ["delayed"], "kind": "pound", "range": [0, 3.4], "angle": 42, "windup": 1.3, "active": 0.15, "recovery": 1.6, "damage": 2.0, "poise": 100, "cooldown": 7.0, "weight": 0.7, "armor": true,
+			"clip": "attack_bite", "raise": 0.3, "hit": 0.53, "ahead": 1.8, "R": 1.7, "cue": "cue_bone_heavy", "snd": "body_heavy"},
+		{"name": "ribs", "use": ["ranged"], "kind": "shot", "range": [2.5, 13.0], "angle": 40, "windup": 0.85, "active": 0.1, "recovery": 1.05, "damage": 0.8, "poise": 20, "cooldown": 5.0, "weight": 1.0,
+			"clip": "attack_bone_spit", "raise": 0.3, "hit": 0.53, "bolt": "tx:bone", "n": 5, "fan": 56, "gap": 0.0, "v": 9.0, "cue": "cue_bone_quick", "snd": "swing_heavy"},
+		{"name": "spit", "use": ["ranged"], "kind": "lob", "range": [3.0, 13.0], "angle": 40, "windup": 0.9, "active": 0.1, "recovery": 1.1, "damage": 1.0, "poise": 35, "cooldown": 5.0, "weight": 0.8,
+			"clip": "attack_bone_spit", "raise": 0.3, "hit": 0.53, "bolt": "tx:bone", "size": 1.8, "n": 3, "gap": 0.18, "spread": 2.0, "R": 1.1, "cue": "cue_bone_heavy", "cue_vol": -8, "snd": "swing_heavy"},
+		{"name": "leap", "end": 1.1, "use": ["gap"], "kind": "pound", "range": [3.2, 10.0], "angle": 40, "windup": 0.85, "active": 0.15, "recovery": 1.35, "damage": 1.5, "poise": 85, "cooldown": 6.0, "weight": 1.0,
+			"clip": "attack_leg_stab", "raise": 0.3, "hit": 0.53, "leap": 9.0, "R": 1.9, "lunge_t": 0.5, "rise": 1.8, "cue": "cue_bone_quick", "snd": "body_heavy"},
+		{"name": "graves", "use": ["ranged"], "kind": "spikes", "range": [2.5, 12.0], "angle": 45, "windup": 0.95, "active": 0.1, "recovery": 1.2, "damage": 1.2, "poise": 50, "cooldown": 6.5, "weight": 0.9,
+			"clip": "attack_leg_stab", "raise": 0.3, "hit": 0.53, "pat": "line", "n": 9, "step": 1.15, "gap": 0.07, "R": 0.75, "model": "spike_bone", "cue": "cue_bone_heavy", "cue_vol": -8, "snd": "spike"},
+		{"name": "turn", "use": ["around"], "range": [0, 2.6], "angle": [85, 180], "windup": 0.58, "active": 0.16, "recovery": 1.0, "damage": 1.0, "poise": 45, "cooldown": 3.8, "weight": 1.3,
+			"clip": "attack_leg_stab", "raise": 0.3, "hit": 0.53, "reach": 2.3, "arc": 180, "lunge": 0.0, "cue": "cue_bone_quick", "snd": "claw"},
+		{"name": "cage", "use": ["ranged", "delayed"], "kind": "spikes", "range": [0, 12.0], "angle": 180, "windup": 1.1, "active": 0.1, "recovery": 1.3, "damage": 1.2, "poise": 50, "cooldown": 10.0, "weight": 1.1, "phase": 2, "armor": true,
+			"clip": "attack_leg_stab", "raise": 0.3, "hit": 0.53, "pat": "under", "n": 6, "gap": 0.38, "R": 1.1, "fuse": 0.8, "model": "spike_bone", "cue": "cue_bone_heavy", "snd": "spike"},
+		{"name": "choir", "use": ["ranged"], "kind": "call", "range": [1.0, 14.0], "angle": 180, "windup": 1.2, "active": 0.1, "recovery": 1.2, "damage": 0, "poise": 0, "cooldown": 24.0, "weight": 0.8, "phase": 2,
+			"clip": "attack_bone_spit", "raise": 0.3, "hit": 0.53, "body": "skull", "n": 3, "far": 2.6, "ground": 0, "cue": "cue_bone_heavy"}
+	]
+}

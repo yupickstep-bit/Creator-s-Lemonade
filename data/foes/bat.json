@@ -1,0 +1,23 @@
+{
+	"_doc": "The Bat: it hangs before your face just out of reach, flits in and bites. It climbs before its hard dive (count the beat, then step aside), and its scream slows whoever stands in front of it.",
+	"look": "bat", "stand": 2.3, "turn": 5.0, "run": 1.1, "poise": 22, "dmg_k": 1.05, "pause": [0.5, 1.6], "moves": {"circle": 6.0, "in": 2.0, "off": 2.0, "hold": 0.5},
+	"hp_k": [[1, 1.6], [3, 5.2], [5, 6.3], [10, 18.7], [20, 18.7], [40, 24.4], [80, 20.1]],
+	"attacks": [
+		{"name": "bite", "use": ["quick"], "range": [0, 2.4], "angle": 45, "windup": 0.5, "active": 0.1, "recovery": 0.6, "damage": 1.0, "poise": 10, "cooldown": 0.8, "weight": 1.0,
+			"clip": "attack_swoop_bite", "raise": 0.3, "hit": 0.53, "reach": 1.05, "arc": 40, "lunge": 1.4, "lunge_t": 0.22, "end": 0.75, "back": 1.4, "cue": "cue_beast_quick", "snd": "bite"},
+		{"name": "flurry", "use": ["quick"], "range": [0, 2.2], "angle": 45, "windup": 0.5, "active": 0.1, "recovery": 0.6, "damage": 0.7, "poise": 8, "cooldown": 3.5, "weight": 0.8, "next": [["flurry_2", 0.85]],
+			"clip": "attack_swoop_bite", "raise": 0.3, "hit": 0.53, "reach": 1.05, "arc": 45, "lunge": 1.2, "lunge_t": 0.2, "end": 0.75, "cue": "cue_beast_quick", "snd": "bite"},
+		{"name": "flurry_2", "range": [0, 2.2], "angle": 70, "windup": 0.36, "active": 0.1, "recovery": 0.6, "damage": 0.7, "poise": 8, "weight": 0, "next": [["flurry_3", 0.6]],
+			"clip": "attack_swoop_bite", "raise": 0.3, "hit": 0.53, "reach": 1.05, "arc": 45, "lunge": 1.0, "lunge_t": 0.18, "end": 0.75, "snd": "bite"},
+		{"name": "flurry_3", "range": [0, 2.2], "angle": 70, "windup": 0.42, "active": 0.1, "recovery": 0.8, "damage": 1.0, "poise": 12, "weight": 0,
+			"clip": "attack_swoop_bite", "raise": 0.3, "hit": 0.53, "reach": 1.05, "arc": 45, "lunge": 1.0, "lunge_t": 0.18, "end": 0.75, "back": 1.6, "snd": "bite"},
+		{"name": "drop", "use": ["delayed"], "kind": "dive", "range": [0.8, 5.0], "angle": 40, "windup": 1.05, "active": 0.3, "recovery": 1.25, "damage": 1.9, "poise": 25, "cooldown": 7.0, "weight": 0.5,
+			"clip": "attack_swoop_bite", "raise": 0.3, "hit": 0.53, "v": 9.5, "up": 1.1, "past": 2.0, "cue": "cue_beast_heavy", "snd": "swing_light"},
+		{"name": "swoop", "use": ["gap"], "kind": "dive", "range": [2.2, 7.0], "angle": 40, "windup": 0.65, "active": 0.3, "recovery": 0.9, "damage": 1.25, "poise": 15, "cooldown": 4.5, "weight": 1.0,
+			"clip": "attack_swoop_bite", "raise": 0.3, "hit": 0.53, "v": 8.5, "up": 0.45, "cue": "cue_beast_gap", "snd": "swing_light"},
+		{"name": "scream", "use": ["ranged"], "kind": "breath", "range": [1.0, 4.5], "angle": 35, "windup": 0.85, "active": 0.5, "recovery": 0.95, "damage": 0.55, "poise": 10, "cooldown": 9.0, "weight": 0.5,
+			"scream": 0.9, "clip": "attack_screech", "raise": 0.3, "hit": 0.53, "reach": 5.0, "arc": 26, "turn": 20, "every": 9.0, "slow": 1.6, "cue": "cue_beast_around", "snd": "screech"},
+		{"name": "wings", "use": ["around"], "range": [0, 1.4], "angle": [90, 180], "windup": 0.5, "active": 0.14, "recovery": 0.8, "damage": 0.9, "poise": 12, "cooldown": 3.5, "weight": 1.0,
+			"clip": "attack_swoop_bite", "raise": 0.3, "hit": 0.53, "reach": 1.15, "arc": 180, "lunge": 0.0, "cue": "cue_beast_around", "snd": "swing_light"}
+	]
+}

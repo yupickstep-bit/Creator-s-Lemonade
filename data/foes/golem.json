@@ -1,0 +1,25 @@
+{
+	"_doc": "The Golem: a wall that hits back. Every blow is slow and none is small; the ground shows where its fists come down. It stamps, and the ring that runs out must be jumped. Let its rush break on a wall, and hit it while it pulls its arms free.",
+	"look": "golem", "stand": 2.2, "turn": 2.0, "run": 1.0, "poise": 130, "dmg_k": 1.2, "moves": {"circle": 2.0, "in": 2.0, "off": 0.3, "hold": 4.0}, "pause": [0.7, 2.2],
+	"hp_k": [[1, 1.05], [3, 2.36], [5, 2.89], [10, 8.5], [20, 8.5], [40, 11.2], [80, 9.2]],
+	"attacks": [
+		{"name": "backhand", "use": ["quick"], "range": [0, 2.5], "angle": 55, "windup": 0.62, "active": 0.14, "recovery": 0.8, "damage": 1.0, "poise": 40, "cooldown": 1.5, "weight": 1.0,
+			"clip": "fight/swipe_r", "reach": 1.45, "arc": 60, "lunge": 0.8, "lunge_t": 0.22, "end": 1.25, "cue": "cue_stone_quick", "snd": "swing_heavy"},
+		{"name": "fists", "use": ["quick"], "range": [0, 2.4], "angle": 50, "windup": 0.65, "active": 0.14, "recovery": 0.85, "damage": 0.85, "poise": 35, "cooldown": 4.0, "weight": 0.8, "next": [["fists_2", 0.8]],
+			"clip": "fight/swipe_r", "reach": 1.45, "arc": 55, "lunge": 0.8, "lunge_t": 0.2, "end": 1.25, "cue": "cue_stone_quick", "snd": "swing_heavy"},
+		{"name": "fists_2", "range": [0, 2.5], "angle": 65, "windup": 0.52, "active": 0.14, "recovery": 0.95, "damage": 0.85, "poise": 35, "weight": 0, "next": [["fists_3", 0.5]],
+			"clip": "fight/swipe_l", "reach": 1.45, "arc": 55, "lunge": 0.8, "lunge_t": 0.2, "end": 1.25, "snd": "swing_heavy"},
+		{"name": "fists_3", "kind": "pound", "range": [0, 2.7], "angle": 65, "windup": 0.95, "active": 0.15, "recovery": 1.6, "damage": 1.6, "poise": 90, "weight": 0, "armor": true,
+			"clip": "fight/heavy_over", "ahead": 1.5, "R": 1.4, "cue": "cue_stone_quick", "snd": "swing_huge"},
+		{"name": "slam", "use": ["delayed"], "kind": "pound", "range": [0, 2.9], "angle": 45, "windup": 1.3, "active": 0.15, "recovery": 1.8, "damage": 2.0, "poise": 110, "cooldown": 6.0, "weight": 0.7, "armor": true,
+			"clip": "fight/heavy_over", "ahead": 1.6, "R": 1.7, "cue": "cue_stone_heavy", "snd": "swing_huge"},
+		{"name": "rush", "use": ["gap"], "kind": "charge", "range": [2.6, 8.5], "angle": 35, "windup": 0.95, "active": 0.5, "recovery": 1.3, "damage": 1.5, "poise": 90, "cooldown": 7.0, "weight": 1.0, "armor": true,
+			"clip": "fight/shove", "v": 7.0, "past": 2.5, "wall": 2.2, "push": 1.4, "cue": "cue_stone_step", "snd": "swing_heavy"},
+		{"name": "boulder", "use": ["ranged"], "kind": "lob", "range": [3.0, 11.0], "angle": 35, "windup": 1.15, "active": 0.1, "recovery": 1.3, "damage": 1.5, "poise": 70, "cooldown": 6.0, "weight": 0.8, "armor": true,
+			"clip": "fight/throw", "bolt": "tx:boulder", "R": 1.25, "air": 0.9, "lead": 0.6, "cue": "cue_stone_heavy", "cue_vol": -8, "snd": "swing_heavy"},
+		{"name": "stamp", "use": ["around"], "kind": "ring", "range": [0, 3.5], "angle": 180, "windup": 1.0, "active": 0.1, "recovery": 1.4, "damage": 1.1, "poise": 60, "cooldown": 9.0, "weight": 0.5, "armor": true,
+			"clip": "fight/cast_ground", "R": 5.0, "v": 6.0, "cue": "cue_stone_step", "snd": "slam"},
+		{"name": "turn", "use": ["around"], "range": [0, 2.2], "angle": [90, 180], "windup": 0.65, "active": 0.18, "recovery": 1.1, "damage": 1.0, "poise": 50, "cooldown": 4.0, "weight": 1.2,
+			"clip": "fight/back_swing", "reach": 1.5, "arc": 180, "lunge": 0.0, "push": 0.8, "cue": "cue_stone_quick", "snd": "swing_heavy"}
+	]
+}

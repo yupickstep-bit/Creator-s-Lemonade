@@ -2,6 +2,7 @@ extends Node
 ## Monsters that fight by a table of their own (scripts/strikes.gd, scripts/foe_mind.gd, data/foes): what an attack may
 ## be chosen for, that it hurts only in its active moment, what stops it, how a monster notices you, loses you and goes
 ## home, what it does about what it sees, its hidden poise bar, a boss's second phase, taking turns. Run: -- --striketest
+const Foe := preload("res://tests/foemon.gd")
 var g
 var p
 var fails := 0
@@ -95,29 +96,44 @@ func _ready() -> void:
 
 # ---------------------------------------------------------------- the tables themselves
 
+## every table as the game reads it (its own rows and what it takes over from another), on the body that fights by it.
+## FOES=rat,big_orc: only these
 func tables() -> void:
+	var only := OS.get_environment("FOES").split(",", false)
 	for f in DirAccess.get_files_at(Strikes.DIR):
-		if f.begins_with("_"): continue
-		var R := Strikes._read(Strikes.DIR + f)
-		if not R.has("attacks"): check(R.has("like") or R.get("on", true) == false, "%s: a table" % f); continue
-		var bad: Array = []; var uses := {}
-		var has := func(q: Dictionary, k: String) -> void: if not q.has(k): bad.append("%s has no %s" % [q.get("name", "?"), k])
+		f = f.trim_suffix(".json")
+		if f.begins_with("_") or not (only.is_empty() or f in only): continue
+		var R := Strikes.table(f)
+		if R.is_empty(): check(Strikes._read(Strikes.DIR + f + ".json").get("on", true) == false, "%s: a table" % f); continue
+		var bad: Array = []; var uses := {}; var phases: bool = R.has("phase")
 		for q in R.attacks:
-			for k in ["name", "range", "windup", "active", "recovery", "damage", "poise", "weight"]: has.call(q, k)
+			for k in ["name", "range", "windup", "active", "recovery", "damage", "poise", "weight"]: if not q.has(k): bad.append("%s has no %s" % [q.get("name", "?"), k])
 			for u in q.get("use", []): uses[u] = true
 			for n in q.get("next", []): if Strikes.find(R, str(n[0])).is_empty(): bad.append("%s goes on to %s, which isn't there" % [q.name, n[0]])
 			if float(q.get("windup", 0.0)) < 0.35: bad.append("%s: %.2f s is no visible wind-up" % [q.name, q.windup])
 			if q.get("armor", false) and (float(q.windup) < 0.9 or float(q.recovery) < 1.2): bad.append("%s: a heavy blow needs 0.9 s before and 1.2 s after" % q.name)
+			if int(q.get("phase", 1)) > 1 and not phases: bad.append("%s waits for a second phase that never comes" % q.name)
+			if q.has("kind") and not StrikeKinds.mine(q) and not str(q.kind) in ["pound", "cast", "none"]: bad.append("%s: no such kind as %s" % [q.name, q.kind])
+			for k in ["cue", "snd"]: if q.has(k) and str(q[k]) != "" and not SoundBank.has("fight", str(q[k])): bad.append("%s: no sound called %s" % [q.name, q[k]])
 		check(bad.is_empty(), "%s: every attack is whole %s" % [f, bad if not bad.is_empty() else ""])
 		var most := 0.0; var hole := -1.0   # somewhere in front of it where nothing fits, and it could only stand and look
-		for q in R.attacks: if float(q.get("weight", 1.0)) > 0.0: most = maxf(most, float(q.range[1]))
+		var first: Array = R.attacks.filter(func(q): return float(q.get("weight", 1.0)) > 0.0 and int(q.get("phase", 1)) < 2 and not q.get("angle", 50.0) is Array)
+		for q in first: most = maxf(most, float(q.range[1]))
 		for i in int(most / 0.05):
-			if hole < 0.0 and not R.attacks.any(func(q): return float(q.get("weight", 1.0)) > 0.0 and int(q.get("phase", 1)) < 2 and not q.get("angle", 50.0) is Array and i * 0.05 >= float(q.range[0]) and i * 0.05 <= float(q.range[1])): hole = i * 0.05
+			if hole < 0.0 and not first.any(func(q): return i * 0.05 >= float(q.range[0]) and i * 0.05 <= float(q.range[1])): hole = i * 0.05
 		check(hole < 0.0, "%s: something fits at every distance up to %.1f m%s" % [f, most, "" if hole < 0.0 else ", but nothing at %.2f" % hole])
 		check(R.attacks.size() >= 5 and uses.has_all(["quick", "delayed", "around"]) and (uses.has("gap") or uses.has("ranged")), "%s: a quick one, a delayed one, one behind it and one for whoever keeps away %s" % [f, uses.keys()])
-	var e = foe(3.0)
-	check(e.sk_on == 1 and e.pz_max > 0.0, "the Knight fights by its table")
-	for q in e.sk_row.attacks: check(e.look != null and e.look._has(Strikes.clip_of(q)[0]), "%s: its body has the movement %s" % [q.name, Strikes.clip_of(q)[0]])
+		if phases: check(R.attacks.filter(func(q): return int(q.get("phase", 1)) > 1).size() >= 2, "%s: two new attacks when it is half beaten" % f)
+		# whoever fights by it: finds it, and has every movement in it
+		clear_foes()
+		var e = Foe.put(g, Foe.who(g, f), p.x + 4.0, p.z, 5)
+		if e == null:   # only what others build on
+			check(Array(DirAccess.get_files_at(Strikes.DIR)).any(func(o): return Strikes._read(Strikes.DIR + o).get("like", "") == f), "%s: somebody fights by it" % f)
+			continue
+		check(e.sk_on == 1 and e.pz_max > 0.0 and e.sk_row.attacks.size() == R.attacks.size(), "%s: %s fights by it" % [f, e.m.get("name", "?")])
+		var lost: Array = R.attacks.filter(func(q): return e.look == null or not e.look._has(Strikes.clip_of(q)[0])).map(func(q): return "%s (%s)" % [q.name, Strikes.clip_of(q)[0]])
+		check(lost.is_empty(), "%s: its body has every movement %s" % [f, lost if not lost.is_empty() else ""])
+	clear_foes()
 
 
 ## what a blow costs you: armour always helps, and none takes more than its share of your health

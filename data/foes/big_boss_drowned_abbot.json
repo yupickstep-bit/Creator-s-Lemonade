@@ -1,0 +1,29 @@
+{
+	"_doc": "Mother Silt: the abbess of the Drowned Crypt. The lantern comes round low and wide, twice, and then the water comes with it. She does not hurry: the tide does that for her. Jump the rings, step aside of the waves; wounded, she lets the whole crypt in.",
+	"look": "boss_drowned_abbot", "stand": 2.6, "turn": 2.4, "poise": 130, "big": true, "most_hit": [[1, 0.3], [5, 0.38], [10, 0.44], [20, 0.5]], "pause": [0.5, 1.7], "phase": {},
+	"dmg_k": [[10, 1.0], [20, 1.1], [40, 1.05], [80, 1.1]], "hp_k": [[1, 1.4], [3, 1.6], [5, 2.0], [10, 6.0], [20, 7.0], [40, 9.0], [80, 7.5]],
+	"attacks": [
+		{"name": "lantern", "use": ["quick"], "range": [0, 3.1], "angle": 60, "windup": 0.64, "active": 0.15, "recovery": 0.8, "damage": 1.0, "poise": 40, "cooldown": 1.3, "weight": 1.0,
+			"clip": "attack_lantern_swing", "raise": 0.3, "hit": 0.53, "reach": 2.1, "arc": 62, "lunge": 1.3, "lunge_t": 0.24, "end": 1.4, "cue": "cue_wet_quick", "snd": "swing_heavy"},
+		{"name": "lanterns", "use": ["quick"], "range": [0, 3.0], "angle": 55, "windup": 0.66, "active": 0.15, "recovery": 0.85, "damage": 0.8, "poise": 35, "cooldown": 4.0, "weight": 1.1, "next": [["lanterns_2", 0.9]],
+			"clip": "attack_lantern_swing", "raise": 0.3, "hit": 0.53, "reach": 2.1, "arc": 62, "lunge": 1.2, "lunge_t": 0.22, "end": 1.4, "cue": "cue_wet_quick", "snd": "swing_heavy"},
+		{"name": "lanterns_2", "range": [0, 3.1], "angle": 65, "windup": 0.52, "active": 0.15, "recovery": 0.9, "damage": 0.8, "poise": 35, "weight": 0, "next": [["down", 0.7]],
+			"clip": "attack_lantern_swing", "raise": 0.3, "hit": 0.53, "reach": 2.1, "arc": 62, "lunge": 1.2, "lunge_t": 0.22, "end": 1.4, "snd": "swing_heavy"},
+		{"name": "down", "kind": "pound", "range": [0, 3.4], "angle": 70, "windup": 1.0, "active": 0.15, "recovery": 1.5, "damage": 1.6, "poise": 80, "weight": 0, "armor": true,
+			"clip": "attack_tide_slam", "raise": 0.3, "hit": 0.53, "ahead": 1.8, "R": 1.7, "cue": "cue_wet_quick", "snd": "body_heavy"},
+		{"name": "grasp", "use": ["delayed"], "range": [0, 3.6], "angle": 40, "windup": 1.25, "active": 0.15, "recovery": 1.6, "damage": 2.0, "poise": 90, "cooldown": 7.0, "weight": 0.7, "armor": true,
+			"clip": "attack_grasp", "raise": 0.3, "hit": 0.53, "reach": 2.4, "arc": 38, "lunge": 1.8, "lunge_t": 0.3, "end": 1.4, "cue": "cue_wet_heavy", "snd": "body_heavy"},
+		{"name": "tide", "use": ["ranged"], "kind": "wave", "range": [2.5, 13.0], "angle": 40, "windup": 0.9, "active": 0.1, "recovery": 1.1, "damage": 1.1, "poise": 45, "cooldown": 4.5, "weight": 1.0,
+			"clip": "attack_tide_slam", "raise": 0.3, "hit": 0.53, "v": 8.5, "len": 14.0, "wide": 1.5, "cue": "cue_wet_heavy", "cue_vol": -8, "snd": "body_heavy"},
+		{"name": "ring", "use": ["ranged", "delayed"], "kind": "ring", "range": [0, 8.0], "angle": 180, "windup": 1.05, "active": 0.1, "recovery": 1.3, "damage": 1.1, "poise": 50, "cooldown": 8.0, "weight": 0.8, "armor": true,
+			"clip": "attack_tide_slam", "raise": 0.3, "hit": 0.53, "R": 8.0, "v": 6.0, "cue": "cue_wet_heavy", "snd": "body_heavy"},
+		{"name": "flood_in", "use": ["gap"], "kind": "charge", "range": [3.5, 11.0], "angle": 35, "windup": 0.85, "active": 0.5, "recovery": 1.2, "damage": 1.3, "poise": 60, "cooldown": 6.0, "weight": 1.0,
+			"clip": "attack_grasp", "raise": 0.3, "hit": 0.53, "v": 8.0, "past": 1.5, "wall": 0.0, "cue": "cue_wet_quick", "snd": "body_heavy"},
+		{"name": "round", "use": ["around"], "range": [0, 2.7], "angle": [85, 180], "windup": 0.64, "active": 0.18, "recovery": 1.05, "damage": 1.0, "poise": 45, "cooldown": 4.0, "weight": 1.2,
+			"clip": "attack_lantern_swing", "raise": 0.3, "hit": 0.53, "reach": 2.2, "arc": 180, "lunge": 0.0, "cue": "cue_around", "snd": "swing_heavy"},
+		{"name": "three_tides", "use": ["ranged", "delayed"], "kind": "ring", "range": [0, 9.0], "angle": 180, "windup": 1.15, "active": 0.1, "recovery": 1.5, "damage": 1.1, "poise": 50, "cooldown": 11.0, "weight": 1.0, "phase": 2, "armor": true,
+			"clip": "attack_tide_slam", "raise": 0.3, "hit": 0.53, "R": 9.0, "v": 6.0, "n": 3, "gap": 0.8, "cue": "cue_wet_heavy", "snd": "body_heavy"},
+		{"name": "lights", "use": ["ranged"], "kind": "shot", "range": [2.0, 14.0], "angle": 70, "windup": 1.0, "active": 0.1, "recovery": 1.1, "damage": 0.65, "poise": 15, "cooldown": 8.0, "weight": 1.0, "phase": 2,
+			"clip": "attack_lantern_swing", "raise": 0.3, "hit": 0.53, "bolt": "soul", "n": 5, "fan": 120, "gap": 0.16, "v": 5.5, "home": 2.0, "cue": "cue_cast", "snd": "void_cast"}
+	]
+}

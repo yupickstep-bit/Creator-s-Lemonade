@@ -1,0 +1,20 @@
+{
+	"_doc": "The hounds behind the gates: they run you down and work as a pack. A bite, two or three when you stand your ground, a long low crouch before the bite that tears, and a leap at whoever runs. Each kind has something of its own besides (gm_<gate>_hound).",
+	"look": "gm_", "stand": 2.1, "turn": 5.0, "run": 1.2, "poise": 28, "pause": [0.4, 1.6], "moves": {"circle": 5.0, "in": 2.0, "off": 2.0, "hold": 1.5},
+	"attacks": [
+		{"name": "bite", "use": ["quick"], "range": [0, 2.2], "angle": 45, "windup": 0.48, "active": 0.1, "recovery": 0.58, "damage": 1.0, "poise": 16, "cooldown": 0.9, "weight": 1.0,
+			"clip": "attack", "raise": 0.09, "hit": 0.19, "reach": 1.1, "arc": 40, "lunge": 1.1, "lunge_t": 0.2, "end": 1.0, "rise": 0.4, "back": 0.8, "cue": "cue_beast_quick", "snd": "bite"},
+		{"name": "worry", "use": ["quick"], "range": [0, 2.1], "angle": 45, "windup": 0.5, "active": 0.1, "recovery": 0.6, "damage": 0.75, "poise": 12, "cooldown": 3.2, "weight": 0.9, "next": [["worry_2", 0.85]],
+			"clip": "attack", "raise": 0.09, "hit": 0.19, "reach": 1.1, "arc": 40, "lunge": 0.9, "lunge_t": 0.18, "end": 1.0, "rise": 0.35, "cue": "cue_beast_quick", "snd": "bite"},
+		{"name": "worry_2", "range": [0, 2.1], "angle": 70, "windup": 0.38, "active": 0.1, "recovery": 0.6, "damage": 0.75, "poise": 12, "weight": 0, "next": [["worry_3", 0.6]],
+			"clip": "attack", "raise": 0.09, "hit": 0.19, "reach": 1.1, "arc": 40, "lunge": 0.9, "lunge_t": 0.18, "end": 1.0, "rise": 0.35, "snd": "bite"},
+		{"name": "worry_3", "range": [0, 2.2], "angle": 70, "windup": 0.46, "active": 0.1, "recovery": 0.85, "damage": 1.05, "poise": 20, "weight": 0,
+			"clip": "attack", "raise": 0.09, "hit": 0.19, "reach": 1.1, "arc": 40, "lunge": 1.1, "lunge_t": 0.2, "end": 1.0, "rise": 0.5, "back": 1.0, "snd": "bite"},
+		{"name": "maul", "use": ["delayed"], "range": [0, 2.4], "angle": 40, "windup": 1.05, "active": 0.12, "recovery": 1.3, "damage": 1.9, "poise": 40, "cooldown": 6.0, "weight": 0.5,
+			"clip": "attack", "raise": 0.09, "hit": 0.19, "reach": 1.15, "arc": 36, "lunge": 1.6, "lunge_t": 0.26, "end": 1.0, "rise": 0.6, "cue": "cue_beast_heavy", "snd": "bite"},
+		{"name": "spring", "use": ["gap"], "range": [2.0, 6.2], "angle": 35, "windup": 0.62, "active": 0.12, "recovery": 0.95, "damage": 1.3, "poise": 28, "cooldown": 4.5, "weight": 1.0,
+			"clip": "attack", "raise": 0.09, "hit": 0.19, "reach": 1.1, "arc": 30, "lunge": 5.0, "lunge_t": 0.42, "end": 1.0, "rise": 0.75, "cue": "cue_beast_gap", "snd": "bite"},
+		{"name": "whip_round", "use": ["around"], "range": [0, 1.6], "angle": [90, 180], "windup": 0.5, "active": 0.14, "recovery": 0.85, "damage": 0.9, "poise": 18, "cooldown": 3.5, "weight": 1.0,
+			"clip": "attack", "raise": 0.09, "hit": 0.19, "reach": 1.15, "arc": 180, "lunge": 0.0, "rise": 0.25, "cue": "cue_beast_around", "snd": "claw"}
+	]
+}

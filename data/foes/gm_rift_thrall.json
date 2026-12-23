@@ -1,0 +1,9 @@
+{
+	"_doc": "The Shardling: it breaks pieces from itself and throws them, three abreast.",
+	"like": "gm_thrall", "look": "gm_rift_thrall", "dmg_k": 1.07,
+	"hp_k": [[1, 1.6], [3, 3.6], [5, 4.4], [10, 13.0], [20, 13.0], [40, 17.0], [80, 14.0]],
+	"with": [
+		{"name": "shards", "use": ["ranged"], "kind": "shot", "range": [2.4, 10.0], "angle": 35, "windup": 0.8, "active": 0.1, "recovery": 0.9, "damage": 0.65, "poise": 14, "cooldown": 4.0, "weight": 0.9,
+			"clip": "attack", "raise": 0.3, "hit": 0.53, "bolt": "void", "n": 3, "fan": 26, "gap": 0.05, "v": 9.5, "cue": "cue_cast", "snd": "void_cast"}
+	]
+}

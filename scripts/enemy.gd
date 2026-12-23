@@ -384,6 +384,7 @@ func face_dir(px: float, pz: float) -> float:
 	if leapT > 0.0: return atan2(ldx, ldz)
 	if rollT > 0.0: return atan2(rdx, rdz)
 	if sk_ph >= 2: return atan2(sk_dir.x, sk_dir.y)   # its attack's line is set
+	if sk_ph == 1 and str(sk.get("kind", "")) == "pound" and sk_at.distance_to(Vector2(x, z)) > 0.1: return atan2(sk_at.x - x, sk_at.y - z)   # it looks where it will strike
 	if sk_on == 1 and (not aggro or lost_t > 0.3): return gaze   # calm, or looking for you
 	var readying: bool = sk_ph == 1 or sk_pace or wind > 0.0 or chW > 0.0 or rollW > 0.0 or lungeW > 0.0 or hold_t > 0.0 or tell > 0.0 or (cd < 0.3 and aggro)
 	if not readying and ai not in FACE_PLAYER and vel > float(motion().get("stop_v", 0.25)) * 2.0 and mdir != Vector2.ZERO:
@@ -484,7 +485,9 @@ func tick(dt: float, g) -> void:
 	var d := maxf(0.001, sqrt(dx * dx + dz * dz))
 	var sees: bool = d < 11.0 and g.dun.los(x, z, p.x, p.z)
 	if dormant:
-		if d < 6.0 and sees: dormant = false; aggro = true; g.on_boss_wake(self)
+		# (a lord in its hall wakes when you step inside, Extras.doors_tick, or shoot it: not when it sees you out in the passage, or its doors slam before you are in)
+		var hall: bool = self == g.guard and g.extras.boss_room != null and g.extras.colo == null
+		if (flash > 0.0) if hall else (d < 6.0 and sees): dormant = false; aggro = true; g.on_boss_wake(self)
 		_place(t); return
 	if sk_on < 0 and g.strikes: g.strikes.ask(self)
 	var minded: bool = sk_on == 1 and g.mind != null   # it has a table of its own: a mind too (foe_mind.gd)
@@ -649,7 +652,7 @@ func el_now() -> String:
 func _move(dt: float, g, d: float, ux: float, uz: float, sp: float, t: float) -> void:
 	var mx := 0.0; var mz := 0.0
 	var way := ai
-	if sk_on == 1 and ai in ["burrow", "brute", "blink"]: way = "chase"   # its attacks are in its table: not the ones built into these walks
+	if sk_on == 1 and ai in ["burrow", "brute", "blink", "flyer"]: way = "chase"   # its attacks are in its table: not the ones built into these walks
 	match way:
 		"hop":
 			var hop: float = fmod(t * 1.3 + ph, 1.0)
