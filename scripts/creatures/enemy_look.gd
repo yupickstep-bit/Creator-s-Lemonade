@@ -549,7 +549,8 @@ func leave_body() -> void:
 	en.remove_child(self)
 	par.add_child(self)
 	global_transform = gt
-	for q in get_children(): if q.get_script() == LOD_SCRIPT: q.set("on_screen", null)   # (moved to a new parent the engine never calls it on the screen again while you go on looking at it: it stood there dead)
+	for q in get_children():
+		if q.get_script() == LOD_SCRIPT: q.set("on_screen", null); q.set("_acc", 0.0)   # (moved to a new parent the engine never calls it on the screen again while you go on looking at it: it stood there dead; and what it saved up unseen is not its fall's)
 	set_look(Color.WHITE, 0.0)
 	lag = 0.0; _bound = 0.0
 	if model != null: model.rotation.x = _rx0; model.position.y = _ly   # it falls from where it stood, not mid-bound

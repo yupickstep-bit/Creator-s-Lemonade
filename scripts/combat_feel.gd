@@ -181,8 +181,9 @@ func on_air(w: Dictionary, R: float) -> void:
 	if t == Wild.T_TREE:
 		play_at("hit_wood", hit_p, -8.0); spark(hit_p + A * 0.3, Color(str(D().materials.wood.spark)), 7, 2.6)
 	elif pat == "fist": play_at("hit_stone", hit_p, -13.0); spark(hit_p, Color(str(D().materials.stone.spark)), 4, 1.6)
-	elif AttackFx.on() and g.kit: g.kit.play("burst", hit_p, {"look": "stone" if pat == "hammer" else "steel", "k": 0.8 if pat == "hammer" else 0.6, "world": true})
-	else: play_at("hit_stone" if pat == "hammer" else "hit_metal", hit_p, -9.0)
+	elif not AttackFx.on() or g.kit == null: play_at("hit_stone" if pat == "hammer" else "hit_metal", hit_p, -9.0)
+	elif pat == "hammer": g.kit.play("burst", hit_p, {"look": "stone", "k": 0.8, "world": true})
+	else: g.kit.play("clang", hit_p, {"look": "steel", "world": true, "basis": AttackFx._along(Vector3(-A.x, 0.3, -A.z))})   # (its sparks fly back at you: thrown all ways, half of them went into the wall)
 	kick_cam(-num("kick.melee", 0.008), 0.0)
 	_jolt = Vector3(0.25, at("hurt.hands_s", 0.25, Vector2(0.2, 0.36)), 0.0)   # and the haft jumps in your hands
 

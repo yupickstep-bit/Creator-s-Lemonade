@@ -373,7 +373,7 @@ static func _ra(k: String, def: float) -> float: return CombatFeel.num("reach_ar
 func _arc_want(p, w) -> bool:
 	if w == null or not REACH.has(str(w.get("pat", ""))): return false
 	if Settings.S.get("reach", true) == false: return false
-	if g.in_title or g.over or _ui_open(): return false
+	if g.in_title or g.over or g.dying >= 0.0 or _ui_open(): return false
 	if p.swim and _ra("hide_swim", 1.0) > 0.0: return false
 	if g.mounts != null and g.mounts.riding(): return false
 	if g.transport != null and g.transport.busy(): return false

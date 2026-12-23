@@ -113,7 +113,7 @@ func _process_modification_with_delta(dt: float) -> void:
 	var moving: bool = fk != null and fk.walk > 0.25
 	var carry: float = num("carry_fist", 0.0) if fam == "fist" else num("carry", 1.0) * (num("carry_walk", 0.7) if moving else 1.0)
 	var want: float = 1.0 if (attacking or test or guard > 0.0) else carry
-	if sit: want = 0.0   # riding keeps the rider's own clip (rider_attack_r)
+	if sit or (fk != null and fk.down): want = 0.0   # riding keeps the rider's own clip (rider_attack_r), and dying the fall's: what you hold stays in your hand
 	var rate: float = (1.0 / maxf(0.01, num("in_s", 0.06))) if want > w else (1.0 / maxf(0.01, num("out_s", 0.4)))
 	w = move_toward(w, want, dt * rate)
 	var lv: bool = (g.vm_parts.lh as Node3D).visible
@@ -191,10 +191,14 @@ func _process_modification_with_delta(dt: float) -> void:
 
 ## the modelled hands and the weapon follow the hand bones as they are now
 func _hands_only() -> void:
+	var lie := smoothstep(0.7, 1.05, g.dying)   # as your dead body lands, the hand opens and what it held lies flat (it stood up out of the fist)
 	for s in ["R", "L"]:
-		if hands_ok: FPArms.show_hand(R, s, 1.0, _shape(s))
+		if hands_ok: FPArms.show_hand(R, s, 1.0, _shape(s) if lie < 0.5 else "open")
 		if grips.has(s):
 			(grips[s] as Node3D).transform = (FPArms.grip_now(R, s) * _hold(s).affine_inverse()).scaled_local(Vector3.ONE * _wscale())
+			if lie > 0.0:
+				var y: Vector3 = (grips[s] as Node3D).basis.y.normalized()
+				(grips[s] as Node3D).basis = Basis(Quaternion.IDENTITY.slerp(Quaternion(y, Vector3(y.x, -0.1, y.z).normalized()), lie)) * (grips[s] as Node3D).basis
 			dbg["weapon_" + s] = (grips[s] as Node3D).position; dbg["hand_grip_" + s] = FPArms.grip_now(R, s).origin
 
 

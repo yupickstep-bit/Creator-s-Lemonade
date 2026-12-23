@@ -260,7 +260,7 @@ func _blow(share: float, e) -> Dictionary:
 func _hurt() -> void:
 	clear_foes()
 	var p = g.player; var f = g.feel
-	var e = foe("slime", 1.8); e.cd = 99.0; e.spd = 0.0; e.set_meta("skip_ai", true)
+	var e = foe("slime", 1.8); e.cd = 99.0; e.spd = 0.0
 	p.yaw = atan2(-(e.x - p.x), -(e.z - p.z)); p.pitch = 0.0
 	var a: Dictionary = await _blow(0.03, e); var b: Dictionary = await _blow(0.3, e)
 	check(absf(a.lost - 0.03) < 0.005 and absf(b.lost - 0.3) < 0.02, "(a blow that takes 3 %% of your health, one that takes 30 %%: %.3f, %.3f)" % [a.lost, b.lost])
@@ -350,7 +350,7 @@ func _blows() -> void:
 	var a: Dictionary = await _swing(by.slash); var b: Dictionary = await _swing(by.hammer); var c: Dictionary = await _swing({})
 	check(has.call(a.heard, "parry") and a.hands > 0.0, "a blade into a wall rings, throws sparks and jumps in your hand: %s" % [a.heard])
 	check(has.call(b.heard, "crack") and has.call(c.heard, "hit_stone") and not has.call(c.heard, "parry"), "a hammer cracks chips out of it, a fist thuds: %s, %s" % [b.heard, c.heard])
-	var e = foe("skull", 1.2); e.cd = 99.0; e.hp = 1e6; e.max_hp = 1e6; e.set_meta("skip_ai", true); e.tac_cd = 99.0   # (it may not step out of it)
+	var e = foe("skull", 1.2); e.cd = 99.0; e.hp = 1e6; e.max_hp = 1e6; e.tac_cd = 99.0   # (it may not step out of it)
 	p.x = at.x; p.z = at.y; e.x = p.x + 1.1; e.z = p.z; p.yaw = -PI / 2.0
 	var d: Dictionary = await _swing(by.slash)
 	check(e.hp < 1e6 and "slash" in d.heard and has.call(d.heard, "hit_") and not has.call(d.heard, "parry"), "one that lands has the blade's bite and what it struck: %s" % [d.heard])
@@ -434,7 +434,7 @@ func _near() -> void:
 func _dying() -> void:
 	clear_foes()
 	var p = g.player; var f = g.feel; var died: int = int(g.life.get("deaths", 0)); var sacks: int = g.graves.list().size()
-	var e = foe("goblin", 1.8); e.cd = 99.0; e.set_meta("skip_ai", true)
+	var e = foe("goblin", 1.8); e.cd = 99.0
 	p.hp = p.max_hp * 0.2; p.inv = 0.0; p.dash_t = -1.0; p.potions = 2; p.coins = 50; await wait_game(0.6); _heard()
 	p.inv = 0.0; p.hurt_by(p.max_hp * 5.0, "", e); await frames(1)
 	check(g.dying >= 0.0 and p.hp == 0.0 and not g.in_town and g.death_t <= 0.0 and int(g.life.get("deaths", 0)) == died, "the blow that kills you: you go down, and are not in Aldmoor yet")
@@ -453,10 +453,16 @@ func _dying() -> void:
 	check(g.in_town and g.death_t > 0.0 and p.hp == p.max_hp and int(g.life.get("deaths", 0)) == died + 1 and g.graves.list().size() == sacks + 1, "and only then the sack, Aldmoor and the card")
 	check(f.dark > 0.5, "your eyes open again there"); await wait_game(1.7)
 	check(f.dark == 0.0 and absf(p.position.y - p.ground_y(g) - Player.EYE) < 0.1 and absf(p.rotation.z) < 0.01, "you stand again (%.2f m)" % p.position.y)
-	# leaving the game as you fall is no way out
-	g.leave_town(3); await frames(3); p.inv = 0.0; p.hp = 1.0; p.hurt_by(p.max_hp * 5.0, "", null); await frames(2)
-	check(g.dying >= 0.0, "(going down again)")
-	g.save_now(); g.to_title()
+	# seen from behind it is your body that lies there; and leaving the game as you fall is no way out
+	g.leave_town(3); g.tp.toggle(); p.hot[p.hsel] = DB.make_weapon(DB.weapon_by_name("Iron Sword"), 1, 0); p.sync_hands()
+	await frames(8); p.inv = 0.0; p.hp = 1.0
+	g.tp.body.get_node("AnimLOD").on_screen = null   # (nothing is drawn here: its clips would stand still)
+	var blade := func() -> Transform3D: return (g.tp.moves.grips.R as Node3D).global_transform.orthonormalized() if g.tp.moves != null and g.tp.moves.grips.has("R") else Transform3D()
+	var a: Transform3D = blade.call()
+	p.hurt_by(p.max_hp * 5.0, "", null); await wait_game(1.3)
+	var b: Transform3D = blade.call()
+	check(g.dying >= 0.0 and g.tp.body.down and a.origin.y > 0.5 and b.origin.y < 0.3 and absf(b.basis.y.y) < 0.2, "in third person your body falls and the sword with it: its grip from %.2f to %.2f m, the blade flat (%.2f)" % [a.origin.y, b.origin.y, b.basis.y.y])
+	g.save_now(); g.to_title(); g.tp.toggle()
 	check(g.dying < 0.0 and int(g.life.get("deaths", 0)) == died + 2 and g.in_title, "to the title in the middle of it: the death comes first")
 	g.continue_game(5); await frames(3)
 	check(g.in_town and p.hp > 0.0 and g.dying < 0.0, "and the save knows it")

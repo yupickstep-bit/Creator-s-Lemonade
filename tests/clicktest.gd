@@ -111,6 +111,7 @@ func set_foe() -> void:
 func _ready() -> void:
 	g = get_parent(); process_priority = 2000
 	get_window().size = Vector2i(1280, 800)
+	Strikes.D().tune.on = false   # (the foe only stands there: its blows would push you out of reach)
 	await frames(4)
 	var p = g.player
 	# ---- a brand-new character, made as a player makes one

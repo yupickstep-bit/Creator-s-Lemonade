@@ -49,9 +49,7 @@ func tick(dt: float) -> void:
 			add_child(body)
 			moves = TPMoves.attach(body, g)
 	body.visible = true
-	if g.dying >= 0.0:
-		if moves != null: moves.active = false
-		body.fall()
+	if g.dying >= 0.0: body.fall()
 	var y := 0.0
 	if g.in_wild:
 		y = p.ground_y(g) + p.jy - p.sink - (p.mv.dv * 0.55 if p.mv else 0.0)
