@@ -386,8 +386,8 @@ func _bodies() -> void:
 		if q[1] == "": check(n == "" and F.w == 0.0, "nothing of a %s falls" % q[0]); continue
 		check(n.begins_with(q[1]) and not early and at > 0.05, "a dead %s (weight %.1f) lands with a sound of its weight: %s" % [q[0], F.w, n])
 		var lo: float = H.map(func(k): return k[1]).min(); var hi: float = H[0][1]
-		var land: float = H.filter(func(k): return k[1] < lo + (hi - lo) * 0.15)[0][0]; at += CombatFeel.at("fall.lead", float(F.heavy))
-		check(lo < hi * 0.5 and absf(at - land) < 0.16, "its chest goes down from %.2f to %.2f m in %.2f s, and the thump comes with it (%+.2f s)" % [hi, lo, land, at - land])
+		var land: float = H.filter(func(k): return k[1] < lo + (hi - lo) * 0.15)[0][0]; at += CombatFeel.at("fall.lead", float(F.heavy))   # (it is seen within three frames)
+		check(lo < hi * 0.5 and absf(at - land) < 0.1 + 5.4 / H.size(), "its chest goes down from %.2f to %.2f m in %.2f s, and the thump comes with it (%+.2f s)" % [hi, lo, land, at - land])
 	clear_foes()
 
 

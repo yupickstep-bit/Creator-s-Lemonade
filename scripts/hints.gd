@@ -78,8 +78,8 @@ func playing() -> bool:
 	return Player.mouse_on()
 
 
-## a gate's clear screen is up, where the tips stand: they wait
-func _card() -> bool: return g.gates != null and g.gates.card_t > 0.0
+## a gate's clear screen is up, where the tips stand, or you are going down: they wait
+func _card() -> bool: return g.dying >= 0.0 or (g.gates != null and g.gates.card_t > 0.0)
 
 
 ## the page a tip tells you to open is open: it has nothing left to say
