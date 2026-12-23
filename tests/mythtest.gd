@@ -113,6 +113,7 @@ func _ready() -> void:
 	g.stations.act("coincave", null)
 	check(g.in_cave and g.cave.get("coin", false) and M.cave.state == "active", "in the Coin Cave")
 	check(M.coin_mul() == 2.0, "double coins")
+	check(Vector2(g.cave.x + 0.5, g.cave.z + 7.5).distance_to(g.wild.gate) < 5.0, "whoever falls or stops playing here has their sack, or themselves, outside the West Gate (%s; it was the corner of the world, 4,500 m off)" % Vector2(g.cave.x + 0.5, g.cave.z + 7.5))
 	var guard := 0
 	while M.cave.get("state", "") == "active" and guard < 400:
 		guard += 1

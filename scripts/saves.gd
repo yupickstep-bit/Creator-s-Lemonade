@@ -220,6 +220,9 @@ static func apply_run(g, sv: Dictionary) -> void:
 	g.craft.C = g.craft.craft_new()
 	p.recompute()
 	p.hp = clamp(float(sv.get("hp", p.max_hp)), 1.0, p.max_hp)
+	# a sack from before only played time counted: what it had left when you stopped
+	for G in g.graves.list():
+		if not G.has("left"): G.left = Graves.LIFE - maxf(0.0, float(sv.get("t", G.t)) - float(G.t))
 
 
 # ---------------------------------------------------------------- the old Electron build

@@ -435,7 +435,8 @@ func enter_cave() -> void:
 	if g.in_town: g.town.clear_town(); g.in_town = false
 	g.dun = g.depths
 	var lv: int = maxi(1, mini(g.best_floor, 60))
-	g.in_cave = true; g.cave = {"coin": true, "bk": "plains", "lv": lv, "x": 0.0, "z": 0.0}; g.floor_n = lv
+	# (its place in the world, for a sack and a save: outside the West Gate, as a dream's; it was the far corner of the map)
+	g.in_cave = true; g.cave = {"coin": true, "bk": "plains", "lv": lv, "x": Realms.KX - 3.5, "z": Realms.KZ + 17.0}; g.floor_n = lv
 	g.sky.enable(false)
 	var B := {"n": "the Coin Cave", "wall": "#8a7040", "floor": "#a89060", "ceil": "#605030", "fog": "#120c04", "hemi": "#d8b060", "bodies": []}
 	var env: Environment = g.env

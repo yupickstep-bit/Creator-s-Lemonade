@@ -191,6 +191,8 @@ func _ready() -> void:
 		check(p.potions == pot + 1 and p.bag.is_empty() and p.right() != null and not p.fists(), "you buy one of each, and the weapon goes into your empty hand (%d coins left)" % p.coins)
 		g.leave_town(1); await frames(3)
 		var back: Vector2 = g.graves.pos.values()[0]
+		var by: Array = g.pickups.filter(func(o): return o.kind == "vault").map(func(o): return Vector2(o.x, o.z).distance_to(back))
+		check(by.size() == 1 and by[0] > 1.2 and not g.dun.is_wall(back.x, back.y), "the sack stands clear of the Vault, not inside it (%.1f m)" % (by + [0.0])[0])
 		p.x = back.x; p.z = back.y; await frames(2)
 		check(g.graves.list().is_empty() and p.hot.filter(func(o): return o != null).size() == 2 and p.bag.is_empty() and not g.msgs.any(func(m): return str(m.t).contains("0 coins")), "and your first weapon is back on the hotbar too (%s)" % [g.msgs.map(func(m): return m.t)])
 	# dead with nothing: the card doesn't send you back for it
@@ -205,7 +207,25 @@ func _ready() -> void:
 	# a grave left too long crumbles
 	p.bag = [DB.make_item(1, 4)]
 	g.graves.make("test")
-	g.graves.list()[0].t = Graves.now() - 601.0
+	var sk: Dictionary = g.graves.list()[0]; sk.left = 300.0
+	await frames(3)
+	var l1: float = sk.left
+	g.inv.open(); await frames(5)
+	check(g.paused() and l1 < 300.0 and sk.left == l1, "its time runs while you play (%.2f s left of 300) and stands still while the game does" % l1)
+	g.inv.close(); await frames(1)
+	g.save_now(); sk = {}
+	var f0: Dictionary = Saves.load_run(5); var p0: Dictionary = Saves.load_prog(5)
+	f0.t -= 86400.0; p0.graves[0].t -= 86400.0   # you come back a day later
+	Saves._write(Saves.run_path(5), f0); Saves.save_prog(5, p0)
+	g.continue_game(5); await frames(2)
+	for e in g.enemies: e.dormant = true
+	check(g.graves.list().size() == 1 and absf(float(g.graves.list()[0].left) - l1) < 1.0, "a day with the game closed takes nothing off it (%s)" % [g.graves.list().map(func(o): return o.left)])
+	p0.graves[0].erase("left"); p0.graves[0].t = float(f0.t) - 200.0   # a sack of an older save: it had 400 s to go when you stopped
+	Saves._write(Saves.run_path(5), f0); Saves.save_prog(5, p0)
+	g.continue_game(5); await frames(2)
+	for e in g.enemies: e.dormant = true
+	check(g.graves.list().size() == 1 and absf(float(g.graves.list()[0].left) - 400.0) < 1.0, "an older save's sack keeps the time it had (%s)" % [g.graves.list().map(func(o): return o.left)])
+	g.graves.list()[0].left = 0.01
 	await frames(2)
 	check(g.graves.list().is_empty(), "after 10 minutes it crumbles to dust")
 	check(g.graves.list().size() <= Graves.MAX, "no more than 5 at once")
@@ -213,13 +233,13 @@ func _ready() -> void:
 	g.add_pickup("coin", p.x + 5, p.z, {"v": 3})
 	var pc = g.pickups.back()
 	await frames(1)
-	pc.t0 = Graves.now() - 590.0
-	g.graves.despawn_tick()
+	pc.age = 590.0
+	g.graves.despawn_tick(0.0)
 	await frames(1)
-	g.graves.despawn_tick()
+	g.graves.despawn_tick(0.0)
 	check(pc in g.pickups, "dropped coins blink in their last 30 seconds")
-	pc.t0 = Graves.now() - 601.0
-	g.graves.despawn_tick()
+	pc.age = 601.0
+	g.graves.despawn_tick(0.0)
 	check(not (pc in g.pickups), "and fade after 10 minutes")
 	# it all saves
 	g.save_now()

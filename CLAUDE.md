@@ -699,7 +699,7 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   (most a caller keeps, `Enemy.kids`). A holy shot no longer heals a boss, and bosses don't regenerate.
   `prog.best` is the deepest floor you stood on and rises as you play; `Deep.cleared()` is how many are behind you
   (`prog.cleared`): the Chronicle's floor deeds use it. A sack keeps `slots` and puts each thing back in the hand or
-  hotbar slot it came from (or the next free one). On floors 1 to `keep_coins_floors` (`data/start.json`) of the Depths your coins stay with you;
+  hotbar slot it came from (or the next free one); its ten minutes (`left`) run only while you play. On floors 1 to `keep_coins_floors` (`data/start.json`) of the Depths your coins stay with you;
   after a death there the merchant has fresh stock, and he always has potions (`Stations.POTION`). A weapon bought with an empty hand goes straight
   into it (`Stations.take_home`). `--skilltest`. Shots: `MonsterGear.your_shot`/`glow`/`pool_tex` (thrown weapons fly as themselves, magic is
   a soft glow; never a plain ball). Fists hit when the fist gets there (`FPMoves.timing`). Riding, your hands rest on

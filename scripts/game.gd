@@ -1121,7 +1121,7 @@ func _frame(dt: float) -> void:
 	for e in enemies.duplicate():
 		if e.hp <= 0.0: kill(e)
 	_tick_pickups(dt)
-	graves.tick(dt); graves.despawn_tick()
+	graves.tick(dt); graves.despawn_tick(dt)
 	Chars.tick(dt, self)
 	death_t -= dt
 	for f in xp_fl: f.t += dt

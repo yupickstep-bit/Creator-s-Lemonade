@@ -2,8 +2,9 @@ class_name Graves
 extends Node3D
 ## Graves (port of rGraveMake, rGraveTick, rGraveHere, rGraveMesh): when you die, everything in your pack, hotbar,
 ## hands, pouch and purse stays where you fell as a sack under a pale beam. Walk back to it within 10 minutes to take
-## it all back; after that it crumbles to dust. Up to 5 wait at once. Worn gear and the Vault stay with you, and on the
-## first floors of the Depths your coins do too (data/start.json keep_coins_floors, owner, 23 Dec 2026).
+## it all back; after that it crumbles to dust. Only time played counts, not a pause or an evening away. Up to 5 wait at
+## once. Worn gear and the Vault stay with you, and on the first floors of the Depths your coins do too (data/start.json
+## keep_coins_floors, owner, 23 Dec 2026).
 ## On a floor of the Depths the layout is new every visit, so the sack waits a step from where you come in.
 ## Also: dropped loot and coins fade after 10 minutes, blinking for the last 30 seconds (rDespawnTick).
 
@@ -56,11 +57,10 @@ func make(where: String, keep_coins := false) -> Dictionary:
 	var x: float = p.x; var z: float = p.z; var fr := frame()
 	if g.in_cave and g.cave.has("x"):   # a cave's sack waits at its mouth, out in the wild
 		fr = "W"; x = g.cave.x + 0.5; z = g.cave.z + 7.5
-	var G := {"id": str(Time.get_ticks_usec()) + str(randi() % 1000), "t": now(), "fr": fr, "fl": g.floor_n, "x": x, "z": z,
+	var G := {"id": str(Time.get_ticks_usec()) + str(randi() % 1000), "t": now(), "left": LIFE, "fr": fr, "fl": g.floor_n, "x": x, "z": z,
 		"items": items, "mats": mats, "coins": coins, "where": where, "slots": slots}
-	var L: Array = list().filter(func(o): return now() - float(o.t) < LIFE)
-	L.append(G)
-	g.prog.graves = L.slice(maxi(0, L.size() - MAX))
+	list().append(G)
+	g.prog.graves = list().slice(-MAX)
 	return G
 
 
@@ -77,13 +77,12 @@ func reset_view() -> void:
 	mesh = {}; pos = {}
 
 
-func tick(_dt: float) -> void:
+func tick(dt: float) -> void:
 	if g.in_title or not (g.prog is Dictionary): return
 	var L := list()
-	var t := now()
 	for G in L.duplicate():
-		var left: float = LIFE - (t - float(G.t))
-		if left <= 0.0:
+		G.left = float(G.get("left", LIFE)) - dt
+		if G.left <= 0.0:
 			L.erase(G); _drop_mesh(G.id)
 			g.say("Your lost belongings have crumbled to dust.", Color("#a8a0b0"))
 			continue
@@ -92,20 +91,18 @@ func tick(_dt: float) -> void:
 		var at: Vector2
 		if str(G.fr) == "X":
 			if not pos.has(G.id):
-				# near where you come in, on open floor (not on your own spot, or you'd pick it up at once)
-				var q := Vector2(g.player.x + 1.6, g.player.z + 0.4)
-				for k in 8:
-					var a := 0.25 + k * TAU / 8.0
-					var c := Vector2(g.player.x + cos(a) * 1.7, g.player.z + sin(a) * 1.7)
-					if not g.dun.is_wall(c.x, c.y): q = c; break
-				pos[G.id] = q
+				# near where you come in, on open floor (not on your own spot, or you'd pick it up at once), and beside
+				# whatever else stands there: on floor 1 it lay inside the Vault
+				var spots: Array = range(8).map(func(k): return Vector2(g.player.x, g.player.z) + Vector2.from_angle(0.25 + k * TAU / 8.0) * 1.7).filter(func(c): return not g.dun.is_wall(c.x, c.y))
+				var bare: Array = spots.filter(func(c): return not g.pickups.any(func(o): return Vector2(o.x - c.x, o.z - c.y).length() < 1.2))
+				pos[G.id] = (bare + spots + [Vector2(g.player.x + 1.6, g.player.z + 0.4)])[0]
 			at = pos[G.id]
 		else: at = Vector2(float(G.x), float(G.z))
 		if not mesh.has(G.id):
 			mesh[G.id] = _sack(); add_child(mesh[G.id])
 		var m: Node3D = mesh[G.id]
 		m.position = Vector3(at.x, Wild.gy(at.x, at.y), at.y)
-		m.get_meta("glow").transparency = 0.25 - sin(t * 5.5) * 0.25
+		m.get_meta("glow").transparency = 0.25 - sin(g.time * 5.5) * 0.25
 		if Vector2(at.x - g.player.x, at.y - g.player.z).length() < 1.3 and g.player.hp > 0.0 and not g.over:
 			_recover(G)
 			L.erase(G); _drop_mesh(G.id)
@@ -170,9 +167,8 @@ func _sack() -> Node3D:
 ## the quest tracker's lines: each grave, how long it has left, and how far (with an arrow angle) if it is here
 func lines() -> Array:
 	var out: Array = []
-	var t := now()
 	for G in list():
-		var left: float = max(0.0, LIFE - (t - float(G.t)))
+		var left: float = max(0.0, float(G.get("left", LIFE)))
 		var s := "Your lost belongings (%s): %d:%02d left" % [G.get("where", ""), int(left) / 60, int(left) % 60]
 		var ang = null
 		if here(G):
@@ -186,14 +182,12 @@ func lines() -> Array:
 
 # ---------------------------------------------------------------- loot that fades
 
-## dropped loot and coins fade after 10 minutes and blink for the last 30 seconds
-func despawn_tick() -> void:
-	var t := now()
+## dropped loot and coins fade after 10 minutes of play and blink for the last 30 seconds
+func despawn_tick(dt: float) -> void:
 	for p in g.pickups.duplicate():
 		if not (p.kind in ["coin", "item"]): continue
-		if not p.has("t0"): p.t0 = t
-		var age: float = t - float(p.t0)
-		if age > LIFE:
+		p.age = float(p.get("age", 0.0)) + dt
+		if p.age > LIFE:
 			p.node.queue_free(); g.pickups.erase(p)
-		elif age > LIFE - 30.0:
-			p.node.visible = int(t * 4.0) % 2 == 0
+		elif p.age > LIFE - 30.0:
+			p.node.visible = int(g.time * 4.0) % 2 == 0
