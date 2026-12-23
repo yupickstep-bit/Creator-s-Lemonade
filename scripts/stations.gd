@@ -468,7 +468,7 @@ func _draw_bank(R: Rect2, x: float, y: float) -> void:
 	var p = g.player
 	var b: int = int(g.prog.get("bank", 0))
 	_txt(Vector2(x, y), "Royal Treasury", 24, Color("#f6cf4e"))
-	y = _wrap(Vector2(x, y + 28), "Coins kept here are safe even if your run ends: they stay with this save slot. The crown adds 5% interest every time you return from the Depths.", 13, Color("#c9c4d4"), 800)
+	y = _wrap(Vector2(x, y + 28), "Coins kept here are safe when you die. The crown adds 5% interest every time you return from the Depths.", 13, Color("#c9c4d4"), 800)
 	_txt(Vector2(x, y + 20), "In the treasury: %d coins · On you: %d coins" % [b, p.coins], 18, Color("#f6cf4e"))
 	y += 40
 	var k := 0

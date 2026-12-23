@@ -816,7 +816,7 @@ static func give(g, P: Dictionary, gf: Dictionary) -> String:
 		elif gf.t == "potion": text = say(c, "gift.potion")
 		else: text = say(c, "gift.love" if V.L else ("gift.meh" if V.D else ("gift.like" if V.v >= 8 else "gift.ok")))
 		if not V.want: da = roundf(minf(15.0, V.v) * (1.0 if first else 0.35))
-		if V.D: da = minf(da, 1.0)
+		if V.D and not V.want: da = minf(da, 1.0)   # (what they asked for is never a poor gift)
 		if M.st in ["dating", "engaged", "married"]: dr = roundf(da * 0.5)
 	M.a = clampf(float(M.a) + da, -100.0, 100.0); M.r = minf(100.0, float(M.r) + dr); M.gifts = int(M.get("gifts", 0)) + 1
 	g.life.gifts = int(g.life.get("gifts", 0)) + 1

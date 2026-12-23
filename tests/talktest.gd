@@ -6,7 +6,7 @@ extends Node
 ## words say gets there on foot. Run: -- --talktest
 
 ## what is not in this game (any more), and the files where it may be named: only a tale there, or an old save's words
-const GONE := {"Armor Sack": ["saves.gd"], "Site of Grace": [], "Sites of Grace": [], "fountain": [], "fuse weapons": [], "dungeon portals by": [], "Hallowed Lands": [], "Frostlands": [],
+const GONE := {"Armor Sack": ["saves.gd"], "Site of Grace": [], "Sites of Grace": [], "fountain": [], "fuse weapons": [], "Sockets": [], "dungeon portals by": [], "Hallowed Lands": [], "Frostlands": [],
 	"Brother Anselm": [], "Martha": [], "Old Tomas": [], "Oakmere": [], "Briarholt": [], "Rimeford": [], "Ashpit": [], "Dawnmere": [], "Saltwind": [],
 	"hundred floors": ["chronicle.json"], "hundredth floor": ["chronicle.json"], "hundred and one floors": [],   # the story ends on floor 20; the deed of clearing floor 100 stays
 	"Wizard Tower": ["story.json", "chronicle.json", "vast.json"], "Dungeon Gate": ["vast.json"]}
@@ -111,9 +111,6 @@ func words() -> void:
 		check(S[0] in all and S[1], "\"%s\"%s%s" % [S[0], "" if S[1] else ": not so on the map", "" if S[0] in all else ": not in the game's words"])
 	var far: Dictionary = Wyrm.RGQ.space[6]   # nothing points the way there, so the words must do
 	check("north-west edge of the world" in str(far.d) and float(far.x) < 500.0 and float(far.z) < 500.0, "the Space Dragon's north-west edge of the world is its north-west corner (%d, %d)" % [far.x, far.z])
-	for id in Story.D.STYN:
-		var s: Dictionary = Story.D.STYN[id].spot
-		if s.has("town"): check(AldmoorMap.PEOPLE.has(s.town), "%s waits at a spot that is there (%s)" % [Story.D.STYN[id].n, s.town])
 	var old: Dictionary = g.myth.make_special("magnet"); old.desc = "Pulls coins to you. Works in your Armor Sack."
 	check(Saves.fix_item(old).desc == "Pulls coins to you. Works while you wear it.", "a trinket from an old save says so in today's words")
 	# the creator tells what you start with, as data/start.json has it
@@ -137,6 +134,23 @@ func walk_to(key: String) -> bool:
 	if st == null or st.key != key: return false
 	g.interact()
 	return true
+
+
+## everyone a storyline sends you to in Aldmoor stands where you can walk up and press G (Elowen's spot by the Housing
+## Office was missing, then lay in the tavern's wall)
+func story_people() -> void:
+	g.new_game(5); g.first_steps()
+	await frames(3)
+	var S: Dictionary = g.story.S().s
+	for who in Story.D.STYN:
+		if not Story.D.STYN[who].spot.has("town"): continue
+		S.clear()
+		for id in Story.D.ALL:
+			for i in Story.D.ALL[id].st.size():
+				if S.is_empty() and Story.D.ALL[id].st[i].at == who: S[id] = {"st": 1, "i": i, "q": 0}
+		g.story._people()
+		check(walk_to("sty:" + who), "%s waits %s, and answers" % [Story.D.STYN[who].n, g.people.SPOTN.get(Story.D.STYN[who].spot.town, "NOWHERE")])
+		g.stations.close()
 
 
 ## the first hour, doing just what the words say: the first lines, the quest list, the King, a shop, the Stair-Keep
@@ -214,6 +228,8 @@ func _ready() -> void:
 		if M.get("want") != null: got = true; break
 	check(got and g.craft.MATI.has(M.want), "a favour: they want %s" % Talk.mat_name(g, M.want))
 	if got:
+		for id in g.craft.MATI:   # the hardest case: a thing they dislike, but asked for
+			if (Talk.D.T5MTOP.get(g.craft.MATI[id].line, []) as Array).any(func(tp): return tp in P.dis): M.want = id
 		p.mats[M.want] = 1
 		var aw: float = M.a; var cw: int = p.coins
 		var gt = Talk.give(g, P, {"t": "mat", "id": M.want})
@@ -265,6 +281,7 @@ func _ready() -> void:
 	var prg := Saves.load_prog(5)
 	check(prg.get("rel", {}).get("r", {}).has("n:the Merchant") and prg.rel.pf.get("name", "") == "Arlo" and prg.get("intro", {}).has("shop"), "everyone's memory of you saves with your character")
 	g.talk_ui.no_intros = true
+	await story_people()
 	await first_hour()
 	Saves.delete_slot(5)
 	print("TALKTEST ", "OK" if fails == 0 else "FAILED", " (%d failed)" % fails)

@@ -518,8 +518,11 @@ func _char_panel(V: Vector2, p) -> void:
 	for w in p.weapons:
 		var mm2 := DB.mod_of(w)
 		_txt(Vector2(gx, gy), "%s  · %d dmg · %.2fs" % [DB.full_name(w), roundi(p.w_dmg(w)), p.w_cd(w)], 14, _rc(w.rar)); gy += 17
-		var gems: Array = w.sock.map(func(gm): return gm.name)
-		_txt(Vector2(gx + 10, gy), "Sockets %d/%d%s%s" % [w.sock.size(), DB.sock_cap(w), (": " + ", ".join(gems)) if not gems.is_empty() else "", ("  · traits: " + ", ".join(w.traits)) if not w.traits.is_empty() else ""], 12, Color("#a8a2b4")); gy += 20
+		var ln: PackedStringArray = []
+		if Wands.is_wand(w): ln.append("Spells %d/%d%s" % [w.sock.size(), Wands.slots(w), (": " + ", ".join(w.sock.map(func(gm): return Wands.spell_of(gm)[0]))) if not w.sock.is_empty() else ""])   # gems go into wands only
+		if not w.traits.is_empty(): ln.append("traits: " + ", ".join(w.traits))
+		if not ln.is_empty(): _txt(Vector2(gx + 10, gy), "  · ".join(ln), 12, Color("#a8a2b4"))
+		gy += 20
 
 
 ## out in the wild the minimap is the ground around you, 64 tiles across, north up
