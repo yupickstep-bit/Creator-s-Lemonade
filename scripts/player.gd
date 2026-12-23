@@ -84,6 +84,9 @@ var _pad0 := false
 var bobt := 0.0
 var hurt := 0.0
 var inv := 0.0       # can't be touched again for a moment after a body hit
+var drink_t := 0.0    # drinking a potion: this long still (drink_potion)
+var sipped := false   # it has gone down
+var shove := Vector2.ZERO   # a monster's blow throwing you back (m/s), fading (jolt)
 var sens := 0.0025
 var base_fov := 72.0
 var invert_y := false
@@ -152,7 +155,7 @@ func tick(dt: float, g) -> void:
 	if mv == null: mv = Move.new(g, self)
 	var WM = mv.walk_mod(dt, f, sd)
 	f = WM[0]; sd = WM[1]
-	var sp: float = WM[2] * SPEED * (1.55 if sprint else 1.0) * (1.0 + float(st.get("spd", 0.0)) + (min(0.6, 0.2 * A.get("swift", 0.0)) if swift_t > 0.0 else 0.0)) * (0.6 if slow_t > 0.0 else 1.0) * dt
+	var sp: float = WM[2] * SPEED * (1.55 if sprint else 1.0) * (1.0 + float(st.get("spd", 0.0)) + (min(0.6, 0.2 * A.get("swift", 0.0)) if swift_t > 0.0 else 0.0)) * (0.6 if slow_t > 0.0 else 1.0) * (Strikes.num("you.drink_mv", 0.5) if drink_t > 0.0 else 1.0) * dt
 	if swim: sp *= 0.55
 	elif wading: sp *= lerpf(1.0, Wild.wt("wade_speed", 0.75), wade)   # the water drags at your legs
 	var MT = g.mounts
@@ -183,6 +186,12 @@ func tick(dt: float, g) -> void:
 	if dash_t > -1.0:
 		dash_t -= dt
 		if dash_t > 0.0: g.dun.move(self, dash_dir.x * 13.0 * dt, dash_dir.y * 13.0 * dt, RADIUS)
+	if shove != Vector2.ZERO:
+		g.dun.move(self, shove.x * dt, shove.y * dt, RADIUS)
+		shove = shove.lerp(Vector2.ZERO, minf(1.0, dt * SHOVE)) if shove.length() > 0.1 else Vector2.ZERO
+	if drink_t > 0.0:
+		drink_t -= dt
+		if not sipped and drink_t <= Strikes.num("you.drink_s", 0.75) - Strikes.num("you.heal_at", 0.45): _swallow(g)
 	# what hurts you over time
 	if burn > 0.0: burn -= dt; hp -= bd * dt
 	if pT > 0.0: pT -= dt; hp -= pd * dt
@@ -277,7 +286,7 @@ func mouse_down(b: MouseButton) -> bool:
 
 func try_fire(g, i: int, heavy := false) -> void:
 	var w0 = hand(i)
-	if w0 == null or wcd[i] > 0.0: return
+	if w0 == null or wcd[i] > 0.0 or drink_t > 0.0: return   # (a flask at your lips: no blows)
 	if g.base and g.base.on and g.in_wild: return   # building: the click places a piece
 	if g.myth and g.myth.fire(w0): return   # the Riftcaller Wand
 	if g.blades and w0.has("sb") and g.blades.summoning(): return   # still summoning: ten heartbeats
@@ -377,7 +386,7 @@ func _shift_tick(dt: float, g, moving: bool) -> void:
 	var ctrl := key(KEY_CTRL) and cap
 	if down and not sh_down: sh_t = 0.0
 	if down: sh_t += dt
-	if not down and sh_down and not sprint and sh_t < 0.26: try_dash()
+	if not down and sh_down and (ctrl or not sprint) and sh_t < 0.26: try_dash()
 	sh_down = down
 	sprint = (ctrl or pad_sprint or (down and sh_t >= 0.26)) and moving and not exh and stam > 0.0 and dash_t <= 0.0
 
@@ -405,14 +414,14 @@ func try_dash() -> void:
 	if g_ref and (exh or stam < need):
 		if tired_t <= 0.0: tired_t = 1.5; g_ref.say("Too tired to roll!", Color("#c8e04a"))
 		return
-	var f := (1.0 if key(KEY_W) else 0.0) - (1.0 if key(KEY_S) else 0.0)
-	var sd := (1.0 if key(KEY_D) else 0.0) - (1.0 if key(KEY_A) else 0.0)
-	f += pad_move.x; sd += pad_move.y
-	if Vector2(f, sd).length() < 0.2: f = 1.0; sd = 0.0
+	var f := (1.0 if key(KEY_W) else 0.0) - (1.0 if key(KEY_S) else 0.0) + pad_move.x
+	var sd := (1.0 if key(KEY_D) else 0.0) - (1.0 if key(KEY_A) else 0.0) + pad_move.y
+	if Vector2(f, sd).length() < 0.2: f = -1.0; sd = 0.0   # nothing held: a step back, out of a blow's way (it used to carry you into it)
 	var L := Vector2(f, sd).length(); f /= L; sd /= L
 	dash_dir = Vector2(-sin(yaw) * f + cos(yaw) * sd, -cos(yaw) * f - sin(yaw) * sd)
 	# the dodge roll (RRL): a longer tumble than the old dash, and a moment where nothing can touch you
 	dash_t = 0.34 * (1.0 + agi * 0.003); dash_cd = 0.85
+	drink_t = 0.0   # (a roll leaves the drink; not swallowed yet, the potion is kept)
 	inv = max(inv, 0.42 * (1.0 + agi * 0.003))
 	if g_ref: st_use(need)
 	roll_t = 0.0
@@ -457,7 +466,7 @@ func hurt_by(dmg: float, el: String, src = null) -> void:
 	var vd: float = g_ref.gates.void_def() if g_ref and g_ref.gates else 0.0   # over 0 only behind a gate
 	var thru: float = 100.0 / (100.0 + float(st.get("def", 0.0)) * (vd if el == "void" else 1.0))   # what your armour lets past
 	var lost: float = dmg * (1.3 if el == "shock" else 1.0) * thru
-	if vd > 0.0: dmg *= thru   # there, burning and poison come from what got through, not from the whole blow
+	if vd > 0.0 or (has_src and src.sk_on == 1): dmg *= thru   # there (and from strikes.gd's monsters) burning and poison come from what got through, not from the whole blow
 	hp -= lost
 	if g_ref and lost > 0.0: Forge.armor_hurt(g_ref, lost)   # forged armor wears as you are hurt
 	if has_src and float(st.get("thorns", 0.0)) > 0.0: src.hp -= st.thorns
@@ -921,11 +930,19 @@ func ab_tick(dt: float, g) -> void:
 
 
 
-## H: a Healing Potion gives back 40% of your max HP and puts out fire and poison (drinkPotion)
+## H: a Healing Potion. Drinking takes a moment (data/foes/_shared.json "you"): you walk slowly and can't strike, and a
+## monster that sees it may come at you; a roll or a solid blow breaks it off before it is swallowed (you keep it)
 func drink_potion(g) -> void:
 	if potions <= 0: g.say("No potions left. Buy them from the merchant in Aldmoor.", Color("#ff9a7a")); return
 	if hp >= max_hp: g.say("You are already at full health."); return
-	if pot_cd > 0.0: return
+	if pot_cd > 0.0 or drink_t > 0.0: return
+	drink_t = Strikes.num("you.drink_s", 0.75); sipped = false
+	Sfx.play("potion", -8.0, 0.9)
+
+
+## it gives back 40% of your max HP and puts out fire and poison (drinkPotion)
+func _swallow(g) -> void:
+	sipped = true
 	if g.blades: g.blades.on_potion()   # a potion fills an Anelse Blade's Riftlight
 	potions -= 1; pot_cd = 1.0 * (1.0 - Skills.skill(g_ref, "dex") * 0.004)   # Dexterity: quicker hands
 	var heal := max_hp * 0.4
@@ -933,3 +950,18 @@ func drink_potion(g) -> void:
 	hp = min(max_hp, hp + heal); burn = 0.0; pT = 0.0
 	if g.spec: g.spec.on_potion(hp0)   # the Forbidden Alchemist
 	g.say("Glug! +%d HP" % roundi(heal), Color("#ff9a9a")); Sfx.play("coin", -6.0, 0.5)
+
+
+## how far the flask is up at your lips, 0..1 (the hands on screen)
+func drink_k() -> float:
+	var all := Strikes.num("you.drink_s", 0.75)
+	return smoothstep(0.0, 0.2, all - drink_t) * smoothstep(0.0, 0.2, drink_t) if drink_t > 0.0 else 0.0
+
+
+## a monster's blow lands (strikes.gd): it throws you back by push metres; a solid one knocks the flask from your lips
+const SHOVE := 9.0
+func jolt(push: Vector2, po: float) -> void:
+	if g_ref.myth.creative() or g_ref.mounts.riding() or g_ref.transport.busy(): return
+	shove = push * SHOVE
+	if drink_t > 0.0 and not sipped and po >= Strikes.num("you.spill", 25.0):
+		drink_t = 0.0; g_ref.say("The blow knocks the potion from your lips.", Color("#ff9a7a"))

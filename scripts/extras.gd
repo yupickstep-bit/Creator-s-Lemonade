@@ -302,7 +302,7 @@ func rush_tick(dt: float) -> void:
 		var pool: Array = DB.MONS.filter(func(m): return not m.boss and m.minF <= g.floor_n)
 		for k in n:
 			var c := _rush_cell(7.0)
-			var e = g.spawn(pool.pick_random(), c.x, c.y); e.aggro = true
+			var e = g.spawn(pool.pick_random(), c.x, c.y); e.aggro = true; e.set_meta("hunt", true)
 		R.queue -= n
 	if R.boss:
 		if g.guard == null or not is_instance_valid(g.guard) or g.guard.hp <= 0.0:

@@ -88,7 +88,7 @@ func lean() -> void:
 	else:
 		g.shake(1.6); p.hp = maxf(1.0, p.hp - p.max_hp * 0.2)
 		for e in g.enemies:
-			if e.hp > 0.0 and not e.m.get("boss", false): e.dormant = false; e.aggro = true
+			if e.hp > 0.0 and not e.m.get("boss", false): e.dormant = false; e.aggro = true; e.set_meta("hunt", true)
 		g.say("It stirs. The floor heaves. Every nightmare on this floor wakes up and comes looking for you.", Color("#ff7a9a"))
 		Sfx.play("rumble", 0.0)
 	if not g.prog.has("sleeperSeen"): g.prog.sleeperSeen = 1; g.exped.write("The Sleeper Below", "Some floors of the Depths have a pit with no bottom you can see. Something at the bottom looks up. The Old Kings believed the dungeon is not a place but a dream, and this is the dreamer.")

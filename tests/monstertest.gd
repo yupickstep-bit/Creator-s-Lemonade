@@ -68,7 +68,7 @@ func _ready() -> void:
 	check(e.look != null and e.body_mesh == e.look and e.look.anim != null, "a goblin wears the goblin model")
 	check(is_equal_approx(e.cr, float(gob.s) * 0.32), "its hitbox is the old one")
 	var top: float = e.look.global_position.y + e.look._boxes["goblin"].end.y * e.look.scale.y
-	check(absf(e.look.global_position.y - Wild.gy(e.x, e.z)) < 0.05, "it stands on the floor")
+	check(absf(e.look.global_position.y + e.look._boxes["goblin"].position.y * e.look.scale.y - Wild.gy(e.x, e.z)) < 0.05, "its soles stand on the floor")
 	check(absf(top - e.look.global_position.y - float(gob.s) * 0.95) < 0.15, "and is as tall as its old picture")
 	e.look.attack("dagger")
 	check(e.look.cur == "attack" and e.look.once_t > 0.0, "attacking plays an attack clip")

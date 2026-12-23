@@ -658,18 +658,9 @@ func streak(e, T := 0.5, lk := "") -> void:
 	if S.is_empty(): return
 	var sk := S[0] as Skeleton3D
 	var P: Array = []   # [a node or a bone, its inner point, its outer point] in that node's own space
-	var gear: Node3D = sk.find_child("gear", true, false) as Node3D
-	if gear != null and gear.is_inside_tree():
-		var box := AABB(); var first := true; var inv := gear.global_transform.affine_inverse()
-		for mi in gear.find_children("*", "MeshInstance3D", true, false):
-			var bb: AABB = (inv * (mi as MeshInstance3D).global_transform) * (mi as MeshInstance3D).get_aabb()
-			box = bb if first else box.merge(bb); first = false
-		if not first:
-			var ax := box.get_longest_axis_index(); var c := box.get_center(); var lo := c; var hi := c
-			lo[ax] = box.position[ax]; hi[ax] = box.end[ax]
-			if lo.length() > hi.length(): var q := lo; lo = hi; hi = q      # the hand is at the node's own middle: the far end cuts
-			P.append([gear, lo.lerp(hi, 0.55), hi])
-	else:
+	var B := blade(e)
+	if not B.is_empty(): P.append(B)
+	elif sk.find_child("gear", true, false) == null:
 		var C: Dictionary = D().get("claws", {})
 		for bn in C.get(str(e.look.get("id")), C.get(str(e.m.get("body", "")), [])):
 			var i := sk.find_bone(str(bn))
@@ -679,6 +670,21 @@ func streak(e, T := 0.5, lk := "") -> void:
 		if lk != "": var h: Array = D().looks[lk].hot[2]; tr.col = Color(minf(1.0, h[0]), minf(1.0, h[1]), minf(1.0, h[2]))
 		add_child(tr)
 		_streaks.append({"n": tr, "e": e, "p": x, "t": T, "w": maxf(0.05, float(e.m.get("s", 1.0)) * 0.09), "last": null})
+
+
+## the weapon in its hand: [its node, where its cutting half begins, its far end] in the node's own space ([] = empty hands)
+func blade(e) -> Array:
+	var gear: Node3D = e.look.find_child("gear", true, false) as Node3D if e.get("look") != null and is_instance_valid(e.look) else null
+	if gear == null or not gear.is_inside_tree(): return []
+	var box := AABB(); var first := true; var inv := gear.global_transform.affine_inverse()
+	for mi in gear.find_children("*", "MeshInstance3D", true, false):
+		var bb: AABB = (inv * (mi as MeshInstance3D).global_transform) * (mi as MeshInstance3D).get_aabb()
+		box = bb if first else box.merge(bb); first = false
+	if first: return []
+	var ax := box.get_longest_axis_index(); var c := box.get_center(); var lo := c; var hi := c
+	lo[ax] = box.position[ax]; hi[ax] = box.end[ax]
+	if lo.length() > hi.length(): var q := lo; lo = hi; hi = q      # the hand is at the node's own middle: the far end cuts
+	return [gear, lo.lerp(hi, 0.55), hi]
 
 
 func _streak_tick(x: Dictionary, dt: float) -> void:

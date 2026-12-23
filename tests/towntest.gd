@@ -86,6 +86,7 @@ func _ready() -> void:
 	check(Saves.describe(3).begins_with("In Aldmoor"), "title line: " + Saves.describe(3))
 	# a potion
 	p.hp = p.max_hp * 0.3; var pots: int = p.potions; p.pot_cd = 0.0; p.drink_potion(g)
+	while p.drink_t > 0.0: p.tick(1.0 / 60.0, g)   # drinking takes a moment
 	check(p.potions == pots - 1 and p.hp > p.max_hp * 0.69, "potion heals 40%")
 	# the keep's double doors open as you walk up, and you walk on into its Great Hall: the same streets, nothing rebuilt
 	var T = g.town

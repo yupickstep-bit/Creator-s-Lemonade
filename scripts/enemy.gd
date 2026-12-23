@@ -150,8 +150,56 @@ var cover := Vector2.INF
 var tac_stuck := 0.0
 var tac_far := 0.0     # the furthest it got from you while falling back
 var tac_al := false    # it has called the pack once
-var kite_t := 0.0      # a shooter's strafe flips
+var kite_t := 0.0      # a shooter's strafe flips (and a fighter's, pacing before you)
 var kside := 1.0
+# its attacks (scripts/strikes.gd, data/foes; nothing saved)
+var sk_on := -1           # it fights by a table (1), the old way (0), not asked yet (-1)
+var sk_row := {}          # its table
+var sk := {}              # the attack under way, {} = none
+var sk_ph := 0            # 0 none, 1 wind-up (it turns with you), 2 its line is set, then its active moment, 3 open, recovering
+var sk_t := 0.0           # how long it has run, in its own time ...
+var sk_v := 1.0           # ... which goes slower when it is chilled
+var sk_T := 0.0           # when it lands
+var sk_act := 0.0         # how long it can touch you from then
+var sk_end := 0.0         # when it is over
+var sk_dir := Vector2.ZERO   # the line it strikes along
+var sk_at := Vector2.ZERO    # where an area blow lands
+var sk_go := 0.0          # how far it still has to lunge, and how fast it goes
+var sk_gv := 0.0
+var sk_snd := false       # its whoosh is out
+var sk_let := false       # its active moment has begun
+var sk_spent := false     # it has found you (or you rolled through it): it can't touch you again
+var sk_went := false      # it has decided about the next of its combination
+var sk_last := ""         # its last attack (it varies them)
+var sk_cds := {}          # when it may use an attack again (by name, game time)
+var sk_took := 0          # your blows on it since it last began one
+var sk_side := 0.0        # which way the last of them swept (CombatFeel.swing_dir): the way it is knocked
+var sk_rest := 0.0        # it has just struck: the others' turn (tactics)
+var sk_pace := false      # it is pacing before you this frame (it keeps facing you)
+var fw := ""              # how: circle, in, off, hold
+var bph := 1              # a boss's phase
+var pz := 0.0             # what is left of its hidden poise bar, its size, and how long since you last hit it
+var pz_max := 0.0
+var pz_t := 0.0
+var stag := 0.0           # staggered: open, and hurt more
+var flinch_at := 0.0      # when a solid blow may break off its wind-up again (game time)
+# what it knows and wants (scripts/foe_mind.gd; nothing saved)
+var ms := ""              # its state: idle, patrol, suspicious, chase, combat, staggered, home
+var ms_t := 0.0           # how long it has been in it
+var ms_n := 0.0           # until when (idle, searching)
+var home := Vector2.INF   # where it was set down
+var home_yaw := 0.0
+var gaze := 0.0           # which way it looks while it is calm, or can't see you
+var goal := Vector2.INF   # where it strolls to
+var note := 0.0           # how far it has noticed you (1 = it comes)
+var seen_at := Vector2.INF   # where it last saw or heard you
+var lost_t := 0.0         # how long it hasn't seen you
+var way := PackedVector2Array()   # its way round the walls
+var way_t := 0.0
+var rolls := 0.0          # how much you have rolled lately, and stayed at its back
+var back_t := 0.0
+var react_t := 0.0        # it saw you drink (or you won't stop swinging): in a moment it answers
+var start_t := 0.0        # it has just noticed you: it stands and stares until then (game time)
 
 
 func _exit_tree() -> void:
@@ -334,7 +382,9 @@ func face_dir(px: float, pz: float) -> float:
 	if chargeT > 0.0: return atan2(cdx, cdz)
 	if leapT > 0.0: return atan2(ldx, ldz)
 	if rollT > 0.0: return atan2(rdx, rdz)
-	var readying: bool = wind > 0.0 or chW > 0.0 or rollW > 0.0 or lungeW > 0.0 or hold_t > 0.0 or tell > 0.0 or (cd < 0.3 and aggro)
+	if sk_ph >= 2: return atan2(sk_dir.x, sk_dir.y)   # its attack's line is set
+	if sk_on == 1 and (not aggro or lost_t > 0.3): return gaze   # calm, or looking for you
+	var readying: bool = sk_ph == 1 or sk_pace or wind > 0.0 or chW > 0.0 or rollW > 0.0 or lungeW > 0.0 or hold_t > 0.0 or tell > 0.0 or (cd < 0.3 and aggro)
 	if not readying and ai not in FACE_PLAYER and vel > float(motion().get("stop_v", 0.25)) * 2.0 and mdir != Vector2.ZERO:
 		return atan2(mdir.x, mdir.y)
 	return atan2(px - x, pz - z)
@@ -348,6 +398,7 @@ func turn(dt: float, px: float, pz: float) -> void:
 	var err := wrapf(face_dir(px, pz) - yaw, -PI, PI)
 	var k: float = float(Mo.get("turn_k", 40.0)) / maxf(0.6, float(m.get("s", 1.0)))
 	var tm := float(Mo.get("turn_max", 6.0))
+	if sk_on == 1: tm = float(sk_row.get("turn", tm)) * (1.0 if aggro else FoeMind.num("calm_turn", 0.6))
 	yaw_v = clampf(yaw_v + (err * k - yaw_v * 2.0 * sqrt(k)) * dt, -tm, tm)
 	var st := yaw_v * dt
 	if absf(st) > absf(err) and signf(st) == signf(err): st = err; yaw_v *= 0.5   # don't swing past it
@@ -361,8 +412,8 @@ func animate(dt: float, px: float, pz: float) -> void:
 	anim_ph += dt * (9.0 if moved else 0.0)
 	var breath := sin(Time.get_ticks_msec() * 0.003 + ph) * 0.03
 	var lean_x := 0.0
-	if chargeT > 0.0 or leapT > 0.0 or rollT > 0.0: lean_x = 0.22
-	elif wind > 0.0 or chW > 0.0 or rollW > 0.0 or lungeW > 0.0 or hold_t > 0.0 or tell > 0.0 or (cd < 0.3 and aggro): lean_x = -0.16
+	if chargeT > 0.0 or leapT > 0.0 or rollT > 0.0 or sk_ph == 2: lean_x = 0.22
+	elif sk_ph == 1 or wind > 0.0 or chW > 0.0 or rollW > 0.0 or lungeW > 0.0 or hold_t > 0.0 or tell > 0.0 or (cd < 0.3 and aggro): lean_x = -0.16
 	lean_x -= tilt; tilt = move_toward(tilt, 0.0, dt * 1.6)
 	var lz2 := sin(anim_ph) * 0.09 if moved else 0.0
 	body_mesh.rotation = Vector3(lerp(body_mesh.rotation.x, lean_x, min(1.0, dt * 10.0)), yaw, lerp(body_mesh.rotation.z, lz2, min(1.0, dt * 10.0)))
@@ -406,7 +457,7 @@ func tick(dt: float, g) -> void:
 		kb = kb.lerp(Vector2.ZERO, minf(1.0, dt * CombatFeel.num("react.knock.decay", 9.0)))
 	else: kb = Vector2.ZERO
 	# smart fighting: its clocks, and a dodge step carrying it aside
-	tac_cd -= dt; tac_scd -= dt
+	tac_cd -= dt; tac_scd -= dt; sk_rest -= dt
 	if retreat_t > 0.0:
 		retreat_t -= dt
 		if not moved and cover != Vector2.INF and Vector2(cover.x - x, cover.y - z).length() > 0.3: tac_stuck += dt
@@ -422,7 +473,8 @@ func tick(dt: float, g) -> void:
 		if g.dun.has_method("unstick"): g.dun.unstick(self, wr)
 	if under or sink > 0.0: sink = move_toward(sink, 1.0 if under else 0.0, dt / maxf(0.01, float(motion().get("sink_t", 0.25))))
 	moved = false; vel = 0.0; mdir = Vector2.ZERO   # (worked out again once it has moved)
-	poise_imm -= dt
+	poise_imm -= dt; stag = maxf(0.0, stag - dt); pz_t += dt
+	if pz < pz_max and pz_t > Strikes.num("poise.back", 3.0): pz = pz_max   # left alone, it finds its feet again
 	if poise > 0.0: poise = maxf(0.0, poise - max_hp * CombatFeel.num("react.poise.decay", 0.06) * dt)
 	# the Cave Troll slowly heals (not a boss that borrows its body: a lord's or a gate master's health is too big for it)
 	if m["body"] == "troll" and not m.get("boss", false) and not M.get("noHeal", false): hp = min(max_hp, hp + max_hp * 0.004 * dt)
@@ -433,20 +485,30 @@ func tick(dt: float, g) -> void:
 	if dormant:
 		if d < 6.0 and sees: dormant = false; aggro = true; g.on_boss_wake(self)
 		_place(t); return
-	if (sees and d < 9.0) or flash > 0.0: aggro = true
+	if sk_on < 0 and g.strikes: g.strikes.ask(self)
+	var minded: bool = sk_on == 1 and g.mind != null   # it has a table of its own: a mind too (foe_mind.gd)
+	if minded: g.mind.sense(self, dt, d, sees)
+	elif (sees and d < 9.0) or flash > 0.0: aggro = true
 	_voice_tick(dt, d)
-	if not aggro: _place(t); return
+	if not aggro:
+		if sk_ph > 0: g.strikes.stop(self)   # it lost interest: no blow left hanging
+		if minded: g.mind.calm(self, dt, d); _settle(dt, g, t, x_was, z_was)
+		else: _place(t)
+		return
 	var ux := dx / d; var uz := dz / d
 	var chl: float = 1.0 - 0.12 * stk.slow.n if stk.has("slow") else 1.0
 	var held: bool = frzT > 0.0 or M.get("stun", false)
 	near = cr + (float((DB.mt("touch", {}) as Dictionary).get("ride", 0.0)) if g.mounts != null and g.mounts.riding() else 0.0)
 	var sp: float = spd * (0.5 if slow > 0.0 else 1.0) * chl * M.mv * dt * (0.0 if held or M.get("root", false) else 1.0)
+	if minded and d > 4.0: sp *= float(sk_row.get("run", 1.0))   # it runs to catch up
 	bob = 0.0
+	sk_pace = false
 	t_move -= dt
 	var busy := true
 	# special moves take over movement while they run
 	if (held or stunT > 0.0) and (hold_t > 0.0 or lungeW > 0.0 or chW > 0.0 or rollW > 0.0):
 		hold_t = 0.0; lungeW = 0.0; chW = 0.0; rollW = 0.0; ch_len = 0.85; cancel_n += 1
+	if (held or stunT > 0.0) and sk_ph > 0: g.strikes.stop(self)
 	if held:
 		pass
 	elif stunT > 0.0:
@@ -493,11 +555,14 @@ func tick(dt: float, g) -> void:
 		if d < near + 0.55 and not chit:
 			chit = true
 			if not (g.feel and g.feel.dodged(self)): p.hurt_by(dmg * 2.2, m.el); g.shake(0.45)
+	elif sk_ph > 0: g.strikes.tick_e(self, dt, d, ux, uz)   # an attack under way (strikes.gd)
 	else:
 		busy = false
 	if aq_on: _aqua(dt, g, d, ux, uz, sp, sees, busy or held or M.get("root", false))
-	elif not busy and not held and not M.get("root", false) and dodge_t <= 0.0:
-		var vt: Vector3 = g.tactics.target_for(self, d, ux, uz, dt) if g.tactics else Vector3(d, ux, uz)   # where it wants to be (tactics.gd)
+	elif not busy and not held and not M.get("root", false) and dodge_t <= 0.0 and not (g.strikes and g.strikes.pace(self, dt, d, ux, uz, sp, sees)):
+		var vt: Vector3 = Vector3(d, ux, uz)
+		if minded and (lost_t > 0.3 or g.time < start_t): vt = g.mind.track(self, dt)   # it can't see you: to where it last did
+		elif g.tactics: vt = g.tactics.target_for(self, d, ux, uz, dt)   # where it wants to be (tactics.gd)
 		if vt.x >= 0.0: _move(dt, g, vt.x, vt.y, vt.z, sp, t)   # (below 0: it has reached its place and stands)
 	# flamethrower: a stream of fire that turns to follow you
 	if flameT > 0.0:
@@ -511,8 +576,8 @@ func tick(dt: float, g) -> void:
 			var y := maxf(0.5, eye_y(t) * 0.7)
 			g.e_proj(self, Vector3(x + cos(a) * cr, y, z + sin(a) * cr), Vector3(cos(a) * 7.5, (Player.EYE - 0.3 - y) / 4.0 * 7.5, sin(a) * 7.5),
 				{"flame": true, "l": 0.6, "el": "fire", "tx": "flame", "sz": 1.1, "dm": 0.3})
-	# touching you hurts for the close-in fighters
-	if ai in ["hop", "swoop", "chase", "juke", "scurry", "skitter", "phase", "charger"] and not under and not aq_on and d < near + 0.45 and p.inv <= 0.0 and not busy and not held and not M.get("noAct", false) and not no_token and dodge_t <= 0.0:
+	# touching you hurts for the close-in fighters that have no blows of their own
+	if sk_on != 1 and ai in ["hop", "swoop", "chase", "juke", "scurry", "skitter", "phase", "charger"] and not under and not aq_on and d < near + 0.45 and p.inv <= 0.0 and not busy and not held and not M.get("noAct", false) and not no_token and dodge_t <= 0.0:
 		p.hurt_by(dmg * touch_k * M.out, el_now(), self); p.inv = float((DB.mt("touch", {}) as Dictionary).get("every", 0.9))
 		if ai == "swoop": back = 0.9
 		else: kb += Vector2(-ux, -uz) * 0.8 * CombatFeel.num("react.knock.decay", 9.0)   # a shove back, carried by the knockback
@@ -532,6 +597,7 @@ func tick(dt: float, g) -> void:
 			if tell <= 0.0:
 				var k2 := tell_k; tell_k = ""
 				if k2 != "": g.attack(self, k2)
+		elif cd <= 0.0 and sk_on == 1 and (busy or g.strikes.turn(self, d, ux, uz)): pass   # an attack, or it bides its time
 		elif cd <= 0.0:
 			cd = float(m["rate"]) * rate_k * randf_range(0.8, 1.2)
 			if M.fumble > 0.0 and randf() < M.fumble: g.pop_text(self, "fumble", Color("#c0a080"))
@@ -540,12 +606,17 @@ func tick(dt: float, g) -> void:
 	if bq > 0:
 		bT -= dt
 		if bT <= 0.0: bT = 0.12; bq -= 1; g.enemy_shot(self, 0.0, 5.0, false)
+	_settle(dt, g, t, x_was, z_was)
+
+
+## the end of its frame: how it moved, which way it turns, where it stands
+func _settle(dt: float, g, t: float, x_was: float, z_was: float) -> void:
 	var stp := Vector2(x - x_was, z - z_was)
 	moved = stp.length() > 0.001
 	vel = stp.length() / dt if dt > 0.0 else 0.0
 	mdir = stp.normalized() if moved else Vector2.ZERO
 	lift = lerp(lift, 0.55 if M.get("lift", false) else 0.0, min(1.0, dt * 6.0))
-	animate(dt, p.x, p.z)
+	animate(dt, g.player.x, g.player.z)
 	_place(t)
 	_cam_fade(g)
 

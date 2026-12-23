@@ -158,7 +158,8 @@ func on_hit(e, d: float, w: Dictionary, crit: bool) -> void:
 	var tl := num("react.tilt.heavy", 0.28) if heavy else (num("react.tilt.crit", 0.16) if crit or big else num("react.tilt.light", 0.07))
 	e.tilt = maxf(e.tilt, tl * minf(1.0, mass * 2.0))
 	if heavy or crit or big: e.big_hit = true
-	_poise(e, d * (num("react.poise.heavy_mul", 2.0) if heavy else 1.0), heavy and melee)
+	if e.sk_on == 1: g.strikes.struck(e, w, heavy, crit)   # a monster with a table has a hidden bar of its own (strikes.gd)
+	else: _poise(e, d * (num("react.poise.heavy_mul", 2.0) if heavy else 1.0), heavy and melee)
 
 
 ## shove a foe along dir by about dist tiles, smoothly (Enemy.tick moves it and lets the push fade)
@@ -184,6 +185,7 @@ func stagger(e, t: float) -> void:
 	e.stunT = maxf(e.stunT, t)
 	e.tell = 0.0; e.tell_k = ""; e.lungeW = 0.0; e.chW = 0.0; e.rollW = 0.0; e.wind = 0.0; e.hold_t = 0.0
 	e.chargeT = 0.0; e.rollT = 0.0; e.leapT = 0.0; e.ch_len = 0.85
+	if e.sk_ph > 0: g.strikes.stop(e)   # and the blow it had begun
 	e.cancel_n += 1
 	e.big_hit = true
 	play_at("stagger", Vector3(e.x, 1.0, e.z), -10.0)
@@ -306,14 +308,19 @@ func glint(e, c: Color, sz: float, t: float) -> void:
 	var s := Sprite3D.new()
 	s.texture = _glint_tex; s.billboard = BaseMaterial3D.BILLBOARD_ENABLED; s.shaded = false
 	s.modulate = c; s.pixel_size = sz / 64.0; s.no_depth_test = true; s.render_priority = 2
-	var to := Vector2(g.player.x - e.x, g.player.z - e.z).normalized()
-	var y: float = e.eye_y(g.time) + float(e.m.get("s", 1.0)) * 0.15
-	s.position = Vector3(e.x + to.x * e.cr * 0.9, y + Wild.gy(e.x, e.z), e.z + to.y * e.cr * 0.9)
-	s.scale = Vector3.ONE * 0.2
-	add_child(s)
+	var B: Array = g.kit.blade(e) if e.sk_on == 1 and g.kit != null else []
+	var k := 1.0
+	if not B.is_empty():   # on the blade it raises, and it goes up with it
+		k = maxf(0.01, (B[0] as Node3D).global_basis.get_scale().x)
+		(B[0] as Node3D).add_child(s); s.position = (B[1] as Vector3).lerp(B[2], 0.6)
+	else:
+		var to := Vector2(g.player.x - e.x, g.player.z - e.z).normalized()
+		e.add_child(s)   # (it goes with a monster that steps in)
+		s.global_position = Vector3(e.x + to.x * e.cr * 0.9, e.eye_y(g.time) + float(e.m.get("s", 1.0)) * 0.15 + Wild.gy(e.x, e.z), e.z + to.y * e.cr * 0.9)
+	s.scale = Vector3.ONE * 0.2 / k
 	var T := clampf(t, 0.15, 1.0)
 	var tw := s.create_tween()
-	tw.tween_property(s, "scale", Vector3.ONE * 1.2, T * 0.55).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(s, "scale", Vector3.ONE * 1.2 / k, T * 0.55).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.parallel().tween_property(s, "rotation:z", 0.8, T)
 	tw.tween_property(s, "modulate:a", 0.0, T * 0.45)
 	tw.tween_callback(s.queue_free)

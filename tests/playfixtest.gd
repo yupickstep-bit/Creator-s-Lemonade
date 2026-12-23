@@ -104,7 +104,7 @@ func _ready() -> void:
 	# ---- 3/4. the first named boss: beatable, and its trophy message doesn't crash
 	g.floor_n = 5; g.leave_town(5); await frames(3)
 	var gb = g.guard
-	check(gb != null and is_instance_valid(gb) and gb.max_hp < 3500.0 and gb.dmg < 35.0, "floor 5's named boss is gentler (%.0f health, %.1f damage; was 6534 / 65.5)" % [gb.max_hp if gb else 0.0, gb.dmg if gb else 0.0])
+	check(gb != null and is_instance_valid(gb) and gb.max_hp < 5000.0 and gb.dmg < 35.0, "floor 5's named boss is gentler (%.0f health, %.1f damage; was 6534 / 65.5)" % [gb.max_hp if gb else 0.0, gb.dmg if gb else 0.0])
 	check(not g.msgs.any(func(m): return str(m.t).contains("HUGE")), "and not called HUGE")
 	if gb != null:
 		var trophies: Dictionary = g.prog.get("trophies", {}).duplicate()

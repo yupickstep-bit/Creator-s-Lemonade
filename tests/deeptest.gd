@@ -109,6 +109,7 @@ func _ready() -> void:
 	B.light = 0.0
 	check(B.surges().is_empty(), "no Riftlight, no Graces")
 	p.potions = 3; p.hp = p.max_hp * 0.5; p.pot_cd = 0.0; p.drink_potion(g)
+	while p.drink_t > 0.0: p.tick(1.0 / 60.0, g)   # drinking takes a moment
 	check(B.light == 100.0, "a potion fills the Riftlight")
 	var one := B.make("one")
 	hold(one)

@@ -98,6 +98,8 @@ func _you_tab() -> void:
 	_btn(a, "Heal and refill", "heal"); _btn(a, "+10,000 coins", "coins"); _btn(a, "+10 potions", "potions")
 	var b := _row(v)
 	_btn(b, "+1 level", "level", 1); _btn(b, "+10 levels", "level", 10); _btn(b, "All climbing and travel gear", "gear")
+	var c := _row(v)
+	_btn(c, "Show what monsters think (state, attack, poise, hit area)", "minds")
 
 
 func _world_tab() -> void:
@@ -194,6 +196,9 @@ func run(act: String, arg = null) -> void:
 			var n := 0
 			for id in p.mv.GEAR: if p.mv.give(id): n += 1
 			say("%d pieces of gear added (equip them on the Movement page)." % n)
+		"minds":
+			g.mind.debug = not g.mind.debug
+			say("What monsters think is %s." % ("shown over their heads, their hit areas on the ground" if g.mind.debug else "hidden again"))
 		"time": g.sky.tod = float(arg); say("The time is set.")
 		"weather": g.sky.force_wx = str(arg); say("Weather: %s." % (str(arg) if str(arg) != "" else "left to change on its own"))
 		"gate":

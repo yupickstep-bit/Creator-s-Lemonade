@@ -37,6 +37,9 @@ var meshes: Array = []       # every GeometryInstance3D, for the flash overlay
 var yaw_off := 0.0
 var cur := ""                # the clip slot playing now
 var once_t := 0.0            # time left on a one-shot clip (attack, hit)
+var fights := false          # its body has the fighting moves ("fight/...": data/fight_clips.json)
+var sk_on := false           # an attack's clip is playing (strike()): it lasts as long as the attack (Enemy.sk_*)
+var sk_p: Array = []         # its pace: [up to this second of the attack, how fast the clip runs], ...
 var hit_cd := 0.0
 var dead := false
 var _fl0 := 0.0
@@ -59,6 +62,7 @@ var lag := 0.0               # how far its legs fall behind the ground (0 keepin
 var _bound := 0.0            # the bound, eased in and out
 var _bound_ph := 0.0
 var step_k := 1.0            # how fast its walk/run clip plays (1 = as made), for tests
+var raw_k := 1.0             # ... and how fast it would have to, for its feet to keep up with the ground
 
 
 static func data() -> Dictionary:
@@ -128,6 +132,9 @@ func _build(m: Dictionary) -> bool:
 		model = PeopleKit.build_look(look)
 		if model == null: return false
 		C = (data().rigs.people as Dictionary).duplicate()
+		if look.has("k"):   # drawn this much bigger than its size (looks only: hits, walls and reach go by its size)
+			C.k = float(look.k)
+			for v in ["walk_v", "run_v"]: C[v] = float(C[v]) * C.k   # and its stride is that much longer
 		var h := float(C.get("h", 1.8)) * float(look.get("height", 1.0))
 		box = AABB(Vector3(-0.3, 0, -0.2), Vector3(0.6, h, 0.4))
 		model.scale = Vector3.ONE   # build_look's height is folded into the box
@@ -147,7 +154,7 @@ func _build(m: Dictionary) -> bool:
 	add_child(model)
 	if wisp == null:
 		anim = model.find_child("AnimationPlayer", true, false)
-		FolkClips.attach_fight(anim, id)   # the fighting moves ("fight/..."), for bodies on the people skeleton
+		fights = FolkClips.attach_fight(anim, id)   # the fighting moves ("fight/..."), for bodies on the people skeleton
 		_set_loops()
 	# size: max(height, width) (or the length for long, low bodies) = s * k, like the old sprite
 	var sz := box.size
@@ -246,7 +253,7 @@ func _tint(m: Dictionary) -> void:
 
 ## the clip name for a slot (idle, walk, attack ...); arrays pick one at random
 func _clip_name(slot: String) -> String:
-	var v = C.get(slot, "")
+	var v = C.get(slot, slot if slot.begins_with("fight/") else "")   # a fighting move is asked for by its own name
 	if v is Array: return str(v.pick_random()) if not v.is_empty() else ""
 	return str(v)
 
@@ -302,13 +309,50 @@ func play_once(slot: String) -> void:
 	if dead: return
 	var fs := "fly_" + slot
 	var cn := _clip_name(fs) if en != null and en.fly and C.has(fs) else _clip_name(slot)
+	if slot == "hit" and fights and en != null and en.sk_on == 1: cn = "fight/flinch_r" if en.sk_side < 0.0 else "fight/flinch_l"   # knocked the way your blow swept
 	if not _has(cn): cn = _clip_name("attack") if slot != "hit" else ""
 	if not _has(cn): return
+	sk_on = false
 	_play(cn, bl("hit_in", 0.06) if slot == "hit" else bl("once_in", 0.1))
 	cur = slot
 	var ln := 0.8
 	if anim and anim.has_animation(cn): ln = anim.get_animation(cn).length
 	once_t = clampf(ln - bl("loop", 0.25), 0.25, 2.2)   # the loop blends back in under its last frames
+
+
+## an attack (strikes.gd): its contact, second 'hit' of the clip, comes T seconds from now. It draws back at its own speed
+## to the pose at second 'raise' and hangs there, still coiling a little so it never freezes; then it is let go at full
+## speed, runs on through its active moment (act), and recovers for as long as it stands open (rec): with an 'open' pose
+## (second of the clip) it hangs in that, spent, and gathers itself at the last. slot: a clip slot or a clip's own name
+const SK_COIL := 0.12        # this share of the draw back is left for the wait
+func strike(slot: String, raise: float, hit: float, T: float, act: float, rec: float, open := 0.0) -> void:
+	if dead: return
+	var cn := slot if wisp == null and _has(slot) else _clip_name(slot)
+	if not _has(cn): cn = _clip_name("attack")
+	if not _has(cn): return
+	var ap := wisp.anim if wisp else anim
+	var again: bool = ap != null and ap.current_animation == cn
+	_play(cn, bl("strike_in", 0.12))
+	if again: ap.seek(0.0)
+	cur = "attack"; once_t = 0.0; sk_on = true
+	var ln := ap.get_animation(cn).length if ap and ap.has_animation(cn) else 0.8
+	var sw := minf(hit - raise, T * 0.55)   # the stroke itself
+	var go := T - sw                        # when it is let go
+	var up := minf(go, maxf(raise, 0.16))   # when it is drawn back
+	var coil := SK_COIL if go - up > 0.08 else 0.0
+	var f := maxf(act, 0.12)
+	sk_p = [[up, raise * (1.0 - coil) / maxf(0.02, up)], [go, raise * coil / maxf(0.02, go - up)], [T, (hit - raise) / maxf(0.02, sw)]]
+	if open > hit and open < ln:
+		var back := minf(ln - open, (act + rec) * 0.5)
+		var out := minf(open - hit, act + rec - back)
+		sk_p += [[T + out, (open - hit) / maxf(0.02, out)], [T + act + rec - back, 0.04], [INF, (ln - open) / maxf(0.02, back)]]
+	else: sk_p += [[T + f, 1.0], [INF, clampf((ln - hit - f) / maxf(0.1, rec + act - f), 0.3, 1.3)]]
+
+
+func _strike_v() -> float:
+	if not sk_on or en == null or en.sk_ph <= 0: return 1.0
+	for q in sk_p: if en.sk_t < q[0]: return q[1] * en.sk_v
+	return 1.0
 
 
 ## the Enemy fired attack k from its kit
@@ -347,7 +391,9 @@ static func _where(par: Node) -> String:
 
 
 func _process(dt: float) -> void:
-	if anim and anim.speed_scale != time_k: anim.speed_scale = time_k   # a body that fell in the kill's freeze plays on with the world
+	var sv := time_k * _strike_v()   # a body that fell in the kill's freeze plays on with the world; a blow has its own pace
+	var ap := wisp.anim if wisp else anim
+	if ap and ap.speed_scale != sv: ap.speed_scale = sv
 	if dead:
 		if _where(get_parent()) != _home: queue_free()
 		if model != null and (_ly != _lift_to or model.position.y != _ly):
@@ -372,19 +418,28 @@ func _process(dt: float) -> void:
 	var gp := global_position
 	if _last_pos != Vector3.INF and gp.distance_to(_last_pos) > 1.5 and C.has("blink"): play_once("blink")
 	_last_pos = gp
+	# staggered (its hidden bar is empty): down, until it finds its feet
+	if en.stag > 0.0 and cur != "stagger" and (fights or C.has("stagger")):
+		sk_on = false; en.big_hit = false
+		_play("fight/stagger" if fights else _clip_name("stagger"), 0.1); cur = "stagger"; once_t = en.stag
 	# struck: flinch (not every hit, so a stream of blows doesn't freeze it); a heavy blow, a crit or a stagger
 	# always makes it reel, even mid-attack
 	if en.big_hit:
 		en.big_hit = false; hit_cd = 0.9
-		play_once("hit")
+		if en.sk_ph in [1, 2] or cur == "stagger": en.tilt = maxf(en.tilt, float(Mo.get("hit_lean", 0.1)) * 2.0)   # it goes through with its attack (a stagger ends it: CombatFeel.stagger)
+		else: play_once("hit")
 	elif en.flash > 0.0 and _fl0 <= 0.0 and hit_cd <= 0.0:
 		hit_cd = 0.9
 		# a light blow: a body on the move only leans back (its legs keep going); standing, it flinches. Never
 		# breaks off its own attack.
-		if once_t > 0.0 and cur in ["attack", "heavy", "cast", "breath", "roar"]: pass
+		if sk_on or (once_t > 0.0 and cur in ["attack", "heavy", "cast", "breath", "roar", "stagger"]): pass
 		elif _walk_t > 0.0: en.tilt = maxf(en.tilt, float(Mo.get("hit_lean", 0.1)))
 		else: play_once("hit")
 	_fl0 = en.flash
+	if sk_on:   # the clip lasts as long as the attack does
+		if en.sk_ph > 0 and en.sk_t < en.sk_end - bl("loop", 0.25): return
+		sk_on = false
+		if once_t <= 0.0: cur = ""
 	if once_t > 0.0:
 		once_t -= dt
 		if once_t > 0.0: return
@@ -397,23 +452,40 @@ func _process(dt: float) -> void:
 		var mid := sqrt(float(C.get("walk_v", Mo.get("walk_v", 2.0))) * float(C.get("run_v", Mo.get("run_v", 3.6)))) * _clip_s
 		var hy := float(Mo.get("run_hyst", 0.15))
 		slot = "run" if vs > mid * ((1.0 - hy) if cur == "run" else (1.0 + hy)) else "walk"
+	if fights and en.sk_on == 1: slot = _guard(slot)
 	_play_loop(slot)
 	_match_steps()
+
+
+## a body with the fighting moves, once it is after you: on guard, and between its blows (Strikes.pace) it steps the way it
+## really goes, always facing you. Calm but uneasy, it looks about
+func _guard(slot: String) -> String:
+	if not en.aggro: return {"idle": "fight/look", "walk": "fight/stalk"}.get(slot, slot) if en.ms == "suspicious" else slot
+	if slot == "idle": return "fight/" + str(en.sk_row.get("guard", "guard"))
+	if not en.sk_pace: return slot
+	var ahead: float = en.mdir.dot(Vector2(sin(en.yaw), cos(en.yaw))); var right: float = en.mdir.dot(Vector2(-cos(en.yaw), sin(en.yaw)))
+	var W := {"fight/step_f": ahead, "fight/step_b": -ahead, "fight/step_r": right, "fight/step_l": -right}
+	var best: String = cur if W.has(cur) else "fight/step_f"
+	for k in W: if W[k] > W[best] + (0.2 if best == cur else 0.0): best = k   # (it doesn't change its feet for a little)
+	return best
 
 
 ## walk and run clips play as fast as the body really moves (feet that don't slide), within speed_k (the model's
 ## own, else motion.speed_k). What the legs can't make up (a hound on a rat's quick body) shows as `lag`: it bounds.
 func _match_steps() -> void:
 	lag = 0.0
-	if anim == null or not (cur in ["walk", "run"]) or not C.get("steps", true): return
+	var fv := float(FolkClips.fight_def(cur).get("v", 0.0)) if cur.begins_with("fight/") else 0.0
+	if anim == null or not (cur in ["walk", "run"] or fv > 0.0) or not C.get("steps", true): return
 	if en != null and en.fly and not C.get("ground", false): return   # in the air: wings, not steps
 	var Mo := Enemy.motion()
 	var cv := float(C.get(cur + "_v", Mo.get(cur + "_v", 2.0))) * maxf(0.1, _clip_s)
+	if fv > 0.0: cv = fv / 1.8 * maxf(0.1, _clip_s) * float(C.get("k", 1.0))   # (made for a man of 1.8 m)
 	var K: Array = C.get("speed_k", Mo.get("speed_k", [0.7, 1.6]))
 	var raw := vs / cv
+	raw_k = raw
 	step_k = clampf(raw, float(K[0]), float(K[1]))
 	anim.speed_scale = time_k * step_k
-	if raw > float(K[1]): lag = clampf(raw / float(K[1]) - 1.0, 0.0, 1.0)
+	if raw > float(K[1]) and fv <= 0.0: lag = clampf(raw / float(K[1]) - 1.0, 0.0, 1.0)
 
 
 ## a body moving faster than its legs can step bounds: a small rise and a rocking nose, in time with its pace
@@ -449,7 +521,7 @@ func leave_body() -> void:
 	set_look(Color.WHITE, 0.0)
 	lag = 0.0; _bound = 0.0
 	if model != null: model.rotation.x = _rx0; model.position.y = _ly   # it falls from where it stood, not mid-bound
-	corpses += 1
+	corpses += 1; sk_on = false
 	var cn := _clip_name("death")
 	var drop := 0.0
 	if en.fly: drop = maxf(0.0, position.y + (_boxes.get(id, AABB()) as AABB).position.y * scale.y - Wild.gy(position.x, position.z))

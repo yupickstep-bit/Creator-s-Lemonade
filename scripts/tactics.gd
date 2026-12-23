@@ -84,7 +84,7 @@ func skip(e: Enemy) -> bool:
 
 ## in the middle of something it is committed to: it can't also dodge
 func committed(e: Enemy) -> bool:
-	return e.tell > 0.0 or e.stunT > 0.0 or e.frzT > 0.0 or e.hold_t > 0.0 or e.lungeW > 0.0 or e.chW > 0.0 \
+	return e.sk_ph > 0 or e.tell > 0.0 or e.stunT > 0.0 or e.frzT > 0.0 or e.hold_t > 0.0 or e.lungeW > 0.0 or e.chW > 0.0 \
 		or e.chargeT > 0.0 or e.leapT > 0.0 or e.rollT > 0.0 or e.rollW > 0.0 or e.wind > 0.0 or e.flameT > 0.0 \
 		or e.dodge_t > 0.0 or e.aq_on or (e.M is Dictionary and (e.M.get("stun", false) or e.M.get("root", false)))
 
@@ -226,9 +226,10 @@ func _slots() -> void:
 	if n > 1: gap = minf(gap, deg_to_rad(num("slots.spread_deg", 300.0)) / (n - 1))
 	for i in n:
 		C[i].slot_a = mid + (i - (n - 1) / 2.0) * gap
-	# tokens: the nearest few
+	# tokens: the nearest few; one in the middle of a blow keeps its own, one that has just struck hands it on
+	var far := func(e) -> float: return Vector2(e.x - p.x, e.z - p.z).length() + (-9.0 if e.sk_ph in [1, 2] else (3.0 if e.sk_rest > 0.0 else 0.0))
 	var byd := C.duplicate()
-	byd.sort_custom(func(a, b): return Vector2(a.x - p.x, a.z - p.z).length_squared() < Vector2(b.x - p.x, b.z - p.z).length_squared())
+	byd.sort_custom(func(a, b): return far.call(a) < far.call(b))
 	var nt := int(num("slots.tokens_elite", 1) if elite else num("slots.tokens", 2))
 	for i in byd.size(): byd[i].no_token = i >= nt
 	# a slot inside a wall (a corridor, a narrow room) or out of your sight turns toward the pack until it is clear;
@@ -390,7 +391,7 @@ func pick_target(x: float, z: float, rng: float, need_los: bool, ok: Callable, n
 		if Vector2(e.x - p.x, e.z - p.z).length() < float(A.get("near_you", 4.0)): s += float(A.get("near_you_w", 3.0))
 		if e.max_hp > 0.0: s += float(A.get("low_hp_w", 3.0)) * (1.0 - clampf(e.hp / e.max_hp, 0.0, 1.0))
 		if ranged(e): s += float(A.get("ranged_w", 2.0))
-		if e.aggro and (e.tell > 0.0 or e.chW > 0.0 or e.lungeW > 0.0 or e.rollW > 0.0 or e.hold_t > 0.0): s += float(A.get("windup_w", 6.0))
+		if e.aggro and (e.sk_ph in [1, 2] or e.tell > 0.0 or e.chW > 0.0 or e.lungeW > 0.0 or e.rollW > 0.0 or e.hold_t > 0.0): s += float(A.get("windup_w", 6.0))
 		if near is Vector2 and Vector2(e.x, e.z).distance_to(near) < float(A.get("wagon_r", 5.0)): s += float(A.get("wagon_w", 3.0))
 		if s > bs: bs = s; best = e
 	return best

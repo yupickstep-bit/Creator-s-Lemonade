@@ -124,6 +124,9 @@ func _ready() -> void:
 	feel = CombatFeel.new(); feel.g = self; add_child(feel)
 	hints = Hints.new(); hints.g = self; add_child(hints)   # one-line tips for new players (scripts/hints.gd)
 	tactics = Tactics.new(); tactics.g = self; add_child(tactics)   # smart, fair monster fighting (scripts/tactics.gd)
+	strikes = Strikes.new(); strikes.g = self; add_child(strikes)   # the monsters' real attacks (scripts/strikes.gd)
+	mind = FoeMind.new(); mind.g = self; add_child(mind)   # what they notice, remember and want (scripts/foe_mind.gd)
+	kit = AttackFx.new(); kit.g = self; add_child(kit)   # what their attacks look and sound like (scripts/attack_fx.gd)
 	town = Town.new(); town.g = self; add_child(town)
 	player = Player.new(); add_child(player); player.g_ref = self; player.mv = Move.new(self, player)
 	var lamp := OmniLight3D.new()   # the light you carry
@@ -414,6 +417,9 @@ var tp: ThirdP          # third person, F3 (scripts/thirdp.gd)
 var realm_world: RealmWorld
 var gates: Gates             # ranked gates that open in the wild (Dungeon Rework, scripts/gates.gd)
 var tactics: Tactics         # monsters dodge, surround, keep range, fall back (scripts/tactics.gd)
+var strikes: Strikes         # their real attacks: wind up, step in, land once, stand open (scripts/strikes.gd)
+var mind: FoeMind            # what they notice, remember and want (scripts/foe_mind.gd)
+var kit: AttackFx            # their attacks' effects: bursts, bolts, breath, marks, beams (scripts/attack_fx.gd)
 var feel: CombatFeel         # hit-stop, kicks, knockback, hit sounds, warnings, the perfect dodge (scripts/combat_feel.gd)
 var shattered: Shattered
 var places: Places
@@ -614,6 +620,7 @@ func _clear() -> void:
 	enemies = []; pshots = []; eshots = []; fx = []; pickups = []; pending = []
 	guard = null; boss_fight = false
 	if tactics: tactics.reset()
+	if kit: kit.clear()
 	if graves: graves.reset_view()
 	death_t = 0.0
 
@@ -682,6 +689,7 @@ func start_floor() -> void:
 	env.fog_depth_end = 13.0
 	player.jy = 0.0; player.vy = 0.0
 	stairs_sealed = false
+	deep.sl = null   # (a pit belongs to the floor it was dug in: an arena after it had the old one open in its middle)
 	# the Colossus wakes a little more every 10th floor; after floor 10 a Mob Rush comes 1 time in 30
 	if floor_n % 10 == 0 and not in_title:
 		extras.colo_floor()
@@ -1004,6 +1012,7 @@ func _frame(dt: float) -> void:
 	_update_view_model(dt)
 	_trail_tick(dt)
 	if tactics: tactics.tick(wdt)
+	if strikes: strikes.tick(wdt); mind.tick(wdt)
 	for e in enemies: e.tick(wdt, self)
 	_tick_pshots(dt)
 	player.ab_tick(dt, self)
@@ -1014,6 +1023,7 @@ func _frame(dt: float) -> void:
 	extras.colo_tick(wdt)
 	_tick_eshots(wdt)
 	_tick_hazards(wdt)
+	if kit: kit.tick(wdt)
 	_tick_timers(wdt)
 	_tick_pending(dt)
 	for e in enemies.duplicate():
@@ -1449,7 +1459,7 @@ func hit(e: Enemy, d: float, w: Dictionary, no_chain := false) -> void:
 	if w.name != "ability": d = spec.on_hit(e, d, w)   # sneaking, marks, dragons, bare hands (Part 48)
 	var Mx: Dictionary = e.M if e.M else Enemy.NOFX
 	if w.get("name", "") != "ability": d *= mounts.dmg_mul() * people.dmg_mul() * vast.dmg_mul()   # a Frost Wolf's pack hunting
-	d *= Mx.get("in", 1.0)
+	d *= Mx.get("in", 1.0) * (Strikes.num("poise.weak", 1.3) if e.stag > 0.0 else 1.0)   # staggered: it takes more
 	if e.rollT > 0.0: d *= 0.5
 	if e.sub and not Enemy.player_dives(player): d *= float(Enemy.aq_data().get("sub_dmg", 0.5))   # under the water, unless you dive too
 	if e.hurt_snd <= 0.0: e.hurt_snd = float(SoundBank.tune("mon.hurt_gap", 0.35)); e.voice("hurt")
@@ -2194,6 +2204,7 @@ func _tick_hazards(dt: float) -> void:
 				fx_line(Vector3(h.x, Player.EYE - 0.3, h.z), Vector3(h.x + cx * h.L, Player.EYE - 0.3, h.z + cz * h.L), Color(h.c))
 			elif h.get("need", false) and (not is_instance_valid(h.src) or h.src.hp <= 0.0 or h.src.cancel_n != h.cn):
 				pass   # the slam never came: its monster fell or was staggered first
+			elif h.get("show", false): pass   # a mark only: the blow itself does the hurting (strikes.gd)
 			else:
 				if Vector2(p.x - h.x, p.z - h.z).length() < h.R + 0.2 and not (h.get("ground", false) and p.jy > 0.35):
 					if not (feel and feel.dodged(h.get("src"))): p.hurt_by(h.dmg, h.el, h.get("src"))
@@ -2889,11 +2900,19 @@ func _update_view_model(dt: float) -> void:
 	vm_reined = rein_k > 0.5
 	if on_reins and vm_reined and (vm_reins == null or not is_instance_valid(vm_reins)): vm_reins = Harness.reins(mounts.ride.w.R.get("pk"), [lh, rh])
 	if vm_reins != null and is_instance_valid(vm_reins): vm_reins.visible = vm_reined and not tp.on
+	# drinking a potion: the flask comes up to your lips in the left hand and the weapon sinks (Player.drink_potion)
+	var dk: float = player.drink_k()
+	if dk > 0.0:
+		rh.position.y -= 0.14 * dk
+		lh.transform = Transform3D(lh.basis.orthonormalized(), lh.position).interpolate_with(Transform3D(Basis.from_euler(Vector3(-1.15, 0.35, 0.2)), Vector3(-0.05, -0.13, -0.3)), dk)
+		lh.visible = true
+		for pk in ["shield", "left"]: if vm_parts.has(pk) and is_instance_valid(vm_parts[pk]): (vm_parts[pk] as Node3D).visible = false
+	if dk > 0.0 or vm_flask != null: _vm_flask(dk > 0.05)
 	# a hammer's or spear's shaft carries the left hand: it sits on the weapon wherever the right hand takes it (it
 	# used to float beside it), unless it is busy punching
 	vm_hold.R = FPArms.hold_of(HD.get("R"))
 	vm_hold.L = Transform3D()
-	if stroke or rein_k > 0.0: pass
+	if stroke or rein_k > 0.0 or dk > 0.0: pass
 	elif vm_left == "on" and not punching: lh.transform = rh.transform * FPArms.on_shaft(HD.get("L_on"), rh.transform, fp_arms.shoulder_vm("L") if fp_arms != null and fp_arms.ok else FPArms.vec("shoulder", Vector3(0, -0.34, 0.02)) + Vector3(-0.22, 0, 0))
 	elif punching and vm_left in ["bow", "cast"]: lh.position = st.lp + mv.lp * 0.45 + bob   # a hand that holds something only shoves
 	# how far each hand may turn on what it holds to spare the wrist (a round shaft: freely; a blade: a little)
@@ -2924,9 +2943,28 @@ func _update_view_model(dt: float) -> void:
 		fp_arms.shape.R = "pinch" if fam == "bow" and not vm_gun else ("punch" if fam == "fist" else "fist")
 		fp_arms.shape.L = "open" if vm_left == "cast" else ("punch" if vm_left == "" or punching else "fist")
 		if stroke: fp_arms.shape.R = "open"; fp_arms.shape.L = "open"
+		if dk > 0.0: fp_arms.shape.L = "fist"; fp_arms.curl.L = 1.0
 		if rein_k > 0.5: fp_arms.shape.R = "fist"; fp_arms.shape.L = "fist"; fp_arms.curl.R = 1.0; fp_arms.curl.L = 1.0
 		fp_arms.hold.R = vm_hold.R; fp_arms.hold.L = vm_hold.L
 		fp_arms.pose(rh, lh, true, lh.visible, dt)
+
+
+## the red flask in your left hand while you drink (the potion model's first bottle)
+var vm_flask: MeshInstance3D = null
+func _vm_flask(on: bool) -> void:
+	if vm_flask == null:
+		var ps = load("res://assets/models/items/misc/potions.glb")
+		var n: Node = ps.instantiate() if ps is PackedScene else null
+		var mi: MeshInstance3D = n.find_children("*", "MeshInstance3D", true, false)[0] if n != null else null
+		vm_flask = MeshInstance3D.new()
+		if mi != null:
+			var am := ArrayMesh.new(); am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, mi.mesh.surface_get_arrays(0)); am.surface_set_material(0, mi.mesh.surface_get_material(0))
+			vm_flask.mesh = am
+		if n != null: n.free()
+		vm_flask.position = Vector3(0.04, 0.02, 0.0)   # (that bottle stands 4 cm to the side in the model)
+		vm_flask.layers = (vm_parts.lh as Node3D).find_children("*", "VisualInstance3D", true, false)[0].layers if not (vm_parts.lh as Node3D).find_children("*", "VisualInstance3D", true, false).is_empty() else 1
+		(vm_parts.lh as Node3D).add_child(vm_flask)
+	vm_flask.visible = on
 
 
 ## the blade streaks (scripts/blade_trail.gd; the owner, 21 Dec 2026). First person: while a melee move plays, the

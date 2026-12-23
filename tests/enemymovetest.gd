@@ -231,6 +231,7 @@ func pond() -> void:
 ## 10-12. smooth motion (enemy_models.json "motion", "blend"): a spring turn, walk/run without flicker, steps matched to speed
 func motion_checks() -> void:
 	var p = g.player
+	Strikes.D().tune.on = false   # the plain ways of moving (a Knight has a table of its own now: striketest)
 	var Mo := Enemy.motion()
 	var tmax := float(Mo.get("turn_max", 6.0))
 	# 10. turning: never faster than turn_max, it ends up facing you; frozen it holds still; a charge faces its line
@@ -289,6 +290,7 @@ func motion_checks() -> void:
 	check(c1 in ["walk", "run"] and sk.look.cur in ["walk", "run"] and f2 < f1 * 0.7 and absf(f1 - v1) < 0.15 and absf(f2 - sk.vel) < 0.15,
 		"its steps follow its speed (%s x%.2f = %.2f m/s at %.2f, slowed %s x%.2f = %.2f m/s at %.2f)" % [c1, k1, f1, v1, sk.look.cur, k2, f2, sk.vel])
 	clear_foes()
+	Strikes.D().tune.on = true
 
 
 func put(x: float, z: float) -> void:

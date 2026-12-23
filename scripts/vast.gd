@@ -267,7 +267,7 @@ func encounter(id: String, roll := -1.0) -> bool:
 			else:
 				g.shake(1.6); p.hp = maxf(1.0, p.hp - p.max_hp * 0.2); Sfx.play("rumble", 0.0)
 				for e in g.enemies:
-					if e.hp > 0 and not e.m.get("boss", false): e.dormant = false; e.aggro = true
+					if e.hp > 0 and not e.m.get("boss", false): e.dormant = false; e.aggro = true; e.set_meta("hunt", true)
 				_tell("It stirs", "The floor heaves. Every nightmare on this floor wakes up and comes looking for you.", "kill")
 			Sfx.play("grind", 0.0)
 	g.save_now()

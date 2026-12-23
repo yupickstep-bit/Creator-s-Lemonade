@@ -110,9 +110,9 @@ func _ready() -> void:
 	my_hit(e, 3.0, wh)
 	check(g.feel.stop_t <= 0.0, "with hit-stop off in Settings nothing freezes")
 	Settings.S.hitstop = true
-	e.poise_imm = 0.0; e.stunT = 0.0
+	e.poise_imm = 0.0; e.stunT = 0.0; e.stag = 0.0; e.pz = e.pz_max
 	my_hit(e, 1.0, w)
-	check(e.stunT <= 0.0, "a light blow doesn't stagger it")
+	check(e.stag <= 0.0 and e.stunT < 0.4, "a light blow doesn't stagger it: a flinch at the most")
 	g.enemies.erase(e); e.queue_free()
 	# warnings before attacks: a shot waits for its tell
 	clear_foes()

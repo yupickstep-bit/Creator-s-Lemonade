@@ -229,6 +229,21 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   `roads.gd` (wagon guards and war allies; `_foe_of` counts gate-break monsters), `shattered.gd` (camp soldiers), `world2.gd`
   (companion goal), `Enemy._move` (`target_for`), `Game._player_fire` (`evade_melee`). Setting `smartFoes` (and data `on`)
   turns it all off, and the old code paths run. Nothing is saved. `--tacticstest`.
+- Monsters with real attacks (owner, 23 Dec 2026: "readable but dangerous, patient, and punishing when the player gets greedy"; the
+  Knight first): a monster with a table in `data/foes/` has attacks (`scripts/strikes.gd` `Strikes`, `g.strikes`) and a mind
+  (`scripts/foe_mind.gd` `FoeMind`, `g.mind`); one without fights as before (touch, kit). A table is found by the model it wears, then
+  `gm_<kind>`, body.gear, body; a boss's by `name_<its name>`, `"big": true`. Numbers for all: `_shared.json` `tune` (`on: false` = everyone the old way).
+  An attack is a row of data: `range` (its skin to your middle), `angle`, `windup`, `active`, `recovery`, `damage`, `poise`, `cooldown`,
+  `weight`, `phase`, `next` (its combination), `use` (quick, delayed, gap, ranged, around), clip, cue, its step (`lunge`, `end`). It
+  draws back and hangs there, turning with you; its line is set `lock_s` before the blow; it touches you once, only in its active moment,
+  never through a wall; `most` strike at once and their blows come `gap` apart; between them it circles, steps in, backs off or stands (`pace`).
+  Your blows drain a hidden bar (`struck`): empty, it staggers 2.5 s and takes x1.3. The mind: a sight cone, your noise, being hit; it
+  loses you after 6 s out of its sight or away from its home, walks back and heals; it answers what it saw (a drink, many rolls, your
+  place at its back, blow after blow), .2-.35 s later. Whatever hides you goes into `FoeMind.hidden()`. Its blows weigh your armour against its level
+  (`Strikes.blow`), read at yours / `lv_k` at most. Metas `skip_meta` keep the old way, `stay_meta` never lose you. `EnemyLook.strike` fits a clip to
+  the attack: `fight/` moves (`data/fight_clips.json`) carry `raise`/`hit`/`open`, other clips take them from the row.
+  A potion takes `you.drink_s`, the flask in your left hand: a roll or a solid blow breaks it off and you keep it. A roll with nothing held goes
+  back. Admin menu: "Show what monsters think". `--striketest` (it also walks every table: whole rows, no distance where nothing fits).
 - Enemies and walls (owner, task 43): every enemy mover uses `Enemy.wall_r()` (movement radius: the model's footprint
   `EnemyLook.foot` x `enemy_models.json` `wall_fit.k`, never below `cr`, capped by `wall_cap`; hits keep `cr`), plus a gate's
   `landscapes.json` `wall_pad` (`Enemy.set_walls`, set in `enter_wild`/`leave_wild`/`Gates.enter`). Ghosts and wraiths no longer
