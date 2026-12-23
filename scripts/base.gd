@@ -311,7 +311,7 @@ func harvest(t: Dictionary, tr: int, mult := 1.0) -> void:
 ## hold attack on a node in reach (bGatherTick)
 func gather_tick(dt: float, holding: bool) -> void:
 	ring = {}
-	if not holding or on or not g.in_wild or g.in_cave or Wild.deep or g.over:
+	if not holding or on or not g.in_wild or g.in_cave or Wild.deep or g.over or g.dying >= 0.0:
 		gat = {}; return
 	var t := aim()
 	if t.is_empty(): gat = {}; return
@@ -681,7 +681,7 @@ func set_on(v: bool) -> void:
 
 
 func _ghost_tick(dt: float) -> void:
-	if not on or not g.in_wild or g.in_cave:
+	if not on or not g.in_wild or g.in_cave or g.dying >= 0.0:
 		if _ghost: _ghost.visible = false
 		if on and (not g.in_wild or g.in_cave): on = false
 		return
@@ -706,7 +706,7 @@ func _ghost_tick(dt: float) -> void:
 
 
 func _unhandled_input(e: InputEvent) -> void:
-	if g == null or g.in_title or g.over or g.stations.visible or g.inv.visible: return
+	if g == null or g.in_title or g.over or g.dying >= 0.0 or g.stations.visible or g.inv.visible: return
 	if e is InputEventKey and e.pressed and not e.echo:
 		if e.physical_keycode == KEY_B:
 			if on: set_on(false)

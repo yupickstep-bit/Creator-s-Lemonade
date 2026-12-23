@@ -398,7 +398,7 @@ func draw(s0, R: Rect2, x: float, y: float) -> void:
 
 ## Right Alt: the story of the blade you hold, or the one you point at in your pack, or the list (sbLoreKey)
 func _input(e: InputEvent) -> void:
-	if g == null or g.in_title: return
+	if g == null or g.in_title or g.dying >= 0.0: return
 	if not (e is InputEventKey) or not e.pressed or e.echo or e.physical_keycode != KEY_ALT or e.location != KEY_LOCATION_RIGHT: return
 	get_viewport().set_input_as_handled()
 	if g.stations.visible and g.stations.mode == "blade": g.stations.close(); return

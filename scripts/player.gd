@@ -1010,8 +1010,9 @@ func thrown(push: Vector2) -> void:
 ## the blow that kills you (Game._go_down): your knees give, then you go over, away from it, and lie with your eye at the ground
 var down := {}   # {from: where your eye was, jy: how high you were off the ground, look: yaw and pitch, r: over to which side (1 left), off: how far your head comes down beside your feet}
 func go_down() -> void:
-	strike = {}; swing = 0.0; lswing = 0.0; dash_t = -1.0; roll_t = -1.0; drink_t = 0.0; sprint = false
-	burn = 0.0; pT = 0.0; shove = Vector2.ZERO
+	strike = {}; swing = 0.0; lswing = 0.0; dash_t = -1.0; roll_t = -1.0; drink_t = 0.0; sprint = false; sh_down = false
+	burn = 0.0; pT = 0.0; shove = Vector2.ZERO; vy = 0.0
+	if mv: mv.cl = {}; mv.wr = {}; mv.gl = {}; mv.sl = 0.0; mv.grap = {}   # (what you climbed or hung from lets go: it moved you on in Aldmoor)
 	down = {"from": position, "jy": jy, "look": Vector2(yaw, pitch), "r": 1.0 if g_ref.feel.last_side() >= 0.0 else -1.0, "off": 0.0}
 	if g_ref.mounts.riding(): g_ref.mounts.dismount(true)   # (out of the saddle)
 	var left := Vector2(-cos(yaw), sin(yaw)) * float(down.r)
@@ -1022,12 +1023,14 @@ func fall(g) -> void:
 	var T := CombatFeel.num("death.down_s", 0.8)
 	var u := clampf(g.dying / T, 0.0, 1.0); var k := pow(u, 2.2)   # slowly while the knees give, then all at once
 	yaw = down.look.x; pitch = down.look.y; jy = float(down.jy) * (1.0 - k)
-	var from: Vector3 = down.from; var roll := float(down.r) * CombatFeel.num("death.roll", 1.2) * smoothstep(0.2, 1.0, u)
+	var from := Vector3(x, down.from.y, z); var roll := float(down.r) * CombatFeel.num("death.roll", 1.2) * smoothstep(0.2, 1.0, u)
 	var to := Vector3(x - cos(yaw) * down.r * down.off, ground_y(g) + CombatFeel.num("death.eye", 0.17), z + sin(yaw) * down.r * down.off)
-	if g.transport.busy(): from.x = x; from.z = z; to = from + Vector3(0, -0.45, 0); roll *= 0.35   # in a boat or a coach you only slump
+	if g.transport.busy(): to = from + Vector3(0, -0.45, 0); roll *= 0.35   # in a boat or a coach you only slump
 	elif swim or wading: to = Vector3(x, minf(from.y, maxf(Wild.bed(x, z) + 0.2, from.y - 1.0)), z); roll *= 0.35   # and in water you go under
-	if g.tp and g.tp.on:   # seen from behind: your body falls, the camera only sinks a little
-		to = Vector3(x, minf(from.y, ground_y(g) + EYE) - 0.4, z); roll = 0.0
+	if g.tp and g.tp.on:   # seen from behind: your body falls and the camera sinks after it, level (from higher up the bars hid the body)
+		var low: float = EYE - 0.4 if swim or wading or g.transport.busy() else CombatFeel.num("death.eye_behind", 0.35)
+		to = Vector3(x, minf(from.y - 0.4, ground_y(g) + low), z); roll = 0.0
+		pitch = lerpf(pitch, minf(pitch, 0.0), k)
 	position = from.lerp(to, k) + Vector3(0, sin(clampf((g.dying - T) / 0.2, 0.0, 1.0) * PI) * 0.03, 0)   # (your head bounces once)
 	rotation = Vector3(lerpf(pitch, 0.08, k) if roll != 0.0 else pitch, yaw, roll)
 	if g.tp: g.tp.place_cam(self)

@@ -1068,8 +1068,8 @@ func paused() -> bool:
 
 func _frame(dt: float) -> void:
 	dt = min(dt, 0.05)
-	if pages and pages.on: return   # so do the story pages
 	var wdt := dt * (feel.tick(dt) if feel else 1.0)   # the fight's clock: a hit-stop or a perfect dodge slows it, not you
+	if pages and pages.on: return   # the story pages hold the world (asked after the feel: it clears your dulled ears for them)
 	time += dt
 	soundtrack.tick(dt)
 	figure.tick(dt, inv.visible)
@@ -1190,7 +1190,7 @@ func _go_down(dt: float) -> bool:
 			say("Your Phoenix Feather flares! You rise again.", Color("#ff9a3c")); fx_ring(Vector3(player.x, 0.05, player.z), 3.0, Color("#ff9a3c"))
 			return false
 		if not Settings.val("keepInv") and people.mercy(): return false
-		dying = 0.0; player.go_down(); feel.go_down()
+		dying = 0.0; feel.go_down(); player.go_down()
 	else: dying += dt
 	player.hp = 0.0
 	if dying >= CombatFeel.num("death.s", 1.8): _fallen()

@@ -280,6 +280,15 @@ func _hurt() -> void:
 		if f._felt_at != last: last = f._felt_at; felt += 1
 		await wait_game(0.05)
 	check(felt >= 2 and felt <= 8, "twenty small blows a second are felt %d times in two seconds, not as a buzz" % felt)
+	# two monsters at once: the second blow is not lost in the first, though nothing comes after it
+	var arm: float = p.max_hp * (100.0 + float(p.st.get("def", 0.0))) / 100.0
+	await wait_game(1.3); p.hp = p.max_hp; f.hurts.clear(); f._dull = 0.0; p.shove = Vector2.ZERO
+	p.hurt_by(0.04 * arm, "", null); p.hurt_by(0.3 * arm, "", e); await wait_game(0.25)
+	check(f.hurts.any(func(h): return h.k > 0.9 and h.a != INF) and f._dull > 0.5, "a heavy blow in the same moment as a light one is felt as heavy as it is: %s" % [f.hurts])
+	await wait_game(1.3); p.hp = p.max_hp; _heard()
+	for i in 2: p.hurt_by(0.1 * arm, "", e); await wait_game(0.2)
+	await wait_game(0.4); var hits := _heard().filter(func(n): return str(n).begins_with("hurt_"))
+	check(hits.size() == 2, "two solid blows a fifth of a second apart are heard as two: %s" % [hits])
 	p.burn = 0.0; p.pT = 0.0; f._felt_at = -10.0; f._seep = 0.0; f.hurts.clear()
 	for i in 5: f.seep(p.max_hp * 0.01)
 	check(f.hurts.size() == 1 and f._jolt.y < 0.4, "burning and poison show faintly once they took 3 %")
@@ -428,6 +437,10 @@ func _near() -> void:
 	check(f.near_k > 0.0 and f.near_k < 1.0, "healed: it lets go of you slowly")
 	await wait_game(1.6)
 	check(f.near_k == 0.0 and g.env.adjustment_saturation == 1.0, "and then it is gone")
+	var dull := func() -> bool: return AudioServer.is_bus_effect_enabled(AudioServer.get_bus_index("SFX"), 0)
+	f._dull = 0.9; await frames(2); var was: bool = dull.call()
+	g.pages.on = true; await frames(2); var under: bool = dull.call(); g.pages.on = false; f._dull = 0.0
+	check(was and not under, "a story page opens while your ears ring: they are clear for it")
 
 
 ## a death you live through: you go down for a moment before death brings anything, and nothing can hurt, heal, move or save you
@@ -436,9 +449,15 @@ func _dying() -> void:
 	var p = g.player; var f = g.feel; var died: int = int(g.life.get("deaths", 0)); var sacks: int = g.graves.list().size()
 	var e = foe("goblin", 1.8); e.cd = 99.0
 	p.hp = p.max_hp * 0.2; p.inv = 0.0; p.dash_t = -1.0; p.potions = 2; p.coins = 50; await wait_game(0.6); _heard()
-	p.inv = 0.0; p.hurt_by(p.max_hp * 5.0, "", e); await frames(1)
+	p.inv = 0.0; p.hurt_by(p.max_hp * 5.0, "", e)
+	p.sh_down = true; p.sh_t = 0.1; g._go_down(0.0); await frames(1)   # (Shift was down: a roll had begun)
 	check(g.dying >= 0.0 and p.hp == 0.0 and not g.in_town and g.death_t <= 0.0 and int(g.life.get("deaths", 0)) == died, "the blow that kills you: you go down, and are not in Aldmoor yet")
 	var key := InputEventKey.new(); key.physical_keycode = KEY_H; key.pressed = true
+	var rolls: int = int(g.life.get("dashes", 0)); g.pad.dev = 0   # a controller's roll, the Build page, a blade's story
+	var b0 := InputEventJoypadButton.new(); b0.button_index = JOY_BUTTON_B; b0.pressed = true; b0.pressure = 1.0; Input.parse_input_event(b0)
+	for q in [[KEY_B, 0], [KEY_ALT, KEY_LOCATION_RIGHT]]:
+		var e1 := InputEventKey.new(); e1.physical_keycode = q[0]; e1.keycode = q[0]; e1.location = q[1]; e1.pressed = true; Input.parse_input_event(e1)
+		e1 = e1.duplicate(); e1.pressed = false; Input.parse_input_event(e1)
 	var t0: float = g.time; var y0: float = p.down.from.y; var at := Vector2(p.x, p.z); var low := y0; var dark := 0.0; var heard := []; var held := true
 	while g.dying >= 0.0 and g.time - t0 < 4.0:
 		low = minf(low, p.position.y); dark = maxf(dark, f.dark)
@@ -448,6 +467,8 @@ func _dying() -> void:
 	var took: float = g.time - t0
 	check(took > 1.5 and took < 2.1, "it takes %.2f s, and the world goes on meanwhile" % took)
 	check(held and p.potions == 2, "no potion, no healing and no step gets you out of it")
+	b0 = b0.duplicate(); b0.pressed = false; b0.pressure = 0.0; Input.parse_input_event(b0); await frames(3); g.pad.dev = -1
+	check(not g.paused() and int(g.life.get("dashes", 0)) == rolls and p.roll_t < 0.0, "nor does a controller or a page; and you don't wake up rolling (%d rolls)" % (int(g.life.get("dashes", 0)) - rolls))
 	check(y0 > 1.0 and low < 0.4 and dark > 0.9, "your eye sinks from %.2f to %.2f m, and it goes dark (%.2f)" % [y0, low, dark])
 	check(heard.any(func(n): return str(n).begins_with("body_light")) and heard.count("heart_1") >= 2, "you hear your body land and your heart's last beats: %s" % [heard.filter(func(n): return n != "" and not str(n).begins_with("goblin"))])
 	check(g.in_town and g.death_t > 0.0 and p.hp == p.max_hp and int(g.life.get("deaths", 0)) == died + 1 and g.graves.list().size() == sacks + 1, "and only then the sack, Aldmoor and the card")
@@ -468,3 +489,16 @@ func _dying() -> void:
 	check(g.in_town and p.hp > 0.0 and g.dying < 0.0, "and the save knows it")
 	g.leave_town(3); await frames(2); p.hp = 0.0; g.die()
 	check(g.in_town and g.dying < 0.0, "Game.die() itself takes no time")
+	# in a gate, standing in its way out
+	g.enter_wild(); await frames(3)
+	g.gates.enter(g.gates.debug_spawn("E", "rootwarren", {"red": false, "double": false, "mismatch": false})); await frames(3); clear_foes()
+	p.x = g.gates.exits[0].x + 0.5; p.z = g.gates.exits[0].y + 0.5; p.inv = 0.0; p.hurt_by(p.max_hp * 9.0, "", null); await wait_game(1.0)
+	check(g.dying >= 0.0 and g.in_cave, "you go down in a gate's way out: it doesn't carry you off as you fall"); await wait_game(1.0)
+	check(g.in_town and "gate" in str(g.death_msg), "and it was in there that you died: %s" % [str(g.death_msg).left(60)])
+	# climbing a spire
+	g.leave_town(3); await frames(2); clear_foes()
+	p.mv.cl = {"fx": 1.0, "fz": 0.0, "t": 0.0, "leap": 0.0, "hang": 0.0, "spire": {"x": p.x + 60.0, "z": p.z, "r": 1.5, "h": 22.0, "ledges": []}}
+	p.inv = 0.0; p.hurt_by(p.max_hp * 9.0, "", null); await frames(1)
+	while g.dying >= 0.0: await frames(1)
+	var bed := Vector2(p.x, p.z); await frames(3)
+	check(g.in_town and Vector2(p.x, p.z).distance_to(bed) < 0.1, "what you climbed has let go of you: you stay where you woke (%.1f m off)" % Vector2(p.x, p.z).distance_to(bed))

@@ -927,6 +927,7 @@ func inside_tick(dt: float) -> void:
 		if e.has_meta("gboss") and e.hp > 0.0 and not e.dormant: _boss_tick(e, dt * g.powers.time_k(e))
 	# a way out takes you only once you've stood in it a moment (a step or a roll through it doesn't)
 	var on := exits.find(Vector2i(int(p.x), int(p.z)))
+	if p.hp <= 0.0: on = -1   # (you go down where you are, not out in the wild)
 	_hold = _hold + dt if on >= 0 else 0.0
 	if on < 0: return
 	if not _hold_said:

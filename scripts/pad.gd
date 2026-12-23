@@ -119,7 +119,7 @@ func _process(dt: float) -> void:
 		if not Input.is_joy_button_pressed(dev, b): _let_go(b)
 	used = false; dt = minf(dt, 0.05)   # (a slow frame doesn't fling the view or the pointer)
 	var menu: bool = g.in_title or g.paused()
-	stale = menu0 and not menu
+	stale = not menu and (menu0 or g.dying >= 0.0)   # (as you go down your hands don't answer, but a page still closes)
 	if menu != menu0:
 		for b in held.keys(): _let_go(b)
 		menu0 = menu; follow = using

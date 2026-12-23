@@ -28,10 +28,11 @@ var kick_d := 12.0         # how fast that kick leaves the view (slower after a 
 var hurts: Array = []      # the blows you still see: [{a: where from (INF: nobody shows), m: its mark's time left, k: how heavy, 0..1, t: its red's time left, T}]
 var words: Array = []      # small words beside the crosshair: [{txt, c, t: left}]
 var near_k := 0.0          # how close to death you are, 0..1 (eased: it lets go as you heal)
-var _owed := 0.0           # the share of your health taken since you last felt a blow, and when the last bit of it went
-var _owed_at := -10.0
+var _owed := 0.0           # the share of your health taken since you last felt a blow, and the worst of what took it: {lost, a: where from, soaked}
+var _worst := {}
 var _felt_at := -10.0
-var _seep := 0.0           # the same for what burning, poison and deep water take, a little every frame
+var _seep := 0.0           # the same for what burning, poison and deep water take, a little every frame, and when you last saw it
+var _seep_at := -10.0
 var _jolt := Vector3.ZERO  # your hands thrown back: how hard (0..1), for how long still, to which side
 var _dull := 0.0           # the world's sounds are dulled for this long still
 var _beat := 0.0           # your heart's next beat, and what is left of the last one's swell on the screen
@@ -180,7 +181,7 @@ func on_air(w: Dictionary, R: float) -> void:
 	hit_p.y += p.ground_y(g)
 	if t == Wild.T_TREE:
 		play_at("hit_wood", hit_p, -8.0); spark(hit_p + A * 0.3, Color(str(D().materials.wood.spark)), 7, 2.6)
-	elif pat == "fist": play_at("hit_stone", hit_p, -13.0); spark(hit_p, Color(str(D().materials.stone.spark)), 4, 1.6)
+	elif pat == "fist": play_at("hit_stone", hit_p, -13.0); g.kit.play("burst", hit_p, {"look": "stone", "k": 0.35, "quiet": true, "world": true})   # (crumbs and a little dust: this close the round chips were white balls)
 	elif not AttackFx.on() or g.kit == null: play_at("hit_stone" if pat == "hammer" else "hit_metal", hit_p, -9.0)
 	elif pat == "hammer": g.kit.play("burst", hit_p, {"look": "stone", "k": 0.8, "world": true})
 	else: g.kit.play("clang", hit_p, {"look": "steel", "world": true, "basis": AttackFx._along(Vector3(-A.x, 0.3, -A.z))})   # (its sparks fly back at you: thrown all ways, half of them went into the wall)
@@ -476,22 +477,35 @@ func on_hurt(lost: float, src = null, soaked := 0.0) -> void:
 	var p = g.player
 	if lost <= 0.0 or p.max_hp <= 0.0 or g.dying >= 0.0: return
 	p.hurt = 0.35
-	var a := INF; var ahead := 0.5; var side := 0.0
+	var a := INF
 	if src != null and is_instance_valid(src) and src is Node3D and src.get("x") != null:
 		a = atan2(float(src.z) - p.z, float(src.x) - p.x)
-		var rel := _screen_angle(a)
-		ahead = cos(rel); side = sin(rel)
-	var h := {}   # one mark for each side you are struck from
-	for q in hurts: if q.a == a or (a != INF and q.a != INF and absf(angle_difference(q.a, a)) < 0.35): h = q
-	if h.is_empty(): h = {"a": a, "m": 0.0, "k": 0.0, "t": 0.0, "T": 1.0}; hurts.append(h)
-	if a != INF: h.a = a; h.m = 0.9
-	if g.time - _owed_at > 1.0: _owed = 0.0
-	_owed += lost / p.max_hp; _owed_at = g.time
-	var full := num("hurt.full", 0.25)
+		var h := _mark(a); h.a = a; h.m = 0.9
+	_owed += lost / p.max_hp
+	if lost > float(_worst.get("lost", 0.0)): _worst = {"lost": lost, "a": a, "soaked": soaked}
+	_feel()
+
+
+## one mark for each side you are struck from
+func _mark(a: float) -> Dictionary:
+	for q in hurts: if q.a == a or (a != INF and q.a != INF and absf(angle_difference(q.a, a)) < 0.35): return q
+	hurts.append({"a": a, "m": 0.0, "k": 0.0, "t": 0.0, "T": 1.0})
+	return hurts[-1]
+
+
+## you feel what was taken since the last blow, as hard as all of it and from where the worst came: at once, or (asked every
+## frame) as soon as the last one has rung out. now: however short ago that was
+func _feel(now := false) -> void:
+	if _worst.is_empty(): return
+	var p = g.player; var full := num("hurt.full", 0.25)
 	var k := clampf(_owed / full, num("hurt.least", 0.15), 1.0)
-	if g.time - _felt_at < at("hurt.gap", k, Vector2(0.42, 0.12)): return
-	_felt_at = g.time; _owed = 0.0
-	var one := minf(1.0, lost / p.max_hp / full)   # this blow alone: only a solid one moves you or makes your ears ring
+	if not now and g.time - _felt_at < at("hurt.gap", k, Vector2(0.42, 0.12)): return
+	var a: float = _worst.a; var soaked: float = _worst.soaked
+	var one := minf(1.0, float(_worst.lost) / p.max_hp / full)   # the worst blow alone: only a solid one moves you or makes your ears ring
+	_felt_at = g.time; _owed = 0.0; _worst = {}
+	var ahead := 0.5; var side := 0.0
+	if a != INF: var rel := _screen_angle(a); ahead = cos(rel); side = sin(rel)
+	var h := _mark(a)
 	h.k = k; h.T = at("hurt.red_s", k, Vector2(0.28, 0.7)); h.t = h.T
 	var kk := at("hurt.kick", k, Vector2(0.012, 0.07))   # your head goes the way it was struck: back from ahead, over to the left from the right
 	kick_d = at("hurt.kick_back", k, Vector2(12.0, 7.0))
@@ -509,8 +523,8 @@ func on_hurt(lost: float, src = null, soaked := 0.0) -> void:
 ## burning, poison and deep water take a little every frame: now and then you see, faintly, what they took
 func seep(lost: float) -> void:
 	_seep += lost / maxf(1.0, g.player.max_hp)
-	if _seep < num("hurt.seep", 0.03) or g.time - _felt_at < 0.6: return
-	_seep = 0.0; _felt_at = g.time
+	if _seep < num("hurt.seep", 0.03) or g.time - maxf(_felt_at, _seep_at) < 0.6: return
+	_seep = 0.0; _seep_at = g.time
 	hurts.append({"a": INF, "m": 0.0, "k": num("hurt.least", 0.15), "t": 0.5, "T": 0.5})
 
 
@@ -532,6 +546,7 @@ func last_side() -> float: return _jolt.z
 var dark := 0.0            # your eyes: 0 open .. 1 shut
 var _last: Array = []      # what is still to be heard of it: [when, sound, dB]
 func go_down() -> void:
+	_feel(true)
 	stop_t = 0.0; slow_t = 0.0; words = []
 	_last = [] if g.player.swim or g.player.wading or g.transport.busy() else [[num("death.down_s", 0.8) - at("fall.lead", 0.0), "body_light", 2.0]]
 	for b in D().get("death", {}).get("beats", []): _last.append([float(b[0]), "heart_1", float(b[1])])
@@ -560,6 +575,7 @@ func _senses(dt: float) -> void:
 			if q[1] == "heart_1": _pulse = 1.0
 		_dull = 0.5
 	elif not still:
+		_feel()
 		_dull = maxf(0.0, _dull - dt); dark = move_toward(dark, 0.0, dt / num("death.open_s", 1.4))
 		var from := num("near.from", 0.3); var hs: float = p.hp / maxf(1.0, p.max_hp)
 		var want := 0.0 if hs >= from or p.hp <= 0.0 else lerpf(num("near.least", 0.35), 1.0, clampf((from - hs) / maxf(0.01, from - num("near.full", 0.06)), 0.0, 1.0))
@@ -569,7 +585,7 @@ func _senses(dt: float) -> void:
 		if near_k > 0.05 and _beat <= 0.0 and want > 0.0:
 			_beat = at("near.beat_s", near_k, Vector2(1.15, 0.52)); _pulse = 1.0
 			Sfx.play_bank("fight", "heart_1" if near_k > 0.7 else "heart_0", at("near.vol", near_k, Vector2(-7.0, 3.0)), 1.0, "Body")
-	if g.in_title: near_k = 0.0; _dull = 0.0; dark = 0.0; hurts.clear()
+	if g.in_title: near_k = 0.0; _dull = 0.0; dark = 0.0; hurts.clear(); _owed = 0.0; _worst = {}
 	var calm := 1.0 if Settings.val("shake") else 0.5
 	var sat := 1.0 - (0.0 if two else num("near.drain", 0.65) * near_k * calm)
 	if sat < 1.0 or _sat < 1.0: g.env.adjustment_saturation = sat
@@ -613,7 +629,10 @@ func draw_hud(c: Control, V: Vector2, ctr: Vector2) -> void:
 		if h.a != INF:
 			var rel := _screen_angle(h.a)
 			way = Vector2(sin(rel), -cos(rel))
-			if h.m > 0.0: c.draw_arc(ctr, minf(V.x, V.y) * 0.2, rel - PI / 2.0 - 0.32, rel - PI / 2.0 + 0.32, 16, Color(0.9, 0.12, 0.08, lerpf(0.45, 0.8, h.k) * h.m / 0.9), lerpf(3.0, 7.0, h.k))
+			if h.m > 0.0:   # (light red on a dark rim: a thin dark line was lost before a dungeon's brick)
+				var r := minf(V.x, V.y) * 0.2; var from := rel - PI / 2.0 - 0.32; var al: float = lerpf(0.6, 0.9, h.k) * h.m / 0.9; var w := lerpf(3.5, 7.0, h.k)
+				c.draw_arc(ctr, r, from, from + 0.64, 16, Color(0.08, 0.0, 0.0, al * 0.55), w + 3.0)
+				c.draw_arc(ctr, r, from, from + 0.64, 16, Color(1.0, 0.27, 0.2, al), w)
 		if h.t > 0.0: edges(c, V, Color(0.62, 0.02, 0.02, at("hurt.red", h.k, Vector2(0.2, 0.9)) * smoothstep(0.0, 1.0, h.t / h.T)), way * num("hurt.lean", 0.14))
 	# close to death: dark edges that swell with every beat of your heart
 	if near_k > 0.0:
