@@ -53,13 +53,11 @@ static func load_all(force := false) -> void:
 	if _loaded and not force: return
 	_loaded = true
 	list = []; cur = 1
-	if FileAccess.file_exists(PATH):
-		var f := FileAccess.open(PATH, FileAccess.READ)
-		var v = JSON.parse_string(f.get_as_text()) if f else null
-		if v is Dictionary:
-			for c in v.get("list", []):
-				if c is Dictionary and c.has("id"): list.append(_fix(c))
-			cur = int(v.get("cur", 1))
+	var v = Saves._read(PATH, null)
+	if v is Dictionary:
+		for c in v.get("list", []):
+			if c is Dictionary and c.has("id"): list.append(_fix(c))
+		cur = int(v.get("cur", 1))
 	if list.is_empty(): list = [knight()]; save()
 	if not list.any(func(c): return int(c.id) == cur): cur = int(list[0].id)
 
@@ -74,11 +72,7 @@ static func _fix(c: Dictionary) -> Dictionary:
 
 
 static func save() -> void:
-	var f := FileAccess.open(PATH + ".tmp", FileAccess.WRITE)
-	if f == null: return
-	f.store_string(JSON.stringify({"list": list, "cur": cur})); f.close()
-	DirAccess.rename_absolute(PATH + ".tmp", PATH)
-	dirty = false
+	if Saves._write(PATH, {"list": list, "cur": cur}): dirty = false
 
 
 static func me() -> Dictionary:
@@ -173,12 +167,29 @@ static func create(name: String, age: int, look: Dictionary, pts0: Dictionary, h
 	return c
 
 
+## the characters of a restored backup (Final.restore): {their number there: their number here}, 0 for a Hardcore one who has
+## fallen since. Whoever isn't on this computer joins the list, under a new number if theirs is taken; null when they don't fit
+static func take_in(L: Array) -> Variant:
+	load_all()
+	var num := {}; var all := list.map(_fix)
+	for o in L:
+		var c := _fix(o); var was: int = c.id
+		var k := all.find_custom(func(h): return (h.legacy and c.legacy) or (h.name == c.name and int(h.get("created", 0)) == int(c.get("created", 0))))
+		if k < 0:
+			if all.any(func(h): return int(h.id) == was): c.id = all.reduce(func(m, h): return maxi(m, int(h.id)), 1) + 1
+			all.append(c); k = all.size() - 1
+		elif not all[k].chosen: c.id = all[k].id; all[k] = c   # the knight nobody has played here yet: theirs is the real one
+		num[was] = 0 if all[k].dead else int(all[k].id)
+	if all.size() > MAX: return null
+	list = all; save()
+	return num
+
+
 ## forget a character and every save they had
 static func remove(id: int) -> void:
 	load_all()
 	for n in range(1, Saves.NSLOT + 1):
-		for p in [Saves.run_path(n, id), Saves.prog_path(n, id)]:
-			if FileAccess.file_exists(p): DirAccess.remove_absolute(p)
+		for p in [Saves.run_path(n, id), Saves.prog_path(n, id)]: Saves.forget(p)
 	list = list.filter(func(c): return int(c.id) != id)
 	if list.is_empty(): list = [knight()]
 	if not list.any(func(c): return int(c.id) == cur): cur = int(list[0].id)
@@ -191,8 +202,7 @@ static func hard_death(where: String) -> bool:
 	if not c.hard: return false
 	c.dead = true; c.diedAt = Time.get_unix_time_from_system(); c.diedWhere = where
 	for n in range(1, Saves.NSLOT + 1):
-		for p in [Saves.run_path(n), Saves.prog_path(n)]:
-			if FileAccess.file_exists(p): DirAccess.remove_absolute(p)
+		for p in [Saves.run_path(n), Saves.prog_path(n)]: Saves.forget(p)
 	save()
 	return true
 

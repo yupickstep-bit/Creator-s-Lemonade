@@ -43,7 +43,7 @@ func _draw() -> void:
 	if not visible: return
 	buttons = []
 	var V := size
-	var top: int = max(g.best_floor, Saves.load_prog(g.slot).get("best", 0)) if g.slot > 0 else g.best_floor
+	var top := maxi(g.best_floor, int(g.prog.get("best", 0)))
 	var rows := int(ceil(top / 10.0))
 	var bw := 600.0   # the box's width; its description wraps 20 in from each side
 	var about := UIKit.wrap_lines("Go straight to any floor you have reached. You keep everything you carry. Orange numbers are boss floors.", bw - 40.0, 13)

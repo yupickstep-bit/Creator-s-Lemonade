@@ -10,6 +10,7 @@ var confirm := 0            # the slot waiting for a second click on Delete
 var msg := ""
 var picking := false        # the character list is open
 var del_confirm := -1       # the character waiting for a second click on Delete
+var rows: Array = []        # the five saves as the page shows them ([taken, its line]); [] = read them from the disk again
 
 
 func _ready() -> void:
@@ -20,7 +21,7 @@ func open() -> void:
 	visible = true
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	confirm = 0; msg = ""
+	confirm = 0; msg = ""; rows = []
 
 
 func close() -> void:
@@ -60,13 +61,14 @@ func _draw() -> void:
 	var ww := font.get_string_size(who, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
 	_txt(Vector2(V.x / 2 - 90 - ww / 2, 250), who, 17, Color("#ffcf6a"))
 	_button(Rect2(V.x / 2 - 80 + ww / 2, 230, 170, 30), "Characters (%d/%d)" % [Chars.list.size(), Chars.MAX], "chars")
+	if rows.is_empty(): rows = range(1, Saves.NSLOT + 1).map(func(n): return [Saves.load_run(n) != null, Saves.describe(n)])
 	var w := 660.0; var x0 := V.x / 2 - w / 2; var y := 268.0
 	for n in range(1, Saves.NSLOT + 1):
 		var r := Rect2(x0, y, w, 58)
 		UIKit.panel(self, r, "inset")
-		var has: bool = Saves.load_run(n) != null
+		var has: bool = rows[n - 1][0]
 		_txt(Vector2(x0 + 18, y + 26), "Save %d" % n, 18, Color("#f6cf4e"))
-		_txt(Vector2(x0 + 18, y + 47), Saves.describe(n), 14, Color("#c9c4d4") if has else Color("#7a7484"))
+		_txt(Vector2(x0 + 18, y + 47), rows[n - 1][1], 14, Color("#c9c4d4") if has else Color("#7a7484"))
 		if c.dead: pass
 		elif has:
 			_button(Rect2(x0 + w - 236, y + 12, 118, 34), "Continue", "cont", n, true)
@@ -135,6 +137,7 @@ func _gui_input(e: InputEvent) -> void:
 
 
 func _act(act: String, n: int) -> void:
+	rows = []   # a save may go, come or be somebody else's now
 	match act:
 		"cont": confirm = 0; g.continue_game(n)
 		"new":
@@ -147,7 +150,7 @@ func _act(act: String, n: int) -> void:
 			else: g.new_game(n); g.first_steps()   # a new game starts inside the castle (Part 43; no opening film or intro pages since 20 Dec 2026)
 		"chars": picking = true; del_confirm = -1
 		"back": picking = false
-		"lounge": picking = false; g.lounge.open(func(made): if made: msg = "Now choose a world for %s: they have their own saves in every one." % Chars.me().name)
+		"lounge": picking = false; g.lounge.open(func(made): if made: rows = []; msg = "Now choose a world for %s: they have their own saves in every one." % Chars.me().name)
 		"play": Chars.pick(n); picking = false
 		"cdel":
 			if del_confirm == n:

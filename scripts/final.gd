@@ -173,7 +173,7 @@ func world_files(n: int) -> Array:
 	var d := DirAccess.open("user://")
 	if d == null: return L
 	for f in d.get_files():
-		if f.begins_with("slot_%d" % n) or f.begins_with("prog_%d" % n) or f == "world_%d.json" % n or f == "meta.json" or f.begins_with("chars_%d" % n): L.append(f)
+		if f.ends_with(".json") and (f.begins_with("slot_%d" % n) or f.begins_with("prog_%d" % n) or f in ["world_%d.json" % n, "meta.json", "chars.json"]): L.append(f)
 	return L
 
 
@@ -201,16 +201,32 @@ func list_backups() -> Array:
 	return L
 
 
-## put a backup's files back (the world it came from, or another slot)
+## put a backup's files back (the world it came from, or another slot). Its characters come along: whoever isn't on this
+## computer joins the list, and if the one you play isn't in the backup you go on as the one who made it
 func restore(name: String, n := -1) -> bool:
 	var d = JSON.parse_string(FileAccess.get_file_as_string(backup_dir() + "/" + name))
-	if not (d is Dictionary) or not d.has("files"): return false
+	bmsg = "That backup couldn't be read."
+	if not (d is Dictionary) or not (d.get("files") is Dictionary): return false
 	var from: int = int(d.slot); if n < 0: n = from
+	var who = JSON.parse_string(str(d.files.get("chars.json", "{}")))   # (an older backup has no list: its numbers are this computer's)
+	var L: Array = who.get("list", []).filter(func(c): return ["slot", "prog"].any(func(k): return d.files.has("%s_%d%s.json" % [k, from, Chars.sfx(int(c.id))])))
+	var num = Chars.take_in(L)
+	if num == null: bmsg = "Not restored: its characters don't fit beside yours (five at most). Delete one on the title screen."; return false
 	for f in d.files:
-		var out: String = str(f)
-		if from != n: out = out.replace("slot_%d" % from, "slot_%d" % n).replace("prog_%d" % from, "prog_%d" % n).replace("world_%d" % from, "world_%d" % n).replace("chars_%d" % from, "chars_%d" % n)
-		var fa := FileAccess.open("user://" + out, FileAccess.WRITE)
-		if fa: fa.store_string(str(d.files[f])); fa.close()
+		var part := str(f).trim_suffix(".json").split("_")   # slot_2_c3: what, which world, whose
+		match part[0]:
+			"world": Saves.put(Saves.world_path(n), str(d.files[f]))
+			"slot", "prog":
+				var id := int(part[2].trim_prefix("c")) if part.size() > 2 else 1
+				var to := int(num.get(id, id))
+				if to > 0: Saves.put(Saves.run_path(n, to) if part[0] == "slot" else Saves.prog_path(n, to), str(d.files[f]))
+			"meta":   # the creatures you know add up; the life totals are whichever have seen more
+				var m = JSON.parse_string(str(d.files[f]))
+				for no in m.get("codex", []): g.codex[int(no)] = true
+				if int(m.get("life", {}).get("kills", 0)) > int(g.life.get("kills", 0)): g.life = m.life
+	if not num.is_empty() and not Chars.cur in num.values():
+		var to := int(num.get(int(who.get("cur", 1)), 0))
+		if to > 0: Chars.pick(to)
 	return true
 
 
@@ -292,7 +308,6 @@ func act(s0, a: String, arg) -> void:
 			if restore(str(arg), g.slot):
 				bmsg = "Restored. Loading it…"
 				s0.close(); g.continue_game(g.slot)
-			else: bmsg = "That backup couldn't be read."
 
 
 # ---------------------------------------------------------------- the weapon's reach on the ground

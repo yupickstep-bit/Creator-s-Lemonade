@@ -9,22 +9,38 @@ class_name Saves
 const NSLOT := 5
 
 
+## a save file and its two copies: the next save while it is written, and the one before. A power cut or a virus scanner can
+## leave the file itself broken or gone; the game then goes on from the next copy that reads
+const COPIES := ["", ".tmp", ".bak"]
+
+
 static func _read(path: String, def):
-	if not FileAccess.file_exists(path): return def
-	var f := FileAccess.open(path, FileAccess.READ)
-	if f == null: return def
-	var v = JSON.parse_string(f.get_as_text())
-	return def if v == null else v
+	for c in COPIES:
+		var j := JSON.new()
+		if FileAccess.file_exists(path + c) and j.parse(FileAccess.get_file_as_string(path + c)) == OK and j.data != null: return j.data
+	return def
 
 
-static func _write(path: String, v) -> bool:
-	# write to a temp file, then move it over, so a crash mid-save never breaks a slot
-	var tmp := path + ".tmp"
+static func _write(path: String, v) -> bool: return put(path, JSON.stringify(v))
+
+
+## write to a temp file, read it back, then move it over: a crash mid-save or a full disk never breaks a slot
+static func put(path: String, txt: String) -> bool:
+	var tmp := path + ".tmp"; var b := txt.to_utf8_buffer()
 	var f := FileAccess.open(tmp, FileAccess.WRITE)
 	if f == null: return false
-	f.store_string(JSON.stringify(v))
-	f.close()
+	f.store_buffer(b); f.close()
+	if FileAccess.get_file_as_bytes(tmp) != b: return false
+	if FileAccess.file_exists(path): DirAccess.rename_absolute(path, path + ".bak")
 	return DirAccess.rename_absolute(tmp, path) == OK
+
+
+static func there(path: String) -> bool: return COPIES.any(func(c): return FileAccess.file_exists(path + c))
+
+
+static func forget(path: String) -> void:
+	for c in COPIES:
+		if FileAccess.file_exists(path + c): DirAccess.remove_absolute(path + c)
 
 
 ## each character has their own saves in every slot (character 1 keeps the old names); the world is shared
@@ -57,18 +73,14 @@ static func save_prog(n: int, p: Dictionary) -> void:
 static func save_meta(m: Dictionary) -> void: _write("user://meta.json", m)
 
 
-static func delete_run(n: int) -> void:
-	if FileAccess.file_exists(run_path(n)): DirAccess.remove_absolute(run_path(n))
+static func delete_run(n: int) -> void: forget(run_path(n))
 
 
 ## this character's saves in a slot go; the world stays if anyone else plays in it
 static func delete_slot(n: int) -> void:
 	delete_run(n)
-	if FileAccess.file_exists(prog_path(n)): DirAccess.remove_absolute(prog_path(n))
-	var anyone := false
-	for c in Chars.list:
-		if FileAccess.file_exists(run_path(n, int(c.id))) or FileAccess.file_exists(prog_path(n, int(c.id))): anyone = true
-	if not anyone and FileAccess.file_exists(world_path(n)): DirAccess.remove_absolute(world_path(n))
+	forget(prog_path(n))
+	if not Chars.list.any(func(c): return there(run_path(n, int(c.id))) or there(prog_path(n, int(c.id)))): forget(world_path(n))
 
 
 ## the run as it is now: floor, coins, health and every item you carry
@@ -84,10 +96,7 @@ static func save_run(g) -> void:
 	pr.best = max(int(pr.get("best", 0)), g.floor_n if g.in_depths() else 0, g.best_floor)   # the wild's and gates' levels are not Depths floors
 	save_prog(g.slot, pr)
 	var m := load_meta()
-	var cx: Array = m.get("codex", [])
-	for no in g.codex:
-		if not int(no) in cx: cx.append(int(no))
-	m.codex = cx
+	m.codex = g.codex.keys()   # (all of them, read in at the start: numbers from a file are never `in` a list of whole ones, and it grew)
 	m.life = g.life
 	m.tod = g.sky.tod
 	m.dayn = g.sky.dayn
@@ -276,7 +285,7 @@ static func import_electron() -> String:
 		var js = K.get("fd-slot-%d" % n)
 		var jp = K.get("fd-prog-%d" % n)
 		if js == null and jp == null: continue
-		if FileAccess.file_exists(run_path(n, 1)) or FileAccess.file_exists(prog_path(n, 1)):
+		if there(run_path(n, 1)) or there(prog_path(n, 1)):
 			skipped.append(n); continue
 		if js is Dictionary:
 			var sv := convert_js_run(js)

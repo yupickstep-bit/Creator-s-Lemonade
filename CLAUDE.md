@@ -673,6 +673,10 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   ground beside a town's paving is one mid tone (lighter was white at noon). Rain and snow close the sky fully, and a
   raindrop fills its quad (`weather_mat` streak). Lumeth's glow follows its painted hide, each part in its own colour.
   The Sleeper's pit wears the pack's stone and the carved face (`Vast.model("sleeper")`), looking up.
+- Play-test round 4 fixes (23 Dec 2026). Saves: every save file goes through `Saves.put` (written beside the old one, read back, moved
+  over; the one before stays as `.bak`) and `Saves._read` takes the first copy that reads, so a power cut loses nothing. Ask with
+  `Saves.there`, delete with `Saves.forget` (by hand a copy would bring the save back). A world backup carries `chars.json`;
+  `Final.restore` finds or adds its characters (`Chars.take_in`). `--finaltest`, `--chartest`.
 - The land is made off the main thread: `Wild.stream(sync)` builds its pieces on every worker at once, `Wild.warm` (Town's
   gate tick, within 40 m of the West Gate) builds what lies outside before you step out, and code that looks far ahead asks
   `Wild.has_ground` first (null now, ask again) instead of `tile()`/`is_wall()`, which make a missing chunk on the spot

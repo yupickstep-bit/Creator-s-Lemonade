@@ -13,6 +13,10 @@ func frames(n: int) -> void:
 	for i in n: await get_tree().process_frame
 
 
+func _raw(path: String, txt: String) -> void:
+	var f := FileAccess.open(path, FileAccess.WRITE); f.store_string(txt); f.close()
+
+
 func _ready() -> void:
 	g = get_parent()
 	await get_tree().process_frame
@@ -59,6 +63,17 @@ func _ready() -> void:
 	p.coins = 99; g.save_now()
 	check(F.restore(nm, 5) and int(Saves.load_run(5).get("coins", -1)) == 1234, "restored exactly as it was")
 	DirAccess.remove_absolute(F.backup_dir() + "/" + nm)
+	# a power cut or a virus scanner leaves a save file cut short, empty or gone: the copy before it loads
+	g.codex[3] = true; g.codex[4] = true; g.save_now(); g.save_now()
+	for path in [Saves.run_path(5), Saves.prog_path(5), Saves.world_path(5), "user://meta.json", Chars.PATH]:
+		Saves.put(path, FileAccess.get_file_as_string(path))   # (the list of characters may not have been written twice yet)
+		var good := FileAccess.get_file_as_string(path); var got: Array = []
+		for bad in [good.left(good.length() / 2), ""]: _raw(path, bad); got.append(Saves._read(path, null))
+		DirAccess.remove_absolute(path); got.append(Saves._read(path, null))
+		_raw(path, good)
+		check(got.all(func(v): return v is Dictionary), "%s broken or gone: the copy before it loads" % path.get_file())
+	for i in 3: g.save_now()
+	check(Saves.load_meta().codex.size() == g.codex.size(), "the list of creatures you know doesn't grow at every save")
 	# the reach arc
 	p.coins = 0
 	await frames(2)

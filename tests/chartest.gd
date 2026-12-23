@@ -19,7 +19,7 @@ func _ready() -> void:
 	await get_tree().process_frame
 	# keep the machine's own characters safe
 	var keep: String = FileAccess.get_file_as_string(Chars.PATH) if FileAccess.file_exists(Chars.PATH) else ""
-	if FileAccess.file_exists(Chars.PATH): DirAccess.remove_absolute(Chars.PATH)
+	Saves.forget(Chars.PATH)
 	Chars.load_all(true)
 	check(Chars.list.size() == 1 and Chars.me().name == "Sir Knight" and Chars.me().legacy, "the first character is your original knight")
 	check(Chars.sfx() == "" and Saves.run_path(2) == "user://slot_2.json", "who keeps the old save names, so old saves are theirs")
@@ -137,7 +137,7 @@ func _ready() -> void:
 	p.hp = 0.0
 	await frames(2)
 	check(g.over and g.hard_fallen and c.dead, "a Hardcore character who dies is gone")
-	check(not FileAccess.file_exists(Saves.run_path(3)), "and so are their saves")
+	check(not Saves.there(Saves.run_path(3)), "and so are their saves")
 	check(FileAccess.file_exists(Saves.world_path(3)), "the world goes on")
 	await frames(1)
 	g.to_title(); await frames(1)
@@ -147,8 +147,11 @@ func _ready() -> void:
 	check(g.title.buttons.any(func(b): return b.act == "chars"), "the title shows who you're playing as, with a Characters button")
 	g.title._act("chars", 0); g.title.queue_redraw(); await frames(1)
 	check(g.title.picking and g.title.buttons.any(func(b): return b.act == "lounge"), "the character list, with a way to the Lounge")
-	g.title._act("play", 1)
-	check(Chars.cur == 1 and not g.title.picking, "choosing the knight again")
+	g.title._act("play", 1); g.title.queue_redraw(); await frames(1)
+	check(Chars.cur == 1 and not g.title.picking and g.title.rows[2][0], "choosing the knight again, and the page shows his saves")
+	var shown: Array = g.title.rows
+	await frames(3)
+	check(is_same(shown, g.title.rows), "the saves are read once, not on every frame")
 	g.title._act("chars", 0)
 	g.title._act("cdel", 2); g.title._act("cdel", 2)
 	check(Chars.list.size() == 1, "deleting Mira (asks twice)")
@@ -164,15 +167,30 @@ func _ready() -> void:
 	# five at most
 	for i in 4: Chars.create("Extra %d" % i, 20, Chars.knight().look, {}, false)
 	check(Chars.list.size() == 5 and Chars.create("Sixth", 20, {}, {}, false).is_empty(), "five characters at most")
+	# a backup carries the characters who play in it (another computer, or one deleted since)
+	Chars.list = [Chars.knight()]; Chars.cur = 1
+	Chars.create("Mira", 30, Chars.knight().look, {}, false)
+	g.new_game(3); await frames(2); p.coins = 777; g.save_now(); p.coins = 777; g.save_now()
+	var nm: String = g.final.backup(3)
+	Chars.remove(2)
+	check(Chars.list.size() == 1 and not Saves.there(Saves.run_path(3, 2)), "a deleted character's saves go with every copy")
+	check(g.final.restore(nm, 3) and Chars.list.size() == 2 and Chars.list[1].name == "Mira" and int(Saves._read(Saves.run_path(3, 2), {}).get("coins", 0)) == 777, "a backup brings back a deleted character with their save")
+	Chars.remove(2); Chars.create("Pip", 20, Chars.knight().look, {}, false); Saves.put(Saves.run_path(3, 2), '{"coins": 5}')
+	check(g.final.restore(nm, 3) and Chars.me().name == "Mira" and int(Chars.me().id) == 3 and int(Saves.load_run(3).coins) == 777 and int(Saves._read(Saves.run_path(3, 2), {}).get("coins", 0)) == 5, "her number is someone else's now: she gets a new one, you go on as her, and their save is untouched")
+	Chars.me().hard = true; Chars.hard_death("floor 1")
+	check(g.final.restore(nm, 3) and not Saves.there(Saves.run_path(3, 3)) and Chars.list.size() == 3, "a Hardcore death stays for good")
+	Chars.remove(3)
+	while Chars.list.size() < Chars.MAX: Chars.create("Extra", 20, Chars.knight().look, {}, false)
+	check(not g.final.restore(nm, 3) and g.final.bmsg.contains("five at most") and Chars.list.size() == Chars.MAX, "no room for her: it says so and changes nothing")
+	Chars.list = [Chars.knight()]; Chars.cur = 1
+	Chars.list[0].chosen = false
+	check(Chars.take_in([{"id": 1, "legacy": true, "name": "Sir Knight", "chosen": true, "age": 44}]) == {1: 1} and floori(float(Chars.me().age)) == 44, "on a new computer the knight nobody has played yet is the one in the backup")
+	DirAccess.remove_absolute(g.final.backup_dir() + "/" + nm)
 	# put the machine's characters back
-	Saves.delete_slot(3)
-	if keep != "":
-		var f := FileAccess.open(Chars.PATH, FileAccess.WRITE); f.store_string(keep); f.close()
-	elif FileAccess.file_exists(Chars.PATH): DirAccess.remove_absolute(Chars.PATH)
-	for n in range(2, 7):
-		for s in range(1, 6):
-			for pth in ["user://slot_%d_c%d.json" % [s, n], "user://prog_%d_c%d.json" % [s, n]]:
-				if FileAccess.file_exists(pth): DirAccess.remove_absolute(pth)
+	Saves.delete_slot(3); Saves.forget(Chars.PATH)
+	if keep != "": Saves.put(Chars.PATH, keep)
+	for n in range(2, 12):
+		for s in range(1, 6): Saves.forget(Saves.run_path(s, n)); Saves.forget(Saves.prog_path(s, n))
 	Chars.load_all(true)
 	print("CHARTEST ", "OK" if fails == 0 else "FAILED", " (%d failed)" % fails)
 	get_tree().quit()
