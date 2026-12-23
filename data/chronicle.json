@@ -262,7 +262,7 @@
 			"k": "land:shattered",
 			"n": 1,
 			"fame": 2,
-			"t": "You stood in the Yornlands, at the edge of the war of the ten camps."
+			"t": "You stood in the Yornlands, at the edge of the war between two crowns."
 		},
 		{
 			"id": "l_wyrm",
@@ -912,10 +912,10 @@
 		"adventurer.master": "The Guild Master gave $pname the stamp and the keys. The hall's theirs now.",
 		"adventurer.forgotten": "They say Farwalker's last expedition is still marked unfinished. They say a lot of things.",
 		"adventurer.vanished": "Someone said $pname walked into the sea after Thalassor. Well, they're back, aren't they?",
-		"conqueror.unifier": "Ten banners in one hall in the Yornlands. $pname did that.",
-		"conqueror.emperor": "There's one banner in the Yornlands now, and it's $pname's. I'd not cross them.",
-		"conqueror.liberator": "The cruel warlords are gone from the Yornlands. The soldiers pick their own captains now, they say.",
-		"conqueror.tyrant": "The warlords obey $pname. They also sharpen their knives, I hear.",
+		"conqueror.unifier": "The ten houses signed their old Pact again, over the heads of both crowns. $pname did that.",
+		"conqueror.emperor": "They say two crowns knelt to $pname in the Yornlands. Only for a day. But they knelt.",
+		"conqueror.liberator": "The soldiers out in the Yornlands pick their own captains now. Both crowns hate it, they say.",
+		"conqueror.tyrant": "Both crowns obey $pname. They also sharpen their knives, I hear.",
 		"conqueror.broken": "The war in the Yornlands goes on, same as ever.",
 		"explorer.open": "Have you read the new pages of the Chronicle? The tavern's been arguing about them all week.",
 		"explorer.keeper": "They say $pname holds the oldest record in the world, and decides who reads it.",
@@ -968,7 +968,7 @@
 	"sty": {
 		"ruler": "King Aldric watched to see what kind of person you were.",
 		"adventurer": "The Adventurers' Hall keeps the names of the great ones on its wall.",
-		"conqueror": "Ten warlords fought over who would be warm in the Yornlands. They had forgotten why their ancestors stopped.",
+		"conqueror": "Two crowns fought over ten old houses in the Yornlands. The houses had forgotten why their ancestors stopped.",
 		"explorer": "Archivist Velmora found records that should not exist, and asked you to read old stones.",
 		"dragon": "An old dragon hunter wanted to know why, before he died.",
 		"forbidden": "A blank book found you. It was not blank for you.",
@@ -1014,11 +1014,11 @@
 		{
 			"id": "sty_conqueror",
 			"t": "XXV. The Tenfold Pact",
-			"lock": "Finish the storyline \"The War of Ten Banners\".",
+			"lock": "Finish the storyline \"The War of Two Crowns\".",
 			"p": [
-				"The warlords of the Yornlands teach their children that their ancestors made peace because they were wise. It is a lie, and the oldest copies of the Tenfold Pact say so. They were fighting about grass, and they would have gone on. They stopped because, on the night the chasms opened, something came up out of the deepest of them, and it took all ten banners together to put it back.",
+				"The ten houses of the Yornlands teach their children that their ancestors made peace because they were wise. It is a lie, and the oldest copies of the Tenfold Pact say so. They were fighting about grass, and they would have gone on. They stopped because, on the night the chasms opened, something came up out of the deepest of them, and it took all ten banners together to put it back.",
 				"They wrote down what they had learned on one sheet and cut it into ten pieces, one for each camp, so that no warlord could read it without the others. Its last line is the only one every camp still remembers: \"If the Eye opens again, ten banners or none.\" The lines about sharing out the yornhearts were forgotten first, in the winter there were only nine. The pieces were scattered across the old places of the Yornlands as the camps fell out, and the Pact became a word that soldiers said without knowing what it meant.",
-				"The ten houses of the Yornlands are older than most kingdoms, and all ten began with sheep: the colour a camp flies is the colour it once painted on its flock. Vos keeps its word. Thal strikes first. Dane would rather trade. Gath buys armies, and Sorell Gath always collects. Kord rules by fear. Reyne has never retreated. Calloway reads, and Isra Calloway writes everything down. Hale keeps the old ways. Venn protects whoever is weakest. Moor waits, and Garrick Moor has waited thirty years. The last marshal of the Pact was Edda Kray, who carried its banner when there was one to carry.",
+				"The ten houses of the Yornlands are older than most kingdoms, and all ten began with sheep: the colour a camp flies is the colour it once painted on its flock. Vos keeps its word. Thal strikes first. Dane would rather trade. Gath buys armies, and Sorell Gath always collects. Kord rules by fear. Reyne has never retreated. Calloway reads, and Isra Calloway writes everything down. Hale keeps the old ways. Venn protects whoever is weakest. Moor waits, and Garrick Moor has waited thirty years. Four of the ten have knelt to the crown of Varrowmark since, and six to the crown of Saelith, and none of them has changed its habits. The last marshal of the Pact was Edda Kray, who carried its banner when there was one to carry.",
 				"The camps' own records name a soldier from Aldmoor who served under the last Pact, before the Pact fell apart: Maren Holt, \"the one who would not burn the camp\". Holt went home and, years later, burned three towns. War makes two people of everyone."
 			]
 		},

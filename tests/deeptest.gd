@@ -70,7 +70,7 @@ func _ready() -> void:
 	aged.base = {"c": {"3": [{"name": "Highprince's Longsword"}]}}; aged.forgeShop = {"wsmith": {"L": [{"it": {"name": "Heartgem Dagger"}}]}}
 	Saves.save_prog(5, aged); aged = Saves.load_prog(5); Saves.save_prog(5, prog0)
 	check(aged.guild == {"q": [{"txt": "Slay a Chasm Leviathan in the Yornlands", "Heartgem": 1.0}]} and aged.inn_talk == "Aldmoor and Frosthelm drive off Chasmborn together.", "so are its guild quests and the news at the inn")
-	check(aged.dip.log == ["Sandhaven hired a warlord's spies against Aldmoor", "Clear the bandit camp in the Burning Wastes near (1, 2)"] and aged.story.titles == ["The Iron Crown"], "the kingdoms' news and a title you were given")
+	check(aged.dip.log == ["Sandhaven hired Varrowmark's spies against Aldmoor", "Clear the bandit camp in the Burning Wastes near (1, 2)"] and aged.story.titles == ["The Iron Crown"], "the kingdoms' news and a title you were given")
 	check(aged.base.c["3"][0].name == "Warlord's Longsword" and aged.forgeShop.wsmith.L[0].it.name == "Yornheart Dagger", "and the gear in the chests at home and on the smiths' shelves")
 	for f in ["res://scripts/blades.gd", "res://scripts/roads.gd", "res://scripts/world2.gd", "res://data/journal.json"]:
 		check(not "shardblade" in FileAccess.get_file_as_string(f).to_lower(), "%s says Anelse Blade, not the old name" % f.get_file())

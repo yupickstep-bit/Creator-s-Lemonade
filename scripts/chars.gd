@@ -35,7 +35,7 @@ static func shape_of(look: Dictionary) -> Dictionary:
 		o[d[0]] = clampf(float(v), 0.0, 1.0) if (v is float or v is int) else float(B.get(d[0], d[3]))
 	return o
 ## the keys of a slot's progress that belong to the world, not to whoever plays in it
-const WORLD_KEYS := ["giants", "ruins", "dip", "brdb", "trn", "vast", "rgod", "rgnest", "ran", "rwish", "orr", "prep", "prtask", "base", "gate"]   # gate: the open ranked gates (scripts/gates.gd); brdb: the breeds on record
+const WORLD_KEYS := ["giants", "ruins", "dip", "brdb", "trn", "vast", "rgod", "rgnest", "ran", "rwish", "orr", "prep", "prtask", "yorn", "base", "gate"]   # gate: the open ranked gates (scripts/gates.gd); brdb: the breeds on record
 
 static var list: Array = []
 static var cur := 1

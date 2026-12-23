@@ -52,7 +52,7 @@ const DIPBASE := [["aldmoor", "thornwood", 40], ["aldmoor", "frosthelm", 30], ["
 	["frosthelm", "lumenspire", 10], ["frosthelm", "sandhaven", 0], ["cindergate", "lumenspire", -55], ["cindergate", "sandhaven", 10], ["lumenspire", "sandhaven", 15]]
 const GRIEF := ["bandits wearing {A} colours robbed {B} trade wagons", "a {B} envoy was thrown out of the {A} court in chains", "{A} soldiers burned a {B} border village",
 	"a royal cousin of {B} was poisoned at a feast in {A}", "{A} seized {B} merchant ships and their cargo", "{A} priests called the ruler of {B} a heretic",
-	"{A} hired a warlord's spies against {B}", "{A} raised its tolls on {B} roads ten times over", "a {B} holy relic was stolen and found in {A} vaults",
+	"{A} hired Varrowmark's spies against {B}", "{A} raised its tolls on {B} roads ten times over", "a {B} holy relic was stolen and found in {A} vaults",
 	"{A} sheltered the traitors who murdered a {B} general"]
 
 static var K := {}            # id -> kingdom (with x, z, x0, z0, dun)

@@ -318,6 +318,7 @@ func choose(id: String, chid: String, key: String, eff: String) -> void:
 				s.e[id][k] = float(s.e[id].get(k, 0.0)) + n
 			"h": s.h[k] = float(s.h.get(k, 0.0)) + n
 			"p": s.p[k] = float(s.p.get(k, 0.0)) + n
+			"y": YornWar.add_standing(YornWar.of(g), k, int(n))   # what a crown of the Yornlands thinks of it
 			"f": s.fl[k] = 1
 			"kd":
 				var K := kd()

@@ -60,7 +60,7 @@ static func load_prog(n: int) -> Dictionary:
 	if w is Dictionary:
 		for k in Chars.WORLD_KEYS:
 			if w.has(k): p[k] = w[k]
-	for k in ["guild", "dip", "chron", "forgeJ", "inn_talk", "graves", "story", "forgeShop", "base"]:   # where whole sentences or names are kept (base: its chests)
+	for k in ["guild", "dip", "chron", "forgeJ", "inn_talk", "graves", "story", "forgeShop", "base", "yorn"]:   # where whole sentences or names are kept (base: its chests)
 		if p.has(k): p[k] = fix_words(p[k])
 	return p
 
@@ -129,7 +129,7 @@ const PARTKINDS := ["head", "guard", "grip", "charm"]
 ## names the game no longer uses, for what is already in a save (the ids are the same). Whole names only: a sword its owner
 ## named "Voidbringer" keeps that name
 ## (in this order: a phrase before a name in it, and last the Guild's "in the The Burning Wastes")
-const OLD_NAMES := {"the Voidbringers' spies": "a warlord's spies",
+const OLD_NAMES := {"the Voidbringers' spies": "Varrowmark's spies", "a warlord's spies": "Varrowmark's spies",
 	"Shardplate": "Wardplate", "Highstorm's End": "Galefall's End", "The Last Recreant": "The Last Oathbreaker",
 	"Shattered Plains": "Yornlands", "Highprince's": "Warlord's", "Prince's Ribbon": "Herald's Ribbon", "Heartgem": "Yornheart",
 	"Stormrock": "Riftrock", "Shardstone": "Anelse Stone", "Heartstone": "Yornstone", "Void Ash": "Chasm Ash", "Shadow Ember": "Dusk Ember",
