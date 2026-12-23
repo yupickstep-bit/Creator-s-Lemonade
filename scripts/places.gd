@@ -51,7 +51,7 @@ func tick(dt: float) -> void:
 	for r in Realms.ruins:
 		_near("r:" + r.id, Vector2(r.x, r.z), func(): _build_ruin(r))
 		var d := Vector2(p.x - r.x, p.z - r.z).length()
-		if d < 45.0 and not ruin_on.has(r.id) and not Wild.deep: _ruin_start(r)
+		if d < g.far_off() and not ruin_on.has(r.id) and not Wild.deep: _ruin_start(r)
 		elif d > 90.0 and ruin_on.has(r.id): _ruin_stop(r)
 	for h in Realms.homes:
 		_near("h:" + h.id, Vector2(h.x + 5, h.z + 5), func(): _build_home(h))

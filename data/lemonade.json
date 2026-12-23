@@ -34,7 +34,7 @@
 		"active_max": 4,
 		"whispers_shown": 5,
 		"reward_xp_k": 18.0,
-		"spawn_r": 45.0,
+		"spawn_r": 58.0,
 		"despawn_r": 90.0,
 		"visit_r": 14.0,
 		"creator_after": 5,

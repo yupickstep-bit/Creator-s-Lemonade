@@ -102,7 +102,7 @@ func tick(dt: float) -> void:
 	# leave far ones, bring new ones
 	var T: Dictionary = DB.mt("wild", {})
 	for a in L.duplicate():
-		if Vector2(a.x - p.x, a.z - p.z).length() > float(T.get("gone", 80.0)): a.node.queue_free(); L.erase(a)
+		if g.left_behind(a.x, a.z): a.node.queue_free(); L.erase(a)
 	spawn_t -= dt
 	if spawn_t <= 0.0 and L.size() < int(T.get("beasts_most", 10)):
 		spawn_t = 1.0

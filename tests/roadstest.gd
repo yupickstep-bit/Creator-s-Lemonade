@@ -114,9 +114,11 @@ func _ready() -> void:
 			check(open_road != null, "the road runs on west, out of the quiet ground")
 			if open_road != null: w.x = open_road.x; w.z = open_road.y; w.vis = {}
 			p.x = w.x + 3.0; p.z = w.z
+		await frames(1)   # the camera comes along: who is in view is judged from where it stands
 		RD._wagon_step(w, 0.05)
 		var foes: Array = g.enemies.filter(func(e): return e.get_meta("wgt", "") == w.id)
 		check(w.ambd and foes.size() >= 3, "an ambush (%d)" % foes.size())
+		check(foes.all(func(e): return not g.in_view(e.x, e.z) or Vector2(e.x - p.x, e.z - p.z).length() > 50.0), "nobody of it appears before your eyes")
 		var c0: int = p.coins
 		for e in foes: e.hp = 0.0
 		RD._wagon_step(w, 0.05)
@@ -139,7 +141,22 @@ func _ready() -> void:
 	var foe = g.enemies.filter(func(e): return e.get_meta("warK", "") == "cindergate|lumenspire")[0]
 	foe.hp = 0.0; g.kill(foe)
 	check(float(D.war["cindergate|lumenspire"].sc.lumenspire) >= 0.25, "each foe you fell counts for your side")
+	p.yaw = -PI / 2.0; RD.allies.filter(func(a): return a.war != "")[0].hp = 0.0   # you look at the front: whoever takes the place of the fallen
+	await frames(2)
+	var had: Array = g.enemies + RD.allies
+	RD.wf_t = 0.0; await frames(1)
+	var fresh: Array = (g.enemies + RD.allies).filter(func(e): return not had.has(e))
+	check(not fresh.is_empty() and fresh.all(func(e): return not g.in_view(e.x, e.z) or Vector2(e.x - p.x, e.z - p.z).length() > 50.0), "the fallen are replaced, but nobody pops up before your eyes (%d)" % fresh.size())
 	D.war.erase("cindergate|lumenspire")
+	# an ally walks round a tree on its way
+	var tree := Vector2.INF
+	for i in range(-40, 40):
+		for j in range(-40, 40):
+			var c := Vector2(floorf(F.x) + i + 0.5, floorf(F.z) + j + 0.5)
+			if tree == Vector2.INF and g.wild.is_wall(c.x, c.y) and [-3, -2, -1, 1, 2, 3].all(func(d): return not g.wild.is_wall(c.x + d, c.y)): tree = c
+	var sol := {"x": tree.x - 3.0, "z": tree.y}
+	for i in 200: RD._step(sol, (tree + Vector2(3, 0) - Vector2(sol.x, sol.z)).limit_length(0.05))
+	check(tree != Vector2.INF and Vector2(sol.x - tree.x, sol.z - tree.y).distance_to(Vector2(3, 0)) < 0.1, "an ally walks round a tree on its way (it stood before it for good)")
 	# highstorms
 	p.x = Realms.KX - 120.0; p.z = Realms.KZ - 40.0
 	await frames(2)

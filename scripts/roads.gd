@@ -776,6 +776,18 @@ func _foe_of(a: Dictionary, e) -> bool:
 	return e.has_meta("wgt") or e.has_meta("wild") or e.has_meta("gbreak")   # guards fight a gate break's monsters too
 
 
+## an ally's step, or along what stands in its way (the first tree held it for good), the same way round until that is shut too
+## shortcut: no path-finding, so a dead end keeps it; FoeMind.way_to if allies ever fight among walls
+func _step(a: Dictionary, mv: Vector2) -> void:
+	var side: float = a.get("side", 1.0)
+	for t in [0.0, 0.8, 1.6, -0.8, -1.6]:
+		var s := mv.rotated(t * side)
+		if g.wild.is_wall(a.x + s.x, a.z + s.y): continue
+		a.x += s.x; a.z += s.y
+		if t < 0.0: a.side = -side
+		return
+
+
 func _allies(dt: float) -> void:
 	for a in allies.duplicate():
 		if a.has("mil") and not g.gates.break_live(str(a.mil)) and is_instance_valid(a.node): a.node.queue_free(); allies.erase(a); continue   # the militia go home
@@ -813,11 +825,10 @@ func _allies(dt: float) -> void:
 				var br: Array = Tactics.D().get("allies", {}).get("bow_range", [6.0, 9.6])
 				if bd > float(br[1]): mv = v.normalized() * 2.8 * dt
 				elif bd < float(br[0]): mv = -v.normalized() * 2.8 * dt
-			if mv != Vector2.ZERO and not g.wild.is_wall(a.x + mv.x, a.z + mv.y): a.x += mv.x; a.z += mv.y
+			_step(a, mv)
 			if tgt != null: v = Vector2(tgt.x - a.x, tgt.z - a.z)   # face the foe
 		elif v.length() > (reach * 0.8 if tgt != null else 0.6):
-			var mv := v.normalized() * 2.8 * dt
-			if not g.wild.is_wall(a.x + mv.x, a.z + mv.y): a.x += mv.x; a.z += mv.y
+			_step(a, v.normalized() * 2.8 * dt)
 		if T and tgt != null and back == Vector2.INF: bd = Vector2(tgt.x - a.x, tgt.z - a.z).length()
 		if tgt != null and back == Vector2.INF and bd < reach and a.cd <= 0.0:
 			a.cd = 1.1 if a.bow else 0.8
@@ -962,11 +973,12 @@ func _wagon_step(w: Dictionary, dt: float) -> void:
 		var mon := randf() < 0.35
 		var nn := 4 + randi() % 4
 		for i in nn:
-			var a := randf() * TAU; var r := 9.0 + randf() * 4.0
-			var x: float = w.x + cos(a) * r; var z: float = w.z + sin(a) * r
-			if g.wild.is_wall(x, z) or g.wild.in_water(x, z): x = w.x + cos(a) * 5.0; z = w.z + sin(a) * 5.0
-			if g.wild.is_wall(x, z) or SafeZone.near(g, x, z): continue
-			var e = _mon(lv, bk, x, z) if mon else bandit("chief" if i == 0 else ["cut", "cut", "hex", "brute"].pick_random(), x, z, lv)
+			var q := Vector2.INF
+			for t in 24:   # round the wagon; those you would see appear come running from further off (Game.out_of_sight), or if that is no place for them (a town) from where you aren't looking
+				var c: Vector2 = g.out_of_sight(Vector2(w.x, w.z) + Vector2.from_angle(randf() * TAU) * randf_range(9.0, 13.0)) if t < 8 else g.unseen([14.0, 24.0])
+				if not g.wild.is_wall(c.x, c.y) and not g.wild.in_water(c.x, c.y) and not SafeZone.near(g, c.x, c.y): q = c; break
+			if q == Vector2.INF: continue
+			var e = _mon(lv, bk, q.x, q.y) if mon else bandit("chief" if i == 0 else ["cut", "cut", "hex", "brute"].pick_random(), q.x, q.y, lv)
 			e.set_meta("wgt", w.id); e.aggro = true
 		g.say("%s are attacking the %s trade wagon bound for %s! Defend it!" % ["Monsters" if mon else "Bandits", Realms.K[w.org].name, Realms.K[w.dst].name], Color("#ffb070"))
 		Sfx.play("hurt", -4.0, 0.6)
@@ -1081,14 +1093,15 @@ func _wars(dt: float) -> void:
 		var en: int = g.enemies.filter(func(e): return e.get_meta("warK", "") == k and e.hp > 0.0).size()
 		var lv := Wild.level_at(F.x, F.z)
 		for i in range(al, 7):
-			var a := randf() * TAU; var x: float = F.x + cos(a) * 6.0 - 8.0; var z: float = F.z + sin(a) * 6.0
-			if g.wild.is_wall(x, z) or g.wild.in_water(x, z): continue
-			var s := ally(Realms.RCOL[mine], ["sword", "spear", "bow"].pick_random(), x, z, k)
+			var q := Vector2(F.x - 8.0, F.z) + Vector2.from_angle(randf() * TAU) * 6.0
+			if g.out_of_sight(q) != q: q = g.behind(randf_range(8.0, 14.0))   # nobody pops up in the fight: your side's fresh ones run up past you, theirs come from far off
+			if g.wild.is_wall(q.x, q.y) or g.wild.in_water(q.x, q.y): continue
+			var s := ally(Realms.RCOL[mine], ["sword", "spear", "bow"].pick_random(), q.x, q.y, k)
 			s.goal = Vector2(F.x, F.z)
 		for i in range(en, 7):
-			var a := randf() * TAU; var x: float = F.x + cos(a) * 6.0 + 8.0; var z: float = F.z + sin(a) * 6.0
-			if g.wild.is_wall(x, z) or g.wild.in_water(x, z) or SafeZone.near(g, x, z): continue
-			var e = soldier(foe, x, z, lv)
+			var q: Vector2 = g.out_of_sight(Vector2(F.x + 8.0, F.z) + Vector2.from_angle(randf() * TAU) * 6.0)
+			if g.wild.is_wall(q.x, q.y) or g.wild.in_water(q.x, q.y) or SafeZone.near(g, q.x, q.y): continue
+			var e = soldier(foe, q.x, q.y, lv)
 			e.set_meta("warK", k); e.set_meta("warSide", foe); e.aggro = true
 
 

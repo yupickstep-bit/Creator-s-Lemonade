@@ -347,8 +347,7 @@ func _keep_fx() -> void:
 	fx_kept = Node3D.new(); fx_kept.visible = false; fx_kept.process_mode = Node.PROCESS_MODE_DISABLED; add_child(fx_kept)
 	var wear := func(mesh: Mesh, m: Material) -> Node3D:
 		var mi := MeshInstance3D.new(); mi.mesh = mesh; mi.material_override = m; return mi
-	_fx_left = [func(): kit.warm(player.cam.global_position - player.cam.global_basis.z); return Node3D.new(),   # the monsters' attacks keep their own looks once drawn
-		func(): return wear.call(TorusMesh.new(), _fade_mat(Color.WHITE)), func(): return wear.call(SphereMesh.new(), _dust_mat()),
+	_fx_left = [func(): return wear.call(TorusMesh.new(), _fade_mat(Color.WHITE)), func(): return wear.call(SphereMesh.new(), _dust_mat()),
 		func(): return wear.call(_strip(Vector3.ZERO, Vector3.RIGHT), _fade_mat(Color.WHITE)), func(): return _num_label("0123456789", Color.WHITE),
 		func(): feel._make_sparks(); return Node3D.new(), func(): return MonsterGear.glow("orb", Color.WHITE), func(): return MonsterGear.wave(Color.WHITE, Vector2.ONE), MonsterGear.pool_fire]
 	for k in ["anelse:a0", "forge:archstaff", "forge:astrolabe", "gear:b_marsh"]: _fx_left.append(WeaponBuilder.build_item.bind(k))   # glass, runes, gems and painted plate between them
@@ -362,6 +361,7 @@ func _keep_fx() -> void:
 		for mi in w.find_children("*", "MeshInstance3D", true, false): mi.material_overlay = m
 		return Node3D.new())
 	if _heart_scene() != null: _fx_left.append(_heart_scene().instantiate)
+	for s in kit.warm_steps(): _fx_left.append(func(): s.call(player.cam.global_position - player.cam.global_basis.z); return Node3D.new())   # the monsters' attacks: drawn once, their looks stay
 	_fx_left.append(func(): kit.clear(); return Node3D.new())
 
 
@@ -559,8 +559,7 @@ func wild_tick(dt: float) -> void:
 		player.wade = clampf(dp / Wild.wt("swim_on", 0.42), 0.0, 1.0) if player.wading else 0.0
 	var WT: Dictionary = DB.mt("wild", {})
 	for e in enemies.duplicate():
-		if e.has_meta("wild") and Vector2(e.x - player.x, e.z - player.z).length() > float(WT.get("gone", 80.0)):
-			enemies.erase(e); e.queue_free()
+		if e.has_meta("wild") and left_behind(e.x, e.z): enemies.erase(e); e.queue_free()
 	wild_spawn_t -= dt
 	if wild_spawn_t > 0.0 or realm_world.safe(player.x, player.z) or Wild.deep or Aldmoor.in_ward(self, player.x, player.z): return
 	wild_spawn_t = 0.6
@@ -588,22 +587,43 @@ func wild_tick(dt: float) -> void:
 		break
 
 
+## how far round from where you look (x, z) lies, in radians
+func off_view(x: float, z: float) -> float:
+	var c := get_viewport().get_camera_3d()
+	if c == null: return PI
+	var f := -c.global_basis.z
+	return absf(Vector2(f.x, f.z).angle_to(Vector2(x - c.global_position.x, z - c.global_position.z)))
+
+
 ## is (x, z) on the screen, or just past its edge?
 func in_view(x: float, z: float) -> bool:
-	var c := get_viewport().get_camera_3d()
-	if c == null: return false
-	var f := -c.global_basis.z; var sz := get_viewport().get_visible_rect().size
-	return absf(Vector2(f.x, f.z).angle_to(Vector2(x - c.global_position.x, z - c.global_position.z))) < atan(tan(deg_to_rad(c.fov) / 2.0) * sz.x / sz.y) + 0.15
+	var c := get_viewport().get_camera_3d(); var sz := get_viewport().get_visible_rect().size
+	return c != null and off_view(x, z) < atan(tan(deg_to_rad(c.fov) / 2.0) * sz.x / sz.y) + 0.15
 
 
-## a spot about you for a monster or an animal to come in at, where you won't see it appear: `near` metres off, but out at
-## `far` if you are looking that way (monsters.json _tune.wild)
+## from how far off you don't notice something appear (monsters.json _tune.wild `far`)
+func far_off(k := 0) -> float: return float((DB.mt("wild", {}) as Dictionary).get("far", [58.0, 70.0])[k])
+
+
+## where to set down someone who is to come in at q: there, or if you would see them appear, out at `far`, as wide of where you
+## look as q is (so whoever walks on meets as many as before)
+func out_of_sight(q: Vector2) -> Vector2:
+	var at := Vector2(player.x, player.z)
+	if at.distance_to(q) >= far_off() or not in_view(q.x, q.y): return q
+	var b := get_viewport().get_camera_3d().global_basis.z; var f := -Vector2(b.x, b.z).normalized()
+	var side := (q - at).dot(f.orthogonal())
+	return at + f.orthogonal() * side + f * sqrt(maxf(0.0, pow(randf_range(far_off(), far_off(1)), 2.0) - side * side))
+
+
+## a spot about you, `near` metres off, for a monster or an animal to come in at, where you won't see it appear
 func unseen(near: Array) -> Vector2:
-	var u := Vector2.from_angle(randf() * TAU); var at := Vector2(player.x, player.z)
-	var q := at + u * randf_range(near[0], near[1])
-	if not in_view(q.x, q.y): return q
-	var far: Array = (DB.mt("wild", {}) as Dictionary).get("far", [58.0, 70.0])
-	return at + u * randf_range(far[0], far[1])
+	return out_of_sight(Vector2(player.x, player.z) + Vector2.from_angle(randf() * TAU) * randf_range(near[0], near[1]))
+
+
+## so far off that it is taken away: past `gone`, or past `gone_behind` at your back (the room is for those you have yet to meet)
+func left_behind(x: float, z: float) -> bool:
+	var W: Dictionary = DB.mt("wild", {}); var d := Vector2(x - player.x, z - player.z).length()
+	return d > float(W.get("gone", 80.0)) or (d > float(W.get("gone_behind", 45.0)) and off_view(x, z) > 1.9)
 
 
 ## may someone walk up to you now? Not while you travel, tame, or ride faster than a walk

@@ -892,17 +892,26 @@ func clear() -> void:
 
 ## one of each kind of picture drawn once, very small, where the player looks: the first real blow of a fight then costs no hitch
 ## (Godot builds a shader's program the first time it is drawn, for each kind of node that uses it). The emitters go back into
-## the box they came from, ready for the fight. Called behind the dark of a loading or a door
+## the box they came from, ready for the fight. Once is enough: the title does it, one of `warm_steps` a frame (Game._keep_fx; all in
+## one frame, the very first start hung for seconds), and whoever asks before that is done gets the whole of it at once
 func warm(at: Vector3) -> void:
-	if not on() or _meshes.has("warm%d" % tier()): return
-	_meshes["warm%d" % tier()] = true
+	for s in warm_steps(): s.call(at)
+
+
+func warm_steps() -> Array:
+	var S: Array = []
+	if not on() or _meshes.has("warm%d" % tier()): return S
+	var show := func(n: Node3D): _marks.append({"n": n, "t": 0.0, "stay": 0.12, "still": true})
 	for w in [["burst", "fire"], ["burst", "frost"], ["burst", "shock"], ["burst", "steel"], ["blast", "holy"], ["slam", "stone"], ["wound", "blood"]]:
 		var nm := str(w[0]) + ":" + str(w[1]); var P: Dictionary = (D().plays as Dictionary).get(nm, (D().plays as Dictionary).get(w[0], {})); var L: Array = P.get("L", [])
-		for i in L.size():
-			if int(L[i].get("q", 0)) <= tier(): _go(str(w[0]), i, L[i], str(w[1]), at, 0.004, null)
+		S.append(func(at: Vector3):
+			for i in L.size():
+				if int(L[i].get("q", 0)) <= tier(): _go(str(w[0]), i, L[i], str(w[1]), at, 0.004, null))
 	for b in ["fire", "frost", "poison"]:
-		var n := bolt(b, 1.0); n.position = at; n.scale = Vector3.ONE * 0.004; add_child(n); _marks.append({"n": n, "t": 0.0, "stay": 0.12, "still": true})
-	air(at, 0.004, 0.1)
-	var c := beam(at, at + Vector3(0, 0.01, 0), "ray", 0.004); beam_k(c, 1.0); _marks.append({"n": c, "t": 0.0, "stay": 0.12, "still": true})
-	var st := _stream("fire", 0.004); aim(st, at, at + Vector3(0, 0.01, 0)); _marks.append({"n": st, "t": 0.0, "stay": 0.12, "still": true})
-	for mk in [mark("crack", at.x, at.z, 0.02, "stone"), rift(at.x, at.z, at.x + 0.2, at.z, 0.02, "fire")]: show_k(mk, 0.02); _marks.append({"n": mk, "t": 0.0, "stay": 0.12, "still": true})
+		S.append(func(at: Vector3): var n := bolt(b, 1.0); n.position = at; n.scale = Vector3.ONE * 0.004; add_child(n); show.call(n))
+	S.append(func(at: Vector3): air(at, 0.004, 0.1))
+	S.append(func(at: Vector3): var c := beam(at, at + Vector3(0, 0.01, 0), "ray", 0.004); beam_k(c, 1.0); show.call(c))
+	S.append(func(at: Vector3): var st := _stream("fire", 0.004); aim(st, at, at + Vector3(0, 0.01, 0)); show.call(st))
+	S.append(func(at: Vector3): var mk := mark("crack", at.x, at.z, 0.02, "stone"); show_k(mk, 0.02); show.call(mk))
+	S.append(func(at: Vector3): var mk := rift(at.x, at.z, at.x + 0.2, at.z, 0.02, "fire"); show_k(mk, 0.02); show.call(mk); _meshes["warm%d" % tier()] = true)
+	return S

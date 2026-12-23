@@ -222,7 +222,7 @@ func _bounties() -> void:
 		if not (q.t in ["bounty", "bandit"]) or q.have >= q.n: continue
 		var d := Vector2(p.x - q.x, p.z - q.z).length()
 		var out: bool = g.enemies.any(func(e): return e.get_meta("bounty", "") == q.id or e.get_meta("bcamp", "") == q.id)
-		if d < 45.0 and not out and not Wild.deep:
+		if d < g.far_off() and not out and not Wild.deep:
 			var lv: int = Wild.level_at(q.x, q.z) + 6
 			var B: Dictionary = Wild.WBIO[q.bk]
 			var f0: int = g.floor_n

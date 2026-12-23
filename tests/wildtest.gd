@@ -122,6 +122,12 @@ func _ready() -> void:
 			if Vector2(q.x - p.x, q.z - p.z).length() < 50.0: popped += 1
 			else: ahead += 1
 	check(came > 150 and ahead > 0 and popped == 0, "%d monsters and animals came: none before your eyes, %d far out ahead (%d popped up)" % [came, ahead, popped])
+	# those moved out ahead stay on your way (sent straight out instead, less than half of them ever met you), and the ones at your back make room
+	var F := Vector2(-sin(p.yaw), -cos(p.yaw)); var me := Vector2(p.x, p.z)
+	var q1: Vector2 = g.out_of_sight(me + F * 20.0 + F.orthogonal() * 12.0) - me
+	check(q1.length() >= g.far_off() and absf(q1.dot(F.orthogonal()) - 12.0) < 0.5, "one you would see appear 12 m beside your way comes in 12 m beside it, %.0f m off" % q1.length())
+	var gone := func(d: float) -> bool: return g.left_behind(p.x + F.x * d, p.z + F.y * d)
+	check(not gone.call(75.0) and gone.call(85.0) and gone.call(-50.0) and not gone.call(-40.0), "they are taken away far off ahead, sooner at your back")
 	var tufts := 0
 	for k in W.built:
 		for c in W.built[k].get_children():
