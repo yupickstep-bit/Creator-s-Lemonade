@@ -333,6 +333,10 @@ func mod_of(it: Dictionary) -> Dictionary:
 	return (IT.AMODS if it.cat == "atk" else IT.GMODS).get(it.mod, {})
 
 
+## a name with more to come after it: "Mother Silt, the Tidewarden, has fallen!" (one with a comma in it takes another behind it)
+func said(n: String) -> String: return n + "," if "," in n else n
+
+
 ## the item's full name, modifier first ("Sharp Iron Sword")
 func full_name(it: Dictionary) -> String:
 	var m := mod_of(it)

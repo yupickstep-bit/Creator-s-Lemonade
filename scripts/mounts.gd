@@ -468,7 +468,7 @@ func mount(w: Dictionary, tame: bool) -> void:
 	g.shake(0.3)
 	if tame: g.say("You leap onto the %s! It bucks: keep your balance with {key:lean} until it trusts you." % SP[w.c.sp].n, Color("#ffd27a"))
 	else:
-		g.say("You ride %s. Press {key:mount} to get down." % w.c.name, Color("#ffd27a"))
+		g.say("You ride the %s. Press {key:mount} to get down." % w.c.name, Color("#ffd27a"))
 		if SP[w.c.sp].ab != "": g.say(AB[SP[w.c.sp].ab] + ".", Color("#7de0ff"))
 
 
@@ -480,7 +480,7 @@ func dismount(quiet := false) -> void:
 	ride = {}
 	if w.mine:
 		_remove(w)
-		if not quiet: g.say("%s trots home to the stable. Press {key:mount} to call it again." % w.c.name)
+		if not quiet: g.say("The %s trots home to the stable. Press {key:mount} to call it again." % w.c.name)
 	else: w.flee = 5.0
 	var at := _spot(cos(p.yaw) * 0.9, -sin(p.yaw) * 0.9)
 	p.x = at.x; p.z = at.y
@@ -491,7 +491,7 @@ func tame_done() -> void:
 	ride.tame = false
 	c.tamed = Time.get_unix_time_from_system()
 	var where := store(c)
-	g.say("Tamed! " + c.name + (" joins your %s." % where if where != "" else " trusts you, but you have no stable with room. It will leave when you get down."), Color("#ffe8a0"))
+	g.say("Tamed! The " + c.name + (" joins your %s." % where if where != "" else " trusts you, but you have no stable with room. It will leave when you get down."), Color("#ffe8a0"))
 	Sfx.play("stairs"); g.shake(0.5)
 	g.fx_ring(Vector3(g.player.x, Wild.gy(g.player.x, g.player.z) + 0.1, g.player.z), 2.0, Color("#ffe8a0"))
 	if where != "": ride.w.mine = true; rhc().act = c.id
@@ -529,7 +529,7 @@ func call_mount() -> void:
 		var grownup = null
 		for o in Breed.all(g):
 			if Breed.grown(g, o.c): grownup = o.c; break
-		if grownup == null: g.say("%s is too young to ride." % a.c.name); return
+		if grownup == null: g.say("The %s is too young to ride." % a.c.name); return
 		C.act = grownup.id; a = find_owned(C.act)
 	if not open_here(): g.say("Call your mount out in the open world."); return
 	var p = g.player
@@ -682,7 +682,7 @@ func _ride_tick(dt: float) -> void:
 			if up and wing > 0.0: want = 0.0 if p.jy > ceil_y else 6.0; wing = max(0.0, wing - dt)
 			elif up:
 				want = -1.4
-				if g.time - tired_t > 6.0: tired_t = g.time; g.say("%s is spent and can only glide. Land and let it rest." % ride.c.name, Color("#ff9a7a"))
+				if g.time - tired_t > 6.0: tired_t = g.time; g.say("The %s is spent and can only glide. Land and let it rest." % ride.c.name, Color("#ff9a7a"))
 			else: wing = min(mx, wing + 0.5 * dt)
 			if P0.get("hover", false) and not up: want = maxf(want, -0.6)   # an aetherwing hangs in the air
 			p.vy += (want - p.vy) * min(1.0, dt * 3.0)

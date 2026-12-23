@@ -573,7 +573,7 @@ func giant_down(e) -> void:
 		g.add_pickup("item", e.x - 0.7, e.z, {"it": DB.make_item(4 if randf() < 0.5 else 3, lv)})
 		g.player.potions += 2
 		g.shake(0.9); Sfx.play("stairs")
-		g.say("%s has fallen! Its horde crumbles. It rises again in 1 hour." % T.name, Color("#ffcf5a"))
+		g.say("%s has fallen! Its horde crumbles. It rises again in 1 hour." % DB.said(T.name), Color("#ffcf5a"))
 	else:
 		var t: String = e.get_meta("lairboss")
 		Realms.mark(g, "lair", t)

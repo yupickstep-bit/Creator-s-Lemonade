@@ -530,7 +530,7 @@ func check() -> void:
 			if st.c.has(key): continue
 			if val(M[i][0]) >= float(M[i][1]):
 				st.c[key] = 1; xp(k, float(M[i][3]))
-				g.say("%s %s (+%d %s)" % [D.RSPEC[k].ic, M[i][2], int(M[i][3]), D.RSPEC[k].xpn], Color(D.RSPEC[k].c))
+				g.say("%s Done: %s (+%d %s)" % [D.RSPEC[k].ic, M[i][2], int(M[i][3]), D.RSPEC[k].xpn], Color(D.RSPEC[k].c))
 
 
 func _ok(o: Dictionary, b) -> bool:

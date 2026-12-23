@@ -619,7 +619,7 @@ static func all_items(p) -> Array:
 static func broke(g, it: Dictionary) -> void:
 	if it.get("broke", false): return
 	it.broke = true
-	g.say("Your %s has broken! It works at half strength until it is repaired at the forge." % DB.full_name(it), Color("#ff9a5a"))
+	g.say("Your %s broke! Half strength until a repair at the forge." % DB.full_name(it), Color("#ff9a5a"))   # (a sword or leggings: right for both)
 	Sfx.play("hit", -4.0, 0.6)
 	g.player.recompute()
 

@@ -1991,8 +1991,8 @@ func see(p: Dictionary, d: float) -> void:
 	var TT: Dictionary = T[p.t]
 	if not D.has(p.id):
 		var e := mark(p.id); e.t = Time.get_unix_time_from_system(); e.day = int(g.sky.dayn)
-		var cn: String = CAT[TT.cat][0].to_lower()
-		g.say("Unknown landmark: %s %s stands nearby. It is marked on your map." % ["an" if cn.left(1) in ["a", "e", "i", "o", "u"] else "a", cn], Color("#e8d8b0"))   # "an ancient ruin", "a settlement"
+		var cn: String = {"under": "way underground", "military": "stronghold", "legend": "legendary place"}.get(TT.cat, CAT[TT.cat][0].to_lower())   # (those three aren't names of a thing)
+		g.say("Unknown landmark: %s %s is nearby. It is marked on your map." % ["an" if cn.left(1) in ["a", "e", "i", "o", "u"] else "a", cn], Color("#e8d8b0"))   # "an ancient ruin", "a settlement"
 		Sfx.play("coin", -10.0, 0.6)
 	if d < 22.0 and not known(p.id):
 		var e2 := mark(p.id); e2.ex = true; e2.exT = Time.get_unix_time_from_system()

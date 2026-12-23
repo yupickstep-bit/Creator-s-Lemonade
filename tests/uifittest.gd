@@ -129,6 +129,10 @@ func _ready() -> void:
 		for i in mid.call(said): had[i] = int(had.get(i, 0)) + 1
 		g._msg_tick(1.0)
 	check(most <= 3 and had.size() == 5 and had.values().min() >= 3 and g.msgs.is_empty(), "never more than three at a time, and each waiting line still has its three seconds and more (%s)" % str(had))
+	for t in ["The lord wakes!", "Too tired to roll!", "No potion left."]: g.say_now(t); g._msg_tick(0.5)
+	g.say_now("The lord has fallen!"); said = await hud_says()
+	check("The lord has fallen!" in said and not "The lord wakes!" in said and "Too tired to roll!" in said and "No potion left." in said, "a fourth line that can't wait stands at once too, in place of the oldest")
+	g.msgs.clear()
 	# what you pick up goes to the side, the same things on one line
 	for i in 3: g.got("Pebble", Color.WHITE)
 	for i in 2: g.got("Iron Ore", Color.WHITE, 2)
@@ -489,7 +493,7 @@ func level_ups(who: String) -> void:
 			sp.S().x[way] = {"xp": 0.0, "L": Spec.MAXL - 1}; sp.xp(way, 1.0e6)
 			g.hints.cur = "level"; g.hints.t = 0.0
 			for m in g.msgs: m.life = float(m.s) - 0.4   # all up at once, and not fading
-			check(K.L == L0 + 1 and g.msgs.size() == 4 and g.xp_fl.size() == 2, "level %d, and the message, the vow, the pet's and the tradition's lines are up (%d), the EXP of two foes at once on one line (%d)%s" % [K.L, g.msgs.size(), g.xp_fl.size(), nm])
+			check(K.L == L0 + 1 and g.msgs.size() == 4 and g.xp_fl.size() == 1 and g.xp_fl[0].n == 3 * (12 if who == "new" else 61728394), "level %d, and the message, the vow, the pet's and the tradition's lines are up (%d), the EXP of three foes, one after another, in one number (%d)%s" % [K.L, g.msgs.size(), g.xp_fl.size(), nm])
 			await look("level_hud" + nm, hud)
 			g.net_ui.open_ = false; g.hints.cur = ""
 			for m in ["grace", "skills", "move", "stable"]:

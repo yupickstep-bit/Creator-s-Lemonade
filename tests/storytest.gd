@@ -191,6 +191,7 @@ func _ready() -> void:
 	g._station_go(station("sty:" + pid)); await frames(1)
 	check(g.stations.mode == "story" and St.dlg.who.begins_with(Story.D.STYN[pid].n), "and talks to you")
 	check(Story.D.STYN.values().all(func(N): return (", " if not N.t.begins_with("of ") else " of ") in Story.titled(N)) and St.dlg.who == Story.titled(Story.D.STYN[pid]) and station("sty:" + pid).n == St.dlg.who, "named as one says it, with a comma before what they are (%s)" % St.dlg.who)
+	check(DB.said("Mother Silt, the Tidewarden") + " has fallen!" == "Mother Silt, the Tidewarden, has fallen!" and DB.said("Grak the Bat Lord") == "Grak the Bat Lord", "a name with a comma in it takes another behind it")
 	g.stations.close()
 	# out in the land they walk up behind you (they used to appear 4 m before your eyes), and find you again if you leave them
 	St.S().s["conqueror"] = {"st": 2, "i": 0, "q": 0}

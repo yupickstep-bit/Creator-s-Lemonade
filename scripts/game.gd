@@ -428,7 +428,7 @@ func enter_wild(at := Vector2.INF) -> void:
 	floor_n = Wild.level_at(player.x, player.z)
 	Sfx.play("stairs")
 	play_music("dun1")
-	if by_gate: say("The wild lands. Aldmoor's gate is behind you: walk back through it to go home.", Color("#c9e4a0"))
+	if by_gate and hints.on() and not hints.seen("map"): say("The wild lands. Aldmoor's gate is behind you: walk back through it to go home.", Color("#c9e4a0"))   # (the first time out)
 	wild.free_spot(player, Player.RADIUS, false, 4.0)   # an old save's spot may now be inside a wall or a piece of furniture
 	save_now()
 
@@ -483,7 +483,7 @@ var hard_fallen := false   # a Hardcore character died: the run is over for good
 var death_t := 0.0
 var dforge_chance := 0.18          # the "You died" card
 var death_msg: Array = []
-var xp_fl: Array = []       # "+12 EXP" floating up by the bar
+var xp_fl: Array = []       # "+12 EXP" floating up by the bar (one at most: xp_up)
 var realm_ui: Control
 var realm_t := 5.0
 var dip_t := 30.0
@@ -682,9 +682,10 @@ func say(t: String, col: Color = Color("#f3e6c8"), feed: bool = false, now: bool
 	feed = feed or t.begins_with("New creature:")   # the codex says it without the flag
 	var mine: Array = msgs.filter(func(m): return bool(m.get("feed", false)) == feed)
 	var s := 6.0 if feed else (3.5 if mine.size() >= 3 else 5.0)   # a backlog moves on faster
-	if mine.size() >= (8 if feed else 6):   # too many: the one that has stood the longest goes, never one that still waits before one you have read
-		msgs.erase(mine.reduce(func(a, b): return b if b.s - b.life >= a.s - a.life else a))
-	msgs.insert(msgs.filter(func(m): return m.get("now", false)).size() if now else msgs.size(), {"t": t, "c": col, "life": s, "s": s, "feed": feed, "now": now})
+	var first: Array = msgs.filter(func(m): return m.get("now", false))
+	var full: Array = first if now and first.size() > 2 else (mine if mine.size() >= (8 if feed else 6) else [])
+	if not full.is_empty(): msgs.erase(full.reduce(func(a, b): return b if b.s - b.life >= a.s - a.life else a))   # the one that has stood the longest goes, never one that still waits before one you have read
+	msgs.insert(first.filter(func(m): return m in msgs).size() if now else msgs.size(), {"t": t, "c": col, "life": s, "s": s, "feed": feed, "now": now})
 
 
 ## a line that can't wait: a lord wakes or falls, the doors slam, the answer to a key you just pressed. It stands first, at once
@@ -927,7 +928,7 @@ func on_boss_wake(e: Enemy) -> void:
 	if e == guard:
 		boss_fight = true
 		extras.lock_boss_doors(true)
-		say_now(e.m.name + " awakens!", Color("#ff6a5a"))
+		say_now(DB.said(e.m.name) + " awakens!", Color("#ff6a5a"))
 		play_music("calm")
 
 
@@ -1723,7 +1724,7 @@ func kill(e: Enemy) -> void:
 	if e == guard:
 		guard = null; boss_fight = false
 		extras.lock_boss_doors(false)
-		say_now(e.m.name + " has fallen!", Color("#ffdf6b"))
+		say_now(DB.said(e.m.name) + " has fallen!", Color("#ffdf6b"))
 		if stairs_sealed:
 			stairs_sealed = false
 			say_now("The stairs are open!", Color("#9fe4ff"))
@@ -1777,9 +1778,9 @@ func later(t: float, f: Callable) -> void:
 	timers.append({"t": t, "f": f})
 
 
-## "+12 EXP" floats up over the bars; gains close together make one line (they lay on each other)
+## "+12 EXP" floats up over the bars; more while it is there is added to it (two lines lay on each other)
 func xp_up(n: int) -> void:
-	if not xp_fl.is_empty() and xp_fl[-1].t < 0.8: xp_fl[-1].n += n; xp_fl[-1].t = 0.0
+	if not xp_fl.is_empty(): xp_fl[-1].n += n; xp_fl[-1].t = 0.0
 	else: xp_fl.append({"t": 0.0, "n": n})
 
 

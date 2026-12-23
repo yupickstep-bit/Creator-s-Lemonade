@@ -149,7 +149,7 @@ func turn_in(i: int) -> String:
 	var r1 := rank()
 	if r1 >= 6: life_set("guildS", 1)
 	p.recompute()
-	if r1 > r0: return "The Guild Master stamps your card: you are now a %s-rank adventurer!" % GR[r1]
+	if r1 > r0: return "The Guild Master stamps your card: you are now an adventurer of rank %s!" % GR[r1]
 	return "Quest turned in: +%d coins, +%d guild points." % [q.coins, q.pts]
 
 
@@ -164,7 +164,7 @@ func add_pts(n: int, why: String) -> void:
 	g.player.recompute()   # the rank's perks (damage, coin gain)
 	g.say("%s: +%d Guild points." % [why, n], Color("#f6cf4e"), true)
 	if r1 > r0:
-		g.say("The Guild marks your card: you are now a %s-rank adventurer!" % GR[r1], Color(GRC[r1]) if r1 < GRC.size() else Color("#f6cf4e"))
+		g.say("The Guild marks your card: you are now an adventurer of rank %s!" % GR[r1], Color(GRC[r1]) if r1 < GRC.size() else Color("#f6cf4e"))
 		Sfx.play("stairs")
 
 

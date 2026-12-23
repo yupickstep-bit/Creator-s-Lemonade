@@ -432,4 +432,4 @@ static func grow_tick(g, el: float) -> void:
 			G.gt = float(G.get("gt", 0.0)) + el / 2400.0
 			if grown(g, o.c):
 				if str(o.c.name).begins_with("Young "): o.c.name = str(o.c.name).substr(6)
-				g.say("%s is grown. It can carry you now." % o.c.name, Color("#7de07d"))
+				g.say("The %s is grown. It can carry you now." % o.c.name, Color("#7de07d"))
