@@ -38,6 +38,7 @@ var _sat := 1.0            # the colour left in the world, and how dull its soun
 var _wet := 0.0
 var src_player := false    # set while your own attack is landing (Game.player_fire, your shots)
 var swing_mul := 1.0       # this swing's damage: clean strike or winded (set by Player.try_fire)
+var landed := false        # did your last melee blow meet a foe (Game._player_fire)
 var swing_dir := 0.0       # which way the melee blow landing now sweeps (-1 right to left, 1 left to right; Player.land_strike)
 var riposte := false       # the blow landing now is a riposte
 var last_e: WeakRef = null # the foe you last struck, and when, so its death can count as your kill
@@ -128,6 +129,49 @@ func rumble(kind: String, k := 1.0) -> void:
 
 
 # ---------------------------------------------------------------- your blows
+
+## what a blow with w sounds like in the air: {nm, vol, pitch, peak: seconds until it is loudest, which is to fall on the blow itself}
+static func air_of(w: Dictionary, heavy: bool) -> Dictionary:
+	var pat := "fist" if w.get("fist", false) else ("great" if DB.is_two(w) and w.get("pat", "") == "slash" else str(w.get("pat", "slash")))
+	var L: Array = (D().get("swing", {}).get("heavy" if heavy else "light", {}) as Dictionary).get(pat, ["swing_light", -6.0, 1.0])
+	return {"nm": str(L[0]), "vol": float(L[1]), "pitch": float(L[2]), "peak": num("swing.peak." + str(L[0]), 0.1) / float(L[2])}
+
+
+## your blow is on its way (Player.strike): it is heard as it goes, and a heavy one has effort in it now and then
+func whoosh(s: Dictionary) -> void:
+	var q: Dictionary = s.air
+	s.erase("air")
+	var now := Time.get_ticks_msec()
+	if now - int(_snd_t.get("air", -1000)) < 120: return   # (many quick fists are not a hum)
+	_snd_t["air"] = now
+	Sfx.play_bank("fight", q.nm, q.vol, q.pitch * randf_range(0.95, 1.05))
+	if s.heavy and randf() < num("swing.grunt", 0.5):
+		Sfx.play_bank("folk", ("woman" if str(Chars.body_look().get("sex", "m")) == "f" else "man") + "_work_0", num("swing.grunt_vol", -13.0), randf_range(0.92, 1.04), "Body")
+
+
+## your blow met no foe (Game._player_fire): there is only its air, unless a wall stood within its reach. A blade rings off
+## stone and throws sparks, a hammer knocks chips out of it, a fist only thuds; a tree takes all of them dully
+func on_air(w: Dictionary, R: float) -> void:
+	var p = g.player; var A: Vector3 = p.aim_dir(); var eye := Vector3(p.x, Player.EYE + p.jy, p.z)
+	var pat := str(w.get("pat", "slash")); var hit_p := Vector3.INF; var d := 0.3
+	while d < R:
+		var q := eye + A * d
+		if q.y < 0.05: break   # (into the ground)
+		if g.dun.is_wall(q.x, q.z): hit_p = q - A * 0.05; break
+		d += 0.08
+	if pat == "whip": Sfx.play("whip", -8.0 if hit_p != Vector3.INF else -14.0)   # a whip cracks in the air too
+	if hit_p == Vector3.INF or pat == "whip": return
+	var t: int = g.wild.tile(floori(hit_p.x + A.x * 0.1), floori(hit_p.z + A.z * 0.1)) if g.dun == g.wild else -1
+	if t == Wild.T_CHASM: return   # (a wall for your feet only)
+	hit_p.y += p.ground_y(g)
+	if t == Wild.T_TREE:
+		play_at("hit_wood", hit_p, -8.0); spark(hit_p + A * 0.3, Color(str(D().materials.wood.spark)), 7, 2.6)
+	elif pat == "fist": play_at("hit_stone", hit_p, -13.0); spark(hit_p, Color(str(D().materials.stone.spark)), 4, 1.6)
+	elif AttackFx.on() and g.kit: g.kit.play("burst", hit_p, {"look": "stone" if pat == "hammer" else "steel", "k": 0.8 if pat == "hammer" else 0.6, "world": true})
+	else: play_at("hit_stone" if pat == "hammer" else "hit_metal", hit_p, -9.0)
+	kick_cam(-num("kick.melee", 0.008), 0.0)
+	_jolt = Vector3(0.25, at("hurt.hands_s", 0.25, Vector2(0.2, 0.36)), 0.0)   # and the haft jumps in your hands
+
 
 ## a heavy-weight foe (a boss, a giant) is pushed and staggered less
 func _mass(e) -> float:

@@ -213,6 +213,7 @@ func tick(dt: float, g) -> void:
 	else: swing = max(0.0, swing - dt * vk)
 	var lheld: bool = not strike.is_empty() and strike.left   # (a left punch thrown as the right one bit ran 4x and hit at once)
 	lswing = max(0.0, lswing - dt * (vk if lheld or lswing <= 0.125 else maxf(1.0, 4.0 * float(vk < 1.0))))
+	if strike.has("air") and (lswing if strike.left else swing) <= float(strike.at) + float(strike.air.peak): g.feel.whoosh(strike)
 	if not strike.is_empty() and (lswing if strike.left else swing) <= float(strike.at): land_strike(g)
 	# attacks
 	for i in 2:
@@ -336,7 +337,7 @@ func try_fire(g, i: int, heavy := false) -> void:
 	else:
 		swing = tm.x if tm.x > 0.0 else 0.25; swing_len = swing; swing_off = weapons.size() > 1 and i != cur
 	if tm.x > 0.0:
-		strike = {"w": wf, "src": w, "heavy": heavy, "mul": mul, "clean": clean, "left": lf, "at": tm.x * (1.0 - tm.y)}
+		strike = {"w": wf, "src": w, "heavy": heavy, "mul": mul, "clean": clean, "left": lf, "at": tm.x * (1.0 - tm.y), "air": CombatFeel.air_of(w, heavy)}
 		return
 	if g.feel:
 		g.feel.swing_mul = mul
@@ -352,6 +353,7 @@ func land_strike(g) -> void:
 	strike = {}
 	if s.is_empty() or g == null: return
 	if g.powers and g.powers.flag("ghost"): return   # (you became a ghost before it landed)
+	if s.has("air"): g.feel.whoosh(s)   # (hurried by the next one)
 	if g.feel:
 		g.feel.swing_mul = float(s.mul)
 		if s.clean: g.feel.clean_t = 0.15

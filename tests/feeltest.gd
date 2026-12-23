@@ -18,10 +18,10 @@ func wait(s: float) -> void:
 	await get_tree().create_timer(s).timeout
 
 
-## wait s seconds of the game's clock (a slow headless frame counts as at most 0.05 s of it), at most 3 s for real
+## wait s seconds of the game's clock (a slow headless frame counts as at most 0.05 s of it), at most 15 s for real
 func wait_game(s: float) -> void:
 	var t0: float = g.time; var r0 := Time.get_ticks_msec()
-	while g.time - t0 < s and Time.get_ticks_msec() - r0 < 3000:
+	while g.time - t0 < s and Time.get_ticks_msec() - r0 < 15000:
 		await get_tree().process_frame
 
 
@@ -238,6 +238,7 @@ func _ready() -> void:
 	await frames(2)
 	check(not (kf in g.enemies) and g.feel.mark_c == Color("#ff5a4a"), "a kill shows a red hit marker")
 	await _hurt()
+	await _blows()
 	await _near()
 	print("FEELTEST ", "OK" if fails == 0 else "FAILED", " (%d failed)" % fails)
 	get_tree().quit()
@@ -280,11 +281,7 @@ func _hurt() -> void:
 	for i in 5: f.seep(p.max_hp * 0.01)
 	check(f.hurts.size() == 1 and f._jolt.y < 0.4, "burning and poison show faintly once they took 3 %")
 	# the push never goes into a wall
-	var at := Vector2(p.x, p.z); var way := Vector2.ZERO; var free := 0.0
-	for q in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]:
-		var L := 0.0
-		while not g.dun.is_wall(at.x + q.x * L, at.y + q.y * L) and L < 40.0: L += 0.05
-		if way == Vector2.ZERO or L < free: way = q; free = L
+	var at := Vector2(p.x, p.z); var W := _wall(); var way: Vector2 = W[0]; var free: float = W[1]
 	p.x = at.x + way.x * (free - 0.45); p.z = at.y + way.y * (free - 0.45)
 	p.thrown(way * 3.0); var n := 0
 	while p.shove.length() > 0.01 and n < 400: n += 1; p.tick(0.016, g)
@@ -292,6 +289,69 @@ func _hurt() -> void:
 	check(went < free and not g.dun.is_wall(p.x, p.z), "a push of 3 m into a wall 0.45 m off stops at it (%.2f of %.2f m)" % [went, free])
 	p.x = at.x; p.z = at.y
 	clear_foes()
+
+
+## the nearest wall: [which way, how far]
+func _wall() -> Array:
+	var best := [Vector2.ZERO, INF]
+	for q in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]:
+		var L := 0.0
+		while not g.dun.is_wall(g.player.x + q.x * L, g.player.z + q.y * L) and L < 40.0: L += 0.05
+		if L < best[1]: best = [q, L]
+	return best
+
+
+## the sounds that were started since you last asked, by name
+func _heard() -> Array:
+	var out := []
+	for L in [Sfx._pool, Sfx._pool3]:
+		for q in L:
+			if q.stream == null: continue
+			out.append(q.stream.resource_path.get_file().get_basename() if q.stream.resource_path != "" else str(Sfx._snd.find_key(q.stream)))
+			q.stop(); q.stream = null
+	return out
+
+
+## one blow from start to finish, by hand: {air: seconds from its sound to the moment it lands, heard, hands}
+func _swing(w: Dictionary) -> Dictionary:
+	var p = g.player
+	for i in 9: p.hot[i] = null
+	p.lhand = null; p.hsel = 0
+	if not w.is_empty(): p.hot[0] = w
+	p.sync_hands(); p.stam = p.stam_max(); p.exh = false; p.tired_t = 0.0; p.clean_buf = 0.0
+	p.wcd[0] = 0.0; p.swing = 0.0; p.strike = {}; g.feel._jolt = Vector3.ZERO; g.feel._snd_t.clear(); _heard()
+	p.try_fire(g, 0)
+	var t := 0.0; var air := -1.0
+	while not p.strike.is_empty() and t < 2.0:
+		t += 0.01; p.tick(0.01, g)
+		if air < 0.0 and not p.strike.is_empty() and not p.strike.has("air"): air = t
+	return {"air": t - air if air >= 0.0 else -1.0, "heard": _heard(), "hands": g.feel._jolt.x}
+
+
+## your own blows are heard as they go; one that meets nothing is only air, a blade into a wall rings, a hammer cracks it
+func _blows() -> void:
+	clear_foes()
+	var p = g.player; var at := Vector2(p.x, p.z); var yaw0: float = p.yaw; var by := {}
+	for pat in ["slash", "dagger", "hammer"]: by[pat] = DB.make_weapon(DB.WEAPONS.filter(func(x): return x.pat == pat)[0], 3, 0)
+	var has := func(L: Array, pre: String) -> bool: return L.any(func(n): return str(n).begins_with(pre))
+	p.pitch = 0.0
+	for k in 16:   # (a way with room before you)
+		p.yaw = k * TAU / 16.0
+		if g.dun.los(p.x, p.z, p.x - sin(p.yaw) * 3.5, p.z - cos(p.yaw) * 3.5): break
+	for pat in by:
+		var m: Dictionary = await _swing(by[pat])
+		check(has.call(m.heard, "swing_") and m.air > 0.05 and m.air < 0.4 and m.hands == 0.0 and not ["slash", "stab", "smash", "hit"].any(func(q): return q in m.heard), "a %s that meets nothing is only heard in the air, %.2f s before it would land: %s" % [pat, m.air, m.heard])
+	check(CombatFeel.air_of(by.dagger, false).pitch > CombatFeel.air_of(by.hammer, false).pitch and CombatFeel.air_of(by.slash, true).nm == "swing_heavy", "a heavier weapon, a heavier swing")
+	var W := _wall()
+	p.x = at.x + W[0].x * (W[1] - 0.7); p.z = at.y + W[0].y * (W[1] - 0.7); p.yaw = atan2(-W[0].x, -W[0].y)
+	var a: Dictionary = await _swing(by.slash); var b: Dictionary = await _swing(by.hammer); var c: Dictionary = await _swing({})
+	check(has.call(a.heard, "parry") and a.hands > 0.0, "a blade into a wall rings, throws sparks and jumps in your hand: %s" % [a.heard])
+	check(has.call(b.heard, "crack") and has.call(c.heard, "hit_stone") and not has.call(c.heard, "parry"), "a hammer cracks chips out of it, a fist thuds: %s, %s" % [b.heard, c.heard])
+	var e = foe("skull", 1.2); e.cd = 99.0; e.hp = 1e6; e.max_hp = 1e6; e.set_meta("skip_ai", true); e.tac_cd = 99.0   # (it may not step out of it)
+	p.x = at.x; p.z = at.y; e.x = p.x + 1.1; e.z = p.z; p.yaw = -PI / 2.0
+	var d: Dictionary = await _swing(by.slash)
+	check(e.hp < 1e6 and "slash" in d.heard and has.call(d.heard, "hit_") and not has.call(d.heard, "parry"), "one that lands has the blade's bite and what it struck: %s" % [d.heard])
+	p.yaw = yaw0; clear_foes()
 
 
 ## close to death: a heart that quickens, colour that drains, and all of it gone once you are healed

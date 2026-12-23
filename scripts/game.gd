@@ -1354,8 +1354,10 @@ func _player_fire(w: Dictionary) -> void:
 			if pat == "fist" and powers.looks: powers.looks.punch(-1.0 if w.get("left", false) else 1.0, near_e)
 		myth.prism(w, d)   # Prismpaw's star-cats
 		if w.has("sb"): blades.on_swing(w, d)   # Bladewind, a living blade's forms
-		if pat == "hammer": fx_ring(Vector3(player.x + cos(a0) * 1.2, 0.05, player.z + sin(a0) * 1.2), 1.2, c)
-		Sfx.play({"hammer": "smash", "dagger": "stab", "whip": "whip", "fist": "punch"}.get(pat, "slash"), -6.0, 0.85 if w.has("sb") else 1.0)   # a sound for each kind of weapon
+		if pat == "hammer" and not AttackFx.on(): fx_ring(Vector3(player.x + cos(a0) * 1.2, 0.05, player.z + sin(a0) * 1.2), 1.2, c)
+		feel.landed = near_e != null
+		if near_e != null: Sfx.play({"hammer": "smash", "dagger": "stab", "whip": "whip", "fist": "punch"}.get(pat, "slash"), -6.0, 0.85 if w.has("sb") else 1.0)   # a sound for each kind of weapon
+		else: feel.on_air(w, R)
 		return
 	Sfx.play({"bolt": "zap", "chain": "zap", "nova": "boom", "meteor": "boom", "beam": "hum", "aura": "hum", "bow": "bow", "arrow": "bow", "multi": "bow", "spear": "throw", "throw": "throw", "shuriken": "throw", "boomerang": "throw", "siphon": "magic", "flask": "throw", "orbit": "magic"}.get(pat, "shoot"), -10.0)
 	match pat:
@@ -1793,10 +1795,10 @@ func say_p(txt: String, c: Color) -> void:
 func heavy_fx(w: Dictionary) -> void:
 	var a := player.aim_dir()
 	var at := Vector3(player.x + a.x * 1.6, 0.05, player.z + a.z * 1.6)
-	shake(0.38)
-	fx_ring(at, 1.9, w_color(w))
-	dust(at.x, at.z, 7)
-	Sfx.play("hit", -4.0, 0.7)
+	var ham: bool = w.get("pat", "") == "hammer"
+	if ham or feel.landed or not w.get("pat", "") in CombatFeel.MELEE: shake(0.38); Sfx.play("hit", -4.0, 0.7)
+	if AttackFx.on(): kit.play("slam" if ham else "puff", at if ham else Vector3(player.x + a.x * 0.7, 0.05, player.z + a.z * 0.7), {"look": "stone", "k": 0.5 if ham else 1.0})
+	else: fx_ring(at, 1.9, w_color(w)); dust(at.x, at.z, 7)
 
 
 ## puffs of dust (rDust)
