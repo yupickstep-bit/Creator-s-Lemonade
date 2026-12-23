@@ -363,7 +363,7 @@ func route_masher(b) -> void:
 ## once round every route's loop: a breath, up again after a fall, and whether there is time left
 func _on(b) -> bool:
 	await b.wait(0.3)
-	if b.dead_now:
+	if b.dead_now or b.p.hp <= 0.0:
 		var t: float = b.now
 		while (b.g.death_t > 0.0 or b.p.hp <= 0.0) and b.now - t < 60.0 and not b.ended: await b.wait(0.5)
 		await b.wait(1.5)
@@ -376,7 +376,7 @@ func _on(b) -> bool:
 	return not b.ended
 
 
-func _out_of_it(b) -> bool: return b.dead_now or b.ended
+func _out_of_it(b) -> bool: return b.dead_now or b.ended or b.p.hp <= 0.0   # (going down takes a moment: `dead_now` comes only once you are in Aldmoor)
 
 
 ## the open page's button that does `act` (for `arg`): where many rows say the same words ("48 coins"), this tells them apart
