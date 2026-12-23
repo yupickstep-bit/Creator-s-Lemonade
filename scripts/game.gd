@@ -818,7 +818,11 @@ func start_floor() -> void:
 	if player.A.has("light"): dun.seen.fill(1)   # Lantern Light reveals the whole floor
 	var r0: Dictionary = dun.rooms[0]
 	player.x = r0.cx + 0.5; player.z = r0.cz + 0.5; player.jy = 0.0; player.vy = 0.0; player.pitch = 0.0
-	player.yaw = atan2(-(dun.rooms[1].cx - r0.cx), -(dun.rooms[1].cz - r0.cz))
+	var to := Vector2(dun.rooms[1].cx - r0.cx, dun.rooms[1].cz - r0.cz).normalized(); var best := -2.0
+	player.yaw = atan2(-to.x, -to.y)
+	for d in dun.doors:   # you face the doorway on that side: three floors in four began with a bare wall before you
+		var v := Vector2(d.x + 0.5 - player.x, d.z + 0.5 - player.z).normalized()
+		if is_same(d.room, r0) and v.dot(to) > best: best = v.dot(to); player.yaw = atan2(-v.x, -v.y)
 	# who lives here: the boss room is the big hall (or the farthest room), the rest are for fights
 	var dist0 := func(r): return Vector2(r.cx - r0.cx, r.cz - r0.cz).length()
 	var by_d: Array = dun.rooms.slice(1).filter(func(r): return r != dun.stairs)
@@ -884,7 +888,7 @@ func start_floor() -> void:
 	add_chest(c3.x, c3.y, 1)
 	# the Vault (Castle Aldmoor's, until the town is ported): in the first room of floor 1
 	var ry := snappedf(player.yaw, PI / 2.0); var rt := Vector2(cos(ry), -sin(ry))   # at your right hand: ahead of you it filled the first thing you saw
-	if floor_n == 1: add_vault(player.x + rt.x * 2.2, player.z + rt.y * 2.2, atan2(-rt.x, -rt.y))   # its door to where you come in
+	if floor_n == 1: add_vault(player.x + rt.x * 1.5, player.z + rt.y * 1.5, atan2(-rt.x, -rt.y))   # its door to where you come in
 	if not in_title:
 		extras.place_traps(r0, boss_r)
 		if extras.secret != null: extras.secret_stuff()

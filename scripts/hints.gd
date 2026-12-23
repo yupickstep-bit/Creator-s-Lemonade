@@ -78,8 +78,8 @@ func playing() -> bool:
 	return Player.mouse_on()
 
 
-## a gate's clear screen is up, where the tips stand, or you are going down: they wait
-func _card() -> bool: return g.dying >= 0.0 or (g.gates != null and g.gates.card_t > 0.0)
+## a gate's clear screen is up, where the tips stand, or the card that says you died: they wait
+func _card() -> bool: return g.death_t > 0.0 or (g.gates != null and g.gates.card_t > 0.0)
 
 
 ## the page a tip tells you to open is open: it has nothing left to say
@@ -94,7 +94,7 @@ func _found() -> void:
 func _process(dt: float) -> void:
 	if g == null or g.in_title or not (g.prog is Dictionary): return
 	if not is_same(g.prog, _prog): _prog = g.prog; reset()   # a new game or a load brings this character's prog
-	if not on():
+	if not on() or g.dying >= 0.0:   # (going down: what waits is about the place you leave)
 		cur = ""; queue = []; return
 	_found()
 	if not playing(): return
