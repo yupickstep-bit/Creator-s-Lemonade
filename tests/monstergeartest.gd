@@ -79,7 +79,7 @@ func _ready() -> void:
 	clear_foes()
 	# held weapons
 	var held := {}
-	for b in ["goblin", "kobold", "orc", "troll", "minotaur", "gnome", "lich", "cultist"]:
+	for b in ["goblin", "kobold", "orc", "troll", "minotaur", "gnome", "lich", "cultist", "knight"]:
 		var e = foe(b, 5.0)
 		await frames(1)
 		var gr := gear_of(e)
@@ -97,6 +97,23 @@ func _ready() -> void:
 	await frames(1)
 	var bad := held.keys().filter(func(k): return not held[k])
 	check(bad.is_empty(), "monsters hold their weapons, sized to their bodies %s" % [bad])
+	# in a closed fist (MonsterGear.Fist): up and forward while the arm hangs, point first in a thrust, never in the floor
+	var kn = foe("knight", 5.0)
+	await frames(4)
+	var ap: AnimationPlayer = kn.look.anim
+	var ways := {}
+	for c in [["idle", 0.5], ["attack_stab", 0.25], ["attack_heavy", 0.45]]:
+		ap.play(c[0], 0.0); ap.seek(c[1], true)
+		await frames(2)
+		var sw := gear_of(kn).get_child(0) as Node3D
+		ways[c[0]] = (kn.look.global_basis.inverse() * sw.global_basis.y).normalized()
+		if c[0] == "idle":
+			var ln: float = sw.global_basis.y.length() * MonsterGear._longest("knight_sword", sw)
+			var wide: float = float(D.hold.knight.len) * kn.look.box_h * kn.look.scale.y
+			check(absf(ln - wide) < 0.02, "a held weapon is as long as its table says, however it is turned (%.2f of %.2f m)" % [ln, wide])
+	check(ways.idle.y > 0.3 and ways.idle.z > 0.4, "a knight's sword stands up and forward while he waits %s" % ways.idle)
+	check(ways.attack_stab.z > 0.85, "its point leads in a thrust %s" % ways.attack_stab)
+	check(ways.attack_heavy.z < -0.2, "it tips back over his head before the heavy blow %s" % ways.attack_heavy)
 	# shots are real things
 	clear_foes()
 	var sk = foe("skull", 5.0)

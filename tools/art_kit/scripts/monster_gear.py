@@ -3,13 +3,14 @@
 # Held weapons: the grip is at the origin and the business end points up +Z (the game's +Y), as Folk._hold and the
 # monster looks expect. Thrown things are centred on the origin. Material slots are named for what they are made of
 # (wood, darkwood, iron, rust, bone, leather, cloth, stone, glow) and dressed in game by scripts/prop_kit.gd.
-#   blender -b --python tools/art_kit/scripts/monster_gear.py -- <out dir>
+#   blender -b --python tools/art_kit/scripts/monster_gear.py -- <out dir> [name ...]      (all of them; or only these)
 import bpy, bmesh, math, sys, os, random
 from mathutils import Vector
 
 OUT = sys.argv[sys.argv.index("--") + 1] if "--" in sys.argv else "assets/models/monster_gear"
+ONLY = sys.argv[sys.argv.index("--") + 2:] if "--" in sys.argv else []
 os.makedirs(OUT, exist_ok=True)
-COL = {"wood": (0.42, 0.27, 0.15), "darkwood": (0.2, 0.12, 0.08), "iron": (0.25, 0.25, 0.27), "rust": (0.4, 0.22, 0.12),
+COL = {"wood": (0.42, 0.27, 0.15), "darkwood": (0.2, 0.12, 0.08), "iron": (0.25, 0.25, 0.27), "blade": (0.5, 0.51, 0.54), "rust": (0.4, 0.22, 0.12),
        "bone": (0.85, 0.8, 0.66), "leather": (0.35, 0.22, 0.12), "cloth": (0.5, 0.42, 0.3), "stone": (0.45, 0.44, 0.42),
        "glow": (0.5, 1.0, 0.3)}
 
@@ -235,6 +236,61 @@ def black_greatsword():      # a death knight's dark greatsword
     done(P, "black_greatsword")
 
 
+def knight_sword():          # a knight's arming sword, .95 m, seen from up close: the grip's middle is at the origin
+    reset(); P = []; r = random.Random(17)
+    # the blade is lofted: each ring runs edge, bevel, flat, fuller and round the other side; its lines stay crisp
+    z0, z1, zf = 0.062, 0.86, 0.60                                             # guard, point, where the fuller runs out
+    nicks = {0.243: (1, 0.0034), 0.391: (-1, 0.0026), 0.452: (1, 0.0050), 0.476: (1, 0.0022), 0.588: (-1, 0.0042), 0.655: (1, 0.0030), 0.742: (-1, 0.0020)}
+    zs = sorted({z0 + (0.80 - z0) * i / 26 for i in range(27)} | {0.815, 0.828, 0.839, 0.848, 0.855} | {n + d for n in nicks for d in (-0.0045, -0.001, 0.0015, 0.005)})
+    bm = bmesh.new(); rings = []
+    for z in zs:
+        u = (z - z0) / (z1 - z0)
+        w = (0.0258 - 0.0085 * u) * (1 - max(0.0, (z - 0.755) / (z1 - 0.755)) ** 2.3) ** 0.85          # a long taper, then the point
+        t = 0.0031 - 0.0011 * u; t *= min(1.0, w / 0.012)
+        f = 0.0062 * min(1.0, max(0.0, (zf - z) / 0.05)) ** 0.5; dip = 0.0017 * min(1.0, max(0.0, (zf - z) / 0.03))   # the fuller, closing to nothing
+        f = max(f, 0.0008); b = max(0.60 * w, f + 0.0015 * min(1.0, w / 0.012))
+        e = {1: w + r.uniform(-0.0005, 0.0003), -1: w + r.uniform(-0.0005, 0.0003)}
+        for n, (side, deep) in nicks.items():
+            if -0.002 < z - n < 0.0025: e[side] -= deep
+        half = [(b, 0.80 * t), (f, t), (0.55 * f, t - dip), (-0.55 * f, t - dip), (-f, t), (-b, 0.80 * t)]
+        ring = [(e[1], 0.0003)] + half + [(-e[-1], 0.0003), (-e[-1], -0.0003)] + [(-x, -y) for x, y in half] + [(e[1], -0.0003)]
+        bow = 0.0022 * math.sin(math.pi * u)                                   # bent and straightened once too often
+        rings.append([bm.verts.new((x, y + bow, z)) for x, y in ring])
+    k = len(rings[0])
+    for a, c in zip(rings, rings[1:]):
+        for i in range(k): bm.faces.new([a[i], a[(i + 1) % k], c[(i + 1) % k], c[i]])
+    tip = bm.verts.new((0, 0, z1))
+    for i in range(k): bm.faces.new([rings[-1][i], rings[-1][(i + 1) % k], tip])
+    for ed in bm.edges:                                                        # every line along the blade is a crease
+        if abs(ed.verts[0].co.z - ed.verts[1].co.z) > 1e-5: ed.smooth = False
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    me = bpy.data.meshes.new("bl"); bm.to_mesh(me); bm.free()
+    b = bpy.data.objects.new("bl", me); bpy.context.scene.collection.objects.link(b); b.data.materials.append(mat("blade")); P.append(b)
+    # the crossguard: straight, waisted, its ends spread and turned a hair toward the point
+    bm = bmesh.new(); rings = []
+    for x, hy, hz, dz in [(-0.0935, 0.0070, 0.0075, 0.004), (-0.0885, 0.0088, 0.0092, 0.0036), (-0.070, 0.0062, 0.0062, 0.002), (-0.030, 0.0068, 0.0066, 0.0002), (-0.013, 0.0112, 0.0092, 0),
+                          (0.013, 0.0112, 0.0092, 0), (0.030, 0.0068, 0.0066, 0.0002), (0.070, 0.0062, 0.0062, 0.002), (0.0885, 0.0088, 0.0092, 0.0036), (0.0935, 0.0070, 0.0075, 0.004)]:
+        rings.append([bm.verts.new((x, hy * math.cos(a) * 1.08, 0.0565 + dz + hz * math.sin(a) * 1.08)) for a in [math.pi / 8 + math.pi / 4 * i for i in range(8)]])
+    for a, c in zip(rings, rings[1:]):
+        for i in range(8): bm.faces.new([a[i], a[(i + 1) % 8], c[(i + 1) % 8], c[i]])
+    bm.faces.new(rings[0]); bm.faces.new(rings[-1]); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    me = bpy.data.meshes.new("gd"); bm.to_mesh(me); bm.free()
+    g = bpy.data.objects.new("gd", me); bpy.context.scene.collection.objects.link(g); g.data.materials.append(mat("iron")); rough(g, 0.0004, 5); P.append(g)
+    # the grip: a wooden core swelling in the middle, bound with a leather strap whose turns overlap, a cord at each end
+    core = cyl(0.0125, 0.10, (0, 0, 0), "leather", v=10); core.scale = (1.0, 0.82, 1.0); P.append(core)
+    n = 13
+    for i in range(n):
+        z = -0.044 + 0.088 * i / (n - 1); s = 1 + 0.13 * math.cos((z / 0.05) * math.pi / 2) + r.uniform(-0.025, 0.025)
+        c = cyl(0.0142 * s, 0.0085, (0, 0, z), "leather", rot=(0.16, r.uniform(-0.04, 0.04), 0), v=10, r2=0.0127 * s); c.scale = (1.0, 0.84, 1.0); P.append(c)
+    for z in (-0.0485, 0.0475): P.append(cyl(0.0152, 0.005, (0, 0, z), "iron", v=10))
+    # the pommel: a wheel standing in the blade's plane, its faces dished with a raised boss
+    for y, r1, r2, d in [(0, 0.0235, 0.0235, 0.0125), (-0.0088, 0.0165, 0.0225, 0.0052), (0.0088, 0.0225, 0.0165, 0.0052)]:
+        P.append(cyl(r1, d, (0, y, -0.0715), "iron", rot=(-math.pi / 2, 0, 0), v=18, r2=None if r1 == r2 else r2))
+    for s in (-1, 1): P.append(cyl(0.0085, 0.004, (0, s * 0.0122, -0.0715), "iron", rot=(-s * math.pi / 2, 0, 0), v=10, r2=0.006))
+    P.append(cyl(0.0042, 0.008, (0, 0, -0.0965), "iron", v=6))                # the tang's end, hammered over
+    done(P, "knight_sword")
+
+
 def pick():                  # a gnome's mining pick
     reset(); P = []
     grip(P, 0.45, 0.016)
@@ -301,8 +357,8 @@ def spore_pod():             # a mushroom's spore pod (the cloud itself is drawn
 
 
 for f in [goblin_blade, goblin_bow, goblin_staff, goblin_bomb, sling, orc_axe, club, maul, great_axe, bone_sword, ritual_dagger,
-          lich_staff, black_greatsword, pick, arrow, rock, boulder, bone_shard, throw_axe, web_glob, spore_pod]:
-    f()
+          lich_staff, black_greatsword, knight_sword, pick, arrow, rock, boulder, bone_shard, throw_axe, web_glob, spore_pod]:
+    if not ONLY or f.__name__ in ONLY: f()
 # a contact sheet to check them by eye
 reset()
 from bpy import ops

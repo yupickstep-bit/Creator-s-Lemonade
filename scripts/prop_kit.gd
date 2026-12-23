@@ -8,9 +8,10 @@ extends RefCounted
 ## where scripts/harness.gd ties a team. make() returns null when a model is missing, so callers keep their old builds.
 
 const DIR := "res://assets/models/props/"
-## slot name -> [texture set, tint]; "glow" is a plain glowing colour
+## slot name -> [texture set, tint, how much of a mirror its metal is (1 when left out)]; "glow" is a plain glowing colour
 const SLOTS := {"wood": ["world/planks", Color(1, 1, 1)], "darkwood": ["world/dark_planks", Color(1, 1, 1)],
 	"iron": ["world/iron", Color(0.5, 0.5, 0.54)], "steel": ["world/iron", Color(0.5, 0.52, 0.58)],
+	"blade": ["world/iron", Color(0.78, 0.79, 0.82), 0.65],   # a blade that must be seen in the dark: a full mirror has nothing to show there and is black
 	"gold": ["world/gold", Color(1, 1, 1)], "stone": ["world/town_stone", Color(0.92, 0.92, 0.94)], "granite": ["lands/blank_stone", Color(1.0, 1.0, 1.02)],
 	"canvas": ["people/linen", Color(0.95, 0.9, 0.8)],
 	"rust": ["world/rusted_iron", Color(1, 1, 1)], "bone": ["people/bone", Color(1, 0.97, 0.9)],
@@ -87,6 +88,7 @@ static func _mat(nm: String, glow: Color, tints := {}) -> Material:
 		var S: Array = SLOTS.get(key0, SLOTS.wood)
 		var c: Color = tint if tint is Color else S[1]
 		m = Art.pack_material(S[0], c, true, false)
+		if m != null and S.size() > 2: (m as StandardMaterial3D).metallic *= S[2]
 		if m == null:
 			var f := StandardMaterial3D.new(); f.albedo_color = c; m = f
 	_mats[k] = m

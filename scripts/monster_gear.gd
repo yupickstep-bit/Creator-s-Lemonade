@@ -39,7 +39,7 @@ static func kind_for(m: Dictionary) -> String:
 
 
 static func model(id: String, glow := Color("#b05cff")) -> Node3D:
-	return PropKit.make(id, glow, DIR)
+	return PropKit.make(id, glow, DIR, {"leather": Color(str(data().get("leather", "#6b4a34")))})   # a sweat-dark strap: the props' own leather is pale and striped every haft like candy
 
 
 static func _longest(id: String, n: Node3D) -> float:
@@ -54,7 +54,8 @@ static func _longest(id: String, n: Node3D) -> float:
 	return L
 
 
-## put the body's weapon in its hand (the hand bone's +Y runs to the fingertips, the weapon's +Y to its tip).
+## put the body's weapon in its hand. Most lie in a closed fist (Fist, below); an entry with its own "rot" is fixed to the
+## hand bone as it is (that bone's +Y runs to the fingertips, the weapon's +Y to its tip).
 ## Returns the weapon node, or null when the body holds nothing or has no hand.
 static func hold(look: Node3D, body: String, kind: String, box_h: float) -> Node3D:
 	if look == null: return null
@@ -72,28 +73,83 @@ static func hold(look: Node3D, body: String, kind: String, box_h: float) -> Node
 	S.add_child(at)
 	at.add_child(w)
 	# the weapon's length is a share of the body's height, in the skeleton's own units
-	var k := float(e.get("len", 0.5)) * box_h / _longest(str(e.model), w)
-	w.scale = Vector3.ONE * k / maxf(0.001, _sk_units(S, look))
-	var r: Array = e.get("rot", [0, 0, 0])
-	w.rotation_degrees = Vector3(float(r[0]), float(r[1]), float(r[2]))
+	var want := float(e.get("len", 0.5)) * box_h
+	w.scale = Vector3.ONE * want / _longest(str(e.model), w) / maxf(0.001, _sk_units(S, look))
+	if e.has("rot"):
+		var r: Array = e.rot
+		w.rotation_degrees = Vector3(float(r[0]), float(r[1]), float(r[2]))
+	elif hand == "hand.R" and S.find_bone("fingers.R") >= 0:
+		var f := Fist.new(); f.name = "fist"; f.set_up(S, w, e, look)
+		S.add_child(f)
 	# rigs carry their own scales (armature, bone rests): once it is in the world, measure it against the body and
 	# set it right
-	var want := float(e.get("len", 0.5)) * box_h
-	w.tree_entered.connect(func(): w.get_tree().process_frame.connect(func(): _fit(w, look, want), CONNECT_ONE_SHOT), CONNECT_ONE_SHOT)
+	w.tree_entered.connect(func(): w.get_tree().process_frame.connect(func(): _fit(w, look, want / _longest(str(e.model), w)), CONNECT_ONE_SHOT), CONNECT_ONE_SHOT)
 	return w
 
 
-## make the weapon's longest side `want` long, measured in the body model's own space
+## make one metre of the weapon's model `want` long in the body model's own space, however it is turned
 static func _fit(w: Node3D, look: Node3D, want: float) -> void:
 	if not is_instance_valid(w) or not is_instance_valid(look) or not w.is_inside_tree(): return
-	var inv := look.global_transform.affine_inverse()
-	var box := AABB(); var first := true
-	for mi in w.find_children("*", "MeshInstance3D", true, false):
-		var a: AABB = (inv * (mi as MeshInstance3D).global_transform) * (mi as MeshInstance3D).get_aabb()
-		box = a if first else box.merge(a); first = false
-	if first: return
-	var L := maxf(box.size.x, maxf(box.size.y, box.size.z))
-	if L > 0.0001: w.scale *= want / L
+	var k := (look.global_transform.affine_inverse() * w.global_transform).basis.y.length()
+	if k > 0.0001: w.scale *= want / k
+
+
+## A weapon in a closed fist. The pack's clips were made with empty hands (fingers open, elbow to fingertips one straight
+## line), so weapons grew out of the fingertips and hung through the floor. Each frame, on top of whatever clip plays: the
+## fingers shut round the grip, the grip lies across the palm, and the wrist does its part. An arm that hangs carries the
+## weapon up out of its own line ("rest"); thrown out, it brings the point into line, so a thrust leads with its point and a
+## cut with its edge; over the head the weapon tips back. Numbers: monster_gear.json "fist", and "rest" / "grip" per weapon.
+class Fist extends SkeletonModifier3D:
+	var w: Node3D
+	var hand := -1
+	var shut := {}              # finger bone -> its turn when closed
+	var yaw := 0.0              # where the knuckles run, about the hand's own +Y
+	var pos := Vector3.ZERO     # the middle of the closed fist, in the hand's space
+	var grip := 0.0             # how far up the weapon the fist holds it (metres of its model)
+	var cock: Array = []        # [how steeply the hand points (-1 down .. 1 up), degrees the weapon stands out of the arm's line]
+	var up := Vector3.UP        # the body's up, in the skeleton's space
+	var out := 0.0              # the angle now (tests)
+
+	func set_up(S: Skeleton3D, weapon: Node3D, e: Dictionary, look: Node3D) -> void:
+		var D: Dictionary = MonsterGear.data().fist
+		w = weapon; hand = S.find_bone("hand.R"); grip = float(e.get("grip", 0.0))
+		cock = (D.cock as Array).duplicate(true)
+		for k in cock: if float(k[0]) <= float(D.hang): k[1] = float(e.get("rest", k[1]))
+		var t := Transform3D(); var n: Node = S
+		while n != null and n != look:
+			if n is Node3D: t = (n as Node3D).transform * t
+			n = n.get_parent()
+		up = (t.basis.inverse() * Vector3.UP).normalized()
+		# at rest the fingers lean a little to the palm's side: that tells which way the palm faces on every body
+		var fb := S.find_bone("fingers.R"); var f := S.get_bone_rest(fb)
+		yaw = -PI / 2.0 + atan2(-f.basis.y.z, f.basis.y.x) + deg_to_rad(float(D.palm))
+		pos = MonsterGear._v3(D.at) * f.origin.length()
+		var turn := Basis(Vector3.UP, yaw)          # +X the little finger's side, +Z the back of the hand
+		shut[fb] = Quaternion(turn * Vector3.LEFT, deg_to_rad(float(D.curl))) * f.basis.get_rotation_quaternion()
+		var tb := S.find_bone("thumb.R")
+		if tb >= 0:
+			var r: Array = D.thumb
+			shut[tb] = Quaternion(Vector3.UP, deg_to_rad(float(r[0]))) * Quaternion(turn * Vector3.LEFT, deg_to_rad(float(r[1]))) * S.get_bone_rest(tb).basis.get_rotation_quaternion()
+
+	func _process_modification_with_delta(_dt: float) -> void:
+		var S := get_skeleton()
+		if S == null or not is_instance_valid(w): return
+		for b: int in shut: S.set_bone_pose_rotation(b, shut[b])
+		var s := S.get_bone_global_pose(hand).basis.y.normalized().dot(up)
+		out = float(cock[-1][1])
+		for i in range(1, cock.size()):
+			if s <= float(cock[i][0]):
+				out = lerpf(float(cock[i - 1][1]), float(cock[i][1]), smoothstep(float(cock[i - 1][0]), float(cock[i][0]), s)); break
+		# the wrist takes some of it, the fist the rest
+		var D: Dictionary = MonsterGear.data().fist
+		var bend := clampf((out - float(D.wrist_mid)) * float(D.wrist_k), -float(D.wrist_max), float(D.wrist_max))
+		S.set_bone_pose_rotation(hand, S.get_bone_pose_rotation(hand) * Quaternion(Basis(Vector3.UP, yaw) * Vector3.BACK, deg_to_rad(bend)))
+		w.rotation = Vector3(0.0, yaw, deg_to_rad(out - bend))
+		w.position = pos - w.basis.y * grip
+
+
+static func _v3(a: Array) -> Vector3:
+	return Vector3(float(a[0]), float(a[1]), float(a[2]))
 
 
 ## how many model-space metres one skeleton unit is (the pack's rigs are often imported at 0.01 with a scaled armature)

@@ -610,8 +610,10 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   On four cores Godot gives plain `add_task` work ONE worker, the one that makes the ground at your feet: anything long goes in the
   fast lane (`add_task(..., true)`, as `World2._far_ring` does), and asks `Realms.flat` / `Wild.lat_raw` with only the `spots` near it.
 - Monster weapons and shots (owner): `scripts/monster_gear.gd` (`MonsterGear`), `data/monster_gear.json`, models from
-  `tools/art_kit/scripts/monster_gear.py` in `assets/models/monster_gear`. Bodies hold their weapon on `hand.R` (sized to the
-  body once in the world, `_fit`); shots with a `tx` fly as real things (dagger, arrow, axe, bone, rock/boulder, web, bomb),
+  `tools/art_kit/scripts/monster_gear.py` in `assets/models/monster_gear`. Bodies hold their weapon in a closed right
+  fist (`MonsterGear.Fist`, a SkeletonModifier3D over every clip: fingers shut, haft across the palm, up and forward while the arm hangs,
+  point first in a thrust; `fist`, and `rest`/`grip` per weapon; an entry with `rot` is fixed to the hand bone instead), sized to the
+  body once in the world (`_fit`); shots with a `tx` fly as real things (dagger, arrow, axe, bone, rock/boulder, web, bomb),
   mushrooms puff drifting spore clouds that seek you. Goblins roll a kind (`Enemy.gear`: sword 60, archer 20, bomb 10,
   shaman 10) and attack as it (`Game.goblin_attack`, `goblin_cut`). `--monstergeartest`; pictures `GEAR_ONLY=1 --monstershots`.
 - Sounds (owner): `tools/sound_kit/sounds.py` synthesizes everything (no samples, no AI) into `assets/sounds/<group>/`
