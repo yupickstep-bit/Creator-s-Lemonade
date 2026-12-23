@@ -468,7 +468,7 @@ func vmesh(kind: String) -> Node3D:
 				var arm := _box(n, Vector3(0.045, 1.5, 0.045), Vector3(s * 0.35, 0.93, 0), Color("#2a2420")); arm.rotation.z = s * 0.36
 			_box(n, Vector3(0.3, 0.07, 0.08), Vector3(0, 1.64, 0), Color("#2a2420")); _box(n, Vector3(0.05, 0.22, 0.22), Vector3(0, 1.76, 0), Color("#2a2420"))
 		_:
-			var mats := {"hull": _m(Color("#7a5434")), "floor": _m(Color("#9a7a54")), "wood": HouseKit.mat("nature/bark_oak", Color(1.1, 0.9, 0.7)), "sail": _m(Color("#ece2cc")), "trim": Art.cloth("linen", Color("#a03a32")), "rope": Art.cloth("burlap", Color("#a08a5a"))}
+			var mats := {"hull": _m(Color("#7a5434")), "floor": _m(Color("#9a7a54")), "wood": HouseKit.mat("people/leather", Color(0.6, 0.46, 0.31)), "sail": _m(Color("#ece2cc")), "trim": Art.cloth("linen", Color("#a03a32")), "rope": Art.cloth("burlap", Color("#a08a5a"))}
 			var M := Boats.meshes(kind)
 			for k: String in M:
 				var mi := MeshInstance3D.new(); mi.mesh = M[k]; mi.material_override = mats[k]; n.add_child(mi)

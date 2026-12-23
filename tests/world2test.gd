@@ -51,6 +51,13 @@ func _ready() -> void:
 	WorkerThreadPool.wait_for_task_completion(W.far_paint); W.far_paint = -1; await frames(2)
 	var fi: Image = W.far_mat.get_shader_parameter("map").get_image(); var fp: Color = fi.get_pixel(4400 / g.worldmap.TPP, 2300 / g.worldmap.TPP); var fw := Color(str(WorldArt.land("desert").far))
 	check(absf(fp.r - fw.r) + absf(fp.g - fw.g) + absf(fp.b - fw.b) < 0.15, "and the far desert has the colour of the desert's ground (%s, %s)" % [fp.to_html(false), fw.to_html(false)])
+	var fd: Image = W.far_mat.get_shader_parameter("dry").get_image(); var lakes := 0; var climbs := 0   # a lake's colour climbed the hills beside it
+	for j in range(0, fi.get_height(), 4):
+		for i in range(0, fi.get_width(), 4):
+			var k := Wild.land_at(g.worldmap.X0 + (i + 0.5) * g.worldmap.TPP, g.worldmap.X0 + (j + 0.5) * g.worldmap.TPP)
+			if not Wild.WBIO.has(k) or not fi.get_pixel(i, j).is_equal_approx(Color(Color(Wild.WBIO[k].water).to_html(false))): continue
+			lakes += 1; climbs += int(fd.get_pixel(i, j).is_equal_approx(fi.get_pixel(i, j)))
+	check(lakes > 50 and climbs == 0, "the hills far off wear their land's colour, not that of the lake beside them (%d lakes, %d climb)" % [lakes, climbs])
 	# its hills are the world's own, and its groves stand on them, never in water, a road or a settlement
 	var hv: PackedVector3Array = W.far_land.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]; var off := 0; var top := 0.0
 	for v in hv:

@@ -610,6 +610,7 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   `SkyDay.tick` sets the haze's distances and then calls `Game._view_fog` itself: any line that sets them later in the frame
   puts a wall of haze at 95 m in front of the far view (world2test). The sky's `fogc` is linear.
   The far land wears each land's `far` colour (`land_art.json`: its ground textures' mean; change them with the textures), painted on a worker.
+  Its hills wear the same picture without the lakes (`dry`): a pixel of lake is 32 m wide and turned the hills beside it teal.
   Out to `World2.FAR_R` (512 m) it has the world's own hills (`far_land`, from `Wild.lat_raw`) and groves where Wild grows trees (`far_trees.glb` from
   `far_trees.py`: one MultiMesh a shape, crown colours `far_trees` in `land_art.json`); beyond that it is flat and bare.
   On four cores Godot gives plain `add_task` work ONE worker, the one that makes the ground at your feet: anything long goes in the

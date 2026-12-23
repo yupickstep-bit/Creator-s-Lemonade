@@ -169,6 +169,7 @@ func land_lv(bk: String) -> int:
 const FAR_SH := "shader_type spatial;
 render_mode cull_disabled, diffuse_lambert, specular_disabled;
 uniform sampler2D map : source_color, filter_linear_mipmap, repeat_disable;
+uniform sampler2D dry : source_color, filter_linear_mipmap, repeat_disable;   // the same without its lakes
 uniform bool use_map = true;
 uniform vec4 hole = vec4(1e9, 1e9, -1e9, -1e9);
 instance uniform bool leafy = false;
@@ -180,8 +181,8 @@ void vertex() { lp = VERTEX; crown = COLOR.a; wp = (MODEL_MATRIX * vec4(VERTEX, 
 void fragment() {
 	if (wp.x > hole.x && wp.x < hole.z && wp.z > hole.y && wp.z < hole.w) discard;
 	if (use_map) {
-		vec3 c = texture(map, UV).rgb * 0.92;   // water far off lies at a low angle and shows the bright sky, like the water by you
-		ALBEDO = mix(c, vec3(0.62, 0.72, 0.82), smoothstep(0.12, 0.35, c.b - c.g) * pow(1.0 - abs(dot(NORMAL, VIEW)), 4.0));
+		vec3 c = mix(texture(map, UV).rgb, texture(dry, UV).rgb, smoothstep(-0.1, 0.9, wp.y)) * 0.92;   // a pixel of lake is 32 m wide: its colour climbed the hills beside it
+		ALBEDO = mix(c, vec3(0.62, 0.72, 0.82), smoothstep(0.12, 0.35, c.b - c.g) * pow(1.0 - abs(dot(NORMAL, VIEW)), 4.0));   // water far off lies at a low angle and shows the bright sky, like the water by you
 	} else {
 		ALBEDO = col;
 		if (leafy && crown > 0.5) {   // leaves: light and dark, and gaps at the nearer ones
@@ -215,7 +216,7 @@ func far_build() -> void:
 	var sh := Shader.new(); sh.code = FAR_SH
 	far_mat = ShaderMaterial.new(); far_mat.shader = sh
 	var img: Image = g.worldmap.img.duplicate()
-	_far_painted(img)
+	_far_painted(img, img)
 	var from := {}; var to := {}
 	for k in Wild.WBIO: from[k] = Color(Wild.WBIO[k].grass[0]); to[k] = Color(str(WorldArt.land(k).get("far", Wild.WBIO[k].grass[0])))
 	far_paint = WorkerThreadPool.add_task(_far_paint.bind(img, from, to, g.worldmap.TPP, g.worldmap.X0))
@@ -274,18 +275,21 @@ func _far_ring(cx: float, cz: float) -> void:
 ## the map's own bright colours, turned to those of the ground textures seen from far off (land_art.json `far`): the far
 ## land met the ground at your feet as pale yellow and lime. Water keeps the map's colour. On a worker thread
 func _far_paint(img: Image, from: Dictionary, to: Dictionary, tpp: int, x0: int) -> void:
+	var dry: Image = img.duplicate()
 	for j in img.get_height():
 		for i in img.get_width():
 			var k := Wild.land_at(x0 + i * tpp + tpp / 2, x0 + j * tpp + tpp / 2)
 			if not from.has(k): continue
 			var c := img.get_pixel(i, j); var a: Color = from[k]; var l := c.get_luminance() / a.get_luminance()
-			if absf(c.r - a.r * l) + absf(c.g - a.g * l) + absf(c.b - a.b * l) < 0.09: img.set_pixel(i, j, to[k] * l)
-	img.generate_mipmaps()
-	_far_painted.call_deferred(img)
+			if absf(c.r - a.r * l) + absf(c.g - a.g * l) + absf(c.b - a.b * l) < 0.09: c = to[k] * l; img.set_pixel(i, j, c)
+			else: c = to[k]
+			dry.set_pixel(i, j, c)
+	img.generate_mipmaps(); dry.generate_mipmaps()
+	_far_painted.call_deferred(img, dry)
 
 
-func _far_painted(img: Image) -> void:
-	far_mat.set_shader_parameter("map", ImageTexture.create_from_image(img))
+func _far_painted(img: Image, dry: Image) -> void:
+	far_mat.set_shader_parameter("map", ImageTexture.create_from_image(img)); far_mat.set_shader_parameter("dry", ImageTexture.create_from_image(dry))
 
 
 func _exit_tree() -> void:
