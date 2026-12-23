@@ -123,6 +123,9 @@ func way_ok(w: PackedVector2Array) -> bool:
 		var c := Vector2(float(S0.x), float(S0.z)); var r := float(TT.get(str(S0.t), {}).get("r", 12.0)) + clear
 		for i in w.size() - 1:
 			if c.distance_to(Geometry2D.get_closest_point_to_segment(c, w[i], w[i + 1])) < r: return false
+	# nor through what else was built there (a cave's mound, a house for sale, a camp's wall), like the main roads
+	for q in along(w, 0.0, L, ceili(L)):
+		if Realms._in_way(q): return false
 	return lift(hs, L / n, tan(deg_to_rad(float(R.get("max_grade_deg", 14.0))))) <= float(R.get("lift_m", 3.0))
 
 

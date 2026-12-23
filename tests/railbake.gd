@@ -91,7 +91,8 @@ func _round(a: Vector2, b: Vector2) -> PackedVector2Array:
 			for P in near:
 				if shut: break
 				shut = q.distance_to(Vector2(P.x, P.z)) < float(TT.get(str(P.t), {}).get("r", 12.0)) + clear
-			if shut: A.set_point_solid(c, true); continue
+			# (a cave's mound or a house may lie between two points of the grid)
+			if shut or [Vector2.ZERO, Vector2(4, 0), Vector2(-4, 0), Vector2(0, 4), Vector2(0, -4)].any(func(d): return Realms._in_way(q + d)): A.set_point_solid(c, true); continue
 			var g0 := 0.0
 			for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 				var c2: Vector2i = c + d

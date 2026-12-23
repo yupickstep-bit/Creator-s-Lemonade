@@ -247,6 +247,12 @@ func _ready() -> void:
 			if LN.is_empty() or LN.any(func(e): return not TR.way_ok(e.way)): bad += 1
 			if bent == null and LN.size() == 1 and LN[0].way.size() > 4: bent = h
 		check(W0.size() > 60 and bad == 0, "every way round still keeps off settlements, ruins and cliffs (%d halts on one, %d bad)" % [W0.size(), bad])
+		var PL: Dictionary = Transport.plan(); var thru := 0
+		for k: Vector4i in PL.straight:
+			if k.x > k.z or k.y > k.w: continue
+			var ln := PackedVector2Array([PL.halts[Vector2i(k.x, k.y)], PL.halts[Vector2i(k.z, k.w)]]); var lm := Transport.way_len(ln)
+			if Array(Transport.along(ln, 0.0, lm, ceili(lm))).any(Realms._in_way): thru += 1
+		check(PL.straight.size() > 1000 and thru == 0, "no straight line runs through a cave's mound, a house for sale or a camp's wall (%d do)" % thru)
 		if bent != null:
 			var q0: int = TR.track_q.size(); var B = TR.build_site("rail", bent)
 			check(B != null and TR.track_q.size() > q0, "a halt with only a way round is built and its bent track laid")
