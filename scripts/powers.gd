@@ -23,7 +23,7 @@ class_name Powers
 ## 0 a spark of another: lightning, doubles, thorns, shadows, wolves, explosions. Only 1 and 2 set anything off, so nothing
 ## can loop. The one chain is explosions and fire at a foe's death: a foe dies once, and the next waits _tune.chain_gap.
 
-const HITS := {"cat": "atk", "name": "ability", "pat": "nova", "elems": [], "traits": [], "dmg": 0.0, "ench": [], "sock": [], "rar": 0, "mod": ""}
+const HITS := {"cat": "atk", "name": "ability", "pat": "nova", "elems": [], "traits": [], "dmg": 0.0, "ench": [], "sock": [], "rar": 0, "mod": "", "spark": true}
 
 static var D := {}           # data/powers.json
 static var R := {}           # power id -> its row (i = its number, 1 to 71)
@@ -271,6 +271,7 @@ func on_clear() -> void:
 	moves.clear()
 	if allies: allies.clear()
 	if looks: looks.clear()
+	if mis: mis.clear()
 
 
 func on_die() -> void:
@@ -377,7 +378,7 @@ func foes() -> Array: return g.spec.foes()
 
 ## one that can't be frozen solid, thrown, grabbed, pulled or knocked down
 static func boss(e) -> bool:
-	return e.m.get("boss", false) or e.ai == "colo" or e.has_meta("titan") or e.has_meta("lairboss") or e.has_meta("dvboss") or e.has_meta("gboss") or e.has_meta("dunboss")
+	return e.m.get("boss", false) or e.ai == "colo" or e.has_meta("titan") or e.has_meta("lairboss") or e.has_meta("dvboss") or e.has_meta("gboss") or e.has_meta("dunboss") or e.has_meta("pwm")
 static func big(e) -> bool: return boss(e) or Spec.big(e) or e.has_meta("elite")
 
 
@@ -516,6 +517,7 @@ func _spent(id: String) -> bool: return next.any(func(n): return n.id == id and 
 
 ## Game.hit: how hard this blow lands
 func mul(e, d: float, w: Dictionary, no_chain: bool) -> float:
+	if mis: mis.on_blow(e, w)
 	if kind(w, no_chain) == 0: return d
 	e.set_meta("pw_by", w)
 	if _fx.is_empty() and next.is_empty(): _d0 = d; return d
@@ -722,6 +724,7 @@ func spill(n: float, stolen: bool) -> void:
 ## can, and what is left comes back
 func hurt(d: float, src) -> float:
 	hurt_at = clock
+	if mis: d = mis.blow(d, src)
 	if src != null and is_instance_valid(src) and src is Enemy:
 		for q in _fx:
 			if q[1].k != "hurt": continue

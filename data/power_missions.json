@@ -1,0 +1,171 @@
+{
+	"_doc": "The 22 missions that earn a power (owner, 23 Dec 2026; scripts/power_missions.gd). missions, by power id. Who starts it: by (the talk key of someone who already works in the game), who and at (their name and where they are, for the Powers page: 'Speak to <who>, <at>.'), or, with no by, a sign (signs below) and where (a whole sentence). ask: what you can say to them. say: their story. done: what they add when you have already done it. goal and need: what it asks for and how many; two of each when it has two steps. tr: the tracker's line ({n} so far, {of} how many). rank: the lowest gate rank that counts. How each is counted is in the script.",
+	"_tune": {
+		"_doc": "look_s: how often it looks round. draw_m, drop_m: how near you a sign out in the wild is put up, and how far off it is taken down. read_m: how near you read one. rain: how much of the rain has to be falling. heart_m: how near the middle of a ruin its heart is. old: the state a place must be in to be a ruin. bare_n: after that many blows of your bare hands on the Colossus you are told when another blow spoils it. fight, the two you fight yourself. secs: how long one should last. busy: the share of that time your blows land. least, most: never fewer or more of your blows than that. fit_s: that long after your first blow (or at half its health) what is left of its health is set from what you really do. share: what a plain blow of it takes of your health (the shadow's: what one blow of your weapon would take of you, never outside these two). cap: no blow takes more than this. touch: under the monsters' old way of fighting it hurts at every touch, not once a blow, so times this. leave_m: further than this from where it began and it is over. up_s: how long it stands before you first. near_m: how near the sergeant comes. walk: how fast she walks. rest_s: how long she stays after it. from, to: how near you, how far from you the shadow gets up",
+		"look_s": 0.25, "draw_m": 70, "drop_m": 90, "read_m": 2.0, "rain": 0.15, "heart_m": 12,
+		"old": ["weathered", "damaged", "overgrown", "collapsed", "buried", "burned", "abandoned", "flooded"], "bare_n": 5,
+		"fight": {"secs": 32, "busy": 0.5, "least": 12, "most": 60, "fit_s": 7, "share": {"thousand_hands": 0.13, "shadow_twin": [0.11, 0.16]}, "cap": 0.25, "touch": 0.35, "leave_m": 32, "up_s": 1.8, "near_m": 3.4, "walk": 1.9, "rest_s": 4.0, "from": 4.5, "to": 8.0}
+	},
+	"words": {
+		"_doc": "what is said besides the stories. {goal} {n} {of} {power} are filled in",
+		"new": "In your tracker: {power}.", "earns": "It earns you the power {power}.",
+		"again": "As I said: {goal}", "again_n": "As I said: {goal} You have {n} of {of} behind you.",
+		"sign_done": "What it asks for, you have already done.", "sign_had": "You have done what it asks for.",
+		"sip": "A drink from your flask, or a fall: this gate will not count for Time Break any more. Another one will.",
+		"spoiled": "That blow did not come from your bare hands. What your fists had begun here no longer counts; it takes a Colossus that nothing else has touched.",
+		"knock": "Knock", "busy": "She is on her way home. Let her get there.",
+		"hands": "She will not come to a hand that is holding something. Put away weapon and shield first."
+	},
+	"fights": {
+		"thousand_hands": {
+			"come": "Behind the last house somebody puts down a cup. Then footsteps.",
+			"start": "Ketteridge: \"Hands only. Yours and mine. We stop when one of us sits down.\"",
+			"foul": "Ketteridge: \"That was not your hand.\" She lowers hers. Knock again when yours are empty.",
+			"left": "You walked away from the sergeant, and she goes home. Knock again when you like.",
+			"lost": "Ketteridge: \"Down. Stay there and breathe. The post will be here tomorrow, and so will I.\"",
+			"won": "Ketteridge: \"Enough. Now listen to your hands. They have not stopped, have they? Good. Let the night watch count yours.\""
+		},
+		"shadow_twin": {
+			"start": "Your shadow gets up off the ground. It is holding what you are holding.",
+			"left": "You walk away, and it is only a shadow again. It will get up another night.",
+			"dawn": "The sky pales, and your shadow lies down behind you. It will get up another night.",
+			"won": "Your shadow lowers its hands and comes back to your heels. Another one comes with it."
+		}
+	},
+	"missions": {
+		"thousand_hands": {
+			"where": "Read the notice in the castle's drill yard, Aldmoor.",
+			"say": "Swords stay on the rack this week: the new edges are not up from the forge, and drill goes on without them. Sergeant Ketteridge says a guard reaches for a sword once, and for his hands all night. Whoever has put down forty foes with nothing in their hands may walk to the Hollow Post, at the west end of Lower Aldmoor, and knock. She will come, and she will bring nothing either. The night watch used to count her practice blows through the wall of the guard post. They stopped at a thousand, and she had not.",
+			"goal": ["Defeat 40 foes with your bare hands.", "Knock at the Hollow Post, at the west end of Lower Aldmoor, and beat Sergeant Ketteridge with your bare hands."],
+			"tr": ["{n}/{of} foes defeated bare-handed", "Knock at the Hollow Post, bare-handed"], "tr_now": "Beat the sergeant, bare hands only", "need": [40, 1]
+		},
+		"stormheart": {
+			"by": "n:Old Harl", "who": "Old Harl", "at": "in the Adventurers' Hall, Aldmoor", "ask": "I heard you know something about storms.",
+			"say": "You see this hand? Shut it and the hair stands up on the other one. I was coming home over the plains in the worst rain I ever met, with an Alpha walking behind me, and both of us too tired to pretend. When I hit it, the rain hit it too. I have tried to find that again for thirty years, indoors mostly, which is the wrong place. It wants a great foe and a falling sky, both at once: do it three times and you will not need the sky.",
+			"done": "Three already, by the look of your hair. Then it is yours, and I can stop talking about it.",
+			"goal": "Defeat 3 Alphas or bosses out in the rain.", "tr": "{n}/{of} Alphas or bosses beaten in the rain", "need": 3
+		},
+		"giant_form": {
+			"by": "n:the Guild Master", "who": "the Guild Master", "at": "in the Guild office, Aldmoor", "ask": "I heard you know something about the big gates.",
+			"say": "Last winter a hunter came in to hand back his badge. He had beaten the master of a Rank B gate, and he had to turn his shoulders to get through my door. He had not needed to that morning. By evening he was his own size again, and very quiet about it. Whatever stands at the heart of a big gate is holding something up, and when it falls the weight has to go somewhere. Beat one yourself, Rank B or higher, and tell me how the door feels.",
+			"done": "But you have done that. I ought to have seen it when you ducked under my lamp. It is yours.",
+			"goal": "Beat the master of a Rank B gate or higher.", "tr": "Beat the master of a Rank B gate or higher", "need": 1, "rank": "B"
+		},
+		"shadow_twin": {
+			"where": "Read the carved stone in the Old Market of Gorvane, 370 paces south of Aldmoor.",
+			"say": "WE TRADED HERE BY DAYLIGHT, AND NOT AFTER IT. After dark, the one who walks behind you walks in front. It holds what you hold, and it knows how you fight, for it has followed you to every fight you ever had. Some of us ran, and it ran as fast. Dorrit Lunn, who sold rope, stood still and let it come. She went home with two shadows and was afraid of neither.",
+			"goal": "Go to the heart of any ruin at night, on foot, and beat your own shadow.", "tr": "Go to the heart of any ruin at night, on foot", "tr_now": "Beat your own shadow", "tr_wait": "Your shadow gets up again tomorrow night", "need": 1
+		},
+		"time_break": {
+			"by": "shop:tw2:alch", "who": "the alchemist", "at": "in Greenhollow, 130 paces north-east of Aldmoor", "ask": "I heard you know something about time.",
+			"say": "I sell to hunters, so I count flasks. Eleven go out, eleven come back empty, that is the trade. Then a woman brought all of hers back full. She had walked through a Rank C gate, master and all, without a sip, and she had not hurried either: she said that past a certain room the drops from the ceiling had stopped halfway down and waited for her. I do not stock that. I think it only comes to somebody who has left themselves no second chance, so go in without one.",
+			"done": "Wait. Your flasks came back full too, did they not? Then it has already found you. Go and look at a drop of rain.",
+			"goal": "Clear a Rank C gate or higher without dying or drinking a potion in it.", "tr": "Clear a Rank C gate or higher, no potions, no dying", "need": 1, "rank": "C"
+		},
+		"worldpunch": {"goal": "Kill the Colossus of floor 10 with nothing but your bare hands.", "need": 1},
+		"limit_break": {
+			"by": "guild:cindergate", "who": "the Guild Master of Cindergate", "at": "far to the south", "ask": "I heard you know something about going past a limit.",
+			"say": "Every mould has a line scratched inside it. You pour to the line, because past it the mould cracks and you lose your feet. My mother ran the casting floor here, and once, in a siege, she poured past it on purpose, four moulds in a row, because the wall needed bars twice as thick, and they held. She said the trick is not courage, it is knowing all four moulds as well as your own teeth. Bring four of your powers as far as they will go, then carry four through a Rank A gate and pour past the line.",
+			"done": "But you have poured past it already. I can see it in how you stand. Then there is nothing I can tell you but well done.",
+			"goal": ["Raise 4 powers to rank 5.", "Clear a Rank A gate or higher with 4 powers equipped."], "tr": ["{n}/{of} powers at rank 5", "Clear a Rank A gate or higher with 4 powers equipped"], "need": [4, 1], "rank": "A"
+		},
+		"wolf_pack": {
+			"by": "n:Wenna the Stablemaster", "who": "Wenna the Stablemaster", "at": "in Aldmoor", "ask": "I heard you know something about wolves nobody owns.",
+			"say": "Every animal in here chose me about a week after I had stopped asking. Here is a thing I do not tell the young riders: after the fifth one I ever tamed, I started hearing feet. Soft ones, a bit behind me, mostly in snow, and never leaving a mark in it. Bandits chased me on the north road that winter, and something came out of the dark and put them off their horses, and it was not mine, and it knew me. Tame five of your own, walk slowly afterwards, and listen.",
+			"done": "Five, is it? Then be quiet a moment. No, not me. You. There, behind you.",
+			"goal": "Tame 5 creatures.", "tr": "{n}/{of} creatures tamed", "need": 5
+		},
+		"dragons_breath": {
+			"by": "home:frosthelm:3", "who": "the Hunter of Frosthelm", "at": "far to the north", "ask": "I heard you know something about dragon fire.",
+			"say": "My grandfather killed two dragons and would not sit near a hearth after. He said the fire leaned toward him. People took that for an old man's talk until the night of the long freeze, when the wood was wet and nobody could strike a light, and he coughed, once, into the grate. He never went for a third. He said that with two the fire comes when it likes, and with three it comes when you call.",
+			"done": "Three already? Then move back from my hearth, if you please. It is leaning.",
+			"goal": "Defeat 3 dragons.", "tr": "{n}/{of} dragons defeated", "need": 3
+		},
+		"stone_sentinels": {
+			"by": "n:Ilsabet Marrow", "who": "Ilsabet Marrow", "at": "in her map room, Aldmoor", "ask": "I heard you know something about stone guards.",
+			"say": "I draw every ruin twice, once in spring and once in autumn, to catch my own mistakes. There is one with two stone guards at its door: in the spring sheet they stand at the wall, in the autumn sheet a full pace out from it, and I trust both drawings. Between the two, somebody had gone in and set the old mechanism running again. I believe they were built to look after whoever can make the place work. Three mechanisms ought to be enough for them to make up their minds. The Silent Engine of Belis has one: 540 paces east of Aldmoor.",
+			"done": "You have set three running already? Then they have made up their minds. I shall have to draw you with two stone guards.",
+			"goal": "Solve 3 of the mechanisms inside ruins.", "tr": "{n}/{of} ruin mechanisms solved", "need": 3
+		},
+		"tidal_wave": {
+			"by": "low:1", "who": "the washerwoman", "at": "in Lower Aldmoor, outside the West Gate", "ask": "I heard you know something about the thing in the pond.",
+			"say": "I rinse at the pond because the well is for drinking. In spring I laid out a good linen sheet, and something under the water took hold of the other end. I pulled, it pulled, and then it let go, and the whole pond came up the bank after the sheet, high as my door, and stood there a moment as if it had forgotten which of us it belonged to. The water does not want those things in it either. Clear out five of them, in ponds or in the sea, and I think the water will know who did it.",
+			"done": "That was you, was it, all five of those? Then it knows. Mind my washing.",
+			"goal": "Defeat 5 monsters of the ponds or the sea.", "tr": "{n}/{of} pond or sea monsters defeated", "need": 5
+		},
+		"moonlit_blood": {
+			"by": "n:Sister Pell", "who": "Sister Pell", "at": "in the shrine house, Lower Aldmoor", "ask": "I heard you know something about fighting by moonlight.",
+			"say": "I keep the lamp here for people who come in late, and I have learned to look at their hands. Those who fight by day wash when they arrive. There was a drover who only ever fought at night, to keep his herd, and he never had to wash: the moon had it off him before he reached the gate. I asked him once whether it frightened him. He said it was the only time he was not frightened. Put down twenty-five of the things that walk after dark, and see whether the moon takes an interest in you.",
+			"done": "You have done that already, and your hands are clean. I noticed when you came in.",
+			"goal": "Defeat 25 foes at night.", "tr": "{n}/{of} foes defeated at night", "need": 25
+		},
+		"mirror_skin": {
+			"by": "n:Osric Mailwright", "who": "Osric Mailwright", "at": "at the Armorer's, Aldmoor", "ask": "I heard you know something about armour that throws blows back.",
+			"say": "That mail on the wall was brought back to me after eleven years of war. I look for the damage first, it is how I learn what I got wrong, and there was none: not a scratch, not a bent ring, and so bright I could see my shop in it. I told its owner it had never been worn. She handed me a hammer and told me to throw it, and it went past her and came back. Step out of twenty-five blows at the last possible moment and you will see what I mean about the shine.",
+			"done": "Twenty-five, and not a mark on you. I thought you shone a little. It is yours.",
+			"goal": "Make 25 perfect dodges: roll just before a blow lands.", "tr": "{n}/{of} perfect dodges", "need": 25
+		},
+		"black_sun": {
+			"by": "shop:tw1:inn", "who": "the innkeeper of Ashford", "at": "190 paces north of Aldmoor", "ask": "I heard you know something about red gates.",
+			"say": "The winter the red gate stood over the hill, every candle in this room leaned the same way. Not a draught: I held my hand in the doorway and there was no air moving at all. They leaned toward the hill, and the smoke went flat along the ceiling after them, and a man at that table lost his hat. Then somebody went in there and finished it, and for one breath the whole room leaned the other way. Whoever it was never came in for a drink, so I still do not know what they carried out. Clear a red gate, or one of the double ones, and tell me.",
+			"done": "You? It was you? Then you have had it with you all this time. Keep it away from my candles.",
+			"goal": "Clear a red gate or a double dungeon.", "tr": "Clear a red gate or a double dungeon", "need": 1
+		},
+		"riders_fury": {
+			"by": "post:aldmoor", "who": "the coachmaster", "at": "at Aldmoor's coach post, outside the West Gate", "ask": "I heard you know something about fighting from the saddle.",
+			"say": "We tell new drivers to stop for nothing on the road, and they never believe it until the first time. A driver of ours, Josse, had the west coach. One evening there were eleven of them across the road with a tree down, and he said he looked at the tree, and he looked at his horses, and the horses had already decided. He came in on time. There was nothing wrong with the coach but the smell. Fight fifteen from the saddle, not beside it, and you will find out what he found out: it is not the rider who is angry.",
+			"done": "Fifteen already, and never out of the saddle? Then you do not need me to tell you. Ask what you ride.",
+			"goal": "Defeat 15 foes while riding.", "tr": "{n}/{of} foes defeated while riding", "need": 15
+		},
+		"golden_fist": {
+			"by": "n:the Royal Steward", "who": "the Royal Steward", "at": "in the Treasury, Aldmoor", "ask": "I heard you know something about gold that fights back.",
+			"say": "There is an entry in the crown's books that every Steward has had to initial. A wool merchant came to pay a debt of one hundred thousand coins, in person, in one purse, and refused a guard. He was set upon at the Treasury door by three men. The inquiry found that he struck each of them once, and that the purse was fifteen coins short afterwards, with no thief to account for it. My predecessor wrote in the margin: gold will defend whoever holds enough of it, at its usual rates. Hold a hundred thousand yourself, on your person and not in my vault, and you may check his arithmetic.",
+			"done": "You have held it already. My ledger says so, and so does the way you close your hand. His arithmetic was sound.",
+			"goal": "Hold 100,000 coins at once.", "tr": "{n}/{of} coins held at once", "need": 100000
+		},
+		"lemon_rush": {
+			"by": "n:Pip the pot-boy", "who": "Pip the pot-boy", "at": "in the Gilded Lemon, Aldmoor", "ask": "I heard you know something about people who walk too fast.",
+			"say": "Wren hears the whispers, I only carry the cups. But I can tell you who is good for them: the ones who do five of those secret jobs all start walking the same way, quick, like the floor is warm. I asked Miss Vell, and she said a cup pressed for someone who has earned it goes down the right way, and then she gave me the dishes to do. I have carried about nine thousand cups and I still walk like this, so it isn't the cups. It's the jobs.",
+			"done": "That's you! Five jobs, I counted. You're walking like it already, look at you.",
+			"goal": "Finish 5 of the Gilded Lemon's secret missions.", "tr": "{n}/{of} of the Gilded Lemon's secret missions", "need": 5
+		},
+		"blade_storm": {
+			"by": "folk:rosa", "who": "Rosa", "at": "in her tavern, Aldmoor", "ask": "I heard you know something about the Long Rack.",
+			"say": "The caravan guards who wintered here had a game they called the Long Rack: ten beasts with a knife, ten with a spear, ten with a hammer, and so on along the wall, and whoever got tired of it first bought the ale. One of them never got tired. By the sixth weapon her hands had stopped asking what she had picked up. The night she finished, every knife in my kitchen stood up on its point and turned round to look at her. I made her drink outside after that, but I have never seen a better fighter. Ten foes each with six different kinds of weapon, love, and mind my crockery.",
+			"done": "You have finished it, haven't you? The spoons were turning when you came in. Go on, then, and not near my plates.",
+			"goal": "Defeat 10 foes with each of 6 kinds of weapon. Bare hands and wands are kinds too.", "tr": "{n}/{of} kinds of weapon", "need": 6, "each": 10
+		},
+		"living_weapon": {
+			"by": "n:Master Brandt", "who": "Master Brandt", "at": "at the Weaponsmith's, Aldmoor", "ask": "I heard you know something about a blade that grows.",
+			"say": "Hm. A blade you buy is finished, a blade you make is not, and most smiths never notice, because they sell it. I kept my tenth: ten is when the hands stop copying their teacher. Each time I took it out of the gate it came back a little heavier and cut a little deeper, as if it were still on the anvil and every fight was one more blow of the hammer. Then I was carried home on a door, and it was only a sword again. Forge ten pieces of gear yourself, and do not rush the last one.",
+			"done": "Ten, and I have seen them. The last one was not rushed. Then it will do for you what it did for me.",
+			"goal": "Forge 10 pieces of gear.", "tr": "{n}/{of} pieces of gear forged", "need": 10
+		},
+		"ghost_walk": {
+			"by": "n:the Stair-Keep's warden", "who": "the Stair-Keep's warden", "at": "in Aldmoor", "ask": "I heard you know something about a man who came up twice.",
+			"say": "I write down everyone who goes down, and I cross them off when they come up. One name I have crossed off twice for the same descent. He went past me up the stairs at midnight, grey as wash water, and I said good evening and he said nothing. An hour later he came up again, sweating, and asked me why I was staring. He had been as deep as floor 15, and he said that below a certain floor the dark stops being able to tell whether you are really there. Go to floor 15 and come back once; once is enough for my book.",
+			"done": "But I have you in here already, down to fifteen and up again. Once is enough for my book. It is yours.",
+			"goal": "Reach floor 15 of the Depths.", "tr": "Reach floor {of} of the Depths · deepest so far {n}", "need": 15
+		},
+		"titans_heart": {
+			"where": "Read the notice at Redford Halt, on the Old Line just north of Aldmoor.",
+			"say": "NOTICE TO DRIVERS. The line has been moved off the old way by the Bronze Gate, because the carts would not keep to the rails while Talos was walking. Ganger Rusk sat down against that one's heel for his dinner, taking it for a wall, and has asked us to put down what he heard through it: a heart, one beat to every nine of his own. His own has kept the slow time ever since, and he has not been ill a day. Do not eat your dinner there. If you have to do with a Titan, bring it down, and put your ear to it before it goes quiet.",
+			"goal": "Bring down a Titan.", "tr": "Bring down a Titan", "need": 1
+		},
+		"wild_card": {"goal": "Own 30 powers.", "need": 30}
+	},
+	"signs": {
+		"_doc": "at: town or wild (metres on its map), y the board's middle, yaw the way it faces. kind: post (a board on a post), board (on a wall), hook (a board under an empty hook), stone (a carved stone), knock (the Hollow Post). t the board's few words, n the key's prompt, who the page's heading, say its words (a mission's own story when it has none). room: only read inside it",
+		"drill": {"m": "thousand_hands", "at": "town", "x": 62.6, "z": 42.4, "yaw": 0, "kind": "post", "t": "DRILL\nNOTICE", "w": 1.1, "n": "read the drill notice", "who": "A notice in the drill yard"},
+		"hollow": {"m": "thousand_hands", "at": "wild", "x": 3098.5, "z": 3195.5, "yaw": 1.57, "kind": "knock", "n": "knock at the Hollow Post", "who": "The Hollow Post", "say": "An oak post, worn hollow by knuckles at the height of a chest. Somebody has nailed a slat above the hollow: forty first, then knock.", "path": [[3107.0, 3187.4], [3102.3, 3187.4]]},
+		"market": {"m": "shadow_twin", "at": "wild", "x": 3246.5, "z": 3587.3, "yaw": 3.1416, "kind": "stone", "n": "read the carved stone", "who": "A stone in the Old Market"},
+		"redford": {"m": "titans_heart", "at": "wild", "x": 3181.0, "z": 3151.5, "yaw": 0, "kind": "post", "t": "THE OLD LINE\nNOTICE", "w": 1.4, "n": "read the notice", "who": "A notice at Redford Halt"},
+		"hook": {"m": "worldpunch", "at": "town", "x": 7.42, "z": 15.2, "y": 1.3, "yaw": 1.5708, "kind": "hook", "t": "NOT YET\nHUNG", "w": 0.8, "n": "read the board under the empty hook", "who": "An empty hook", "room": [7, 11, 9, 8], "say": "This hook is kept empty. It is for something far too big for whoever broke it, and their hands were empty too."},
+		"card": {"m": "wild_card", "at": "town", "x": 30.42, "z": 15.2, "y": 1.45, "yaw": 1.5708, "kind": "board", "t": "HOUSE RULE", "w": 1.3, "n": "read the house rule", "who": "The house rule", "room": [30, 11, 9, 8], "say": "House rule, old and never explained: a player who knows enough tricks may leave the last card face down. It turns itself over."}
+	},
+	"master": {
+		"name": "Sergeant Ketteridge",
+		"look": {"sex": "f", "skin": "#b98562", "hair_colour": "#4a3424", "eye_colour": "#3a4a3a", "keys": {"build_muscular": 0.75}, "height": 1.05,
+			"parts": [{"part": "hair_bun", "tint": "#4a3424"}, {"part": "tunic_sleeveless", "tint": "#5a3a2c"}, {"part": "breeches", "tint": "#3a342e"}, {"part": "boots", "tint": "#33241a"}, {"part": "belt", "tint": "#2a1c12"}, {"part": "bracers", "tint": "#cbbf9f"}], "armour": {}, "wear": 0.55}
+	}
+}

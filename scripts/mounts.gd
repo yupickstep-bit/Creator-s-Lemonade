@@ -775,7 +775,7 @@ func breath(kind: String) -> void:
 		var dx: float = e.x - p.x; var dz: float = e.z - p.z; var dd := Vector2(dx, dz).length()
 		if dd > 7.5 or dd < 0.01: continue
 		if (dx * fx + dz * fz) / dd < 0.72: continue
-		g.hit(e, base, W, true)
+		e.set_meta("pw_hit", true); g.hit(e, base, W, true)   # (its breath is your doing)
 	var col := Color("#ff7a2a") if kind == "fire" else Color("#9fe4ff")
 	var y = Wild.gy(p.x, p.z) + p.jy + 0.7
 	for i in range(1, 6): g.fx_ring(Vector3(p.x + fx * i * 1.3, y, p.z + fz * i * 1.3), 0.35 + i * 0.12, col)

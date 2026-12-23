@@ -223,9 +223,12 @@ func _chips() -> void:
 	if float(M.a) >= 45: L.append("Tell me a secret")
 	if not P.noRom and float(M.a) >= 25: L.append("You look lovely today")
 	var pick: Array = []
+	var pw: String = g.powers.mis.ask(P.key) if g.powers.mis else ""   # what they know of a power
+	if pw != "": pick.append(pw)
 	while pick.size() < 5 and not L.is_empty(): pick.append(L.pop_at(Talk.rng.randi() % L.size()))
 	for t in pick:
 		var b := Button.new(); b.text = t; b.focus_mode = Control.FOCUS_NONE; b.add_theme_font_size_override("font_size", 11)
+		if t == pw: b.add_theme_color_override("font_color", Color("#ffe08a"))
 		b.pressed.connect(func(): input.text = t; send())
 		chips.add_child(b)
 
@@ -235,7 +238,8 @@ func send(t := "") -> void:
 	if t == "" or P.is_empty(): return
 	input.text = ""
 	line("You", t, "me")
-	var r := Talk.reply(g, P, t)
+	var r: Dictionary = g.powers.mis.answer(P.key, t) if g.powers.mis else {}
+	if r.is_empty(): r = Talk.reply(g, P, t)
 	line(P.name, r.text, "npc")
 	_head(); _chips()
 	if r.get("eng", false): line("", "💍 You are engaged! Say \"let us have the wedding\" when you are ready, or open the People page (%s)." % Final.key_name("people"), "sys")

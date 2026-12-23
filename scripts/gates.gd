@@ -1052,6 +1052,7 @@ func on_kill(e) -> void:
 			return
 		inside.state = "cleared"
 		if not inside.has("first_clear"): inside.first_clear = str(Chars.me().get("name", "you"))   # first_clear_by in the plan
+		if g.powers.mis: g.powers.mis.gate_clear(inside)
 		# the first clear of this rank, and of this theme, in the save: a bonus on top of the clear's coins and EXP
 		var G := S()
 		if not (G.get("firsts") is Dictionary): G.firsts = {"rank": [], "theme": []}

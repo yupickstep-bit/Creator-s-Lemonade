@@ -1607,6 +1607,7 @@ func hit(e: Enemy, d: float, w: Dictionary, no_chain := false) -> void:
 
 func kill(e: Enemy) -> void:
 	if extras.colo_holds(e): return   # the Colossus still has further to wake
+	if powers.mis and powers.mis.yields(e): return   # who fights you for a power does not die of it
 	enemies.erase(e)
 	player.kills += 1
 	pets.on_kill()
@@ -3180,7 +3181,7 @@ func talk_target():
 			if Talk.KIND.has(s.key): L.append({"x": s.x, "z": s.z, "key": "n:" + Talk.KIND[s.key], "name": Talk.KIND[s.key]})
 			if s.key == "shrine": L.append({"x": s.x, "z": s.z, "key": "n:Lefisha", "name": "Lefisha"})
 			if s.has("talk"): L.append({"x": s.x, "z": s.z, "key": s.talk.key, "name": s.talk.name, "extra": s.talk.extra})
-			if s.key == "cart": L.append({"x": s.x, "z": s.z, "key": "n:Ilsabet Marrow", "name": "Ilsabet Marrow", "extra": {"job": "the royal cartographer", "g": "f", "who": {"sty": "scholarly", "like": ["map", "book", "travel"]}}})
+			if s.key == "cart": L.append({"x": s.x, "z": s.z, "key": "n:Ilsabet Marrow", "name": "Ilsabet Marrow", "extra": {"job": "the royal cartographer", "g": "f", "who": {"sty": "scholarly", "like": ["star", "book", "travel"]}}})
 		for f in people.list:
 			if f.vis: L.append({"x": f.x, "z": f.z, "key": "folk:" + f.fid, "name": f.name, "extra": {"who": f.d.who, "g": f.d.g, "age": f.d.who.age, "job": f.d.who.job, "asleep": bool(f.get("asleep", false))}, "folk": f})
 	elif in_wild:

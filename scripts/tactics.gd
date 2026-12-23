@@ -380,7 +380,7 @@ func pick_target(x: float, z: float, rng: float, need_los: bool, ok: Callable, n
 	var bd := rng
 	var bs := -INF
 	for e in g.enemies:
-		if not is_instance_valid(e) or e.dormant or e.hp <= 0.0 or not ok.call(e): continue
+		if not is_instance_valid(e) or e.dormant or e.hp <= 0.0 or e.has_meta("pwm") or not ok.call(e): continue   # (pwm: that fight is yours alone)
 		var d := Vector2(e.x - x, e.z - z).length()
 		if d >= rng: continue
 		if need_los and not g.dun.los(x, z, e.x, e.z): continue

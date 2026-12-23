@@ -1,0 +1,4 @@
+{
+	"_doc": "The Knight's way of fighting for your own shadow (gear 'shade', scripts/power_missions.gd): all of it, but without a shield before it, and with less rest between blows.",
+	"like": "knight", "guard": "guard", "pause": [0.3, 1.1], "poise": 80
+}

@@ -1,0 +1,18 @@
+{
+	"_doc": "Your shadow when what you hold strikes from afar and is no bow: a wand, a staff, a book, something thrown (gear 'shade_cast', scripts/power_missions.gd). It throws pieces of its own dark: one, three in a row, a wide fan, a slow one that follows you. Up close it shoves you off, and turns on whoever is at its back.",
+	"like": "knight.shade", "stand": 4.6, "moves": {"circle": 5.0, "in": 0.8, "off": 2.5, "hold": 2.0},
+	"attacks": [
+		{"name": "bolt", "use": ["ranged", "quick", "gap"], "kind": "shot", "look": "void", "bolt": "void", "range": [1.6, 12.0], "angle": 35, "windup": 0.65, "active": 0.1, "recovery": 0.6, "damage": 1.25, "poise": 20, "cooldown": 1.0, "weight": 1.0,
+			"clip": "fight/throw", "v": 11.0, "lead": 0.6, "cue": "cue_cast", "snd": "void_cast"},
+		{"name": "string", "use": ["ranged"], "kind": "shot", "look": "void", "bolt": "void", "range": [2.0, 12.0], "angle": 35, "windup": 0.8, "active": 0.1, "recovery": 0.9, "damage": 0.9, "poise": 15, "cooldown": 4.5, "weight": 0.9,
+			"clip": "fight/cast_up", "v": 11.0, "n": 3, "gap": 0.28, "size": 0.8, "lead": 0.6, "cue": "cue_combo", "snd": "void_cast"},
+		{"name": "fan", "use": ["ranged"], "kind": "shot", "look": "void", "bolt": "void", "range": [1.6, 8.0], "angle": 40, "windup": 0.9, "active": 0.1, "recovery": 1.0, "damage": 1.0, "poise": 20, "cooldown": 6.0, "weight": 0.7,
+			"clip": "fight/swipe_r", "v": 9.0, "n": 5, "fan": 60, "size": 0.8, "cue": "cue_cast", "snd": "void_cast"},
+		{"name": "seeker", "use": ["delayed"], "kind": "shot", "look": "void", "bolt": "void", "range": [2.0, 13.0], "angle": 40, "windup": 1.25, "active": 0.1, "recovery": 1.3, "damage": 1.9, "poise": 60, "cooldown": 7.0, "weight": 0.6, "armor": true,
+			"clip": "fight/cast_up", "v": 5.5, "home": 1.6, "size": 1.6, "rad": 0.5, "cue": "cue_heavy", "snd": "void_cast"},
+		{"name": "shove", "use": ["quick"], "range": [0.0, 1.5], "angle": 55, "windup": 0.45, "active": 0.12, "recovery": 0.6, "damage": 0.6, "poise": 60, "cooldown": 2.5, "weight": 1.2, "push": 1.5, "back": 1.8,
+			"clip": "fight/shove", "reach": 1.2, "arc": 50, "lunge": 0.6, "lunge_t": 0.18, "end": 0.9, "cue": "cue_shove", "snd": "body_heavy"},
+		{"name": "turn", "use": ["around"], "range": [0.0, 1.8], "angle": [90, 180], "windup": 0.55, "active": 0.16, "recovery": 0.9, "damage": 0.9, "poise": 40, "cooldown": 3.5, "weight": 1.0,
+			"clip": "fight/back_swing", "reach": 1.2, "arc": 180, "lunge": 0.0, "push": 0.9, "cue": "cue_around", "snd": "swing_light"}
+	]
+}

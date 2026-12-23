@@ -593,6 +593,7 @@ func dress_inside(t, r: Rect2, H: float, P: Dictionary = {}) -> void:
 		who.rotation.y = face
 		var wq: Vector2 = F.call(Vector2(fx + (-0.2 if tx > cx else 0.2), tz + 0.9))
 		t.stations.append({"key": side[1], "n": side[2], "x": wq.x, "z": wq.y, "node": who, "room": r})
+		if side[1] == "lemon_rum": t.stations[-1].talk = {"key": "n:Pip the pot-boy", "name": "Pip the pot-boy", "extra": {"job": "the pot-boy at the Gilded Lemon", "g": "m", "who": {"age": "teen", "sty": "folksy", "fam": "single", "kids": 0, "from": "Aldmoor"}}}
 
 
 ## the first time you step inside: the shop's story (Game._process, when you first stand in its room)

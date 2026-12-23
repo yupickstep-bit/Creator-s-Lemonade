@@ -171,7 +171,7 @@ func _draw() -> void:
 	# someone you could talk to
 	if not dead and not g.talk_ui.visible and not g.transport.busy():
 		var tt = g.talk_target()
-		if tt != null: _txt(c + Vector2(0, 74), "[%s] talk to %s" % [Final.key_name("talk"), tt.name], 15, Color("#e8d8b8"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+		if tt != null: _txt(c + Vector2(0, 74), "[%s] talk to %s%s" % [Final.key_name("talk"), tt.name, "  (knows of a power)" if g.powers.mis and g.powers.mis.knows(tt.key) else ""], 15, Color("#e8d8b8"), HORIZONTAL_ALIGNMENT_CENTER, 0)
 	# health
 	var hb := Rect2(24, V.y - 54, minf(300.0, V.x / 2.0 - 256.0), 22)   # on a narrow page it ends before the hotbar
 	UIKit.card(self, hb, Color(0, 0, 0, 0.6))

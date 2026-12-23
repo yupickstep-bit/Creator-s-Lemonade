@@ -331,6 +331,7 @@ func shit(e, m: float, Pp: Dictionary) -> void:
 	if Pp.has("un") and not e.aggro: d *= 1.0 + float(Pp.un)
 	var n := int(Pp.get("hits", 1))
 	var it := _fist_it(str(Pp.get("el", "")))
+	if Pp.get("k", "") == "bomb": it.bomb = true   # (a flask is no bare hand: the powers' missions ask)
 	for i in n:
 		if is_instance_valid(e) and e.hp > 0.0: g.hit(e, d / (n * 0.75 if n > 1 else 1.0), it)
 	if not is_instance_valid(e): return
@@ -618,7 +619,7 @@ func near_station():
 	for id in npcs:
 		var n: Dictionary = npcs[id]
 		if is_instance_valid(n.node) and Vector2(n.x - g.player.x, n.z - g.player.z).length() < 2.4: return {"key": id, "n": "talk to %s, %s" % [D.RSPN[id].n, D.RSPN[id].t]}
-	return null
+	return g.powers.mis.near_station() if g.powers and g.powers.mis else null   # a sign that begins a power's mission
 
 
 # ---------------------------------------------------------------- talking, a quest step at a time (rspTalk, rspStart, rspStepDone)
@@ -630,6 +631,7 @@ func _dlg(id: String, lines: Array, opts: Array) -> void:
 
 
 func talk(id: String) -> void:
+	if id.begins_with("pw:"): g.powers.mis.read(id); return
 	var N: Dictionary = D.RSPN[id]; var st := S(); var k: String = N.sp
 	st.met[id] = 1
 	var q = st.q.get(k); var L: Array = D.RSPQ.get(k, [])
