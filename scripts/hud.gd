@@ -178,6 +178,7 @@ func _draw() -> void:
 	var k: float = clamp(p.hp / p.max_hp, 0.0, 1.0)
 	draw_rect(Rect2(hb.position + Vector2(2, 2), Vector2((hb.size.x - 4) * k, hb.size.y - 4)), Color("#d23a3a").lerp(Color("#5fd35f"), k))
 	_txt(hb.position + Vector2(8, 17), "%d / %d" % [roundi(p.hp), roundi(p.max_hp)], 16, Color.WHITE)
+	g.powers.ui.health(self, hb)
 	# the Vast's effects, with the seconds left (GHUD)
 	var by := hb.position.y - 30.0   # above the "Level N" line (_bars, V.y - 62)
 	_fx_y = V.y - 76.0
@@ -232,6 +233,7 @@ func _draw() -> void:
 	_hotbar(V, p)
 	if g.base: g.base.draw_hud(self, V)
 	if g.myth: g.myth.draw_hud(self, V)
+	if not g.over: g.powers.ui.hud(self, V)   # the four powers
 	if g.myth and g.myth.creative(): _txt(Vector2(V.x / 2, 22), "CREATIVE", 14, Color("#7de07d"), HORIZONTAL_ALIGNMENT_CENTER, 0)   # the Coin Cave's waves, the Treads' flight (Part 45)   # the gathering ring, the build ghost's label, the tool belt (Part 44)
 	_graves(V)
 	# weapons: two cards beside the hotbar, narrower on a narrow page (they lay on its last slots), what they say cut to fit
@@ -344,6 +346,7 @@ func _msgs(V: Vector2) -> void:
 	var bottom: float = tip.position.y - 16.0 if tip.has_area() else V.y - 150.0   # above the tip's plate
 	if g.death_t > 0.0: bottom = V.y / 2.0 - 62.0   # above the "You died" card
 	var y := 160.0; var n := 0
+	y = maxf(y, g.powers.ui._low)   # below the powers' banner while one is up
 	for m in g.msgs:
 		var s: float = float(m.get("s", 5.0))
 		if bool(m.get("feed", false)) or float(m.life) > s or n >= 3: continue

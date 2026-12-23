@@ -207,7 +207,7 @@ func _draw() -> void:
 	var L := Rect2(most.position, Vector2(maxf(most.size.x, UIKit.fit_least(page)), most.size.y))
 	UIKit.panel(self, win)
 	var x := win.position.x + 24; var y := win.position.y + 36
-	_txt(Vector2(win.end.x - 24 - _coins_w(), y), "%d coins" % g.player.coins, 18, Color("#f6cf4e"))
+	_txt(Vector2(win.end.x - 24 - _coins_w(), y), _coins(), 18, Color("#f6cf4e"))
 	UIKit.shrink_begin(self, most)   # a page too big for a small screen is drawn smaller to stay inside its panel
 	# laid out wider than the window, all of that width is to fit, not just as far as its lines go: letters come in whole pixels, so a line can end a little further on
 	if L.size.x > most.size.x: UIKit._grow(self, Rect2(L.position, Vector2(L.size.x, 1.0)))
@@ -241,6 +241,7 @@ func _draw() -> void:
 		"blade": g.blades.draw(self, L, x, y)
 		"satan": g.deep.draw(self, L, x, y)
 		"skills": g.spec.draw(self, L, x, y)
+		"powers": g.powers.ui.draw(self, L, x, y)
 		"hire": g.world2.draw_hire(self, L, x, y)
 		"storylines": g.story.draw_page(self, L, x, y)
 		"kingdom": g.story.draw_kd(self, L, x, y)
@@ -262,8 +263,9 @@ func _draw() -> void:
 	if msg == "" or UIKit.measure(msg, z) < room - 176.0: _txt(Vector2(win.position.x + 24, win.end.y - 18), "{key:esc} to leave", 12, Color(1, 1, 1, 0.4))   # (a long message takes the whole line)
 
 
-## the width of your coins, written in a page's top right corner
-func _coins_w() -> float: return UIKit.measure("%d coins" % g.player.coins, 18)
+## what a page's top right corner says you have (the Powers page: Power EXP), and how wide that is
+func _coins() -> String: return "%d coins" % g.player.coins if mode != "powers" else g.powers.ui.n0(g.powers.purse()) + " Power EXP"
+func _coins_w() -> float: return UIKit.measure(_coins(), 18)
 
 
 ## how far right a page's top line may run: up to your coins
@@ -551,6 +553,7 @@ func act(a: String, arg) -> void:
 	if a.begins_with("fn"): g.final.act(self, a, arg); return
 	if a.begins_with("dp"): g.deep.act(self, a, arg); return
 	if a in ["spsel", "sppick", "splearn", "speq", "spuneq", "spab"]: g.spec.act(self, a, arg); return
+	if a.begins_with("po"): g.powers.ui.act(self, a, arg); return
 	if a.begins_with("w2"): g.world2.act(self, a, arg); return
 	if a.begins_with("dv"): g.div.act(self, a, arg); return
 	match a:

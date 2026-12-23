@@ -22,7 +22,7 @@
 		"shop": [1040, 40, 1040], "enchant": [1100, 0, 1100], "gamble": [1060, 0, 1060], "grace": [1148, 0, 1148], "bank": [860, 0], "trophies": [860, 0], "stairs": [944, 0],
 		"wands": [1148, 40, 1148], "wsmith": [1148, 40, 1148], "armorer": [1148, 40, 1148], "move": [0, 40, 1190], "stable": [0, 40, 1100], "people": [0, 0], "church": [0, 0, 1100], "housing": [0, 0, 1100],
 		"rstlore": [780, 0], "discover": [0, 40, 1100], "vbook": [0, 40], "rgod": [820, 0], "lamp": [820, 0], "story": [860, 0], "base": [0, 40, 1130], "base_anvil": [720, 0], "base_garden": [840, 0],
-		"creative": [0, 40, 1090], "options": [0, 40, 1130], "blade": [900, 0], "satan": [800, 0], "skills": [0, 40, 1150], "hire": [1000, 0], "storylines": [0, 40], "kingdom": [1010, 40, 1010], "dvaltar": [960, 40, 960],
+		"creative": [0, 40, 1090], "options": [0, 40, 1130], "blade": [900, 0], "satan": [800, 0], "skills": [0, 40, 1150], "powers": [0, 40, 1150], "hire": [1000, 0], "storylines": [0, 40], "kingdom": [1010, 40, 1010], "dvaltar": [960, 40, 960],
 		"cart": [920, 0], "inn": [900, 0], "forge": [0, 0, 1220]},
 	"fit_min": [420, 200],
 	"fit_pad_bottom": 56,

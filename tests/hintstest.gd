@@ -172,7 +172,7 @@ func _ready() -> void:
 	# ---- older saves
 	g.prog.erase("hints")
 	Skills.sk(g).L = 6
-	check((H.S().seen as Dictionary).size() == L.size(), "an older seasoned character starts with every tip seen")
+	check((H.S().seen as Dictionary).size() == L.size() - 1 and not H.seen("powers"), "an older seasoned character starts with every tip seen but the powers' (new to everybody)")
 	g.prog.erase("hints")
 	Skills.sk(g).L = 1
 	check((H.S().seen as Dictionary).is_empty(), "an older beginner gets them")

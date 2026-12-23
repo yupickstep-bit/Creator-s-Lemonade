@@ -11,3 +11,10 @@ Your saves are kept in %APPDATA%\Godot\app_userdata\Creator's Lemonade\,
 so unzipping a newer version later keeps them.
 
 If the game runs slowly, open Settings and pick a lower Quality.
+
+First keys: WASD to walk, mouse to look, left click to hit, E for your bag, G to open and use,
+T to talk, Shift to roll, Esc for the menu. Options shows them all, and you can change them there.
+
+Powers: all the EXP you earn is also Power EXP. Press F9, click Powers and buy one, then put it in one
+of your four slots. Some work by themselves. For the others hold Left Alt and press 1, 2, 3 or 4.
+They multiply each other, and some pairs fuse into something new.

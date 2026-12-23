@@ -245,12 +245,14 @@ func menus() -> void:
 	check(low * g.lounge.scale.y < get_viewport().get_visible_rect().size.y, "the creator's last button is on the screen (%d)%s" % [int(low * g.lounge.scale.y), tag])
 	g.lounge.close(false)
 	var S = g.stations
-	for m in ["shop", "enchant", "gamble", "grace", "bank", "trophies", "stairs", "wands", "wsmith", "armorer", "move", "stable", "people", "church", "housing", "discover", "skills", "cart", "rxask", "dreamask"]:
+	for m in ["shop", "enchant", "gamble", "grace", "bank", "trophies", "stairs", "wands", "wsmith", "armorer", "move", "stable", "people", "church", "housing", "discover", "skills", "powers", "cart", "rxask", "dreamask"]:
 		S.open(m)
 		await look("stations_" + m + tag, S)
 		if m == "shop":
 			for t in ["sell", "reforge"]:
 				S.tab = t; await look("stations_shop_" + t + tag, S)
+		if m == "powers":
+			for t in g.powers.ui.TABS: S.act("potab", t); await look("stations_powers_" + t + tag, S)
 		S.close()
 	# the restoring and trading windows (they need a place) and the inn
 	for id in Structs.by:
@@ -448,6 +450,11 @@ func old_hand() -> void:
 	for c in Vast.D.RLORE: g.prog.get_or_add("rlore", {})[c.id] = 1
 	for q in Vast.giants(): g.vast.st().found[q.id] = 1; g.vast.st().meet[q.id] = 9
 	for m in DB.MONS: g.codex[int(m.no)] = 99
+	# every power at its highest rank and every fusion found; the four with the longest names worn
+	var W := Powers.IDS.duplicate(); W.sort_custom(func(a, b): return UIKit.measure(Powers.R[a].n, 14) > UIKit.measure(Powers.R[b].n, 14))
+	for id in W: g.powers.S().own[id] = 5
+	for f in Powers.FU: g.powers.S().fus[f] = 1
+	g.powers.S().merge({"xp": 98765432, "eq": W.slice(0, 4)}, true); g.powers.touched()
 
 
 ## the pages with something picked or half done: an item at the merchant's, a pair in the breeding pen, each step at the forge
@@ -508,6 +515,17 @@ func picked_menus() -> void:
 		var sk: Array = g.spec.SK.values().filter(func(s): return s.sp == k)
 		sk.sort_custom(func(a, b): return str(a.d).length() > str(b.d).length())
 		g.spec.sel = k; g.spec.pick = sk[0].id; S.open("skills"); await look("skill_%s%s" % [k, tag], S); S.close()
+	# every power and every fusion, shown large
+	S.open("powers")
+	for id in Powers.IDS:
+		S.act("potab", Powers.R[id].g); S.act("popick", id); await look("power_%s%s" % [id, tag], S)
+		if g.powers.rank(id) > 0 or not Powers.R[id].get("m", 0): continue
+		var q: Dictionary = g.powers.ui._row(id)   # the same with its mission under way, and the story told
+		q.merge({"started": true, "have": int(q.get("need", 0)) / 2, "story": g.powers.mis.D.missions[id].get("say", "") if g.powers.mis else "A long story. ".repeat(40)}, true)
+		await look("mission_%s%s" % [id, tag], S)
+	S.act("potab", "fusions")
+	for f in Powers.FU: S.act("pofuse", f); await look("fusion_%s%s" % [f, tag], S)
+	S.close()
 	var ST: Dictionary = g.story.S().s
 	for id in ST.keys():
 		if not Story.D.ALL.has(id): continue

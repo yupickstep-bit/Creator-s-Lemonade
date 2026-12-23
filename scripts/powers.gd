@@ -203,7 +203,7 @@ func known(f: String) -> bool: return S().fus.has(f)
 
 
 static func num(x: float) -> String:
-	return str(roundi(x)) if absf(x - roundf(x)) < 0.05 else "%.1f" % x
+	return str(roundi(x)) if x >= 10.0 or absf(x - roundf(x)) < 0.05 else "%.1f" % x
 
 
 ## what a power does, in words, at a rank
@@ -485,8 +485,8 @@ func twice() -> float:
 	return t
 
 
-## what your powers multiply your damage by, for the page: right now, or at their best
-func total(best := false) -> float:
+## what your powers multiply your damage by, for the page: right now, or at their best; with what you hold, or bare-handed
+func total(best := false, fist := bare()) -> float:
 	var M := 1.0; var lone := 1.0; var crowd := 1.0
 	var L := _fx.duplicate()
 	if best:
@@ -494,11 +494,11 @@ func total(best := false) -> float:
 			if id != null and R[id].ty == "a" and not on.has(id): for f in R[id].get("fx", []): L.append([id, f, rank(id)])
 	for q in L:
 		if q[1].k != "mul": continue
-		var x := _mul(q, null, bare(), best)
+		var x := _mul(q, null, fist, best)
 		if best and q[1]["if"] == "lone": lone = x
 		elif best and q[1]["if"] == "crowd": crowd = x
 		else: M *= x
-	return minf(tn("cap", 40.0), M * maxf(lone, crowd) * (twice() if bare() else 1.0))
+	return minf(tn("cap", 40.0), M * maxf(lone, crowd) * (twice() if fist else 1.0))
 
 
 ## what waits for this blow (Blink Strike, Vanishing Smoke): one swing spends it, whoever it hits

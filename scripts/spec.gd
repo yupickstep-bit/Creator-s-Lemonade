@@ -776,8 +776,7 @@ func draw(s0, R: Rect2, x: float, y: float) -> void:
 	var st := S(); var vis: Array = KS.filter(func(k): return has_sp(k))
 	if not vis.has(sel): sel = vis[0]
 	var hidden := KS.filter(func(k): return D.RSPEC[k].get("secret", 0) and not has_sp(k)).size()
-	s0._txt(Vector2(x, y), "Skills", 26, Color("#ffe8b0"))
-	s0._txt(Vector2(x + UIKit.measure("Skills", 26) + 16, y), "%d of 13 traditions known%s" % [vis.size(), (" · %d secret tradition%s still hidden in the world" % [hidden, "" if hidden == 1 else "s"]) if hidden > 0 else ""], 14, Color("#9a8468"))
+	s0._txt(Vector2(g.powers.ui.doors(s0, x, y), y), "%d of 13 traditions known%s" % [vis.size(), (" · %d secret tradition%s still hidden in the world" % [hidden, "" if hidden == 1 else "s"]) if hidden > 0 else ""], 14, Color("#9a8468"))
 	y += 16
 	for i in 4:
 		var id = st.eq[i]; var s = SK.get(id) if id != null else null

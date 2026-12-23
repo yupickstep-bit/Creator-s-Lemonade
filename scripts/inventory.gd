@@ -210,6 +210,7 @@ func _drop_on_any_weapon(src: String, i: int) -> void:
 var lv_btn := Rect2()
 var mv_btn := Rect2()
 var pp_btn := Rect2()
+var pw_btn := Rect2()
 
 
 func _gui_input(e: InputEvent) -> void:
@@ -220,6 +221,8 @@ func _gui_input(e: InputEvent) -> void:
 			if s.rect.has_point(e.position): hover = s; break
 	if e is InputEventMouseButton and e.pressed and lv_btn.has_point(e.position):
 		close(); g.stations.open("grace"); accept_event(); return
+	if e is InputEventMouseButton and e.pressed and pw_btn.has_point(e.position):
+		close(); g.stations.open("powers"); accept_event(); return
 	if e is InputEventMouseButton and e.pressed and pp_btn.has_point(e.position):
 		close(); g.stations.open("people"); accept_event(); return
 	if e is InputEventMouseButton and e.pressed and mv_btn.has_point(e.position):
@@ -296,11 +299,13 @@ func _draw() -> void:
 	_txt(Vector2(x0, y0), "Inventory", 24, C_GOLD)
 	# the Level Up page (the original's E menu tab)
 	var K := Skills.sk(g)
-	lv_btn = Rect2(R.end.x - 250, R.position.y + 10, 230, 34)
+	lv_btn = Rect2(R.end.x - 206, R.position.y + 10, 186, 34)
 	UIKit.button(self, lv_btn, "Level Up · Lv %d%s" % [K.L, (" · %d pts" % K.pts) if int(K.pts) > 0 else ""], true, int(K.pts) > 0, false, 15, Color("#7de07d") if int(K.pts) > 0 else C_GOLD)
-	mv_btn = Rect2(lv_btn.position.x - 150, lv_btn.position.y, 140, 34)
+	pw_btn = Rect2(lv_btn.position.x - 120, lv_btn.position.y, 110, 34)
+	UIKit.button(self, pw_btn, "Powers", true, g.powers.ui.invites(), false, 15, C_GOLD)
+	mv_btn = Rect2(pw_btn.position.x - 120, lv_btn.position.y, 110, 34)
 	UIKit.button(self, mv_btn, "Movement", true, false, false, 15, Color("#a8d8ff"))
-	pp_btn = Rect2(mv_btn.position.x - 120, mv_btn.position.y, 110, 34)
+	pp_btn = Rect2(mv_btn.position.x - 110, mv_btn.position.y, 100, 34)
 	UIKit.button(self, pp_btn, "People", true, false, false, 15, Color("#ff9ad8"))
 	# the help sits after the heading and before the buttons: the longest one there is room for
 	var hx := x0 + UIKit.measure("Inventory", 24) + 16

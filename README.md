@@ -9,6 +9,7 @@
 WASD to move, mouse to look, **Left click** to attack, **Right click** to use your other hand's weapon (or a heavy attack with a two-handed weapon), **Space** to jump, **Ctrl**: hold to sprint, **Shift**: tap to roll (holding Shift sprints too).
 - **E** opens your inventory, **G** takes, opens and talks (chests, keepers, the gate, ladders), **H** drinks a potion.
 - **Mouse wheel** or **1–9** picks a hotbar slot: what's in it goes into your right hand. **Tab** swaps which hand the left button swings.
+- **F9** opens Traditions and Powers. **F5** to **F8** use your tradition skills; hold **Left Alt** and press **1–4** to use your powers.
 - **T** talks to whoever is near you. **P** opens the People page. **K** opens the Discovery Journal. **L** opens the Chronicle of Forgeborn. **Z** and **X** are the God Dragons' gifts (without Chronavar's, X slides). **O** opens Storylines, **U** toggles the quest tracker.
 - **V** calls your mount out in the world (and gets you down). **F3** switches to third person and back.
 - **X** slides while sprinting, **F** fires the grappling hook (if you carry one). Hold **W** and **Space** against a wall, cliff, tree or spire to climb; hold **Space** in the air to glide (with a glider).
@@ -147,6 +148,15 @@ Every life starts in a loincloth, with an Iron Sword and 5,000 coins (`data/star
 - Thirteen traditions, each with its own mastery level (to 40), branches of passive and active skills. Four are open from the start (the Twin Soul for two weapons, the Colossus for heavy blows, the Endless Wanderer for travel, the Master Artificer for forging) and grow with milestones. Nine are secret: fight with bare hands, kill unseen, read old writings, tame beasts... and someone will come to find you with a questline of their own, with duels, choices and, for the Empty Hand, an Oath that sets your weapons aside.
 - Learning a skill is free once you meet its needs. Passives always work; equip four active skills on **F5–F8**. Magic (keys 1–5) and your character level are separate.
 - A house you own shows your Titan trophies, the weapons in your Vault on a rack and your highprince's banner; its garden can be harvested every 20 minutes, and its bed leaves you Well Rested. The Treasury's coins pile up beside its keeper.
+
+## Powers (F9)
+- **71 powers** in six groups: Fists, Elements, Body, Speed and Shadow, Hunter, and Missions. Open them with **F9** (the Powers tab beside Traditions) or the **Powers** button in your inventory.
+- **Power EXP:** all the EXP you earn also goes into a purse of its own. Spending it never costs you a level or a skill point. An older character starts with a quarter of the EXP they have earned.
+- **Four slots:** a power works only while it sits in one. Passive ones work by themselves; use the others with **Left Alt** and **1–4** (you can move that key in Options). You can't change them while a foe is after you.
+- **They multiply each other:** the page shows what your blows do now and at their best, up to 40 times. Bare hands with the right four is a way to play the whole game.
+- **Ranks:** five for each power. Ranks 2 to 5 cost 1, 2, 4 and 8 times its price.
+- **Mission powers** can't be bought. Each has its own task, shown on its page. Two powers are secret: you only get a hint.
+- **17 fusions:** some pairs change each other when both are equipped. They stay **???** until you find them.
 
 ## Gathering and building
 - Out in the wilds, hold attack on a bush, pebbles or a fallen log to gather by hand, on a tree with a Hatchet, on a rock or an ore vein (coloured flecks) with a Pickaxe; look down at grass with a Sickle (fiber) or a Shovel (clay and sand). Everything grows back after a while. What you gather falls to the ground and flies to you. Every save starts with a Flint Hatchet and a Flint Pickaxe; the tool belt beside the hotbar shows their wear.

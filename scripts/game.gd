@@ -931,7 +931,7 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_V: if not over and not transport.busy(): mounts.call_mount()
 			KEY_F3: tp.toggle()
 			KEY_F10: stations.open("creative")   # Creative mode (Part 45)
-			KEY_F9: stations.open("skills")   # the traditions (Part 48)
+			KEY_F9: stations.open("powers" if powers.S().get("pg") == "powers" else "skills")   # the traditions (Part 48) or the powers: the page you used last
 			KEY_F5, KEY_F6, KEY_F7, KEY_F8: if not over: spec.cast(e.physical_keycode - KEY_F5)
 			KEY_T: if not over and not transport.busy(): talk_open()
 			KEY_P: if not over: stations.open("people")

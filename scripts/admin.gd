@@ -100,6 +100,8 @@ func _you_tab() -> void:
 	_btn(b, "+1 level", "level", 1); _btn(b, "+10 levels", "level", 10); _btn(b, "All climbing and travel gear", "gear")
 	var c := _row(v)
 	_btn(c, "Show what monsters think (state, attack, poise, hit area)", "minds")
+	var d := _row(v)
+	_btn(d, "Power EXP +%s" % preload("res://scripts/powers_ui.gd").n0(int(Powers.tn("admin_xp", 50000.0))), "power_xp"); _btn(d, "Unlock all powers", "powers_all"); _btn(d, "Forget all powers", "powers_none")
 
 
 func _world_tab() -> void:
@@ -199,6 +201,11 @@ func run(act: String, arg = null) -> void:
 		"minds":
 			g.mind.debug = not g.mind.debug
 			say("What monsters think is %s." % ("shown over their heads, their hit areas on the ground" if g.mind.debug else "hidden again"))
+		"power_xp": g.powers.earn(int(Powers.tn("admin_xp", 50000.0))); say("%s Power EXP in your purse." % g.powers.ui.n0(g.powers.purse()))
+		"powers_all":
+			for id in Powers.IDS: g.powers.S().own[id] = 5
+			g.powers.touched(); say("All %d powers are yours, at their highest rank. Equip them on the Powers page." % Powers.IDS.size())
+		"powers_none": g.prog.erase("powers"); g.powers.reset(); say("Every power is forgotten. Your purse starts again with a share of the EXP you have earned.")
 		"time": g.sky.tod = float(arg); say("The time is set.")
 		"weather": g.sky.force_wx = str(arg); say("Weather: %s." % (str(arg) if str(arg) != "" else "left to change on its own"))
 		"gate":

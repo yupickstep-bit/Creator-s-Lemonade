@@ -43,6 +43,7 @@ func S() -> Dictionary:
 		var seen := {}
 		if int(Skills.sk(g).get("L", 1)) >= int(num("seasoned_level", 4)):
 			for k in (D.get("list", {}) as Dictionary): seen[k] = true
+			seen.erase("powers")   # new to everybody (Dec 2026)
 		g.prog.hints = {"seen": seen}
 	var H: Dictionary = g.prog.hints
 	if not (H.get("seen") is Dictionary): H.seen = {}
@@ -124,6 +125,7 @@ func look() -> void:
 	var K := Skills.sk(g)
 	if int(K.get("L", 1)) >= 2:
 		want("level"); want("skills")
+	if g.powers.owned().is_empty() and g.powers.ui.invites(): want("powers")
 	# lemonade in the satchel
 	var LB = (g.prog.get("lemon", {}) as Dictionary).get("bag", {}) if g.prog.get("lemon") is Dictionary else {}
 	if LB is Dictionary:
