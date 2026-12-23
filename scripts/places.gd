@@ -30,7 +30,7 @@ func _m(c: Color, emit := false, surf := "") -> StandardMaterial3D:
 
 
 func _box(par: Node3D, s: Vector3, p: Vector3, m: Material) -> MeshInstance3D:
-	var mi := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = s; mi.mesh = bm; mi.material_override = m; mi.position = p; par.add_child(mi)
+	var mi := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = s; mi.mesh = bm; mi.material_override = m; mi.position = p; HouseKit.stand(mi); par.add_child(mi)
 	return mi
 
 
@@ -104,7 +104,8 @@ func _build_cave(c: Dictionary) -> void:
 	_box(n, Vector3(3.0, 2.4, 0.2), Vector3(0, 1.2, -2.4), _m(Color("#050304")))
 	for sx in [-1.3, 1.3]:
 		var l := OmniLight3D.new(); l.light_color = Color("#ffa050"); l.light_energy = 1.2; l.omni_range = 6.0; l.position = Vector3(sx, 1.9, 4.6); n.add_child(l)
-		_box(n, Vector3(0.12, 0.3, 0.12), Vector3(sx, 1.8, 4.7), _m(Color("#ffb040"), true))
+		_box(n, Vector3(0.07, 0.5, 0.07), Vector3(sx, 1.55, 4.7), HouseKit.mat("nature/bark_oak"))
+		var fl := Dungeon.flame(); fl.position = Vector3(sx, 1.95, 4.7); n.add_child(fl)
 	Signs.post(n, "Cave", Vector3(2.7, Wild.gy(c.x + 3.2, c.z + 6.1) - n.position.y, 5.6), 0.0, Color("#e8d8b0"), 1.0)
 
 

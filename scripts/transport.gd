@@ -411,7 +411,7 @@ func _m(c: Color) -> StandardMaterial3D:
 
 
 func _box(par: Node3D, s: Vector3, p: Vector3, c: Color) -> MeshInstance3D:
-	var mi := MeshInstance3D.new(); var b := BoxMesh.new(); b.size = s; mi.mesh = b; mi.material_override = _m(c); mi.position = p; par.add_child(mi)
+	var mi := MeshInstance3D.new(); var b := BoxMesh.new(); b.size = s; mi.mesh = b; mi.material_override = _m(c); mi.position = p; HouseKit.stand(mi); par.add_child(mi)
 	return mi
 
 

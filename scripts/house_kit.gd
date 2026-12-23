@@ -42,8 +42,35 @@ static func roof_for(c: Color) -> Array:
 
 static func _box(par: Node3D, size: Vector3, pos: Vector3, m: Material, ry := 0.0) -> MeshInstance3D:
 	var mi := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = size
-	mi.mesh = bm; mi.material_override = m; mi.position = pos; mi.rotation.y = ry; par.add_child(mi)
+	mi.mesh = bm; mi.material_override = m; mi.position = pos; mi.rotation.y = ry; stand(mi); par.add_child(mi)
 	return mi
+
+
+## the wood sets, whose boards run across: how many metres down the tile the middle of one board lies
+const BOARDS := {"planks": 0.62, "dark_planks": 0.88, "old_timber": 0.52}
+static var _stood := {}   # a wood -> its twin for beams; a beam's size -> its mesh
+
+## a long wooden box with its grain along it: a wall's boards run across, which made a post look like a stack of blocks.
+## Every _box helper calls this; any other shape or stuff stays as it is
+static func stand(mi: MeshInstance3D) -> void:
+	var s: Vector3 = (mi.mesh as BoxMesh).size; var m := mi.material_override as StandardMaterial3D
+	var ax := 1 if s.y >= 3.0 * maxf(s.x, s.z) else (2 if s.z >= 3.0 * maxf(s.x, s.y) else 0)   # lying along x it is right already
+	if ax == 0 or m == null or m.albedo_texture == null: return
+	var at: float = BOARDS.get(m.albedo_texture.resource_path.get_base_dir().get_base_dir().get_file(), 0.0)
+	if at == 0.0: return
+	if not _stood.has(m):
+		var t: StandardMaterial3D = m.duplicate(); t.uv1_triplanar = false; _stood[m] = t
+	mi.material_override = _stood[m]
+	var k := "%s %s" % [s, at]
+	if not _stood.has(k):
+		var A := (mi.mesh as BoxMesh).get_mesh_arrays(); var P: PackedVector3Array = A[Mesh.ARRAY_VERTEX]; var N: PackedVector3Array = A[Mesh.ARRAY_NORMAL]; var U := PackedVector2Array()
+		for i in P.size():
+			var nx := N[i].abs().max_axis_index()
+			U.append(Vector2(P[i][(ax + 1) % 3], P[i][(ax + 2) % 3] + at) if nx == ax else Vector2(P[i][ax], P[i][3 - nx - ax] + at))
+		A[Mesh.ARRAY_TEX_UV] = U; A[Mesh.ARRAY_TANGENT] = null
+		var am := ArrayMesh.new(); am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, A)
+		var st := SurfaceTool.new(); st.create_from(am, 0); st.generate_tangents(); am = st.commit(); am.set_meta("box", s); _stood[k] = am
+	mi.mesh = _stood[k]
 
 
 static var _lantern: ArrayMesh = null

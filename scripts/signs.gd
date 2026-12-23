@@ -28,7 +28,7 @@ static func tag(par: Node3D, text: String, pos: Vector3, c := Color("#f6cf4e")) 
 static func board(par: Node3D, text: String, pos: Vector3, yaw := 0.0, c := Color("#f0d08a"), w := 1.6, h := 0.46) -> Node3D:
 	var n := Node3D.new(); n.position = pos; n.rotation.y = yaw; par.add_child(n)
 	var b := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(w, h, 0.07); b.mesh = bm; b.material_override = _board_mat(); n.add_child(b)
-	var trim := StandardMaterial3D.new(); trim.albedo_color = Color("#2a2420"); trim.metallic = 0.5; trim.roughness = 0.5
+	var trim := HouseKit.mat("world/iron", Color(0.34, 0.31, 0.29))
 	for sy in [-1.0, 1.0]:   # iron edging along the top and bottom
 		var e := MeshInstance3D.new(); var em := BoxMesh.new(); em.size = Vector3(w + 0.02, 0.035, 0.085); e.mesh = em; e.material_override = trim
 		e.position.y = sy * h / 2.0; n.add_child(e)
@@ -53,7 +53,7 @@ static func write(n: Node3D, text: String) -> void:
 static func post(par: Node3D, text: String, pos: Vector3, yaw := 0.0, c := Color("#f0d08a"), w := 1.7) -> Node3D:
 	var n := board(par, text, pos + Vector3(0, 1.6, 0), yaw, c, w, 0.4)
 	var p := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(0.11, 1.8, 0.11); p.mesh = bm; p.material_override = _board_mat()
-	p.position.y = -1.1; n.add_child(p)   # its top is under the board, its foot 0.4 m in the ground
+	HouseKit.stand(p); p.position.y = -1.1; n.add_child(p)   # its top is under the board, its foot 0.4 m in the ground
 	return n
 
 
@@ -62,5 +62,5 @@ static func posted(par: Node3D, text: String, pos: Vector3, yaw := 0.0, c := Col
 	var n := board(par, text, pos + Vector3(0, 2.85, 0), yaw, c, w, 0.56)
 	for s in [-1.0, 1.0]:
 		var p := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(0.15, 3.4, 0.15); p.mesh = bm; p.material_override = _board_mat()
-		p.position = Vector3(s * (w / 2.0 + 0.1), -1.2, 0); n.add_child(p)
+		HouseKit.stand(p); p.position = Vector3(s * (w / 2.0 + 0.1), -1.2, 0); n.add_child(p)
 	return n

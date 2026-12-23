@@ -2549,16 +2549,15 @@ func _rx_stations(p: Dictionary, B: Dictionary) -> void:
 	var at := world_of(p, Vector2(float(TT.r) * 0.8, float(TT.r) * 0.8))   # outside its walls
 	if not D.is_empty() and r.get("s", "") != "done":
 		B.st.append({"key": "rxrest", "x": at.x, "z": at.y, "n": ("see the restoration under way at " if r.get("s", "") == "work" else "see what it would take to restore ") + p.name, "id": p.id})
-		var post := MeshInstance3D.new(); var pm := BoxMesh.new(); pm.size = Vector3(0.12, 1.6, 0.12); post.mesh = pm
-		var mm := HouseKit.mat("world/old_timber", Color(1.3, 1.16, 0.96)); post.material_override = mm; post.position = Vector3(at.x, Wild.gy(at.x, at.y) + 0.8, at.y); add_child(post)
+		var mm := HouseKit.mat("world/old_timber", Color("#c8b094")); var post := HouseKit._box(self, Vector3(0.12, 1.6, 0.12), Vector3(at.x, Wild.gy(at.x, at.y) + 0.8, at.y), mm)
 		Signs.board(post, "Restoration under way" if r.get("s", "") == "work" else "Could be restored", Vector3(0, 0.98, 0), atan2(at.x - p.x - 0.5, at.y - p.z - 0.5), Color("#e8d8b0"), 1.5, 0.36)   # on top of the post, facing away from the ruin
 		B.post = post
 		if r.get("s", "") == "work":
-			# scaffolding
-			var c := world_of(p, Vector2(0, float(TT.r) * 0.5))
-			for i in 6:
-				var sb := MeshInstance3D.new(); var sm := BoxMesh.new(); sm.size = Vector3(0.15, 5, 0.15); sb.mesh = sm; sb.material_override = mm
-				sb.position = Vector3(-3 + i * 1.2, 2.5, 0); post.add_child(sb); sb.global_position = Vector3(c.x - 3 + i * 1.2, Wild.gy(c.x, c.y) + 2.5, c.y)
+			# scaffolding: a row of poles, two rails tied across them and a walk of boards
+			var c := world_of(p, Vector2(0, float(TT.r) * 0.5)); var foot := Vector3(c.x, Wild.gy(c.x, c.y), c.y) - post.position
+			for i in 6: HouseKit._box(post, Vector3(0.15, 5, 0.15), foot + Vector3(-3 + i * 1.2, 2.5, 0), mm)
+			for y in [2.3, 4.3]: HouseKit._box(post, Vector3(6.5, 0.1, 0.1), foot + Vector3(0, y, 0.12), mm)
+			HouseKit._box(post, Vector3(6.3, 0.05, 0.6), foot + Vector3(0, 2.38, 0.44), HouseKit.mat("world/planks", Color("#d8c0a4")))
 	if (TT.cat == "settle" and p.cond == "kept" and r.is_empty()) or (r.get("s", "") == "done" and r.svc == "trade"):
 		B.st.append({"key": "rxtrade", "x": at.x, "z": at.y, "n": "trade at %s's trading post" % p.name, "id": p.id})
 	if r.get("s", "") == "done" and r.svc == "machine": B.st.append({"key": "rxmach", "x": at.x, "z": at.y, "n": "check the machine", "id": p.id})

@@ -54,7 +54,7 @@ func _m(k: String, c: Color, e := Color.BLACK) -> StandardMaterial3D:
 
 func _box(par: Node3D, s: Vector3, p: Vector3, m: Material, ry := 0.0) -> MeshInstance3D:
 	var b := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = s; b.mesh = bm; b.material_override = m; b.position = p; b.rotation.y = ry
-	par.add_child(b)
+	HouseKit.stand(b); par.add_child(b)
 	return b
 
 

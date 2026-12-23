@@ -198,12 +198,12 @@ static func lay_pavilion(id: String, x: float, z: float, w: float, d: float, sid
 ## draw a pavilion (or what's left of one after a fire): Pavilion's cloth, poles and ropes, standing on the plan's solid
 ## walls; trim: the valance's and pennants' cloth. Returns its house record (Interiors dresses the furniture inside while
 ## you're near).
-static func draw_pavilion(par: Node3D, P: Dictionary, y0: float, cloth: Material, wood: Material, burnt := false, trim: Material = null) -> Dictionary:
+static func draw_pavilion(par: Node3D, P: Dictionary, y0: float, cloth: Material, burnt := false, trim: Material = null) -> Dictionary:
 	var pv: Vector2 = P.pivot; var nv: Vector2 = P.nv
 	var root := Node3D.new(); root.name = "pavilion"; par.add_child(root)
 	root.position = Vector3(pv.x, y0, pv.y) - par.position   # par stands in its parent's frame, which is the world's
 	var turn := Node3D.new(); turn.rotation.y = atan2(nv.x, nv.y); root.add_child(turn)   # Pavilion's front (+z) to the open side
-	var mats := {"cloth": cloth, "trim": trim if trim != null else cloth, "wood": wood, "rope": Art.cloth("burlap", Color("#a08a5a"))}
+	var mats := {"cloth": cloth, "trim": trim if trim != null else cloth, "wood": HouseKit.mat("nature/bark_oak", Color(0.4, 0.37, 0.35) if burnt else Color(1.25, 1.05, 0.85)), "rope": Art.cloth("burlap", Color("#a08a5a"))}
 	var M := Pavilion.meshes(P, burnt)
 	for k: String in M:
 		var mi := MeshInstance3D.new(); mi.name = k; mi.mesh = M[k]; mi.material_override = mats[k]; turn.add_child(mi)
@@ -244,10 +244,10 @@ func build(C: Dictionary) -> void:
 	# the prince's great tent: an open-fronted pavilion you walk into (package D)
 	var P: Dictionary = plans.get("c:" + str(C.id), {})
 	if not P.is_empty():
-		var H := draw_pavilion(n, P, 0.0, tent, wood, false, pale)
+		var H := draw_pavilion(n, P, 0.0, tent, false, pale)
 		Interiors.add("c:" + str(C.id), H)
 	for pp in [Vector2(-4, -4), Vector2(4, -4), Vector2(-4, 4), Vector2(4, 4), Vector2(0, 18), Vector2(0, -18), Vector2(18, 0), Vector2(-18, 0)]:
-		var pole := MeshInstance3D.new(); var pb := BoxMesh.new(); pb.size = Vector3(0.18, 4.2, 0.18); pole.mesh = pb; pole.material_override = wood; pole.position = Vector3(pp.x, 2.1, pp.y); n.add_child(pole)
+		HouseKit._box(n, Vector3(0.18, 4.2, 0.18), Vector3(pp.x, 2.1, pp.y), wood)
 		var fl := MeshInstance3D.new(); var fb := BoxMesh.new(); fb.size = Vector3(1.4, 0.9, 0.04); fl.mesh = fb; fl.material_override = tent; fl.position = Vector3(pp.x + 0.72, 3.6, pp.y); n.add_child(fl)
 	var fire := OmniLight3D.new(); fire.light_color = Color("#ff9a30"); fire.light_energy = 1.6; fire.omni_range = 9.0; fire.position = Vector3(0, 1.0, 2); n.add_child(fire)
 	Interiors.furniture(n, [{"k": "campfire", "size": Vector3(1.29, 0.59, 1.27), "xf": Transform3D(Basis(), Vector3(0, -HomeKit.FLOOR, 2))}])

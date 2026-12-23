@@ -36,7 +36,7 @@ func _m(c: Color, tex: Texture2D = null, surf := "") -> StandardMaterial3D:
 
 
 func _box(par: Node3D, s: Vector3, p: Vector3, m: Material) -> MeshInstance3D:
-	var mi := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = s; mi.mesh = bm; mi.material_override = m; mi.position = p; par.add_child(mi)
+	var mi := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = s; mi.mesh = bm; mi.material_override = m; mi.position = p; HouseKit.stand(mi); par.add_child(mi)
 	return mi
 
 
@@ -188,7 +188,7 @@ func build(id: String) -> void:
 	stations.append({"key": "ruler", "n": k.ruler, "x": k.x + 0.5, "z": z0 + float(RU.get("station_z", 14.6)), "realm": id})
 	# a crafting table and a material trader, like Aldmoor's
 	var cx: float = k.x - 6.5; var cz: float = k.z + 3.5   # on its two solid tiles (Realms: k.x-7..k.x-5, k.z+3)
-	HouseKit.craft_table(n, Vector3(k.x - 6.0, 0, cz), 2.0)
+	HouseKit.craft_table(n, Vector3(k.x - 6.0, 0, cz), 2.0, PI)   # its front to the square
 	Signs.tag(n, "Crafting Table", Vector3(cx, 2.0, cz), Color("#e8c070"))
 	stations.append({"key": "craft", "n": "Crafting Table", "x": cx, "z": cz + 1.0, "realm": id})
 	# the Material Trader and the Guild Master work indoors, each behind the counter of a walk-in house of their own

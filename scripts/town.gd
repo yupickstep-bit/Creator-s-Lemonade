@@ -225,7 +225,7 @@ func _mat(c: Color, tex: Texture2D = null, tri := false) -> StandardMaterial3D:
 
 func _box(size: Vector3, pos: Vector3, m: Material, par: Node3D = null) -> MeshInstance3D:
 	var mi := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = size; mi.mesh = bm; mi.material_override = m
-	mi.position = pos; (par if par else self).add_child(mi); return mi
+	mi.position = pos; HouseKit.stand(mi); (par if par else self).add_child(mi); return mi
 
 
 ## cobbles in the streets, one ground under the whole town; the town wall all round, with the West Gate and the Old Kings'
@@ -304,7 +304,7 @@ func _pedestals(P: Dictionary) -> void:
 	var T: Dictionary = g.prog.get("trophies", {})
 	var half: float = float(P.inner) / 2.0
 	var stone := _surf("castle", Color("#d8d0c0"), 0.45)
-	var gold := StandardMaterial3D.new(); gold.albedo_color = Color("#e0b040"); gold.metallic = 0.85; gold.roughness = 0.3
+	var gold := HouseKit.mat("world/gold", Color(0.95, 0.8, 0.52))
 	for i in DB.BOSS_DEFS.size():
 		var b: Dictionary = DB.BOSS_DEFS[i]
 		var q := WorkRooms.pos(P, (half - 0.5) * (-1.0 if i % 2 == 0 else 1.0), 1.0 + float(i / 2))
@@ -846,9 +846,7 @@ func coin_pile() -> void:
 	plat.position = Vector3(pile_c.x, 0.06, pile_c.y); G.add_child(plat)
 	if total < 1: return
 	var cm := CylinderMesh.new(); cm.top_radius = 0.1; cm.bottom_radius = 0.1; cm.height = 0.032; cm.radial_segments = 14
-	var mat := StandardMaterial3D.new(); mat.albedo_color = Color("#f0c850"); mat.metallic = 0.7; mat.roughness = 0.35
-	mat.emission_enabled = true; mat.emission = Color("#3a2600")
-	cm.material = mat
+	cm.material = HouseKit.mat("world/gold", Color(1.05, 0.92, 0.66))
 	var rng := RandomNumberGenerator.new(); rng.seed = 97
 	var spots: Array = []
 	var x := pile_c.x - PILE_E.x

@@ -40,7 +40,7 @@ func boxes(root: Node) -> Array:
 		var aligned := true
 		for ax in [b.x, b.y, b.z]:
 			if maxf(absf(ax.x), maxf(absf(ax.y), absf(ax.z))) < 0.9999: aligned = false
-		if not aligned or not (mi.mesh is BoxMesh or flat):
+		if not aligned or not (mi.mesh is BoxMesh or mi.mesh.has_meta("box") or flat):   # "box": HouseKit.stand's beams
 			if not flat: cover.append(gt * mi.get_aabb())
 			continue
 		var m: Material = mi.material_override if mi.material_override != null else (mi.mesh.surface_get_material(0) if mi.mesh.get_surface_count() > 0 else null)

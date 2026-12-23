@@ -977,7 +977,7 @@ func build_hall(t, x0: int, z0: int, W: int, Dd: int, H: float) -> void:
 	var more: Array = []   # what the room's list can't know: the statues still veiled, the lecterns by the giants' statues
 	# the gallery's carpet, woven, with a gold border, and the alcoves' partitions: 5 rooms down each side
 	t._box(Vector3(4.0, 0.02, Dd - 7.0), Vector3(20, 0.02, z0 + 6.0 + (Dd - 7.0) / 2.0), Art.cloth("wool", Color("#8a2a26")))
-	for sx in [-1.9, 1.9]: t._box(Vector3(0.12, 0.024, Dd - 7.0), Vector3(20 + sx, 0.022, z0 + 6.0 + (Dd - 7.0) / 2.0), t._mat(Color("#c8a040")))
+	for sx in [-1.9, 1.9]: t._box(Vector3(0.12, 0.024, Dd - 7.0), Vector3(20 + sx, 0.022, z0 + 6.0 + (Dd - 7.0) / 2.0), Art.cloth("linen", Color("#c8a040")))
 	var zs := [z0 + 6, z0 + 11, z0 + 16, z0 + 21, z0 + 26, z0 + 31]
 	for zp in zs:
 		for side in [0, 1]:

@@ -468,7 +468,7 @@ func sign_build() -> void:
 	if not g.in_wild: return
 	sign = Node3D.new(); add_child(sign)
 	var wood := Signs._board_mat()   # the same dark planks as every other sign (it was flat brown)
-	var post := MeshInstance3D.new(); var pb := BoxMesh.new(); pb.size = Vector3(0.16, 2.6, 0.16); post.mesh = pb; post.material_override = wood; post.position.y = 1.3; sign.add_child(post)
+	var post := MeshInstance3D.new(); var pb := BoxMesh.new(); pb.size = Vector3(0.16, 2.6, 0.16); post.mesh = pb; post.material_override = wood; post.position.y = 1.3; HouseKit.stand(post); sign.add_child(post)
 	var brd := MeshInstance3D.new(); var bb := BoxMesh.new(); bb.size = Vector3(0.08, 1.74, 2.6); brd.mesh = bb; brd.material_override = wood; brd.position = Vector3(0, 1.97, 0); sign.add_child(brd)
 	var lines: Array = [["THE ROAD WEST", "#f6cf4e"], ["Lower Aldmoor", "#efe6d6"], ["The Depths: the Stair-Keep, in town", "#efe6d6"]]
 	var me := Vector2(Wild.KX + 40, Wild.KZ + 40)
@@ -636,15 +636,16 @@ func camp_tick(dt: float) -> void:
 ## a fallen camp is ash and Voidbringers when you get there (campRuin, campOccupy); shattered.build calls this
 func camp_fallen_build(C: Dictionary, n: Node3D) -> void:
 	var ash := HouseKit.mat("world/old_timber", Color(0.34, 0.31, 0.29)); var bl := Art.cloth("burlap", Color("#2c2622"))   # charred poles, scorched cloth
+	var cm := CylinderMesh.new(); cm.top_radius = 0.25; cm.bottom_radius = 1.6; cm.height = 0.8; cm.radial_segments = 28; cm.rings = 7
+	var heap := WorldArt.rumple(cm, 0.75, 0.55)   # a tent's cloth, down in a heap over its poles
 	for k in Shattered.tents():
-		var q := Shattered.tent_at(k); var a := q.y
-		var cn := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = 0.0; cm.bottom_radius = 1.5; cm.height = 0.8; cm.radial_segments = 4
-		cn.mesh = cm; cn.material_override = bl; cn.position = Vector3(q.x, 0.4, q.z); cn.rotation.y = a; n.add_child(cn)
+		var q := Shattered.tent_at(k)
+		var cn := MeshInstance3D.new(); cn.mesh = heap; cn.material_override = bl; cn.position = Vector3(q.x, 0.32, q.z); cn.rotation.y = q.y + k * 1.9; n.add_child(cn)
+		for i in 3: HouseKit._box(cn, Vector3(0.08, 1.9, 0.08), Vector3(cos(i * 2.1), 0.2, sin(i * 2.1)) * 0.55, ash).rotation = Vector3(0.5 + i * 0.25, i * 2.1, 0.4)
 	var P: Dictionary = Shattered.plans.get("c:" + str(C.id), {})   # the pavilion burnt down to its low cloth walls (still in the way)
-	if not P.is_empty(): Shattered.draw_pavilion(n, P, 0.0, bl, ash, true)
+	if not P.is_empty(): Shattered.draw_pavilion(n, P, 0.0, bl, true)
 	for q in [Vector2(-4, -4), Vector2(4, -4), Vector2(-4, 4), Vector2(4, 4)]:
-		var pole := MeshInstance3D.new(); var pb := BoxMesh.new(); pb.size = Vector3(0.18, 2.2, 0.18); pole.mesh = pb; pole.material_override = ash
-		pole.position = Vector3(q.x, 1.1, q.y); pole.rotation.z = 0.3; n.add_child(pole)
+		HouseKit._box(n, Vector3(0.18, 2.2, 0.18), Vector3(q.x, 1.1, q.y), ash).rotation.z = 0.3
 	Signs.posted(n, "The fallen warcamp of " + C.name, Vector3(0, 0, 23.0), 0.0, Color("#ff7a5a"), 4.4)
 	if g.enemies.any(func(e): return e.get_meta("occ", "") == C.id): return
 	var lv: int = Wild.level_at(C.x, C.z) + 4

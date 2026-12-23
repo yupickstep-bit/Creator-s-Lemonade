@@ -498,7 +498,9 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   it first opens, with her seated between the two panels; pink day in her Lounge. `HouseKit.craft_table` is the Crafting
   Table everywhere. `stone_kit.glb` (`stone_props.py`): the ruins' inscriptions, puzzle stones, bells and murals (`Structs._piece`)
   and a camp's fire. Your base: stations are furniture merged to one mesh (`Base.KITS`, boxes on Low), gathered things lie there as
-  what they are (`DROPM`). Boats and arches name their stuff by colour (`Transport.STUFF`).
+  what they are (`DROPM`). Boats and arches name their stuff by colour (`Transport.STUFF`). A long box in planks, dark planks or old
+  timber goes through `HouseKit._box` (or `HouseKit.stand(mi)`): the grain runs along it, else a post is a stack of blocks. A heap
+  or bank is a ball through `WorldArt.rumple`.
 - Road towns, market rows and claimable homes walk-in (task 59, package C; numbers and sets in `data/homes_roads.json`):
   every road-town house (`Realms.TOWNH`, grown outward: inn 10x7 with a double iron door, three shops, homes A/B/C), every
   kingdom market shop (`Realms.MARKETH`, 5.8x6 in two pairs 0.4 m apart) and every claimable home is a 0.3 m thin-walled

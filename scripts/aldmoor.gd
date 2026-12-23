@@ -309,7 +309,7 @@ static func dress_keep(t, r: Rect2, H: float) -> void:
 	t._box(Vector3(W, 0.1, Dd), Vector3(cx, -0.01, z0 + Dd / 2.0), t._surf("cfloor", Color("#8a7a6a"), 0.5))   # flagstones, 4 cm over the ground
 	# the carpet from the dais to the doors: woven, with a gold border (P1#16: it was a flat red sheet)
 	t._box(Vector3(2.2, 0.02, Dd - 3.4), Vector3(cx, 0.05, z0 + 3.4 + (Dd - 3.4) / 2.0), Art.cloth("wool", Color("#8a2a26")))
-	for sx in [-1.04, 1.04]: t._box(Vector3(0.1, 0.024, Dd - 3.4), Vector3(cx + sx, 0.052, z0 + 3.4 + (Dd - 3.4) / 2.0), t._mat(Color("#c8a040")))
+	for sx in [-1.04, 1.04]: t._box(Vector3(0.1, 0.024, Dd - 3.4), Vector3(cx + sx, 0.052, z0 + 3.4 + (Dd - 3.4) / 2.0), Art.cloth("linen", Color("#c8a040")))
 	furnish(t, "keep", r, H, -0.015)
 	for z in range(int(z0) + 4, int(z0 + Dd) - 2, 5):   # the pillars
 		for x in [int(x0) + 3, int(x0 + W) - 4]: g.dun.map[z * N + x] = 1

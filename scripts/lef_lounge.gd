@@ -76,7 +76,7 @@ static func hall(par: Node3D, day: bool, bed: Vector2, ry: float) -> void:
 	for k: String in P: sky.set_shader_parameter(k, P[k])
 	var env := Environment.new(); env.background_mode = Environment.BG_SKY; env.sky = Sky.new(); env.sky.sky_material = sky; env.sky.radiance_size = Sky.RADIANCE_SIZE_64
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; env.ambient_light_color = Color("#ffeef4" if day else "#e8c4c4"); env.ambient_light_energy = 0.42 if day else 0.55
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC; env.tonemap_white = 1.5 if day else 1.0; env.glow_enabled = Art.tier() != "low"; env.glow_intensity = 0.5; env.glow_bloom = 0.04
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC; env.tonemap_white = 1.5 if day else 1.25; env.glow_enabled = Art.tier() != "low"; env.glow_intensity = 0.5; env.glow_bloom = 0.04
 	var we := WorldEnvironment.new(); we.environment = env; par.add_child(we)
 	var sun := DirectionalLight3D.new(); sun.light_color = Color("#fff2e0" if day else "#ffb47a"); sun.light_energy = 0.6 if day else 1.5; sun.basis = Basis.looking_at(-sun_at)
 	sun.shadow_enabled = Art.tier() != "low"; sun.directional_shadow_max_distance = 32.0; par.add_child(sun)

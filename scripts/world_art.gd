@@ -125,6 +125,16 @@ static func crystal_mat(c := Color("#8fd4ff"), glow := 1.6) -> Material:
 	return m
 
 
+## a plain round shape made uneven: its points pushed in and out by noise (a bank of earth, fallen cloth)
+static func rumple(m: PrimitiveMesh, by: float, freq: float) -> ArrayMesh:
+	var A := m.get_mesh_arrays(); var P: PackedVector3Array = A[Mesh.ARRAY_VERTEX]; var N: PackedVector3Array = A[Mesh.ARRAY_NORMAL]
+	var fn := FastNoiseLite.new(); fn.seed = 9; fn.frequency = freq
+	for i in P.size(): P[i] += N[i] * fn.get_noise_3dv(P[i]) * by
+	A[Mesh.ARRAY_VERTEX] = P
+	var am := ArrayMesh.new(); am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, A)
+	var st := SurfaceTool.new(); st.create_from(am, 0); st.generate_normals(); return st.commit()
+
+
 ## a pack model as one mesh (several mesh nodes are merged, e.g. pebbles); null if it doesn't load
 static func base_mesh(model: String) -> Mesh:
 	if _base.has(model): return _base[model]
