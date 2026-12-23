@@ -522,7 +522,7 @@ func _fight_tick(dt: float) -> void:
 		F.cmd -= dt
 		if F.cmd <= 0.0:
 			F.cmd = 8.0 if enr else 12.0
-			g.pop_text(boss, "ROAR!", Color("#ffcf5a")); g.shake(0.3)
+			g.pop_num(Vector3(boss.x, boss.eye_y(g.time) + boss.m.s * 0.7, boss.z), "ROAR!", Color("#ffcf5a"), 1.0, true); g.shake(0.3)   # (its only sign)
 			for e in mine:
 				if e.minion: e.aggro = true; e.dormant = false; e.hp = min(e.max_hp, e.hp + e.max_hp * 0.3)
 	elif F.id == "goblin":

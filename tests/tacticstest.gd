@@ -155,7 +155,7 @@ func _ready() -> void:
 	var nf: int = g.fx.size()
 	var landed := swing(gob, w)
 	check(not landed and gob.tac_cd > 0.0 and gob.dodge_t > 0.0, "a goblin facing you reads the swing and steps out of it (cooldown %.1f s)" % gob.tac_cd)
-	check(g.fx.slice(nf).any(func(f): return f.kind == "num" and f.node.text == "DODGE"), "and 'DODGE' shows over it")
+	check(not g.fx.slice(nf).any(func(f): return f.kind == "num"), "and no word stands over it: its step shows it")
 	await wait(0.25)
 	check(dist(gob) > d0 + 0.4, "it has stepped away (%.1f -> %.1f)" % [d0, dist(gob)])
 	put(gob, 1.2, 0.0)

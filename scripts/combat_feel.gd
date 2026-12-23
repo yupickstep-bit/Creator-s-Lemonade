@@ -25,6 +25,7 @@ var clean_t := 0.0         # a clean strike just landed: a ring round the crossh
 var kick := Vector2.ZERO   # the camera's kick: pitch, roll (radians)
 var kick_d := 12.0         # how fast that kick leaves the view (slower after a heavy blow you took)
 var hurts: Array = []      # the blows you still see: [{a: where from (INF: nobody shows), m: its mark's time left, k: how heavy, 0..1, t: its red's time left, T}]
+var words: Array = []      # small words beside the crosshair: [{txt, c, t: left}]
 var near_k := 0.0          # how close to death you are, 0..1 (eased: it lets go as you heal)
 var _owed := 0.0           # the share of your health taken since you last felt a blow, and when the last bit of it went
 var _owed_at := -10.0
@@ -85,6 +86,9 @@ func tick(dt: float) -> float:
 	if not hurts.is_empty():
 		for h in hurts: h.t -= dt; h.m -= dt
 		hurts = hurts.filter(func(h): return h.t > 0.0 or h.m > 0.0)
+	if not words.is_empty():
+		for q in words: q.t -= dt
+		words = words.filter(func(q): return q.t > 0.0)
 	kick = kick.lerp(Vector2.ZERO, minf(1.0, dt * kick_d))
 	if kick.length() < 0.002: kick_d = num("kick.decay", 12.0)
 	_senses(dt)
@@ -211,7 +215,7 @@ func on_hit(e, d: float, w: Dictionary, crit: bool) -> void:
 		var side: float = swing_dir if melee and src_player and swing_dir != 0.0 else (0.0 if not heavy else (1.0 if randf() < 0.5 else -1.0))
 		kick_cam(-kk, kk * num("kick.roll", 0.6) * side)
 	mark_t = num("marker.time", 0.16); mark_c = Color("#ffd34d") if crit or riposte else Color.WHITE
-	if riposte: g.pop_text(e, "RIPOSTE", Color("#9fe0ff"))
+	if riposte: word("Riposte", Color("#9fe0ff"))
 	if heavy: rumble("heavy")
 	last_e = weakref(e); last_t = Time.get_ticks_msec()
 	# knockback, lean and stagger
@@ -577,6 +581,9 @@ func draw_hud(c: Control, V: Vector2, ctr: Vector2) -> void:
 		var pk := _pulse if Settings.val("shake") else 0.35
 		edges(c, V, Color(0.07, 0.0, 0.0, num("near.dark", 0.8) * near_k))
 		edges(c, V, Color(0.6, 0.02, 0.02, (0.25 + 0.5 * pk) * near_k))
+	for i in words.size():
+		var q: Dictionary = words[i]
+		UIFont.text(c, ctr + Vector2(at("words.at", 0.0, Vector2(30, 5)), at("words.at", 1.0, Vector2(30, 5)) + i * 17.0), q.txt, int(num("words.size", 15)), Color(q.c, clampf(q.t / 0.35, 0.0, 1.0)))
 
 
 ## the screen's edges in a colour, the middle left clear. way: the clear middle moves off that way, so that side is the strongest
@@ -587,6 +594,14 @@ func edges(c: Control, V: Vector2, col: Color, way := Vector2.ZERO) -> void:
 		_edge_tex = GradientTexture2D.new(); _edge_tex.gradient = gr; _edge_tex.width = 256; _edge_tex.height = 256
 		_edge_tex.fill = GradientTexture2D.FILL_RADIAL; _edge_tex.fill_from = Vector2(0.5, 0.5); _edge_tex.fill_to = Vector2(1.0, 0.5)
 	c.draw_texture_rect(_edge_tex, Rect2(V * (Vector2(-0.225, -0.225) - way), V * 1.45), false, col)
+
+
+## a small word about you, beside the crosshair for a moment (Game.say_p); the same one again only stays longer
+func word(txt: String, c: Color) -> void:
+	txt = txt.left(1).to_upper() + txt.substr(1).to_lower()
+	for q in words: if q.txt == txt: q.t = num("words.s", 1.1); return
+	words.append({"txt": txt, "c": c, "t": num("words.s", 1.1)})
+	if words.size() > 2: words.pop_front()
 
 
 ## the crosshair's hit marker: four short ticks; a gold ring for a clean strike

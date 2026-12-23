@@ -1787,9 +1787,8 @@ func xp_up(n: int) -> void:
 	else: xp_fl.append({"t": 0.0, "n": n})
 
 
-func say_p(txt: String, c: Color) -> void:
-	var f = -player.cam.global_transform.basis.z
-	pop_num(Vector3(player.x + f.x * 0.9, Player.EYE - 0.1, player.z + f.z * 0.9), txt, c)
+## a small word about you beside the crosshair, never across the foe (a perfect dodge, a blow your ward stopped)
+func say_p(txt: String, c: Color) -> void: feel.word(txt, c)
 
 
 ## a heavy two-handed swing shakes the ground (rHeavyFx)
@@ -1829,10 +1828,12 @@ func shake(v: float) -> void:
 
 
 func pop_text(e: Enemy, txt: String, c: Color) -> void:
+	var warns: bool = txt in ((CombatFeel.D().get("numbers", {}) as Dictionary).get("warn", []) as Array)
+	if warns and e.sk_on == 1: return   # one with a table shows it by itself
 	if txt in ((CombatFeel.D().get("numbers", {}) as Dictionary).get("quiet", []) as Array):   # a DODGE now and then, not on every sidestep
 		if time - float(_quiet_t.get(txt, -1e9)) < CombatFeel.num("numbers.quiet_s", 2.5): return
 		_quiet_t[txt] = time
-	pop_num(Vector3(e.x, e.eye_y(time) + e.m.s * 0.7, e.z), txt, c)
+	pop_num(Vector3(e.x, e.eye_y(time) + e.m.s * 0.7, e.z), txt, c, 1.0, warns)
 
 
 func aim_e(e: Enemy, o: float = 0.0) -> float:
@@ -2717,8 +2718,9 @@ func _strip(a: Vector3, b: Vector3) -> ImmediateMesh:
 	return im
 
 
-func pop_num(at: Vector3, txt: String, c: Color, sz := 1.0) -> void:
-	if not Settings.val("dmgNums"): return
+## must: shown whatever the setting "Damage numbers" says (a warning that has no other sign)
+func pop_num(at: Vector3, txt: String, c: Color, sz := 1.0, must := false) -> void:
+	if not must and not Settings.val("dmgNums"): return
 	# about the same size, drift and scatter on the screen near or far (it was tiny at 5 m, and flew off beside a close foe)
 	var far := num_far(at)
 	var nk := clampf(far / CombatFeel.num("numbers.ref", 3.5), 0.35, 2.0)
@@ -2730,6 +2732,7 @@ func pop_num(at: Vector3, txt: String, c: Color, sz := 1.0) -> void:
 func _num_label(txt: String, c: Color) -> Label3D:
 	var l := Label3D.new(); l.text = txt; l.modulate = c; l.outline_size = 10; l.font_size = 28
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED; l.fixed_size = false; l.no_depth_test = true
+	if txt.to_lower() != txt.to_upper(): l.font = UIFont.body()   # words are in the game's own lettering
 	return l
 
 

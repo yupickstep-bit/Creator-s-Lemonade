@@ -93,11 +93,12 @@ func _words() -> void:
 	_turns()
 	if g.in_title: return
 	_new("prompt", b.prompt)
-	for f in g.fx:   # small words that float up before you: PERFECT DODGE, blocked, spikes!
+	for f in g.fx:   # words that float up over the foes; the ones about you stand by the crosshair (Perfect dodge, Blocked, Spikes!)
 		if f.kind != "num" or f.t > 0.06 or not is_instance_valid(f.node) or str(f.node.text).to_lower() == str(f.node.text).to_upper(): continue
 		var id: int = f.node.get_instance_id()
 		if _pop_ids.has(id): continue
 		_pop_ids[id] = true; pops[f.node.text] = int(pops.get(f.node.text, 0)) + 1
+	for q in g.feel.words: if not q.has("seen"): q.seen = true; pops[q.txt] = int(pops.get(q.txt, 0)) + 1
 	if g.hints.cur != "": _new("tip", g.hints.text(g.hints.cur))
 	if g.gates and g.gates.banner_t > 0.0: _new("banner", str(g.gates.banner))
 	if Engine.get_process_frames() % 15 == 0:

@@ -240,6 +240,7 @@ func _ready() -> void:
 	await _hurt()
 	await _blows()
 	await _bodies()
+	await _words()
 	await _near()
 	print("FEELTEST ", "OK" if fails == 0 else "FAILED", " (%d failed)" % fails)
 	get_tree().quit()
@@ -372,6 +373,27 @@ func _bodies() -> void:
 			for h in _heard(): if str(h).begins_with("body_"): n = str(h)
 		if q[1] == "": check(n == "" and F.w == 0.0, "nothing of a %s falls" % q[0])
 		else: check(n.begins_with(q[1]) and not early and g.time - t0 > 0.05, "a dead %s (weight %.1f) lands %.2f s after your blow: %s" % [q[0], F.w, g.time - t0, n])
+	clear_foes()
+
+
+## fewer words in the air: one with a table shows its attacks by itself, words about you stand small beside the crosshair, and
+## the switch for damage numbers never hides a warning that has no other sign
+func _words() -> void:
+	clear_foes()
+	var e = foe("goblin", 3.0); e.cd = 99.0; await frames(2)
+	var over := func(txt: String) -> bool:
+		var n: int = g.fx.size(); g.pop_text(e, txt, Color.WHITE)
+		return g.fx.slice(n).any(func(q): return q.kind == "num" and q.node.text == txt)
+	check(e.sk_on == 1 and not over.call("!") and not over.call("CHARGE!") and not over.call("STAGGERED") and over.call("FROZEN"), "no '!', 'CHARGE!' or 'STAGGERED' over a monster that shows it by itself; what lies on it still shows")
+	e.sk_on = 0; Settings.S.dmgNums = false
+	var nn: int = g.fx.size(); g.pop_num(Vector3(e.x, 1.0, e.z), "12", Color.WHITE)
+	check(g.fx.size() == nn and not over.call("FROZEN") and over.call("GROUND SLAM"), "without damage numbers: a warning that has no other sign still shows")
+	Settings.S.dmgNums = true
+	nn = g.fx.size(); g.feel.words.clear()
+	g.say_p("PERFECT DODGE", Color.WHITE); g.say_p("blocked", Color.WHITE); g.say_p("blocked", Color.WHITE)
+	check(g.fx.size() == nn and g.feel.words.map(func(q): return q.txt) == ["Perfect dodge", "Blocked"], "words about you stand beside the crosshair, not in the air: %s" % [g.feel.words.map(func(q): return q.txt)])
+	await wait_game(1.4)
+	check(g.feel.words.is_empty(), "and are soon gone")
 	clear_foes()
 
 
