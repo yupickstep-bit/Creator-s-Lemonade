@@ -19,14 +19,13 @@ var stat := {}                # ribs / sword / face -> {node, ...}
 var whale = null              # Lumeth, while she is passing
 var deep = null               # Thalassor's shadow
 var eye = null                # the Rift-Eye
-var sl = null                 # the Sleeper's pit on this floor
 var npcs := {}                # site id -> {node, x, z, gk}
 var fx := {}                  # effect -> seconds left
 var cd := {}                  # encounter cooldowns (unix seconds)
 var inside := {}              # last time you were in each giant's zone
 var armed := {}
 var next := {}                # when Lumeth / Thalassor next come
-var _wt := 0.0; var _ws := 0.0; var _dh := 0.0; var _st := 0.0
+var _wt := 0.0; var _ws := 0.0; var _dh := 0.0
 var _mats: Array = []         # giant materials with their base colour, for the distance haze
 var vig: TextureRect          # the blinded / pulled-down / dream vignette
 var last := ""                # the last encounter's line, for tests
@@ -560,7 +559,6 @@ func walk_pos(i: int, t: float) -> Dictionary:
 func tick(dt: float) -> void:
 	_fx_tick(dt)
 	_zone_tick()
-	if sl != null and not g.in_wild and not g.in_town: _sleeper_tick(dt)
 	var out: bool = not g.in_wild or g.in_cave or g.in_town
 	visible = not out
 	if out: _npc_tick(true); return
@@ -618,8 +616,13 @@ func _walk_tick(dt: float, p) -> void:
 				var fd := Vector2(p.x - foot.x, p.z - foot.z)
 				if fd.length() < 9.0 and foot.y - gy < 12.0:
 					var push := fd.normalized() * (9.0 - fd.length())
-					p.x += push.x; p.z += push.y
+					p.x += push.x; p.z += push.y; _off_wall(p)
 				if fd.length() < 70.0: zone("walkers")
+
+
+## a giant pushed you: never into a tree or a rock, where you couldn't take a step
+func _off_wall(p) -> void:
+	g.wild.free_spot(p, p.RADIUS, false, 4.0)
 
 
 func _stat_tick(dt: float, p) -> void:
@@ -660,6 +663,7 @@ func _stat_tick(dt: float, p) -> void:
 							var m: float = (r - dd) / maxf(dd, 0.001); var gx: float = dx * m; var gz: float = dz * m
 							p.x += gx * c + gz * sn; p.z += -gx * sn + gz * c
 							lx += gx; lz += gz
+							_off_wall(p)
 					var zz := -1.6
 					while zz <= 1.7: pushf.call(-0.62 * k, zz * k, 0.1 * k); zz += 0.18
 					for i in 11:
@@ -669,7 +673,7 @@ func _stat_tick(dt: float, p) -> void:
 			"sword":
 				if near and d < 46.0: zone("sword")
 				if near and d < 42.0:
-					var m2 := (42.0 - d) / maxf(d, 0.001); p.x += (p.x - pos.x) * m2; p.z += (p.z - pos.y) * m2
+					var m2 := (42.0 - d) / maxf(d, 0.001); p.x += (p.x - pos.x) * m2; p.z += (p.z - pos.y) * m2; _off_wall(p)
 				if I.has("light"): I.light.light_energy = 1.2 + sin(now * 2.3) * 0.4
 			"face":
 				var front: bool = lz > 0.3 * k and lz < 3.2 * k and absf(lx) < 1.6 * k
@@ -680,7 +684,7 @@ func _stat_tick(dt: float, p) -> void:
 				if want > 0.0 and not I.open: I.open = true; Sfx.play("grind", -2.0)
 				if want == 0.0: I.open = false
 				if near and d < 70.0:
-					var m3 := (70.0 - d) / maxf(d, 0.001); p.x += (p.x - pos.x) * m3; p.z += (p.z - pos.y) * m3
+					var m3 := (70.0 - d) / maxf(d, 0.001); p.x += (p.x - pos.x) * m3; p.z += (p.z - pos.y) * m3; _off_wall(p)
 
 
 func _night() -> bool: return g.sky.tod > 0.55 or g.sky.tod < 0.02
@@ -784,67 +788,6 @@ func _eye_tick(dt: float, p) -> void:
 	if on and eye.open > 0.45: zone("eye")
 	if on and not eye.s: eye.s = true; Sfx.play("grind", -3.0)
 	if not on: eye.s = false
-
-
-# ---------------------------------------------------------------- the Sleeper Below: a pit on some dungeon floors
-
-## called when a normal dungeon floor is built
-func on_floor() -> void:
-	if sl != null and is_instance_valid(sl.node): sl.node.queue_free()
-	sl = null
-	if g.in_title or g.in_wild or g.in_cave or g.floor_n < 3: return
-	var h: int = (g.floor_n * 2654435761 ^ (g.slot * 97)) & 0x7fffffff
-	if h % 100 >= 22: return
-	place_sleeper(h)
-
-
-func place_sleeper(h := 0) -> bool:
-	var dun = g.dun; var p = g.player
-	var cand: Array = dun.rooms.filter(func(r): return r.w >= 7 and r.h >= 7 and Vector2(r.cx - p.x, r.cz - p.z).length() > 6.0 \
-		and not (not dun.stairs.is_empty() and absf(dun.stairs.cx - r.cx) < 4 and absf(dun.stairs.cz - r.cz) < 4) and r != g.extras.boss_room)
-	if cand.is_empty(): return false
-	var r: Dictionary = cand[h % cand.size()]
-	var cx: float = r.x + floori(r.w / 2.0) + 0.5; var cz: float = r.z + floori(r.h / 2.0) + 0.5
-	var RP := 2.4
-	for z in range(floori(cz - RP), floori(cz + RP) + 1):
-		for x in range(floori(cx - RP), floori(cx + RP) + 1):
-			if Vector2(x + 0.5 - cx, z + 0.5 - cz).length() < RP: dun.map[z * dun.N + x] = 1
-	var n := Node3D.new(); n.position = Vector3(cx, 0, cz); add_child(n)
-	var mi := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = RP; cm.bottom_radius = RP; cm.height = 0.02; cm.radial_segments = 28; mi.mesh = cm
-	var bm := StandardMaterial3D.new(); bm.albedo_color = Color("#030204"); bm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mi.material_override = bm; mi.position.y = 0.015; n.add_child(mi)
-	var rim := MeshInstance3D.new(); var tm := TorusMesh.new(); tm.inner_radius = RP - 0.05; tm.outer_radius = RP + 0.45; rim.mesh = tm; rim.scale = Vector3(1, 0.25, 1)
-	var rm := StandardMaterial3D.new(); rm.albedo_color = Color("#3a322a")
-	if MegaArt.on(): rm = MegaArt.mat("stone", 1.5, Color("#6a5a4a"))
-	rim.material_override = rm; rim.position.y = 0.03; n.add_child(rim)
-	var eyes: Array = []
-	for sx in [-0.55, 0.55]:
-		var e := MeshInstance3D.new(); var sm := SphereMesh.new(); sm.radius = 0.28; sm.height = 0.56; e.mesh = sm; e.scale = Vector3(1, 0.05, 0.55)
-		var em := StandardMaterial3D.new(); em.albedo_color = Color("#2a1038"); em.emission_enabled = true; em.emission = Color("#c070ff"); em.emission_energy_multiplier = 0.0
-		e.material_override = em; e.position = Vector3(sx, 0.03, -0.2); n.add_child(e); eyes.append(em)
-	var l := OmniLight3D.new(); l.light_color = Color("#b070ff"); l.light_energy = 0.0; l.omni_range = 4.0; l.position.y = 0.5; n.add_child(l)
-	sl = {"node": n, "x": cx, "z": cz, "R": RP, "lid": 0.0, "eyes": eyes, "light": l, "s": false}
-	return true
-
-
-func _sleeper_tick(dt: float) -> void:
-	if not is_instance_valid(sl.node): sl = null; return
-	var p = g.player
-	var d := Vector2(p.x - sl.x, p.z - sl.z).length()
-	var want := 1.0 if d < sl.R + 1.6 else 0.0
-	sl.lid += (want - sl.lid) * minf(1.0, dt * 1.3)
-	for em in sl.eyes: em.emission_energy_multiplier = sl.lid * 3.0
-	sl.light.light_energy = sl.lid * 1.5
-	if d < 14.0: find("sleeper")
-	if d < sl.R + 1.4 and sl.lid > 0.4: zone("sleeper")
-	if want > 0.0 and not sl.s: sl.s = true; Sfx.play("grind", -2.0)
-	if want == 0.0: sl.s = false
-	var now := Time.get_unix_time_from_system()
-	if d < 10.0 and now > _st: _st = now + 6.0 + randf() * 6.0; Sfx.play("whisper", -10.0)
-
-
-func clear_floor() -> void:
-	if sl != null and is_instance_valid(sl.node): sl.node.queue_free()
-	sl = null
 
 
 # ---------------------------------------------------------------- people who remember the Vast

@@ -33,7 +33,7 @@ func make_pit(force := false) -> void:
 	if g.in_cave or g.in_wild or g.in_town or (not force and not sleeper_here(g.floor_n)): return
 	var D = g.dun; var p = g.player
 	var r0: Dictionary = D.rooms[0]
-	var cand: Array = D.rooms.filter(func(r): return r.w >= 7 and r.h >= 7 and Vector2(r.cx - r0.cx, r.cz - r0.cz).length() > 6.0 and not (absf(D.stairs.cx - r.cx) < 4 and absf(D.stairs.cz - r.cz) < 4))
+	var cand: Array = D.rooms.filter(func(r): return r != g.extras.boss_room and r.w >= 7 and r.h >= 7 and Vector2(r.cx - r0.cx, r.cz - r0.cz).length() > 6.0 and not (absf(D.stairs.cx - r.cx) < 4 and absf(D.stairs.cz - r.cz) < 4))
 	if cand.is_empty(): return
 	var r: Dictionary = cand[(g.floor_n * 7 + g.slot) % cand.size()]
 	var cx: float = r.x + floori(r.w / 2.0) + 0.5; var cz: float = r.z + floori(r.h / 2.0) + 0.5; var RP := 2.4
@@ -47,11 +47,11 @@ func make_pit(force := false) -> void:
 func dress_pit() -> void:
 	if sl == null: return
 	var G := Node3D.new(); G.position = Vector3(sl.x, 0, sl.z); g.dun.add_child(G)
-	var wall := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = sl.R + 0.15; cm.bottom_radius = sl.R + 0.15; cm.height = 30.0; cm.radial_segments = 28; cm.cap_top = false; cm.cap_bottom = false; cm.flip_faces = true
+	var wall := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = sl.R - 0.3; cm.bottom_radius = sl.R - 0.3; cm.height = 30.0; cm.radial_segments = 28; cm.cap_top = false; cm.cap_bottom = false; cm.flip_faces = true
 	wall.mesh = cm; var wm := StandardMaterial3D.new(); wm.albedo_color = Color("#2a2420"); wall.material_override = wm; wall.position.y = -15.0; G.add_child(wall)
 	var floor_m := MeshInstance3D.new(); var fm := PlaneMesh.new(); fm.size = Vector2(sl.R * 2.4, sl.R * 2.4); floor_m.mesh = fm
 	var bm := StandardMaterial3D.new(); bm.albedo_color = Color("#020104"); floor_m.material_override = bm; floor_m.position.y = -29.0; G.add_child(floor_m)
-	var rim := MeshInstance3D.new(); var tm := TorusMesh.new(); tm.inner_radius = sl.R - 0.05; tm.outer_radius = sl.R + 0.45; tm.rings = 28; rim.mesh = tm; rim.scale = Vector3(1, 0.15, 1)
+	var rim := MeshInstance3D.new(); var tm := TorusMesh.new(); tm.inner_radius = sl.R - 0.32; tm.outer_radius = sl.R + 0.6; tm.rings = 28; rim.mesh = tm; rim.scale = Vector3(1, 0.15, 1)
 	var rm := StandardMaterial3D.new(); rm.albedo_color = Color("#3a322a"); rim.material_override = rm; rim.position.y = 0.02; G.add_child(rim)
 	# the face, far down, looking up
 	var face := Node3D.new(); face.position.y = -26.0; G.add_child(face)
@@ -99,6 +99,8 @@ func lean() -> void:
 func _sleeper_tick(dt: float) -> void:
 	if sl == null or not sl.has("face") or not is_instance_valid(sl.node): return
 	var d := Vector2(g.player.x - sl.x, g.player.z - sl.z).length()
+	if d < 14.0: g.vast.find("sleeper")   # it is one of the eight Vast (scripts/vast.gd)
+	if d < float(sl.R) + 1.4 and float(sl.lid) > 0.4: g.vast.zone("sleeper")
 	sl.rise = float(sl.rise) + ((1.0 if d < 9.0 else 0.0) - float(sl.rise)) * minf(1.0, dt * 0.25)
 	sl.face.position.y = -26.0 + float(sl.rise) * 23.2
 	var want := 1.0 if d < float(sl.R) + 1.6 else 0.0

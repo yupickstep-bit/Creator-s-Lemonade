@@ -608,7 +608,7 @@ func _clear() -> void:
 	hazards = []; timers = []
 	near_pick = null; look_t = null
 	extras.clear()
-	if vast: vast.clear_floor()
+	if structs: structs._free_inside()   # a ruin's stairs, writings and puzzle: dying in one left them standing in Aldmoor
 	enemies = []; pshots = []; eshots = []; fx = []; pickups = []; pending = []
 	guard = null; boss_fight = false
 	if tactics: tactics.reset()
@@ -692,8 +692,6 @@ func start_floor() -> void:
 	if randf() < 0.55: extras.add_secret()
 	dun.compute_doors()
 	if player.A.has("light"): dun.seen.fill(1)   # Lantern Light reveals the whole floor
-	deep.make_pit()   # the Sleeper Below, on some floors
-	dun.build(B)
 	var r0: Dictionary = dun.rooms[0]
 	player.x = r0.cx + 0.5; player.z = r0.cz + 0.5; player.jy = 0.0; player.vy = 0.0; player.pitch = 0.0
 	player.yaw = atan2(-(dun.rooms[1].cx - r0.cx), -(dun.rooms[1].cz - r0.cz))
@@ -707,6 +705,8 @@ func start_floor() -> void:
 	if boss_r == null: boss_r = by_d[0]
 	var fight: Array = by_d.filter(func(r): return r != boss_r) + [dun.stairs]
 	extras.boss_room = boss_r
+	deep.make_pit()   # the Sleeper Below, on some floors
+	dun.build(B)
 	# a swarm room: spawners on its walls and a few fast monsters already out (port of the swarm room)
 	var swarm_r = fight[randi() % maxi(1, fight.size() - 1)] if fight.size() > 1 else null
 	var AR: Dictionary = DB.mt("arrive", {})
@@ -754,7 +754,7 @@ func start_floor() -> void:
 	var c3: Vector2 = dun.random_cell(boss_r, 1.0)
 	add_chest(c3.x, c3.y, 1)
 	# the Vault (Castle Aldmoor's, until the town is ported): in the first room of floor 1
-	if floor_n == 1: add_vault(r0.cx + 0.5 + 1.5, r0.cz + 0.5)
+	if floor_n == 1: add_vault(r0.cx + 0.5 + 1.5, r0.cz + 0.5, -PI / 2.0)   # its door to where you come in
 	if not in_title:
 		extras.place_traps(r0, boss_r)
 		if extras.secret != null: extras.secret_stuff()
@@ -763,7 +763,6 @@ func start_floor() -> void:
 		say("Floor %d. The ground trembles: %s waits, and the stairs stay sealed until it falls." % [floor_n, gm.name], Color("#ffb52e"))
 	else:
 		say("Floor %d. %s waits in the great hall." % [floor_n, gm.name])
-	vast.on_floor()   # the Sleeper's pit, on some floors
 	_floor_done(B)
 
 

@@ -231,13 +231,13 @@ func _bounties() -> void:
 				var pool: Array = DB.MONS.filter(func(m): return not m.get("boss", false) and m.get("elder", false) and m.body in B.bodies)
 				var m: Dictionary = (pool.pick_random() if not pool.is_empty() else DB.MONS[0]).duplicate()
 				m.name = q.nm; m.s = float(m.s) * 1.4
-				var qa := SafeZone.out(g, Vector2(q.x + 0.5, q.z + 0.5))   # never by a settlement: moved out past its edge
+				var qa: Vector2 = g.lemon.open_near(SafeZone.out(g, Vector2(q.x + 0.5, q.z + 0.5)))   # never by a settlement (moved out past its edge) or inside a cliff
 				var e = g.spawn(m, qa.x, qa.y)
 				e.hp *= 4.0; e.max_hp = e.hp; e.dmg *= 1.4; e.set_meta("bounty", q.id); e.set_meta("lv", lv)
 				g.say("%s is close. Hunt them down!" % q.nm, Color("#ffb070"))
 			else:
 				var bp: Array = DB.MONS.filter(func(m): return not m.get("boss", false) and m.body in ["knight", "cultist", "goblin", "kobold"] and int(m.get("minF", 1)) <= lv)
-				var qc := SafeZone.out(g, Vector2(q.x + 0.5, q.z + 0.5), 3.0)   # the camp's middle, clear of any settlement
+				var qc: Vector2 = g.lemon.open_near(SafeZone.out(g, Vector2(q.x + 0.5, q.z + 0.5), 3.0))   # the camp's middle, clear of any settlement, on open ground
 				for k in 5:
 					var a := k * TAU / 5.0
 					var bm: Dictionary = (bp.pick_random() if not bp.is_empty() else DB.MONS[0]).duplicate()

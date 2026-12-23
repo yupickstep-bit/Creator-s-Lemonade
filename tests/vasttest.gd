@@ -135,15 +135,16 @@ func _ready() -> void:
 	g.worldmap.open(); await frames(2); g.worldmap.close()
 	check(true, "the world map marks the giants you've found")
 	# the Sleeper Below
-	g.leave_wild(); g.floor_n = 4; g.start_floor(); await frames(2)
-	var placed := V.place_sleeper(7)
-	for i in 8:   # floors are random and about 1 in 15 has no room big enough for the pit (it is then left out)
-		if placed: break
-		g.start_floor(); await frames(2); placed = V.place_sleeper(7)
-	check(placed and V.sl != null and g.dun.is_wall(V.sl.x, V.sl.z), "the Sleeper's pit opens in a room")
-	if placed:
-		p.x = V.sl.x + 3.5; p.z = V.sl.z
-		for i in 40: V.tick(0.05)
+	var Dp = g.deep; var f0 := 3
+	while not Dp.sleeper_here(f0): f0 += 1
+	g.leave_wild(); g.floor_n = f0; g.start_floor(); await frames(2)
+	for i in 12:   # floors are random and some have no room big enough for the pit (it is then left out)
+		if Dp.sl != null: break
+		g.start_floor(); await frames(2)
+	check(Dp.sl != null and g.dun.is_wall(Dp.sl.x, Dp.sl.z), "the Sleeper's pit opens in a room")
+	if Dp.sl != null:
+		p.x = Dp.sl.x + 3.5; p.z = Dp.sl.z
+		for i in 40: Dp._sleeper_tick(0.05)
 		check(V.found("sleeper") and V.meets("sleeper") >= 1, "look down into the pit, and something looks back")
 	V.find("eye")
 	check(V.n_found() == 8, "all eight found")

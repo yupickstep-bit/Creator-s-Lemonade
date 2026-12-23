@@ -313,13 +313,29 @@ func walk_mod(dt: float, fwd_in: float, side_in: float) -> Array:
 	return [fwd_in, side_in, k]
 
 
-## move freely high over the open world (over the top of a cliff), or normally
+## move freely high over the open world (over the top of a cliff), or normally. Where you already stand in solid ground
+## (you came down on the mountainside, or something pushed you into a tree) you walk on until you are clear of it.
 func _mv(dx: float, dz: float) -> void:
+	var nx: float = p.x + dx; var nz: float = p.z + dz
 	if p.jy > 4.8 and out():
-		var nx: float = p.x + dx; var nz: float = p.z + dz
 		if not g.wild.in_water(nx, nz) or p.jy > 6.0: p.x = nx; p.z = nz
 		return
+	if out() and _way_out(nx, nz): p.x = nx; p.z = nz; return
 	g.dun.move(p, dx, dz, p.RADIUS)
+
+
+const NATURE := [Wild.T_TREE, Wild.T_ROCK, Wild.T_CLIFF]
+## touching a solid tile already: may you step to (nx, nz)? Never into one from open ground, and from inside one only
+## out, or on over the same hillside: not through a wall behind it
+func _way_out(nx: float, nz: float) -> bool:
+	var W: Wild = g.wild; var r: float = p.RADIUS
+	var i := floori(p.x); var j := floori(p.z); var ni := floori(nx); var nj := floori(nz)
+	if not W.tile_wall(i, j):   # only its edge (a house's thin wall doesn't count)
+		return W.collide(p.x, p.z, r) and not W.is_wall(nx, nz) \
+			and [[-r, -r], [r, -r], [-r, r], [r, r]].any(func(a): return W.tile_wall(floori(p.x + a[0]), floori(p.z + a[1])))
+	if not W.tile_wall(ni, nj): return true
+	var a0 := W.tile(i, j); var a1 := W.tile(ni, nj)
+	return a0 == a1 or (a0 in NATURE and a1 in NATURE)
 
 
 # ---------------------------------------------------------------- jumping, dashing, sliding

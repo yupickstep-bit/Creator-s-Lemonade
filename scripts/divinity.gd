@@ -398,7 +398,7 @@ func _sanctum(r0: Dictionary) -> void:
 		var a := i / 11.0 * TAU; var x := cx + cos(a) * R; var z := cz + sin(a) * R
 		var on: bool = s.risen if k == "harishmal" else s.free.has(k)
 		var col := Color("#ffe8a0") if k == "harishmal" else Color(D.DVG[k].c)
-		var n := Node3D.new(); n.position = Vector3(x, 0, z); g.structs.add_child(n)
+		var n := Node3D.new(); n.position = Vector3(x, 0, z); g.dun.add_child(n)   # they go with the floor
 		var ped := MeshInstance3D.new(); var pc := CylinderMesh.new(); pc.top_radius = 0.5; pc.bottom_radius = 0.6; pc.height = 0.5; ped.mesh = pc; ped.position.y = 0.25
 		var pm := StandardMaterial3D.new(); pm.albedo_color = Color("#5a5248"); ped.material_override = pm; n.add_child(ped)
 		n.rotation.y = atan2(cx - x, cz - z)   # they face the altar

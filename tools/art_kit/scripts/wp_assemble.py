@@ -172,7 +172,6 @@ def named_material(nm, rune_col):
 CAT_DIR = {"weapon": "weapons", "held_kind": "weapons", "forge_blueprint": "weapons", "wand": "wands", "gem": "gems", "ring": "rings", "trinket": "trinkets", "movement_gear": "gear",
            "tool": "tools", "other": "misc", "mythic": "mythic"}
 def item_icon(key, x, out):
-    import cv2
     S, cam = stage(256, True)
     path = f"{PK}/{x['model']}"
     before = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=path); new = [o for o in bpy.data.objects if o not in before]
@@ -197,6 +196,8 @@ def item_icon(key, x, out):
         lo = Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts))); hi = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
         c = (lo + hi) / 2; cam.location = (c.x, c.y - 5, c.z); cam.data.ortho_scale = max(hi.x - lo.x, hi.z - lo.z) * 1.12
     S.render.filepath = out + "_256.png"; bpy.ops.render.render(write_still=True)
+    if os.environ.get("OUT"): return   # icon_bolden.py makes both sizes from this one
+    import cv2
     im = cv2.imread(out + "_256.png", cv2.IMREAD_UNCHANGED); cv2.imwrite(out + ".png", cv2.resize(im, (128, 128), interpolation=cv2.INTER_AREA))
 
 if __name__ == "__main__" and sys.argv[sys.argv.index("--") + 1] == "itemicons":
@@ -204,7 +205,7 @@ if __name__ == "__main__" and sys.argv[sys.argv.index("--") + 1] == "itemicons":
     for k, x in C.items():
         if x.get("recipe") or x["cat"] not in CAT_DIR or not x.get("model") or not os.path.exists(f"{PK}/{x['model']}"): continue
         if ids and k not in ids and x["old_id"] not in ids and x["cat"] not in ids: continue
-        d = f"{PK}/assets/icons/{CAT_DIR[x['cat']]}"; os.makedirs(d, exist_ok=True); out = f"{d}/{x['old_id']}"
+        d = os.environ.get("OUT") or f"{PK}/assets/icons/{CAT_DIR[x['cat']]}"; os.makedirs(d, exist_ok=True); out = f"{d}/{x['old_id']}"
         if os.path.exists(out + "_256.png") and not ids: continue
         try: item_icon(k, x, out); print("ICON", k, flush=True)
         except Exception as e: print("FAIL", k, e, flush=True)

@@ -6556,7 +6556,7 @@
    },
    "materials": {
     "primary": [
-     "items/forged_iron",
+     "items/ash_wood",
      "world/iron"
     ],
     "secondary": [

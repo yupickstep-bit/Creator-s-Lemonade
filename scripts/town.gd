@@ -585,7 +585,7 @@ func _king(x: float, z: float) -> void:
 	for sx in [-0.8, 0.8]: _box(Vector3(0.12, 2.8, 0.12), Vector3(x + sx, 1.7, z + 0.95), wood)
 	_box(Vector3(1.86, 0.12, 0.14), Vector3(x, 3.06, z + 0.95), wood)
 	Town.banner(self, Vector3(x, 1.95, z + 0.95), 0.0, Vector2(1.3, 2.1))
-	var node := _keeper({"key": "king", "x": x, "z": z, "folk": ["#6e1616", "#f6cf4e"]})
+	var node := _keeper({"key": "king", "x": x, "z": z, "folk": ["#6e1616", "#f6cf4e"]}, false)   # a king keeps no shop counter
 	node.position.y = 0.3
 	Signs.tag(self, "King Aldric", Vector3(x, 0.3 + 2.35 * Folk.folk_k(), z))   # over his head on the dais
 	stations.append({"key": "king", "n": "King Aldric", "x": x, "z": z - 1.6, "node": node})

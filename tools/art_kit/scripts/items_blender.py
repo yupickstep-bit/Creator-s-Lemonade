@@ -263,11 +263,11 @@ def h_crystal():
         for y, rr in ((0.03, r * 0.6), (0.06, r), (0.03 + h, r * 0.9), (0.06 + h, 0.0)):
             a = np.linspace(0, TAU, 6, endpoint=False) + i; rings.append(np.stack([x + rr * np.cos(a) + (y - 0.03) * x * 0.6, np.full(6, y), rr * np.sin(a)], 1))
         loft(rings, slot=m("#b8e8ff"), smooth=False)
-def h_wand(): wand_body("forged")
+def h_wand(): wand_body("plain")   # the Simple Wand: turned wood (it read as a steel pipe)
 
 # ------------------------------------------------------------------ wands (8 woods), forged wand
 WANDS = {"willow": ("#cbb894", WOOD, 1, "bark"), "yew": ("#7a3a22", WOOD, 2, "twist"), "ironwood": ("#2e2a26", WOOD, 2, "bands"), "moonwood": ("#d8dde6", BONE, 3, "crescent"),
-         "starwood": ("#1c2448", WOOD, 3, "stars"), "dreamwood": ("#5a2a7a", WOOD, 4, "spiral"), "godwood": ("#f2e6c0", BONE, 5, "gold"), "worldtree": ("#4a3a22", WOOD, 5, "roots"), "forged": ("#555555", IRON, 1, "forged")}
+         "starwood": ("#1c2448", WOOD, 3, "stars"), "dreamwood": ("#5a2a7a", WOOD, 4, "spiral"), "godwood": ("#f2e6c0", BONE, 5, "gold"), "worldtree": ("#4a3a22", WOOD, 5, "roots"), "forged": ("#555555", IRON, 1, "forged"), "plain": ("#8a6a44", WOOD, 1, "plain")}
 def wand_body(kind):
     col, setn, slots, feat = WANDS[kind]
     L = 0.36; ts = np.linspace(0, 1, 30)

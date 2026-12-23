@@ -623,6 +623,12 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   `Gates.void_def`), and burn and poison follow what got through; elsewhere void still ignores it all. A dropped sack is
   `grave_sack.glb` (`grave_sack.py`). A save made at home wakes you at home. HUD text widths are remembered
   (`UIKit.measure`), and a button with no room isn't drawn. The title only prebuilds bodies without a model.
+- Play-test round 3 fixes (23 Dec 2026, `--playfix4test`): out in the wild, once you already stand in solid ground (down on a
+  mountainside, or pushed into a tree) `Move._way_out` lets you walk on until you are clear; from open ground every wall still
+  stops you. A giant's push ends in `Vast._off_wall`. `Game._clear` empties `Structs.inside`, so what a ruin holds goes
+  however you leave it (death too); the Sanctum's statues belong to its floor (`g.dun`). Bounties and bandit camps stand on
+  `Lemonade.open_near`. The Sleeper has one pit a floor (`Deep.make_pit`, never in the lord's hall); it is also the one
+  that counts as one of the Vast. The plain wand and the iron bow's limbs are wood.
 - The land is made off the main thread: `Wild.stream(sync)` builds its pieces on every worker at once, `Wild.warm` (Town's
   gate tick, within 40 m of the West Gate) builds what lies outside before you step out, and code that looks far ahead asks
   `Wild.has_ground` first (null now, ask again) instead of `tile()`/`is_wall()`, which make a missing chunk on the spot
