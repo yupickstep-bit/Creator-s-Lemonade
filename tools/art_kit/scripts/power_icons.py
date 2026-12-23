@@ -798,17 +798,18 @@ def brittle_bones(p):   # a frozen bone, snapped
 
 @icon
 def flame_roar(p):   # a lion's roar you can see: a cone of fire out of its open jaws
-    T = lambda q: turned(pts(q) - (64, 70), -14, (64, 70)); c = Clay(); O = np.array([-14, 0, -8.0]); c.ball(O, (24, 29, 14), k=1, m=5)          # the head is thrown up, the fire with it
-    for a in range(-100, 118, 27):                                                                                              # the mane: ragged locks combed back
-        u, v = (np.array([-math.cos(math.radians(a + t)), math.sin(math.radians(a + t)), 0]) for t in (-8, 12)); c.path([O + u * (16, 19, 0) + (0, 0, 5), O + u * (26, 31, 0) + (0, 0, 2), O + v * (41, 47, 0) + (0, 0, 3)], [12, 10, .6], k=2, m=5)
-    c.ball((-8, -10, 0), (21, 19, 17), k=2); c.rod((4, -14, 0), (33, -22, 0), 12.5, 9.5, k=5); c.ball((34, -17, 4), (10, 7.5, 9), k=3); c.ball((43, -27, 0), (5, 4.6, 7.5), k=.6, m=2)
-    c.rod((-8, 10, 0), (19, 35, 0), 11, 7.5, k=5); c.ball((22, 37, 0), (8.5, 7.5, 8), k=3); c.ball((-4, 6, 10), (10, 11, 7), k=4); c.rod((3, 7, 0), (46, 13, 0), 3, 19, k=1.6, m=1, cut=True); c.path([(20, 42, 0), (15, 52, 0), (5, 58, 0)], [6.5, 5, .4], k=2, m=5)
-    c.rod((-2, -25, 12), (20, -25, 11), 5, 3.6, k=2); c.ball((-18, -31, 7), (8, 10.5, 5), k=1.0, R=rot(0, 0, -24)); c.ball((-17.4, -29.5, 13.5), (4.2, 6, 4), k=1, m=5, cut=True, R=rot(0, 0, -24))
-    for a, b, r in (((35, -11, 7), (37, 6, 8), 3.8), ((26, -8, 8), (27, 2, 8.5), 2.8), ((18, -5, 8), (18.6, 4, 8.5), 2.6), ((22, 30, 7), (25, 13, 8), 3.6), ((13, 24, 8), (15, 14, 8.5), 2.6)): c.rod(a, b, r, .4, k=.2, m=3)
-    f = c.look(T([(44, 66)])[0], 1.2, rot(0, 0, -14)); p.put(f, {0: "elements>white:.36", 1: "fire", 2: "night", 3: "white", 5: "elements>night:.60"}, gloss=.45, tex=.06, metal=.2, rim="fire", rimk=1.0, ink=1.6)
-    d = poly(T([(50.5, 41), (66, 43.5), (62.5, 49.5), (54, 48)])); p.over(INK, cover(d - 1.8)); p.over(hexc("#ffd860"), cover(d)); p.glow(d, "#ff7a10", 7, .7)
-    g = Pic("elements"); flames(g, [(T(q), w) for q, w in (([(66, 75), (88, 58), (108, 36), (134, 10)], 12), ([(66, 77), (94, 69), (116, 57), (147, 45)], 15), ([(66, 78), (96, 83), (120, 85), (150, 88)], 15), ([(66, 80), (90, 95), (108, 108), (132, 123)], 12))], k=7)
-    a = g.a * (1 - ndi.binary_dilation((f.m == 3) & (f.a > .5), iterations=S)); p.rgb = p.rgb * (1 - a[..., None]) + g.rgb * a[..., None]; p.a = np.maximum(p.a, a)          # behind its teeth
+    O = (46, 76); V = lambda q: turned(pts(q), -20, O)                    # the head is thrown up, the fire with it
+    flames(p, [(V(q), w) for q, w in (([(16, 6), (43, -4), (62, -17), (81, -35)], 14), ([(16, 8), (46, 4), (70, 1), (93, -7)], 17), ([(16, 9), (46, 14), (68, 19), (91, 25)], 17), ([(16, 10), (40, 23), (57, 38), (74, 57)], 14))], k=6)
+    c = Clay(); o = np.array([-14, 0, -9.0]); c.ball(o, (27, 32, 14), k=1, m=5)
+    for j, a in enumerate(np.linspace(-136, 122, 9)):                     # the mane: heavy wavy locks swept back, longest over the brow
+        r = np.array([-math.cos(math.radians(a)), math.sin(math.radians(a)), 0]); d = unit(r * .85 + (-.55, .2, 0)); s = np.array([-d[1], d[0], 0]); l = (27, 22)[j % 2] + 7 * (a < -70); b = o + r * (22, 28, 0)
+        c.path([o + r * (12, 15, 0) + (0, 0, 7), b + s * 3 + (0, 0, 5), b + d * l * .55 - s * 6 + (0, 0, 3), b + d * l + s * 3.6 + (0, 0, 1)], [13, 13, 8.5, .6], k=1.4, m=5 if j % 2 else 6)
+    c.ball((0, -9, 3), (22, 20, 18), k=1.5); c.rod((10, -18, 1), (37, -26, 0), 13.5, 11, k=5); c.ball((37, -18, 4), (13, 10, 12), k=3); c.ball((48, -29, 0), (6.5, 6, 8.5), k=.8, m=2)          # brow, muzzle, nose
+    c.rod((-2, 12, 0), (20, 42, 0), 12.5, 9.5, k=5); c.ball((23, 45, 0), (10.5, 9, 9), k=3); c.ball((1, 5, 11), (12, 13, 8), k=4); c.rod((4, 8, 0), (52, 14, 0), 3, 26, k=1.4, m=1, cut=True); c.path([(19, 51, 0), (13, 63, 0), (1, 69, 0)], [8.5, 6.5, .5], k=2, m=6)   # jaw, cheek, the open mouth, beard
+    c.rod((3, -29, 12), (22, -28, 13), 6, 4, k=2); c.rod((-14, -27, 8), (-21, -40, 7), 10, 6.4, k=1.0); c.rod((-14.5, -29, 19), (-20, -38.5, 15), 5, 3, k=1, cut=True)
+    for a, b, r in (((40, -12, 8), (43, 8, 9), 5.2), ((30, -9, 8), (31, 3, 8.5), 3.3), ((22, -5, 8), (23, 4, 8.5), 3.0), ((21, 37, 8), (26, 17, 9), 5.0), ((13, 28, 8), (16, 17, 8.5), 3.2)): c.rod(a, b, r, .4, k=.2, m=3)
+    p.put(c.look(O, 1.0, rot(0, 0, -20)), {0: "elements", 1: "blood>night:.4", 2: "night", 3: "white", 5: "gold>leather:.45", 6: "gold>leather:.15"}, gloss=.45, tex=.06, metal=.2, rim="fire", rimk=.9, ink=1.8)
+    d = poly(V([(8, -23.5), (25, -21.5), (20.5, -14), (11, -16)])); p.over(INK, cover(d - 1.8)); p.over(hexc("#fff0a8"), cover(d)); p.glow(d, "#ff7a10", 7, .8)
 
 
 @icon
@@ -1203,13 +1204,13 @@ def wolfhead():
 
 
 @icon
-def wolf_pack(p):   # ghost wolves, one ahead of the others
+def wolf_pack(p):   # the leader, and two ghost wolves at its shoulder (not one on each side: at slot size those were its wings)
     w = wolfhead()
-    for x, a in ((-1, 26), (1, -26)):
-        f = w.look((64 + x * 43, 40), 1.06, rot(0, a, x * 6)); echo(p, f, "missions>white:.45", a=1.0, ink=1.5)
-        for e in (-1, 1): d = disc(64 + x * 43 + e * 9.8 - x * 8.4, 35.8 + e * x * 1.2, 4.0, 2.4); p.over(hexc("#ffffff"), cover(d)); p.glow(d, "#ffd060", 9, .9)
-    p.put(w.look((64, 74), 1.44), {0: "missions>white:.45", 1: "night", 2: "night", 3: "white", 4: "fire"}, gloss=.35, metal=.05, tone=.02, ink=1.8)
-    for x in (50.2, 77.8): p.over(hexc("#fffbe0"), cover(disc(x, 67.5, 4.6, 3.0))); p.glow(disc(x, 67.5, 4), "#ffa010", 10, .9)
+    for o, k, r in (((74, 24), 1.02, 5), ((30, 58), 1.1, -9)):
+        echo(p, w.look(o, k, rot(0, 0, r)), "ice>white:.25", a=1.0, ink=2.0, line="#081426")
+        for q in turned(pts([(-9.6, -4.5), (9.6, -4.5)]) * k, r, o): d = disc(*q, 3.9 * k, 2.5 * k); p.over(hexc("#ffffff"), cover(d)); p.glow(d, "#60c8ff", 9, .9)
+    p.put(w.look((86, 84), 1.42), {0: "missions>white:.30", 1: "night", 2: "night", 3: "white", 4: "fire"}, gloss=.35, metal=.05, tone=.02, ink=2.6)
+    for x in (72.4, 99.6): d = disc(x, 77.6, 4.5, 3.0); p.over(hexc("#fffbe0"), cover(d)); p.glow(d, "#ffa010", 10, .9)
 
 
 @icon
