@@ -63,9 +63,13 @@ func _ready() -> void:
 	check(k >= 5, "the Chasmborn raid the camp (%d)" % k)
 	var vb: Array = g.enemies.filter(func(e): return e.has_meta("void"))
 	check(vb.all(func(e): return e.m.el == "void" and e.m.name.begins_with("Chasmborn ")), "they are Chasmborn")
-	for i in 10: await get_tree().process_frame   # (a monster takes its fighting health when it first thinks: counted before that, a slow fight looked like health won)
+	# they have the health of a real fight once their attacks have been looked up (Strikes.ask, each half second)
+	for i in 300:
+		if vb.all(func(e): return not is_instance_valid(e) or e.pz_max > 0.0): break
+		await get_tree().process_frame
 	var hp0 := 0.0
-	for e in vb: hp0 += e.hp
+	for e in vb:
+		if is_instance_valid(e): hp0 += e.hp
 	p.max_hp = 1e9
 	for i in 900:
 		p.hp = p.max_hp

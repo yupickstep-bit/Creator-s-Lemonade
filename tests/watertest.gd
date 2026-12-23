@@ -433,7 +433,7 @@ func part2(W: Wild, p, lake: Vector2i, WY: float) -> void:
 		TR.boat_on("row", sea.x, sea.y)
 		await frames(10)
 		var by: float = TR.boat.node.position.y
-		var wy := Wild.wave_y(p.x, p.z)
-		check(absf(by - (-0.12 + wy)) < 0.045, "the boat rides the swell (%.2f, wave %.2f)" % [by, wy])
+		var wy := Wild.wave_y(p.x, p.z)   # (it bobs .04 of its own on top, and the wave moves on between two frames)
+		check(absf(by - (-0.12 + wy)) < 0.06, "the boat rides the swell (%.2f, wave %.2f)" % [by, wy])
 		TR.boat.node.queue_free(); TR.boat = {}
 		p.jy = 0.0
