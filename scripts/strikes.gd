@@ -270,13 +270,13 @@ static func busy(o) -> bool:
 
 ## one of a throng: a Titan's horde, the goblins' hundred. They strike by turns, and softer than one you fight by itself
 static func in_crowd(e) -> bool: return e.has_meta("horde") or e.has_meta("army")
-## raiders on the plateaus, whoever falls on a wagon: many at once too, and as soft, but they don't wait for one another
+## raiders on the plateaus, whoever falls on a wagon: many at once too, and as soft; the next begins a moment after the last has begun
 static func in_band(e) -> bool: return e.has_meta("goals") or e.has_meta("wgt")
 
 
 ## may it begin an attack now? Only so many strike at once, and never one from outside your view while another is at you
 func my_turn(e) -> bool:
-	if e.no_token or (in_crowd(e) and g.time < _crowd_t): return false
+	if e.no_token or ((in_crowd(e) or in_band(e)) and g.time < _crowd_t): return false
 	var n := 0; var elite: bool = e.has_meta("elite")
 	for o in g.enemies:
 		if o == e or not is_instance_valid(o) or not o.aggro: continue
@@ -377,6 +377,7 @@ func begin(e, q: Dictionary, combo := false) -> bool:
 	var name := str(q.get("name", ""))
 	e.sk_last = name; e.sk_took = 0
 	if in_crowd(e): _crowd_t = g.time + e.sk_end + roll(val("crowd").rest)
+	elif in_band(e): _crowd_t = g.time + roll(val("crowd").band)
 	if q.has("cooldown"): e.sk_cds[name] = g.time + float(q.cooldown)
 	e.cd = e.sk_end + roll(e.sk_row.get("pause", val("pause"))) * (num("phase.pause_k", 0.6) if e.bph > 1 else 1.0)
 	e.fw = "off" if randf() < num("foot.after_off", 0.35) else ""   # what it does first once it is over: back off, or any of its moves

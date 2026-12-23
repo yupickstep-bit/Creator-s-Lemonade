@@ -222,6 +222,22 @@ func led() -> void:
 		if ee.sk_ph > 0 and z[0] != INF: z[1] = maxf(z[1], absf(ee.z - z[0])))
 	check(not R.begun.is_empty() and z[1] < 0.3, "within ten metres it turns on you (%s), and nothing drags it along in the middle of a blow (%.2f m)" % [R.begun[0][0] if not R.begun.is_empty() else "never", z[1]])
 	check(e.z - z[0] > 2.0, "... then it marches on (%.1f m)" % (e.z - z[0]))
+	# two of a band at you: a raid of seven used to kill whoever it came for in twelve seconds
+	clear_foes()
+	var way := Vector2(-sin(p.yaw), -cos(p.yaw)); var two: Array = []
+	for i in 2:
+		var q = g.shattered.vb_spawn("soldier", p.x, p.z, 5)
+		q.x = p.x + way.x * 2.0 + way.y * (i - 0.5); q.z = p.z + way.y * 2.0 - way.x * (i - 0.5)
+		q.aggro = true; q.set_meta("goals", []); g.strikes.ask(q); two.append(q)
+	var cut: Dictionary = Strikes.find(two[0].sk_row, "swipe")
+	var soft: float = g.strikes.blow(two[0], cut)
+	g.strikes.begin(two[0], cut); two[0].sk_ph = 0   # (over at once: nobody waits for one who is busy here, only for the band's pace)
+	var waits: bool = not g.strikes.my_turn(two[1])
+	g.time += 2.5
+	check(waits and g.strikes.my_turn(two[1]), "one of a band has begun: the next waits its moment")
+	two[0].remove_meta("goals")
+	check(soft < g.strikes.blow(two[0], cut) * 0.8, "and each hits softer than one that comes alone")
+	clear_foes()
 
 
 ## what a blow costs you: armour always helps, and none takes more than its share of your health
@@ -458,9 +474,10 @@ func senses() -> void:
 	check(at[0] > 0.2 and at[0] < 1.2, "before its eyes at 6 m: it needs a moment (%.2f s)" % at[0])
 	check(e.aggro and e.ms in ["chase", "combat"], "... then it comes (%s)" % e.ms)
 	clear_foes(); e = foe(6.0, false)
-	var was := Vector2(e.x, e.z); var still := [0.0, 0.0]
+	var still := [0.0, 0.0, Vector2.INF]   # (from where it notices you: it may have strolled a step before that)
 	run(e, 2.5, func(_t, ee):
-		if ee.aggro: still[1 if Vector2(ee.x, ee.z).distance_to(was) > 0.02 else 0] += DT)
+		if ee.aggro and still[2] == Vector2.INF: still[2] = Vector2(ee.x, ee.z)
+		if ee.aggro: still[1 if Vector2(ee.x, ee.z).distance_to(still[2]) > 0.02 else 0] += DT)
 	check(still[0] > 0.4 and still[0] < 0.75 and still[1] > 0.5, "... after a start: it stands and stares for %.2f s" % still[0])
 	clear_foes(); e = foe(2.2, false)
 	run(e, 0.1)
