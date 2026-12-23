@@ -531,8 +531,8 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
 - Furniture (22 Dec 2026, rooms that look real and differ): `scripts/home_kit.gd` (`HomeKit`) draws
   rooms from `assets/models/props/home_kit.glb` (`tools/art_kit/scripts/home_props.py`: one mesh per piece named for its kind in
   `homes.json` items, other looks `bed2`, `bed3`, the goods of a trade on a shelf `goods_<trade>`, things on a table `top_<what>`;
-  no textures of its own: slots wear the game's sets, times the vertex colours), merged into one mesh per material, with flames in
-  hearths and forges. `Interiors.furniture(par, [{k, size, xf, goods, top}], o)` is the one call (houses, `WorkRooms.furnishing`,
+  no textures of its own: slots wear the game's sets, times the vertex colours), merged into one mesh per material (the last
+  40 rooms are kept in `HomeKit._rooms` and shared: never change such a mesh in place), with flames in hearths and forges. `Interiors.furniture(par, [{k, size, xf, goods, top}], o)` is the one call (houses, `WorkRooms.furnishing`,
   `Aldmoor.house_plan`, the Hall's tables, and `Aldmoor.furnish`: the castle's Great Hall, the Gilded Lemon and the Old Kings' Hall, laid
   out in `homes_aldmoor.json` "rooms" with `hall_kit.glb` from `hall_props.py`; behind the throne the wall carries its `canopy` and
   four `hanging`s, cloth worked in gold by `hung()`, and the court's notice leans on an `easel`); Low or a kind without a model draws `Interiors.parts`' boxes. Layouts: a set with

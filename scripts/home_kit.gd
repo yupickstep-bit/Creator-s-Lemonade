@@ -19,6 +19,7 @@ const SLOTS := {"wood": ["world/planks", Color(1.3, 1.12, 0.94), 0.5], "dark": [
 const LIT := {"ember": ["#ff7a2a", "#ff5a10", 2.0], "glow": ["#ffd890", "#ffb850", 2.0], "light": ["#fff1dc", "#ffdcb0", 0.4]}   # what shines: colour, its light, how strong
 const WOOLS := [Color("#7a2f26"), Color("#2f4a72"), Color("#3f5c34"), Color("#8a6a2c"), Color("#5a3560"), Color("#6b4a34")]   # blankets, curtains
 const LOOKS := 3        # at most this many looks of one piece
+const ROOMS := 40       # so many merged rooms are kept (Aldmoor has 18); the oldest goes first
 const FLOOR := 0.055    # a house's floor boards stand 6 cm over its ground: legs stand on them
 ## how high the top of a mattress is over a house's ground: whoever sleeps lies there (Folk.lie)
 const MATTRESS := {"bed": 0.53, "pallet": 0.29, "bedroll": 0.12}
@@ -28,6 +29,7 @@ const FIRES := {"hearth": [[0.36, 0.55, 0.05, -0.09], [0.31, 0.42, 0.08, 0.13]],
 static var _m := {}      # piece -> Held
 static var _slot := {}   # piece -> [slot name of each surface]
 static var _mats := {}
+static var _rooms := {}   # a room's furniture, merged (furnish) -> {slot: mesh}
 
 
 ## a piece's surfaces kept in memory: SurfaceTool.append_from reads them from here, not back from the graphics card
@@ -149,11 +151,14 @@ static func pieces(it: Dictionary, seed_n: int, ceil_h: float) -> Array:
 static func furnish(par: Node3D, items: Array, o: Dictionary = {}) -> void:
 	if not ready(): return
 	var seed_n: int = int(o.get("seed", 0)); var ceil_h: float = float(o.get("ceil", 0.0))
+	# the same room again is the same meshes: a third of the wait whenever you came back to Aldmoor went into merging them anew
+	var key := "%s %d %s" % [items, seed_n, ceil_h]
+	var made: Dictionary = _rooms.get(key, {})
 	var st := {}   # slot -> SurfaceTool
 	var fi := 0
 	for it: Dictionary in items:
 		var xf: Transform3D = it.xf
-		for pc: Array in pieces(it, seed_n, ceil_h):
+		for pc: Array in (pieces(it, seed_n, ceil_h) if made.is_empty() else []):
 			var mesh: Held = _m[pc[0]]; var S: Array = _slot[pc[0]]
 			for s in S.size():
 				if not st.has(S[s]):
@@ -163,8 +168,11 @@ static func furnish(par: Node3D, items: Array, o: Dictionary = {}) -> void:
 		for F: Array in FIRES.get(str(it.k), []):
 			var fl := Dungeon.flame(float(F[1]), fposmod(seed_n * 0.37 + fi * 5.3, 16.0)); fi += 1
 			fl.position = xf * Vector3(float(F[3]), FLOOR + float(F[0]), float(F[2])); par.add_child(fl)
+	for slot: String in st: made[slot] = (st[slot] as SurfaceTool).commit()
+	if not _rooms.has(key) and _rooms.size() >= ROOMS: _rooms.erase(_rooms.keys()[0])
+	_rooms[key] = made
 	var wool := wool_of(seed_n)
-	for slot: String in st:
-		var mi := MeshInstance3D.new(); mi.mesh = (st[slot] as SurfaceTool).commit(); mi.material_override = mat(slot, o.get("wool", wool)); mi.name = "fur_" + slot
+	for slot: String in made:
+		var mi := MeshInstance3D.new(); mi.mesh = made[slot]; mi.material_override = mat(slot, o.get("wool", wool)); mi.name = "fur_" + slot
 		if not bool(o.get("shadow", true)) or slot in ["ember", "glow"]: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		par.add_child(mi, true)

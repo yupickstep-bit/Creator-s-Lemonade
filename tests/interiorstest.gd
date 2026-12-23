@@ -342,6 +342,11 @@ func furniture() -> void:
 	check(overlap(Interiors.box_of(Vector2.ZERO, 1.0, 0.5, 0.7), Interiors.box_of(Vector2(0.9, 0.0), 0.5, 0.5), 0.02) and rooms.size() > 200 and clash.is_empty(), "no two pieces of furniture stand in each other (%d rooms, %d layouts; %s)" % [rooms.size(), seen.size(), clash.slice(0, 8)])
 	check(out.is_empty(), "nor in a wall (%s)" % [out.slice(0, 8)])
 	check(lost.is_empty(), "there is a way from the door to every bed, seat, work spot and station (%s)" % [lost.slice(0, 40)])
+	# a room is merged once, not at every arrival in Aldmoor
+	var M: Array = [0.0, 0.0, 1.0].map(func(x):
+		var n := Node3D.new(); HomeKit.furnish(n, [{"k": "bed", "size": Vector3(1.0, 0.55, 2.0), "xf": Transform3D(Basis(), Vector3(x, 0, 0))}], {"seed": 7})
+		var ms: Array = n.find_children("fur_*", "MeshInstance3D", false, false).map(func(c): return c.mesh); n.free(); return ms)
+	check(not M[0].is_empty() and M[0] == M[1] and M[0] != M[2], "the same room again is the same meshes, another room its own")
 
 
 func corners(b: PackedFloat32Array, inset: float) -> Array:

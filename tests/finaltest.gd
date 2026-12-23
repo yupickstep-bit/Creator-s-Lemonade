@@ -153,6 +153,12 @@ func _ready() -> void:
 	check(g.stations.visible and g.stations.mode == "options", "Controls & save backups from the pause menu")
 	g.stations.close()
 	F.map = keep_keys; F.save_keys()
+	# from the title into a world: the loading picture is up before the building starts
+	g.save_now(); g.to_title(); await frames(2)
+	for i in 2: g.title._act("cont", 5)   # clicked twice
+	check(F.load_on and F.lay.visible and g.in_title, "Continue: the loading picture first")
+	await frames(4)
+	check(not g.in_title and g.slot == 5, "then the world")
 	Saves.delete_slot(5)
 	print("FINALTEST ", "OK" if fails == 0 else "FAILED", " (%d failed)" % fails)
 	get_tree().quit()

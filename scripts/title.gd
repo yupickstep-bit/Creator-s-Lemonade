@@ -133,15 +133,16 @@ func _gui_input(e: InputEvent) -> void:
 func _act(act: String, n: int) -> void:
 	rows = []   # a save may go, come or be somebody else's now
 	match act:
-		"cont": confirm = 0; g.continue_game(n)
+		"cont": confirm = 0; _go(func(): g.continue_game(n))
 		"new":
 			confirm = 0
+			var begin := func(): g.new_game(n); g.first_steps()   # a new game starts inside the castle (Part 43; no opening film or intro pages since 20 Dec 2026)
 			# a brand-new player (only the original knight, never chosen) makes their character first
 			var c := Chars.me()
 			if Chars.list.size() == 1 and c.get("legacy", false) and not c.get("chosen", false):
 				msg = "First, make your character."
-				g.lounge.open(func(made): if made: g.new_game(n); g.first_steps())
-			else: g.new_game(n); g.first_steps()   # a new game starts inside the castle (Part 43; no opening film or intro pages since 20 Dec 2026)
+				g.lounge.open(func(made): if made: _go(begin))
+			else: _go(begin)
 		"chars": picking = true; del_confirm = -1
 		"back": picking = false
 		"lounge": picking = false; g.lounge.open(func(made): if made: rows = []; msg = "Now choose a world for %s: they have their own saves in every one." % Chars.me().name)
@@ -158,3 +159,13 @@ func _act(act: String, n: int) -> void:
 		"import": msg = Saves.import_electron(); g.reload_meta()
 		"settings": g.settings_ui.open_settings(true)
 		"quit": get_tree().quit()
+
+
+## into a world. Building it takes a second or two, so the loading picture goes up first (it came after, and this page or
+## the one where you made your character stood frozen meanwhile)
+func _go(f: Callable) -> void:
+	if g.final.load_on: return   # clicked twice
+	close(); g.final.load_show()
+	for i in 2: await get_tree().process_frame
+	f.call()
+	g.final.load_t = 1.0   # it has been up all the while: it goes as soon as the world stands
