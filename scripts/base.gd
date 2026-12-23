@@ -558,7 +558,7 @@ func redraw() -> void:
 		elif P[0] == "sign" and str(P[6]) != "" and str(P[6]) != "0":
 			var sn := Node3D.new(); sn.position = Vector3(float(P[2]) + 0.5, y0 + 1.25, float(P[3]) + 0.5); sn.rotation.y = int(P[4]) * PI / 2.0   # painted on both faces of its board
 			for side in [0.0, PI]:
-				var lb := Label3D.new(); lb.text = str(P[6]).left(24); lb.modulate = Color("#f6cf4e"); lb.outline_size = 6; lb.font_size = 40; lb.double_sided = false
+				var lb := Label3D.new(); lb.font = UIFont.body(); lb.text = str(P[6]).left(24); lb.modulate = Color("#f6cf4e"); lb.outline_size = 6; lb.font_size = 40; lb.double_sided = false
 				lb.pixel_size = minf(0.004, 0.84 / (lb.text.length() * 0.62 * 40.0)); lb.rotation.y = side; lb.position.z = 0.034 * cos(side); sn.add_child(lb)
 			add_child(sn); _grp["sign%d_%d" % [P[2], P[3]]] = sn
 

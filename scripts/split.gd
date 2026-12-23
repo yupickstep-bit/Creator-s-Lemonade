@@ -84,7 +84,7 @@ func join(d: int) -> void:
 	body = Folk.make("guard", "#2a6ad0", "#7fc8ff", 1.0, 2); body.player_ref = null
 	body.scale = Vector3.ONE * Player._stat("body_k", 0.78)   # as tall as you are (its label is its child and scales along)
 	add_child(body)
-	var lab := Label3D.new(); lab.text = "PLAYER 2"; lab.modulate = Color("#7fc8ff"); lab.outline_size = 8; lab.font_size = 40; lab.pixel_size = 0.005
+	var lab := Label3D.new(); lab.font = UIFont.body(); lab.text = "PLAYER 2"; lab.modulate = Color("#7fc8ff"); lab.outline_size = 8; lab.font_size = 40; lab.pixel_size = 0.005
 	lab.billboard = BaseMaterial3D.BILLBOARD_ENABLED; lab.position = Vector3(0, 2.1, 0); body.add_child(lab)
 	_set_layer(body, BODY_LAYER)   # only Player 1 sees it: Player 2 stands inside it
 	hud = Control.new(); hud.set_anchors_preset(Control.PRESET_FULL_RECT); hud.mouse_filter = Control.MOUSE_FILTER_IGNORE

@@ -490,6 +490,7 @@ func sign_build() -> void:
 	for i in lines.size():
 		for side in [-1.0, 1.0]:
 			var l := Label3D.new(); l.text = lines[i][0]; l.modulate = Color(lines[i][1]); l.outline_size = 6; l.font_size = 40 if i == 0 else 26; l.pixel_size = 0.0045 if i else 0.006
+			l.font = UIFont.body() if i else UIFont.title()
 			l.width = 560.0; l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.double_sided = false
 			l.position = Vector3(side * 0.11, 2.64 - i * 0.21 - (0.0 if i == 0 else (0.04 if i < 3 else 0.12)), 0); l.rotation.y = side * PI / 2.0; sign.add_child(l)
 	# a few steps down the road and off to its side: at the gate it filled a corner of the screen as you came out

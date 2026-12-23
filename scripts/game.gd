@@ -882,7 +882,8 @@ func start_floor() -> void:
 	var c3: Vector2 = dun.random_cell(boss_r, 1.0)
 	add_chest(c3.x, c3.y, 1)
 	# the Vault (Castle Aldmoor's, until the town is ported): in the first room of floor 1
-	if floor_n == 1: add_vault(r0.cx + 0.5 + 1.5, r0.cz + 0.5, -PI / 2.0)   # its door to where you come in
+	var ry := snappedf(player.yaw, PI / 2.0); var rt := Vector2(cos(ry), -sin(ry))   # at your right hand: ahead of you it filled the first thing you saw
+	if floor_n == 1: add_vault(player.x + rt.x * 2.2, player.z + rt.y * 2.2, atan2(-rt.x, -rt.y))   # its door to where you come in
 	if not in_title:
 		extras.place_traps(r0, boss_r)
 		if extras.secret != null: extras.secret_stuff()
@@ -2497,7 +2498,7 @@ func add_pickup(kind: String, x: float, z: float, data: Dictionary) -> void:
 		var pm := ItemArt.display_model(it)   # the art pack's model of it (Batch 5); else the old block
 		if pm != null: pm.name = "PackDrop"; node.add_child(pm); mi.queue_free()
 		else: node.add_child(mi)
-		var lab := Label3D.new(); lab.text = DB.full_name(it); lab.modulate = c; lab.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		var lab := Label3D.new(); lab.font = UIFont.body(); lab.text = DB.full_name(it); lab.modulate = c; lab.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		lab.pixel_size = 0.0025; lab.font_size = 22; lab.position = Vector3(0, 0.38, 0); lab.outline_size = 6
 		lab.visibility_range_end = 5.0
 		node.add_child(lab)

@@ -35,7 +35,7 @@ func _box(par: Node3D, s: Vector3, p: Vector3, m: Material) -> MeshInstance3D:
 
 
 func _label(par: Node3D, t: String, p: Vector3, c: Color, px := 0.005) -> Label3D:
-	var l := Label3D.new(); l.text = t; l.modulate = c; l.outline_size = 12; l.font_size = 56; l.pixel_size = px
+	var l := Label3D.new(); l.font = UIFont.body(); l.text = t; l.modulate = c; l.outline_size = 12; l.font_size = 56; l.pixel_size = px
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED; l.position = p; par.add_child(l)
 	return l
 
