@@ -4,6 +4,7 @@ extends Node3D
 ## and the special moves: charges, leaps, rolls, ground slams, flamethrowers and burrowing.
 ## Position lives in x/z (tile units) like the original; the sprite follows.
 
+const LAYER := 1 << 14   # a monster and what it holds: the light you see them by falls on nothing else (Game.foe_light)
 var m: Dictionary
 var x := 0.0
 var z := 0.0
@@ -254,6 +255,8 @@ func setup(mon: Dictionary, px: float, pz: float, floor_n: int) -> void:
 		pm.scale = Vector3(m["s"], m["s"] * img_h, m["s"])
 		body_mesh = pm
 		add_child(body_mesh)
+	if look == null or not look.C.get("pale", false):
+		for q in [body_mesh] + body_mesh.find_children("*", "GeometryInstance3D", true, false): if q is GeometryInstance3D: q.layers |= LAYER
 	var sh: Array = Puff.shadow()
 	shadow_mi = MeshInstance3D.new(); shadow_mi.mesh = sh[0]; shadow_mi.material_override = sh[1]
 	shadow_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

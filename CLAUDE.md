@@ -236,6 +236,8 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   perfect dodge slow-mo and riposte, clean strikes (click within `stamina.early` of ready). Hit-stops were lengthened for weight (light 0.045 s, heavy 0.09) and
   the player's melee has its own kick (`kick.melee`, rolled by `kick.roll`). Settings `hitstop`, `rumble`.
   Sfx builds its newer sounds a frame at a time after start (`_lazy`). `--feeltest`.
+  In the dark a soft light of its own falls on monsters and what they hold and on nothing else (`Game.foe_light`, layer `Enemy.LAYER`, numbers `foe_light`):
+  none by day. A model with a light hide carries `pale` (`enemy_models.json`; measured, over 0.25) and stays out of it, or it stands there white.
   Your own side of a fight (owner, 23 Dec 2026, "fights to feel immersive"; numbers in the same file, a pair = light and heavy).
   `hurt`: whatever takes health from you calls `on_hurt(lost, src, soaked)` (a flame, poison or deep water `seep`), and all of it goes by the share
   of your health: red edges (`edges`), kick, hands, push (`Player.thrown`: never into a wall, water or off an edge), dulled sound, impact; blows close

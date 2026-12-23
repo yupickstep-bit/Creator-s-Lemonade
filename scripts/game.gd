@@ -65,6 +65,7 @@ var hazards: Array = []
 var timers: Array = []
 var _quiet_t := {}   # pop text -> when it was last shown (combat_feel.json numbers.quiet)
 var shake_t := 0.0
+var foe_light: OmniLight3D   # falls on monsters only (Enemy.LAYER), so you can read them in the dark (combat_feel.json foe_light)
 var flame_cd := 0.0
 
 
@@ -134,6 +135,9 @@ func _ready() -> void:
 	lamp.light_color = Color("#ffd7a0"); lamp.light_energy = 0.9; lamp.omni_range = 5.5; lamp.position = Vector3(0.15, 0.1, 0)
 	lamp.light_cull_mask = 0xFFFFF & ~FPArms.LAYER   # not on your own arms, inches away (scripts/fp_arms.gd)
 	player.add_child(lamp)
+	var F: Dictionary = CombatFeel.D().foe_light; foe_light = OmniLight3D.new()
+	foe_light.light_color = Color(str(F.color)); foe_light.omni_range = F.range; foe_light.omni_attenuation = F.fade; foe_light.light_specular = 0.2
+	foe_light.position = Vector3(F.at[0], F.at[1], F.at[2]); foe_light.light_cull_mask = Enemy.LAYER; player.add_child(foe_light)
 	_make_view_model()
 	music = AudioStreamPlayer.new(); music.volume_db = -10.0; music.bus = "Music"; add_child(music)
 	soundtrack = Music.new(); soundtrack.g = self; add_child(soundtrack)
@@ -1280,6 +1284,9 @@ func _view_fog() -> void:
 
 
 func _flicker() -> void:
+	var F: Dictionary = CombatFeel.D().foe_light
+	var k := 1.0 - sky.day if sky.on and not sky.indoor and not in_cave else (float(F.open) if in_cave and dun.open_top else 1.0)
+	foe_light.light_energy = float(F.energy) * k
 	for f in get_tree().get_nodes_in_group("flame"):
 		f.frame = int(time * 14.0 + float(f.get_meta("ph", 0.0))) % 16
 	for l in get_tree().get_nodes_in_group("torch"):

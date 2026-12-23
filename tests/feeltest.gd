@@ -242,6 +242,7 @@ func _ready() -> void:
 	await _bodies()
 	await _words()
 	await _near()
+	_seen()
 	await _dying()
 	print("FEELTEST ", "OK" if fails == 0 else "FAILED", " (%d failed)" % fails)
 	get_tree().quit()
@@ -377,12 +378,13 @@ func _bodies() -> void:
 		var F: Dictionary = g.feel.fall_of(e); var lk = e.look
 		_heard(); g.kill(e)
 		var early := _heard().any(func(n): return str(n).begins_with("body_"))
-		var t0: float = g.time; var n := ""; var at := 0.0; var H := []   # H: [when, how high its chest is]
+		var n := ""; var at := 0.0; var H := []   # H: [when, how high its chest is]
 		var bone: int = lk._fall.get("bone", -1); var sk = lk._fall.get("sk")
-		while g.time - t0 < 1.8:
-			await frames(1)
-			for h in _heard(): if n == "" and str(h).begins_with("body_"): n = str(h); at = g.time - t0
-			if is_instance_valid(sk) and bone >= 0: H.append([g.time - t0, (sk.global_transform * sk.get_bone_global_pose(bone).origin).y])
+		var t := 0.0; var step := get_process_delta_time()   # (a body falls in real time; g.time counts a slow frame as .05 s)
+		while t < 1.8:
+			await frames(1); t += step; step = get_process_delta_time()
+			for h in _heard(): if n == "" and str(h).begins_with("body_"): n = str(h); at = t
+			if is_instance_valid(sk) and bone >= 0: H.append([t, (sk.global_transform * sk.get_bone_global_pose(bone).origin).y])
 		if q[1] == "": check(n == "" and F.w == 0.0, "nothing of a %s falls" % q[0]); continue
 		check(n.begins_with(q[1]) and not early and at > 0.05, "a dead %s (weight %.1f) lands with a sound of its weight: %s" % [q[0], F.w, n])
 		var lo: float = H.map(func(k): return k[1]).min(); var hi: float = H[0][1]
@@ -443,6 +445,22 @@ func _near() -> void:
 	f._dull = 0.9; await frames(2); var was: bool = dull.call()
 	g.pages.on = true; await frames(2); var under: bool = dull.call(); g.pages.on = false; f._dull = 0.0
 	check(was and not under, "a story page opens while your ears ring: they are clear for it")
+
+
+## in the dark you see what is after you: a light of its own falls on every part of a monster, and on nothing else
+func _seen() -> void:
+	clear_foes()
+	var e = foe("goblin", 3.0); g._process(0.016)
+	var L: Array = e.body_mesh.find_children("*", "GeometryInstance3D", true, false)
+	check(L.size() > 1 and L.all(func(q): return q.layers & Enemy.LAYER and q.layers & 1), "all of a goblin and what it holds stands in the light you see monsters by (%d parts)" % L.size())
+	check(g.foe_light.light_energy > 0.5 and g.foe_light.light_cull_mask == Enemy.LAYER, "it burns in the Depths (%.2f) and falls on nothing else" % g.foe_light.light_energy)
+	var pale = foe("golem", 3.0)
+	check(pale.body_mesh.find_children("*", "GeometryInstance3D", true, false).all(func(q): return not q.layers & Enemy.LAYER), "a pale golem is left out of it (it turned white)")
+	var on: bool = g.sky.on; var day: float = g.sky.day
+	g.sky.on = true; g.sky.day = 1.0; g._flicker(); var noon: float = g.foe_light.light_energy
+	g.sky.day = 0.0; g._flicker()
+	check(noon == 0.0 and g.foe_light.light_energy > 0.5, "under the open sky it goes with the dark (%.2f at noon, %.2f by night)" % [noon, g.foe_light.light_energy])
+	g.sky.on = on; g.sky.day = day; clear_foes()
 
 
 ## a death you live through: you go down for a moment before death brings anything, and nothing can hurt, heal, move or save you

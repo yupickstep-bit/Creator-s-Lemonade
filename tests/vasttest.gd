@@ -143,7 +143,7 @@ func _ready() -> void:
 		g.start_floor(); await frames(2)
 	check(Dp.sl != null and g.dun.is_wall(Dp.sl.x, Dp.sl.z), "the Sleeper's pit opens in a room")
 	if Dp.sl != null:
-		p.x = Dp.sl.x + 3.5; p.z = Dp.sl.z
+		p.x = Dp.sl.x + Dp.sl.R + 1.1; p.z = Dp.sl.z   # (1 floor in 20 has only room for the small pit)
 		for i in 40: Dp._sleeper_tick(0.05)
 		check(V.found("sleeper") and V.meets("sleeper") >= 1, "look down into the pit, and something looks back")
 	V.find("eye")
