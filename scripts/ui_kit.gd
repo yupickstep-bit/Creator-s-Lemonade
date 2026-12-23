@@ -384,7 +384,8 @@ static func theme() -> Theme:
 		T.set_stylebox("panel", "PanelContainer", wood); T.set_stylebox("panel", "Panel", wood)
 		T.set_stylebox("panel", "PopupMenu", wood); T.set_stylebox("panel", "PopupPanel", wood)
 	if inset != null:
-		for k in ["normal", "focus", "read_only"]: T.set_stylebox(k, "LineEdit", inset)
+		var line := inset.duplicate() as StyleBoxTexture; line.content_margin_top = 4.0; line.content_margin_bottom = 4.0   # one line of writing, not a panel
+		for k in ["normal", "focus", "read_only"]: T.set_stylebox(k, "LineEdit", line)
 		T.set_stylebox("slider", "HSlider", inset)
 		T.set_stylebox("normal", "TextEdit", inset)
 	if parch != null:

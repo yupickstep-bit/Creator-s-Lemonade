@@ -167,10 +167,10 @@ func map_extra(M) -> void:
 
 
 func _lv(M, bk: String, s: Vector2) -> void:
-	var lv := land_lv(bk)
-	M._txt(s + Vector2(0, -64), Wild.WNAME.get(bk, g.story.land_name(bk)), 17, Color(1, 1, 1, 0.8), true, true)   # above the kingdom's own name
+	var lv := land_lv(bk); var k := clampf(M.zoom / 0.09, 0.75, 1.0)   # closer together on the whole-world view
+	s += M._txt(s + Vector2(0, -64 * k), Wild.WNAME.get(bk, g.story.land_name(bk)), 17, Color(1, 1, 1, 0.8), true, true, 16.0)   # above the kingdom's own name
 	# the danger keeps its colours (light lettering: it often sits on the dark stain, where dark ink would lose them)
-	M._ui_txt(s + Vector2(0, -48), "up to 20" if bk == "plains" else "danger %d+" % lv, 13, Color("#b8f0a0") if bk == "plains" else (Color("#ff9a7a") if lv >= 60 else (Color("#f0d080") if lv >= 40 else Color("#e8e0c8"))))
+	M._ui_txt(s + Vector2(0, -48 * k), "up to 20" if bk == "plains" else "danger %d+" % lv, 13, Color("#b8f0a0") if bk == "plains" else (Color("#ff9a7a") if lv >= 60 else (Color("#f0d080") if lv >= 40 else Color("#e8e0c8"))))
 
 
 func _dash(M, a: Vector2, b: Vector2, c: Color) -> void:

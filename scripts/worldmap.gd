@@ -24,6 +24,7 @@ var atlas_tex: ImageTexture = null
 var ajob := -1
 var _afail := false                     # the paint gave nothing back (quit mid-paint): don't start it again every frame
 var _apath := ""
+var taken: Array[Rect2] = []            # where this frame's names lie, and your arrow (_txt)
 var drawn := {}                         # what the last frame drew, by kind (gate, break, waystone, quest, home, key:<id> ...): the test reads it
 var _abuilt: Image = null
 var _paper: Image = null
@@ -143,7 +144,7 @@ func _exit_tree() -> void:
 func open() -> void:
 	prepare()
 	visible = true; mouse_filter = Control.MOUSE_FILTER_STOP
-	ctr = Vector2(g.player.x, g.player.z) if g.in_wild else Vector2(Wild.WC, Wild.WC)
+	ctr = _me()
 	zoom = 0.18; msg = ""
 	var kb := known_box()   # a new player knows little: zoom in so the ground you know fills the view, not a dot in the dark
 	if kb.has_area():
@@ -247,13 +248,35 @@ func go_home(h: Dictionary) -> bool:
 # ---------------------------------------------------------------- drawing (the dark atlas, task #50)
 
 ## an inked label on the map. Others call this too (vast, king, wyrm, world2): their colours become tinted ink.
-## `title` letters it in Cinzel (land and kingdom names).
-func _txt(p: Vector2, s: String, sz: int, c: Color, center := true, title := false) -> void:
-	var w := UIKit.measure(s, sz) * (1.25 if title else 1.0)   # the title face runs wider
-	var r := Rect2(p.x - (w / 2.0 if center else 0.0), p.y - sz, w, sz * 1.3)
-	var K := key_rect().grow(6.0)
-	if r.intersects(K): p.x += K.end.x - r.position.x   # a label that would lie under the key slides out to its right
-	Atlas.label(self, p, s, sz, c, center, title)
+## `title` letters it in Cinzel (land and kingdom names), `under` keeps room for a line below it. No two names lie on each
+## other or under your arrow: the later one looks for room round its own spot, and a small one that finds none waits until
+## you zoom in. A title is lettered smaller on the whole-world view, to fit its land. Returns how far the label moved.
+func _txt(p: Vector2, s: String, sz: int, c: Color, center := true, title := false, under := 0.0) -> Vector2:
+	if title: sz = int(clampf(sz * zoom / 0.09, 12.0, sz))
+	var r := _box(p, s, sz, center, title, under); var w := r.size.x; var h := r.size.y
+	var K := key_rect().grow(6.0); var d := Vector2.ZERO
+	if not Rect2(Vector2.ZERO, size).intersects(r): return d
+	taken.erase(r)   # its own place, kept free for it since _draw began
+	if r.intersects(K): d.x = K.end.x - r.position.x   # a label that would lie under the key slides out to its right
+	r.position += d
+	var v := Vector2(0, h if under > 0.0 else -h)   # a land's name moves down into its land, a kingdom's up off its keep
+	for o in ([Vector2.ZERO, Vector2(-w / 4.0, 0), Vector2(w / 4.0, 0), v, v * 2.0, -v, v * -2.0, v * 3.0, v * -3.0] if title else [Vector2.ZERO, Vector2(0, -h), Vector2(0, h * 2.6), Vector2(w / 2.0 + 14.0, h), Vector2(-w / 2.0 - 14.0, h), Vector2(0, -h * 2.0)]):
+		var q := Rect2(r.position + o, r.size)
+		if taken.any(func(t): return q.intersects(t)): continue
+		taken.append(q); Atlas.label(self, p + d + o, s, sz, c, center, title)
+		return d + o
+	if title: _mark("crowded"); Atlas.label(self, p + d, s, sz, c, center, title)
+	return d
+
+
+func _box(p: Vector2, s: String, sz: int, center: bool, title: bool, under: float) -> Rect2:
+	var w: float = UIFont.title().get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x if title else UIKit.measure(s, sz)
+	return Rect2(p.x - (w / 2.0 if center else 0.0), p.y - sz, w, sz * 1.3 + under)
+
+
+## where you stand, on the map
+func _me() -> Vector2:
+	return Vector2(g.player.x, g.player.z) if g and g.in_wild else Vector2(Wild.WC, Wild.WC)
 
 
 ## where the key panel stands (_legend)
@@ -306,6 +329,9 @@ func _draw() -> void:
 	if not visible: return
 	hot = []
 	drawn = {}
+	taken = [Rect2(to_screen(_me()), Vector2.ZERO).grow(10.0)]
+	for id in Realms.K:   # the kingdoms are lettered after the small names, which leave them their places
+		taken.append(_box(to_screen(Vector2(Realms.K[id].x, Realms.K[id].z)) + Vector2(0, -16), Realms.K[id].name, int(clampf(17 * zoom / 0.09, 12.0, 17.0)), true, true, 0.0))
 	var V := size
 	draw_rect(Rect2(Vector2.ZERO, V), Atlas.col("bg", "#14100c"))
 	var paper := Atlas.tex("parchment_tile.png")
@@ -431,8 +457,7 @@ func _draw() -> void:
 			if P.fr == "W" and P.x != null:
 				_dot(Vector2(P.x, P.z), 5.0, Color("#9ae8ff"))
 				_txt(to_screen(Vector2(P.x, P.z)) + Vector2(0, -9), P.name, 12, Color("#9ae8ff"))
-	var me := Vector2(g.player.x, g.player.z) if g.in_wild else Vector2(Wild.WC, Wild.WC)
-	var ms := to_screen(me)
+	var ms := to_screen(_me())
 	var fwd := Vector2(-sin(g.player.yaw), -cos(g.player.yaw))
 	var rt := Vector2(-fwd.y, fwd.x)
 	var arrow := PackedVector2Array([ms + fwd * 12, ms - fwd * 6 + rt * 8, ms - fwd * 3, ms - fwd * 6 - rt * 8])

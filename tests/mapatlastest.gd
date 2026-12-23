@@ -113,6 +113,15 @@ func _ready() -> void:
 	for h in WM.hot:
 		if h.home == H: hit = h.rect.has_point(WM.to_screen(Vector2(H.x, H.z)))
 	check(hit, "your house is still a click target on the map")
+	var win := get_window().size; get_window().size = Vector2i(1280, 800); await frames(3)   # a pictureless run has a 64 px window
+	for z in [0.065, 0.18, 0.35, 0.8]:   # the whole world, then round Aldmoor: its own name, the waystone's, the plains', your arrow
+		WM.zoom = z; WM.ctr = Vector2(Wild.WC, Wild.WC) if z > 0.1 else Vector2(6300, 6300); WM.queue_redraw()
+		await frames(3)
+		var clash := 0
+		for i in WM.taken.size():
+			for k in i: clash += int(WM.taken[i].intersects(WM.taken[k]))
+		check(WM.taken.size() > (15 if z < 0.1 else 3) and clash == 0 and int(WM.drawn.get("crowded", 0)) == 0, "no two names on the map lie on each other (zoom %.3f: %d names, %d land names without room)" % [z, WM.taken.size() - 1, int(WM.drawn.get("crowded", 0))])
+	get_window().size = win
 	WM.zoom = 0.06; WM.ctr = Vector2(Wild.WC, Wild.WC); WM.queue_redraw()
 	await frames(3)
 	var D: Dictionary = WM.drawn

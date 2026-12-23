@@ -12,6 +12,7 @@ extends Node
 const MODELS := "res://assets/models/"
 const TEX := "res://assets/textures/"
 const SHADER := preload("res://scripts/people/character.gdshader")
+const FACE := {"m": Vector4(1.6635, 1.6, 0.0215, 1.0), "f": Vector4(1.6655, 1.606, 0.0195, 0.62)}   # where the brows and lips are drawn (the shader's `face`), measured on the two bodies
 const EYE := preload("res://scripts/people/eye.gdshader")
 ## how far each shape key moves the left eye's socket (metres, measured on body_*.glb): the eyeballs are rigid pieces on
 ## the head bone and carry no keys, so build_look() moves them along
@@ -181,7 +182,7 @@ func _refresh_skin(root: Node3D) -> void:
 		tuck |= int(t.get(it.style, t.get("_", 0)))
 		hide |= int(cover.armour_hide.get(it.slot, {}).get(it.style, 0))
 	body.material_override = _material({"mode": 0, "sets": ["people/skin"], "skin_tone": L.get("skin", "#c8906a"), "brow": L.get("hair_colour", "#2a1a10"),
-		"stubble": L.get("stubble", 0.0), "scalp_shadow": L.get("scalp_shadow", 0.0), "tuck": tuck, "hide": hide})
+		"stubble": L.get("stubble", 0.0), "scalp_shadow": L.get("scalp_shadow", 0.0), "tuck": tuck, "hide": hide, "sex": L.get("sex", "m")})
 
 func _skeleton(root: Node) -> Skeleton3D:
 	return root.find_children("*", "Skeleton3D", true, false)[0]
@@ -302,6 +303,7 @@ func _material(o: Dictionary) -> ShaderMaterial:
 		m.set_shader_parameter("brow_colour", Color(o.brow))
 		m.set_shader_parameter("stubble", o.stubble)
 		m.set_shader_parameter("scalp_shadow", o.scalp_shadow)
+		m.set_shader_parameter("face", FACE.get(o.get("sex", "m"), FACE.m))
 		m.set_shader_parameter("tuck_mask", int(o.get("tuck", 0)))
 		m.set_shader_parameter("hide_mask", int(o.get("hide", 0)))
 	m.set_shader_parameter("wear", o.get("wear", 0.3))

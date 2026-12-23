@@ -33,6 +33,7 @@ uniform float metal_c = 1.0;
 uniform vec3 skin_tone : source_color = vec3(0.78, 0.6, 0.48);
 uniform vec3 lip_tone : source_color = vec3(0.6, 0.36, 0.34);
 uniform vec3 brow_colour : source_color = vec3(0.12, 0.08, 0.05);
+uniform vec4 face = vec4(1.6635, 1.6, 0.0215, 1.0);   // the head at rest, in metres: height of the eyes and of the mouth, half the mouth; how thick the brows are (people.gd FACE)
 uniform float stubble : hint_range(0.0, 1.0) = 0.0;   // beard shadow on men's jaw (region 5)
 uniform float scalp_shadow : hint_range(0.0, 1.0) = 0.0; // shaved-hair shadow (region 4)
 uniform float wear : hint_range(0.0, 1.0) = 0.3;      // dirt and scuffs on clothes and armour
@@ -46,7 +47,8 @@ uniform int hide_mask = 0;   // not drawn at all (legs under long robes and dres
 
 varying vec3 rpos;     // rest-pose position
 varying vec3 rnrm;
-varying float region;
+varying vec4 part;     // how much of this skin is round the mouth, scalp, jaw, eyelashes. Never the code itself: blended across a
+                       // triangle from skin (0) to jaw (5) it passes 1 and 3, and every face had dark lines on it
 varying flat int zone;
 
 void vertex() {
@@ -54,9 +56,10 @@ void vertex() {
 	// body: the code is region + 10 x zone. The glTF import stores every UV's V as 1 - v, so UV2.y holds 1 - code:
 	// read straight, all bare skin took the lip tint (region 1, so the chosen skin tone barely showed) and the zones went
 	// negative (no tuck or hide). The rest height in UV.y is flipped the same way; it only moves textures and wear.
-	float code = 1.0 - UV2.y;
-	region = mod(code, 10.0);
-	zone = int(floor(code / 10.0 + 0.001));
+	int code = int(round(1.0 - UV2.y));
+	int r = code % 10;
+	zone = code / 10;
+	part = vec4(float(r == 1), float(r == 4), float(r == 5), float(r == 6));
 	rnrm = NORMAL;      // good enough for the triplanar weights (rest-ish orientation)
 	if (mode == 0 && ((tuck_mask >> zone) & 1) == 1) { VERTEX -= NORMAL * 0.008; }
 }
@@ -72,13 +75,18 @@ void fragment() {
 	if (mode == 0) {
 		if (((hide_mask >> zone) & 1) == 1) { discard; }
 		vec3 d = tri(albedo_a, metres_a, w, rpos).rgb * 2.0;
-		vec3 tone = skin_tone * COLOR.rgb;
-		int r = int(round(region));
-		if (r == 1) tone = mix(tone, lip_tone, 0.7);
-		if (r == 3) tone = brow_colour;
-		if (r == 6) tone = brow_colour * 0.5;       // eyelashes
-		if (r == 4) tone = mix(tone, brow_colour, scalp_shadow);
-		if (r == 5) tone = mix(tone, brow_colour * 1.3, stubble * 0.55);
+		vec3 tone = skin_tone * mix(COLOR.rgb, vec3(1.0), min(part.x * 2.0, 1.0));   // the red baked in round the mouth is a square too
+		tone = mix(tone, brow_colour, scalp_shadow * part.y);
+		tone = mix(tone, brow_colour * 1.3, stubble * 0.55 * part.z);
+		if (zone == 0 && rpos.z > 0.06) {
+			// lips and brows by where they lie on the face: the codes mark a square round the mouth (1) and the eyelids (3)
+			float h = 1.0 - rpos.y; float u = rpos.x / face.z;
+			tone = mix(tone, lip_tone, 0.6 * part.x * (1.0 - smoothstep(0.8, 1.15, abs(h - face.y) / (0.0125 * max(1.0 - u * u, 0.0) + 0.0005))));
+			float t = (abs(rpos.x) - 0.012) / 0.041; float thick = 0.0042 * face.w * (1.0 - 0.7 * t * t);
+			float brow = 1.0 - smoothstep(thick - 0.0012, thick + 0.0012, abs(h - face.x - 0.0195 - 0.01625 * t + 0.01875 * t * t));
+			tone = mix(tone, brow_colour * 0.8, 0.85 * brow * smoothstep(0.0, 0.12, t) * (1.0 - smoothstep(0.85, 1.0, t)));
+			if (part.w > 0.5) tone = mix(tone, brow_colour * 0.5, h > face.x ? 1.0 : 0.45);       // eyelashes, fainter below
+		}
 		alb = tone * d;
 		if (!low_quality) { nm = tri(normal_a, metres_a, w, rpos).rgb; orm = tri(orm_a, metres_a, w, rpos).rgb; }
 		SSS_STRENGTH = subsurface;

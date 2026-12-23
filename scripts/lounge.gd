@@ -38,6 +38,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	name_box = LineEdit.new(); name_box.placeholder_text = "Your name"; name_box.max_length = 22
+	name_box.theme = UIKit.theme()
 	name_box.position = Vector2(64, 132); name_box.size = Vector2(360, 34)
 	name_box.text_changed.connect(func(_s): msg = "")
 	add_child(name_box)
@@ -178,7 +179,7 @@ func _draw() -> void:
 	y += 8
 	var bar := Rect2(x, y, 380, 10)
 	buttons.append({"rect": bar.grow(6), "act": "agebar", "arg": bar, "on": true})
-	draw_rect(bar, Color("#120d09")); draw_rect(Rect2(bar.position, Vector2(bar.size.x * (age - 16) / 84.0, 10)), Color("#c8a060"))
+	draw_rect(bar, Color("#3a2c1e")); draw_rect(Rect2(bar.position, Vector2(bar.size.x * (age - 16) / 84.0, 10)), Color("#c8a060"))
 	var desc := "A teen: young, with everything ahead." if age < 18 else ("A young adult in your prime." if age < 30 else ("A grown adult." if age < 60 else "An elder: lots of points, but age slows you a little."))
 	_txt(Vector2(x, y + 28), desc, 12, Color("#c9b8a0"))
 	_txt(Vector2(x, y + 44), "%d skill points (3 a year to 24, then 1 a year to 60)" % P0, 12, Color("#c9b8a0"))
@@ -261,7 +262,7 @@ func _draw_shape(V: Vector2) -> void:
 		_txt(Vector2(x + 96, y - 10), d[2], 10, Color("#8a8494"))
 		var bar := Rect2(x + 96, y - 4, 180, 8)
 		buttons.append({"rect": bar.grow_individual(8, 9, 8, 9), "act": "shape", "arg": [d[0], bar], "on": true})
-		draw_rect(bar, Color("#120d09")); draw_rect(Rect2(bar.position, Vector2(bar.size.x * float(SH[d[0]]), 8)), Color("#c8a060"))
+		draw_rect(bar, Color("#3a2c1e")); draw_rect(Rect2(bar.position, Vector2(bar.size.x * float(SH[d[0]]), 8)), Color("#c8a060"))
 		var kx := bar.position.x + bar.size.x * float(SH[d[0]])
 		draw_rect(Rect2(kx - 4, y - 9, 8, 18), Color("#ffe0a0") if drag == d[0] else Color("#e8c880")); draw_rect(Rect2(kx - 4, y - 9, 8, 18), Color("#3a2a14"), false, 1.0)
 		y += 34

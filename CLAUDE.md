@@ -318,6 +318,9 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   `UV.y` (rest height: texture placement and the clothes' wear) is still the flipped value; left as it was. Older pictures used
   the Compatibility renderer, where light skin reads near white in full sun; the game itself runs Forward+, and software
   Vulkan now works here (`--rendering-driver vulkan` under xvfb; slow, so use a small `--resolution` for contact sheets).
+  A code belongs to a point of the mesh: hand it on as weights (the shader's `part`), never blended itself (from skin 0 to jaw 5
+  it passes 1 and 3: dark cracks on every face). Eyebrows and lips are drawn by where they lie on the face (`face`, `FACE` in
+  people.gd, one per body), since the codes only mark a square round the mouth and the eyelids.
 - Weapon reach arc (`Final._arc_tick`; `Final.REACH` is also the melee table `Game._player_fire` hits with): only while an
   awake foe is near or just after a melee swing, faded in and out; never swimming, riding, in a boat/coach or with a page
   open; it lies on the ground point by point and is rebuilt only when you move or turn. Numbers (bands, fades, foe range)
@@ -376,6 +379,7 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   A run's planted foot is solved for (`folk_clips.py` `thigh`), so `walk_v` is the clip's own speed. The five rulers' looks are aliases in
   `folk_looks.json`; King Haldor's long beard and fur mantle come from `tools/art_kit/scripts/ruler_parts.py`.
   The Gilded Lemon's three have aliases too. Long hair lies over the clothes: `hair_over_cloth.py` (run once on the original part).
+  `hair_tidy.py` drops loose chips from the hair and beards (any time) and smooths the long hair over the ears (`--ears`, once, after that).
   `--folkanimtest` holds hands below the shoulders, seats, sleepers and the spear; pictures `PEOPLE_SHOTS=<names> --peopleshots`
   (sleepers, tables, keepers, the pavilion, Sandhaven's market row, the bailey).
 - Our own props (`scripts/prop_kit.gd` `PropKit.make(id)`, models from `tools/art_kit/scripts/props_v2.py` in
@@ -615,6 +619,7 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   `Atlas.PAINT_V`: bump `PAINT_V` when `paint` changes). The HUD minimap is `Atlas.mini` (built from `wild.tile()`), drawn
   on `hud.mini_ci`, a layer the deep-blue theme leaves alone; `wild.minimap()` is no longer used, so a new wild tile
   type must be added to `Atlas.mini`'s match (unknown tiles show as grass). The world map is off the blue theme.
+  Every name goes through `worldmap._txt`, which keeps them off each other and off your arrow (`taken`): never letter the map another way.
   `--mapatlastest`; pictures `--mapshots`.
 - Play-test round 1 fixes (22 Dec 2026, `--playfix2test`, pictures `--playfix2shots`): `monsters.json` `_tune` holds
   `lords` (floors 1-4: how much of their health and damage), `volley` (`Game.volley_k`: the first shot of one attacker's
