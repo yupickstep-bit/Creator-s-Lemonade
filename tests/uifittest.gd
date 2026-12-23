@@ -278,6 +278,7 @@ func char_page() -> void:
 ## every drawn menu
 func menus() -> void:
 	g.lounge.open(); await look("creator" + tag, g.lounge)
+	check(g.lounge.size.y - 34.0 - UIFont.at(18).get_ascent(18) * 0.8 > 40.0 + g.lounge._panel_h() + UIKit.n("pad", "frame_out", 8), "Lefisha speaks below the panels, not on their frame")
 	var low := 0.0
 	for b in g.lounge.buttons: low = maxf(low, b.rect.end.y)
 	check(low * g.lounge.scale.y < get_viewport().get_visible_rect().size.y, "the creator's last button is on the screen (%d)%s" % [int(low * g.lounge.scale.y), tag])

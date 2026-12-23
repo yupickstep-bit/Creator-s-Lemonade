@@ -119,9 +119,10 @@ func words() -> void:
 	var old: Dictionary = g.myth.make_special("magnet"); old.desc = "Pulls coins to you. Works in your Armor Sack."
 	check(Saves.fix_item(old).desc == "Pulls coins to you. Works while you wear it.", "a trinket from an old save says so in today's words")
 	# the creator tells what you start with, as data/start.json has it
-	var W: String = load("res://scripts/lounge.gd").start_words()
-	check(str(Forge.start_str("weapon")) in W and str(g.start_coins()) in W and not "bare fists" in W, "the creator: \"%s\"" % W)
-	check(UIFont.at(12).get_string_size(W, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x <= 392.0, "and it fits its panel")
+	for sx in ["m", "f"]:
+		var W: String = load("res://scripts/lounge.gd").start_words(sx)
+		check(str(Forge.start_str("weapon")) in W and str(g.start_coins()) in W and not "bare fists" in W and ("loincloth" if sx == "m" else "shift") in W, "the creator: \"%s\"" % W)
+		check(UIFont.at(12).get_string_size(W, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x <= 392.0, "and it fits its panel")
 
 
 ## on foot to a keeper of Aldmoor and G: the townsfolk's way through the streets, on the game's own collision

@@ -58,7 +58,7 @@ func open(done := Callable()) -> void:
 	on_done = done
 	look = {"skin": Chars.SKINS[3], "hair": Chars.HAIRS[1], "build": "average", "beard": false, "hairOn": true, "sex": "m", "hstyle": "hair_short", "bstyle": "beard_short", "shape": {}}
 	drag = ""
-	age = 18; pts = {}; hard = false; msg = ""; t = 0.0; begins = start_words()
+	age = 18; pts = {}; hard = false; msg = ""; t = 0.0; begins = start_words(look.sex)
 	name_box.text = ""; _ready_name()
 	visible = true; mouse_filter = Control.MOUSE_FILTER_STOP
 	if vp == null: _build_hall()   # the first time only, not at every start of the game
@@ -69,11 +69,11 @@ func open(done := Callable()) -> void:
 	name_box.grab_focus()
 
 
-## what every new character has, as data/start.json gives it
-static func start_words() -> String:
-	var w := str(Forge.start_str("weapon"))
-	if w == "": return "Every life begins with nothing: a loincloth and bare fists."
-	return "Every life begins with little: a loincloth, one %s and %d coins." % [w, int(Forge.start_num("coins", 0))]
+## what every new character has, as data/start.json gives it, and the rag it wears (Folk: a loincloth, on a woman a shift)
+static func start_words(sex: String) -> String:
+	var w := str(Forge.start_str("weapon")); var rag := "a loincloth" if sex == "m" else "a rough shift"
+	if w == "": return "Every life begins with nothing: %s and bare fists." % rag
+	return "Every life begins with little: %s, one %s and %d coins." % [rag, w, int(Forge.start_num("coins", 0))]
 
 
 ## a controller can't type: it starts with a name, and gets another when you change between man and woman
@@ -99,7 +99,7 @@ func used() -> int:
 func _process(dt: float) -> void:
 	if not visible: return
 	t += dt
-	var V := get_viewport_rect().size; var fit := minf(1.0, V.y / (_panel_h() + 80.0))   # a low screen draws the whole page smaller
+	var V := get_viewport_rect().size; var fit := minf(1.0, V.y / (_panel_h() + 100.0))   # a low screen draws the whole page smaller (40 above the panels; below them Lefisha's line)
 	scale = Vector2.ONE * fit; size = V / fit
 	# the camera sways gently in front of you; you stand between the two panels with Lefisha beside you, further off
 	# (3.762: how many metres of the hall the screen is high where you stand)
@@ -281,7 +281,7 @@ func act(a: String, arg = null) -> void:
 			look.build = arg
 			if look.get("shape") is Dictionary: look.shape.erase("wt"); look.shape.erase("mus")   # a build is a preset for weight and muscle
 		"sex":
-			look.sex = arg
+			look.sex = arg; begins = start_words(arg)
 			if arg == "f": look.beard = false
 			_ready_name()
 		"hstyle": look.hstyle = Chars.HAIRSTYLES[posmod(Chars.HAIRSTYLES.find(str(look.hstyle)) + int(arg), Chars.HAIRSTYLES.size())]
