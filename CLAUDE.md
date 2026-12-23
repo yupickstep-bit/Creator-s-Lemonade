@@ -128,11 +128,6 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   animation, pushes, collision, hitboxes and fights are unchanged; a missing file or `on: false` brings back the old build.
   A glow map must be multiplied (`emission_operator`): added to white emission it lights the whole surface (the floor-10 Colossus's white arm).
   Titans, the Leviathan and gate masters already wear pack models. `--megatest`.
-- The Depths' bosses (owner, 23 Dec 2026, `--bosstest`): a floor's boss has the health `_tune.boss_hp` (monsters.json,
-  `DB.boss_hp`) gives its kind there, whichever of the named ones stands on it; the bosses' own `hp` only counts outside.
-  Floor 20 (`final_floor`) is the end of the story: its Colossus brings the ending and Endless mode (`prog.endless`); the
-  floors below are Endless. The Colossus wakes further as you fight it (`_tune.colossus`: stages 1-5 on floor 10, 6-10 on
-  floor 20, fully awake below): `colo.t` is its stage (what it can do), `Extras.colo_tier()` its floor (how hard it hits).
   Close to: a second, finer layer of the giant's own set (`MegaArt.near_tex`, `near` by model; its light and dark only, faded
   out in the texture's own small mip levels, so nothing changes past some 50 m and Potato has none), and carved panels, chain and
   armour scales at reading height round the Chained King and the Standing Court (`MegaArt.foot`: `mega_foot.glb` from
@@ -141,6 +136,11 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   His skin and the Wanderer's carry stain and shade in the vertex colour over their whole height (`mega_models.py` `stain`, material
   `vertex_color_use_as_albedo`), so the painted set's repeat doesn't show. His chain is `king_link.glb`, laid evenly along a curve, each link a
   quarter turn from the last (`King.LINK` = the hole's length). His ribs stay above the plates at his foot, which follow the model's cut.
+- The Depths' bosses (owner, 23 Dec 2026, `--bosstest`): a floor's boss has the health `_tune.boss_hp` (monsters.json,
+  `DB.boss_hp`) gives its kind there, whichever of the named ones stands on it; the bosses' own `hp` only counts outside.
+  Floor 20 (`final_floor`) is the end of the story: its Colossus brings the ending and Endless mode (`prog.endless`); the
+  floors below are Endless. The Colossus wakes further as you fight it (`_tune.colossus`: stages 1-5 on floor 10, 6-10 on
+  floor 20, fully awake below): `colo.t` is its stage (what it can do), `Extras.colo_tier()` its floor (how hard it hits).
 - Hints for new players (owner, 21 Dec 2026): `scripts/hints.gd` (`Hints`, `g.hints`), text and numbers in `data/hints.json`.
   A one-line tip ("Tip: ...", wood plate low in the middle, drawn by `hud.gd` via `Hints.draw`) the first time each thing
   comes up: talk, shop (`shop_keys`), bag, map (the wild), attack (a foe within `foe_r`), dodge (a blow taken), level,
