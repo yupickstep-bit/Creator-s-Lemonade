@@ -204,6 +204,7 @@ func cards() -> void:
 				g.death_msg = [c[1], c[2]]; g.death_t = 0.0 if g.over or c[0] == "click" else 4.0
 				g.hints.cur = "skills"; g.hints.t = 1.0
 				for i in 4: g.say("A notice at the side that takes up all the room that it is given, number %d" % i, Color.WHITE, true)
+				for i in 3: g.say("Something else that was just said in the middle of the screen, long enough for two lines on a small page, number %d" % i)
 				await frames(2)
 				var V: Vector2 = H.size; var bad: Array = []
 				var from: int = -1   # the card is drawn last of all

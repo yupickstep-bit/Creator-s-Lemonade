@@ -338,6 +338,7 @@ func _msgs(V: Vector2) -> void:
 	var box := msg_box(V)
 	var tip: Rect2 = g.hints.plate_rect(V) if g.get("hints") != null else Rect2()
 	var bottom: float = tip.position.y - 16.0 if tip.has_area() else V.y - 150.0   # above the tip's plate
+	if g.death_t > 0.0: bottom = V.y / 2.0 - 62.0   # above the "You died" card
 	var y := 160.0; var n := 0
 	for m in g.msgs:
 		var s: float = float(m.get("s", 5.0))
