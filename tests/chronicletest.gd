@@ -119,8 +119,8 @@ func _ready() -> void:
 	CH = Ch.chapters()
 	var rc: Dictionary = CH[-1]
 	check(str(rc.t).contains("The Crown of Aldmoor") and (rc.rows as Array).size() == 14, "your Chronicle has a chapter for it: every step and the ending")
-	check((rc.rows as Array).any(func(r): return str(r[1]).contains("Pardon them")) and str(rc.rows[-1][1]).contains("The Iron Throne"), "with what you decided, and how it ended")
-	check(Ch.wary() and Ch.rumours().any(func(r): return str(r).contains("Nobody argues")), "an iron throne: people are careful, and say so")
+	check((rc.rows as Array).any(func(r): return str(r[1]).contains("Pardon them")) and str(rc.rows[-1][1]).contains("The Iron Crown"), "with what you decided, and how it ended")
+	check(Ch.wary() and Ch.rumours().any(func(r): return str(r).contains("Nobody argues")), "an iron crown: people are careful, and say so")
 	# ---- the L book: two tabs
 	for u in [g.realm_ui, g.talk_ui, g.book, g.inv]:
 		if u.visible: u.close()

@@ -968,7 +968,7 @@
 	"sty": {
 		"ruler": "King Aldric watched to see what kind of person you were.",
 		"adventurer": "The Adventurers' Hall keeps the names of the great ones on its wall.",
-		"conqueror": "Ten warlords fight over who will be warm in the Yornlands, and they had forgotten why their ancestors stopped.",
+		"conqueror": "Ten warlords fought over who would be warm in the Yornlands. They had forgotten why their ancestors stopped.",
 		"explorer": "Archivist Velmora found records that should not exist, and asked you to read old stones.",
 		"dragon": "An old dragon hunter wanted to know why, before he died.",
 		"forbidden": "A blank book found you. It was not blank for you.",
@@ -1014,7 +1014,7 @@
 		{
 			"id": "sty_conqueror",
 			"t": "XXV. The Tenfold Pact",
-			"lock": "Finish the storyline \"The War of Ten Crowns\".",
+			"lock": "Finish the storyline \"The War of Ten Banners\".",
 			"p": [
 				"The warlords of the Yornlands teach their children that their ancestors made peace because they were wise. It is a lie, and the oldest copies of the Tenfold Pact say so. They were fighting about grass, and they would have gone on. They stopped because, on the night the chasms opened, something came up out of the deepest of them, and it took all ten banners together to put it back.",
 				"They wrote down what they had learned on one sheet and cut it into ten pieces, one for each camp, so that no warlord could read it without the others. Its last line is the only one every camp still remembers: \"If the Eye opens again, ten banners or none.\" The lines about sharing out the yornhearts were forgotten first, in the winter there were only nine. The pieces were scattered across the old places of the Yornlands as the camps fell out, and the Pact became a word that soldiers said without knowing what it meant.",

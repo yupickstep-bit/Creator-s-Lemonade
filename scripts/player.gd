@@ -291,7 +291,7 @@ func try_fire(g, i: int, heavy := false) -> void:
 	if w0 == null or wcd[i] > 0.0 or drink_t > 0.0: return   # (a flask at your lips: no blows)
 	if g.base and g.base.on and g.in_wild: return   # building: the click places a piece
 	if g.myth and g.myth.fire(w0): return   # the Riftcaller Wand
-	if g.blades and w0.has("sb") and g.blades.summoning(): return   # still summoning: ten heartbeats
+	if g.blades and w0.has("sb") and g.blades.summoning(): return   # still on its way to your hand
 	if g.spec and g.spec.oath_blocks(w0): return   # the Empty Hand Oath
 	if g.powers and g.powers.flag("ghost"): return   # a ghost can't strike
 	var w: Dictionary = w0

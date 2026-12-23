@@ -45,7 +45,7 @@ func camp_state(id: String) -> Dictionary:
 
 # ---------------------------------------------------------------- your standing with a warlord (PRT, prep, prTier, prAdd)
 
-const PRT := [[0, "Stranger"], [25, "Known"], [75, "Friend"], [150, "Ally"], [300, "Sworn Shield"]]
+const PRT := [[0, "a stranger"], [25, "known"], [75, "a friend"], [150, "an ally"], [300, "the Sworn Shield"]]   # as "you are ... here" says it
 var sq_t := 0.0
 
 func prep(id: String) -> int: return int(g.prog.get("prep", {}).get(id, 0))
@@ -75,12 +75,12 @@ func pr_add(id: String, v: int) -> void:
 	var t1 := pr_tier(id)
 	if t1 <= t0: return
 	var C := camp_of(id); var nm: String = C.get("name", "The warlord")
-	g.say("%s: you are now %s to the camp." % [nm, PRT[t1][1]], Color("#f6cf4e"))
+	g.say("%s's camp: you are %s here now." % [nm, PRT[t1][1]], Color("#f6cf4e"))
 	Sfx.play("stairs")
 	g.life.prtier = maxi(int(g.life.get("prtier", 0)), t1)
 	match t1:
 		2: g.player.coins += 500; g.say(nm + ": \"A friend of my camp is a friend of mine. Take this, for the road.\" (+500 coins)", Color("#f6cf4e"))
-		3: g.say(nm + ": \"My soldiers will ride with you whenever you walk the Yornlands.\"", Color("#f6cf4e"))
+		3: g.say(nm + ": \"Two of my soldiers will walk with you anywhere in the Yornlands. Not down the ladders. I asked.\"", Color("#f6cf4e"))
 		4:
 			var it: Dictionary = DB.make_gear("arm", 6, maxi(g.floor_n, 60))
 			for k in it.s: it.s[k] = float(it.s[k]) * 2.4
@@ -620,7 +620,7 @@ func on_death(e) -> void:
 		for k in 2 + randi() % 2: g.craft.add_mat((hg.pick_random() if not hg.is_empty() else g.craft.MATI["shattered.gemheart.0"]).id)
 		g.drop_coins(400.0 + lv * 20.0, e.x, e.z)
 		g.add_pickup("item", e.x + 0.5, e.z, {"it": DB.make_item(5 if randf() < 0.3 else 4, lv)})
-		g.say("You cracked the cocoon! Yornhearts and treasure spill out.", Color("#ff9ad0"))
+		g.say("You cracked the cocoon! Its yornheart comes out in pieces, and treasure with it.", Color("#ff9ad0"))
 		if C != null: camp_state(C.id).g = int(camp_state(C.id).g) + 10; pr_add(C.id, 5)
 		Sfx.play("stairs")
 	elif e.has_meta("levi"):

@@ -10,7 +10,8 @@ const GONE := {"Armor Sack": ["saves.gd"], "Site of Grace": [], "Sites of Grace"
 	"Brother Anselm": [], "Martha": [], "Old Tomas": [], "Oakmere": [], "Briarholt": [], "Rimeford": [], "Ashpit": [], "Dawnmere": [], "Saltwind": [],
 	"hundred floors": ["chronicle.json"], "hundredth floor": ["chronicle.json"], "hundred and one floors": [],   # the story ends on floor 20; the deed of clearing floor 100 stays
 	"Wizard Tower": ["story.json", "chronicle.json", "vast.json"], "Dungeon Gate": ["vast.json"],
-	"Shattered Plains": ["saves.gd"], "Voidbringer": ["saves.gd"], "void-thing": [], "Highprince": [], "highprince": [], "Heartgem": [], "heartgem": [], "Gemheart": [], "gemheart": [], "Desolation": []}
+	"Shattered Plains": ["saves.gd"], "Voidbringer": ["saves.gd"], "void-thing": [], "Highprince": [], "highprince": [], "Heartgem": [], "heartgem": [], "Gemheart": [], "gemheart": [], "Desolation": [],
+	"Stormwarden": ["saves.gd"], "Lightweave": [], "ten heartbeats": [], "Ashborn": [], "Balrog": ["saves.gd"], "Shattered Ideal": ["saves.gd"], "Lirael": ["saves.gd"], "Iron Throne": ["saves.gd"], "Ten Crowns": []}
 const ART := ["looks.json", "creatures.json", "items_catalog.json", "weapon_parts.json"]   # art catalogues: nobody reads their names
 ## a key that can be moved, called by the letter it starts on ("press G", "(U)", "V calls your mount"). A text writes {key:<name>}
 const LETTER := "\\b(?:[Pp]ress|[Hh]old|[Tt]ap) (?:[B-HJ-PR-Z]|F[5-9]|F10|Ctrl|Space)\\b(?!')|(?<![\\w{'’.:/+-])(?:[B-HJ-PR-Z]|F[5-9]|F10|Ctrl) (?:to|at|by|opens|closes|shows|hides|calls|talks|drinks|drops|rows|works)\\b|\\((?:[^()]*[ ,:])?(?:[B-HJ-PR-Z]|F[5-9]|F10|F%d|Ctrl)\\)"

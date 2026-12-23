@@ -599,7 +599,7 @@ func _draw_journal(R: Rect2, x: float, y: float) -> void:
 	for k in GK:
 		var st: Dictionary = Forge.SITE[k]
 		if FS.has(k): yy = _wrap(Vector2(mx, yy + 14), st.n + ": " + st.fx, 11, Color(st.col), cw - 10)
-		else: yy = _wrap(Vector2(mx, yy + 14), "??? · " + ("said to burn deep in the Depths, past the eighth floor." if st.get("dun", false) else "somewhere in " + Wild.WNAME.get(st.land, st.land) + "."), 11, Color("#8a8494"), cw - 10)
+		else: yy = _wrap(Vector2(mx, yy + 14), "??? · " + ("said to burn deep in the Depths, past the eighth floor." if st.get("dun", false) else "somewhere in " + Wild.WNAME.get(st.land, st.land).replace("The ", "the ") + "."), 11, Color("#8a8494"), cw - 10)
 
 
 func _draw_specs(R: Rect2, x: float, y: float) -> void:

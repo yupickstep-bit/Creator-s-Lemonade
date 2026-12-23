@@ -37,7 +37,7 @@ const GEAR := {
 	"s_fins": ["swim", "Frogskin Fins", 1100, "Swim 35% faster. 3% slower on land.", {"swimV": 1.35, "land": 0.97}],
 	"s_bell": ["swim", "Diver's Bell Helm", 2800, "30 more seconds of breath. Swim 15% slower.", {"breath": 30, "swimV": 0.85}],
 	"c_lung": ["charm", "Second Wind Charm", 2000, "Climbing, wall running and sliding cost 20% less stamina.", {"stK": 0.8}],
-	"c_light": ["charm", "Lightweave Lining", 1800, "Slides go 25% farther and dashes recover 8% sooner.", {"slide": 1.25, "dashCd": 0.92}]}
+	"c_light": ["charm", "Eelskin Lining", 1800, "Slides go 25% farther and dashes recover 8% sooner.", {"slide": 1.25, "dashCd": 0.92}]}
 const SLOT := {"gloves": "Gloves", "boots": "Boots", "hook": "Hook line", "glider": "Glider", "swim": "Swimming gear", "charm": "Accessory"}
 const PROF := {"explore": "Exploration", "combat": "Combat mobility", "mountain": "Mountain traversal", "aerial": "Aerial travel", "water": "Underwater exploration"}
 const SEC := {

@@ -5,7 +5,7 @@ class_name Blades
 ## SBD_LIST). The kind keys are save data; the names are the owner's (docs/Update_Spec.md section 4).
 ## None fall before floor 10 of the Depths (too_early).
 ## The old game's words live on only as keys: spren = a mote, order = its Choir, ideal = a vow, SURGE = the ten Graces.
-## - dead blades: ten heartbeats to summon, a bond that grows in 5 minutes, untrained swings glance off
+## - dead blades: 8 seconds to summon, a bond that grows in 5 minutes, untrained swings glance off
 ## - living blades: a mote that talks, remembers your fights and swears vows (+8% damage, +3 s of flight each),
 ##   becomes a blade, a thrown spear or a hammer, Living Wardplate, Bladewind
 ## - Anelse Blades: two Graces each, Riftlight that drains while foes are on you, flight, Bladewind
@@ -292,7 +292,7 @@ func tick(dt: float) -> void:
 	if id != last:
 		last = id
 		sum = (float(k.sum) / 2.0 if float(w.get("bond", 0.0)) >= 300.0 else float(k.sum)) if float(k.sum) > 0.0 else 0.0
-		if sum > 0.0: g.say("You begin to summon %s... ten heartbeats." % w.name, Color("#c8d0dc"))
+		if sum > 0.0: g.say("You call %s. It takes its time." % w.name, Color("#c8d0dc"))
 		elif d.k == "living": g.say("%s: \"I'm here.\"" % d.spren, Color("#bfe8ff"))
 		else: g.say("%s is in your hand." % w.name, Color(k.c))
 	if sum > 0.0:
@@ -387,7 +387,7 @@ func draw(s0, R: Rect2, x: float, y: float) -> void:
 	y += 8
 	var rows: Array = []
 	match d.k:
-		"dead": rows = ["Summon: ten heartbeats, about %d s" % (4 if float(it.get("bond", 0.0)) >= 300.0 else 8), "Bond: " + ("complete (+10% damage)" if float(it.get("bond", 0.0)) >= 300.0 else "%d%%" % floori(float(it.get("bond", 0.0)) / 3.0)), "Training: " + ("trained" if int(it.get("trn", 0)) >= 300 else "%d%% (untrained swings sometimes glance off)" % floori(int(it.get("trn", 0)) / 3.0)), "No flight. Cuts only what it reaches."]
+		"dead": rows = ["Comes to your hand in about %d s" % (4 if float(it.get("bond", 0.0)) >= 300.0 else 8), "Bond: " + ("complete (+10% damage)" if float(it.get("bond", 0.0)) >= 300.0 else "%d%%" % floori(float(it.get("bond", 0.0)) / 3.0)), "Training: " + ("trained" if int(it.get("trn", 0)) >= 300 else "%d%% (untrained swings sometimes glance off)" % floori(int(it.get("trn", 0)) / 3.0)), "No flight. Cuts only what it reaches."]
 		"living": rows = ["Mote: %s, of the %s" % [d.spren, d.order], "Vows sworn: %d of 5%s" % [int(it.get("ideal", 1)), (" · next Vow: " + NEXT[int(it.get("ideal", 1)) + 1]) if int(it.get("ideal", 1)) < 5 else ""], "Morphs between blade, spear and hammer · Bladewind · Living Wardplate from level 15", "Flight: %d s (hold {key:jump})" % roundi(fly() if it == main() else 15.0)]
 		"honor": rows = ["Graces: " + ", ".join((d.s as Array).map(func(q): return "%s (%s)" % SURGE[q])), "Riftlight drains while foes are on you; kills refill it, potions fill it", "Flight: 30 s · Bladewind"]
 		_: rows = ["All ten Graces, endless Riftlight", "Flight: 60 s · Bladewind"]

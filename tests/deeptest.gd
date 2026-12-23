@@ -41,7 +41,7 @@ func _ready() -> void:
 	check(dead.name == "Sorrowmourn" and dead.sb == "d0" and dead.pat == "slash" and int(dead.rar) == 4, "a Fallen Anelse Blade")
 	check(Blades.K.dead.n == "Fallen Anelse Blade" and Blades.K.living.n == "Waking Anelse Blade" and Blades.desc(dead).begins_with("Fallen Anelse Blade"), "the owner's names for them")
 	# the stories in the game's own words (owner, 23 Dec): motes, Choirs, Graces, Riftlight, Wardplate, riftstorms
-	var own := RegEx.create_from_string("(?i)windrunner|skybreaker|dustbringer|edgedancer|truthwatcher|lightweaver|elsecaller|willshaper|stoneward|bondsmith|recrean|shardplate|stormlight|highstorm|\\bspren\\b|vorin|cremling|lighteye|bridgeman|highlord|\\bsurges?\\b|voidbring|highprinc|heartgem|gemheart|shattered plains|desolation")
+	var own := RegEx.create_from_string("(?i)windrunner|skybreaker|dustbringer|edgedancer|truthwatcher|lightweav|elsecaller|willshaper|stoneward|bondsmith|recrean|shardplate|stormlight|highstorm|\\bspren\\b|vorin|cremling|lighteye|bridgeman|highlord|\\bsurges?\\b|voidbring|highprinc|heartgem|gemheart|shattered plains|shattered ideal|stormwarden|desolation|heartbeats")
 	var said := {}
 	for d in Blades.LIST:
 		var t := "%s %s %s %s" % [d.name, d.order, d.lore, d.card]
@@ -60,21 +60,25 @@ func _ready() -> void:
 	var plate := {"cat": "arm", "bases": [DB.IT.ARMS.keys()[0]], "name": "Vos's Shardplate", "s": {}}
 	check(Saves.fix_item(olds).name == "Galefall's End" and Saves.fix_item(plate).name == "Vos's Wardplate", "an old save's gear takes the new names")
 	# the same for the Yornlands (owner, 23 Dec); what a player may have typed stays
-	for q: Array in [["Heartgem Dagger", "Yornheart Dagger"], ["Voidbringer Soldier Greaves", "Chasmborn Soldier Greaves"], ["Highprince's Longsword", "Warlord's Longsword"], ["Stormrock Sword", "Riftrock Sword"], ["Voidbringer", "Voidbringer"]]:
+	for q: Array in [["Heartgem Dagger", "Yornheart Dagger"], ["Voidbringer Soldier Greaves", "Chasmborn Soldier Greaves"], ["Highprince's Longsword", "Warlord's Longsword"], ["Stormrock Sword", "Riftrock Sword"], ["Mythic Stormwarden Plate", "Mythic Stormward Plate"], ["Voidbringer", "Voidbringer"]]:
 		olds.name = q[0]
 		check(Saves.fix_item(olds).name == q[1], "%s in an old save is %s" % q)
-	# and the sentences it keeps, as it is read in: values only, never a key
+	# and the sentences and the gear it keeps elsewhere, as it is read in: values only, never a key
 	var prog0 := Saves.load_prog(5); var aged := prog0.duplicate()
 	aged.guild = {"q": [{"txt": "Slay a Chasm Leviathan in the Shattered Plains", "Heartgem": 1.0}]}; aged.inn_talk = "Aldmoor and Frosthelm drive off Voidbringers together."
+	aged.dip = {"log": ["Sandhaven hired the Voidbringers' spies against Aldmoor", "Clear the bandit camp in the The Burning Wastes near (1, 2)"]}; aged.story = {"titles": ["The Iron Throne"]}
+	aged.base = {"c": {"3": [{"name": "Highprince's Longsword"}]}}; aged.forgeShop = {"wsmith": {"L": [{"it": {"name": "Heartgem Dagger"}}]}}
 	Saves.save_prog(5, aged); aged = Saves.load_prog(5); Saves.save_prog(5, prog0)
 	check(aged.guild == {"q": [{"txt": "Slay a Chasm Leviathan in the Yornlands", "Heartgem": 1.0}]} and aged.inn_talk == "Aldmoor and Frosthelm drive off Chasmborn together.", "so are its guild quests and the news at the inn")
+	check(aged.dip.log == ["Sandhaven hired a warlord's spies against Aldmoor", "Clear the bandit camp in the Burning Wastes near (1, 2)"] and aged.story.titles == ["The Iron Crown"], "the kingdoms' news and a title you were given")
+	check(aged.base.c["3"][0].name == "Warlord's Longsword" and aged.forgeShop.wsmith.L[0].it.name == "Yornheart Dagger", "and the gear in the chests at home and on the smiths' shelves")
 	for f in ["res://scripts/blades.gd", "res://scripts/roads.gd", "res://scripts/world2.gd", "res://data/journal.json"]:
 		check(not "shardblade" in FileAccess.get_file_as_string(f).to_lower(), "%s says Anelse Blade, not the old name" % f.get_file())
 	g.floor_n = 4; g.start_floor(); await frames(2)
 	for e in g.enemies.duplicate(): g.enemies.erase(e); e.queue_free()
 	hold(dead)
 	B.tick(0.1)
-	check(B.summoning() and B.sum > 7.0, "ten heartbeats to summon it")
+	check(B.summoning() and B.sum > 7.0, "it takes its time to come to your hand")
 	var wc0 := 0.0
 	p.wcd = [0.0, 0.0]
 	var ps0: int = g.pshots.size()

@@ -530,7 +530,7 @@ func _wild_env() -> void:
 	var B: Dictionary = Wild.WBIO[bk if bk != "sea" else "plains"]
 	var _fc := Color(B.fog)
 	if bk != wild_land:
-		if wild_land != "": say("You enter %s (level %d)." % [Wild.WNAME[bk], Wild.level_at(player.x, player.z)], Color("#e8c070"))
+		if wild_land != "": say("You enter %s (level %d)." % [Wild.WNAME[bk].replace("The ", "the "), Wild.level_at(player.x, player.z)], Color("#e8c070"))
 		wild_land = bk
 
 
@@ -771,7 +771,7 @@ func enter_cave(c: Dictionary) -> void:
 	for k in 2:
 		var c2: Vector2 = dun.random_cell(by_d.pick_random() if not by_d.is_empty() else deepest)
 		add_chest(c2.x, c2.y, 1 if k == 1 else 0)
-	say("You enter a cave in the %s. The way out is where the stairs would be." % Wild.WNAME[c.bk], Color("#e8d8b0"))
+	say("You enter a cave in the %s. The way out is where the stairs would be." % Wild.WNAME[c.bk].trim_prefix("The "), Color("#e8d8b0"))
 	play_music("dun2")
 	save_now()
 
@@ -1215,7 +1215,7 @@ func _fallen() -> void:
 ## (the original's death since graves came in). Worn gear, skills, the Vault and the Treasury stay with you.
 func die() -> void:
 	dying = -1.0
-	var where: String = "in Aldmoor" if in_town else ("in a cave of " + Wild.WNAME.get(cave.get("bk", ""), "the wild lands") if in_cave else ("in " + Wild.WNAME.get(Wild.land_at(player.x, player.z), "the wild lands") if in_wild else "on floor %d" % floor_n))
+	var where: String = "in Aldmoor" if in_town else ("in a cave of " + Wild.WNAME.get(cave.get("bk", ""), "the wild lands") if in_cave else ("in " + Wild.WNAME.get(Wild.land_at(player.x, player.z), "the wild lands") if in_wild else "on floor %d" % floor_n)).replace("The ", "the ")
 	if in_cave and cave.has("st"): where = "in " + str((Structs.by.get(cave.st, {}) as Dictionary).get("name", "a ruin"))   # a tower, a ruin or a mine by its name
 	if in_cave and cave.has("gate") and gates and not gates.inside.is_empty():   # a gate is its own place; the sack waits at its mouth
 		where = "in a Rank %s gate (%s)" % [str(gates.inside.get("shown", "?")), gates.theme_name(gates.inside)]

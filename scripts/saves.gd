@@ -60,7 +60,7 @@ static func load_prog(n: int) -> Dictionary:
 	if w is Dictionary:
 		for k in Chars.WORLD_KEYS:
 			if w.has(k): p[k] = w[k]
-	for k in ["guild", "dip", "chron", "forgeJ", "inn_talk", "graves"]:   # where whole sentences or names are kept
+	for k in ["guild", "dip", "chron", "forgeJ", "inn_talk", "graves", "story", "forgeShop", "base"]:   # where whole sentences or names are kept (base: its chests)
 		if p.has(k): p[k] = fix_words(p[k])
 	return p
 
@@ -128,18 +128,21 @@ const PARTKINDS := ["head", "guard", "grip", "charm"]
 
 ## names the game no longer uses, for what is already in a save (the ids are the same). Whole names only: a sword its owner
 ## named "Voidbringer" keeps that name
-const OLD_NAMES := {"Shardplate": "Wardplate", "Highstorm's End": "Galefall's End", "The Last Recreant": "The Last Oathbreaker",
+## (in this order: a phrase before a name in it, and last the Guild's "in the The Burning Wastes")
+const OLD_NAMES := {"the Voidbringers' spies": "a warlord's spies",
+	"Shardplate": "Wardplate", "Highstorm's End": "Galefall's End", "The Last Recreant": "The Last Oathbreaker",
 	"Shattered Plains": "Yornlands", "Highprince's": "Warlord's", "Prince's Ribbon": "Herald's Ribbon", "Heartgem": "Yornheart",
 	"Stormrock": "Riftrock", "Shardstone": "Anelse Stone", "Heartstone": "Yornstone", "Void Ash": "Chasm Ash", "Shadow Ember": "Dusk Ember",
-	"Void Ichor": "Rift Ichor", "Void Shard": "Rift Shard", "Heart of Night": "Heart of the Chasm", "Voidbringers": "Chasmborn",
+	"Void Ichor": "Rift Ichor", "Void Shard": "Chasm Shard", "Heart of Night": "Heart of the Chasm", "Voidbringers": "Chasmborn",
 	"Voidbringer Soldier": "Chasmborn Soldier", "Voidbringer Caller": "Chasmborn Caller", "Voidbringer Wraith": "Chasmborn Wraith",
 	"Voidbringer Brute": "Chasmborn Brute", "Voidbringer Crawler": "Chasmborn Crawler", "Voidbringer Skull": "Chasmborn Skull",
-	"Voidbringer Lord": "Chasmborn Lord"}
+	"Voidbringer Lord": "Chasmborn Lord", "Stormwarden Plate": "Stormward Plate", "Balrog Whip": "Houndmaster's Whip",
+	"Shattered Ideal": "Borderless", "Lirael, the Ember Heart": "Liradel, the Ember Heart", "The Iron Throne": "The Iron Crown", "the The ": "the "}
 
 
 ## the same for the sentences a save keeps (guild quests, the kingdoms' news, where a deed was done): values only, never keys
 static func fix_words(v) -> Variant:
-	if v is String:
+	if v is String and v.length() > 7:   # (shorter ones, a drawing's colours mostly, can't hold one of them)
 		for k in OLD_NAMES: v = v.replace(k, OLD_NAMES[k])
 	elif v is Array:
 		for i in v.size(): v[i] = fix_words(v[i])

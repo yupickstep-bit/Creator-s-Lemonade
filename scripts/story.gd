@@ -159,16 +159,16 @@ func land_name(k: String) -> String:
 
 func cname(o: Dictionary) -> String:
 	var c: String = o.c
-	if c.begins_with("land:"): return "visit " + land_name(c.substr(5))
+	if c.begins_with("land:"): return "visit " + land_name(c.substr(5)).replace("The ", "the ")
 	if c.begins_with("realm:"): return "descend into " + str(Lands.L(c.substr(6)).get("n", "the realm"))
 	if c.begins_with("lore:"): return "meet the Time Dragon"
 	var base: String = CN.get(c.split("@")[0], c)
-	return base + ((" in " + land_name(str(o.land))) if o.get("land", "") != "" and o.get("land") != null else "")
+	return base + ((" in " + land_name(str(o.land)).replace("The ", "the ")) if o.get("land", "") != "" and o.get("land") != null else "")
 
 
 func prog_text(id: String) -> String:
 	var q: Dictionary = S().s[id]; var step: Dictionary = D.ALL[id].st[int(q.i)]; var o: Dictionary = step.get("obj", {})
-	if o.has("duel"): return "Defeat %s in %s" % [o.duel.n, land_name(o.duel.land)]
+	if o.has("duel"): return ("Defeat %s in %s" % [o.duel.n, land_name(o.duel.land)]).replace("The ", "the ")
 	if o.has("ch"): return "A decision is waiting"
 	if o.has("pay"): return "Bring %d coins" % int(o.pay)
 	var f := func(oo: Dictionary, b) -> String: return "%d/%d %s" % [mini(int(oo.n), have(oo, b)), int(oo.n), cname(oo)]

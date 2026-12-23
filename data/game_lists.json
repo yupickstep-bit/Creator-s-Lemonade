@@ -611,7 +611,7 @@
    "Thornhide Armor",
    "Infernal Warplate",
    "Tidecaller Mail",
-   "Stormwarden Plate",
+   "Stormward Plate",
    "Phoenix Mantle",
    "Bloodknight Armor",
    "Bonelord Armor",
@@ -1239,7 +1239,7 @@
    "Galefall's End",
    "Bleakthorn",
    "Twilight Penance",
-   "Shattered Ideal",
+   "Borderless",
    "Echo of Kings",
    "Dirgeblade",
    "Quietus",
@@ -1254,7 +1254,7 @@
    "The Last Oathbreaker",
    "Vessa, the Bright Wind",
    "Thrumm, the Patient Judge",
-   "Lirael, the Ember Heart",
+   "Liradel, the Ember Heart",
    "Quell, the Quiet Dancer",
    "Isk, the Far-Seer",
    "Marrow, the Mask of Light",
@@ -1918,7 +1918,7 @@
    "role": "core",
    "names": [
     "Hellhound Collar",
-    "Balrog Whip",
+    "Houndmaster's Whip",
     "Demon Lord's Crown",
     "Pact of Blood",
     "Devil's Heart"
@@ -2148,7 +2148,7 @@
     "Chasm Ash",
     "Dusk Ember",
     "Rift Ichor",
-    "Rift Shard",
+    "Chasm Shard",
     "Heart of the Chasm"
    ]
   },

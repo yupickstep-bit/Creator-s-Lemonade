@@ -207,6 +207,9 @@ func _ready() -> void:
 		return not m.is_empty() and Vector2(m.x - p.x, m.z - p.z).length() < 6.0 and not p.cam.is_position_in_frustum(Vector3(m.x, p.cam.global_position.y, m.z))
 	check(there.call(), "Marshal Edda Kray walks up behind you in the Yornlands")
 	check(St.lines().any(func(l): return str(l[1]) == "Talk to Marshal Edda Kray · The Yornlands"), "and the quest list says in which land")
+	St.S().s["conqueror"] = {"st": 2, "i": 12, "q": 1}
+	check(St.prog_text("conqueror") == "Defeat the Rift-Eye in the Yornlands", "a land's name reads right in a sentence")
+	St.S().s["conqueror"] = {"st": 2, "i": 0, "q": 0}
 	p.x = home.x + 300.0; await frames(3)
 	check(there.call(), "and finds you again when you have left her behind")
 	# the thirteenth story

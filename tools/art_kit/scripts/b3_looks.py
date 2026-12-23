@@ -150,7 +150,7 @@ UNIQUE = [
  ("hesk", "Envoy Tessaly Hesk", "f", "adult", ["dress", "cloak", "sash", "shoes"], {}, True), ("eryndor", "Eryndor", "m", "old", ["robe", "cloak", "shoes"], {"head": "leafcirclet"}, True),
  ("malrec", "Malrec Voss", "m", "adult", ["robe", "cloak", "belt", "boots"], {"chest": "dreadarc"}, True), ("elowen", "Elowen the Recordkeeper", "f", "old", ["robe", "scarf", "shoes"], {}, False),
  ("serath", "Serath", "m", "young", ["tunic", "pants", "boots", "cloak", "hood"], {}, False), ("rowan", "Rowan", "f", "young", ["tunic", "pants", "boots", "belt"], {}, False),
- ("garran", "Garran Vale", "m", "adult", ["gambeson", "pants", "boots", "cloak"], {"chest": "plate", "head": "nasalhelm"}, True), ("edda_kray", "Marshal Edda Kray", "f", "adult", ["gambeson", "pants", "boots", "cloak"], {"chest": "stormward", "legs": "cuisses"}, True),
+ ("garran", "Garran Vale", "m", "adult", ["gambeson", "pants", "boots", "cloak"], {"chest": "plate", "head": "nasalhelm"}, True), ("edda_kray", "Marshal Edda Kray", "f", "old", ["gambeson", "pants", "boots", "cloak"], {"chest": "stormward", "legs": "cuisses"}, True),
  ("nessa", "Nessa Farwalker", "f", "adult", ["tunic", "pants", "boots", "cloak", "hood"], {"feet": "windboots"}, False), ("pale_broker", "The Pale Broker", "m", "adult", ["robe", "cloak", "hood", "shoes"], {}, True),
  ("tessel", "Sister Tessel", "f", "young", ["robe", "hood", "sash"], {}, False),
  ("hilde", "Hilde", "f", "adult", ["dress", "apron", "shoes"], {}, False), ("bram", "Bram", "m", "adult", ["shirt", "pants", "boots", "belt"], {}, False), ("odo", "Odo", "m", "old", ["tunic", "pants", "shoes"], {}, False),

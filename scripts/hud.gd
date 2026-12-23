@@ -203,7 +203,7 @@ func _draw() -> void:
 	elif g.in_cave and g.cave.has("st"):
 		var sp: Dictionary = Structs.by.get(g.cave.st, {})
 		_title("%s  ·  Floor %d of %d  ·  Danger %d" % [sp.get("name", "?"), int(g.cave.fl) + 1, int(sp.get("nf", 1)), g.floor_n], Color("#e8d8b0"))
-	elif g.in_cave: _title(("The Coin Cave  ·  Danger %d" % g.floor_n) if g.cave.get("coin", false) else ("A cave in the %s  ·  Danger %d" % [Wild.WNAME[g.cave.bk], g.floor_n]), Color("#e8d8b0"))
+	elif g.in_cave: _title(("The Coin Cave  ·  Danger %d" % g.floor_n) if g.cave.get("coin", false) else ("A cave in the %s  ·  Danger %d" % [Wild.WNAME[g.cave.bk].trim_prefix("The "), g.floor_n]), Color("#e8d8b0"))
 	elif g.in_wild:
 		var where: String = Wild.WNAME[Wild.land_at(p.x, p.z)]
 		var safe := true   # inside a town's walls no creature comes: no danger shown

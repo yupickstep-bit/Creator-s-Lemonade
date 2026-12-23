@@ -248,7 +248,7 @@ item("glacier", "Glacierguard Armor", "chest", "cuirass", MAT("steel", "fur", "s
 item("thornhide", "Thornhide Armor", "chest", "jerkin", MAT("leather", "dleather", "bone"), thorns=1, len=0.82)
 item("infernal", "Infernal Warplate", "chest", "cuirass", MAT("dark", "dleather", "rust"), pauldrons=1.25, spiked=1, faulds=1)
 item("tidecaller", "Tidecaller Mail", "chest", "mail", MAT("scale", "cloth", "bronze"), scales=1, collar=1)
-item("stormward", "Stormwarden Plate", "chest", "cuirass", MAT("steel", "dleather", "bronze"), pauldrons=1.0, faulds=1, collar=1)
+item("stormward", "Stormward Plate", "chest", "cuirass", MAT("steel", "dleather", "bronze"), pauldrons=1.0, faulds=1, collar=1)
 item("phoenixm", "Phoenix Mantle", "chest", "robe", MAT("cloth", "gold", "gold"), feathers=1, mantle=1)
 item("bloodknight", "Bloodknight Armor", "chest", "cuirass", MAT("dark", "leather", "rust"), pauldrons=1.1, spiked=1, faulds=1, trim=1)
 item("bonelord", "Bonelord Armor", "chest", "cuirass", MAT("bone", "dark", "bone"), ribs=1, pauldrons=1.25, spiked=1)

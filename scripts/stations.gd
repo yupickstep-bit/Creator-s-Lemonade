@@ -1398,7 +1398,7 @@ func _draw_tshop(R: Rect2, x: float, y: float) -> void:
 	if sh.is_empty(): return
 	_head(x, y, sh.name, 24, Color("#f6cf4e"))
 	y += 22
-	var blurb: String = {"trink": "Custom trinkets made in the %s, with that land's own blessing on top of their usual powers." % Wild.WNAME.get(sh.bk, "wilds"),
+	var blurb: String = {"trink": "Custom trinkets made in the %s, with that land's own blessing on top of their usual powers." % str(Wild.WNAME.get(sh.bk, "wilds")).trim_prefix("The "),
 		"alch": "Potions and elixirs. An elixir blesses you for a while.", "gem": "Cut gems for your wands: each teaches a spell.", "arms": "Weapons and armor from the local forges."}.get(sh.sk, "")
 	y = _wrap(Vector2(x, y), blurb + " New stock every 30 minutes; better stock as the kingdom grows.", 13, Color("#c9c4d4"), R.size.x - 48) + 6
 	var L: Array = g.roads.stock(sh)
@@ -1537,7 +1537,7 @@ func _draw_jrealm(R: Rect2, x: float, y: float) -> void:
 		var r2 := Rect2(x + (i % 3) * (cw + 8), y + (i / 3) * 52, cw, 46)
 		UIKit.well(self, r2, 0.95)
 		_txt(r2.position + Vector2(10, 18), LG.n if e.get("ex", false) else ("Marked on your map" if not e.is_empty() else "???"), 13, Color("#ffd860") if e.get("ex", false) else Color("#8a8a90"))
-		var sb: String = ("Blueprint found" if B.has(k2) else ("Guardian defeated" if e.get("guard", false) else "Not yet conquered")) if e.get("ex", false) else "In " + Wild.WNAME[LG.land]
+		var sb: String = ("Blueprint found" if B.has(k2) else ("Guardian defeated" if e.get("guard", false) else "Not yet conquered")) if e.get("ex", false) else "In " + Wild.WNAME[LG.land].replace("The ", "the ")
 		_txt(r2.position + Vector2(10, 36), sb, 11, Color("#a89a86"))
 	y += ((lk.size() + 2) / 3) * 52 + 24
 	_txt(Vector2(x, y), "Designs found", 22, Color("#9fd0ff"))

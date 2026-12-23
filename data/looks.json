@@ -7183,16 +7183,17 @@
  "edda_kray": {
   "sex": "f",
   "skin": "#f0c8a8",
-  "hair_colour": "#2a1a10",
+  "hair_colour": "#b4b0a8",
   "eye_colour": "#4a3020",
   "keys": {
+   "age_elder": 0.8,
    "build_heavy": 0.66,
    "lips_full": 0.77
   },
   "parts": [
    {
     "part": "hair_short",
-    "tint": "#2a1a10"
+    "tint": "#b4b0a8"
    },
    {
     "part": "gambeson",
