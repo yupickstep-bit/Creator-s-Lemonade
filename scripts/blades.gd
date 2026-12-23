@@ -1,7 +1,9 @@
 extends Node
 class_name Blades
-## Shardblades and Anelse Blades (the original's fan-made gear inspired by the Stormlight Archive): 40 dead,
-## 24 living, 17 Anelse Blades (5 of them unique) and the Blade Above All (data/blades.json, from SBD_LIST).
+## Anelse Blades (the original's fan-made gear inspired by the Stormlight Archive): 40 Fallen (kind "dead"),
+## 24 Waking (kind "living"), 17 whole (kind "honor", 5 of them unique) and the Blade Above All (data/blades.json, from
+## SBD_LIST). The kind keys are save data; the names are the owner's (docs/Update_Spec.md section 4).
+## None fall before floor 10 of the Depths (too_early).
 ## - dead blades: ten heartbeats to summon, a bond that grows in 5 minutes, untrained swings glance off
 ## - living blades: a spren that talks, remembers your fights and swears Ideals (+8% damage, +3 s of flight each),
 ##   becomes a blade, a thrown spear or a hammer, Living Plate, Bladewind
@@ -9,8 +11,8 @@ class_name Blades
 ## - the Blade Above All: every Surge, endless light, a minute of flight
 ## - every blade: Soulsever (a chance to fell a non-boss outright) and paralysis; Right Alt reads its story
 
-const K := {"dead": {"n": "Dead Shardblade", "rar": 4, "x": 2.2, "sum": 8.0, "fly": 0.0, "exe": 0.02, "c": "#c8d0dc"},
-	"living": {"n": "Living Shardblade", "rar": 5, "x": 3.4, "sum": 0.0, "fly": 15.0, "exe": 0.03, "c": "#bfe8ff"},
+const K := {"dead": {"n": "Fallen Anelse Blade", "rar": 4, "x": 2.2, "sum": 8.0, "fly": 0.0, "exe": 0.02, "c": "#c8d0dc"},
+	"living": {"n": "Waking Anelse Blade", "rar": 5, "x": 3.4, "sum": 0.0, "fly": 15.0, "exe": 0.03, "c": "#bfe8ff"},
 	"honor": {"n": "Anelse Blade", "rar": 7, "x": 5.5, "sum": 0.0, "fly": 30.0, "exe": 0.05, "c": "#fff3a0"},
 	"one": {"n": "The Blade Above All", "rar": 9, "x": 9.0, "sum": 0.0, "fly": 60.0, "exe": 0.08, "c": "#ff6af0"}}
 const SURGE := {"Adhesion": "roots foes in place", "Gravitation": "+20% speed", "Division": "sets foes ablaze, +15% area", "Abrasion": "+25% speed", "Progression": "+6 HP regen",
@@ -68,8 +70,13 @@ func make(id: String) -> Dictionary:
 	it.pat = "slash"; it.traits = ["big"]; it.ench = []; it.mod = ""
 	it.elems = [] if d.k == "dead" else (["holy", "shock"] if d.k == "one" else ["holy"])
 	it.rar = mini(int(k.rar), DB.RN.size() - 1); it.name = d.name; it.sb = id; it.lock = d.k in ["honor", "one"]
-	it.desc = "%s. Right Alt (holding it) reads its story." % k.n
+	it.desc = desc(it)
 	return it
+
+
+static func desc(it: Dictionary) -> String:
+	load_data()
+	return "%s. Right Alt (holding it) reads its story." % K[D.get(it.get("sb", ""), D.d0).k].n
 
 
 func found() -> Array:
@@ -100,12 +107,18 @@ func all_honor() -> bool:
 	return LIST.filter(func(q): return q.k == "honor" and not q.get("uniq", false)).all(func(q): return q.id in f)
 
 
+## no blade falls anywhere until you have reached this floor of the Depths, and none on the floors above it (owner)
+func too_early() -> bool:
+	return (g.floor_n if g.in_depths() else g.best_floor) < int(DB.mt("blade_floor", 10))
+
+
 ## (sbDeath) bosses in the Depths, in caves and out in the far wilds; the dragons and the Leviathans
 func on_kill(e) -> void:
 	var w = main()
 	if w != null: _remember(w, e)
 	if e.minion or e.ai == "spawner" or e.has_meta("cocoon"): return
 	if w != null and D[w.sb].k == "honor": light = minf(100.0, light + 6.0)
+	if too_early(): return
 	var r := randf(); var boss: bool = e.m.get("boss", false) or e.has_meta("titan")
 	if g.in_wild and not g.in_cave:
 		var ld := Wild.land_at(e.x, e.z)
@@ -131,7 +144,7 @@ func on_kill(e) -> void:
 
 
 func on_chest(x: float, z: float) -> void:
-	if g.in_town: return
+	if g.in_town or too_early(): return
 	if randf() < (0.03 if g.in_cave else (0.0 if g.in_wild else 0.02)): drop("dead", x, z + 0.6)
 
 
@@ -345,7 +358,7 @@ func open_lore(it: Dictionary) -> void:
 func draw(s0, R: Rect2, x: float, y: float) -> void:
 	var it: Dictionary = lore_it
 	if it.is_empty() or not D.has(it.get("sb", "")):
-		s0._txt(Vector2(x, y), "Shardblades and Anelse Blades", 24, Color("#fff3a0"))
+		s0._txt(Vector2(x, y), "Anelse Blades", 24, Color("#fff3a0"))
 		s0._txt(Vector2(x, y + 30), "Found: %d of %d. Hold one and press Right Alt to read its story." % [found().size(), LIST.size()], 14, Color("#a8a2b4"))
 		var i := 0
 		for d in LIST:

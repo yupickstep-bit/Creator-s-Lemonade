@@ -110,8 +110,8 @@ kingdoms, Titans, the Shattered Plains, caves and ruins, guild quests, multiplay
 | Orsolya's Wand Shop and its magic anvil | Done | Part 24 (she doesn't talk yet; talking comes in Parts 32–33) |
 | Mythical items (Prismpaw, Zephyr Treads, Riftcaller Wand) | Done | Part 45: Prismpaw's bouncing star-cats, flight in the Treads (8 s, faster as you stay up), the Riftcaller's teleport; very rare drops from bosses and chests |
 | Special items (creative menu) | Done | Part 46: Meteor Gauntlet, Stormcaller Staff, Black Hole Orb, Treasure Magnet, Lantern of Truth, Shadow Cloak on the Creative page |
-| **Shardblades**: 40 dead, 24 living, 12 Anelse Blades and one above them | Done | Part 47: all 82 (with the 5 unique Anelse Blades). Dead blades take ten heartbeats to summon and bond in five minutes; living ones have a spren who talks and remembers, Ideals, forms and Bladewind; Anelse Blades have two Surges and Stormlight; the Blade Above All has them all. Soulsever, flight, drops by land and boss, and a story page (Right Alt) |
-| Spren that remember and swear Ideals | Done | Part 47: with the living Shardblades |
+| **Anelse Blades** (once called Shardblades): 40 Fallen, 24 Waking, 12 whole and one above them | Done | Part 47: all 82 (with 5 unique ones), from floor 10 of the Depths on. Fallen blades take ten heartbeats to summon and bond in five minutes; Waking ones have a spren who talks and remembers, Ideals, forms and Bladewind; whole ones have two Surges and Stormlight; the Blade Above All has them all. Soulsever, flight, drops by land and boss, and a story page (Right Alt) |
+| Spren that remember and swear Ideals | Done | Part 47: with the Waking Anelse Blades |
 | Draw a weapon's look (pixel grid to 3D model) | Partial | Port: drawing at the crafting table only |
 | Merchant, Enchanter, Gambler | Done | Part 9 |
 | Royal Treasury with interest, Hall of Trophies | Done | Part 9 |

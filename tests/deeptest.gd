@@ -1,5 +1,5 @@
 extends Node
-## Part 47: Shardblades and spren, the Sleeper Below, Satan's contracts, the gates of Aldmoor, attack sounds.
+## Part 47: Anelse Blades and spren, the Sleeper Below, Satan's contracts, the gates of Aldmoor, attack sounds.
 ## Run: -- --deeptest
 var g
 var fails = 0
@@ -35,10 +35,13 @@ func _ready() -> void:
 	p.hp = 1e9; p.max_hp = 1e9
 	# the gates
 	check(Dp.gates_open(), "the gates of Aldmoor stand open from the start, as in the original's newest build")
-	# Shardblades
-	check(Blades.LIST.size() == 82, "82 blades: 40 dead, 24 living, 17 Anelse Blades, one above them all")
+	# Anelse Blades
+	check(Blades.LIST.size() == 82, "82 Anelse Blades: 40 fallen, 24 waking, 17 whole, one above them all")
 	var dead := B.make("d0")
-	check(dead.name == "Sorrowmourn" and dead.sb == "d0" and dead.pat == "slash" and int(dead.rar) == 4, "a dead Shardblade")
+	check(dead.name == "Sorrowmourn" and dead.sb == "d0" and dead.pat == "slash" and int(dead.rar) == 4, "a Fallen Anelse Blade")
+	check(Blades.K.dead.n == "Fallen Anelse Blade" and Blades.K.living.n == "Waking Anelse Blade" and Blades.desc(dead).begins_with("Fallen Anelse Blade"), "the owner's names for them")
+	for f in ["res://scripts/blades.gd", "res://scripts/roads.gd", "res://scripts/world2.gd", "res://data/journal.json"]:
+		check(not "shardblade" in FileAccess.get_file_as_string(f).to_lower(), "%s says Anelse Blade, not the old name" % f.get_file())
 	g.floor_n = 4; g.start_floor(); await frames(2)
 	for e in g.enemies.duplicate(): g.enemies.erase(e); e.queue_free()
 	hold(dead)
@@ -91,7 +94,23 @@ func _ready() -> void:
 	var one := B.make("one")
 	hold(one)
 	check(B.surges().size() == 10 and B.fly() == 60.0 and int(one.rar) >= 8, "the Blade Above All: every Surge, a minute of flight")
-	# drops
+	# drops: none before floor 10 of the Depths (owner, 22 Dec 2026), from bosses or chests, in the Depths or out of them
+	var boss: Dictionary = DB.MONS.filter(func(m): return m.get("boss", false))[0]
+	var was := [g.floor_n, g.best_floor, g.in_cave]
+	for t in [[9, 40, false, false], [10, 10, false, true], [30, 9, true, false], [30, 10, true, true]]:   # floor or cave level, deepest floor, in a cave, do blades fall
+		g.floor_n = t[0]; g.best_floor = t[1]; g.in_cave = t[2]; g.prog.sbf = []
+		var eb = g.spawn(boss, p.x + 2, p.z); eb.remove_meta("titan")
+		for i in 200:
+			if B.found().is_empty(): B.on_kill(eb)
+		var killed: bool = not B.found().is_empty()
+		g.prog.sbf = []
+		for i in 800:
+			if B.found().is_empty(): B.on_chest(p.x, p.z)
+		g.enemies.erase(eb); eb.queue_free()
+		check(killed == t[3] and B.found().is_empty() != t[3], "%s, deepest floor %d: blades %s" % ["a level %d cave" % t[0] if t[2] else "Depths floor %d" % t[0], t[1], "fall" if t[3] else "wait"])
+		for x in g.pickups.duplicate():
+			if x.kind == "item" and x.it.has("sb"): g.pickups.erase(x); x.node.queue_free()
+	g.floor_n = was[0]; g.best_floor = was[1]; g.in_cave = was[2]
 	g.prog.sbf = []
 	var it = B.drop("dead", p.x, p.z)
 	check(it != null and B.found().size() == 1 and g.pickups.any(func(q): return q.kind == "item" and q.it.get("sb", "") == it.sb), "a blade you haven't found yet drops")

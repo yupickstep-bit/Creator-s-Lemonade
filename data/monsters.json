@@ -875,6 +875,7 @@
   "skeleton": "own"
  },
  "_tune": {
+  "blade_floor": 10,
   "_doc": "Fight numbers for the Depths' monsters, read by scripts/data.gd (DB.mt). Owner's play-through fixes, 22 Dec 2026. TUNE. named_boss: every 5th floor's guardian is one of the 8 named bosses (floors 5, 15, 25 ...; floor 10, 20 ... are the Colossus). Their health and damage used to be x2.64 / x2.4 for all of them, so a level-2 character met a 6,534-health Cinderwing on floor 5. Now the n-th named boss takes hp_k[n] / dmg_k[n] (the last value for every later one); s is its size. touch: the close-in fighters' contact damage, dmg x k every 'every' seconds, 'ride' how much further off they stop and reach while you ride (the horse's own body: they stood inside it), with 'bodies' scaling it per body (a floor-1 slime's touch and acid melted new characters in 6 s). acid: the slime's lob and its pool. rate_k: a body's time between attacks, times this. stash: a gnome (the foe that runs) caught and killed drops the purse it lifted: coins + per_lv x the level, and item_ch the chance of an item.",
   "named_boss": {"hp_k": [1.15, 1.9, 2.64], "dmg_k": [1.0, 1.7, 2.4], "s": 3.2},
   "touch": {"k": 1.2, "every": 0.9, "ride": 0.9, "bodies": {"slime": 0.25, "goblin": 0.75}},

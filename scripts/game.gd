@@ -109,7 +109,7 @@ func _ready() -> void:
 	base = Base.new(); base.g = self; add_child(base)   # gathering and base building (Part 44)
 	myth = Myth.new(); myth.g = self; add_child(myth)
 	final = Final.new(); final.g = self; add_child(final)
-	blades = Blades.new(); blades.g = self; add_child(blades)   # Shardblades and Anelse Blades (Part 47)
+	blades = Blades.new(); blades.g = self; add_child(blades)   # Anelse Blades (Part 47)
 	deep = Deep.new(); deep.g = self; add_child(deep)
 	spec = Spec.new(); spec.g = self; add_child(spec)   # the 13 specialization traditions (Part 48)
 	split = Split.new(); split.g = self; add_child(split)   # two players on one screen (Part 50)
@@ -1432,7 +1432,7 @@ func hit(e: Enemy, d: float, w: Dictionary, no_chain := false) -> void:
 	if e.ai == "spawner": extras.spawner_hit(e); return
 	if e.dormant or e.hp <= 0.0 or e.under or (e.M and e.M.get("hide", false)): return
 	if w.has("forged"): d = Forge.weapon_hit(self, w.get("_src", w), d)   # forged weapons wear; broken, half as hard
-	if w.has("sb"): d *= blades.mul(w)   # an untrained Shardblade glances off; a bonded one bites
+	if w.has("sb"): d *= blades.mul(w)   # an untrained Anelse Blade glances off; a bonded one bites
 	if w.name != "ability": d = spec.on_hit(e, d, w)   # sneaking, marks, dragons, bare hands (Part 48)
 	var Mx: Dictionary = e.M if e.M else Enemy.NOFX
 	if w.get("name", "") != "ability": d *= mounts.dmg_mul() * people.dmg_mul() * vast.dmg_mul()   # a Frost Wolf's pack hunting

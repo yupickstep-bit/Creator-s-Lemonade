@@ -40,7 +40,7 @@ const PCT := ["dmg", "spd", "crit", "luck", "gold", "ls", "area", "cdr"]
 const INNA := ["Prancing", "Sleeping", "Golden", "Drunken", "Merry", "Rusty"]
 const INNB := ["Pony", "Dragon", "Goose", "Knight", "Barrel", "Lantern"]
 const GOSSIP := ["They say the Titans grow restless after a highstorm.", "A guild bounty hunter came through here last week. Never came back.",
-	"Bandits on the roads again. Hire a guild sword if you travel.", "My cousin swears she saw a Shardblade in a dungeon chest.",
+	"Bandits on the roads again. Hire a guild sword if you travel.", "My cousin swears she saw an Anelse Blade in a dungeon chest.",
 	"There is a lamp out in the wilds that answers when you speak to it, they say."]
 
 

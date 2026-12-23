@@ -395,7 +395,7 @@ func _details(it: Dictionary, x: float, y: float) -> void:
 	_txt(Vector2(x, y), "%s %s" % [DB.RN[mini(it.rar, DB.RN.size() - 1)], kind], 13, Color("#a8a2b4")); y += 22
 	_dx = x; _dy = y
 	var line := Callable(self, "_line")
-	if it.has("myth") or it.has("sb"): line.call(str(it.get("desc", "")), Color("#40f0ff"))   # Mythical items (Part 45)
+	if it.has("myth") or it.has("sb"): line.call(Blades.desc(it) if it.has("sb") else str(it.get("desc", "")), Color("#40f0ff"))   # Mythical items (Part 45)
 	match it.cat:
 		"atk":
 			line.call("%s · %d damage · %.2fs" % [ItemArt.kind_name(it), roundi(p.w_dmg(it)), p.w_cd(it)])

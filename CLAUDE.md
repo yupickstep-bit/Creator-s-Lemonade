@@ -22,6 +22,9 @@ Port history, part by part: `PORT_PLAN.md`. What's ported vs. missing: `FEATURE_
   models only, check a rendered sheet before shipping, say honestly what is weak). New build scripts go in
   `tools/art_kit/scripts/` too. Blender is at `blender` (run `blender -b --python <script> -- <args>`).
 - **Saves:** old saves must keep loading. Keep internal ids and save keys when renaming; change display names only.
+- **Anelse Blades, never "Shardblades"** (owner, 22 Dec 2026): Fallen / Waking Anelse Blade on screen; the kind keys
+  (`dead`, `living`, `honor`, `one`) and `sb` ids stay. None fall anywhere until floor 10 of the Depths is reached
+  (`Blades.too_early`, `data/monsters.json` `_tune.blade_floor`).
 - TUNE numbers in the spec are starting values: keep them in `data/*.json`, not in code.
 
 The full list of requested updates is `docs/Update_Spec.md`. Treat it as the roadmap, and check what the
