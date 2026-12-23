@@ -617,7 +617,7 @@ func dagger(n: Node3D) -> void:
 
 var _mouth := RefCounted.new()   # whose breath it is (AttackFx keeps one for each object)
 
-## fire out of your mouth while it is called: Flame Roar's fills its cone (wide), a dragon's (0) is one lance with a white heart
+## fire out of your mouth while it is called: Flame Roar's fills its cone (wide), a dragon's (0) is one lance with a hotter heart
 func breathe(from: Vector3, A: Vector3, far: float, wide: float) -> void:
 	var dragon := wide <= 0.0
 	kit().breath(_mouth, from + A * 0.3, A, "dragon" if dragon else "roar", 1.25 if dragon else 1.0 + wide, far)
@@ -629,7 +629,8 @@ func breathe(from: Vector3, A: Vector3, far: float, wide: float) -> void:
 		var b := kit().beam(from, from + A * far, "dragon", 0.42); b.reparent(_box); (b.material_override as ShaderMaterial).set_shader_parameter("fire", 1.0)
 		_on["_lance"] = {"n": b, "k": 0.0, "go": true, "t": 0.0}
 	var s: Dictionary = _on["_lance"]; s.t = 0.12
-	AttackFx.aim(s.n, from + A * 0.1 - Vector3(0, 0.08, 0), from + A * far); AttackFx.beam_k(s.n, 1.0)
+	# (from your own eyes it comes up from under the view: a near end that shows stands there like a cone)
+	AttackFx.aim(s.n, from + A * 0.1 - Vector3(0, 0.08 if g.tp.on else 0.3, 0), from + A * far); AttackFx.beam_k(s.n, 1.0)
 	var end := from + A * far; end.y = maxf(end.y, Wild.gy(end.x, end.z) + 0.1)
 	if not _beat_of("lance", 0.14): kit().play("burst", end, {"look": "fire", "world": true, "k": 1.6, "quiet": true}); _scar("scorch", end.x - A.x * 0.4, end.z - A.z * 0.4, 0.8, "fire")
 
