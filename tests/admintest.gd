@@ -67,6 +67,8 @@ func _ready() -> void:
 	check(g.in_wild and Vector2(p.x - float(Realms.K[kid].x), p.z - float(Realms.K[kid].z)).length() < 60.0, "travel: to %s" % kid)
 	A.run("go_floor", 5); for i in 5: await get_tree().process_frame
 	check(not g.in_wild and not g.in_town and g.floor_n == 5, "travel: the Depths, floor 5")
+	var wide: Array = range(A.tabs.get_tab_count()).filter(func(i): A.tabs.current_tab = i; var m: Vector2 = A.get_combined_minimum_size(); return m.x > 1024.0 or m.y > 640.0)
+	check(wide.is_empty(), "every page fits the smallest screen (too big: %s)" % [wide.map(func(i): return A.tabs.get_tab_title(i))])
 	# the war of the Yornlands
 	var Y: Dictionary = g.yorn.war(); var n1: int = Y.n
 	A.run("yo_step", 1); check(int(Y.n) == n1 + 1 and A.note.text != "", "the war takes a step (%s)" % A.note.text)

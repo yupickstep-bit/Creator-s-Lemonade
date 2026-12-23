@@ -51,8 +51,8 @@ func _page(name: String) -> VBoxContainer:
 	return v
 
 
-func _row(par: Control) -> HBoxContainer:
-	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 8); par.add_child(h)
+func _row(par: Control) -> HFlowContainer:   # (what doesn't fit goes on the next line)
+	var h := HFlowContainer.new(); h.add_theme_constant_override("h_separation", 8); h.add_theme_constant_override("v_separation", 8); par.add_child(h)
 	return h
 
 
