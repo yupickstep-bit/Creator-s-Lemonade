@@ -4,6 +4,7 @@ extends Control
 
 const GUPC := {6: 250, 7: 600, 8: 1200}
 const UPCH := [0.7, 0.55, 0.4, 0.25, 0.12]
+const POTION := {"cat": "potion", "name": "Healing Potion", "rar": 1}   # always the first thing in the merchant's stock
 const PLAIN := ["Iron Sword", "Rusty Broadsword", "Rusty Saber", "Chipped Spear", "Plain Flail", "Rough Battleaxe"]   # the merchant's cheap melee weapon
 
 var g
@@ -94,7 +95,7 @@ func max_ench(it: Dictionary) -> int: return 3 if it.rar >= 3 else 2
 ## maybe a gem (port of makeStock)
 func make_stock() -> Array:
 	var f: int = max(1, g.best_floor)
-	var st: Array = [{"cat": "potion", "name": "Healing Potion", "rar": 1}]
+	var st: Array = [POTION.duplicate()]
 	var plain: Array = DB.WEAPONS.filter(func(w): return int(w.rar) == 0 and str(w.name) in PLAIN)
 	var kinds := {}
 	if not plain.is_empty(): st.append(DB.make_weapon(plain.pick_random(), f, 0)); kinds[_kind(st[-1])] = true

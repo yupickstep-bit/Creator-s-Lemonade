@@ -357,6 +357,7 @@ func enter_town(from_depths: bool, from_wild := false, wake := false) -> void:
 			say("The crown adds %d coins of interest to your treasury." % add, Color("#f6cf4e"))
 		stock = []
 	if stock.is_empty(): stock = stations.make_stock()
+	elif not stock.any(func(o): return o.get("cat", "") == "potion"): stock.push_front(stations.POTION.duplicate())   # a load drops it (Saves.fix_item): after one he sold none
 	if wake and int(Aldmoor.rh(self).tier) > 0:
 		town.stand_at_bed()   # you wake up in your own house, beside your bed
 	play_music("dun1")
@@ -1058,8 +1059,7 @@ func die() -> void:
 	if in_cave and cave.has("gate") and gates and not gates.inside.is_empty():   # a gate is its own place; the sack waits at its mouth
 		where = "in a Rank %s gate (%s)" % [str(gates.inside.get("shown", "?")), gates.theme_name(gates.inside)]
 	var deep_death: bool = in_depths()
-	var nb: int = player.bag.size() + player.hot.filter(func(w): return w != null and not w.get("fist", false)).size()
-	var lost: int = player.coins
+	var keep: bool = deep_death and floor_n <= int(Forge.start_num("keep_coins_floors", 0.0))   # the first floors leave you your coins (owner, 23 Dec 2026)
 	life.deaths = int(life.get("deaths", 0)) + 1
 	# Hardcore: they are gone, with every save they had
 	if Chars.hard_death(where):
@@ -1070,8 +1070,10 @@ func die() -> void:
 		var m0 := Saves.load_meta(); m0.codex = codex.keys(); m0.life = life; Saves.save_meta(m0)
 		return
 	prog.vault = vault
-	if deep_death: prog.best = max(int(prog.get("best", 0)), floor_n)   # only a real Depths floor counts (not a land's or a gate's level)
-	graves.make(where)
+	if deep_death:
+		prog.best = max(int(prog.get("best", 0)), floor_n)   # only a real Depths floor counts (not a land's or a gate's level)
+		stock = []   # the merchant restocks, as when you walk back up: a plain weapon waits, for yours is down there
+	var G: Dictionary = graves.make(where, keep)
 	player.hp = player.max_hp; player.burn = 0.0; player.pT = 0.0; player.pd = 0.0; player.slow_t = 0.0
 	player.inv = 2.0; player.phx = false; player.dash_t = -1.0
 	player.stam = player.stam_max(); player.mana = player.mana_max(); player.exh = false
@@ -1081,7 +1083,12 @@ func die() -> void:
 	var bed: bool = was_wild and base.bed_ok()
 	if bed: enter_wild(base.bed_at())   # you slept in your base's bed: you wake there (b2DeathTick)
 	death_t = 4.5
-	death_msg = ["You died " + where, "Your pack (%d item%s), materials and %d coins lie where you fell. Get back within 10 minutes to recover them · you wake in %s" % [nb, "" if nb == 1 else "s", lost, "your bed" if bed else "Aldmoor"]]
+	var left: Array = []   # what the sack really took
+	for k in [["item", G.get("items", []).size()], ["material", G.get("mats", {}).values().reduce(func(a, b): return a + int(b), 0)], ["coin", G.get("coins", 0)]]:
+		if int(k[1]) > 0: left.append("%d %s%s" % [k[1], k[0], "" if int(k[1]) == 1 else "s"])
+	death_msg = ["You died " + where, ("You keep your %d coins. " % player.coins if keep and player.coins > 0 else "")
+		+ ("" if left.is_empty() else "Left where you fell: %s.\nGet back within 10 minutes to recover it all. " % ", ".join(left))
+		+ "You wake in %s." % ("your bed" if bed else "Aldmoor")]
 	Sfx.play("hurt", -4.0, 0.6)
 	var m := Saves.load_meta(); m.codex = codex.keys(); m.life = life; Saves.save_meta(m)
 	save_now()

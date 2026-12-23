@@ -1,6 +1,7 @@
 {
-	"_note": "What a new character starts with (owner, 20 Dec 2026: every character starts with 5,000 gold). weapon: a plain weapon in the first hotbar slot (play-through, 22 Dec 2026: with bare fists fights were slow, and the 5,000 bought a blade that one-shot everything on floors 1-5). shop_lv_pad: the Weaponsmith's and Armorer's forged stock is made only from materials up to your level + this (materials carry their land's level: plains 6, forest 22, frost 38, hell 58, divine 78).",
+	"_note": "What a new character starts with (owner, 20 Dec 2026: every character starts with 5,000 gold). weapon: a plain weapon in the first hotbar slot (play-through, 22 Dec 2026: with bare fists fights were slow, and the 5,000 bought a blade that one-shot everything on floors 1-5). shop_lv_pad: the Weaponsmith's and Armorer's forged stock is made only from materials up to your level + this (materials carry their land's level: plains 6, forest 22, frost 38, hell 58, divine 78). keep_coins_floors: dying on the Depths' floors 1 to this leaves you your coins; the sack still takes the rest (owner, 23 Dec 2026).",
 	"coins": 5000,
 	"weapon": "Iron Sword",
-	"shop_lv_pad": 10
+	"shop_lv_pad": 10,
+	"keep_coins_floors": 3
 }

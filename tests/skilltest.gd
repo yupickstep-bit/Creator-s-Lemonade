@@ -162,6 +162,47 @@ func _ready() -> void:
 	p.x = at.x; p.z = at.y
 	await frames(2)
 	check(g.graves.list().is_empty() and p.bag.size() == 2 and not p.fists() and p.hot.filter(func(h): return h != null).size() + (1 if p.lhand != null else 0) == 3 and p.coins >= 321 and int(p.mats.get("iron", 0)) == 3, "walking to it takes everything back, weapons to the hands and slots they came from")
+	# the first floors leave you your coins (data/start.json keep_coins_floors); deeper down, the wild and gates take them
+	var kf := int(Forge.start_num("keep_coins_floors", 0.0))
+	check(kf == 3, "you keep your coins on the first three floors (%d)" % kf)
+	for at2 in [1, 3, 4, "the wild", "a gate"]:
+		p.bag = []; p.set_hands([DB.make_item(0, 1, "atk")]); p.mats = {}; p.coins = 974; g.prog.graves = []
+		g.enter_town(false); await frames(1)
+		if at2 is int: g.leave_town(at2)
+		else: g.enter_wild()
+		await frames(2)
+		if str(at2) == "a gate": g.gates.enter(g.gates.make_gate(p.x + 6.0, p.z, "E", "")); await frames(3)
+		g.stock = g.stock.filter(func(o): return o.cat == "arm")   # all his weapons and potions are sold
+		p.hp = 0.0; await frames(3)
+		var keep: bool = at2 is int and at2 <= 3
+		var S2: Dictionary = g.graves.list()[-1]
+		var said := str(g.death_msg[1])
+		check(p.coins == (974 if keep else 0) and int(S2.coins) == (0 if keep else 974) and S2.items.size() == 1 and p.fists(), "you die in %s: the coins %s, the weapon in the sack" % ["floor %d" % at2 if at2 is int else at2, "stay yours" if keep else "are in the sack too"])
+		check(said.contains("You keep your 974 coins") == keep and said.contains("1 item") and said.contains("974 coins"), "and the card says so: \"%s\"" % said.replace("\n", " / "))
+		if at2 is String or at2 > 1: continue
+		# with them you can go back down at once: a weapon and potions, then the sack
+		var stk: Array = g.stock
+		check(stk.any(func(o): return o.cat == "potion") and stk.any(func(o): return o.cat == "atk" and str(o.name) in g.stations.PLAIN and g.stations.price(o) < 200), "the Merchant has potions and a plain weapon again")
+		var pot: int = p.potions
+		g.stations.open("shop")
+		g.stations.act("buy", stk.find(stk.filter(func(o): return o.cat == "potion")[0]))
+		g.stations.act("buy", stk.find(stk.filter(func(o): return o.cat == "atk")[0]))
+		g.stations.close()
+		check(p.potions == pot + 1 and p.bag.size() == 1 and p.bag[0].cat == "atk", "you buy one of each (%d coins left)" % p.coins)
+		p.hold(p.bag.pop_back())
+		g.leave_town(1); await frames(3)
+		var back: Vector2 = g.graves.pos.values()[0]
+		p.x = back.x; p.z = back.y; await frames(2)
+		check(g.graves.list().is_empty() and p.hot.filter(func(o): return o != null).size() + p.bag.size() == 2 and not g.msgs.any(func(m): return str(m.t).contains("0 coins")), "and your first weapon is back too (%s)" % [g.msgs.map(func(m): return m.t)])
+	# dead with nothing: the card doesn't send you back for it
+	g.enter_town(false); p.bag = []; p.set_hands([]); p.mats = {}; p.coins = 5; g.prog.graves = []
+	g.leave_town(1); await frames(2); p.hp = 0.0; await frames(3)
+	check(g.graves.list().is_empty() and not str(g.death_msg[1]).contains("Get back") and p.coins == 5, "nothing lost, nothing to fetch: \"%s\"" % str(g.death_msg[1]).replace("\n", " / "))
+	# a saved stock kept no potion: he always has some
+	g.save_now(); g.continue_game(5); await frames(2)
+	check(g.stock.any(func(o): return o.cat == "potion"), "the Merchant still has potions after a load (%s)" % [g.stock.map(func(o): return o.cat)])
+	g.enter_town(false); g.leave_town(4); await frames(2)
+	for e in g.enemies: e.dormant = true
 	# a grave left too long crumbles
 	p.bag = [DB.make_item(1, 4)]
 	g.graves.make("test")

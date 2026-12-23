@@ -2,7 +2,8 @@ class_name Graves
 extends Node3D
 ## Graves (port of rGraveMake, rGraveTick, rGraveHere, rGraveMesh): when you die, everything in your pack, hotbar,
 ## hands, pouch and purse stays where you fell as a sack under a pale beam. Walk back to it within 10 minutes to take
-## it all back; after that it crumbles to dust. Up to 5 wait at once. Worn gear and the Vault stay with you.
+## it all back; after that it crumbles to dust. Up to 5 wait at once. Worn gear and the Vault stay with you, and on the
+## first floors of the Depths your coins do too (data/start.json keep_coins_floors, owner, 23 Dec 2026).
 ## On a floor of the Depths the layout is new every visit, so the sack waits a step from where you come in.
 ## Also: dropped loot and coins fade after 10 minutes, blinking for the last 30 seconds (rDespawnTick).
 
@@ -36,8 +37,8 @@ func frame() -> String:
 	return "X"
 
 
-## leave everything you carry where you fell
-func make(where: String) -> Dictionary:
+## leave everything you carry where you fell, but the coins if you may keep them
+func make(where: String, keep_coins := false) -> Dictionary:
 	var p = g.player
 	var items: Array = []
 	for it in p.bag: items.append(it.duplicate(true))
@@ -48,8 +49,8 @@ func make(where: String) -> Dictionary:
 		if it != null and not it.get("fist", false): slots[str(items.size())] = j; items.append(it.duplicate(true))
 	if p.lhand != null and not p.lhand.get("fist", false) and not p.hot.has(p.lhand): slots[str(items.size())] = -1; items.append(p.lhand.duplicate(true))
 	var mats: Dictionary = p.mats.duplicate(true)
-	var coins: int = p.coins
-	p.bag = []; p.hot = []; p.ensure_hot(); p.lhand = null; p.mats = {}; p.coins = 0
+	var coins: int = 0 if keep_coins else p.coins
+	p.bag = []; p.hot = []; p.ensure_hot(); p.lhand = null; p.mats = {}; p.coins -= coins
 	p.sync_hands(); p.recompute()
 	if items.is_empty() and coins <= 0 and mats.is_empty(): return {}
 	var x: float = p.x; var z: float = p.z; var fr := frame()
@@ -125,7 +126,7 @@ func _recover(G: Dictionary) -> void:
 	for k in G.mats: p.mats[k] = int(p.mats.get(k, 0)) + int(G.mats[k])
 	p.coins += int(G.coins)
 	p.sync_hands(); p.recompute()
-	g.say("You recover your belongings: %d item%s%s, and %d coins." % [n + over, "" if n + over == 1 else "s", " (%d on the ground, your pack is full)" % over if over > 0 else "", int(G.coins)], Color("#9ae8ff"))
+	g.say("You recover your belongings: %d item%s%s%s." % [n + over, "" if n + over == 1 else "s", " (%d on the ground, your pack is full)" % over if over > 0 else "", ", and %d coins" % int(G.coins) if int(G.coins) > 0 else ""], Color("#9ae8ff"))
 	Sfx.play("chest")
 	g.fx_ring(Vector3(p.x, 0.05, p.z), 1.4, Color("#9ae8ff"))
 	g.save_now()

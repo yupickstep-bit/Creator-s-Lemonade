@@ -186,7 +186,7 @@ Every life starts in a loincloth, with an Iron Sword and 5,000 coins (`data/star
 - **Twelve skills, up to 150 each:** Vigor, Mind, Endurance, Dexterity, Intelligence, Faith, Luck, Strength, Agility, Arcane, Charisma and Taming, plus Smithing for the Crafting Table. Spend points on the **Level Up** page (the button at the top of the inventory). You can unlearn them all for coins.
 - **Stamina:** swings, rolls and sprinting use it. Run dry and you're out of breath until a quarter comes back.
 - **Mana:** spell weapons (staves, tomes, rods, beams, auras) use mana and grow with Intelligence. Every spell you cast makes your magic a little stronger.
-- **Death:** everything in your pack, hotbar, pouch and purse stays where you fell. You wake in Aldmoor, and you have 10 minutes to get back and pick it up. Worn gear, skills, the Vault and the Treasury are never lost.
+- **Death:** everything in your pack, hotbar, pouch and purse stays where you fell. You wake in Aldmoor, and you have 10 minutes to get back and pick it up. On the first three floors of the Depths you keep your coins (`data/start.json`). Worn gear, skills, the Vault and the Treasury are never lost.
 - Things dropped on the ground fade after 10 minutes.
 
 ## Wands and spells
