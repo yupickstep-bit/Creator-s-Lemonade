@@ -24,7 +24,11 @@ var atlas_tex: ImageTexture = null
 var ajob := -1
 var _afail := false                     # the paint gave nothing back (quit mid-paint): don't start it again every frame
 var _apath := ""
-var taken: Array[Rect2] = []            # where this frame's names lie, and your arrow (_txt)
+var taken: Array[Rect2] = []            # where this frame's names lie, your arrow, the key, the title's scroll and the help line (_letter)
+var names: Array = []                   # this frame's lettering, waiting until every symbol is down (_txt)
+var marks: Array[Rect2] = []            # the big symbols: names keep off them where they can
+var lands := {}                         # land -> where its name lies this frame (the test reads it)
+var stained := false                    # what is drawn now goes under the dark stain: no name for ground you haven't seen
 var drawn := {}                         # what the last frame drew, by kind (gate, break, waystone, quest, home, key:<id> ...): the test reads it
 var _abuilt: Image = null
 var _paper: Image = null
@@ -37,6 +41,8 @@ var hover = null
 var msg := ""
 var msg_t := 0.0
 const KEY_N := 11                       # rows in the key (_legend)
+const WORLD := Vector2(Wild.ORR_X0 + Wild.ORR_S, Wild.LOFS * 2 + Wild.WB * 4)   # every land lies in this, in tiles
+const HELP := "Drag to look around · scroll to zoom · click your house to go home · right-click to place or remove a waypoint (up to 8) · M or Esc closes"
 
 
 func _ready() -> void:
@@ -195,8 +201,8 @@ func _gui_input(e: InputEvent) -> void:
 	if e is InputEventMouseButton and e.pressed:
 		if e.button_index == MOUSE_BUTTON_WHEEL_UP or e.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			var at: Vector2 = to_map(e.position)
-			zoom = clamp(zoom * (1.25 if e.button_index == MOUSE_BUTTON_WHEEL_UP else 0.8), 0.035, 3.0)
-			ctr = at - (e.position - size / 2.0) / zoom
+			zoom = clamp(zoom * (1.25 if e.button_index == MOUSE_BUTTON_WHEEL_UP else 0.8), far_zoom(), 3.0)
+			ctr = at - (e.position - size / 2.0) / zoom; _hold()
 		elif e.button_index == MOUSE_BUTTON_RIGHT and g.world2:
 			var at2: Vector2 = to_map(e.position)
 			msg = g.world2.waypoint_at(at2.x, at2.y, 10.0 / zoom); msg_t = 3.0; accept_event(); return
@@ -207,7 +213,7 @@ func _gui_input(e: InputEvent) -> void:
 	elif e is InputEventMouseButton and not e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
 		drag = false
 	elif e is InputEventMouseMotion:
-		if drag: ctr -= e.relative / zoom
+		if drag: ctr -= e.relative / zoom; _hold()
 		hover = null
 		for h in hot:
 			if h.rect.has_point(e.position): hover = h.home
@@ -247,31 +253,113 @@ func go_home(h: Dictionary) -> bool:
 
 # ---------------------------------------------------------------- drawing (the dark atlas, task #50)
 
-## an inked label on the map. Others call this too (vast, king, wyrm, world2): their colours become tinted ink.
-## `title` letters it in Cinzel (land and kingdom names), `under` keeps room for a line below it. No two names lie on each
-## other or under your arrow: the later one looks for room round its own spot, and a small one that finds none waits until
-## you zoom in. A title is lettered smaller on the whole-world view, to fit its land. Returns how far the label moved.
-func _txt(p: Vector2, s: String, sz: int, c: Color, center := true, title := false, under := 0.0) -> Vector2:
-	if title: sz = int(clampf(sz * zoom / 0.09, 12.0, sz))
-	var r := _box(p, s, sz, center, title, under); var w := r.size.x; var h := r.size.y
-	var K := key_rect().grow(6.0); var d := Vector2.ZERO
-	if not Rect2(Vector2.ZERO, size).intersects(r): return d
-	taken.erase(r)   # its own place, kept free for it since _draw began
-	if r.intersects(K): d.x = K.end.x - r.position.x   # a label that would lie under the key slides out to its right
-	r.position += d
-	var v := Vector2(0, h if under > 0.0 else -h)   # a land's name moves down into its land, a kingdom's up off its keep
-	for o in ([Vector2.ZERO, Vector2(-w / 4.0, 0), Vector2(w / 4.0, 0), v, v * 2.0, -v, v * -2.0, v * 3.0, v * -3.0] if title else [Vector2.ZERO, Vector2(0, -h), Vector2(0, h * 2.6), Vector2(w / 2.0 + 14.0, h), Vector2(-w / 2.0 - 14.0, h), Vector2(0, -h * 2.0)]):
-		var q := Rect2(r.position + o, r.size)
+## an inked name on the map, said where its symbol stands. Others call this too (vast, king, wyrm): their colours become tinted
+## ink. `title` letters it in Cinzel (the kingdoms). It is placed and drawn once every symbol is down (_letter).
+func _txt(p: Vector2, s: String, sz: int, c: Color, center := true, title := false) -> void:
+	if not _hidden(p): names.append({"p": p, "s": s, "sz": _title_sz(sz) if title else sz, "c": c, "center": center, "title": title})
+
+
+func _hidden(p: Vector2) -> bool:
+	var at := to_map(p)
+	return stained and not g.world2.known(at.x, at.y)
+
+
+## the lands' and kingdoms' names are smaller on the whole-world view
+func _title_sz(sz: int) -> int:
+	return int(clampf(sz * zoom / 0.09, 12.0, sz))
+
+
+## all of this frame's lettering: the kingdoms, then the lands, then the small names. No two lie on each other, on your arrow,
+## the key, the title's scroll or the help line, and none runs under the frame. What finds no room waits until you zoom in.
+func _letter() -> void:
+	taken = [Rect2(to_screen(_me()), Vector2.ZERO).grow(10.0), key_rect(), scroll_rect(), help_rect()]
+	lands = {}
+	if not view().has_area(): return   # a test's tiny window
+	for t in names: if t.title: _place(t)
+	var L := land_rects()
+	for bk in L: _land(bk, L[bk])
+	for t in names: if not t.title: _place(t)
+
+
+func _place(t: Dictionary) -> void:
+	if not view().has_point(t.p) or taken.slice(1, 4).any(func(q): return q.has_point(t.p)): return   # its symbol is out of sight
+	var w: float = _wide(t.s, t.sz, t.title); var h: float = t.sz * 1.3
+	var q := _room(Rect2(t.p.x - (w / 2.0 if t.center else 0.0), t.p.y - t.sz, w, h), [Vector2.ZERO, Vector2(-w / 4.0, 0), Vector2(w / 4.0, 0), Vector2(0, -h), Vector2(0, -h * 2.0), Vector2(0, h * 2.8), Vector2(0, -h * 3.0)] if t.title
+		else [Vector2.ZERO, Vector2(0, -h), Vector2(0, h * 2.6), Vector2(w / 2.0 + 14.0, h), Vector2(-w / 2.0 - 14.0, h), Vector2(0, -h * 2.0)], view())
+	if q.has_area(): taken.append(q); _ink(q, q.position + Vector2(0, t.sz), t.s, t.sz, t.c, t.title)
+
+
+## a name in dark ink, or in light where most of it lies on the stain over ground you haven't seen: dark on dark could not be read
+func _ink(q: Rect2, p: Vector2, s: String, sz: int, c: Color, title: bool) -> void:
+	var at := to_map(q.get_center())
+	if g.world2 == null or g.world2.known(at.x, at.y): Atlas.label(self, p, s, sz, c, false, title)
+	else: UIFont.line(self, p, s, sz, Atlas.col("label_halo"), [[0.0, 4, Color(0, 0, 0, 0.85)]], title)
+
+
+## the first of these places (steps from r) where a name lies clear, inside V. One that covers no big symbol is better, and one with
+## a gap beside it (two names 3 px apart read as one).
+func _room(r: Rect2, steps: Array, V: Rect2) -> Rect2:
+	var second := Rect2()
+	for o: Vector2 in steps:
+		var q := Rect2((r.position + o).clamp(V.position, V.end - r.size), r.size)
 		if taken.any(func(t): return q.intersects(t)): continue
-		taken.append(q); Atlas.label(self, p + d + o, s, sz, c, center, title)
-		return d + o
-	if title: _mark("crowded"); Atlas.label(self, p + d, s, sz, c, center, title)
-	return d
+		var wide := q.grow_individual(6.0, 0.0, 6.0, 0.0)
+		if not marks.any(func(m): return q.intersects(m)) and not taken.any(func(t): return wide.intersects(t)): return q
+		if not second.has_area(): second = q
+	return second
 
 
-func _box(p: Vector2, s: String, sz: int, center: bool, title: bool, under: float) -> Rect2:
-	var w: float = UIFont.title().get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x if title else UIKit.measure(s, sz)
-	return Rect2(p.x - (w / 2.0 if center else 0.0), p.y - sz, w, sz * 1.3 + under)
+func _wide(s: String, sz: int, title: bool) -> float:
+	return UIKit.measure(s, sz, title)
+
+
+## every land's own ground, in tiles
+static func land_rects() -> Dictionary:
+	var out := {}
+	for j in 4:
+		for i in 4:
+			var bk: String = Wild.LANDK[Wild.LGRID[j][i]]; var r := Rect2(Wild.LOFS + i * Wild.WB, Wild.LOFS + j * Wild.WB, Wild.WB, Wild.WB)
+			if bk != "sea": out[bk] = r if not out.has(bk) else (out[bk] as Rect2).merge(r)
+	for bk in Wild.NEWC:
+		var q: Array = Wild.NEWC[bk]; out[bk] = Rect2(Wild.LOFS + (q[0] + q[2] * 0.5) * Wild.WB, Wild.LOFS + q[1] * Wild.WB, Wild.WB * 0.5, Wild.WB)
+	out["orr"] = Rect2(Wild.ORR_X0, Wild.ORR_Z0, Wild.ORR_S, Wild.ORR_S)   # Part 43
+	return out
+
+
+static var _steps: Array = []
+## a land's name on its own ground, over two lines where the land is narrow, with its danger under it: above the middle (where
+## the kingdom's keep is), or as near to that as there is room, on the part of the land you can see
+func _land(bk: String, tiles: Rect2) -> void:
+	var W2 = g.world2; var fog: bool = W2 != null and W2.fog_n > 0; var mid := tiles.get_center()
+	if bk == "orr" and fog and not W2.known(mid.x, mid.y): return
+	var A := Rect2(to_screen(tiles.position), tiles.size * zoom).intersection(view())
+	var sz := _title_sz(17); var row := sz * 1.2; var s: String = "Orrin's Silence" if bk == "orr" else Wild.WNAME[bk]
+	var two := PackedStringArray([s]); var w := _wide(s, sz, true)
+	if w > tiles.size.x * zoom:
+		for k in s.length():
+			if s[k] != " ": continue
+			var wk := maxf(_wide(s.left(k), sz, true), _wide(s.substr(k + 1), sz, true))
+			if wk < w: w = wk; two = PackedStringArray([s.left(k), s.substr(k + 1)])
+	var danger := "" if not fog or bk == "orr" else ("up to 20" if bk == "plains" else "danger %d+" % W2.land_lv(bk))
+	var box := Vector2(maxf(w, _wide(danger, 13, false)), row * two.size() + (15.0 if danger != "" else 3.0))
+	if A.size.x < box.x * 0.5 or A.size.y < box.y: return   # only a strip of it in sight
+	if _steps.is_empty():
+		for y in range(-14, 15):
+			for x in range(-3, 4): _steps.append(Vector2(x * 0.3, y))
+		_steps.sort_custom(func(a, b): return absf(a.y) * 11.0 + absf(a.x) * 60.0 < absf(b.y) * 11.0 + absf(b.x) * 60.0)
+	var own := (to_screen(mid) + Vector2(0, -56.0 * clampf(zoom / 0.09, 0.75, 1.0))).clamp(A.position + Vector2(0, box.y / 2.0), A.end - Vector2(0, box.y / 2.0))
+	var at: Array = []
+	for o: Vector2 in _steps:
+		var q := own + Vector2(o.x * A.size.x, o.y * 11.0)
+		if q.x >= A.position.x and q.x <= A.end.x and q.y - box.y / 2.0 >= A.position.y and q.y + box.y / 2.0 <= A.end.y: at.append(q - own)
+	var q := _room(Rect2(own - box / 2.0, box), at, view())
+	if not q.has_area(): return
+	taken.append(q); lands[bk] = q
+	for k in two.size(): _ink(q, Vector2(q.get_center().x - _wide(two[k], sz, true) / 2.0, q.position.y + sz + row * k), two[k], sz, Color(1, 1, 1, 0.95), true)
+	if danger == "": return
+	# the danger keeps its colours (light lettering: it often sits on the dark stain, where dark ink would lose them)
+	var lv: int = W2.land_lv(bk)
+	_ui_txt(Vector2(q.get_center().x, q.end.y - 3.0), danger, 13, Color("#b8f0a0") if bk == "plains" else (Color("#ff9a7a") if lv >= 60 else (Color("#f0d080") if lv >= 40 else Color("#e8e0c8"))))
 
 
 ## where you stand, on the map
@@ -285,9 +373,41 @@ func key_rect() -> Rect2:
 	return Rect2(float(KP.get("x", 52)), float(KP.get("y", 120)), float(KP.get("w", 190)), 36.0 + KEY_N * float(KP.get("row", 22)))
 
 
+## the map inside its painted frame, the title's scroll and the help line: no name goes under any of them
+func view() -> Rect2:
+	return Rect2(Vector2.ZERO, size).grow(-Atlas.num("frame_margin", 40) - 2.0)
+
+
+func scroll_rect() -> Rect2:
+	var ct := Atlas.tex("cartouche.png"); var w := minf(float(Atlas.C().get("cartouche", {}).get("w", 440)), size.x * 0.5)
+	return Rect2(size.x / 2.0 - w / 2.0, 2, w, w * float(ct.get_height()) / float(ct.get_width()) if ct else 40.0)
+
+
+func help_rect() -> Rect2:
+	var w := UIKit.measure(HELP, 14) + 28.0
+	return Rect2(size.x / 2.0 - w / 2.0, size.y - 36.0, w, 28.0)
+
+
+## the open part of the map, right of the key, under the title and over the help line: the whole world fits in here
+func clear_rect() -> Rect2:
+	var at := Vector2(key_rect().end.x + 6.0, scroll_rect().end.y)
+	return Rect2(at, Vector2(view().end.x, help_rect().position.y) - at)
+
+
+## as far out as the wheel goes: every land in sight. Further out there is nothing more to see, and no room for the names.
+func far_zoom() -> float:
+	return minf(clear_rect().size.x / WORLD.x, clear_rect().size.y / WORLD.y)
+
+
+## the lands fill the window however far you slide the map, so zoomed all the way out you always see them all
+func _hold() -> void:
+	var F := clear_rect(); var lo := (size / 2.0 - F.position) / zoom; var hi := WORLD - (F.end - size / 2.0) / zoom
+	for k in 2: ctr[k] = clampf(ctr[k], lo[k], hi[k]) if lo[k] <= hi[k] else (lo[k] + hi[k]) / 2.0
+
+
 ## lettering on the frame and panels (light on dark leather, the game's usual way)
 func _ui_txt(p: Vector2, s: String, sz: int, c: Color, center := true) -> void:
-	if center: p.x -= UIFont.at(sz).get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x / 2.0
+	if center: p.x -= UIKit.measure(s, sz) / 2.0
 	UIFont.text(self, p, s, sz, c, 4, 0.85)
 
 
@@ -306,6 +426,7 @@ func _sym(p: Vector2, id: String, px: int, tint := Color.WHITE) -> bool:
 ## a symbol at a screen point, counted in `drawn`
 func _symat(id: String, s: Vector2, px: int, tint := Color.WHITE) -> bool:
 	_mark(id)
+	if px >= 20 and not _hidden(s): marks.append(Rect2(s, Vector2.ZERO).grow(px / 2.0 - 3.0))
 	return Atlas.draw_sym(self, id, s, px, tint)
 
 
@@ -329,9 +450,7 @@ func _draw() -> void:
 	if not visible: return
 	hot = []
 	drawn = {}
-	taken = [Rect2(to_screen(_me()), Vector2.ZERO).grow(10.0)]
-	for id in Realms.K:   # the kingdoms are lettered after the small names, which leave them their places
-		taken.append(_box(to_screen(Vector2(Realms.K[id].x, Realms.K[id].z)) + Vector2(0, -16), Realms.K[id].name, int(clampf(17 * zoom / 0.09, 12.0, 17.0)), true, true, 0.0))
+	names = []; marks = []; stained = g != null and g.world2 != null and g.world2.fog_n > 0
 	var V := size
 	draw_rect(Rect2(Vector2.ZERO, V), Atlas.col("bg", "#14100c"))
 	var paper := Atlas.tex("parchment_tile.png")
@@ -343,23 +462,6 @@ func _draw() -> void:
 	if at: draw_texture_rect(at, Rect2(tl, Vector2(SZ, SZ) * TPP * zoom), false)
 	else: draw_texture_rect(tex, Rect2(tl, Vector2(SZ, SZ) * TPP * zoom), false, Color(0.75, 0.66, 0.52))   # still painting: the plain map, toned down
 	var big := zoom > 0.09
-	# land names (when the fog of war is on, world2.map_extra letters them, with their danger, above the fog)
-	if not (g and g.world2 and g.world2.fog_n > 0):
-		var seen := {}
-		for j in 4:
-			for i in 4:
-				var bk: String = Wild.LANDK[Wild.LGRID[j][i]]
-				if bk == "sea" or seen.has(bk): continue
-				seen[bk] = true
-				var c := Vector2(Wild.LOFS + (i + 0.5) * Wild.WB, Wild.LOFS + (j + 0.5) * Wild.WB)
-				if bk == "shattered": c = Vector2(Wild.LOFS + 3.0 * Wild.WB, Wild.LOFS + 3.0 * Wild.WB)
-				if bk == "wyrm": c = Vector2(Wild.LOFS + 3.5 * Wild.WB, Wild.LOFS + 1.0 * Wild.WB)
-				_txt(to_screen(c) + Vector2(0, -64), Wild.WNAME[bk], 17, Color(1, 1, 1, 0.8), true, true)
-		for bk in Wild.NEWC:
-			var q: Array = Wild.NEWC[bk]
-			var c2 := Vector2(Wild.LOFS + (q[0] + 0.25 + q[2] * 0.5) * Wild.WB, Wild.LOFS + (q[1] + 0.5) * Wild.WB)
-			_txt(to_screen(c2) + Vector2(0, -64), Wild.WNAME[bk], 17, Color(1, 1, 1, 0.8), true, true)
-	_txt(to_screen(Vector2(Wild.ORR_X0 + Wild.ORR_S * 0.5, Wild.ORR_Z0 + Wild.ORR_S * 0.5)) + Vector2(0, -40), "Orrin's Silence", 17, Color("#e8e4d8", 0.85), true, true)   # Part 43
 	# your base (Part 44): a palisade where your pieces stand, or your bed
 	if g and g.base and not g.base.B().p.is_empty():
 		var bb: Dictionary = g.base.B(); var bc := Vector2.ZERO
@@ -393,13 +495,13 @@ func _draw() -> void:
 	if g.gates:   # open gates: an inked ring in the rank's colour with its letter
 		for gq in g.gates.open_gates():
 			var gs := to_screen(Vector2(gq.x, gq.z)); var gc := Color(g.gates.rank_info(gq.shown).get("colour", "#ffffff"))
-			var ink := Atlas.col("ink"); _mark("gate")
+			var ink := Atlas.col("ink"); _mark("gate"); marks.append(Rect2(gs, Vector2.ZERO).grow(7.0))
 			draw_circle(gs, 8.5, Color(ink, 0.9)); draw_circle(gs, 6.6, Atlas.col("label_halo")); draw_arc(gs, 6.6, 0, TAU, 24, gc.darkened(0.15), 2.6)
 			_ui_txt(gs + Vector2(0, 4), gq.shown, 11, gc)
 		for gq in g.gates.broken_gates():   # a break: the painted red marker, and how many are left
 			var gs := to_screen(Vector2(gq.x, gq.z))
 			var mk: Texture2D = Atlas.keep(GateUI.marker(str(gq.rank), true)) if ResourceLoader.exists(GateUI.MAP + "gate_break_24.png") else null
-			_mark("break")
+			_mark("break"); marks.append(Rect2(gs, Vector2.ZERO).grow(9.0))
 			if mk: draw_texture(mk, gs - mk.get_size() / 2.0)
 			else:
 				draw_circle(gs, 8.5, Color(0.35, 0, 0, 0.85)); draw_arc(gs, 8.0, 0, TAU, 20, Color("#ff3a3a"), 2.0)
@@ -431,6 +533,7 @@ func _draw() -> void:
 	if g.world2 and g.world2.fog_n > 0:
 		draw_texture_rect(g.world2.fog_texture(), Rect2(tl, Vector2(g.world2.fog_n, g.world2.fog_n) * World2.FOG_C * zoom), false)
 		g.world2.map_extra(self)
+	stained = false
 	for h in Realms.homes:
 		var own: bool = g.places.home_owned(h.id)
 		if not own and g.world2 and not g.world2.known(h.x, h.z): continue
@@ -464,6 +567,7 @@ func _draw() -> void:
 	draw_colored_polygon(arrow, Atlas.col("label_halo"))
 	draw_polyline(arrow + PackedVector2Array([arrow[0]]), Atlas.col("ink"), 2.2)
 	draw_circle(ms + fwd * 1.5, 3.6, Color("#8a1a12")); draw_circle(ms + fwd * 1.5 - Vector2(1, 1), 1.2, Color("#d05040"))   # a red wax seal
+	_letter()
 	draw_texture_rect(_vignette(), Rect2(Vector2.ZERO, V), false)
 	_frame(V)
 	_legend()
@@ -510,14 +614,12 @@ func _frame(V: Vector2) -> void:
 		draw_rect(Rect2(0, 0, V.x, 44), Color(0, 0, 0, 0.6)); draw_rect(Rect2(0, V.y - 34, V.x, 34), Color(0, 0, 0, 0.6))
 	var ct := Atlas.tex("cartouche.png")
 	if ct:
-		var CT: Dictionary = Atlas.C().get("cartouche", {})
-		var cw := minf(float(CT.get("w", 440)), V.x * 0.5); var ch := cw * float(ct.get_height()) / float(ct.get_width())
-		draw_texture_rect(ct, Rect2(Vector2(V.x / 2 - cw / 2, 2), Vector2(cw, ch)), false)
-		Atlas.label(self, Vector2(V.x / 2, 2 + ch * 0.62), "Map of the Lands", 24, Color("#7a4a1a"), true, true)
+		var S := scroll_rect(); draw_texture_rect(ct, S, false)
+		Atlas.label(self, Vector2(V.x / 2, 2 + S.size.y * 0.62), "Map of the Lands", 24, Color("#7a4a1a"), true, true)
 	else:
 		_ui_txt(Vector2(V.x / 2, 30), "Map of the Lands", 22, Color("#f6cf4e"))
-	draw_rect(Rect2(fw + 140, V.y - 36, V.x - 2 * fw - 280, 28), Color(0.05, 0.035, 0.02, 0.75))
-	_ui_txt(Vector2(V.x / 2, V.y - 16), "Drag to look around · scroll to zoom · click your house to go home · right-click to place or remove a waypoint (up to 8) · M or Esc closes", 14, Color("#d8cbb0"))
+	draw_rect(help_rect(), Color(0.05, 0.035, 0.02, 0.75))
+	_ui_txt(Vector2(V.x / 2, V.y - 16), HELP, 14, Color("#d8cbb0"))
 
 
 ## the key: an inked parchment panel that uses the map's own symbols

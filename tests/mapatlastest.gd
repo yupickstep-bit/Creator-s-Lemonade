@@ -113,15 +113,17 @@ func _ready() -> void:
 	for h in WM.hot:
 		if h.home == H: hit = h.rect.has_point(WM.to_screen(Vector2(H.x, H.z)))
 	check(hit, "your house is still a click target on the map")
-	var win := get_window().size; get_window().size = Vector2i(1280, 800); await frames(3)   # a pictureless run has a 64 px window
-	for z in [0.065, 0.18, 0.35, 0.8]:   # the whole world, then round Aldmoor: its own name, the waystone's, the plains', your arrow
-		WM.zoom = z; WM.ctr = Vector2(Wild.WC, Wild.WC) if z > 0.1 else Vector2(6300, 6300); WM.queue_redraw()
-		await frames(3)
-		var clash := 0
-		for i in WM.taken.size():
-			for k in i: clash += int(WM.taken[i].intersects(WM.taken[k]))
-		check(WM.taken.size() > (15 if z < 0.1 else 3) and clash == 0 and int(WM.drawn.get("crowded", 0)) == 0, "no two names on the map lie on each other (zoom %.3f: %d names, %d land names without room)" % [z, WM.taken.size() - 1, int(WM.drawn.get("crowded", 0))])
-	get_window().size = win
+	var FI := Atlas.tex("map_frame.png").get_image(); var edge := 0
+	while FI.get_pixel(edge, FI.get_height() / 2).a > 0.1: edge += 1
+	check(WM.view().position.x >= edge and WM.view().position.x < edge + 8, "names keep inside the painted frame (it is %d px wide, they start at %d)" % [edge, WM.view().position.x])
+	# the lettering: a small window and a big one, menus at their largest and smallest, a new character and one who has found it all
+	var win := get_window().size; var ui: float = Settings.S.uiScale; var fog: PackedByteArray = g.world2.fog.duplicate()   # a pictureless run has a 64 px window
+	for who in ["new character", "all found"]:
+		if who == "all found": found_all()
+		for pg in [[Vector2i(1024, 640), 1.0], [Vector2i(1280, 800), 0.6], [Vector2i(1920, 1080), 1.25]]:
+			get_window().size = pg[0]; Settings.S.uiScale = pg[1]; await frames(3)
+			await letters("%s, %s at size %.2f" % [who, str(pg[0]), pg[1]])
+	get_window().size = win; Settings.S.uiScale = ui; g.world2.fog = fog; await frames(2)
 	WM.zoom = 0.06; WM.ctr = Vector2(Wild.WC, Wild.WC); WM.queue_redraw()
 	await frames(3)
 	var D: Dictionary = WM.drawn
@@ -181,3 +183,43 @@ func _ready() -> void:
 	await frames(5)
 	print("MAPATLASTEST %s (%d failed)" % ["OK" if fails == 0 else "FAILED", fails])
 	get_tree().quit()
+
+
+## the wheel turned from the whole world in to your own feet, a step at a time: no name (lands, kingdoms, towns, gates, marks)
+## lies on another, on your arrow, the key, the title or the help line, none runs under the frame, and a land's name stands on
+## that land. With the whole world in sight every land you may know of is named.
+func letters(who: String) -> void:
+	var WM = g.worldmap; WM.open(); await frames(2)
+	var e := InputEventMouseButton.new(); e.pressed = true; e.button_index = MOUSE_BUTTON_WHEEL_DOWN; e.position = WM.to_screen(WM._me())
+	for k in 30: WM._gui_input(e)
+	e.button_index = MOUSE_BUTTON_WHEEL_UP
+	var far := 0; var steps := 0; var most := 0; var bad: Array = []
+	while steps < 40:
+		WM.queue_redraw(); await frames(2)
+		var T: Array = WM.taken; var at := " at zoom %.3f" % WM.zoom
+		for i in range(4, T.size()):
+			if range(i).any(func(k): return T[i].intersects(T[k])): bad.append("a name lies on another thing" + at)
+			if not WM.view().encloses(T[i]): bad.append("a name runs under the frame" + at)
+		for bk in WM.lands:
+			var c: Vector2 = WM.to_map(WM.lands[bk].get_center()); var on := Wild.land_at(c.x, c.y)
+			if on != bk and not (bk == "orr" and on.begins_with("orr_")): bad.append("%s is lettered on %s%s" % [bk, on, at])
+		if steps == 0: far = WM.lands.size()
+		steps += 1; most = maxi(most, T.size() - 4)
+		if WM.zoom >= 3.0: break
+		e.position = WM.to_screen(WM._me()); WM._gui_input(e)
+	var all: int = WM.land_rects().size() - int(not g.world2.known(Wild.ORR_X0 + Wild.ORR_S / 2.0, Wild.ORR_Z0 + Wild.ORR_S / 2.0))   # Orrin's Silence is not told before you find it
+	check(bad.is_empty() and steps > 10, "%s: every name on the map has its own place, over %d steps of the wheel (up to %d names)%s" % [who, steps, most, "" if bad.is_empty() else ": %d faults, %s" % [bad.size(), str(bad.slice(0, 5))]])
+	check(far == all, "%s: the whole world in sight, and every land in it named (%d of %d)" % [who, far, all])
+	WM.close()
+
+
+func found_all() -> void:
+	var p = g.player
+	g.world2.fog.fill(1); g.world2.fog_dirty = true
+	for q in Vast.giants(): g.vast.st().found[q.id] = 1; g.vast.st().meet[q.id] = 9
+	for id in Structs.by: g.prog.get_or_add("rstD", {})[id] = {"ex": true, "lore": true, "puz": true, "fl": 99, "t": 1.0}
+	for P in g.transport.posts: g.transport.S().port["s_" + str(P.id)] = true
+	for H in Realms.homes: g.prog.homes[H.id] = true
+	for r in ["E", "D", "C", "A", "S"]: g.gates.debug_spawn(r, "bone_ossuary", {"red": false, "double": false, "mismatch": false})
+	for i in 7: g.world2.wp.append({"x": roundi(p.x + 200.0 * cos(i)), "z": roundi(p.z + 200.0 * sin(i))})
+	for i in 3: g.quests.gd().q.append({"id": "maptest", "t": "bounty", "nm": "Grim Test %d" % i, "x": p.x + 160.0 * (i + 1), "z": p.z + 20.0, "n": 1, "have": 0, "bk": "plains"})

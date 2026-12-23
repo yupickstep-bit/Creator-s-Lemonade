@@ -145,32 +145,12 @@ func beams_build() -> void:
 		m.position = Vector3(float(wp[i].x) + 0.5, 80.0, float(wp[i].z) + 0.5); add_child(m); beams.append(m)
 
 
-## the big map: every land's name and its starting danger, and the roads from Aldmoor (wwLandCells, the map hook)
+## the big map: the roads from Aldmoor, over the dark stain (the map letters the lands and their danger itself)
 func map_extra(M) -> void:
 	var a0: Vector2 = M.to_screen(Vector2(Wild.WC, Wild.WC))
 	for id in Realms.K:
 		var k: Dictionary = Realms.K[id]
 		_dash(M, a0, M.to_screen(Vector2(k.x, k.z)), Color(Atlas.col("ink"), 0.55))
-	var done := {}
-	for j in 4:
-		for i in 4:
-			var bk: String = Wild.LANDK[Wild.LGRID[j][i]]
-			if bk == "sea" or done.has(bk): continue
-			done[bk] = true
-			var c := Vector2(Wild.LOFS + (i + 0.5) * Wild.WB, Wild.LOFS + (j + 0.5) * Wild.WB)
-			if bk == "shattered": c = Vector2(Wild.LOFS + 3.0 * Wild.WB, Wild.LOFS + 3.0 * Wild.WB)
-			if bk == "wyrm": c = Vector2(Wild.LOFS + 3.5 * Wild.WB, Wild.LOFS + 1.0 * Wild.WB)
-			_lv(M, bk, M.to_screen(c))
-	for bk in Wild.NEWC:
-		var q: Array = Wild.NEWC[bk]
-		_lv(M, bk, M.to_screen(Vector2(Wild.LOFS + (q[0] + 0.25 + q[2] * 0.5) * Wild.WB, Wild.LOFS + (q[1] + 0.5) * Wild.WB)))
-
-
-func _lv(M, bk: String, s: Vector2) -> void:
-	var lv := land_lv(bk); var k := clampf(M.zoom / 0.09, 0.75, 1.0)   # closer together on the whole-world view
-	s += M._txt(s + Vector2(0, -64 * k), Wild.WNAME.get(bk, g.story.land_name(bk)), 17, Color(1, 1, 1, 0.8), true, true, 16.0)   # above the kingdom's own name
-	# the danger keeps its colours (light lettering: it often sits on the dark stain, where dark ink would lose them)
-	M._ui_txt(s + Vector2(0, -48 * k), "up to 20" if bk == "plains" else "danger %d+" % lv, 13, Color("#b8f0a0") if bk == "plains" else (Color("#ff9a7a") if lv >= 60 else (Color("#f0d080") if lv >= 40 else Color("#e8e0c8"))))
 
 
 func _dash(M, a: Vector2, b: Vector2, c: Color) -> void:
