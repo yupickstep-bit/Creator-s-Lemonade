@@ -136,7 +136,7 @@ func _on_peer_in(pid: int) -> void:
 		id = peer.get_unique_id(); was_on = true
 		send({"t": "hello", "name": name_})
 		send({"t": "where?"})
-		mlog("Connected. Press Y to chat.", Color("#9ae8ff"))
+		mlog(Final.keys("Connected. Press {key:chat} to chat."), Color("#9ae8ff"))
 
 
 func _on_peer_out(pid: int) -> void:
@@ -279,7 +279,7 @@ func _world_to(f: int) -> void:
 func chat(m: String) -> void:
 	m = m.strip_edges().left(140)
 	if m == "": return
-	if not on(): say("Press N to host or join a multiplayer game first."); return
+	if not on(): say("Press {key:net} to host or join a multiplayer game first."); return
 	send({"t": "chat", "msg": m})
 	mlog("%s: %s" % [name_, m], Color("#ffe8b0"))
 

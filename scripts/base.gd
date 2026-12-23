@@ -23,6 +23,7 @@ const BMAT := {"fiber": ["Fiber", "#b8c070"], "thatch": ["Thatch", "#d0b058"], "
 	"cement": ["Cement", "#b0b0a8"], "arcane": ["Arcane Brick", "#a67aff"]}
 const BSIG := {"plains": "oak", "forest": "willow", "frost": "ice", "desert": "sandstone", "hell": "obsidian", "shattered": "chasm", "divine": "skymarble", "wyrm": "dragonbone"}
 const HARD := ["plains", "forest", "frost", "desert", "hell", "shattered", "divine", "wyrm"]
+const HELP := "{key:lemon} rotate · [ ] piece · {key:talk} tier · hold right click: take down · {key:use} door · {key:build} or Esc: leave"
 const BTOOL := {"hatchet": "Hatchet", "pick": "Pickaxe", "sickle": "Sickle", "shovel": "Shovel"}
 const BTIER := ["Flint", "Copper", "Iron", "Steel", "Mythril", "Arcane"]
 const BDUR := [120, 220, 360, 520, 750, 1100]
@@ -316,7 +317,7 @@ func gather_tick(dt: float, holding: bool) -> void:
 	if t.is_empty(): gat = {}; return
 	var b := B(); var N := node_of(t.k)
 	var tool = b.t.get(N[1]) if N[1] != "" else null
-	if N[1] != "" and tool == null: ring = {"f": 0.0, "txt": "You need a %s (Build page: B)" % BTOOL[N[1]]}; return
+	if N[1] != "" and tool == null: ring = {"f": 0.0, "txt": "You need a %s (Build page: %s)" % [BTOOL[N[1]], Final.key_name("build")]}; return
 	if tool != null and int(tool.l) < int(N[2]): ring = {"f": 0.0, "txt": "Needs a %s %s or better" % [BTIER[N[2]], BTOOL[N[1]]]}; return
 	var key := "%d,%d%s" % [t.x, t.z, t.k]
 	if gat.get("key", "") != key: gat = {"key": key, "t": t, "p": 0.0}
@@ -330,7 +331,7 @@ func gather_tick(dt: float, holding: bool) -> void:
 		if tool != null:
 			tool.d = int(tool.d) - 1
 			if int(tool.d) <= 0:
-				b.t.erase(N[1]); g.say("Your %s %s broke. Make a new one on the Build page (B)." % [BTIER[tr], BTOOL[N[1]]], Color("#ff9a7a")); Sfx.play("hurt", -10.0, 1.4)
+				b.t.erase(N[1]); g.say("Your %s %s broke. Make a new one on the Build page ({key:build})." % [BTIER[tr], BTOOL[N[1]]], Color("#ff9a7a")); Sfx.play("hurt", -10.0, 1.4)
 		g.save_now()
 
 
@@ -675,7 +676,7 @@ func toggle_door() -> bool:
 func set_on(v: bool) -> void:
 	if v and (not g.in_wild or g.in_cave or Wild.deep): g.say("You can only build out in the open world.", Color("#ff9a7a")); return
 	on = v
-	if on: g.say("Build mode: look where it goes and click. R rotate · [ ] piece · T tier · hold right click: take down · G door · B or Esc: leave", Color("#9fe4ff"))
+	if on: g.say("Build mode: look where it goes and click. " + HELP, Color("#9fe4ff"))
 	elif _ghost: _ghost.visible = false
 
 
@@ -990,7 +991,7 @@ func _draw_build(s0, R: Rect2, x: float, y: float) -> void:
 			s0._txt(Vector2(x, y), "Your base", 16, Color("#f6cf4e")); y += 8
 			s0._txt(Vector2(x, y + 14), ("Your bed is at %d, %d." % [b.bed.x, b.bed.z]) if b.get("bed") is Dictionary else "Build a Bed out in the wilds, sleep in it, and you can travel back to it from here.", 13, Color("#c8c2d4"))
 			if b.get("bed") is Dictionary: s0._btn(Rect2(x, y + 24, 220, 28), "Travel to your bed", "bdgo", null, bed_ok())
-			s0._txt(Vector2(x, y + 72), "Hold attack on a node to gather (bushes, pebbles and logs by hand; trees need a Hatchet, rocks a Pickaxe; look down at grass with a Sickle or Shovel). B opens this page; choose a piece to build it.", 12, Color("#8a8498"))
+			s0._txt(Vector2(x, y + 72), "Hold attack on a node to gather (bushes, pebbles and logs by hand; trees need a Hatchet, rocks a Pickaxe; look down at grass with a Sickle or Shovel). {key:build} opens this page; choose a piece to build it.", 12, Color("#8a8498"))
 		1:
 			s0._txt(Vector2(x, y + 14), "Refine and repair, by hand or near a Workbench, Smelter or Stonecutter you have built", 13, Color("#a8a2b4")); y += 26
 			var i2 := 0
@@ -1125,7 +1126,7 @@ func draw_hud(h, V: Vector2) -> void:
 		UIKit.panel(h, Rect2(c.x - 330, V.y - 170, 660, 62), "plate", false, float(UIKit.C().get("plate_alpha", 0.85)))   # the game's smoky plate (task #30)
 		h._txt(Vector2(c.x, V.y - 150), t1, 15, Color("#ffcf6a"), HORIZONTAL_ALIGNMENT_CENTER, 0)
 		h._txt(Vector2(c.x, V.y - 132), why if why != "" else "Click to place", 14, Color("#ff8a7a") if why != "" else Color("#8aff9a"), HORIZONTAL_ALIGNMENT_CENTER, 0)
-		h._txt(Vector2(c.x, V.y - 114), "R rotate · [ ] piece · T tier · hold right click: take down · G door · B or Esc: leave", 11, Color("#a8b8d0"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+		h._txt(Vector2(c.x, V.y - 114), Final.keys(HELP), 11, Color("#a8b8d0"), HORIZONTAL_ALIGNMENT_CENTER, 0)
 	# the tool belt beside the hotbar
 	var b := B(); var ks: Array = ["hatchet", "pick", "sickle", "shovel"].filter(func(k): return b.t.has(k))
 	var x0: float = minf(V.x / 2.0 + 438.0, V.x - 4.0 - ks.size() * 47.0); var y0 := V.y - 52.0
@@ -1149,7 +1150,7 @@ func tick(dt: float) -> void:
 	if g.prog != _prog: sync_static(); _dirty = true; on = false
 	regrow_tick(dt)
 	drop_tick(dt)
-	var holding: bool = Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and not g.stations.visible
+	var holding: bool = (g.player.pad_fire or (Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT))) and not g.stations.visible
 	gather_tick(dt, holding)
 	_ghost_tick(dt)
 	var p = g.player

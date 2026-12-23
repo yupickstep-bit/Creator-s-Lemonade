@@ -304,7 +304,7 @@ func _draw() -> void:
 	UIKit.button(self, pp_btn, "People", true, false, false, 15, Color("#ff9ad8"))
 	# the help sits after the heading and before the buttons: the longest one there is room for
 	var hx := x0 + UIKit.measure("Inventory", 24) + 16
-	for h in ["Click to pick up and place · right-click to wear, hold or put away · X drops · E or Esc closes", "Right-click wears or holds · X drops"]:
+	for h in (["A picks up and places · X wears, holds or puts away · B closes", "X wears or holds"] if Pad.using else [Final.keys("Click to pick up and place · right-click to wear, hold or put away · {key:slide} drops · {key:inv} or Esc closes"), Final.keys("Right-click wears or holds · {key:slide} drops")]):
 		if UIKit.measure(h, 13) <= pp_btn.position.x - hx - 12: _txt(Vector2(hx, y0), h, 13, Color("#a8a2b4")); break
 	p.ensure_hot()
 	var under := Rect2(R.position.x, y0 + 10, R.size.x, R.end.y - y0 - 10)   # below the heading's line, which keeps its size

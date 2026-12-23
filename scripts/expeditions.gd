@@ -178,7 +178,7 @@ func tick(dt: float) -> void:
 		if q.s != "active" or not Structs.by.has(q.st): continue
 		if ok(q.k, Structs.by[q.st]):
 			q.s = "done"
-			g.say("Expedition complete: %s. Claim your reward in the Discovery Journal (K)." % q.title, Color("#7de07d"))
+			g.say("Expedition complete: %s. Claim your reward in the Discovery Journal ({key:discover})." % q.title, Color("#7de07d"))
 			Sfx.play("stairs")
 			g.quests.life_add("rexp")
 	_story_tick()
@@ -193,7 +193,7 @@ func tracker() -> Array:
 		if q.s == "claimed" or out.size() >= 2: continue
 		var sp = Structs.by.get(q.st)
 		var d: String
-		if q.s == "done": d = "Done! Claim it in the journal (K)"
+		if q.s == "done": d = Final.keys("Done! Claim it in the journal ({key:discover})")
 		elif sp != null and g.in_wild:
 			var dx: float = sp.x - p.x; var dz: float = sp.z - p.z
 			var a = atan2(-dx, -dz) - p.yaw

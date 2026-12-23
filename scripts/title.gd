@@ -112,16 +112,10 @@ func _draw_chars(V: Vector2) -> void:
 	_button(Rect2(x0, y + 6, w, 36), "Back", "back")
 
 
-## a controller: the D-pad moves between the buttons, A presses the one picked
+## a controller: the D-pad moves between the buttons (Pad puts the pointer on the one picked)
 func pad_move(d: int) -> void:
 	if buttons.is_empty(): return
 	hover = (maxi(hover, 0) + d + buttons.size()) % buttons.size() if hover >= 0 else 0
-
-
-func pad_press() -> void:
-	if g.settings_ui.busy(): return
-	if hover < 0 or hover >= buttons.size(): hover = 0; return
-	_act(buttons[hover].act, buttons[hover].n)
 
 
 func _gui_input(e: InputEvent) -> void:

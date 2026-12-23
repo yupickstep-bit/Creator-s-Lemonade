@@ -21,7 +21,7 @@ const INTRO := {
 	"brandt": ["Master Brandt", ["\"Hm. Another one who wants to learn the hammer.\"", "I teach smithing in lessons. Do what I ask at the Forge, and come back. Each lesson pays, and makes you better."]],
 	"stable": ["Wenna the Stablemaster", ["\"Every rider needs a stable.\"", "I build stables for the creatures you tame out in the world. Walk up to one, leap on, and stay on.", "I keep the breeding pen as well, and I have a few pets looking for a home."]],
 	"trophies": ["The Keeper of Trophies", ["\"Every boss leaves something behind.\"", "Bring me what you take from the great beasts, and it hangs here for good."]],
-	"shrine": ["The Shrine of Lefisha", ["People leave coins and flowers here. Lefisha is the goddess of souls.", "Take the vow of her Church, and you may pray here once a day for each of twelve blessings. Which ones she answers depends on your Faith.", "Press T here to talk to her. She listens."]],
+	"shrine": ["The Shrine of Lefisha", ["People leave coins and flowers here. Lefisha is the goddess of souls.", "Take the vow of her Church, and you may pray here once a day for each of twelve blessings. Which ones she answers depends on your Faith.", "Press {key:talk} here to talk to her. She listens."]],
 }
 
 var g
@@ -148,7 +148,7 @@ func pages(title: String, L: Array, then: Callable) -> void:
 
 func _intro_draw(title := "") -> void:
 	if title != "": intro_box.set_meta("title", title)
-	intro_txt.text = "[color=#ffcf9a][font_size=24]%s[/font_size][/color]\n\n%s\n\n[color=#8a7a66][font_size=12]%d of %d  ·  Enter for more[/font_size][/color]" % [intro_box.get_meta("title"), intro_pages[intro_i], intro_i + 1, intro_pages.size()]
+	intro_txt.text = "[color=#ffcf9a][font_size=24]%s[/font_size][/color]\n\n%s\n\n[color=#8a7a66][font_size=12]%d of %d  ·  %s for more[/font_size][/color]" % [intro_box.get_meta("title"), Final.keys(intro_pages[intro_i]), intro_i + 1, intro_pages.size(), Final.key_name("enter")]
 	_fit_intro.call_deferred()
 
 
@@ -205,7 +205,7 @@ func _head() -> void:
 
 
 func line(who: String, text: String, k: String) -> void:
-	var t := text.replace("[", "(").replace("]", ")")
+	var t := Final.keys(text).replace("[", "(").replace("]", ")")
 	t = RegEx.create_from_string("\\*([^*]+)\\*").sub(t, "[i][color=#c8b898]$1[/color][/i]", true)
 	match k:
 		"me": chat.append_text("[right][color=#e8c890]%s[/color][/right]\n" % t)
@@ -238,7 +238,7 @@ func send(t := "") -> void:
 	var r := Talk.reply(g, P, t)
 	line(P.name, r.text, "npc")
 	_head(); _chips()
-	if r.get("eng", false): line("", "💍 You are engaged! Say \"let us have the wedding\" when you are ready, or open the People page (P).", "sys")
+	if r.get("eng", false): line("", "💍 You are engaged! Say \"let us have the wedding\" when you are ready, or open the People page (%s)." % Final.key_name("people"), "sys")
 	if r.get("wedNow", false):
 		var key: String = P.key
 		close(); g.people.wedding(key); return

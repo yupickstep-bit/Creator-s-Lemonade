@@ -23,9 +23,15 @@ const ACTIONS := [["fwd", "Move forward", KEY_W], ["back", "Move back", KEY_S], 
 	["chronicle", "Chronicle", KEY_L], ["net", "Multiplayer", KEY_N], ["chat", "Chat", KEY_Y], ["creative", "Creative", KEY_F10],
 	["skills", "Skills (traditions)", KEY_F9], ["skill1", "Active skill 1", KEY_F5], ["skill2", "Active skill 2", KEY_F6], ["skill3", "Active skill 3", KEY_F7], ["skill4", "Active skill 4", KEY_F8], ["lemon", "Drink lemonade", KEY_R]]
 const KEYS_PATH := "user://keys.json"
+## how the screen names what to press: [with the keyboard and mouse ("" = the key the action is on), with a controller ("" = no
+## button has it)]. The first are actions, the rest what can't be moved
+const NAMES := {"jump": ["", "A"], "use": ["", "Y"], "talk": ["", "D-pad up"], "potion": ["", "X"], "map": ["", "RB"], "inv": ["", "Back"], "mount": ["", "R3"], "sprint": ["", "L3"],
+	"fwd": ["", "the stick up"], "back": ["", "the stick down"], "left": ["", "the stick left"], "right": ["", "the stick right"],
+	"walk": ["", "the left stick"], "row": ["", "the left stick"], "lean": ["", "the left stick"], "look": ["the mouse", "the right stick"],
+	"attack": ["Left click", "RT"], "other": ["Right click", "LT"], "roll": ["Shift", "B"], "enter": ["Enter", "A"], "esc": ["Esc", "B"], "click": ["click", "A"], "rclick": ["right-click", "X"], "strike": ["Space or click", "A"]}
 
 var g
-var map := {}                   # action id -> the key you chose (only the changed ones)
+static var map := {}            # action id -> the key you chose (only the changed ones)
 var waiting := ""               # the action waiting for its new key
 var _inj := false
 var _pend := {}             # keys we passed on, still to come through
@@ -64,7 +70,7 @@ func _ready() -> void:
 func load_show(txt := "Waking the kingdom…") -> void:
 	if "--selftest" in OS.get_cmdline_user_args(): return
 	load_on = true; load_t = 0.0; _tip_t = 0.0; lay.visible = true
-	what.text = txt; tip.text = keyed(TIPS.pick_random()); bar.size.x = 24.0
+	what.text = txt; tip.text = keys(TIPS.pick_random()); bar.size.x = 24.0
 
 
 func load_hide() -> void:
@@ -74,7 +80,7 @@ func load_hide() -> void:
 func _load_tick(dt: float) -> void:
 	if not load_on: return
 	load_t += dt; _tip_t += dt
-	if _tip_t > 5.0: _tip_t = 0.0; tip.text = keyed(TIPS.pick_random())
+	if _tip_t > 5.0: _tip_t = 0.0; tip.text = keys(TIPS.pick_random())
 	var frac := 1.0
 	if g.in_wild and g.wild:
 		var want := (Wild.RADIUS * 2 + 1) * (Wild.RADIUS * 2 + 1)
@@ -93,7 +99,8 @@ func load_keys() -> void:
 	var f := FileAccess.open(KEYS_PATH, FileAccess.READ)
 	var d = JSON.parse_string(f.get_as_text()) if f else null
 	if d is Dictionary:
-		for k in d: map[str(k)] = int(d[k])
+		for k in d:   # (two actions on one key, from before they swapped, come apart here; a key without a name was no key)
+			if default_of(str(k)) != 0 and OS.get_keycode_string(int(d[k]) as Key) != "": _put(str(k), int(d[k]))
 
 
 func save_keys() -> void:
@@ -101,39 +108,51 @@ func save_keys() -> void:
 	if f: f.store_string(JSON.stringify(map))
 
 
-func default_of(id: String) -> int:
+static func default_of(id: String) -> int:
 	for A in ACTIONS:
 		if A[0] == id: return int(A[2])
 	return 0
 
 
-## the key an action is on; 0 when another action took its key and it has no other
-func key_of(id: String) -> int:
-	if map.has(id): return int(map[id])
-	return 0 if map.values().has(default_of(id)) else default_of(id)
+static func key_of(id: String) -> int: return int(map.get(id, default_of(id)))
 
 
-## that key's name for a text or a button, never a blank
-func key_name(id: String) -> String:
+## what to press for something, by the name it has on what you are playing with (NAMES)
+static func key_name(id: String) -> String:
+	var N: Array = NAMES.get(id, ["", ""])
+	if Pad.using and N[1] != "": return N[1]
+	if N[0] != "": return N[0]
+	if id == "row": id = "fwd"
+	if id == "lean": return "%s and %s" % [key_name("left"), key_name("right")]
+	if id == "walk": return "".join(["fwd", "left", "back", "right"].map(key_name))
 	var s := OS.get_keycode_string(key_of(id) as Key)
-	return s if s != "" else "(no key)"
+	return s if s != "" else "(no key)"   # never a blank in a sentence
 
 
-## s with every {key:<action>} turned into the name of that action's key
-func keyed(s: String) -> String:
-	for part in s.split("{key:").slice(1):
-		var id := part.get_slice("}", 0)
-		s = s.replace("{key:%s}" % id, key_name(id))
+## a text with every {key:<name>} in it filled in
+static func keys(s: String) -> String:
+	while s.contains("{key:"):
+		var a := s.find("{key:"); var b := s.find("}", a)
+		if b < 0: break
+		s = s.left(a) + key_name(s.substr(a + 5, b - a - 5)) + s.substr(b + 1)
 	return s
 
 
-func bind(id: String, key: int) -> void:
-	if key == default_of(id): map.erase(id)
-	else: map[id] = key
-	# a key belongs to one action: whoever had it goes back to its own default
-	for A in ACTIONS:
-		if A[0] != id and key_of(A[0]) == key: map.erase(A[0])
+## put an action on a key. A key belongs to one action: whoever had it takes the one this leaves. Returns who that is, or ""
+func bind(id: String, key: int) -> String:
+	var other := _put(id, key)
 	save_keys()
+	return other
+
+
+func _put(id: String, key: int) -> String:
+	var old := key_of(id); var other := ""
+	for A in ACTIONS:
+		if A[0] != id and key_of(A[0]) == key: other = A[0]
+	for w in [[id, key], [other, old]]:
+		if w[1] == default_of(w[0]): map.erase(w[0])
+		elif w[0] != "": map[w[0]] = w[1]
+	return other
 
 
 func reset_keys() -> void:
@@ -158,8 +177,10 @@ func _input(e: InputEvent) -> void:
 		_pend[pk] = int(_pend[pk]) - 1
 		return
 	if waiting != "":
-		if e.pressed and not e.echo and not e.physical_keycode in [KEY_NONE, KEY_UNKNOWN]:   # a key the system can't tell from others: it goes on waiting
-			if e.physical_keycode != KEY_ESCAPE: bind(waiting, e.physical_keycode); bmsg = "%s is now on %s." % [label_of(waiting), key_name(waiting)]
+		if e.pressed and not e.echo and not pk in [KEY_NONE, KEY_UNKNOWN]:   # a key the system can't tell from others: it goes on waiting
+			if pk != KEY_ESCAPE:
+				var other := bind(waiting, pk)
+				bmsg = "%s is now on %s%s." % [label_of(waiting), OS.get_keycode_string(pk as Key), ", and %s on %s" % [label_of(other), OS.get_keycode_string(key_of(other) as Key)] if other != "" else ""]
 			waiting = ""
 		get_viewport().set_input_as_handled(); return
 	if map.is_empty(): return

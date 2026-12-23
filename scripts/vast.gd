@@ -862,7 +862,7 @@ func lore_open(id: String) -> void:
 	if g.prog.rlore.has(id): return
 	g.prog.rlore[id] = 1
 	for c in D.RLORE:
-		if c.id == id: g.say("New chapter in the Chronicle: " + c.t + " (press L to read)", Color("#ffcf9a"))
+		if c.id == id: g.say("New chapter in the Chronicle: " + c.t + " (press {key:chronicle} to read)", Color("#ffcf9a"))
 
 
 # ---------------------------------------------------------------- the pages (drawn in the stations window)
@@ -937,7 +937,7 @@ func draw_journal(s, R: Rect2, x: float, y: float) -> void:
 		y += 30
 	y += 6
 	s._btn(Rect2(x, y, 260, 26), "The Chronicle of the Old Kings", "vxbook", "chron")
-	s._btn(Rect2(x + 270, y, 260, 26), "The Chronicle of Forgeborn (L)", "vxbook", "forge")
+	s._btn(Rect2(x + 270, y, 260, 26), "The Chronicle of Forgeborn (%s)" % Final.key_name("chronicle"), "vxbook", "forge")
 	y += 50
 	var tips: Array = D.get("GTIPS", [])
 	if not tips.is_empty(): s._wrap(Vector2(x, y), "“" + str(tips[int(Time.get_unix_time_from_system() / 20.0) % tips.size()]) + "”", 14, Color("#c8b8a0"), minf(760.0, R.size.x - 80))

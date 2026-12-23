@@ -37,7 +37,7 @@ func _process(dt: float) -> void:
 	_watch_pads(dt)
 	if not on: return
 	_follow_cam1()
-	if not g.over and not g.stations.visible and not g.inv.visible: step(dt)
+	if not g.paused(): step(dt)
 	_cam2()
 	if hud: hud.queue_redraw()
 
@@ -59,7 +59,7 @@ func _watch_pads(dt: float) -> void:
 
 func join(d: int) -> void:
 	if on: return
-	on = true; dev = d
+	on = true; dev = d; prev["p2start"] = true   # (the press that joins isn't also the one that leaves)
 	var p = g.player
 	var L := int(Skills.sk(g).get("L", 1))
 	p2 = {"x": p.x + 0.7, "z": p.z, "jy": 0.0, "vy": 0.0, "yaw": p.yaw, "pitch": 0.0, "hp": 100.0 + L * 6.0, "max": 100.0 + L * 6.0, "pot": 2, "cd": 0.0, "dead": 0.0, "hurt": 0.0, "kills": 0}
@@ -85,10 +85,11 @@ func join(d: int) -> void:
 	add_child(body)
 	var lab := Label3D.new(); lab.text = "PLAYER 2"; lab.modulate = Color("#7fc8ff"); lab.outline_size = 8; lab.font_size = 40; lab.pixel_size = 0.005
 	lab.billboard = BaseMaterial3D.BILLBOARD_ENABLED; lab.position = Vector3(0, 2.1, 0); body.add_child(lab)
-	_set_layer(body, BODY_LAYER | 1)
+	_set_layer(body, BODY_LAYER)   # only Player 1 sees it: Player 2 stands inside it
 	hud = Control.new(); hud.set_anchors_preset(Control.PRESET_FULL_RECT); hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var hl := CanvasLayer.new(); hl.layer = 4; add_child(hl); hl.add_child(hud)
 	hud.draw.connect(_draw_hud)
+	g.hud.anchor_right = 0.5   # Player 1's messages, bars and map stay in their half
 	where = _place()
 	Sfx.play("level", -6.0)
 	g.say("Player 2 joined! Left stick moves, right stick looks, RT swings, A jumps, X drinks a potion, Start leaves.", Color("#7fc8ff"))
@@ -98,6 +99,7 @@ func leave(msg := "Player 2 left.") -> void:
 	if not on: return
 	on = false
 	get_viewport().disable_3d = false
+	g.hud.anchor_right = 1.0
 	if g.fp_arms: g.fp_arms.relayer(0)
 	for n in [layer, body, hud.get_parent() if hud else null]:
 		if n != null and is_instance_valid(n): n.queue_free()
@@ -214,7 +216,7 @@ func step(dt: float) -> void:
 		p2.hp = 0.0; p2.dead = 6.0
 		g.say("Player 2 is down! They get back up beside you in a few seconds.", Color("#ff9a8a")); Sfx.play("hurt", -6.0)
 	body.position = Vector3(p2.x, _ground(p2.x, p2.z) + float(p2.jy), p2.z)
-	body.rotation.y = float(p2.yaw)
+	body.rotation.y = float(p2.yaw) + PI   # (the model looks along +Z)
 
 
 func _cam2() -> void:

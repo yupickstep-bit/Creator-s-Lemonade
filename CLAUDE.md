@@ -146,7 +146,7 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   comes up: talk, shop (`shop_keys`), bag, map (the wild), attack (a foe within `foe_r`), dodge (a blow taken), level,
   skills (F9, F5-F8), lemon (R), ride, gate, swim. `look()` polls 4x a second; `want(id)` queues (data `order`), one at a time,
   never while a menu is open. Once per character: save key `prog.hints.seen` (additive; an older save at `seasoned_level`+
-  starts with all seen). `{key:<action>}` in the text shows the bound key (`Final.key_of`). Setting `hints` turns them off.
+  starts with all seen). `{key:<name>}` in the text shows the bound key (`Final.keys`). Setting `hints` turns them off.
   `--hintstest`; pictures `--hintshots`. (Move's own technique tips, `Move.tip`, are separate.)
 - Menus warm wood and gold (owner, 21 Dec 2026): the deep-blue theme (`blueTheme`, `UiTheme`) is off by default. A settings
   file without `themeV2` (written before) had the old default saved, so `Settings.load_all` turns it off once; a choice made
@@ -689,6 +689,12 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   over; the one before stays as `.bak`) and `Saves._read` takes the first copy that reads, so a power cut loses nothing. Ask with
   `Saves.there`, delete with `Saves.forget` (by hand a copy would bring the save back). A world backup carries `chars.json`;
   `Final.restore` finds or adds its characters (`Chars.take_in`). `--finaltest`, `--chartest`.
+  Keys: a text that names a key writes `{key:<name>}` (`Final.NAMES`) and goes through `Final.keys` (`Game.say`, the hints and the
+  stations' pages do it already; one word: `Final.key_name`). It shows the player's own key, or the pad's button while a pad is in use
+  (`Pad.using`). A key that is taken changes places with the other action (`Final.bind`). Controller (`scripts/pad.gd`): in play each
+  button does what `PLAY` says; on a page the left stick moves the pointer, A clicks, B is Esc, the D-pad picks, the right stick
+  scrolls. The key events it makes carry the meta `pad`, its mouse events the device `Pad.MINE`. `Game.paused()` is the one list of
+  pages that stop the game. In split screen player 1's HUD keeps to its own half. `--padtest`.
 - The land is made off the main thread: `Wild.stream(sync)` builds its pieces on every worker at once, `Wild.warm` (Town's
   gate tick, within 40 m of the West Gate) builds what lies outside before you step out, and code that looks far ahead asks
   `Wild.has_ground` first (null now, ask again) instead of `tile()`/`is_wall()`, which make a missing chunk on the spot

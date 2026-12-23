@@ -144,7 +144,7 @@ func _draw() -> void:
 		if ay > R.end.y - 40: break
 	if DP.log.is_empty(): _txt(Vector2(ax, ay), "Nothing yet.", 12, Color("#8a8494"))
 	if msg != "": _txt(Vector2(R.get_center().x, R.end.y - 14), msg, 15, Color("#ffcf8a"), true)
-	_txt(Vector2(R.position.x + 20, R.end.y - 14), "Esc to leave", 12, Color(1, 1, 1, 0.4))
+	_txt(Vector2(R.position.x + 20, R.end.y - 14), Final.keys("{key:esc} to leave"), 12, Color(1, 1, 1, 0.4))
 
 
 func _n(v: int) -> String:

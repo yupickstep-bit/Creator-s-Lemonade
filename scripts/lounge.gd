@@ -59,7 +59,7 @@ func open(done := Callable()) -> void:
 	look = {"skin": Chars.SKINS[3], "hair": Chars.HAIRS[1], "build": "average", "beard": false, "hairOn": true, "sex": "m", "hstyle": "hair_short", "bstyle": "beard_short", "shape": {}}
 	drag = ""
 	age = 18; pts = {}; hard = false; msg = ""; t = 0.0; begins = start_words()
-	name_box.text = ""
+	name_box.text = ""; _ready_name()
 	visible = true; mouse_filter = Control.MOUSE_FILTER_STOP
 	if vp == null: _build_hall()   # the first time only, not at every start of the game
 	vp.size = get_window().size.max(Vector2i(320, 240))   # the screen's own pixels, however big the menus are
@@ -74,6 +74,14 @@ static func start_words() -> String:
 	var w := str(Forge.start_str("weapon"))
 	if w == "": return "Every life begins with nothing: a loincloth and bare fists."
 	return "Every life begins with little: a loincloth, one %s and %d coins." % [w, int(Forge.start_num("coins", 0))]
+
+
+## a controller can't type: it starts with a name, and gets another when you change between man and woman
+var given := ""
+
+func _ready_name() -> void:
+	if not Pad.using or not name_box.text in ["", given]: return
+	given = (Roads._rd().names.plains[look.sex] as Array).pick_random(); name_box.text = given
 
 
 func close(made: bool) -> void:
@@ -275,6 +283,7 @@ func act(a: String, arg = null) -> void:
 		"sex":
 			look.sex = arg
 			if arg == "f": look.beard = false
+			_ready_name()
 		"hstyle": look.hstyle = Chars.HAIRSTYLES[posmod(Chars.HAIRSTYLES.find(str(look.hstyle)) + int(arg), Chars.HAIRSTYLES.size())]
 		"bstyle": look.bstyle = Chars.BEARDS[posmod(Chars.BEARDS.find(str(look.bstyle)) + int(arg), Chars.BEARDS.size())]
 		"shape": _slide(str(arg[0]), arg[1], float(arg[2]))   # (tests) [key, bar, pointer x]

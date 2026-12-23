@@ -145,7 +145,7 @@ func check() -> void:
 		c.deeds[e.id] = [-1 if fresh and e.id != "start" else day_n(), place(), int(c.n)]
 		if not fresh and told < 2 and e.id != "start":
 			told += 1
-			g.say("The Chronicle: " + str(e.t) + " (L)", Color("#e8d8b0"), true)
+			g.say("The Chronicle: " + str(e.t) + " ({key:chronicle})", Color("#e8d8b0"), true)
 	# the storylines: the day each step was done, and the chapter of the Chronicle of Forgeborn a finished one opens
 	var S: Dictionary = g.story.S()
 	for id in S.s:

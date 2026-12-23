@@ -10,15 +10,15 @@ const P := {"accel": 12.0, "decel": 14.0, "jumpCut": 0.45, "slideT": 0.75, "slid
 	"glideMax": 14.0, "glideCeil": 40.0, "diveMax": 5.0, "breath": 15.0, "swimDive": 1.6, "airLaunch": 7.0, "xpBase": 60.0, "xpPow": 1.5, "maxL": 10}
 const TER := {"grass": ["Grass", 1.0, 1.0], "path": ["Road", 1.05, 1.1], "stone": ["Stone", 1.02, 1.1], "sand": ["Sand", 0.9, 0.8], "snow": ["Snow", 0.88, 0.75], "ice": ["Ice", 1.02, 0.18], "mud": ["Mud", 0.8, 0.6], "shore": ["Wet sand", 0.94, 0.9]}
 const MAST := {
-	"climb": ["Climbing", "#c8a070", "Scale walls, cliffs, trees and stone spires.", "faster climbing, less stamina", {3: "Climbing leap: press Space while climbing to lunge upward", 6: "Cling: when your stamina runs out you hang on for 3 seconds", 9: "Summit vault: you clear the top farther and faster"}],
-	"grap": ["Grappling", "#d8c8a0", "The hook, its anchors and its swing.", "shorter hook cooldown", {3: "Swing release: press Space while being pulled to let go early with all your speed", 6: "Anchors hold from farther off", 9: "A latch gives back a second of cooldown if you latch again in the air"}],
+	"climb": ["Climbing", "#c8a070", "Scale walls, cliffs, trees and stone spires.", "faster climbing, less stamina", {3: "Climbing leap: press {key:jump} while climbing to lunge upward", 6: "Cling: when your stamina runs out you hang on for 3 seconds", 9: "Summit vault: you clear the top farther and faster"}],
+	"grap": ["Grappling", "#d8c8a0", "The hook, its anchors and its swing.", "shorter hook cooldown", {3: "Swing release: press {key:jump} while being pulled to let go early with all your speed", 6: "Anchors hold from farther off", 9: "A latch gives back a second of cooldown if you latch again in the air"}],
 	"glide": ["Gliding", "#a8d8ff", "Ride the air down with a glider.", "slower sink, tighter steering", {3: "Flare: look up at speed to trade speed for height", 6: "Updrafts lift you harder", 9: "Dive speed carries farther when you level out"}],
 	"swim": ["Swimming", "#5ab8d8", "Surface swimming, diving and currents.", "more breath, faster in water", {3: "Currents push you less", 6: "You see sunken things from farther away", 9: "You surface with a leap"}],
 	"dash": ["Dashing", "#ffd84a", "Rolls on the ground and in the air.", "quicker dash recovery", {2: "Dash jump: jump during a dash to carry its speed", 5: "Afterstep: a second of extra speed after a dash", 8: "Dash straight out of a slide"}],
 	"wall": ["Wall running", "#ff9a6a", "Run along a wall, then kick off it.", "longer wall runs", {3: "Wall to wall: a kick off one wall refreshes your next run", 6: "You gain speed along a wall", 9: "A hook latch refreshes your wall run"}],
 	"fly": ["Flying", "#e8c8f8", "Flight on a winged mount: endurance, turning, wind.", "more flight endurance, steadier in wind", {3: "Tighter turns in the air", 6: "Updrafts refill some endurance", 9: "Storm sense: you read the wind a storm ahead"}]}
 const GEAR := {
-	"h_basic": ["hook", "Grappling Hook", 800, "A hook on a line: press F to throw it. Where it catches, you are pulled there.", {"hook": 1}],
+	"h_basic": ["hook", "Grappling Hook", 800, "A hook on a line: press {key:hook} to throw it. Where it catches, you are pulled there.", {"hook": 1}],
 	"g_hemp": ["gloves", "Hemp Wraps", 300, "Climbing costs 15% less stamina.", {"climbSt": 0.85}],
 	"g_claw": ["gloves", "Ironclaw Gloves", 1400, "Climb 30% faster. Swim 10% slower.", {"climbV": 1.3, "swimV": 0.9}],
 	"g_gecko": ["gloves", "Gecko Mitts", 2600, "Holding still on a wall costs no stamina. Climb 10% slower.", {"cling": 1, "climbV": 0.9}],
@@ -29,7 +29,7 @@ const GEAR := {
 	"h_long": ["hook", "Longline Hook", 1600, "The hook reaches 8 further. Its cooldown is 0.6 s longer.", {"hook": 1, "hookR": 8, "hookCd": 0.6}],
 	"h_quick": ["hook", "Quickreel", 1600, "Hook cooldown 0.8 s shorter. Reach 4 shorter.", {"hook": 1, "hookR": -4, "hookCd": -0.8}],
 	"h_swing": ["hook", "Swingline", 2400, "You leave the line 30% faster. The pull itself is 15% slower.", {"hook": 1, "hookOut": 1.3, "hookPull": 0.85}],
-	"gl_cloth": ["glider", "Cloth Glider", 600, "A plain glider. Hold Space in the air.", {"sink": 1.8, "gv": 6.5}],
+	"gl_cloth": ["glider", "Cloth Glider", 600, "A plain glider. Hold {key:jump} in the air.", {"sink": 1.8, "gv": 6.5}],
 	"gl_hawk": ["glider", "Hawkwing", 2200, "Sinks slowly and flies faster, but wind pushes it harder.", {"sink": 1.3, "gv": 7.5, "windK": 1.3}],
 	"gl_storm": ["glider", "Stormkite", 3800, "Fast and steady in wind, but it drops quickly.", {"sink": 2.2, "gv": 9.0, "windK": 0.5}],
 	"gl_feather": ["glider", "Featherfall Cloak", 1500, "Barely sinks at all. Slow, and gains nothing from a dive.", {"sink": 0.9, "gv": 4.5, "noDive": 1}],
@@ -151,6 +151,7 @@ func out() -> bool: return g.in_wild and not g.in_cave and not Wild.deep
 func key(k: Key) -> bool: return p.key(k)
 var force_fwd := false   # tests (and a controller's stick) hold forward
 func fwd() -> bool: return force_fwd or key(KEY_W) or key(KEY_UP) or p.pad_move.x > 0.4
+func back() -> bool: return key(KEY_S) or key(KEY_DOWN) or p.pad_move.x < -0.4
 func busy() -> bool: return not cl.is_empty() or not wr.is_empty() or not gl.is_empty() or sl > 0.0 or not grap.is_empty()
 
 
@@ -344,7 +345,7 @@ func _way_out(nx: float, nz: float) -> bool:
 func on_jump() -> bool:
 	if not cl.is_empty():
 		var C := cl
-		if key(KEY_S) or key(KEY_DOWN):
+		if back():
 			climb_end(); launch = Vector2(-C.fx, -C.fz) * 4.0; p.vy = 3.2; return true
 		if L("climb") >= 3 and not tired(): st_use(14); C.leap = 0.28; Sfx.play("dash", -14.0, 1.2)
 		return true
@@ -414,7 +415,7 @@ func climb_start(W: Dictionary) -> void:
 	cl = {"fx": W.fx, "fz": W.fz, "spire": W.get("spire", {}), "t": 0.0, "leap": 0.0, "hang": 0.0, "g0": p.jy < 1.0}
 	gl = {}; wr = {}; launch = Vector2.ZERO
 	p.vy = 0.0; p.jy = max(0.02, p.jy)
-	tip("climb", "You take hold and climb. Hold W to go up, S to go down. Space lunges, and S with Space lets go.")
+	tip("climb", "You take hold and climb. Hold {key:fwd} to go up, {key:back} to go down. {key:jump} lunges, and {key:back} with {key:jump} lets go.")
 
 
 func climb_end() -> void:
@@ -426,7 +427,7 @@ func climb_tick(dt: float) -> void:
 	if p.swim or not grap.is_empty() or (C.spire.is_empty() and not out()): climb_end(); return
 	C.t += dt; p.vy = 0.0
 	var top: float = C.spire.h if not C.spire.is_empty() else P.climbTop
-	var up := (1.0 if fwd() else 0.0) - (1.0 if key(KEY_S) or key(KEY_DOWN) else 0.0)
+	var up := (1.0 if fwd() else 0.0) - (1.0 if back() else 0.0)
 	var v: float = P.climbV * f("climbV") * (1.0 + 0.06 * Lc)
 	var rest := false
 	if not C.spire.is_empty():
@@ -484,7 +485,7 @@ func wall_tick(dt: float) -> void:
 		if g.dun.is_wall(p.x + s * rx * 0.62, p.z + s * rz * 0.62):
 			wr = {"side": s, "t": (P.wallT + 0.12 * L("wall") + (0.5 if S().sec.has("phantom") else 0.0)) * f("wallT"), "v": clampf(v, 5.2, 8.0), "dx": fx, "dz": fz}
 			wr_used += 1; launch = Vector2.ZERO; p.vy = max(p.vy, 1.2)
-			tip("wall", "You run along the wall. Press Space to kick off it.")
+			tip("wall", "You run along the wall. Press {key:jump} to kick off it.")
 			return
 
 
@@ -506,7 +507,7 @@ func glide_tick(dt: float, space: bool) -> void:
 		gl = {"sp": clampf(v0, G[4].gv * 0.7, P.glideMax), "vx": 0.0, "vz": 0.0, "d": 0.0, "t": 0.0, "vy": min(0.0, p.vy)}
 		vlt = Vector2.ZERO; launch = Vector2.ZERO
 		Sfx.play("dash", -14.0, 0.7)
-		tip("glide", "Your glider opens. Look down to dive and gain speed, look up to flare. Let go of Space to drop.")
+		tip("glide", "Your glider opens. Look down to dive and gain speed, look up to flare. Let go of {key:jump} to drop.")
 	if not want: glide_end(); return
 	var g0 := gl
 	g0.t += dt
@@ -541,7 +542,7 @@ func swim_tick(dt: float) -> void:
 			if dv == 0.0: br = 0.0
 		return
 	var Ls := L("swim")
-	var moving := fwd() or key(KEY_S) or key(KEY_A) or key(KEY_D)
+	var moving := fwd() or back() or key(KEY_A) or key(KEY_D) or absf(p.pad_move.y) > 0.4
 	if moving and p.pitch < -0.5: dv = min(P.diveMax, dv + P.swimDive * (1.0 + 0.05 * Ls) * dt)
 	elif (moving and p.pitch > 0.3) or not moving: dv = max(0.0, dv - (P.swimDive if moving else 0.7) * dt)
 	if dv > 0.6:

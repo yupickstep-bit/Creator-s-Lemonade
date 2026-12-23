@@ -10,6 +10,8 @@ var info: Label
 var row: HBoxContainer
 var chat_in: LineEdit
 var open_ := false
+var help: Label
+var close_b: Button
 
 
 func _ready() -> void:
@@ -32,11 +34,10 @@ func _ready() -> void:
 	info = Label.new(); info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; info.custom_minimum_size.x = 500
 	info.add_theme_color_override("font_color", Color("#9ae8ff")); v.add_child(info)
 	row = HBoxContainer.new(); row.add_theme_constant_override("separation", 8); v.add_child(row)
-	var help := Label.new(); help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; help.custom_minimum_size.x = 500
+	help = Label.new(); help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; help.custom_minimum_size.x = 500
 	help.add_theme_font_size_override("font_size", 13); help.add_theme_color_override("font_color", Color("#9a8468"))
-	help.text = "On the same Wi-Fi, use the address the host sees. Over the internet the host must forward UDP port %d on their router. Each player fights their own monsters; you see each other, chat with Y and travel together." % Net.PORT
 	v.add_child(help)
-	var close_b := Button.new(); close_b.text = "Close (N)"; close_b.pressed.connect(close); v.add_child(close_b)
+	close_b = Button.new(); close_b.pressed.connect(close); v.add_child(close_b)
 	chat_in = LineEdit.new(); chat_in.max_length = 140; chat_in.placeholder_text = "Say something (Enter to send, Esc to cancel)"
 	chat_in.visible = false; chat_in.custom_minimum_size.x = 460
 	chat_in.text_submitted.connect(_chat_sent)
@@ -50,6 +51,8 @@ func busy() -> bool:
 func open() -> void:
 	open_ = true; panel.visible = true; mouse_filter = Control.MOUSE_FILTER_STOP
 	name_in.text = g.net.my_name()
+	help.text = "On the same Wi-Fi, use the address the host sees. Over the internet the host must forward UDP port %d on their router. Each player fights their own monsters; you see each other, chat with %s and travel together." % [Net.PORT, Final.key_name("chat")]
+	close_b.text = "Close (%s)" % Final.key_name("net")
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_rebuild()
 
@@ -111,7 +114,7 @@ func _join() -> void:
 
 
 func chat() -> void:
-	if not g.net.on(): g.say("Press N to host or join a multiplayer game first."); return
+	if not g.net.on(): g.say("Press {key:net} to host or join a multiplayer game first."); return
 	chat_in.visible = true; chat_in.text = ""
 	chat_in.position = Vector2(12, size.y - 130)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE

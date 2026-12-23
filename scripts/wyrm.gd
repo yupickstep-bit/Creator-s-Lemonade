@@ -46,10 +46,10 @@ const RGLINE := {"space": ["I folded the stars to make room for your little worl
 	"time": ["I have watched this moment a thousand times. You always say the same thing.", "Work with me, and I will lend you a moment of my patience: time itself, slowed.", "Fight me, and you will fight every version of me that ever was.", "Good. This is one of the better endings.", "I did not see this one. How... wonderful."],
 	"wealth": ["Ah, a customer. Everything has a price, knight. Even you.", "Help me, and every merchant in the land will lower their prices for you.", "Steal from me, and I will take everything you own, and then some.", "A fine bargain. I always win, but so, today, do you.", "My hoard... my beautiful hoard... take the blade, thief, and leave the gold."],
 	"ruler": ["Bow. Every dragon in this land answers to me.", "Earn my favour, and dragons will answer to you as well.", "Challenge me, and you challenge the crown of every sky.", "Rise, then. You may command what I command.", "The crown... falls. Take my blade, and rule well, or not at all."]}
-const RGGIFT := {"space": "Astraveth's Folded Star: press Z to step 25 tiles forward through space (once a second, while you carry the Star).",
-	"time": "Chronavar's Patience: press X to slow time around you for 6 seconds (once every 45 seconds).",
+const RGGIFT := {"space": "Astraveth's Folded Star: press {key:step} to step 25 tiles forward through space (once a second, while you carry the Star).",
+	"time": "Chronavar's Patience: press {key:slide} to slow time around you for 6 seconds (once every 45 seconds).",
 	"wealth": "Aurumvex's Favour: 15% of every coin you spend comes back to you.",
-	"ruler": "Regnathar's Crown-right: weaken a wild dragon below a third of its health, then press G beside it to tame it."}
+	"ruler": "Regnathar's Crown-right: weaken a wild dragon below a third of its health, then press {key:use} beside it to tame it."}
 const FANG := {"space": "Astraveth's Fang", "time": "Chronavar's Fang", "wealth": "Aurumvex's Fang", "ruler": "Regnathar's Fang"}
 const RGOFFER := 30
 const RGSC := 14.0            # how big a God Dragon is (the original's is 16)
@@ -829,7 +829,7 @@ func tame() -> void:
 		"jmp": snappedf(1.4 + age * 0.15, 0.01), "size": snappedf(1.0 + age * 0.2, 0.01), "wy": e.m.wyrm})
 	var w: Dictionary = g.mounts.add(c, e.x, e.z)
 	g.mounts.mount(w, true)
-	g.say("You leap onto the %s's back! Keep your balance (A and D)." % T.n, Color("#ffe8a0"))
+	g.say("You leap onto the %s's back! Keep your balance ({key:lean})." % T.n, Color("#ffe8a0"))
 
 
 # ---------------------------------------------------------------- the God Dragon's page (in the stations window)

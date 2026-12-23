@@ -169,6 +169,7 @@ func say(t: String, c := Color("#ffcf8a")) -> void:
 # ---------------------------------------------------------------- drawing
 
 func _txt(p: Vector2, s: String, size: int, c: Color, center := false) -> void:
+	s = Final.keys(s)
 	if center: p.x -= UIFont.at(size).get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x / 2.0
 	UIKit.note(self, p, s, size)
 	UIFont.text(self, p, s, size, c, 4, 0.8)
@@ -176,7 +177,7 @@ func _txt(p: Vector2, s: String, size: int, c: Color, center := false) -> void:
 
 func _wrap(p: Vector2, s: String, size: int, c: Color, w: float) -> float:
 	var y := p.y
-	for ln in UIKit.wrap_lines(s, w, size): _txt(Vector2(p.x, y), ln, size, c); y += size + 5
+	for ln in UIKit.wrap_lines(Final.keys(s), w, size): _txt(Vector2(p.x, y), ln, size, c); y += size + 5
 	return y
 
 
@@ -250,7 +251,7 @@ func _draw() -> void:
 	var room := win.size.x - 48.0
 	var z := UIKit.fit_size(msg, room, 16)
 	if msg != "": _txt(Vector2(win.get_center().x, win.end.y - 18), UIKit.cut(msg, room, z), z, msg_c, true)
-	if msg == "" or UIKit.measure(msg, z) < room - 176.0: _txt(Vector2(win.position.x + 24, win.end.y - 18), "Esc to leave", 12, Color(1, 1, 1, 0.4))   # (a long message takes the whole line)
+	if msg == "" or UIKit.measure(msg, z) < room - 176.0: _txt(Vector2(win.position.x + 24, win.end.y - 18), "{key:esc} to leave", 12, Color(1, 1, 1, 0.4))   # (a long message takes the whole line)
 
 
 ## the width of your coins, written in a page's top right corner
@@ -936,9 +937,9 @@ func _draw_move(R: Rect2, x: float, y: float) -> void:
 	var M := mv.S()
 	y = title(R, x, y, "Movement", 24, Color("#a8d8ff"), "Underfoot: %s. Movement has its own masteries and gear; it doesn't use your combat skills or your magic." % str(Move.TER[mv.ter][0]).to_lower(), 12) + 22
 	var LW: float = R.size.x - 540.0   # the left part; the outfitter is on the right
-	var abil := [["Sprint", "hold Ctrl while moving"], ["Slide", "X while sprinting; jump out of it for a long jump"], ["Short and long jumps", "tap Space for a hop, hold it for the full jump"],
-		["Climb", "hold W and Space against a wall, cliff, tree or spire in the open world"], ["Wall run", "sprint-jump along a wall and keep holding W; Space kicks off"],
-		["Glide", "hold Space in the air (needs a glider)"], ["Dive", "while swimming, look down and swim"], ["Dash", "your roll (tap Shift), on the ground or in the air"], ["Hook", "F throws the grappling hook (needs one)"]]
+	var abil := [["Sprint", "hold {key:sprint} while moving"], ["Slide", "{key:slide} while sprinting; jump out of it for a long jump"], ["Short and long jumps", "tap {key:jump} for a hop, hold it for the full jump"],
+		["Climb", "hold {key:fwd} and {key:jump} against a wall, cliff, tree or spire in the open world"], ["Wall run", "sprint-jump along a wall and keep holding {key:fwd}; {key:jump} kicks off"],
+		["Glide", "hold {key:jump} in the air (needs a glider)"], ["Dive", "while swimming, look down and swim"], ["Dash", "your roll (tap {key:roll}), on the ground or in the air"], ["Hook", "{key:hook} throws the grappling hook (needs one)"]]
 	for i in abil.size():
 		_txt(Vector2(x + (i % 2) * (LW / 2.0), y + 12 + (i / 2) * 15), "%s: %s" % abil[i], 10, Color("#c9c4d4"))
 	y += 84
@@ -1015,7 +1016,7 @@ func _stable_act(a: String, arg: String) -> void:
 	match a:
 		"ract":
 			if not Breed.grown(g, c): say("%s is too young to ride. It will be grown in two days." % c.name, Color("#ff9a8a")); return
-			C.act = c.id; say("%s is your mount now. Press V out in the world to call it." % c.name, Color("#7de07d"))
+			C.act = c.id; say("%s is your mount now. Press %s out in the world to call it." % [c.name, Final.key_name("mount")], Color("#7de07d"))
 		"rmove":
 			var o := "beast" if k == "horse" else "horse"
 			if M.room(o) and (o == "beast" or Mounts.SP[c.sp].st == "horse"):
@@ -1066,14 +1067,14 @@ func _draw_stable(R: Rect2, x: float, y: float) -> void:
 		var need = k == "beast" and not C.stab.get("horse", false)
 		_btn(Rect2(x, y + 16, 260, 30), "Build the %s · %d coins" % [S.n, S.p], "stbuild", k, not need and g.player.coins >= S.p)
 		if need: _txt(Vector2(x + 274, y + 37), "Build the Horse Stable first.", 13, Color("#ff9a8a"))
-		_txt(Vector2(x, y + 80), "Out in the world, walk up to a wild creature and press G to leap on. It bucks: keep the needle in the green with A and D", 13, Color("#a8a2b4"))
+		_txt(Vector2(x, y + 80), "Out in the world, walk up to a wild creature and press {key:use} to leap on. It bucks: keep the needle in the green with {key:lean}", 13, Color("#a8a2b4"))
 		_txt(Vector2(x, y + 98), "until it trusts you. Rare ones (unicorns, griffins, dragons) are harder to tame and live in far lands. Taming skill makes it easier.", 13, Color("#a8a2b4"))
 		return
 	_txt(Vector2(x, y), "%s  %d / %d" % [S.n, L.size(), Mounts.CAP], 18, Color("#efe6d6"))
-	_txt(Vector2(x + 260, y), "Your active mount comes when you press V out in the world. Ride it more to grow your bond.", 13, Color("#a8a2b4"))
+	_txt(Vector2(x + 260, y), "Your active mount comes when you press {key:mount} out in the world. Ride it more to grow your bond.", 13, Color("#a8a2b4"))
 	y += 16
 	if L.is_empty():
-		_txt(Vector2(x, y + 30), "Empty. Out in the world, walk up to a wild creature and press G to start taming it.", 15, Color("#a8a2b4"))
+		_txt(Vector2(x, y + 30), "Empty. Out in the world, walk up to a wild creature and press {key:use} to start taming it.", 15, Color("#a8a2b4"))
 		return
 	var o := "beast" if k == "horse" else "horse"
 	for i in L.size():
@@ -1276,7 +1277,7 @@ func _draw_people(R: Rect2, x: float, y: float) -> void:
 			P = PE.persona_of(d0[0]) if not d0.is_empty() else Talk.persona(k, PE.name_of(k))
 		met.append({"P": P, "M": M})
 	met.sort_custom(func(a, b): return (1 if a.M.st != "" else 0) > (1 if b.M.st != "" else 0) or ((1 if a.M.st != "" else 0) == (1 if b.M.st != "" else 0) and float(a.M.a) > float(b.M.a)))
-	if met.is_empty(): _txt(Vector2(x, y + 20), "You have not talked to anyone yet. Walk up to someone in Aldmoor and press T.", 15, Color("#a8a2b4")); return
+	if met.is_empty(): _txt(Vector2(x, y + 20), "You have not talked to anyone yet. Walk up to someone in Aldmoor and press {key:talk}.", 15, Color("#a8a2b4")); return
 	var cw := (R.size.x - 48 - 8) / 2.0
 	for i in met.size():
 		var P2: Dictionary = met[i].P; var M2: Dictionary = met[i].M
@@ -1445,7 +1446,7 @@ func _draw_rstlore(R: Rect2, x: float, y: float) -> void:
 	_txt(Vector2(x, y), "%s · %s" % [Structs.CAT[TT.cat][0], Structs.COND[p.cond].n], 13, Color("#a89a86"))
 	y += 24
 	for l in g.structs.lore(p): y = _wrap(Vector2(x, y), l, 16, Color("#efe6d6"), minf(700.0, R.size.x - 60)) + 10
-	_txt(Vector2(x, y + 6), "Copied into your Discovery Journal (K).", 12, Color("#8a8494"))
+	_txt(Vector2(x, y + 6), "Copied into your Discovery Journal ({key:discover}).", 12, Color("#8a8494"))
 
 
 ## the Discovery Journal's tabs: places, expeditions, writings, realms and legends
@@ -1548,7 +1549,7 @@ func _draw_cart(R: Rect2, x: float, y: float) -> void:
 	else: _wrap(Vector2(x + 12, y + 24), "\"You've mapped more of the world than anyone alive. I'm putting your name on the edge of every chart.\"", 14, Color("#efe6d6"), R.size.x - 80)
 	y += 104
 	_draw_offer(R, x, y, true)
-	_txt(Vector2(x, y + 146), "Your expeditions are in the Discovery Journal (K), and the nearest shows at the right of your screen.", 12, Color("#8a8494"))
+	_txt(Vector2(x, y + 146), "Your expeditions are in the Discovery Journal ({key:discover}), and the nearest shows at the right of your screen.", 12, Color("#8a8494"))
 
 
 func _draw_offer(R: Rect2, x: float, y: float, cart: bool) -> void:

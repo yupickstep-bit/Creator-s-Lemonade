@@ -1996,7 +1996,7 @@ func see(p: Dictionary, d: float) -> void:
 		Sfx.play("coin", -10.0, 0.6)
 	if d < 22.0 and not known(p.id):
 		var e2 := mark(p.id); e2.ex = true; e2.exT = Time.get_unix_time_from_system()
-		g.say("%s · %s, %s. Recorded in your Discovery Journal (K)." % [p.name, CAT[TT.cat][0], COND[p.cond].n.to_lower()], Color(CAT[TT.cat][1]))
+		g.say("%s · %s, %s. Recorded in your Discovery Journal ({key:discover})." % [p.name, CAT[TT.cat][0], COND[p.cond].n.to_lower()], Color(CAT[TT.cat][1]))
 		g.life.found = int(g.life.get("found", 0)) + 1
 		g.quests.life_add("rstex")
 		var B = built.get(p.id)

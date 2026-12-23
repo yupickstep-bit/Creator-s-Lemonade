@@ -13,6 +13,10 @@ var confirm_reset := false
 var code_row: HBoxContainer
 var code_box: LineEdit
 var admin: PanelContainer   # the admin menu (scripts/admin.gd), opened by the code "admin"
+var keys: Label
+const PAUSE := [["Resume", "resume"], ["Settings", "settings"], ["Map of the lands ({key:map})", "map"], ["Multiplayer ({key:net})", "net"], ["Journal ({key:journal})", "journal"], ["Controls & save backups", "options"], ["Enter a code", "code"], ["Save & quit to title", "title"]]
+const KEYS := """Keys: {key:walk} move · mouse look (arrow keys turn) · left click your main hand, right click the other · {key:jump} jump · {key:sprint} sprint (hold) · Shift roll · {key:inv} inventory · {key:use} take, open or use · {key:talk} talk · mouse wheel or 1–9 pick a hotbar slot (it goes in your right hand) · Tab swap which hand the left button swings · {key:char} character · {key:journal} journal · {key:map} map of the lands · {key:potion} potion · {key:mount} your mount · {key:build} build · {key:net} multiplayer · {key:chat} chat · F11 fullscreen · Esc pause.
+Controller: left stick move (press it to sprint), right stick look (press it for your mount), RT attack, LT other hand, A jump, B roll, X potion, Y take, open or use, D-pad up talk, D-pad left and right pick a hotbar slot, LB swap hands, RB map, Back inventory, Start pause. In menus the left stick moves the pointer and the D-pad goes from button to button, A clicks, X right-clicks, the right stick scrolls, B goes back."""
 
 
 func _code_enter() -> void:
@@ -44,8 +48,8 @@ func _ready() -> void:
 	pause = _box(340)
 	var pv := VBoxContainer.new(); pv.add_theme_constant_override("separation", 10); pause.add_child(pv)
 	_title(pv, "Paused")
-	for b in [["Resume", "resume"], ["Settings", "settings"], ["Map of the lands (M)", "map"], ["Multiplayer (N)", "net"], ["Journal (J)", "journal"], ["Controls & save backups", "options"], ["Enter a code", "code"], ["Save & quit to title", "title"]]:
-		var bt := Button.new(); bt.text = b[0]; bt.custom_minimum_size.y = 40; bt.name = b[1]
+	for b in PAUSE:
+		var bt := Button.new(); bt.text = Final.keys(b[0]); bt.custom_minimum_size.y = 40; bt.name = b[1]
 		bt.pressed.connect(_pause_act.bind(b[1])); pv.add_child(bt)
 	# the code box: only ever compared with known words, never run
 	code_row = HBoxContainer.new(); code_row.visible = false; pv.add_child(code_row)
@@ -57,7 +61,7 @@ func _ready() -> void:
 	setp = _box(620)
 	var outer := VBoxContainer.new(); outer.add_theme_constant_override("separation", 8); setp.add_child(outer)
 	_title(outer, "Settings")
-	var sc := ScrollContainer.new(); sc.custom_minimum_size = Vector2(600, 480); sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	var sc := ScrollContainer.new(); sc.custom_minimum_size = Vector2(600, 480); sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; sc.follow_focus = true
 	outer.add_child(sc)
 	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 8); v.size_flags_horizontal = Control.SIZE_EXPAND_FILL; sc.add_child(v)
 	var ql := Label.new(); ql.text = "Graphics quality"; v.add_child(ql)
@@ -78,9 +82,8 @@ func _ready() -> void:
 		var cb := CheckBox.new(); cb.text = c[1]; cb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		cb.toggled.connect(func(on): set_opt(c[0], on))
 		v.add_child(cb); checks[c[0]] = cb
-	var keys := Label.new(); keys.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; keys.custom_minimum_size.x = 560
+	keys = Label.new(); keys.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; keys.custom_minimum_size.x = 560
 	keys.add_theme_font_size_override("font_size", 13); keys.add_theme_color_override("font_color", Color("#9a8468"))
-	keys.text = "Keys: WASD move · mouse look (arrow keys turn) · left click your main hand, right click the other · Space jump · Ctrl sprint (hold) · Shift roll · E inventory · G take, open or use · T talk · mouse wheel or 1–9 pick a hotbar slot (it goes in your right hand) · Tab swap which hand the left button swings · C character · J journal · M map of the lands · H potion · V your mount · B build · N multiplayer · Y chat · F11 fullscreen · Esc pause.\nController: left stick move, right stick look, RT attack, LT other hand, A jump, B dash, X potion, Y take/talk, LB swap hands, RB map, Back inventory, Start pause. In menus the D-pad or left stick moves, A presses, B goes back."
 	v.add_child(keys)
 	var br := HBoxContainer.new(); br.add_theme_constant_override("separation", 8); outer.add_child(br)
 	var rb := Button.new(); rb.text = "Reset settings"; rb.name = "reset"
@@ -114,6 +117,7 @@ func _fill() -> void:
 		rows[k].s.set_value_no_signal(float(Settings.val(k)))
 		rows[k].l.text = Settings.fmt(rows[k].r, float(Settings.val(k)))
 	for k in checks: checks[k].set_pressed_no_signal(bool(Settings.val(k)))
+	keys.text = Final.keys(KEYS)
 	for i in Settings.QUALITY.size():
 		if Settings.QUALITY[i][0] == Settings.val("quality"): qual.select(i)
 
@@ -122,6 +126,7 @@ func _fill() -> void:
 
 func open_pause() -> void:
 	pause.visible = true; mouse_filter = Control.MOUSE_FILTER_STOP
+	for b in PAUSE: (pause.find_child(b[1], true, false) as Button).text = Final.keys(b[0])   # (a key may have moved)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	g.save_now()
 	(pause.find_child("resume", true, false) as Button).grab_focus()

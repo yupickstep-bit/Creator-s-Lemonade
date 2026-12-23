@@ -63,7 +63,7 @@ func _draw() -> void:
 		var here: bool = f == g.floor_n
 		buttons.append({"rect": r, "f": f})
 		UIKit.button(self, r, str(f), true, here, hover == buttons.size() - 1 and not here, 15, Color("#ffb347") if f % 5 == 0 else (Color("#8a8494") if here else Color(0, 0, 0, 0)))
-	_txt(Vector2(R.get_center().x, R.end.y - 14), "Esc to close", 12, Color(1, 1, 1, 0.4), true)
+	_txt(Vector2(R.get_center().x, R.end.y - 14), Final.keys("{key:esc} to close"), 12, Color(1, 1, 1, 0.4), true)
 
 
 func _gui_input(e: InputEvent) -> void:

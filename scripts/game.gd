@@ -580,7 +580,7 @@ func new_run(_begin := true) -> void:
 func first_steps() -> void:
 	if not in_town or town.inside != "": enter_town(false)
 	town.stand_in_keep()
-	say("Your quest begins. Press L at any time to read the Chronicle of Forgeborn.", Color("#f6cf4e"))
+	say("Your quest begins. Press {key:chronicle} at any time to read the Chronicle of Forgeborn.", Color("#f6cf4e"))
 	say("You stand in the great hall of Castle Aldmoor. Go out through its doors: the King holds court in the plaza.", Color("#f6cf4e"))
 
 
@@ -589,6 +589,7 @@ func first_steps() -> void:
 ## and a line already up or waiting is not said twice. feed: a notice (journal, Chronicle, achievement, EXP, a new
 ## creature) for the small list at the side (hud.gd _feed).
 func say(t: String, col: Color = Color("#f3e6c8"), feed: bool = false) -> void:
+	t = Final.keys(t)   # {key:...}: what you press for it, by its name now
 	if msgs.any(func(m): return str(m.t) == t): return
 	feed = feed or t.begins_with("New creature:")   # the codex says it without the flag
 	var mine: Array = msgs.filter(func(m): return bool(m.get("feed", false)) == feed)
@@ -930,6 +931,12 @@ func _veil_tick(dt: float) -> void:
 	veil.visible = veil.modulate.a > 0.0
 
 
+## a page is open and the world waits
+func paused() -> bool:
+	return over or talk_ui.visible or people.lounge != null or inv.visible or elev_ui.visible or stations.visible or craft.visible or forge_ui.visible or realm_ui.visible \
+		or book.visible or net_ui.busy() or settings_ui.busy() or worldmap.visible or pages.on
+
+
 func _frame(dt: float) -> void:
 	dt = min(dt, 0.05)
 	if pages and pages.on: return   # so do the story pages
@@ -948,7 +955,7 @@ func _frame(dt: float) -> void:
 		player.yaw += dt * 0.12; player.pitch = 0.0
 		player.position = Vector3(player.x, Player.EYE, player.z); player.rotation = Vector3(0, player.yaw, 0)
 		return
-	if over or talk_ui.visible or people.lounge != null or inv.visible or elev_ui.visible or stations.visible or craft.visible or forge_ui.visible or realm_ui.visible or book.visible or net_ui.busy() or settings_ui.busy() or worldmap.visible: return
+	if paused(): return
 	if in_town: town.tick(dt)
 	vast.tick(dt)
 	wyrm.tick(dt)
@@ -2348,7 +2355,7 @@ func _tick_pickups(dt: float) -> void:
 				elif d < 0.6:
 					# walking over loot puts it in your pack (port of the loot pickup)
 					if player.bag.size() >= player.BAGMAX:
-						if not p.get("warned", false): p.warned = true; say("Your pack is full. Open it with E and drop or store something.", Color("#ff9a7a"))
+						if not p.get("warned", false): p.warned = true; say("Your pack is full. Open it with {key:inv} and drop or store something.", Color("#ff9a7a"))
 					else:
 						var hk: int = player.hot.find(null) if p.it.get("cat", "") == "atk" else -1
 						if hk >= 0: player.hot[hk] = p.it; player.sync_hands()

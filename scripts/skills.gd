@@ -147,7 +147,7 @@ static func give_xp(g, n: float) -> int:
 		var p = g.player
 		p.recompute()
 		p.hp = min(p.max_hp, p.hp + p.max_hp * 0.25); p.stam = p.stam_max(); p.mana = p.mana_max()
-		g.say("Level %d! +%d skill points. Open your inventory (E) and pick Level Up to spend them." % [K.L, up * PTS], Color("#9aff7a"))
+		g.say("Level %d! +%d skill points. Open your inventory ({key:inv}) and pick Level Up to spend them." % [K.L, up * PTS], Color("#9aff7a"))
 		Sfx.play("stairs", -6.0, 1.5)
 		g.fx_ring(Vector3(p.x, 0.05, p.z), 1.8, Color("#7de07d"))
 	return up

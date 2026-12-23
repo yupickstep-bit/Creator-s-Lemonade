@@ -91,6 +91,7 @@ var bob_on := true
 var pad_move := Vector2.ZERO   # a controller's left stick: forward, right
 var pad_fire := false
 var pad_alt := false
+var pad_sprint := false        # the stick was pressed: you sprint until it rests
 var cam: Camera3D
 var procs := {}      # chance per hit to add each stacking effect (from trinkets)
 const BAGMAX := 54
@@ -378,7 +379,7 @@ func _shift_tick(dt: float, g, moving: bool) -> void:
 	if down: sh_t += dt
 	if not down and sh_down and not sprint and sh_t < 0.26: try_dash()
 	sh_down = down
-	sprint = (ctrl or (down and sh_t >= 0.26)) and moving and not exh and stam > 0.0 and dash_t <= 0.0
+	sprint = (ctrl or pad_sprint or (down and sh_t >= 0.26)) and moving and not exh and stam > 0.0 and dash_t <= 0.0
 
 
 func try_jump() -> void:
@@ -406,6 +407,7 @@ func try_dash() -> void:
 		return
 	var f := (1.0 if key(KEY_W) else 0.0) - (1.0 if key(KEY_S) else 0.0)
 	var sd := (1.0 if key(KEY_D) else 0.0) - (1.0 if key(KEY_A) else 0.0)
+	f += pad_move.x; sd += pad_move.y
 	if Vector2(f, sd).length() < 0.2: f = 1.0; sd = 0.0
 	var L := Vector2(f, sd).length(); f /= L; sd /= L
 	dash_dir = Vector2(-sin(yaw) * f + cos(yaw) * sd, -cos(yaw) * f - sin(yaw) * sd)

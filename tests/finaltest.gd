@@ -42,19 +42,25 @@ func _ready() -> void:
 	# key rebinding
 	F.reset_keys()
 	F.bind("map", KEY_F9)
-	check(F.key_of("map") == KEY_F9 and F.key_to(KEY_F9) == KEY_M and F.key_to(KEY_M) == 0, "Map on F9: F9 opens the map, M does nothing")
-	F.bind("journal", KEY_F9)
-	check(F.key_of("journal") == KEY_F9 and F.key_of("map") == KEY_M, "a key belongs to one action")
+	check(F.key_of("map") == KEY_F9 and F.key_to(KEY_F9) == KEY_M and F.key_of("skills") == KEY_M and F.key_to(KEY_M) == KEY_F9, "Map on F9: F9 opens the map, and M the skills that were on F9")
+	check(F.bind("journal", KEY_F9) == "map" and F.key_of("journal") == KEY_F9 and F.key_of("map") == KEY_J, "a key belongs to one action: the map takes the journal's old one")
+	var kept: Dictionary = F.map.duplicate()
 	F.load_keys()
-	check(F.key_of("journal") == KEY_F9, "your keys are kept")
+	check(F.map == kept, "your keys are kept")
+	# keys saved before they swapped could leave two actions on one key, and one of them dead; and one with no name ("Hold  move the mouse")
+	var kf := FileAccess.open(Final.KEYS_PATH, FileAccess.WRITE); kf.store_string('{"talk": %d, "nonsense": 5, "sprint": 0}' % KEY_G); kf.close(); F.load_keys()
+	check(F.key_of("talk") == KEY_G and F.key_of("use") == KEY_T and not F.map.has("nonsense"), "a talk key saved on G leaves T for using things")
+	check(F.key_name("sprint") == "Ctrl", "a key without a name is no key: sprint is on its own again (%s)" % F.key_name("sprint"))
+	check(Final.keys("[{key:use}] {key:walk}") == "[T] WASD", "what the screen tells you to press follows (%s)" % Final.keys("[{key:use}] {key:walk}"))
 	F.reset_keys(); F.bind("inv", KEY_J)
-	check(F.key_of("journal") == 0 and F.key_name("journal") == "(no key)" and F.key_name("inv") == "J" and F.keyed("Press {key:inv}, not {key:journal}.") == "Press J, not (no key).", "the inventory takes the journal's J: every text says the journal has no key")
+	check(F.key_name("inv") == "J" and F.key_name("journal") == "E", "the inventory takes the journal's J, and the journal its E")
 	F.waiting = "journal"
 	for k in [KEY_NONE, KEY_UNKNOWN, KEY_J]:
 		var en := InputEventKey.new(); en.physical_keycode = k; en.pressed = true
 		F._input(en)
-		if k != KEY_J: check(F.waiting == "journal" and F.key_name("journal") == "(no key)", "a key with no name is not taken: it goes on waiting")
-	check(F.waiting == "" and F.key_name("journal") == "J" and F.key_name("inv") == "E" and F.bmsg.ends_with("on J."), "J given back: the inventory is on E again (%s)" % F.bmsg)
+		if k != KEY_J: check(F.waiting == "journal" and F.key_name("journal") == "E", "a key with no name is not taken: it goes on waiting")
+	check(F.waiting == "" and F.key_name("journal") == "J" and F.key_name("inv") == "E" and F.bmsg.ends_with("Inventory on E."), "J given back: the inventory is on E again (%s)" % F.bmsg)
+	F.reset_keys()
 	F.bind("map", KEY_F8)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	var e8 := InputEventKey.new(); e8.physical_keycode = KEY_F8; e8.keycode = KEY_F8; e8.pressed = true

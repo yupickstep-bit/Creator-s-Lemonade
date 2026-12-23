@@ -42,7 +42,7 @@ var msg := ""
 var msg_t := 0.0
 const KEY_N := 11                       # rows in the key (_legend)
 const WORLD := Vector2(Wild.ORR_X0 + Wild.ORR_S, Wild.LOFS * 2 + Wild.WB * 4)   # every land lies in this, in tiles
-const HELP := "Drag to look around · scroll to zoom · click your house to go home · right-click to place or remove a waypoint (up to 8) · M or Esc closes"
+const HELP := "Drag to look around · scroll to zoom · {key:click} your house to go home · {key:rclick} to place or remove a waypoint (up to 8) · {key:map} or {key:esc} closes"
 
 
 func _ready() -> void:
@@ -384,7 +384,7 @@ func scroll_rect() -> Rect2:
 
 
 func help_rect() -> Rect2:
-	var w := UIKit.measure(HELP, 14) + 28.0
+	var w := UIKit.measure(Final.keys(HELP), 14) + 28.0
 	return Rect2(size.x / 2.0 - w / 2.0, size.y - 36.0, w, 28.0)
 
 
@@ -619,7 +619,7 @@ func _frame(V: Vector2) -> void:
 	else:
 		_ui_txt(Vector2(V.x / 2, 30), "Map of the Lands", 22, Color("#f6cf4e"))
 	draw_rect(help_rect(), Color(0.05, 0.035, 0.02, 0.75))
-	_ui_txt(Vector2(V.x / 2, V.y - 16), HELP, 14, Color("#d8cbb0"))
+	_ui_txt(Vector2(V.x / 2, V.y - 16), Final.keys(HELP), 14, Color("#d8cbb0"))
 
 
 ## the key: an inked parchment panel that uses the map's own symbols

@@ -83,7 +83,7 @@ func buy(id: String) -> String:
 	S().bag[id] = have(id) + 1
 	if str(S().get("pick", "")) == "" or have(str(S().pick)) <= 0: S().pick = id
 	Sfx.play("coin", -6.0)
-	return "Bought a %s. Press R to drink the bottle marked ready." % p.n
+	return "Bought a %s. Press %s to drink the bottle marked ready." % [p.n, Final.key_name("lemon")]
 
 
 ## drink one of your bottles: heal, mana, cures, and timed blessings (prog.elix)
@@ -641,7 +641,7 @@ func icon(id: String) -> Texture2D:
 
 
 func _draw_lemon(s, R: Rect2, x: float, y: float, W: float) -> void:
-	y = s._wrap(Vector2(x, y), "Tansy Vell wipes the counter. \"Sour now, sweet by the wall's end. What'll it be?\"  R drinks the bottle marked ready.", 14, Color("#c8b890"), W) + 6
+	y = s._wrap(Vector2(x, y), "Tansy Vell wipes the counter. \"Sour now, sweet by the wall's end. What'll it be?\"  {key:lemon} drinks the bottle marked ready.", 14, Color("#c8b890"), W) + 6
 	var rows := on_shelf()
 	var rh := clampf((s.size.y - 140.0 - (y - R.position.y)) / maxf(1.0, rows.size()), 30.0, 52.0)   # the tallest the panel may grow, not its height now (it fits what is drawn)
 	for p in rows:
@@ -654,7 +654,7 @@ func _draw_lemon(s, R: Rect2, x: float, y: float, W: float) -> void:
 		var bx := x + W - 300
 		s._btn(Rect2(bx, y + 6, 110, 26), "Buy %d" % price(p), "lmbuy", p.id, g.player.coins >= price(p) and n < int(shop().get("carry", 3)))
 		s._btn(Rect2(bx + 116, y + 6, 76, 26), "Drink", "lmdrink", p.id, n > 0)
-		s._btn(Rect2(bx + 198, y + 6, 96, 26), "Ready (R)", "lmpick", p.id, n > 0, str(S().get("pick", "")) == p.id and n > 0)
+		s._btn(Rect2(bx + 198, y + 6, 96, 26), "Ready (%s)" % Final.key_name("lemon"), "lmpick", p.id, n > 0, str(S().get("pick", "")) == p.id and n > 0)
 		y += rh
 
 
@@ -727,7 +727,7 @@ func act(s, a: String, arg) -> void:
 		"lmtab": tab = str(arg); return
 		"lmbuy": r = buy(str(arg))
 		"lmdrink": r = drink(str(arg))
-		"lmpick": S().pick = str(arg); r = "The %s is marked ready: R drinks it." % potion(str(arg)).get("n", "")
+		"lmpick": S().pick = str(arg); r = "The %s is marked ready: %s drinks it." % [potion(str(arg)).get("n", ""), Final.key_name("lemon")]
 		"lmrum": r = spread(str(arg))
 		"lminfo":
 			r = buy_info(str(arg))

@@ -65,8 +65,8 @@ func _ready() -> void:
 	g.final.bind("talk", KEY_Y)
 	check(H.text("talk").begins_with("Press Y"), "a rebound key shows in the tip")
 	g.final.reset_keys()
-	# every key a tip names, as it is, moved to another key, and taken by another action: never a blank ("Hold  move the
-	# mouse", owner, 23 Dec 2026)
+	# every key a tip names, as it is, moved to another key, and taken by another action (they change places): never a blank
+	# ("Hold  move the mouse", owner, 23 Dec 2026)
 	var F: Final = g.final
 	var blank := RegEx.create_from_string("  |\\(\\)| [.,:]|[{}]|^ | $")
 	var bad: Array = []; var n := 0
@@ -74,15 +74,16 @@ func _ready() -> void:
 		for part in str(L[k].t).split("{key:").slice(1):
 			var id := part.get_slice("}", 0); n += 1
 			if blank.search(H.text(k)) != null or H.text(k).contains("(no key)"): bad.append("as it is: " + H.text(k))
+			if F.default_of(id) == 0: continue   # a name for several keys at once (Final.NAMES)
 			F.bind(id, KEY_F11)
 			if blank.search(H.text(k)) != null or not H.text(k).contains("F11"): bad.append("%s on F11: %s" % [id, H.text(k)])
-			F.reset_keys(); F.bind("net" if id != "net" else "chat", F.default_of(id))
-			if blank.search(H.text(k)) != null or not H.text(k).contains("(no key)"): bad.append("%s without a key: %s" % [id, H.text(k)])
+			var by := "net" if id != "net" else "chat"
+			F.reset_keys(); F.bind(by, F.default_of(id))
+			if blank.search(H.text(k)) != null or not H.text(k).contains(OS.get_keycode_string(F.default_of(by) as Key)): bad.append("%s taken: %s" % [id, H.text(k)])
 			F.reset_keys()
 	for s in Final.TIPS:
-		if blank.search(F.keyed(s)) != null: bad.append("loading: " + F.keyed(s))
-	check(n > 10 and bad.is_empty(), "the %d keys the tips name are always named: as they are, on another key, without one %s" % [n, bad.slice(0, 5)])
-	print("  without a key: ", F.keyed("{key:inv} inventory"), "; ", H.text("bag"))
+		if blank.search(Final.keys(s)) != null or Final.keys(s).contains("(no key)"): bad.append("loading: " + Final.keys(s))
+	check(n > 10 and bad.is_empty(), "the %d keys the tips name are always named: as they are, on another key, taken by another action %s" % [n, bad.slice(0, 5)])
 	# ---- a new character: nothing seen
 	check((H.S().seen as Dictionary).is_empty() and g.prog.get("hints") is Dictionary, "a new character has seen no tips (prog.hints)")
 	# ---- the first one a new character sees, in the first minute and a half in the great hall, and it is true

@@ -263,7 +263,7 @@ func talk(key: String, other := Callable()) -> void:
 	var q: Dictionary = s.s[id]; var Dd: Dictionary = D.ALL[id]; var step: Dictionary = Dd.st[int(q.i)]; var o: Dictionary = step.get("obj", {})
 	if int(q.st) == 1:
 		q.st = 2; g.quests.life_add("sty_" + id + "_s")
-		g.say("%s %s: a new storyline has begun. See the Storylines page (O)." % [Dd.ic, Dd.n], Color(Dd.c))
+		g.say("%s %s: a new storyline has begun. See the Storylines page ({key:stories})." % [Dd.ic, Dd.n], Color(Dd.c))
 	if int(q.q) == 2:
 		var lines: Array = ([q.r] if q.get("r") != null else []) + (step.get("done", ["It is done."]) as Array)
 		_open(key, lines, [["Continue", func(): step_done(id)]]); return
@@ -352,7 +352,7 @@ func finish(id: String) -> void:
 	if keys.find(best) >= 2: g.quests.life_add("sty_" + id + "_u")
 	g.quests.life_add("stydone")
 	g.player.recompute()
-	_open("k:king", [Dd.ic + " " + Dd.n + ": " + end[0], end[1], "Your decisions are kept in Storylines (O). The world goes on, and it remembers."], [["Close", func(): close_dlg()]])
+	_open("k:king", [Dd.ic + " " + Dd.n + ": " + end[0], end[1], Final.keys("Your decisions are kept in Storylines ({key:stories}). The world goes on, and it remembers.")], [["Close", func(): close_dlg()]])
 	dlg.who = end[0]
 	g.save_now()
 
@@ -652,7 +652,8 @@ func draw_tracker(h, V: Vector2) -> void:
 	if L.is_empty(): return
 	var y := 200.0
 	box = Rect2(V.x - 16.0, y - 12.0, 0.0, 8.0 + L.size() * 42.0 + 12.0)
-	h._txt(Vector2(V.x - 24 - UIKit.measure("QUESTS (U)", 11), y), "QUESTS (U)", 11, Color("#9a8468"))
+	var head := "QUESTS (%s)" % Final.key_name("quests")
+	h._txt(Vector2(V.x - 24 - UIKit.measure(head, 11), y), head, 11, Color("#9a8468"))
 	y += 8
 	for l in L:
 		var w: float = maxf(UIKit.measure(l[0], 13), UIKit.measure(l[1], 12)) + 18

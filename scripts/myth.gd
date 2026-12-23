@@ -303,7 +303,7 @@ func special_tick(dt: float) -> void:
 			if d2 < 14.0 and d2 > 0.3: var k2 := minf(d2, 9.0 * dt); q.x += dx2 / d2 * k2; q.z += dz2 / d2 * k2; q.node.position.x = q.x; q.node.position.z = q.z
 	if wearing("lantern") and not g.in_wild and not g.in_town and g.dun and g.dun.seen.size() > 0 and _lantern_f != g.floor_n: _lantern_f = g.floor_n; g.dun.seen.fill(1)
 	var here := Vector2(p.x, p.z)
-	var firing: bool = Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
+	var firing: bool = p.pad_fire or (Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED)
 	if here.distance_to(_lp) > 0.02 or firing: still_t = 0.0
 	else: still_t += dt
 	_lp = here
@@ -483,7 +483,7 @@ func cave_tick(dt: float) -> void:
 				C.state = "done"
 				for k in 2: g.add_chest(A.cx - 0.5 + k * 2, A.cz + 0.5, 1)
 				Sfx.play("stairs"); g.shake(0.3)
-				g.say("The Coin Cave is cleared! Grab the treasure, then press G by the light to go back up.", Color("#f6cf4e"))
+				g.say("The Coin Cave is cleared! Grab the treasure, then press {key:use} by the light to go back up.", Color("#f6cf4e"))
 				g.life.coincave = int(g.life.get("coincave", 0)) + 1
 				g.save_now()
 

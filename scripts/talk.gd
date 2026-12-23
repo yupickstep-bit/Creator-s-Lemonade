@@ -355,17 +355,17 @@ static func parse(raw: String, ppl: Array) -> Dictionary:
 ## a useful tip that fits where you are in the game (t5tip)
 static func tip(g) -> String:
 	var L: Array = []
-	if int(Skills.sk(g).get("pts", 0)) > 0: L.append("You have skill points waiting. Press E, then Level Up, and spend them.")
+	if int(Skills.sk(g).get("pts", 0)) > 0: L.append("You have skill points waiting. Press {key:inv}, then Level Up, and spend them.")
 	if deep(g) < 1: L.append("The Depths are under the Stair-Keep, here in Aldmoor. The first floors are gentle.")
 	if deep(g) < 3: L.append("Start slow. The first floors of the Depths are gentle, and every floor teaches you something.")
-	if g.player.potions < 2: L.append("Never go down without healing potions. H drinks one.")
-	L.append_array(["Tap Shift to roll out of the way. Monsters can't hit what isn't there.", "A two-handed weapon hits much harder with a right-click. Slow, but worth it.",
-		"If you die, your pack stays where you fell. Get back to it within ten minutes or it's gone.", "Press M for the map of the lands. Coach posts stand outside every realm.",
-		"Press J to read your journal.", "Make friends. People in Aldmoor remember how you treat them, and friends help friends.",
+	if g.player.potions < 2: L.append("Never go down without healing potions. {key:potion} drinks one.")
+	L.append_array(["Tap {key:roll} to roll out of the way. Monsters can't hit what isn't there.", "A two-handed weapon hits much harder with a right-click. Slow, but worth it.",
+		"If you die, your pack stays where you fell. Get back to it within ten minutes or it's gone.", "Press {key:map} for the map of the lands. Coach posts stand outside every realm.",
+		"Press {key:journal} to read your journal.", "Make friends. People in Aldmoor remember how you treat them, and friends help friends.",
 		"Talk to people about what they love. Everyone has something they could talk about all day.", "Bring people things they need. Ask if they need help, and remember what they say.",
 		"Get a wand. Gems teach spells now, and a wand casts them with the number keys. Orsolya's Wand Shop is on the road in from the West Gate.",
 		"The Stablemaster by the West Gate builds stables. Out in the wild, a horse is yours if you can stay on it."])
-	return p(L)
+	return Final.keys(p(L))
 
 
 ## rumours: about you, about each other, about the world (t5gossip)

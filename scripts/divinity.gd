@@ -371,7 +371,7 @@ func on_kill(e) -> void:
 	s.shards = int(s.shards) + 5
 	if t.has("god"):
 		_thing("dvprison", Vector2(e.x, e.z), Color(D.DVG[t.god].c), "open the prison of " + D.DVG[t.god].n, {"god": t.god})
-		g.say("The guardian falls. The prison of %s is cracked open. Press G beside it." % D.DVG[t.god].n, Color("#ffd860"))
+		g.say("The guardian falls. The prison of %s is cracked open. Press {key:use} beside it." % D.DVG[t.god].n, Color("#ffd860"))
 	else:
 		if t.end == "horizon" and not t.get("secret", false): s.guard = 1
 		else: s.sb[t.rel] = 1

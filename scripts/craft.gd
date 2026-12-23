@@ -438,7 +438,7 @@ func _draw() -> void:
 		"trade": UIKit.shrink_begin(self, R); _draw_trade(R, x, y); UIKit.shrink_end(self, R)   # a full Pouch is a long list
 		"guide": _draw_guide(R, x, y)
 	if msg != "": _txt(Vector2(R.get_center().x, R.end.y - 14), msg, 15, msg_c, true)
-	_txt(Vector2(R.position.x + 20, R.end.y - 14), "Esc to leave", 12, Color(1, 1, 1, 0.4))
+	_txt(Vector2(R.position.x + 20, R.end.y - 14), Final.keys("{key:esc} to leave"), 12, Color(1, 1, 1, 0.4))
 
 
 func _draw_trade(R: Rect2, x: float, y: float) -> void:

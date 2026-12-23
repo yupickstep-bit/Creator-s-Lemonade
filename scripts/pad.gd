@@ -1,22 +1,39 @@
 class_name Pad
 extends Node
-## Game controllers (port of padTick / padPlay): the left stick moves, the right stick looks, RT attacks
-## with your main hand and LT with the other. The buttons press the same keys the keyboard does, so every
-## screen that answers a key answers the controller too:
-##   A jump (Space) · B dash (Shift), or back (Esc) in a menu · X potion (H) · Y take, open, talk (G)
-##   LB swap hands (Tab) · RB map (M) · Back inventory (I) · Start pause (Esc)
-## Menus made of Godot controls also move with the D-pad / left stick and press with A on their own.
+## Game controllers (port of padTick / padPlay). While you play, the left stick moves (pressed: sprint), the right stick looks
+## (pressed: your mount), RT attacks with your main hand and LT with the other, B rolls, the D-pad's left and right pick a hotbar
+## slot, and the other buttons hold down the keys of what they do (PLAY), so a key you moved is followed. In a menu the left stick
+## moves the real mouse pointer, A and X are its two buttons and the right stick its wheel, so every screen made for the mouse
+## works as it is; in windows made of Godot's buttons, and on the title screen, the D-pad goes from button to button.
 
 const DEAD := 0.18
+const MINE := 77            # marks the events the pad makes: they don't mean you are back at the keyboard
+## what a button holds down while you play: an action's key (Final.ACTIONS), or a key that can't be moved
+const PLAY := {JOY_BUTTON_A: "jump", JOY_BUTTON_X: "potion", JOY_BUTTON_Y: "use", JOY_BUTTON_DPAD_UP: "talk", JOY_BUTTON_RIGHT_SHOULDER: "map", JOY_BUTTON_BACK: "inv",
+	JOY_BUTTON_RIGHT_STICK: "mount", JOY_BUTTON_LEFT_SHOULDER: KEY_TAB, JOY_BUTTON_START: KEY_ESCAPE}
+static var using := false   # you played with the controller last: the screen names its buttons (Final.key_name)
+var used := false           # it was touched this frame
+
 var g
 var dev := -1
 var prev := {}
+var held := {}              # button -> the event that lets go of what it holds down
+var menu0 := false          # a menu was open a frame ago
+var stale := false          # this frame's presses belong to the menu that has just closed
+var at := Vector2.ZERO      # the pointer (finer than a pixel, so a stick barely pushed still moves it)
+var follow := false         # the pointer sits on what the D-pad picked
+var wheel := 0.0
+var warp_ms := -1000
+var nav_t := 0.0
 var told := false
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	Input.joy_connection_changed.connect(_conn)
+	for a in ["ui_left", "ui_right", "ui_up", "ui_down"]:   # the stick moves the pointer, only the D-pad moves from button to button
+		for e in InputMap.action_get_events(a):
+			if e is InputEventJoypadMotion: InputMap.action_erase_event(a, e)
 
 
 func _conn(id: int, on: bool) -> void:
@@ -24,14 +41,23 @@ func _conn(id: int, on: bool) -> void:
 		dev = id
 		if g != null and not g.in_title: g.say("Controller connected: %s." % Input.get_joy_name(id), Color("#9ae8ff"))
 	elif not on and id == dev:
-		dev = -1; prev = {}
+		for b in held.keys(): _let_go(b)
+		dev = -1; prev = {}; using = false
 		if g != null and g.player != null: _clear()
 		if g != null and not g.in_title: g.say("Controller disconnected.", Color("#ff9a8a"))
 
 
 func _clear() -> void:
 	var p = g.player
-	p.pad_move = Vector2.ZERO; p.pad_fire = false; p.pad_alt = false
+	p.pad_move = Vector2.ZERO; p.pad_fire = false; p.pad_alt = false; p.pad_sprint = false
+
+
+## the keyboard or the mouse is used again: the screen names their keys
+func _input(e: InputEvent) -> void:
+	if not using or e.device == MINE or e.has_meta("pad"): return
+	if e is InputEventMouseMotion:
+		if e.relative.length() > 3.0 and Time.get_ticks_msec() - warp_ms > 300: using = false   # (moving the pointer makes the mouse report too)
+	elif (e is InputEventKey or e is InputEventMouseButton) and e.pressed: using = false
 
 
 func axis(a: JoyAxis) -> float:
@@ -40,84 +66,144 @@ func axis(a: JoyAxis) -> float:
 	return sign(v) * (abs(v) - DEAD) / (1.0 - DEAD)
 
 
-func _press(k: Key) -> void:
-	for down in [true, false]:
-		var e := InputEventKey.new(); e.physical_keycode = k; e.keycode = k; e.pressed = down
-		Input.parse_input_event(e)
-
-
 func edge(b: JoyButton) -> bool:
 	var on := Input.is_joy_button_pressed(dev, b)
 	var was: bool = prev.get(b, false)
 	prev[b] = on
-	return on and not was
+	if on and not was: used = true
+	return on and not was and not stale
 
 
-func in_menu() -> bool:
-	return g.in_title or g.over or g.inv.visible or g.stations.visible or g.elev_ui.visible or g.craft.visible or g.forge_ui.visible or g.realm_ui.visible \
-		or g.book.visible or g.net_ui.busy() or g.settings_ui.busy() or g.worldmap.visible
+# ---------------------------------------------------------------- what a button holds down
 
+func _key(k: int, down: bool) -> InputEventKey:
+	var e := InputEventKey.new(); e.physical_keycode = k as Key; e.keycode = k as Key; e.pressed = down; e.set_meta("pad", 1)   # (Godot's own menus only take keys from device 0)
+	return e
+
+
+func _click(b: MouseButton, down: bool) -> InputEventMouseButton:
+	var e := InputEventMouseButton.new(); e.button_index = b; e.pressed = down; e.factor = 1.0; e.device = MINE
+	if down and b <= MOUSE_BUTTON_RIGHT: e.button_mask = b as MouseButtonMask   # (left 1 and right 2, both numbers and masks)
+	_place(e); return e
+
+
+## an event's place is in the window's pixels, the pointer's in the page's
+func _place(e: InputEventMouse) -> void:
+	e.position = get_viewport().get_final_transform() * at; e.global_position = e.position
+
+
+func _hold(b: JoyButton, down: InputEvent, up: InputEvent) -> void:
+	held[b] = up; Input.parse_input_event(down)
+
+
+func _let_go(b: JoyButton) -> void:
+	var e: InputEvent = held[b]; held.erase(b)
+	if e is InputEventMouse: _place(e)
+	Input.parse_input_event(e)
+
+
+func _press(k: Key) -> void:
+	for down in [true, false]: Input.parse_input_event(_key(k, down))
+
+
+# ---------------------------------------------------------------- every frame
 
 func _process(dt: float) -> void:
 	if g == null or g.player == null: return
 	if dev < 0:
-		var pads := Input.get_connected_joypads()
-		if pads.is_empty(): return
-		dev = pads[0]
+		for d in Input.get_connected_joypads():
+			if not (g.split.on and d == g.split.dev): dev = d; break   # (Player 2's controller is only theirs)
+		if dev < 0: return
+	for b in held.keys():
+		if not Input.is_joy_button_pressed(dev, b): _let_go(b)
+	used = false; dt = minf(dt, 0.05)   # (a slow frame doesn't fling the view or the pointer)
+	var menu: bool = g.in_title or g.paused()
+	stale = menu0 and not menu
+	if menu != menu0:
+		for b in held.keys(): _let_go(b)
+		menu0 = menu; follow = using
+	if menu: _menu(dt)
+	else: _play(dt)
+	if used: using = true
+
+
+func _play(dt: float) -> void:
 	var p = g.player
-	var menu := in_menu()
-	var eA := edge(JOY_BUTTON_A); var eB := edge(JOY_BUTTON_B); var eX := edge(JOY_BUTTON_X); var eY := edge(JOY_BUTTON_Y)
-	var eLB := edge(JOY_BUTTON_LEFT_SHOULDER); var eRB := edge(JOY_BUTTON_RIGHT_SHOULDER)
-	var eBack := edge(JOY_BUTTON_BACK); var eStart := edge(JOY_BUTTON_START)
-	if menu:
-		_clear()
-		# a custom-drawn screen closes with B like Esc (Godot controls handle their own B through settings_ui)
-		if g.in_title:
-			if eA or eStart: g.title.pad_press()
-			if edge_dir(): pass
-			return
-		if g.over:
-			if eA or eStart: _press(KEY_ENTER)
-			return
-		if eB and not g.settings_ui.busy(): _press(KEY_ESCAPE)
-		if eBack and g.inv.visible: _press(KEY_I)
-		if eRB and g.worldmap.visible: _press(KEY_M)
-		return
-	# playing
 	p.pad_move = Vector2(-axis(JOY_AXIS_LEFT_Y), axis(JOY_AXIS_LEFT_X))
-	var lx := axis(JOY_AXIS_RIGHT_X); var ly := axis(JOY_AXIS_RIGHT_Y)
-	if lx != 0.0 or ly != 0.0:
-		var k := float(Settings.val("sens"))
-		p.yaw -= lx * abs(lx) * 3.0 * dt * k
-		p.pitch = clamp(p.pitch - ly * abs(ly) * 2.0 * dt * k * (-1.0 if p.invert_y else 1.0), -1.25, 1.25)
+	var look := Vector2(axis(JOY_AXIS_RIGHT_X), axis(JOY_AXIS_RIGHT_Y))
+	var k := float(Settings.val("sens"))
+	p.yaw -= look.x * absf(look.x) * 3.0 * dt * k
+	p.pitch = clampf(p.pitch - look.y * absf(look.y) * 2.0 * dt * k * (-1.0 if p.invert_y else 1.0), -1.25, 1.25)
 	p.pad_fire = Input.get_joy_axis(dev, JOY_AXIS_TRIGGER_RIGHT) > 0.4
 	p.pad_alt = Input.get_joy_axis(dev, JOY_AXIS_TRIGGER_LEFT) > 0.4
-	if p.pad_fire or p.pad_alt or p.pad_move != Vector2.ZERO: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	if eA: _press(KEY_SPACE)
-	if eB: p.try_dash()   # B rolls (Shift on the keyboard: tap to roll, hold to sprint)
-	if eX: _press(KEY_H)
-	if eY: _press(KEY_G)
-	if eLB: _press(KEY_TAB)
-	if eRB: _press(KEY_M)
-	if eBack: _press(KEY_E)
-	if eStart: _press(KEY_ESCAPE)
-	if not told:
+	if p.pad_fire or p.pad_alt or p.pad_move != Vector2.ZERO or look != Vector2.ZERO: used = true
+	for b in PLAY:
+		if edge(b):
+			var key: int = Final.key_of(PLAY[b]) if PLAY[b] is String else PLAY[b]
+			_hold(b, _key(key, true), _key(key, false))
+	if edge(JOY_BUTTON_B): p.try_dash()   # (Shift on the keyboard)
+	if edge(JOY_BUTTON_LEFT_STICK): p.pad_sprint = not p.pad_sprint
+	if p.pad_move == Vector2.ZERO: p.pad_sprint = false
+	var step := int(edge(JOY_BUTTON_DPAD_RIGHT)) - int(edge(JOY_BUTTON_DPAD_LEFT))
+	if step != 0: g._hot_pick(p.hsel + step)
+	if used: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	if used and not told:
 		told = true
-		g.say("Controller ready: RT attacks, A jumps, Start pauses.", Color("#9ae8ff"))
+		g.say("Controller ready. RT attacks, B rolls, Y takes and opens, Start pauses. Settings lists every button.", Color("#9ae8ff"))
 
 
-## the title screen's buttons, moved through with the D-pad or the left stick
-var nav_t := 0.0
+func _menu(dt: float) -> void:
+	_clear()
+	var V := get_viewport().get_visible_rect().size
+	var mouse := get_viewport().get_mouse_position()
+	if at.distance_to(mouse) > 3.0: at = mouse   # it was moved by hand
+	var v := Vector2(axis(JOY_AXIS_LEFT_X), axis(JOY_AXIS_LEFT_Y))
+	if v != Vector2.ZERO:
+		used = true; follow = false
+		_point((at + v * v.length() * V.y * 1.2 * dt).clamp(Vector2.ZERO, V - Vector2.ONE))
+	var d := int(Input.is_joy_button_pressed(dev, JOY_BUTTON_DPAD_DOWN) or Input.is_joy_button_pressed(dev, JOY_BUTTON_DPAD_RIGHT)) \
+		- int(Input.is_joy_button_pressed(dev, JOY_BUTTON_DPAD_UP) or Input.is_joy_button_pressed(dev, JOY_BUTTON_DPAD_LEFT))
+	if d != 0: used = true; follow = true
+	var on = null   # what the D-pad has picked
+	if g.title.visible and not g.settings_ui.busy() and not g.lounge.visible:
+		nav_t = nav_t - dt if d != 0 else 0.0
+		if d != 0 and nav_t <= 0.0: nav_t = 0.22; g.title.pad_move(d)
+		if g.title.hover >= 0 and g.title.hover < g.title.buttons.size(): _pick(g.title.buttons[g.title.hover].rect)
+	else:
+		on = get_viewport().gui_get_focus_owner()
+		if on is LineEdit or (on != null and not on.is_visible_in_tree()): on = null
+		if on != null: _pick(on.get_global_rect())
+	# a page that only waits for you to go on needs no pointer
+	var go_on: bool = g.over or g.pages.on or (g.talk_ui.visible and g.talk_ui.intro_box.visible)
+	var eA := edge(JOY_BUTTON_A); var start := edge(JOY_BUTTON_START)
+	if (eA or start) and go_on: _press(KEY_ENTER)
+	elif eA and follow and on != null: _press(KEY_ENTER)   # (a click in the middle of a slider would set it)
+	elif eA: _hold(JOY_BUTTON_A, _click(MOUSE_BUTTON_LEFT, true), _click(MOUSE_BUTTON_LEFT, false))
+	if edge(JOY_BUTTON_X): _hold(JOY_BUTTON_X, _click(MOUSE_BUTTON_RIGHT, true), _click(MOUSE_BUTTON_RIGHT, false))
+	var list := not get_viewport().get_embedded_subwindows().is_empty()   # a drop-down list hangs open
+	if (edge(JOY_BUTTON_B) or (start and not go_on)) and (list or not g.settings_ui.busy()): _press(KEY_ESCAPE)   # (settings_ui answers both itself)
+	if edge(JOY_BUTTON_BACK) and g.inv.visible: _press(KEY_I)
+	if edge(JOY_BUTTON_RIGHT_SHOULDER) and g.worldmap.visible: _press(KEY_M)
+	var w := axis(JOY_AXIS_RIGHT_Y)
+	wheel = wheel + w * 9.0 * dt if w != 0.0 else 0.0
+	while absf(wheel) >= 1.0:
+		for down in [true, false]: Input.parse_input_event(_click(MOUSE_BUTTON_WHEEL_DOWN if wheel > 0.0 else MOUSE_BUTTON_WHEEL_UP, down))
+		wheel -= signf(wheel)
 
-func edge_dir() -> bool:
-	nav_t -= get_process_delta_time()
-	var d := 0
-	if Input.is_joy_button_pressed(dev, JOY_BUTTON_DPAD_DOWN) or Input.get_joy_axis(dev, JOY_AXIS_LEFT_Y) > 0.6: d = 1
-	elif Input.is_joy_button_pressed(dev, JOY_BUTTON_DPAD_UP) or Input.get_joy_axis(dev, JOY_AXIS_LEFT_Y) < -0.6: d = -1
-	elif Input.is_joy_button_pressed(dev, JOY_BUTTON_DPAD_RIGHT) or Input.get_joy_axis(dev, JOY_AXIS_LEFT_X) > 0.6: d = 1
-	elif Input.is_joy_button_pressed(dev, JOY_BUTTON_DPAD_LEFT) or Input.get_joy_axis(dev, JOY_AXIS_LEFT_X) < -0.6: d = -1
-	if d == 0: nav_t = 0.0; return false
-	if nav_t > 0.0: return false
-	nav_t = 0.22
-	g.title.pad_move(d)
-	return true
+
+## the pointer goes to what the D-pad has picked
+func _pick(r: Rect2) -> void:
+	if follow and at.distance_to(r.get_center()) > 3.0: _point(r.get_center())
+
+
+## move the pointer: the real one, so every screen sees the mouse move
+func _point(to: Vector2) -> void:
+	var real := DisplayServer.has_feature(DisplayServer.FEATURE_MOUSE)
+	warp_ms = Time.get_ticks_msec()
+	if real: get_viewport().warp_mouse(to)
+	var by := Vector2.ZERO if real else to - at   # (the mouse's own report carries how far it went)
+	at = to
+	if real and not held.has(JOY_BUTTON_A): return
+	var e := InputEventMouseMotion.new(); e.device = MINE; _place(e); e.relative = get_viewport().get_final_transform().basis_xform(by); e.screen_relative = e.relative
+	if held.has(JOY_BUTTON_A): e.button_mask = MOUSE_BUTTON_MASK_LEFT   # that report doesn't know A is held: something is being dragged
+	Input.parse_input_event(e)

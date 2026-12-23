@@ -52,9 +52,8 @@ func S() -> Dictionary:
 func seen(id: String) -> bool: return (S().seen as Dictionary).has(id)
 
 
-## the tip's words, with {key:<action>} turned into the key you have bound for it
-func text(id: String) -> String:
-	return g.final.keyed(str((D.get("list", {}) as Dictionary).get(id, {}).get("t", "")))
+## the tip's words, each {key:<name>} as the key or button you press for it (Final.NAMES)
+func text(id: String) -> String: return Final.keys(str((D.get("list", {}) as Dictionary).get(id, {}).get("t", "")))
 
 
 ## something came up: show its tip if this character hasn't seen it

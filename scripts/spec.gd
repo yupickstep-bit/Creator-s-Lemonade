@@ -133,7 +133,7 @@ func xp(k: String, n: float, quiet := false) -> void:
 	if up > 0 and not quiet:
 		var A: Dictionary = D.RSPEC[k]
 		var now: Array = SK.values().filter(func(s): return s.sp == k and s.lv == int(x.L)).map(func(s): return s.n)
-		g.say("%s %s: level %d.%s Press F9 for Skills." % [A.ic, A.xpn, int(x.L), (" New to learn: " + ", ".join(now) + ".") if not now.is_empty() else ""], Color(A.c), true)   # in the side feed: the first step outside put four lines across the view
+		g.say("%s %s: level %d.%s Press {key:skills} for Skills." % [A.ic, A.xpn, int(x.L), (" New to learn: " + ", ".join(now) + ".") if not now.is_empty() else ""], Color(A.c), true)   # in the side feed: the first step outside put four lines across the view
 		Sfx.play("level", -8.0)
 
 
@@ -291,7 +291,7 @@ func oath_blocks(w: Dictionary) -> bool:
 
 func cast(i: int) -> void:
 	var id = S().eq[i]
-	if id == null: g.say("No skill in slot %d. Press F9 for Skills to equip one." % (i + 1), Color("#cbb898")); return
+	if id == null: g.say("No skill in slot %d. Press {key:skills} for Skills to equip one." % (i + 1), Color("#cbb898")); return
 	var s = SK.get(id)
 	if s == null or not S().l.has(id): return
 	if float(cd.get(id, 0.0)) > 0.0: g.say("%s is ready in %d s." % [s.n, ceili(cd[id])], Color("#cbb898")); Sfx.play("hurt", -22.0, 1.6); return
@@ -607,7 +607,7 @@ func _people() -> void:
 					if not _wall(q.x, q.y): at = q; break
 				if at != null: break
 			if at == null: at = Vector2(p.x + f.x * 2.0, p.z + f.y * 2.0)
-			if not S().met.has(id): g.say("A stranger approaches: %s wants a word. Press G." % N.n, Color(D.RSPEC[N.sp].c))
+			if not S().met.has(id): g.say("A stranger approaches: %s wants a word. Press {key:use}." % N.n, Color(D.RSPEC[N.sp].c))
 		elif g.in_wild:
 			var sp = spot(id)
 			if sp != null and Vector2(sp.x - p.x, sp.y - p.z).length() < 150.0: at = sp
@@ -840,7 +840,7 @@ func draw(s0, R: Rect2, x: float, y: float) -> void:
 	ty = bottom + 14
 	var Ps = SK.get(pick) if SK.has(pick) and SK[pick].sp == sel else null
 	if Ps == null:
-		s0._txt(Vector2(tx, ty + 12), "Click a skill to see what it does and what it needs. F5-F8 use the four active skills you equip; passives always work. Magic stays on keys 1-5.", 12, Color("#9a8468")); return
+		s0._txt(Vector2(tx, ty + 12), "Click a skill to see what it does and what it needs. {key:skill1}, {key:skill2}, {key:skill3} and {key:skill4} use the four active skills you equip; passives always work. Magic stays on keys 1-5.", 12, Color("#9a8468")); return
 	var S2 := state(Ps)
 	s0._txt(Vector2(tx, ty + 14), Ps.n, 17, Color("#ffe8b0"))
 	s0._txt(Vector2(tx + 260, ty + 14), ("Active skill · cooldown %d s%s" % [int(Ps.cd if float(Ps.cd) > 0 else 5), (" · %d stamina" % int(Ps.st)) if float(Ps.st) > 0 else ""]) if Ps.ty == "a" else "Passive (always on)", 12, Color("#9a8468"))
@@ -873,7 +873,7 @@ func hud(c: Control, V: Vector2) -> void:
 		var r := Rect2(V.x - 4 * 50 - 12 + i * 50, V.y - 128, 46, 46)
 		var id = eq[i]; var s = SK.get(id) if id != null else null
 		c.draw_rect(r, Color(0.08, 0.05, 0.04, 0.85)); c.draw_rect(r, Color(D.RSPEC[s.sp].c) if s != null else Color("#3a3028"), false, 2.0)
-		c.draw_string(f, r.position + Vector2(3, 12), "F%d" % (i + 5), HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#cbb898"))
+		c.draw_string(f, r.position + Vector2(3, 12), Final.key_name("skill%d" % (i + 1)), HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#cbb898"))
 		if s != null:
 			c.draw_string(f, r.position + Vector2(4, 32), str(s.n).substr(0, 7), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("#ffe8b0"))
 			if cd.has(id):

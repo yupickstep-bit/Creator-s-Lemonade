@@ -34,8 +34,8 @@ const SP := {
 }
 const AB := {"night": "Moonlit: 30% faster at night", "sand": "Sand runner: 25% faster in the desert", "fang": "Pack hunter: +15% damage while riding",
 	"water": "Gallops through water at full speed", "shadow": "Shadow cloak: foes lose track of you while you ride",
-	"heal": "Healing horn: restores 2% HP a second and cures burning and poison", "fly": "Flight: hold Space to climb, let go to glide",
-	"frost": "Frost breath: every attack also breathes ice on foes in front of you", "fire": "Flight and fire breath: hold Space to climb; every attack breathes fire"}
+	"heal": "Healing horn: restores 2% HP a second and cures burning and poison", "fly": "Flight: hold {key:jump} to climb, let go to glide",
+	"frost": "Frost breath: every attack also breathes ice on foes in front of you", "fire": "Flight and fire breath: hold {key:jump} to climb; every attack breathes fire"}
 const SH := {
 	"horse": {"by": 1.25, "bl": 1.05, "br": 0.5, "leg": 0.95, "neck": 0.8, "na": 0.62, "head": 0.42, "tail": "hair", "ears": true, "scale": 0.5},
 	"stag": {"by": 1.25, "bl": 0.95, "br": 0.44, "leg": 1.05, "neck": 0.8, "na": 0.7, "head": 0.36, "tail": "tuft", "ears": true, "antlers": true, "scale": 0.5},
@@ -459,9 +459,9 @@ func mount(w: Dictionary, tame: bool) -> void:
 	wing = wing_max()
 	Sfx.play("dash", -10.0, 0.8)
 	g.shake(0.3)
-	if tame: g.say("You leap onto the %s! It bucks: keep your balance with A and D until it trusts you." % SP[w.c.sp].n, Color("#ffd27a"))
+	if tame: g.say("You leap onto the %s! It bucks: keep your balance with {key:lean} until it trusts you." % SP[w.c.sp].n, Color("#ffd27a"))
 	else:
-		g.say("You ride %s. Press V to get down." % w.c.name, Color("#ffd27a"))
+		g.say("You ride %s. Press {key:mount} to get down." % w.c.name, Color("#ffd27a"))
 		if SP[w.c.sp].ab != "": g.say(AB[SP[w.c.sp].ab] + ".", Color("#7de0ff"))
 
 
@@ -473,7 +473,7 @@ func dismount(quiet := false) -> void:
 	ride = {}
 	if w.mine:
 		_remove(w)
-		if not quiet: g.say("%s trots home to the stable. Press V to call it again." % w.c.name)
+		if not quiet: g.say("%s trots home to the stable. Press {key:mount} to call it again." % w.c.name)
 	else: w.flee = 5.0
 	p.x += cos(p.yaw) * 0.9; p.z -= sin(p.yaw) * 0.9
 	if g.dun.is_wall(p.x, p.z): p.x = w.x; p.z = w.z
@@ -514,7 +514,7 @@ func call_mount() -> void:
 	if a.is_empty():
 		var any = C.horse[0] if not C.horse.is_empty() else (C.beast[0] if not C.beast.is_empty() else null)
 		if any == null:
-			g.say("Your stables are empty. Tame a creature out in the world: walk up to it and press G." if C.stab.get("horse", false) or C.stab.get("beast", false)
+			g.say("Your stables are empty. Tame a creature out in the world: walk up to it and press {key:use}." if C.stab.get("horse", false) or C.stab.get("beast", false)
 				else "Build a stable with the Stablemaster in Aldmoor, then tame a horse out in the world.")
 			return
 		C.act = any.id; a = find_owned(C.act)
@@ -640,7 +640,7 @@ func _ride_tick(dt: float) -> void:
 		var hard: float = S0.tame / 6.0 * max(0.4, 1.0 - tam * 0.004)
 		ride.v += ((randf() - 0.5) * 4.5 * hard + sin(ride.t * 1.7) * 1.4 * hard) * dt
 		ride.v *= pow(0.25, dt)
-		var lean := force_lean
+		var lean: float = force_lean + p.pad_move.y
 		if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 			if p.key(KEY_A): lean -= 1.0
 			if p.key(KEY_D): lean += 1.0
@@ -798,9 +798,9 @@ func hud_draw(h, V: Vector2) -> void:
 		h.draw_rect(Rect2(x, by, w, 16), Color("#6a4a26"), false, 2.0)
 		var nx: float = x + w * (0.5 + clampf(ride.b, -1.0, 1.0) * 0.5)
 		h.draw_rect(Rect2(nx - 3, by - 4, 6, 24), Color.WHITE)
-		h._txt(Vector2(V.x / 2.0, by + 34), "Keep the needle in the green: A leans left, D leans right", 12, Color("#c8bca8"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+		h._txt(Vector2(V.x / 2.0, by + 34), Final.keys("Keep the needle in the green with {key:lean}"), 12, Color("#c8bca8"), HORIZONTAL_ALIGNMENT_CENTER, 0)
 		return
-	var line := "Riding %s  ·  %d%% speed  ·  V to get down" % [ride.c.name, roundi(spd() * 100.0)]
+	var line := "Riding %s  ·  %d%% speed  ·  %s to get down" % [ride.c.name, roundi(spd() * 100.0), Final.key_name("mount")]
 	h._txt(Vector2(V.x / 2.0, V.y - 140), line, 14, Color("#ffe8c0"), HORIZONTAL_ALIGNMENT_CENTER, 0)
 	if flyer():
 		var ww := 200.0; var x2 := V.x / 2.0 - ww / 2.0; var y2 := V.y - 132.0

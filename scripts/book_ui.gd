@@ -85,7 +85,7 @@ func _draw() -> void:
 		"beasts": _draw_beasts(x, y, R)
 		"gates": _h = g.gates.draw_list(self, x, y - scroll, R, clip)
 	if msg != "": _txt(Vector2(R.get_center().x, R.end.y - 12), msg, 15, Color("#ffcf8a"), true)
-	_txt(Vector2(R.position.x + 20, R.end.y - 12), "J or Esc to close · wheel scrolls", 12, Color(1, 1, 1, 0.4))
+	_txt(Vector2(R.position.x + 20, R.end.y - 12), Final.keys("{key:journal} or {key:esc} to close · wheel scrolls"), 12, Color(1, 1, 1, 0.4))
 
 
 func _draw_guild(x: float, y: float, R: Rect2) -> void:

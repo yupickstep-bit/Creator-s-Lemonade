@@ -95,7 +95,6 @@ func _draw() -> void:
 	if p.pT > 0.0: draw_rect(Rect2(Vector2.ZERO, V), Color(0.4, 0.9, 0.2, 0.07))
 	# crosshair
 	var c := V / 2.0
-	if g.split and g.split.on: c.x = V.x / 4.0   # split screen: Player 1 has the left half
 	if g.feel: g.feel.draw_hud(self, V, c)   # slow motion, low health, where blows came from
 	var near = g.near_pick
 	# a card is up where the crosshair and the prompts are (you died, or the run is over), or the "Click to play" one, down to the tips
@@ -103,57 +102,60 @@ func _draw() -> void:
 	var click: bool = not dead and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and not g.inv.visible and not g.stations.visible and not g.elev_ui.visible and not g.craft.visible and not g.forge_ui.visible and not g.realm_ui.visible and not g.book.visible and not g.net_ui.busy() and not g.settings_ui.busy() and not g.worldmap.visible and not g.talk_ui.visible
 	if Settings.val("crosshair") and not dead: _cross(c)
 	var st = g.town.near_station() if g.in_town else null
+	var ask := ""; var ask_c := Color("#f6cf4e"); var ask_sub: Array = []   # what the use key does here, its colour, a small line under it
 	if dead: pass
 	elif g.spec and g.spec.near_station() != null and st == null:
-		_ptxt(c + Vector2(0, 48), "[G] " + g.spec.near_station().n, 18, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+		ask = g.spec.near_station().n
 	elif g.in_wild and Vector2(g.player.x - g.wild.gate.x, g.player.z - g.wild.gate.y).length() < 2.4:
-		_ptxt(c + Vector2(0, 48), "[G] enter Aldmoor", 18, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+		ask = "enter Aldmoor"
 	elif g.in_wild and g.transport.near_s != null:
-		_ptxt(c + Vector2(0, 48), "[G] " + g.transport.near_s.label, 18, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+		ask = g.transport.near_s.label
 	elif g.in_wild and g.gates and g.gates.near_gate != null:
 		var gq: Dictionary = g.gates.near_gate
-		_ptxt(c + Vector2(0, 48), "[G] look into the Rank %s gate" % gq.shown, 18, Color(g.gates.rank_info(gq.shown).get("colour", "#ffffff")), HORIZONTAL_ALIGNMENT_CENTER, 0)
+		ask = "look into the Rank %s gate" % gq.shown; ask_c = Color(g.gates.rank_info(gq.shown).get("colour", "#ffffff"))
 	elif g.in_wild and g.mounts.near_w != null and not g.mounts.riding():
 		var nw: Dictionary = g.mounts.near_w
-		_ptxt(c + Vector2(0, 48), "[G] leap on the %s and tame it" % Mounts.SP[nw.c.sp].n, 18, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
-		_txt(c + Vector2(0, 68), nw.c.name, 13, Color(Mounts.RAR_C[Mounts.rar(nw.c.sp)]), HORIZONTAL_ALIGNMENT_CENTER, 0)
+		ask = "leap on the %s and tame it" % Mounts.SP[nw.c.sp].n
+		ask_sub = [nw.c.name, Color(Mounts.RAR_C[Mounts.rar(nw.c.sp)])]
 	elif (g.in_wild or (g.in_cave and (g.cave.has("st") or g.cave.has("realm")))) and g.structs.near_station() != null:
-		_ptxt(c + Vector2(0, 48), "[G] " + g.structs.near_station().n, 18, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+		ask = g.structs.near_station().n
 	elif g.in_wild and g.roads.near_station() != null:
 		var rs2 = g.roads.near_station()
-		_ptxt(c + Vector2(0, 48), "[G] " + ("rest at " if rs2.key == "inn" else "shop at the ") + rs2.n, 18, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+		ask = ("rest at " if rs2.key == "inn" else "shop at the ") + rs2.n
 	elif g.in_wild and g.wyrm.anelse_near() != null:
-		_ptxt(c + Vector2(0, 48), "[G] " + g.wyrm.anelse_near().n, 18, Color("#fff4d0"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+		ask = g.wyrm.anelse_near().n; ask_c = Color("#fff4d0")
 	elif g.in_wild and g.base.near_station() != null:
-		_ptxt(c + Vector2(0, 48), "[G] " + g.base.near_station().n, 18, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+		ask = g.base.near_station().n
 	elif g.in_wild and g.orrin.near_station() != null:
-		_ptxt(c + Vector2(0, 48), "[G] " + g.orrin.near_station().n, 18, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+		ask = g.orrin.near_station().n
 	elif g.in_wild and g.story.near_station() != null:
-		_ptxt(c + Vector2(0, 48), "[G] " + g.story.near_station().n, 18, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+		ask = g.story.near_station().n
 	elif g.in_wild and g.king.lamp_near() != null:
-		_ptxt(c + Vector2(0, 48), "[G] rub the lamp", 18, Color("#9ac8ff"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+		ask = "rub the lamp"; ask_c = Color("#9ac8ff")
 	elif g.in_wild and g.wyrm.tame_near() != null:
-		_ptxt(c + Vector2(0, 48), "[G] " + g.wyrm.tame_near().n, 18, Color("#ffe8a0"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+		ask = g.wyrm.tame_near().n; ask_c = Color("#ffe8a0")
 	elif g.in_wild and g.vast.near_station() != null:
-		_ptxt(c + Vector2(0, 48), "[G] " + g.vast.near_station().n, 18, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+		ask = g.vast.near_station().n
 	elif g.in_wild and g.places.near_station() != null:
-		_ptxt(c + Vector2(0, 48), "[G] " + g.places.prompt(g.places.near_station()), 18, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+		ask = g.places.prompt(g.places.near_station())
 	elif g.in_wild and g.shattered.near_ladder() != null:
-		_ptxt(c + Vector2(0, 48), "[G] climb " + ("down into the chasm" if g.shattered.near_ladder().down else "up the ladder"), 18, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+		ask = "climb " + ("down into the chasm" if g.shattered.near_ladder().down else "up the ladder")
 	elif g.in_wild and g.shattered.near_station() != null:
-		_ptxt(c + Vector2(0, 48), "[G] speak with " + g.shattered.near_station().n, 18, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+		ask = "speak with " + g.shattered.near_station().n
 	elif g.in_wild and g.realm_world.near_station() != null:
 		var rs = g.realm_world.near_station()
-		_ptxt(c + Vector2(0, 48), "[G] " + ("speak with " if rs.key == "ruler" else "") + rs.n, 18, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+		ask = ("speak with " if rs.key == "ruler" else "") + rs.n
 	elif st != null:
-		_ptxt(c + Vector2(0, 48), "[G] " + ("talk to " if st.key == "person" else ("go into " if st.key.begins_with("door:") else ("leave by " if st.key == "exit" else ""))) + st.n, 18, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+		ask = ("talk to " if st.key == "person" else ("go into " if st.key.begins_with("door:") else ("leave by " if st.key == "exit" else ""))) + st.n
 	elif g.deep.near_station() != null:
-		_ptxt(c + Vector2(0, 48), "[G] " + g.deep.near_station().n, 18, Color("#c8a8e8"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+		ask = g.deep.near_station().n; ask_c = Color("#c8a8e8")
 	elif g.extras.near_crack:
-		_ptxt(c + Vector2(0, 48), "[G] break the cracked wall", 18, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+		ask = "break the cracked wall"
 	elif near != null:
 		var what: String = {"chest": "open the chest", "vault": "open the Vault", "elevator": "ride the elevator", "dforge": "forge at the Ancient Dwarven Forge", "ore": "mine the seam of " + str(near.get("n", "ore"))}.get(near.kind, "")
-		_ptxt(c + Vector2(0, 48), "[G] " + what, 18, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+		ask = what
+	if ask != "": _ptxt(c + Vector2(0, 48), "[%s] %s" % [Final.key_name("use"), ask], 18, ask_c, HORIZONTAL_ALIGNMENT_CENTER, 0)
+	if not ask_sub.is_empty(): _txt(c + Vector2(0, 68), ask_sub[0], 13, ask_sub[1], HORIZONTAL_ALIGNMENT_CENTER, 0)
 	# someone you're looking for
 	var tp = g.people.track_pos() if g.people else null
 	if tp != null:
@@ -167,7 +169,7 @@ func _draw() -> void:
 	# someone you could talk to
 	if not dead and not g.talk_ui.visible and not g.transport.busy():
 		var tt = g.talk_target()
-		if tt != null: _txt(c + Vector2(0, 74), "[T] talk to " + str(tt.name), 15, Color("#e8d8b8"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+		if tt != null: _txt(c + Vector2(0, 74), "[%s] talk to %s" % [Final.key_name("talk"), tt.name], 15, Color("#e8d8b8"), HORIZONTAL_ALIGNMENT_CENTER, 0)
 	# health
 	var hb := Rect2(24, V.y - 54, minf(300.0, V.x / 2.0 - 256.0), 22)   # on a narrow page it ends before the hotbar
 	UIKit.card(self, hb, Color(0, 0, 0, 0.6))
@@ -214,7 +216,7 @@ func _draw() -> void:
 		_title("%s%s%s%s" % [where, "" if safe else "  ·  Danger %d" % (Structs.way_lv(ruin) if not ruin.is_empty() else g.floor_n), "  ·  swimming" if p.swim else "", g.roads.storm_hud()], Color("#ff9a7a") if g.roads.storm.ph != "none" else Color("#c9e4a0"))
 	else: _title("Floor %d  ·  %s" % [g.floor_n, DB.biome_of(g.floor_n).n], Color("#f3e6c8"))
 	var ly := 62.0 + _top
-	_txt(Vector2(24, ly), "%d coins   %d kill%s   %d potion%s [H]" % [p.coins, p.kills, "" if p.kills == 1 else "s", p.potions, "" if p.potions == 1 else "s"], 18, Color("#f6cf4e"))
+	_txt(Vector2(24, ly), "%d coins   %d kill%s   %d potion%s [%s]" % [p.coins, p.kills, "" if p.kills == 1 else "s", p.potions, "" if p.potions == 1 else "s", Final.key_name("potion")], 18, Color("#f6cf4e"))
 	if g.in_town or g.in_wild:
 		var wn: String = {"clear": "", "rain": " · rain", "snow": " · snow", "ash": " · falling ash", "dust": " · dust storm"}.get(g.sky.weather if g.sky.wx_k > 0.3 else "clear", "")
 		ly += 26.0; _txt(Vector2(24, ly), g.sky.clock_name() + wn, 16, Color("#c9c4d4"))
@@ -292,15 +294,15 @@ func _draw() -> void:
 		draw_rect(Rect2(Vector2.ZERO, V), Color(0, 0, 0, 0.45))
 		_card(V, V.y / 2 - 40, [["Creator's Lemonade", 44, 26, Color("#f6cf4e")], ["Click to play · Q to save and go to the title", 24, 17, Color.WHITE]])
 		# in lines that fit, and below the [G] and [T] prompts of whatever you stand at (it ran off the screen and over them)
-		_card(V, V.y / 2 + 116, [[g.final.keyed("{key:fwd} {key:left} {key:back} {key:right} move · mouse look · Left click attack · Right click other hand · {key:jump} jump · {key:sprint} sprint · Shift roll · Right click heavy attack (two-handed) · {key:inv} inventory · {key:use} talk/use · wheel or 1–9 hotbar · Tab swap hands · {key:char} character · {key:journal} journal · {key:net} multiplayer · {key:chat} chat · Esc pause").replace(" ", "\u00a0").replace("·\u00a0", "· "), 15, 15, Color("#c9c4d4")]])   # a key stays with what it does
+		_card(V, V.y / 2 + 116, [[Final.keys("{key:walk} move · mouse look · Left click attack · Right click other hand · {key:jump} jump · {key:sprint} sprint · Shift roll · Right click heavy attack (two-handed) · {key:inv} inventory · {key:use} use · {key:talk} talk · wheel or 1–9 hotbar · Tab swap hands · {key:char} character · {key:journal} journal · {key:net} multiplayer · {key:chat} chat · Esc pause").replace(" ", "\u00a0").replace("·\u00a0", "· "), 15, 15, Color("#c9c4d4")]])   # a key stays with what it does
 	if g.over and g.hard_fallen:
 		var ch := Chars.me()
 		draw_rect(Rect2(Vector2.ZERO, V), Color(0.12, 0.02, 0.02, 0.92))
 		_card(V, V.y / 2 - 40, [["%s has fallen" % ch.name, 44, 26, Color("#ff6a5a")], ["Died %s, aged %d, at level %d." % [ch.get("diedWhere", ""), floori(float(ch.age)), int(Skills.sk(g).L)], 19, 19, Color("#bfae94")],
-			["Hardcore characters do not come back. Lefisha will remember them. · Press Enter for the title screen", 17, 17, Color("#bfae94")]])
+			["Hardcore characters do not come back. Lefisha will remember them. · Press %s for the title screen" % Final.key_name("enter"), 17, 17, Color("#bfae94")]])
 	elif g.over:
 		draw_rect(Rect2(Vector2.ZERO, V), Color(0.1, 0, 0, 0.6))
-		_card(V, V.y / 2 - 20, [["You fell on floor %d" % g.floor_n, 40, 26, Color("#ff6a5a")], ["%d kill%s · %d coins · Your Vault is safe · Press Enter for the title screen" % [p.kills, "" if p.kills == 1 else "s", p.coins], 20, 17, Color.WHITE]])
+		_card(V, V.y / 2 - 20, [["You fell on floor %d" % g.floor_n, 40, 26, Color("#ff6a5a")], ["%d kill%s · %d coins · Your Vault is safe · Press %s for the title screen" % [p.kills, "" if p.kills == 1 else "s", p.coins, Final.key_name("enter")], 20, 17, Color.WHITE]])
 
 
 ## a card in the middle of the screen (you died, click to play): rows of [text, size, smallest size, colour], the first line's
@@ -475,7 +477,7 @@ func _gear_row(V: Vector2, p) -> void:
 		draw_rect(r, _rc(it.rar), false, 1.5)
 		var B: Dictionary = DB.IT.ARMS if it.cat == "arm" else DB.IT.TRKS
 		_txt(r.position + Vector2(13, 18), String(B[it.bases[0]].n).substr(0, 2), 12, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
-	_txt(Vector2(x0, V.y - 128), g.final.keyed("{key:inv} inventory  ·  {key:char} character") + "  ·  pack %d/%d" % [p.bag.size(), p.BAGMAX], 12, Color(1, 1, 1, 0.45))
+	_txt(Vector2(x0, V.y - 128), "%s inventory  ·  %s character  ·  pack %d/%d" % [Final.key_name("inv"), Final.key_name("char"), p.bag.size(), p.BAGMAX], 12, Color(1, 1, 1, 0.45))
 
 
 func _char_panel(V: Vector2, p) -> void:
@@ -628,7 +630,7 @@ func _bars(x0: float, y0: float, w: float, p) -> void:
 	UIKit.card(self, xr, Color(0, 0, 0, 0.6))
 	draw_rect(Rect2(xr.position, Vector2(xr.size.x * clamp(float(K.xp) / need, 0.0, 1.0), xr.size.y)), Color("#7de07d"))
 	var lt := "Level %d" % K.L
-	if int(K.pts) > 0: lt += " · %d point%s (E)" % [K.pts, "" if int(K.pts) == 1 else "s"]
+	if int(K.pts) > 0: lt += " · %d point%s (%s)" % [K.pts, "" if int(K.pts) == 1 else "s", Final.key_name("inv")]
 	var Vy := size.y
 	var mt := "·  ✦ Magic ×%.2f" % Skills.mag_pow(g)
 	var z := UIKit.fit_size(lt + mt, x0 - 42.0, 14)   # both beside the hotbar, however narrow the page

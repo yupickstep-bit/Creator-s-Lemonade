@@ -1326,7 +1326,7 @@ func mine(p: Dictionary) -> void:
 	b.x.g = float(b.x.get("g", 0.0)) + float(ND.get("gather_xp", 6.0))
 	tool.d = int(tool.d) - 1
 	if int(tool.d) <= 0:
-		b.t.erase("pick"); g.say("Your %s Pickaxe broke. Make a new one on the Build page (B)." % Base.BTIER[int(tool.l)], Color("#ff9a7a")); Sfx.play("hurt", -10.0, 1.4)
+		b.t.erase("pick"); g.say("Your %s Pickaxe broke. Make a new one on the Build page ({key:build})." % Base.BTIER[int(tool.l)], Color("#ff9a7a")); Sfx.play("hurt", -10.0, 1.4)
 	if p.node.has_meta("seam"): OreSeam.set_state(p.node.get_meta("seam"), OreSeam.state_for(int(ND.get("strikes", 3)) - used - 1, int(ND.get("strikes", 3))))
 	if used + 1 >= int(ND.get("strikes", 3)):
 		g.pickups.erase(p); p.node.queue_free()

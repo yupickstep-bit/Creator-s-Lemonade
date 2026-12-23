@@ -171,7 +171,7 @@ func _draw() -> void:
 		_: _draw_forge(Rect2(U.position, U.size / minf(1.0, U.size.x / UIKit.fit_least("forge"))), x, y)
 	UIKit.shrink_end(self, U)
 	if msg != "": _txt(Vector2(R.get_center().x, R.end.y - 14), msg, 15, msg_c, true)
-	_txt(Vector2(R.position.x + 20, R.end.y - 14), "Esc to leave", 12, Color(1, 1, 1, 0.4))
+	_txt(Vector2(R.position.x + 20, R.end.y - 14), Final.keys("{key:esc} to leave"), 12, Color(1, 1, 1, 0.4))
 
 
 func _draw_forge(R: Rect2, x: float, y: float) -> void:
@@ -300,13 +300,13 @@ func _s_anvil(x: float, y: float, w: float) -> void:
 		if F.construct.has("q"): _txt(o + Vector2(320, 150), "Last shaping: %d%%" % roundi(F.construct.q * 100), 15, Color("#7de07d"), true)
 		_btn(Rect2(r.position.x, r.end.y + 10, 200, 34), "Start shaping", "anvil", null, true, true)
 	elif ph == "heat":
-		_txt(o + Vector2(320, 40), "Keep it glowing: press Space or click to pump the bellows", 15, Color.WHITE, true)
+		_txt(o + Vector2(320, 40), Final.keys("Keep it glowing: press {key:strike} to pump the bellows"), 15, Color.WHITE, true)
 		draw_rect(Rect2(o + Vector2(560, 60), Vector2(30, 200)), Color("#222222"))
 		draw_rect(Rect2(o + Vector2(560, 60 + 200 * 0.25), Vector2(30, 200 * 0.2)), Color("#d8a040"))
 		draw_rect(Rect2(o + Vector2(565, 60 + 200 * (1.0 - heat)), Vector2(20, 6)), glow)
 		_txt(o + Vector2(548, 285), "%.1fs / 3s" % M.tGood, 13, Color.WHITE)
 	elif ph == "strike":
-		_txt(o + Vector2(320, 40), "Strike %d of 5: Space or click when the mark is in the gold" % (M.strikes.size() + 1), 15, Color.WHITE, true)
+		_txt(o + Vector2(320, 40), "Strike %d of 5: %s when the mark is in the gold" % [M.strikes.size() + 1, Final.key_name("strike")], 15, Color.WHITE, true)
 		draw_rect(Rect2(o + Vector2(120, 70), Vector2(400, 24)), Color("#222222"))
 		draw_rect(Rect2(o + Vector2(320 - M.zone * 200, 70), Vector2(M.zone * 400, 24)), Color("#e8c050"))
 		draw_rect(Rect2(o + Vector2(120 + M.mark * 400 - 2, 64), Vector2(4, 36)), Color.WHITE)

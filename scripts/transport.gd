@@ -1049,7 +1049,7 @@ func boat_on(k: String, x: float, z: float) -> void:
 	p.x = x; p.z = z; p.jy = 0.06; p.vy = 0.0
 	if p.mv: p.mv.dv = 0.0; p.mv.gl = {}
 	Sfx.play("swing", -10.0, 0.6)
-	g.say("You cast off. W rows, the mouse steers. Run onto a shore or press G to step out.", Color("#9fd8ff"))
+	g.say("You cast off: {key:row} rows, {key:look} steers. Run onto a shore or press {key:use} to step out.", Color("#9fd8ff"))
 
 
 ## steering: called by the player instead of walking
@@ -1312,7 +1312,7 @@ func draw(st, R: Rect2, x: float, y: float) -> void:
 		"post":
 			var P: Dictionary = o
 			st._txt(Vector2(x, y), "%s coach post" % P.n, 26, Color("#ffcf9a"))
-			y = st._wrap(Vector2(x, y + 22), "The coach takes the roads to any post you have already found. You ride up on the driver's box the whole way and can look about. Press G to get down early.", 13, Color("#a8a2b4"), W) + 6
+			y = st._wrap(Vector2(x, y + 22), "The coach takes the roads to any post you have already found. You ride up on the driver's box the whole way and can look about. Press {key:use} to get down early.", 13, Color("#a8a2b4"), W) + 6
 			if T.cargo != null and T.cargo.to == P.id:
 				row.call(y); st._txt(Vector2(x + 10, y + 20), "Your cargo is for this post.", 14, Color("#7de07d"))
 				st._btn(Rect2(x + W - 260, y + 3, 250, 24), "Hand it over (%d coins)" % T.cargo.pay, "trncargodone", P.id, true, true); y += 36
@@ -1381,7 +1381,7 @@ func draw(st, R: Rect2, x: float, y: float) -> void:
 		"dock":
 			var D: Dictionary = o; var B = T.boat
 			st._txt(Vector2(x, y), D.n, 26, Color("#ffcf9a"))
-			y = st._wrap(Vector2(x, y + 22), "A landing stage. In a boat, W rows and the mouse steers. Run the bow onto a shore, or press G, to step out. The boat stays where you leave it.", 13, Color("#a8a2b4"), W) + 6
+			y = st._wrap(Vector2(x, y + 22), "A landing stage. In a boat, {key:row} rows and {key:look} steers. Run the bow onto a shore, or press {key:use}, to step out. The boat stays where you leave it.", 13, Color("#a8a2b4"), W) + 6
 			row.call(y, 34 + 32 * 3)
 			st._txt(Vector2(x + 10, y + 20), "Your boat: " + (BOAT[B.k].n if B != null else "none"), 15, Color.WHITE)
 			if B != null: st._btn(Rect2(x + W - 260, y + 4, 250, 26), "Bring it round and cast off", "trnlaunch", null, true, true)
