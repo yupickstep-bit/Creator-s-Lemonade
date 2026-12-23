@@ -72,6 +72,10 @@ func _ready() -> void:
 	var inn = RD.stations.filter(func(s): return s.town == t0.id and s.key == "inn")[0]
 	p.hp = 10.0
 	check(RD.inn("rest").begins_with("You sleep") and p.hp == p.max_hp, "the inn: a bed for the night")
+	var day0: int = g.sky.dayn; var purse: int = p.coins
+	g.sky.tod = 0.3; g.life.slept = -1.0; p.hp = 10.0
+	check(RD.inn("sleep").begins_with("You sleep until nightfall") and p.hp == p.max_hp and g.sky.dayn == day0 and g.mounts.night() and p.coins == purse - RD.inn_cost(), "or until nightfall, for the same price")
+	check(RD.inn("sleep").begins_with("You sleep until morning") and g.sky.dayn == day0 + 1 and not Aldmoor.tired(g), "and until morning")
 	RD.inn("ale")
 	check(g.prog.has("inn_talk"), "and a round for the room loosens tongues")
 	g.stations.tshop = inn.shop; g.stations.open("inn"); await frames(2); g.stations.close()

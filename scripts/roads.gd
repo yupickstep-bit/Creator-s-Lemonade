@@ -345,14 +345,16 @@ func inn_cost() -> int: return roundi(20.0 * g.stations.shop_f())
 
 
 func inn(what: String) -> String:
-	var c := inn_cost() if what == "rest" else inn_cost() / 2
+	var c := inn_cost() / 2 if what == "ale" else inn_cost()
 	var p = g.player
 	if p.coins < c: return "Not enough coins."
 	p.coins -= c
-	if what == "rest":
+	if what != "ale":
 		p.hp = p.max_hp; p.burn = 0.0; p.pT = 0.0
 		Sfx.play("chest")
-		return "You sleep soundly and wake fully rested."
+		if what == "rest": return "You sleep soundly for an hour and wake fully rested."
+		Aldmoor.sleep_on(g)
+		return "You sleep until %s and wake fully rested." % ("nightfall" if Aldmoor.late(g) else "morning")
 	var D := Realms.dip(g)
 	var pool: Array = GOSSIP.duplicate()
 	for l in D.log.slice(0, 4): pool.append("Did you hear? " + str(l))

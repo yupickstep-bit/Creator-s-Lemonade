@@ -1435,8 +1435,10 @@ func _draw_inn(R: Rect2, x: float, y: float) -> void:
 	_txt(Vector2(x, y), "\"Welcome, traveller! A warm bed, a hot stew and all the gossip you can stand.\"", 15, Color("#e8dcc0"))
 	y += 22
 	var c: int = g.roads.inn_cost()
-	_btn(Rect2(x, y, 300, 32), "Rest the night (%d coins): full health" % c, "tinn", "rest", g.player.coins >= c, true)
-	_btn(Rect2(x + 310, y, 220, 32), "Buy a round (%d coins)" % (c / 2), "tinn", "ale", g.player.coins >= c / 2)
+	var late := Aldmoor.late(g); var up: bool = not late and not Aldmoor.tired(g)   # (wide awake)
+	_btn(Rect2(x, y, 260, 32), "Rest an hour (%d coins): full health" % c, "tinn", "rest", g.player.coins >= c, true)
+	_btn(Rect2(x + 270, y, 270, 32), "You only just got up" if up else "Sleep until %s (%d coins)" % ["morning" if late else "nightfall", c], "tinn", "sleep", g.player.coins >= c and not up)
+	_btn(Rect2(x + 550, y, 200, 32), "Buy a round (%d coins)" % (c / 2), "tinn", "ale", g.player.coins >= c / 2)
 	y += 58
 	if g.prog.has("inn_talk"): y = _wrap(Vector2(x, y), str(g.prog.inn_talk), 15, Color("#ffd8a0"), R.size.x - 60) + 10
 	_txt(Vector2(x, y), "News from the road:", 16, Color("#f6cf4e"))

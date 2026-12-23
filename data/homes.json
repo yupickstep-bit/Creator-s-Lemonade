@@ -19,6 +19,8 @@
 	"lane": {"half_pad": 0.3, "depth": 2.0, "depth_k": 0.6},
 	"room": {"bed_gap": 0.35},
 	"schedule": {"wake": 6.5, "out": 8.0, "home": 19.0, "bed": 21.5},
+	"_rest": "Your own beds and the inns' (Aldmoor.sleep_on). A day is 1.0 and begins at 6:00: morning and night are when you wake, up is how long you must have been awake before you can sleep through a day. well_s: how long you stay Well Rested; again_s: how soon after a nap lying down again means sleeping on.",
+	"rest": {"morning": 0.03, "night": 0.61, "up": 0.25, "well_s": 1200, "again_s": 60},
 	"tiers": {"potato": 0, "light": 1, "full": 2, "high": 3},
 	"items": {
 		"bed": {"size": [1.0, 0.55, 2.0], "tier": "potato"},

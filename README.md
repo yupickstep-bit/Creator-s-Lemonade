@@ -63,11 +63,11 @@ Every life starts in a loincloth, with an Iron Sword and 5,000 coins (`data/star
 - Five districts: **Market Row** along the north wall, **the Gate Ward** by the West Gate, **the Plaza**, **Castle Square** and **the South Ward**. The top-left of the screen says where you are.
 - **Castle Aldmoor** (the Great Hall and its court) and the **Adventurers' Hall** (six adventurers with tips, and the guild board) are real buildings, like every house in town: walk in and out through their doors.
 - **The Royal Housing Office** in the South Ward: build a Cottage (1,500, in Timber, Stone, Elven or Dwarven style) or buy a Townhouse (4,000), then grow it into a Manor and a Great Keep. Furnish it: chests that open your Vault, your own forge, a garden that gives materials every 20 minutes, a fireplace, and things to look at.
-- **Your house** is where you wake after a fall. Sleep in your bed to wake **Well Rested** (+8% damage and +2 regen for 20 minutes; at night you sleep till morning). Sitting by your fire adds +2 regen.
+- **Your house** is where you wake after a fall. Sleep in your bed to wake **Well Rested** (+8% damage and +2 regen for 20 minutes). At night you sleep till morning; by day you take a nap, and if you lie down again you sleep till nightfall (once you have been up a while). Sitting by your fire adds +2 regen.
 - Outside the West Gate is the **Outer Ward**, where monsters don't come, and **Lower Aldmoor** along the road west, with Old Maren of the Gatehouse Rest, Corwen the carter and Sister Pell.
 
 ## Towns and roads
-- **Towns** stand around every kingdom (Millbrook, Ashford and Greenhollow near Aldmoor), each on its own road. Every town has an **inn** (a bed for the night, a round for the room, and the news from the road) and three shops; every kingdom has a **market row** outside its south gate.
+- **Towns** stand around every kingdom (Millbrook, Ashford and Greenhollow near Aldmoor), each on its own road. Every town has an **inn** (a bed for an hour or until nightfall or morning, a round for the room, and the news from the road) and three shops; every kingdom has a **market row** outside its south gate.
 - **Shops:** the Trinketsmith sells trinkets with the land's own blessing, the Alchemist sells potions and **elixirs** that bless you for 10 to 30 minutes, the Gem Cutter sells wand gems and the Armorer sells weapons and armor. Stock changes every 30 minutes and gets better as the kingdom grows.
 - **Crowds** fill the towns and kingdoms by day and go home at night.
 - **Trade wagons** travel the roads with two guards. Some are ambushed by bandits or monsters: drive them off and the merchants pay you. A lost wagon sours the two kingdoms on each other.
@@ -240,7 +240,7 @@ Eighteen Titans wait in arenas of standing stones across the lands. Come close a
 Far to the south-east, chasms split the land into plateaus joined by bridges. Ten highprinces hold warcamps there against the Voidbringers, who raid out of the chasms and race you for the heartgem cocoons. Climb down a ladder (**G**) to hunt in the chasms, where Chasm Leviathans prowl.
 
 ## Caves, ruins and houses
-Every land has caves (walk into the tunnel to go in, and take the stairs back out), ancient ruins whose chests are watched by guardians, and houses you can claim. A claimed house's chest opens your Vault, and its bed lets you sleep till morning.
+Every land has caves (walk into the tunnel to go in, and take the stairs back out), ancient ruins whose chests are watched by guardians, and houses you can claim. A claimed house's chest opens your Vault, and its bed lets you sleep till morning or nightfall.
 
 ## Guild, journal, achievements and bestiary
 Guild Masters in Aldmoor's Market Row and in every kingdom have a quest board: slay, hunt, gather, bounties, bandit camps, bosses and Leviathans, for coins, guild points and items. Ranks run F to S, and each rank makes you stronger and richer. Press J for your journal, achievements and the bestiary.

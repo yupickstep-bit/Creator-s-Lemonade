@@ -107,15 +107,45 @@ static func act(g, a: String, arg := "") -> String:
 
 # ---------------------------------------------------------------- Well Rested, the fireplace and the garden (homeBed)
 
+## evening or night: whoever lies down now sleeps until morning
+static func late(g) -> bool: return g.sky.tod > 0.5 or g.sky.tod < 0.02
+
+
+## you can sleep a day away once you have been up a while (homes.json `rest`): wishes, prayers and builders count days, and
+## two beds in a row would hand them out by the minute
+static func tired(g) -> bool:
+	var up: float = g.sky.dayn + g.sky.tod - float(g.life.get("slept", -1.0))
+	return up < 0.0 or up >= float(Interiors.data().rest.up)
+
+
+## what lying down in a bed of yours does now, as its prompt says it: by day you nap, and lying down again straight after
+## you sleep until nightfall
+static func bed_does(g) -> String:
+	if late(g): return "sleep until morning"
+	var Z: Dictionary = Interiors.data().rest
+	return "sleep until nightfall" if tired(g) and float(g.people.buffs.get("rest", 0.0)) > float(Z.well_s) - float(Z.again_s) else "take a nap"
+
+
+## on to morning, or by day to nightfall, when all that waits for the dark is out. Only the hour moves: gates, wars, gardens
+## and the shops' stock go by the real clock
+static func sleep_on(g) -> void:
+	var Z: Dictionary = Interiors.data().rest
+	if not late(g): g.sky.tod = float(Z.night)
+	else:
+		if g.sky.tod > 0.5: g.sky.dayn += 1   # (before 6:30 the new day has begun already)
+		g.sky.tod = float(Z.morning)
+	g.life.slept = g.sky.dayn + g.sky.tod
+
+
 static func sleep(g) -> String:
-	var p = g.player
+	var p = g.player; var does := bed_does(g)
 	p.hp = p.max_hp; p.burn = 0.0; p.pT = 0.0; p.stam = p.stam_max(); p.mana = p.mana_max()
-	var night: bool = g.sky.tod > 0.5 or g.sky.tod < 0.02
-	if night: g.sky.tod = 0.03; g.sky.dayn += 1
-	g.people.buffs.rest = 1200.0
+	if does != "take a nap": sleep_on(g)
+	g.people.buffs.rest = float(Interiors.data().rest.well_s)
 	Sfx.play("chest")
 	g.life.sleeps = int(g.life.get("sleeps", 0)) + 1
-	return ("You sleep through the night in your own bed" if night else "You nap in your own bed") + " and wake up Well Rested: +8% damage and +2 regen for 20 minutes."
+	return {"sleep until morning": "You sleep through the night", "sleep until nightfall": "You sleep until nightfall", "take a nap": "You nap"}[does] \
+		+ " in your own bed and wake up Well Rested: +8% damage and +2 regen for 20 minutes." + (" Lie down again to sleep until nightfall." if bed_does(g) == "sleep until nightfall" else "")
 
 
 static func warm(g) -> String:

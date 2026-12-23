@@ -601,6 +601,8 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   21:30 (`homes.json` `schedule`; you can talk to them, they wake grumbling), at work by day; nothing in a home to take.
   Big fat corner towers are back (`AldmoorMap.TOWER_R` 3.2, `tower_cells`: the whole square round each is solid).
   Save keys and station keys are unchanged (`door:castle`/`hall`/`house`/`lemon` stations are gone: you walk in).
+  Every bed of your own is `Aldmoor.sleep` (`homes.json` `rest`): at night until morning, by day a nap, and lying down again straight
+  after it until nightfall (`sleep_on`, an inn's room too); not twice in one day, because wishes, prayers and builders count days.
   `--aldmoormaptest`; pictures `--townshots`.
 - Lower Aldmoor walk-in (task 59, package B; sets and numbers in `data/homes_aldmoor.json` "low" and `low_*` sets): the
   ten `Aldmoor.LOW_HOUSES` keep their footprints and are 0.3 m thin-walled Interiors houses, doors facing the road. Laid

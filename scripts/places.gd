@@ -4,7 +4,7 @@ extends Node3D
 ## guardians, and homeMesh/homeClaim/homeSign with the house's chest and bed).
 ## Walk into a cave's tunnel to go inside (the cave itself is built by Game.enter_cave). A ruin keeps a gold
 ## chest watched by guardians; it fills again after 30 minutes. A house can be claimed: its chest opens your
-## Vault and its bed lets you sleep till morning.
+## Vault and its bed lets you sleep till morning or nightfall.
 
 const RUINRESP := 30.0 * 60.0
 const HROOF := {"plains": "#9a3a2a", "forest": "#3a5a2a", "frost": "#5a6a80", "hell": "#3a1a1a", "divine": "#d8c070", "desert": "#c8743a"}
@@ -287,7 +287,7 @@ func prompt(s: Dictionary) -> String:
 		"hclaim": return ("enter " if own else "claim ") + s.home.name
 		"hchest": return "open your chest (the Vault)" if own else "the chest is locked"
 		"hgard": return ("harvest the garden" if garden_n(s.home) > 0 else "the garden isn't ripe yet") if own else "a garden plot (claim the house first)"
-		_: return "sleep until morning" if own else "the bed isn't yours"
+		_: return Aldmoor.bed_does(g) if own else "the bed isn't yours"
 
 
 func use(s: Dictionary) -> void:
@@ -296,11 +296,11 @@ func use(s: Dictionary) -> void:
 	var own := home_owned(h.id)
 	match s.key:
 		"hclaim":
-			if own: g.say("This is your house. Its chest opens your Vault, and its bed lets you sleep till morning.", Color("#8aff9a")); return
+			if own: g.say("This is your house. Its chest opens your Vault, and its bed lets you sleep till morning or nightfall.", Color("#8aff9a")); return
 			if not g.prog.has("homes"): g.prog.homes = {}
 			g.prog.homes[h.id] = true
 			_sign(h); decor(h); Sfx.play("stairs")
-			g.say("%s is yours! Its chest opens your Vault, and its bed lets you sleep till morning." % h.name, Color("#8aff9a"))
+			g.say("%s is yours! Its chest opens your Vault, and its bed lets you sleep till morning or nightfall." % h.name, Color("#8aff9a"))
 			g.save_now()
 		"hchest":
 			if not own: g.say("The chest is locked. Claim the house first.", Color("#ffb070")); return

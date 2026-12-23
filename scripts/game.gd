@@ -2541,7 +2541,7 @@ func _station_go(st: Dictionary) -> void:
 			if st.key == "person":
 				talk_ui.open(st.talk); return
 			if st.key == "hbed":
-				var night0: bool = sky.tod > 0.5 or sky.tod < 0.02
+				var night0 := Aldmoor.late(self)
 				say(Aldmoor.sleep(self), Color("#9fd8ff")); save_now()
 				if night0: stations.open("dreamask")   # on deep nights, the Dreaming Lands (Part 37)
 				return

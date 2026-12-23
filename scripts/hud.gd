@@ -148,7 +148,7 @@ func _draw() -> void:
 		var rs = g.realm_world.near_station()
 		ask = ("speak with " if rs.key == "ruler" else "") + rs.n
 	elif st != null:
-		ask = ("talk to " if st.key == "person" else ("go into " if st.key.begins_with("door:") else ("leave by " if st.key == "exit" else ""))) + st.n
+		ask = ("talk to " if st.key == "person" else ("go into " if st.key.begins_with("door:") else ("leave by " if st.key == "exit" else (Aldmoor.bed_does(g) + " in " if st.key == "hbed" else "")))) + st.n
 	elif g.deep.near_station() != null:
 		ask = g.deep.near_station().n; ask_c = Color("#c8a8e8")
 	elif g.extras.near_crack:

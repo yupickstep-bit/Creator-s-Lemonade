@@ -765,6 +765,7 @@ func prompt(P: Array) -> String:
 			var w = g.player.hot[g.player.hsel] if g.player.hsel < g.player.hot.size() else null
 			return ("display your " + str(w.name)) if w != null and not w.get("fist", false) else "hold a weapon to display it"
 		"chest": return "%s (%d/27)" % [BST.chest, (b.c.get(k, []) as Array).size()]
+		"bed": return Aldmoor.bed_does(g)
 	return BST[P[0]]
 
 
@@ -825,11 +826,7 @@ func trophy(P: Array) -> void:
 ## the bed: Well Rested, and you wake here if you die in the wilds (b2Bed)
 func sleep(P: Array) -> void:
 	var b := B(); b.bed = {"x": int(P[2]), "z": int(P[3])}; b.bedOn = true
-	var p = g.player
-	p.hp = p.max_hp; p.burn = 0.0; p.stam = p.stam_max(); p.mana = p.mana_max()
-	g.people.buffs.rest = 1200.0
-	Sfx.play("chest")
-	g.say("You sleep in your bed and wake up Well Rested: +8% damage and +2 regen for 20 minutes. If you die in the wilds, you wake here.", Color("#c8d8ff"))
+	g.say(Aldmoor.sleep(g) + " If you die in the wilds, you wake here.", Color("#c8d8ff"))
 	g.save_now()
 
 

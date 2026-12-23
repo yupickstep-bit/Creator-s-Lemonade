@@ -115,6 +115,18 @@ func _ready() -> void:
 	var msg := Aldmoor.sleep(g)
 	check(p.hp == p.max_hp and g.people.buffs.has("rest") and g.sky.dayn == d0 + 1 and g.sky.tod < 0.1, "sleep through the night and wake Well Rested")
 	check(absf(g.people.dmg_mul() - 1.08) < 0.001 and g.people.regen_add() >= 2.0, "Well Rested: +8% damage and +2 regen")
+	# whoever waits for the dark can sleep the day away (play-through, 23 Dec 2026: minutes of standing about): a nap first, then until nightfall
+	check(not Aldmoor.tired(g) and Aldmoor.bed_does(g) == "take a nap", "just out of bed you can only nap: no day after day for the wishes")
+	g.sky.tod = 0.4; g.people.buffs.rest = 500.0
+	check(Aldmoor.bed_does(g) == "take a nap", "in the afternoon you nap")
+	msg = Aldmoor.sleep(g)
+	check(g.sky.tod == 0.4 and "Lie down again" in msg and Aldmoor.bed_does(g) == "sleep until nightfall", "and may lie down again: \"%s\"" % msg)
+	msg = Aldmoor.sleep(g)
+	check(g.sky.dayn == d0 + 1 and g.mounts.night() and g.lemon.night() and g.vast._night() and "nightfall" in msg, "to sleep until nightfall, the same day: all that waits for the dark is out (%.2f)" % g.sky.tod)
+	msg = Aldmoor.sleep(g)
+	check(g.sky.dayn == d0 + 2 and g.sky.tod < 0.1 and "through the night" in msg, "and then until morning")
+	g.sky.tod = 0.01; Aldmoor.sleep(g)
+	check(g.sky.dayn == d0 + 2 and g.sky.tod > 0.02, "before half past six it is the new day already: sleeping on does not skip one")
 	Aldmoor.warm(g)
 	check(g.people.regen_add() >= 4.0, "and the fire adds +2 regen")
 	var m0: int = p.mats.values().reduce(func(a, b): return a + b, 0)
