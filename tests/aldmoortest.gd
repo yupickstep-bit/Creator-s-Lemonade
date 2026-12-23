@@ -64,7 +64,7 @@ func _ready() -> void:
 	var dz: float = float(AldmoorMap.KEEP_DOOR.end.y)
 	var folk0: Array = g.people.list.map(func(f): return f.node)
 	check(walk(Vector2(dx, dz + 5.0), Vector2(dx, dz - 6.0)) and g.town.room == "castle" and g.town.inside == "", "walk up the forecourt and in through the keep's doors")
-	check(g.town.stations.filter(func(s): return s.key == "person" and s.get("room") is Rect2 and g.town.room_at(s.x, s.z) == "castle").size() == 3, "inside Castle Aldmoor: the court")
+	check(g.town.stations.filter(func(s): return s.key == "person" and s.get("room") is Rect2 and g.town.room_at(s.x, s.z) == "castle").size() == 2, "inside Castle Aldmoor: the court")
 	var ct = null
 	for s in g.town.stations:
 		if s.key == "person": p.x = s.x; p.z = s.z; break
@@ -80,6 +80,13 @@ func _ready() -> void:
 	check(g.town.stations.filter(func(s): return s.key == "person" and g.town.room_at(s.x, s.z) == "hall").size() == 6 and has_st("guild"), "the Adventurers' Hall: six adventurers and the guild board")
 	check(not g.dun.is_wall(p.x, p.z), "you stand inside on open floor")
 	check(walk(hd - hn * 4.0, hd + hn * 3.0) and g.town.room == "", "and out again")
+	# nobody stands in two places (Captain Veyra sat in this hall as well as in the castle, the Royal Steward there as well as in his
+	# Treasury), and the board in the hall is a board: talking to it was talking to the Guild Master, who sits in his office
+	var who: Array = g.town.stations.filter(func(s): return s.node != null).map(func(s): return str(s.n) if s.key == "person" else str(Talk.KIND.get(s.key, ""))).filter(func(n): return n != "") + g.people.list.map(func(f): return str(f.name))
+	var bd: Dictionary = g.town.stations.filter(func(s): return s.n == "the guild board")[0]; var at0 := Vector2(p.x, p.z)
+	p.x = bd.x; p.z = bd.z; ct = g.talk_target(); p.x = at0.x; p.z = at0.y
+	check(ct == null or ct.key != "n:the Guild Master", "you can't talk to a board (%s)" % (ct.name if ct else "nobody"))
+	check(who.has("Captain Veyra") and who.has("the Royal Steward") and who.all(func(n): return who.count(n) == 1), "everyone in Aldmoor is in one place at a time (%s)" % [who.filter(func(n): return who.count(n) > 1)])
 	# the Housing Office
 	p.coins = 100
 	check(Aldmoor.act(g, "build", "stone") == "Not enough coins." and int(Aldmoor.rh(g).tier) == 0, "a house costs money")

@@ -3213,7 +3213,7 @@ func talk_target():
 	var L: Array = []
 	if in_town:
 		for s in town.stations:
-			if Talk.KIND.has(s.key): L.append({"x": s.x, "z": s.z, "key": "n:" + Talk.KIND[s.key], "name": Talk.KIND[s.key]})
+			if Talk.KIND.has(s.key) and s.node != null: L.append({"x": s.x, "z": s.z, "key": "n:" + Talk.KIND[s.key], "name": Talk.KIND[s.key]})   # (the guild board is nobody)
 			if s.key == "shrine": L.append({"x": s.x, "z": s.z, "key": "n:Lefisha", "name": "Lefisha"})
 			if s.has("talk"): L.append({"x": s.x, "z": s.z, "key": s.talk.key, "name": s.talk.name, "extra": s.talk.extra})
 			if s.key == "cart": L.append({"x": s.x, "z": s.z, "key": "n:Ilsabet Marrow", "name": "Ilsabet Marrow", "extra": {"job": "the royal cartographer", "g": "f", "who": {"sty": "scholarly", "like": ["star", "book", "travel"]}}})

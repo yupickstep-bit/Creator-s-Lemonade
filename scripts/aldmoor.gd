@@ -32,7 +32,7 @@ const ADV := [["Sela the Red", "#c84a3a", ["Elders are slower than they look, an
 	["Dagrun Ironfoot", "#6a6a72", ["A forged blade wears down. Mend it before it breaks, or it hits for half.", "Keep your best things in the Vault. Death takes the rest, for ten minutes.", "Master Brandt teaches the hammer. Listen to him; he is never wrong, which is annoying."]],
 	["Mira Quickhand", "#3a6a5a", ["The guild board changes. Check it whenever you are back in town.", "Out past the gates, wild horses graze in herds. Ride one long enough and it is yours.", "I once saw a unicorn in the Celestial Heights. Nobody believes me. You will."]],
 	["Old Harl", "#7a6a5a", ["Alpha monsters have red eyes and hit like a cart of stones. Their loot is worth it.", "Every monster might drop a material. The shiny ones are the rare ones.", "Every fifth floor of the Depths has a boss. Bring potions. Bring two more than that."]],
-	["Captain Veyra", "#3a4a8a", ["Dragons live in the burning lands. Taming one takes a steady hand and longer than you think.", "Buy a stable before you go hunting creatures, or they leave when you get down.", "A house in Aldmoor is where you wake. Furnish it well."]]]
+	["Wilda Thorncroft", "#3a4a8a", ["Dragons live in the burning lands. Taming one takes a steady hand and longer than you think.", "Buy a stable before you go hunting creatures, or they leave when you get down.", "A house in Aldmoor is where you wake. Furnish it well."]]]
 ## the doors in Aldmoor's walls: only the Old Kings' Hall's now (in the north wall, by Market Row; Part 39). The castle, the
 ## Adventurers' Hall, your house and the Gilded Lemon are real buildings in the streets (Town; task 59).
 const DOORS := {"kings": {"n": "Old Kings' Hall", "x": 34.5, "z": 3.7, "face": Vector3(34.5, 1.3, 3.06), "yaw": PI}}
@@ -322,8 +322,7 @@ static func dress_keep(t, r: Rect2, H: float) -> void:
 	for v in [3.4, 7.0, 12.0, 17.0]:   # the chandeliers' light, and one before the throne: its canopy and the hangings take it
 		var l := OmniLight3D.new(); l.light_color = Color("#ffc888"); l.light_energy = 1.1; l.omni_range = 9.0; l.position = Vector3(cx, H - 1.6, z0 + v); t.add_child(l)
 	_person(t, "Captain Veyra", "knight", "#3a4a8a", cx - 3.0, z0 + 6.0, "the captain of the guard", [], r)
-	_person(t, "Lady Seraphine", "noble", "#6a3a8a", cx + 3.0, z0 + 6.0, "a lady of the court", [], r)
-	_person(t, "the Royal Steward", "noble", "#3a3a6a", cx + 3.5, z0 + 12.0, "the Royal Steward", [], r)
+	_person(t, "Lady Seraphine", "noble", "#6a3a8a", cx + 3.0, z0 + 6.0, "a lady of the court", [], r)   # (the Steward keeps the Treasury: he stood here as well)
 
 
 ## the Adventurers' Hall (its doors in the north wall, r its floor): the guild's tables with its adventurers, the Guild
@@ -337,7 +336,7 @@ static func dress_hall(t, r: Rect2, H: float) -> void:
 		var tx := x0 + 4.0 if i % 2 == 0 else x0 + W - 4.0; var tz := z0 + 5.5 + (i / 2) * 5.0   # in the middle of a tile row
 		tables.append({"k": "longtable", "size": Vector3(1.1, 0.78, 2.4), "xf": Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3(tx, 0.0, tz)), "top": ["meal", "map", "cards", "inn"][i % 4]})
 		g.dun.map[int(tz) * N + int(tx)] = 1; g.dun.map[int(tz) * N + int(tx) - 1] = 1
-		_person(t, ADV[i][0], "villager" if i != 5 else "knight", ADV[i][1], tx + (1.6 if i % 2 == 0 else -1.6), tz, "an adventurer of the guild", ADV[i][2], r)
+		_person(t, ADV[i][0], "villager", ADV[i][1], tx + (1.6 if i % 2 == 0 else -1.6), tz, "an adventurer of the guild", ADV[i][2], r)
 	Interiors.furniture(t, tables, {"seed": 3})
 	t._box(Vector3(3.0, 2.0, 0.15), Vector3(cx, 1.6, z1 - 0.2), t._surf("wood", Color("#a07a50"), 0.6))
 	for i in 6: t._box(Vector3(0.4, 0.5, 0.02), Vector3(cx - 1.1 + (i % 3) * 1.1, 1.3 + (i / 3) * 0.7, z1 - 0.3), Art.cloth("linen", Color("#f0e6c8")))
