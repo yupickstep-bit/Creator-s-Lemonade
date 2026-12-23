@@ -129,7 +129,7 @@ func _ready() -> void:
 
 
 func _unhandled_input(e: InputEvent) -> void:
-	if e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+	if e is InputEventMouseMotion and (g_ref == null or g_ref.dying < 0.0) and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		yaw -= e.screen_relative.x * sens   # (the mouse itself: "relative" shrinks as the menus grow)
 		pitch = clamp(pitch - e.screen_relative.y * sens * (-1.0 if invert_y else 1.0), -1.25, 1.25)
 
@@ -441,6 +441,7 @@ func try_dash() -> void:
 
 ## health back. What goes past full is lost, unless a power keeps it (Overheal). stolen: your blow took it out of a foe
 func mend(n: float, stolen := false) -> void:
+	if g_ref and g_ref.dying >= 0.0: return   # too late
 	if stolen and g_ref and g_ref.mind: n = g_ref.mind.sip(n)
 	var past := hp + n - max_hp
 	hp = minf(max_hp, hp + n)
@@ -449,6 +450,7 @@ func mend(n: float, stolen := false) -> void:
 
 ## enemy damage reaches you (port of hurtP's core: dash dodge, Sap, elements, holy healing)
 func hurt_by(dmg: float, el: String, src = null) -> void:
+	if g_ref and g_ref.dying >= 0.0: return   # you are down already
 	if g_ref and g_ref.myth and g_ref.myth.creative(): return   # Creative mode: you can't be hurt
 	if g_ref and g_ref.powers and g_ref.powers.safe(): return   # a ghost, or in the middle of a dash or a leap
 	if g_ref and g_ref.mounts: dmg *= g_ref.mounts.hurt_mul()   # a protective mount
@@ -990,6 +992,7 @@ func jolt(push: Vector2, po: float) -> void:
 ## water, lava and any edge you could fall from; of two at once you get the longer
 const SHOVE := 9.0
 func thrown(push: Vector2) -> void:
+	if g_ref.dying >= 0.0: return
 	if g_ref.myth.creative() or g_ref.mounts.riding() or g_ref.transport.busy(): return
 	var L := push.length()
 	if L < 0.01: return
@@ -1001,3 +1004,29 @@ func thrown(push: Vector2) -> void:
 			if g_ref.wild.in_water(n.x, n.y) or Wild.gy(x, z) - Wild.gy(n.x, n.y) > 0.5: break
 			free = minf(free + 0.1, L)
 	if free * SHOVE > shove.length(): shove = way * free * SHOVE
+
+
+## the blow that kills you (Game._go_down): your knees give, then you go over, away from it, and lie with your eye at the ground
+var down := {}   # {from: where your eye was, jy: how high you were off the ground, look: yaw and pitch, r: over to which side (1 left), off: how far your head comes down beside your feet}
+func go_down() -> void:
+	strike = {}; swing = 0.0; lswing = 0.0; dash_t = -1.0; roll_t = -1.0; drink_t = 0.0; sprint = false
+	burn = 0.0; pT = 0.0; shove = Vector2.ZERO
+	down = {"from": position, "jy": jy, "look": Vector2(yaw, pitch), "r": 1.0 if g_ref.feel.last_side() >= 0.0 else -1.0, "off": 0.0}
+	if g_ref.mounts.riding(): g_ref.mounts.dismount(true)   # (out of the saddle)
+	var left := Vector2(-cos(yaw), sin(yaw)) * float(down.r)
+	while down.off < 0.5 and not g_ref.dun.collide(x + left.x * (down.off + 0.1), z + left.y * (down.off + 0.1), 0.15): down.off += 0.1
+
+
+func fall(g) -> void:
+	var T := CombatFeel.num("death.down_s", 0.8)
+	var u := clampf(g.dying / T, 0.0, 1.0); var k := pow(u, 2.2)   # slowly while the knees give, then all at once
+	yaw = down.look.x; pitch = down.look.y; jy = float(down.jy) * (1.0 - k)
+	var from: Vector3 = down.from; var roll := float(down.r) * CombatFeel.num("death.roll", 1.2) * smoothstep(0.2, 1.0, u)
+	var to := Vector3(x - cos(yaw) * down.r * down.off, ground_y(g) + CombatFeel.num("death.eye", 0.17), z + sin(yaw) * down.r * down.off)
+	if g.transport.busy(): from.x = x; from.z = z; to = from + Vector3(0, -0.45, 0); roll *= 0.35   # in a boat or a coach you only slump
+	elif swim or wading: to = Vector3(x, minf(from.y, maxf(Wild.bed(x, z) + 0.2, from.y - 1.0)), z); roll *= 0.35   # and in water you go under
+	if g.tp and g.tp.on:   # seen from behind: your body falls, the camera only sinks a little
+		to = Vector3(x, minf(from.y, ground_y(g) + EYE) - 0.4, z); roll = 0.0
+	position = from.lerp(to, k) + Vector3(0, sin(clampf((g.dying - T) / 0.2, 0.0, 1.0) * PI) * 0.03, 0)   # (your head bounces once)
+	rotation = Vector3(lerpf(pitch, 0.08, k) if roll != 0.0 else pitch, yaw, roll)
+	if g.tp: g.tp.place_cam(self)

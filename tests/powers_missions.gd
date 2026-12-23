@@ -324,6 +324,7 @@ func time() -> void:
 	master(q); check(q.state == "cleared" and P.rank("time_break") == 0, "out and in again washes nothing off"); await out()
 	q = await gate_in("C"); var pid: String = g.lemon.D.potions[0].id; g.lemon.S().bag[pid] = 1; g.lemon.drink_cd = 0.0; g.lemon.drink(pid); look()
 	master(q); check(P.rank("time_break") == 0, "a lemonade is a drink too"); await out()
+	CombatFeel.D().death.s = 0.0   # (no slow fall here: --feeltest walks through one)
 	q = await gate_in("C"); p.hp = 0.0; await run_for(0.1, Callable(), false)
 	check(g.in_town, "a fall behind the gate, and you wake in Aldmoor")
 	g.enter_wild(); await run_for(0.2); q.state = "open"; g.gates.enter(q); await run_for(0.2); master(q)

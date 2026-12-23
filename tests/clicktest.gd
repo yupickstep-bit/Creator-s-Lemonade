@@ -169,6 +169,7 @@ func _ready() -> void:
 	check(g.quests.ach().size() == feats, "%d seconds into a new life no achievement was unlocked (%s)" % [g.time - born, g.quests.ach().keys()])
 	# ---- dead: your weapon is in the sack, so your fists swing
 	foe = null
+	CombatFeel.D().death.s = 0.0   # (no slow fall here: --feeltest walks through one)
 	p.hp = 0.0; await frames(4)
 	check(g.in_town and p.right() == null, "you died: back in Aldmoor, the weapon in the sack")
 	await both("Bare hands", "Left fist", "after dying")

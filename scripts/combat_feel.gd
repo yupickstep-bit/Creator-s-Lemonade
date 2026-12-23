@@ -4,7 +4,8 @@ class_name CombatFeel
 ## lands (hit-stop), a camera kick, knockback, staggers and bigger flinches on monsters, a hit sound and sparks
 ## for what you struck (bone, stone, armour, flesh...), a hit marker on the crosshair, warnings before monster
 ## attacks (a glint before a lunge, a ground mark before a slam), the last-moment dodge that slows the world for
-## a breath, and stamina that rewards timing your clicks over holding the button down.
+## a breath, and stamina that rewards timing your clicks over holding the button down. And your own side of it (owner, 23 Dec
+## 2026): what a blow you take does to your eyes, ears, hands and feet, being close to death, your swings in the air, bodies that land.
 ## Every number is in data/combat_feel.json. Settings: 'hitstop' (freeze and slow motion), 'shake' (camera kicks),
 ## 'rumble' (controller). Nothing here is saved.
 
@@ -76,6 +77,15 @@ static func at(path: String, k: float, def := Vector2.ZERO) -> float:
 		if not v is Dictionary or not v.has(q): return lerpf(def.x, def.y, k)
 		v = v[q]
 	return lerpf(float(v[0]), float(v[1]), k) if v is Array and v.size() > 1 else lerpf(def.x, def.y, k)
+
+
+## the soft frame for the screen's edges, painted before the first blow and not in it
+func _ready() -> void:
+	if _edge_tex != null: return
+	var gr := Gradient.new(); gr.interpolation_mode = Gradient.GRADIENT_INTERPOLATE_CUBIC
+	gr.offsets = PackedFloat32Array([0.0, 0.5, 0.72, 1.0]); gr.colors = PackedColorArray([Color(1, 1, 1, 0), Color(1, 1, 1, 0), Color(1, 1, 1, 0.42), Color.WHITE])
+	_edge_tex = GradientTexture2D.new(); _edge_tex.gradient = gr; _edge_tex.width = 256; _edge_tex.height = 256
+	_edge_tex.fill = GradientTexture2D.FILL_RADIAL; _edge_tex.fill_from = Vector2(0.5, 0.5); _edge_tex.fill_to = Vector2(1.0, 0.5)
 
 
 ## once a frame (real time). Returns how fast the world runs now: 1, a crawl during hit-stop, slower after a
@@ -463,7 +473,7 @@ func perfect(_src = null) -> void:
 ## has rung out, and are then felt as one: never a buzz. src: who struck, if anybody; soaked: the share your armour stopped
 func on_hurt(lost: float, src = null, soaked := 0.0) -> void:
 	var p = g.player
-	if lost <= 0.0 or p.max_hp <= 0.0: return
+	if lost <= 0.0 or p.max_hp <= 0.0 or g.dying >= 0.0: return
 	p.hurt = 0.35
 	var a := INF; var ahead := 0.5; var side := 0.0
 	if src != null and is_instance_valid(src) and src is Node3D and src.get("x") != null:
@@ -505,11 +515,30 @@ func seep(lost: float) -> void:
 
 ## how a blow you took throws both your hands now: to the side, down and back (metres), w: how far they turn (radians)
 func hands() -> Vector4:
+	if g.dying >= 0.0: return Vector4(0.0, -0.7, 0.1, -0.6) * smoothstep(0.0, 0.7, g.dying)   # (they sink as you do)
 	if _jolt.y <= 0.0: return Vector4.ZERO
 	var T := at("hurt.hands_s", _jolt.x, Vector2(0.2, 0.36))
 	var e := smoothstep(0.0, 0.18, 1.0 - _jolt.y / T) * smoothstep(0.0, 0.8, _jolt.y / T) * (1.0 if Settings.val("shake") else 0.4)
 	var m := at("hurt.hands", _jolt.x, Vector2(0.02, 0.08)) * e
 	return Vector4(-_jolt.z * m, -m * 0.6, m, deg_to_rad(at("hurt.hands_turn", _jolt.x, Vector2(5.0, 20.0))) * e)
+
+
+## the side the last blow came from: -1 left .. 1 right
+func last_side() -> float: return _jolt.z
+
+
+## you go down (Game._go_down): your heart's last beats, your body on the ground, sound and light closing; wake: they open again
+var dark := 0.0            # your eyes: 0 open .. 1 shut
+var _last: Array = []      # what is still to be heard of it: [when, sound, dB]
+func go_down() -> void:
+	stop_t = 0.0; slow_t = 0.0; words = []
+	_last = [] if g.player.swim or g.player.wading or g.transport.busy() else [[num("death.down_s", 0.8) - at("fall.lead", 0.0), "body_light", 2.0]]
+	for b in D().get("death", {}).get("beats", []): _last.append([float(b[0]), "heart_1", float(b[1])])
+
+
+func wake() -> void:
+	_last = []; hurts = []; near_k = 0.0; _pulse = 0.0; _jolt = Vector3.ZERO; kick = Vector2.ZERO
+	dark = 1.0 if num("death.s", 1.8) > 0.0 else 0.0; _dull = dark
 
 
 ## your body's own signs, every frame: near death your heart is heard, faster and faster, colour drains and the world's sounds
@@ -520,8 +549,17 @@ func _senses(dt: float) -> void:
 	if p == null: return
 	var still: bool = g.in_title or g.paused()   # a page is open: you hear the page
 	var two: bool = g.split != null and g.split.on   # (Player 2 sees and hears the same world)
-	if not still:
-		_dull = maxf(0.0, _dull - dt)
+	if g.dying >= 0.0 and not still:
+		var u := clampf(g.dying / maxf(0.01, num("death.s", 1.8)), 0.0, 1.0)
+		var shut: Array = D().get("death", {}).get("dark", [0.5, 0.93])
+		dark = smoothstep(float(shut[0]), float(shut[1]), u); near_k = move_toward(near_k, 1.0, dt * 4.0); _pulse *= exp(-dt * 3.0)
+		for q in _last.duplicate():
+			if g.dying < q[0]: continue
+			_last.erase(q); Sfx.play_bank("fight", q[1], q[2], 0.92, "Body")
+			if q[1] == "heart_1": _pulse = 1.0
+		_dull = 0.5
+	elif not still:
+		_dull = maxf(0.0, _dull - dt); dark = move_toward(dark, 0.0, dt / num("death.open_s", 1.4))
 		var from := num("near.from", 0.3); var hs: float = p.hp / maxf(1.0, p.max_hp)
 		var want := 0.0 if hs >= from or p.hp <= 0.0 else lerpf(num("near.least", 0.35), 1.0, clampf((from - hs) / maxf(0.01, from - num("near.full", 0.06)), 0.0, 1.0))
 		near_k = move_toward(near_k, want, dt * num("near.on" if want > near_k else "near.off", 2.5 if want > near_k else 0.7))
@@ -530,12 +568,12 @@ func _senses(dt: float) -> void:
 		if near_k > 0.05 and _beat <= 0.0 and want > 0.0:
 			_beat = at("near.beat_s", near_k, Vector2(1.15, 0.52)); _pulse = 1.0
 			Sfx.play_bank("fight", "heart_1" if near_k > 0.7 else "heart_0", at("near.vol", near_k, Vector2(-7.0, 3.0)), 1.0, "Body")
-	if g.in_title: near_k = 0.0; _dull = 0.0; hurts.clear()
+	if g.in_title: near_k = 0.0; _dull = 0.0; dark = 0.0; hurts.clear()
 	var calm := 1.0 if Settings.val("shake") else 0.5
 	var sat := 1.0 - (0.0 if two else num("near.drain", 0.65) * near_k * calm)
 	if sat < 1.0 or _sat < 1.0: g.env.adjustment_saturation = sat
 	_sat = sat
-	_muffle(0.0 if still else maxf(num("near.dull", 0.4) * near_k * float(not two), clampf(_dull / 0.5, 0.0, 1.0)))
+	_muffle(0.0 if still or two else maxf(num("near.dull", 0.4) * near_k, clampf(_dull / 0.5, 0.0, 1.0)) + dark * 0.6)
 
 
 ## how dull the world's sounds are, 0..1 (your own body's go on their own bus and stay clear)
@@ -588,11 +626,6 @@ func draw_hud(c: Control, V: Vector2, ctr: Vector2) -> void:
 
 ## the screen's edges in a colour, the middle left clear. way: the clear middle moves off that way, so that side is the strongest
 func edges(c: Control, V: Vector2, col: Color, way := Vector2.ZERO) -> void:
-	if _edge_tex == null:
-		var gr := Gradient.new(); gr.interpolation_mode = Gradient.GRADIENT_INTERPOLATE_CUBIC
-		gr.offsets = PackedFloat32Array([0.0, 0.5, 0.72, 1.0]); gr.colors = PackedColorArray([Color(1, 1, 1, 0), Color(1, 1, 1, 0), Color(1, 1, 1, 0.42), Color.WHITE])
-		_edge_tex = GradientTexture2D.new(); _edge_tex.gradient = gr; _edge_tex.width = 256; _edge_tex.height = 256
-		_edge_tex.fill = GradientTexture2D.FILL_RADIAL; _edge_tex.fill_from = Vector2(0.5, 0.5); _edge_tex.fill_to = Vector2(1.0, 0.5)
 	c.draw_texture_rect(_edge_tex, Rect2(V * (Vector2(-0.225, -0.225) - way), V * 1.45), false, col)
 
 

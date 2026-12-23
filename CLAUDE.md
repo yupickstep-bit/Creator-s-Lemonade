@@ -226,6 +226,15 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   perfect dodge slow-mo and riposte, clean strikes (click within `stamina.early` of ready). Hit-stops were lengthened for weight (light 0.045 s, heavy 0.09) and
   the player's melee has its own kick (`kick.melee`, rolled by `kick.roll`). Settings `hitstop`, `rumble`.
   Sfx builds its newer sounds a frame at a time after start (`_lazy`). `--feeltest`.
+  Your own side of a fight (owner, 23 Dec 2026, "fights to feel immersive"; numbers in the same file, a pair = light and heavy).
+  `hurt`: whatever takes health from you calls `on_hurt(lost, src, soaked)` (a flame, poison or deep water `seep`), and all of it goes by the share
+  of your health: red edges (`edges`), kick, hands, push (`Player.thrown`: never into a wall, water or off an edge), dulled sound, impact; blows close
+  together add up into the next one felt (`gap`). `near`: below 30 % heart, colour, muffle. The bus "Body" is your own body's sounds: only "SFX" is ever
+  dulled (`_muffle`). `swing`: a blow is heard as it goes (`whoosh`, loudest as it lands); one that meets nothing is only air, or what a wall answers
+  (`on_air`). `fall`: `EnemyLook._falling` watches a dead body's chest and `body_down` gives the thud and dust as it lands. `words`: `Game.say_p` writes
+  small beside the crosshair; `numbers.warn` words stay only over a monster without a table, and no switch hides them. `death`: `Game.dying` counts while you
+  go down (`_go_down`, `Player.fall`), then `_fallen` brings `die()`, which itself takes no time; a test that sets your health to 0 sets
+  `CombatFeel.D().death.s` to 0 first.
 - Smart fighting (owner, task 44, "smart but fair"): `scripts/tactics.gd` (`Tactics`, `g.tactics`), every number in
   `data/tactics.json` (rows per body or `body.gear`; no row = no part). Foes may read your swing (`evade_melee`, called in
   `_player_fire`) or sidestep a shot (`_shots`); never on a clean strike, riposte or heavy blow (`sure`, snapshotted once per

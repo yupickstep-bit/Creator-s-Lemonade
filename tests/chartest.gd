@@ -177,6 +177,7 @@ func _ready() -> void:
 	check(FileAccess.file_exists(Saves.run_path(3)), "Mira's save exists")
 	g.leave_town(1); await frames(2)
 	for e in g.enemies: e.dormant = true
+	CombatFeel.D().death.s = 0.0   # (no slow fall here: --feeltest walks through one)
 	p.hp = 0.0
 	await frames(2)
 	check(g.over and g.hard_fallen and c.dead, "a Hardcore character who dies is gone")

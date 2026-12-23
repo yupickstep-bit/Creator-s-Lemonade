@@ -189,6 +189,13 @@ func _build(kind: String, main: String, trim: String, k: float, seed: int) -> vo
 		_piece(parts.el_l, Vector3(0.03, 0.8, 0.03), Vector3(0, -0.3, 0.06), Color("#6a4a2a"))
 
 
+## they go down and stay down (your own body as you die: Game._go_down)
+var down := false
+func fall() -> void:
+	if down or anim == null or not anim.has_animation("death"): return
+	down = true; anim.play("death", 0.15); anim.speed_scale = 1.0
+
+
 ## swing the weapon arm
 func attack() -> void:
 	atk_t = 0.5
@@ -675,7 +682,7 @@ func say(cat: String) -> void:
 
 ## the pack body's clips, from how it moves, whether you're near, and what it's doing
 func _animate(dt: float, sp: float, gp: Vector3) -> void:
-	if anim == null or still: return
+	if anim == null or still or down: return
 	atk_t = maxf(0.0, atk_t - dt); wave_t = maxf(0.0, wave_t - dt)
 	var near := 99.0
 	if player_ref != null: near = Vector2(player_ref.x - gp.x, player_ref.z - gp.z).length()

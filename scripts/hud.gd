@@ -104,10 +104,10 @@ func _draw() -> void:
 	# a card is up where the crosshair and the prompts are (you died, or the run is over), or the "Click to play" one, down to the tips
 	var dead: bool = g.over or (g.death_t > 0.0 and g.death_msg.size() == 2)
 	click = not dead and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and not g.inv.visible and not g.stations.visible and not g.elev_ui.visible and not g.craft.visible and not g.forge_ui.visible and not g.realm_ui.visible and not g.book.visible and not g.net_ui.busy() and not g.settings_ui.busy() and not g.worldmap.visible and not g.talk_ui.visible
-	if Settings.val("crosshair") and not dead: _cross(c)
+	if Settings.val("crosshair") and not dead and g.dying < 0.0: _cross(c)
 	var st = g.town.near_station() if g.in_town else null
 	var ask := ""; var ask_c := Color("#f6cf4e"); var ask_sub: Array = []   # what the use key does here, its colour, a small line under it
-	if dead: pass
+	if dead or g.dying >= 0.0: pass
 	elif g.spec and g.spec.near_station() != null and st == null:
 		ask = g.spec.near_station().n
 	elif g.in_wild and Vector2(g.player.x - g.wild.gate.x, g.player.z - g.wild.gate.y).length() < 2.4:
@@ -293,6 +293,7 @@ func _draw() -> void:
 	# the minimap is drawn on its own layer (mini_ci, _draw_mini)
 	# fps
 	if Settings.val("fps"): _txt(Vector2(V.x - 90, V.y - 80), "%d fps" % Engine.get_frames_per_second(), 14, Color(1, 1, 1, 0.5))
+	if g.feel and g.feel.dark > 0.0: draw_rect(Rect2(Vector2.ZERO, V), Color(0.01, 0.0, 0.0, g.feel.dark))   # your eyes close as you die, and open where you wake
 	if dead and not g.over:
 		var a: float = clamp(g.death_t, 0.0, 1.0)
 		draw_rect(Rect2(Vector2.ZERO, V), Color(0.12, 0, 0, 0.55 * a))

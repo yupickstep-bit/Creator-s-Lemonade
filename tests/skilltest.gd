@@ -146,6 +146,7 @@ func _ready() -> void:
 	p.bag = [DB.make_item(1, 4), DB.make_item(2, 4)]
 	p.coins = 321; p.mats = {"iron": 3}
 	var worn_before: int = p.sack.size()
+	CombatFeel.D().death.s = 0.0   # (no slow fall here: --feeltest walks through one)
 	p.hp = 0.0
 	await frames(2)
 	check(g.in_town and not g.over and p.hp == p.max_hp, "you die and wake in Aldmoor")

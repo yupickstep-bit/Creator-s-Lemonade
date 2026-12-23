@@ -221,6 +221,7 @@ func _ready() -> void:
 
 ## the title screen, with a dungeon floor slowly turning behind it
 func to_title() -> void:
+	if dying >= 0.0: _fallen()
 	in_title = true; slot = 0; over = false; hard_fallen = false
 	if gates: gates.reset()
 	if prebuild.is_empty():
@@ -285,7 +286,7 @@ func continue_game(n: int) -> void:
 	vault = Saves.fix_list(prog.get("vault", []))
 	best_floor = max(1, int(prog.get("best", 0)))
 	in_title = false; title.close()
-	over = false
+	over = false; dying = -1.0
 	Saves.apply_run(self, sv)
 	stock = Saves.fix_list(sv.get("stock", []))
 	deep.on_load()   # saves from before Part 47 keep their gates open
@@ -639,19 +640,20 @@ func behind(r: float) -> Vector2:
 
 
 func save_now() -> void:
-	if in_title or slot <= 0 or over: return
+	if in_title or slot <= 0 or over or dying >= 0.0: return   # (going down: death saves in a moment, and leaving the game brings it at once)
 	Saves.save_run(self)
 
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		if dying >= 0.0: _fallen()
 		save_now()
 		net.leave(true)
 		get_tree().quit()
 
 
 func new_run(_begin := true) -> void:
-	floor_n = 1; over = false
+	floor_n = 1; over = false; dying = -1.0
 	player.hp = 100.0; player.max_hp = 100.0; player.coins = 0; player.kills = 0
 	player.burn = 0.0; player.pT = 0.0; player.slow_t = 0.0
 	# every life starts in a loincloth with bare fists (WORN GEAR); the merchant, chests and monsters do the rest
@@ -949,6 +951,7 @@ func play_music(mood: String) -> void:
 # ---------------------------------------------------------------- input
 
 func _unhandled_input(e: InputEvent) -> void:
+	if dying >= 0.0: return   # you are going down: your hands don't answer any more
 	if in_title or talk_ui.visible or people.lounge != null or elev_ui.visible or stations.visible or craft.visible or forge_ui.visible or realm_ui.visible or book.visible or net_ui.busy() or settings_ui.busy() or worldmap.visible: return
 	if inv.visible:
 		if e is InputEventKey and e.pressed and not e.echo and e.physical_keycode in [KEY_ESCAPE, KEY_I, KEY_TAB, KEY_E]:
@@ -1105,7 +1108,8 @@ func _frame(dt: float) -> void:
 	if in_town or in_wild: sky.tick(dt)
 	autosave_t -= dt
 	if autosave_t <= 0.0: autosave_t = 60.0; save_now()
-	player.tick(dt, self)
+	if dying >= 0.0: player.fall(self)
+	else: player.tick(dt, self)
 	mounts.tick(dt)
 	people.tick(dt)
 	Interiors.frame(self, dt)
@@ -1154,9 +1158,10 @@ func _frame(dt: float) -> void:
 	# what lies outside is made ready while you are in here (stepping out stopped the game for a second or two); the Coin
 	# Cave, a dream and the divine realms let you out in Aldmoor
 	if in_cave and not (cave.has("coin") or cave.get("bed", false) or cave.get("dv", false)): wild.warm(Vector2(cave.x + 0.5, cave.z + 7.5))
-	# stairs
 	if in_cave and cave.has("gate"): gates.inside_tick(dt)
 	if not in_cave and not gates.inside.is_empty(): gates._left_behind()   # died or went home from inside a gate
+	if (player.hp <= 0.0 or dying >= 0.0) and _go_down(dt): return
+	# stairs
 	if in_cave and int(player.x) == dun.stairs.cx and int(player.z) == dun.stairs.cz:
 		if cave.has("gate"): gates.at_exit()
 		elif cave.has("st") or cave.has("realm"): structs.back()
@@ -1167,26 +1172,43 @@ func _frame(dt: float) -> void:
 			if not msgs.any(func(m): return m.t.begins_with("Sealed")): say_now("Sealed. The stairs open when the boss falls.", Color("#ff9a7a"))
 		else:
 			Sfx.play("stairs"); floor_n += 1; start_floor(); return
-	if player.hp <= 0.0 and player.A.has("phoenix") and not player.phx:
-		player.phx = true; player.hp = player.max_hp * 0.5; player.burn = 0.0; player.pT = 0.0
-		say("Your Phoenix Feather flares! You rise again.", Color("#ff9a3c")); fx_ring(Vector3(player.x, 0.05, player.z), 3.0, Color("#ff9a3c"))
-	if player.hp <= 0.0 and Settings.val("keepInv"):
-		# Keep inventory: you wake in Aldmoor with everything you carried
-		powers.on_die()
-		life.deaths = int(life.get("deaths", 0)) + 1
-		player.hp = player.max_hp; player.burn = 0.0; player.pT = 0.0; player.slow_t = 0.0
-		if in_cave: in_cave = false; cave = {}
-		enter_town(false, false, true)
-		say("You fall... and wake in Aldmoor, everything you carried still with you.", Color("#ff9a7a"))
-		return
-	if player.hp <= 0.0 and people.mercy(): pass
-	if player.hp <= 0.0:
-		die()
+
+
+## you have no health left. The feather or Lefisha may still hold you up (false); else you go down, seen through your own eyes, and
+## only then comes what death brings. The world goes on meanwhile, for everybody; nothing hurts, heals or moves you any more
+var dying := -1.0   # seconds since the blow that killed you (-1: you stand)
+func _go_down(dt: float) -> bool:
+	if dying < 0.0:
+		if player.A.has("phoenix") and not player.phx:
+			player.phx = true; player.hp = player.max_hp * 0.5; player.burn = 0.0; player.pT = 0.0
+			say("Your Phoenix Feather flares! You rise again.", Color("#ff9a3c")); fx_ring(Vector3(player.x, 0.05, player.z), 3.0, Color("#ff9a3c"))
+			return false
+		if not Settings.val("keepInv") and people.mercy(): return false
+		dying = 0.0; player.go_down(); feel.go_down()
+	else: dying += dt
+	player.hp = 0.0
+	if dying >= CombatFeel.num("death.s", 1.8): _fallen()
+	return true
+
+
+func _fallen() -> void:
+	dying = -1.0
+	if tp.on: tp.clear()   # (your body gets up again as a new one)
+	feel.wake()
+	if not Settings.val("keepInv"): die(); return
+	# Keep inventory: you wake in Aldmoor with everything you carried
+	powers.on_die()
+	life.deaths = int(life.get("deaths", 0)) + 1
+	player.hp = player.max_hp; player.burn = 0.0; player.pT = 0.0; player.slow_t = 0.0
+	if in_cave: in_cave = false; cave = {}
+	enter_town(false, false, true)
+	say("You fall... and wake in Aldmoor, everything you carried still with you.", Color("#ff9a7a"))
 
 
 ## you fall: everything you carry stays where you fell as a grave for 10 minutes, and you wake in Aldmoor
 ## (the original's death since graves came in). Worn gear, skills, the Vault and the Treasury stay with you.
 func die() -> void:
+	dying = -1.0
 	var where: String = "in Aldmoor" if in_town else ("in a cave of " + Wild.WNAME.get(cave.get("bk", ""), "the wild lands") if in_cave else ("in " + Wild.WNAME.get(Wild.land_at(player.x, player.z), "the wild lands") if in_wild else "on floor %d" % floor_n))
 	if in_cave and cave.has("st"): where = "in " + str((Structs.by.get(cave.st, {}) as Dictionary).get("name", "a ruin"))   # a tower, a ruin or a mine by its name
 	if in_cave and cave.has("gate") and gates and not gates.inside.is_empty():   # a gate is its own place; the sack waits at its mouth
@@ -1223,7 +1245,7 @@ func die() -> void:
 	death_msg = ["You died " + where, ("You keep your %d coins. " % player.coins if keep and player.coins > 0 else "")
 		+ ("" if left.is_empty() else "Left where you fell: %s.\nGet back within 10 minutes to recover it all. " % ", ".join(left))
 		+ "You wake in %s." % ("your bed" if bed else "Aldmoor")]
-	Sfx.play("hurt", -4.0, 0.6)
+	Sfx.play_bank("fight", "breath", -4.0, 0.9, "Body")   # you wake with a start
 	var m := Saves.load_meta(); m.codex = codex.keys(); m.life = life; Saves.save_meta(m)
 	save_now()
 

@@ -153,6 +153,7 @@ func _ready() -> void:
 	g.settings_ui.set_opt("keepInv", true)
 	var coins: int = p.coins + 77; p.coins = coins
 	var w0 = p.weapons[0].duplicate()
+	CombatFeel.D().death.s = 0.0   # (no slow fall here: --feeltest walks through one)
 	p.hp = 0.0
 	await frames(3)
 	check(not g.over and g.in_town and p.hp == p.max_hp, "with Keep inventory on, dying wakes you in Aldmoor")

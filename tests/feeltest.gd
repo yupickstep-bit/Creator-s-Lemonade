@@ -242,6 +242,7 @@ func _ready() -> void:
 	await _bodies()
 	await _words()
 	await _near()
+	await _dying()
 	print("FEELTEST ", "OK" if fails == 0 else "FAILED", " (%d failed)" % fails)
 	get_tree().quit()
 
@@ -422,3 +423,37 @@ func _near() -> void:
 	check(f.near_k > 0.0 and f.near_k < 1.0, "healed: it lets go of you slowly")
 	await wait_game(1.6)
 	check(f.near_k == 0.0 and g.env.adjustment_saturation == 1.0, "and then it is gone")
+
+
+## a death you live through: you go down for a moment before death brings anything, and nothing can hurt, heal, move or save you
+func _dying() -> void:
+	clear_foes()
+	var p = g.player; var f = g.feel; var died: int = int(g.life.get("deaths", 0)); var sacks: int = g.graves.list().size()
+	var e = foe("goblin", 1.8); e.cd = 99.0; e.set_meta("skip_ai", true)
+	p.hp = p.max_hp * 0.2; p.inv = 0.0; p.dash_t = -1.0; p.potions = 2; p.coins = 50; await wait_game(0.6); _heard()
+	p.inv = 0.0; p.hurt_by(p.max_hp * 5.0, "", e); await frames(1)
+	check(g.dying >= 0.0 and p.hp == 0.0 and not g.in_town and g.death_t <= 0.0 and int(g.life.get("deaths", 0)) == died, "the blow that kills you: you go down, and are not in Aldmoor yet")
+	var key := InputEventKey.new(); key.physical_keycode = KEY_H; key.pressed = true
+	var t0: float = g.time; var y0: float = p.down.from.y; var at := Vector2(p.x, p.z); var low := y0; var dark := 0.0; var heard := []; var held := true
+	while g.dying >= 0.0 and g.time - t0 < 4.0:
+		low = minf(low, p.position.y); dark = maxf(dark, f.dark)
+		p.mend(p.max_hp); p.hurt_by(5.0, "", e); g._unhandled_input(key); p.try_jump()
+		await frames(1); heard.append_array(_heard())
+		if g.dying >= 0.0 and (p.hp > 0.0 or p.drink_t > 0.0 or Vector2(p.x, p.z) != at): held = false
+	var took: float = g.time - t0
+	check(took > 1.5 and took < 2.1, "it takes %.2f s, and the world goes on meanwhile" % took)
+	check(held and p.potions == 2, "no potion, no healing and no step gets you out of it")
+	check(y0 > 1.0 and low < 0.4 and dark > 0.9, "your eye sinks from %.2f to %.2f m, and it goes dark (%.2f)" % [y0, low, dark])
+	check(heard.any(func(n): return str(n).begins_with("body_light")) and heard.count("heart_1") >= 2, "you hear your body land and your heart's last beats: %s" % [heard.filter(func(n): return n != "" and not str(n).begins_with("goblin"))])
+	check(g.in_town and g.death_t > 0.0 and p.hp == p.max_hp and int(g.life.get("deaths", 0)) == died + 1 and g.graves.list().size() == sacks + 1, "and only then the sack, Aldmoor and the card")
+	check(f.dark > 0.5, "your eyes open again there"); await wait_game(1.7)
+	check(f.dark == 0.0 and absf(p.position.y - p.ground_y(g) - Player.EYE) < 0.1 and absf(p.rotation.z) < 0.01, "you stand again (%.2f m)" % p.position.y)
+	# leaving the game as you fall is no way out
+	g.leave_town(3); await frames(3); p.inv = 0.0; p.hp = 1.0; p.hurt_by(p.max_hp * 5.0, "", null); await frames(2)
+	check(g.dying >= 0.0, "(going down again)")
+	g.save_now(); g.to_title()
+	check(g.dying < 0.0 and int(g.life.get("deaths", 0)) == died + 2 and g.in_title, "to the title in the middle of it: the death comes first")
+	g.continue_game(5); await frames(3)
+	check(g.in_town and p.hp > 0.0 and g.dying < 0.0, "and the save knows it")
+	g.leave_town(3); await frames(2); p.hp = 0.0; g.die()
+	check(g.in_town and g.dying < 0.0, "Game.die() itself takes no time")

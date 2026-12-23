@@ -156,7 +156,7 @@ func met(e) -> void:
 var _kills := 0
 func _blows() -> void:
 	var fell: bool = p.kills > _kills; _kills = p.kills   # whoever has left the list this frame was killed
-	var dies: bool = (g.death_t > 0.0 or g.over) and not _dead   # (your death and all that goes with it is one frame: you are in Aldmoor by now)
+	var dies: bool = (g.death_t > 0.0 or g.over) and not _dead   # (you went down for a moment first: by now you are in Aldmoor)
 	if dies: _last_foes = _foes.duplicate()
 	var bite := clampf(0.1 * float(b._weapon().get("dmg", 1.0)), 0.4, 2.0) if b._weapon() != null else 0.4   # (less in one frame is fire or poison at work)
 	# what you did to them
@@ -227,7 +227,7 @@ func _health() -> void:
 			if absf(wrapf(atan2(q[3] - _me.y, q[2] - _me.x) - float(a), -PI, PI)) < 0.15: was = q
 	_near = g.enemies.filter(func(e): return is_instance_valid(e) and b.dist(e.x, e.z) < 24.0).map(func(e): return [str(e.m.name), lv(e), e.x, e.z])
 	var me := _me; _me = Vector2(p.x, p.z)
-	if not died: _sick = "burning" if p.burn > 0.0 else ("poison" if p.pT > 0.0 else "")   # (when you die it is over in the same frame)
+	if not died and g.dying < 0.0: _sick = "burning" if p.burn > 0.0 else ("poison" if p.pT > 0.0 else "")   # (as you go down it is over in the same frame)
 	if lost > 0.05 and (not died or not _dead):
 		var how := "a blow"; var who := "?"; var fl := 0; var far := 0.0
 		if by != null:
