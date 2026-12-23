@@ -1,0 +1,7 @@
+{
+ "uv_metres": 3.0,
+ "triplanar": false,
+ "alpha_scissor": false,
+ "notes": "Polished pale marble (Lefisha's hall). Made here: tools/art_kit/scripts/white_marble.py.",
+ "low_roughness": 0.32
+}

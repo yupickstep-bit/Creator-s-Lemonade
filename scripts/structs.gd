@@ -1745,9 +1745,7 @@ func build(p: Dictionary) -> void:
 			B.armed = g.player == null or Vector2(g.player.x - dw.x, g.player.z - dw.y).length() > sn("way_arm", 2.2)
 	if R.randf() < float(TT.get("lore", 0.0)):
 		var lw := _free_spot(p, Vector2(float(TT.r) * 0.45, float(TT.r) * 0.35))
-		var pl := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(0.9, 1.1, 0.3); pl.mesh = bm
-		var pm := StandardMaterial3D.new(); pm.albedo_color = Color(PAL.get(p.land, PAL.plains)[1]); pl.material_override = pm
-		pl.position = Vector3(lw.x, Wild.gy(lw.x, lw.y) + 0.55, lw.y); add_child(pl); B.plq = pl
+		B.plq = _piece("stele", Vector3(1.0, 1.1, 0.46), Vector3(lw.x, Wild.gy(lw.x, lw.y), lw.y), atan2(p.x + 0.5 - lw.x, p.z + 0.5 - lw.y))
 		B.st.append({"key": "lore", "x": lw.x, "z": lw.y, "n": "read the inscription", "id": p.id})
 	if int(TT.get("loot", 0)) > 0 and not TT.has("in") and R.randf() < 0.8:
 		var cid: String = "rst_" + str(p.id)
@@ -2175,9 +2173,7 @@ func _floor() -> void:
 		g.pickups.back().rst = cid
 	if R.randf() < float(TT.get("lore", 0.0)):
 		var q4: Vector2 = cell.call(rest[R.randi() % rest.size()])
-		var wr := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(0.7, 0.9, 0.25); wr.mesh = bm
-		var wm := StandardMaterial3D.new(); wm.albedo_color = Color("#8a7a5a"); wm.emission_enabled = true; wm.emission = Color("#2a2010"); wr.material_override = wm
-		wr.position = Vector3(q4.x, 0.45, q4.y); add_child(wr)
+		var wr := _piece("stele", Vector3(1.0, 1.1, 0.46), Vector3(q4.x, 0, q4.y), q4.x + q4.y); wr.scale = Vector3.ONE * 0.85
 		inside.append({"key": "lore", "x": q4.x, "z": q4.y, "n": "read the writings", "node": wr, "id": p.id})
 	if last and TT.has("puz") and not state.get("puz", false): _puzzle(p, far[1] if far.size() > 1 else far[0], R)
 	if last and TT.has("leg"):
@@ -2188,10 +2184,8 @@ func _floor() -> void:
 				en.m = en.m.duplicate(); en.m.name = LG.boss; en.hp *= 1.8; en.max_hp = en.hp
 		if not Lands.has_bp(g, p.id):
 			var rb: Dictionary = far[0]
-			var bpn := MeshInstance3D.new(); var bbm := BoxMesh.new(); bbm.size = Vector3(0.9, 1.1, 0.12); bpn.mesh = bbm
-			var bmm := StandardMaterial3D.new(); bmm.albedo_color = Color("#e8d8a0"); bmm.emission_enabled = true; bmm.emission = Color("#6a5020"); bpn.material_override = bmm
-			bpn.position = Vector3(rb.cx + 0.5, 1.0, rb.cz + 0.5); add_child(bpn)
-			var gl := OmniLight3D.new(); gl.light_color = Color("#ffd860"); gl.light_energy = 1.5; gl.omni_range = 4.0; bpn.add_child(gl)
+			var bpn := _piece("easel", Vector3(1.0, 1.87, 0.68), Vector3(rb.cx + 0.5, 0, rb.cz + 0.5))
+			var gl := OmniLight3D.new(); gl.light_color = Color("#ffd860"); gl.light_energy = 1.5; gl.omni_range = 4.0; gl.position = Vector3(0, 1.4, 0.8); bpn.add_child(gl)
 			inside.append({"key": "legbp", "x": rb.cx + 0.5, "z": rb.cz + 0.5, "n": "take the legendary blueprint", "node": bpn, "id": p.id})
 		if str(TT.get("below", "")) != "":
 			var r2: Dictionary = far[1] if far.size() > 1 else far[0]
@@ -2284,22 +2278,15 @@ func _puzzle(p: Dictionary, r: Dictionary, R: RandomNumberGenerator) -> void:
 	var w: float = maxf(3.0, r.w - 2.0)
 	for i in 3:
 		var x: float = r.x + 1 + (i + 0.5) * w / 3.0; var z: float = r.z + 1.2
-		var node := MeshInstance3D.new()
-		var m := StandardMaterial3D.new(); m.albedo_color = Color("#c8a040") if k == "bells" else Color("#8a8a98"); m.emission_enabled = true; m.emission = Color("#1a1a22")
-		if k == "bells":
-			var cm := CylinderMesh.new(); cm.top_radius = 0.1; cm.bottom_radius = 0.35; cm.height = 0.6; node.mesh = cm; node.position = Vector3(x, 1.4, z)
-		else:
-			var bm := BoxMesh.new(); bm.size = Vector3(0.5, 1.4, 0.5); node.mesh = bm; node.position = Vector3(x, 0.7, z)
-		node.material_override = m; add_child(node)
+		var node := _piece("bell" if k == "bells" else "signstone", Vector3(1.2, 2.0, 0.6) if k == "bells" else Vector3(0.6, 1.45, 0.48), Vector3(x, 0, z))
+		if k == "light": HouseKit._box(node, Vector3(0.36, 0.46, 0.02), Vector3(0, 1.03, 0.241), HouseKit.mat("world/iron", Color(1.7, 1.7, 1.8)))   # a mirror of polished steel
 		var lab: Label3D = null
 		if k != "bells":   # the sign is cut in the stone's face (the bells' prompts name them)
 			lab = Label3D.new(); lab.text = GLY[0]; lab.modulate = Color("#ffe0a0"); lab.font_size = 64; lab.pixel_size = 0.006; lab.double_sided = false
-			lab.position = Vector3(0, 0.35, 0.255); node.add_child(lab)
+			lab.position = Vector3(0, 1.05, 0.255); node.add_child(lab)
 		inside.append({"key": "puz", "x": x, "z": z + 0.6, "n": ("strike the %s bell" % ["low", "middle", "high"][i]) if k == "bells" else "turn the " + Z.obj, "i": i, "node": node, "lab": lab})
 	var cx: float = r.x + r.w / 2.0; var cz: float = r.z + r.h - 1
-	var mur := MeshInstance3D.new(); var mb := BoxMesh.new(); mb.size = Vector3(1.6, 1.2, 0.2); mur.mesh = mb
-	var mm := StandardMaterial3D.new(); mm.albedo_color = Color("#6a5a48"); mm.emission_enabled = true; mm.emission = Color("#1a1208"); mur.material_override = mm
-	mur.position = Vector3(cx, 1.2, cz); add_child(mur)
+	var mur := _piece("mural", Vector3(1.8, 1.7, 0.4), Vector3(cx, 0, cz), PI)
 	var lw := ["low", "middle", "high"]
 	puz.clue = ("%s \"First the %s, then the %s, and last the %s.\"" % [Z.clue, lw[order[0]], lw[order[1]], lw[order[2]]]) if k == "bells" else "%s %s" % [Z.clue, "  ".join(tgt.map(func(t): return GLY[t]))]
 	inside.append({"key": "clue", "x": cx, "z": cz - 0.6, "n": "study the " + ("verse" if k == "bells" else "mural"), "node": mur})
@@ -2457,9 +2444,8 @@ func _realm_floor() -> void:
 	_realm_props(th[6], rest)
 	if randf() < 0.6:
 		var q3: Vector2 = g.dun.random_cell(rest.pick_random())
-		var wr := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(0.7, 0.9, 0.25); wr.mesh = bm
-		var wm := StandardMaterial3D.new(); wm.albedo_color = Color("#8a7a5a"); wm.emission_enabled = true; wm.emission = Color("#2a2010"); wr.material_override = wm
-		wr.position = Vector3(q3.x, 0.45, q3.y); add_child(wr)
+		var bk := realm == "archive"
+		var wr := _piece("lectern" if bk else "stele", Vector3(0.56, 1.23, 0.44) if bk else Vector3(1.0, 1.1, 0.46), Vector3(q3.x, 0, q3.y), q3.x + q3.y); wr.scale = Vector3.ONE * (1.0 if bk else 0.85)
 		inside.append({"key": "rlore", "x": q3.x, "z": q3.y, "n": "read the book" if realm == "archive" else "read the writings", "node": wr})
 	var RD: Dictionary = g.prog.get("realmD", {})
 	RD[realm] = maxi(int(RD.get(realm, 0)), d + 1); g.prog.realmD = RD
@@ -2472,10 +2458,17 @@ func _realm_floor() -> void:
 	g.save_now()
 
 
-## crystals, roots, bookshelves or floating dream-things in the rooms (rlProps), one mesh
+## a piece of the furniture models by itself (HomeKit: the ruins' cut stones and their like), standing at `at`
+func _piece(k: String, size: Vector3, at: Vector3, ry := 0.0) -> Node3D:
+	var n := Node3D.new(); n.position = at; n.rotation.y = ry; add_child(n)
+	Interiors.furniture(n, [{"k": k, "size": size, "xf": Transform3D(Basis(), Vector3(0, -HomeKit.FLOOR, 0))}]); return n
+
+
+## crystals, roots, bookshelves or floating dream-things in the rooms (rlProps), one mesh with a surface for each material
 func _realm_props(kind: String, rest: Array) -> void:
-	var K := {"V": PackedVector3Array(), "N": PackedVector3Array(), "C": PackedColorArray(), "I": PackedInt32Array()}
-	var add := func(m: PrimitiveMesh, xf: Transform3D, col: Color) -> void:
+	var S := {}   # material -> its points, normals, colours and faces
+	var add := func(m: PrimitiveMesh, xf: Transform3D, col: Color, mt: Material) -> void:
+		var K: Dictionary = S.get_or_add(mt, {"V": PackedVector3Array(), "N": PackedVector3Array(), "C": PackedColorArray(), "I": PackedInt32Array()})
 		var a := m.get_mesh_arrays(); var base: int = K.V.size(); var bn := xf.basis.inverse().transposed()
 		for v in a[Mesh.ARRAY_VERTEX]: K.V.append(xf * v)
 		for nn in a[Mesh.ARRAY_NORMAL]: K.N.append((bn * nn).normalized())
@@ -2488,37 +2481,41 @@ func _realm_props(kind: String, rest: Array) -> void:
 			"hollow":
 				for i in 3:
 					var m := SphereMesh.new(); m.radius = 0.4; m.height = 0.8; m.radial_segments = 4; m.rings = 1
-					add.call(m, Transform3D(Basis.from_scale(Vector3(1, 2.0 + randf() * 2.0, 1)), Vector3(r.x + 0.6 + randf() * (r.w - 1.2), 0.8, r.z + 0.6 + randf() * (r.h - 1.2))), Color("#c080ff"))
+					add.call(m, Transform3D(Basis.from_scale(Vector3(1, 2.0 + randf() * 2.0, 1)), Vector3(r.x + 0.6 + randf() * (r.w - 1.2), 0.8, r.z + 0.6 + randf() * (r.h - 1.2))), Color.WHITE, WorldArt.crystal_mat(Color("#c080ff")))
 				if randf() < 0.3:
-					var b := BoxMesh.new(); b.size = Vector3(2, 1.6, 1.6); add.call(b, Transform3D(Basis(), Vector3(cx, 0.8, cz)), Color("#6a6070"))
+					var b := BoxMesh.new(); b.size = Vector3(2, 1.6, 1.6); add.call(b, Transform3D(Basis(), Vector3(cx, 0.8, cz)), Color.WHITE, HouseKit.mat("world/quarry_rock", Color(1.45, 1.45, 1.9)))
 			"root":
 				if randf() < 0.6:
 					var cy := CylinderMesh.new(); cy.top_radius = 0.5; cy.bottom_radius = 0.7; cy.height = maxf(r.w, r.h) + 2.0; cy.radial_segments = 8
-					add.call(cy, Transform3D(Basis(Vector3.UP, randf() * 3.0) * Basis(Vector3.BACK, PI / 2.0), Vector3(cx, 2.4 + randf(), cz)), Color("#5a4028"))
+					add.call(cy, Transform3D(Basis(Vector3.UP, randf() * 3.0) * Basis(Vector3.BACK, PI / 2.0), Vector3(cx, 2.4 + randf(), cz)), Color.WHITE, HouseKit.mat("nature/bark_oak", Color(1.1, 0.95, 0.8)))
 				for i in 3:
 					var sp := SphereMesh.new(); sp.radius = 0.3 + randf() * 0.4; sp.height = sp.radius * 2.0; sp.radial_segments = 8; sp.rings = 4
-					add.call(sp, Transform3D(Basis(), Vector3(r.x + 0.6 + randf() * (r.w - 1.2), 0.2, r.z + 0.6 + randf() * (r.h - 1.2))), Color("#8af06a"))
+					add.call(sp, Transform3D(Basis(), Vector3(r.x + 0.6 + randf() * (r.w - 1.2), 0.2, r.z + 0.6 + randf() * (r.h - 1.2))), Color.WHITE, HouseKit.mat("lands/dream_moss", Color("#a8f08a")))
 			"books":
 				var x: float = r.x + 0.5
 				while x < r.x + r.w - 0.5:
 					if g.dun.is_wall(x, r.z - 0.5):
-						var sh := BoxMesh.new(); sh.size = Vector3(0.95, 2.6, 0.35); add.call(sh, Transform3D(Basis(), Vector3(x, 1.3, r.z + 0.2)), Color("#4a2e1a"))
-						for st in 4:
-							var bk := BoxMesh.new(); bk.size = Vector3(0.85, 0.4, 0.3)
-							add.call(bk, Transform3D(Basis(), Vector3(x, 0.4 + st * 0.6, r.z + 0.24)), Color(["#8a2a2a", "#2a4a8a", "#3a6a2a", "#8a7a3a"][(st + int(x)) % 4]))
+						var wd := HouseKit.mat("world/dark_planks", Color(1.5, 1.2, 1.0)); var bx2 := BoxMesh.new()
+						for q in [[Vector3(0.95, 2.6, 0.04), 0.0, 1.3, 0.05], [Vector3(0.05, 2.6, 0.32), -0.45, 1.3, 0.21], [Vector3(0.05, 2.6, 0.32), 0.45, 1.3, 0.21]] + range(5).map(func(i): return [Vector3(0.85, 0.05, 0.3), 0.0, 0.12 + i * 0.6, 0.22]):
+							bx2.size = q[0]; add.call(bx2, Transform3D(Basis(), Vector3(x + q[1], q[2], r.z + q[3])), Color.WHITE, wd)
+						for st in 4:   # a row of books, no two the same
+							var bw := -0.41
+							while bw < 0.36:
+								var w := 0.045 + 0.045 * fposmod(x * 3.7 + st * 1.3 + bw * 29.0, 1.0); var hb := 0.3 + 0.14 * fposmod(x * 5.1 + bw * 47.0 + st, 1.0)
+								bx2.size = Vector3(w - 0.006, hb, 0.2)
+								add.call(bx2, Transform3D(Basis(), Vector3(x + bw + w / 2.0, 0.145 + st * 0.6 + hb / 2.0, r.z + 0.21)), Color(["#6a2a26", "#2c4260", "#3a5230", "#6e5c30", "#4a3048", "#7a6a54"][int(absf(bw * 71.0 + x + st * 2.0)) % 6]), HomeKit.mat("paint", Color.WHITE)); bw += w
 					x += 1.0
 			"dream":
 				for i in 2:
 					var bx := BoxMesh.new(); bx.size = Vector3(0.6 + randf(), 0.6 + randf(), 0.6 + randf())
-					add.call(bx, Transform3D(Basis(Vector3.UP, randf() * 3.0) * Basis(Vector3.RIGHT, randf() * 3.0), Vector3(r.x + randf() * r.w, 1.5 + randf() * 1.8, r.z + randf() * r.h)), Color(["#ffd0f0", "#d0e0ff", "#fff0c0", "#d0ffe8"][i % 4]))
-	if K.V.is_empty(): return
-	var arr := []; arr.resize(Mesh.ARRAY_MAX)
-	arr[Mesh.ARRAY_VERTEX] = K.V; arr[Mesh.ARRAY_NORMAL] = K.N; arr[Mesh.ARRAY_COLOR] = K.C; arr[Mesh.ARRAY_INDEX] = K.I
-	var am := ArrayMesh.new(); am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-	var mi := MeshInstance3D.new(); mi.mesh = am
-	var mat := StandardMaterial3D.new(); mat.vertex_color_use_as_albedo = true; mat.vertex_color_is_srgb = true
-	if kind in ["dream", "hollow"]: mat.emission_enabled = true; mat.emission = Color("#3a2a4a") if kind == "dream" else Color("#1a0a2a")
-	mi.material_override = mat; add_child(mi)
+					add.call(bx, Transform3D(Basis(Vector3.UP, randf() * 3.0) * Basis(Vector3.RIGHT, randf() * 3.0), Vector3(r.x + randf() * r.w, 1.5 + randf() * 1.8, r.z + randf() * r.h)), Color.WHITE, WorldArt.crystal_mat(Color(["#ffd0f0", "#d0e0ff", "#fff0c0", "#d0ffe8"][i % 4])))
+	if S.is_empty(): return
+	var am := ArrayMesh.new()
+	for mt: Material in S:
+		var K: Dictionary = S[mt]; var arr := []; arr.resize(Mesh.ARRAY_MAX)
+		arr[Mesh.ARRAY_VERTEX] = K.V; arr[Mesh.ARRAY_NORMAL] = K.N; arr[Mesh.ARRAY_COLOR] = K.C; arr[Mesh.ARRAY_INDEX] = K.I
+		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr); am.surface_set_material(am.get_surface_count() - 1, mt)
+	var mi := MeshInstance3D.new(); mi.mesh = am; add_child(mi)
 	inside.append({"key": "props", "x": -999.0, "z": -999.0, "n": "", "node": mi})
 
 
@@ -2553,7 +2550,7 @@ func _rx_stations(p: Dictionary, B: Dictionary) -> void:
 	if not D.is_empty() and r.get("s", "") != "done":
 		B.st.append({"key": "rxrest", "x": at.x, "z": at.y, "n": ("see the restoration under way at " if r.get("s", "") == "work" else "see what it would take to restore ") + p.name, "id": p.id})
 		var post := MeshInstance3D.new(); var pm := BoxMesh.new(); pm.size = Vector3(0.12, 1.6, 0.12); post.mesh = pm
-		var mm := StandardMaterial3D.new(); mm.albedo_color = Color("#8a6a40"); post.material_override = mm; post.position = Vector3(at.x, Wild.gy(at.x, at.y) + 0.8, at.y); add_child(post)
+		var mm := HouseKit.mat("world/old_timber", Color(1.3, 1.16, 0.96)); post.material_override = mm; post.position = Vector3(at.x, Wild.gy(at.x, at.y) + 0.8, at.y); add_child(post)
 		Signs.board(post, "Restoration under way" if r.get("s", "") == "work" else "Could be restored", Vector3(0, 0.98, 0), atan2(at.x - p.x - 0.5, at.y - p.z - 0.5), Color("#e8d8b0"), 1.5, 0.36)   # on top of the post, facing away from the ruin
 		B.post = post
 		if r.get("s", "") == "work":

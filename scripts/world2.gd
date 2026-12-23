@@ -635,8 +635,7 @@ func camp_tick(dt: float) -> void:
 
 ## a fallen camp is ash and Voidbringers when you get there (campRuin, campOccupy); shattered.build calls this
 func camp_fallen_build(C: Dictionary, n: Node3D) -> void:
-	var ash := StandardMaterial3D.new(); ash.albedo_color = Color("#2a2420")
-	var bl := StandardMaterial3D.new(); bl.albedo_color = Color("#14100e")
+	var ash := HouseKit.mat("world/old_timber", Color(0.34, 0.31, 0.29)); var bl := Art.cloth("burlap", Color("#2c2622"))   # charred poles, scorched cloth
 	for k in Shattered.tents():
 		var q := Shattered.tent_at(k); var a := q.y
 		var cn := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = 0.0; cm.bottom_radius = 1.5; cm.height = 0.8; cm.radial_segments = 4

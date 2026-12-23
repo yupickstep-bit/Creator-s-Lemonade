@@ -36,7 +36,6 @@ var own_node = null
 var t := 0.0
 var near_s = null
 var ui := {}         # what the transport page shows: {kind, o}
-var mats := {}
 
 
 func S() -> Dictionary:
@@ -402,11 +401,13 @@ func _street(a: Vector2, b: Vector2) -> Array:
 
 # ---------------------------------------------------------------- meshes
 
+## what a colour stands for: [texture set, its average colour]; any other colour is planks
+const STUFF := {"ece2cc": ["people/linen", "#acb1b9"], "c8605a": ["people/linen", "#acb1b9"], "c8c8d0": ["world/town_stone", "#716c62"],
+	"6a6a70": ["world/iron", "#93918f"], "1a1814": ["world/iron", "#93918f"], "2a2420": ["world/iron", "#93918f"]}
+
 func _m(c: Color) -> StandardMaterial3D:
-	var k := c.to_html()
-	if not mats.has(k):
-		var m := StandardMaterial3D.new(); m.albedo_color = c; m.roughness = 0.85; mats[k] = m
-	return mats[k]
+	var S: Array = STUFF.get(c.to_html(false), ["world/planks", "#625043"]); var a := Color(S[1])
+	return HouseKit.mat(S[0], Color(c.r / a.r, c.g / a.g, c.b / a.b)) as StandardMaterial3D
 
 
 func _box(par: Node3D, s: Vector3, p: Vector3, c: Color) -> MeshInstance3D:

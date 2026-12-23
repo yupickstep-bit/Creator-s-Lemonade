@@ -204,16 +204,20 @@ func _build_near() -> Node3D:
 			var ex: float = p.x + 0.5 + sin(p.ea) * (p.r + 0.6); var ez: float = p.z + 0.5 + cos(p.ea) * (p.r + 0.6)
 			_bx(n, Vector3(2.4, 5.5, 0.1), Vector3(ex, gy.call(ex, ez) + 2.5, ez), _mat(Color("#050302"), 0.0, false), Vector3(0, p.ea, 0))
 			var L := Node3D.new(); L.name = "lamp"; L.position = Vector3(p.x + 0.5, gy.call(p.x, p.z), p.z + 0.5); n.add_child(L)
-			var ped := MeshInstance3D.new(); var pc := CylinderMesh.new(); pc.top_radius = 0.45; pc.bottom_radius = 0.6; pc.height = 0.9; ped.mesh = pc; ped.material_override = iron; ped.position.y = 0.45; L.add_child(ped)
-			var brass := _mat(Color("#d8a040"), 0.3, false)
-			var sp := MeshInstance3D.new(); var sm := SphereMesh.new(); sm.radius = 0.22; sm.height = 0.44; sp.mesh = sm; sp.material_override = brass; sp.scale = Vector3(1.3, 0.6, 0.9); sp.position.y = 1.02; L.add_child(sp)
-			_bx(L, Vector3(0.36, 0.06, 0.06), Vector3(0.3, 1.08, 0), brass, Vector3(0, 0, 0.4))
+			var ped := MeshInstance3D.new(); var pc := CylinderMesh.new(); pc.top_radius = 0.45; pc.bottom_radius = 0.6; pc.height = 0.9; ped.mesh = pc; ped.material_override = HouseKit.mat("world/quarry_rock", Color(1.0, 0.86, 0.74)); ped.position.y = 0.45; L.add_child(ped)
+			# the lamp: a foot, a belly, a lid with its knob, a spout and a ring to hold it by
+			var brass := HouseKit.mat("world/gold", Color(0.92, 0.72, 0.46)); var sp := SphereMesh.new(); sp.radius = 0.22; sp.height = 0.44; var kn := SphereMesh.new(); kn.radius = 0.035; kn.height = 0.07
+			var ft := CylinderMesh.new(); ft.top_radius = 0.06; ft.bottom_radius = 0.15; ft.height = 0.09; var ld := CylinderMesh.new(); ld.top_radius = 0.03; ld.bottom_radius = 0.13; ld.height = 0.08
+			var st := CylinderMesh.new(); st.top_radius = 0.028; st.bottom_radius = 0.085; st.height = 0.4; var hd := TorusMesh.new(); hd.inner_radius = 0.075; hd.outer_radius = 0.105
+			for q in [[ft, Vector3(0, 0.945, 0), Vector3.ZERO, Vector3.ONE], [sp, Vector3(0, 1.08, 0), Vector3.ZERO, Vector3(1.25, 0.56, 0.9)], [ld, Vector3(0, 1.21, 0), Vector3.ZERO, Vector3.ONE], [kn, Vector3(0, 1.275, 0), Vector3.ZERO, Vector3.ONE],
+					[st, Vector3(0.36, 1.13, 0), Vector3(0, 0, -1.05), Vector3.ONE], [hd, Vector3(-0.32, 1.11, 0), Vector3(PI / 2.0, 0, 0), Vector3.ONE]]:
+				var lp := MeshInstance3D.new(); lp.mesh = q[0]; lp.position = q[1]; lp.rotation = q[2]; lp.scale = q[3]; lp.material_override = brass; L.add_child(lp)
 			var gl := OmniLight3D.new(); gl.name = "glow"; gl.light_color = Color("#ffd070"); gl.light_energy = 1.5; gl.omni_range = 7.0; gl.position.y = 1.4; L.add_child(gl)
-			var gold := _mat(Color("#ffc83a"), 0.4, false)
-			for i in 26:
-				var a3 := i * 2.4; var r2 := 1.5 + (i % 7) * 0.55
-				var c := MeshInstance3D.new(); var cc := CylinderMesh.new(); cc.top_radius = 0.16 + (i % 3) * 0.08; cc.bottom_radius = 0.24 + (i % 3) * 0.1; cc.height = 0.12 + (i % 4) * 0.1; c.mesh = cc
-				c.material_override = gold; c.position = Vector3(cos(a3) * r2, 0.06, sin(a3) * r2); L.add_child(c)
+			var gold: Array = []   # his gold, heaped round it
+			for i in 14:
+				var a3 := i * 2.4; var r2 := 1.6 + (i % 7) * 0.55
+				gold.append({"k": "ingots" if i % 5 == 4 else ("coffer_open" if i % 7 == 3 else "coins"), "size": Vector3(0.9, 0.3, 0.7), "xf": Transform3D(Basis(Vector3.UP, i * 1.9).scaled(Vector3.ONE * (0.75 + (i % 3) * 0.2)), Vector3(cos(a3) * r2, -HomeKit.FLOOR, sin(a3) * r2))})
+			Interiors.furniture(L, gold)
 	return n
 
 

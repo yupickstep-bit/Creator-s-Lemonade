@@ -44,8 +44,7 @@ func place_traps(start: Dictionary, boss) -> void:
 	if _spike_mesh == null:
 		var cm := CylinderMesh.new(); cm.top_radius = 0.0; cm.bottom_radius = 0.07; cm.height = 0.3; cm.radial_segments = 4
 		_spike_mesh = cm
-		var sm := StandardMaterial3D.new(); sm.albedo_color = Color("#b8bcc4"); sm.metallic = 0.8; sm.roughness = 0.35; _spike_mat = sm
-		var bm := StandardMaterial3D.new(); bm.albedo_color = Color("#2a2622"); _base_mat = bm
+		_spike_mat = HouseKit.mat("world/iron", Color(1.2, 1.22, 1.28)); _base_mat = HouseKit.mat("world/rusted_iron", Color(0.5, 0.46, 0.44))
 	var k := 0; var t := 0
 	while k < n and t < 200:
 		t += 1

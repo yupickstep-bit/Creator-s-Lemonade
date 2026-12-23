@@ -188,11 +188,7 @@ func build(id: String) -> void:
 	stations.append({"key": "ruler", "n": k.ruler, "x": k.x + 0.5, "z": z0 + float(RU.get("station_z", 14.6)), "realm": id})
 	# a crafting table and a material trader, like Aldmoor's
 	var cx: float = k.x - 6.5; var cz: float = k.z + 3.5   # on its two solid tiles (Realms: k.x-7..k.x-5, k.z+3)
-	var wood := _m(Color("#7a5232")); var iron := _m(Color("#4a4c52"))
-	_box(n, Vector3(1.4, 0.12, 1.0), Vector3(cx, 0.85, cz), wood)
-	for dx in [-0.6, 0.6]:
-		for dz in [-0.4, 0.4]: _box(n, Vector3(0.1, 0.85, 0.1), Vector3(cx + dx, 0.42, cz + dz), wood)
-	_box(n, Vector3(0.45, 0.3, 0.3), Vector3(cx - 0.4, 1.05, cz), iron)
+	HouseKit.craft_table(n, Vector3(k.x - 6.0, 0, cz), 2.0)
 	Signs.tag(n, "Crafting Table", Vector3(cx, 2.0, cz), Color("#e8c070"))
 	stations.append({"key": "craft", "n": "Crafting Table", "x": cx, "z": cz + 1.0, "realm": id})
 	# the Material Trader and the Guild Master work indoors, each behind the counter of a walk-in house of their own

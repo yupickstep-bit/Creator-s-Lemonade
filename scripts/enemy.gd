@@ -215,9 +215,10 @@ func setup(mon: Dictionary, px: float, pz: float, floor_n: int) -> void:
 func _make_portal() -> void:
 	portal = MeshInstance3D.new()
 	var fm := BoxMesh.new(); fm.size = Vector3(1.05, 1.4, 0.1); portal.mesh = fm
-	var frame := StandardMaterial3D.new(); frame.albedo_color = Color("#1a1014"); frame.roughness = 0.9
-	portal.material_override = frame
+	portal.material_override = HouseKit.mat("world/quarry_rock", Color(0.5, 0.42, 0.52))
 	add_child(portal)
+	for q in [[Vector3(0.17, 1.24, 0.2), Vector3(-0.47, -0.06, 0.05)], [Vector3(0.17, 1.24, 0.2), Vector3(0.47, -0.06, 0.05)], [Vector3(1.26, 0.17, 0.26), Vector3(0, 0.64, 0.05)]]:   # its jambs and lintel stand out of the wall
+		HouseKit._box(portal, q[0], q[1], HouseKit.mat("world/quarry_rock", Color(0.8, 0.7, 0.84))).set_meta("stone", true)
 	var inner := MeshInstance3D.new(); var im := BoxMesh.new(); im.size = Vector3(0.8, 1.15, 0.04); inner.mesh = im
 	var imat := StandardMaterial3D.new(); imat.albedo_color = Color("#2a1838"); imat.emission_enabled = true
 	imat.emission = Color("#8a3ac8"); imat.emission_energy_multiplier = 0.45
@@ -243,7 +244,7 @@ func portal_face(nx: int, nz: int) -> void:
 
 func portal_off() -> void:
 	if portal:
-		for c in portal.get_children(): c.visible = false
+		for c in portal.get_children(): c.visible = c.has_meta("stone")
 	var l = get_node_or_null("Glow")
 	if l: l.visible = false
 

@@ -250,8 +250,7 @@ func build(C: Dictionary) -> void:
 		var pole := MeshInstance3D.new(); var pb := BoxMesh.new(); pb.size = Vector3(0.18, 4.2, 0.18); pole.mesh = pb; pole.material_override = wood; pole.position = Vector3(pp.x, 2.1, pp.y); n.add_child(pole)
 		var fl := MeshInstance3D.new(); var fb := BoxMesh.new(); fb.size = Vector3(1.4, 0.9, 0.04); fl.mesh = fb; fl.material_override = tent; fl.position = Vector3(pp.x + 0.72, 3.6, pp.y); n.add_child(fl)
 	var fire := OmniLight3D.new(); fire.light_color = Color("#ff9a30"); fire.light_energy = 1.6; fire.omni_range = 9.0; fire.position = Vector3(0, 1.0, 2); n.add_child(fire)
-	var fm := MeshInstance3D.new(); var fcm := CylinderMesh.new(); fcm.top_radius = 0.0; fcm.bottom_radius = 0.6; fcm.height = 1.1; fm.mesh = fcm
-	var fmat := StandardMaterial3D.new(); fmat.albedo_color = Color("#ff9a30"); fmat.emission_enabled = true; fmat.emission = Color("#ff7a20"); fm.material_override = fmat; fm.position = Vector3(0, 0.55, 2); n.add_child(fm)
+	Interiors.furniture(n, [{"k": "campfire", "size": Vector3(1.29, 0.59, 1.27), "xf": Transform3D(Basis(), Vector3(0, -HomeKit.FLOOR, 2))}])
 	Signs.posted(n, "Warcamp of " + C.name, Vector3(0, 0, 23.0), 0.0, col.lightened(0.3), 4.4)
 	# the prince before the great tent
 	var pr := _folk(n, "noble", C.c, "#f6cf4e", Vector3(0, 0.0, -6), 1.1, C.name)

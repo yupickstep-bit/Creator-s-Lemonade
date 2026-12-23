@@ -172,12 +172,9 @@ func _build_home(h: Dictionary) -> void:
 		var sh := Node3D.new(); sh.name = "shell"; sh.position = Vector3(-h.x, 0, -h.z); n.add_child(sh)
 		var H := Interiors.shell(sh, P, 0.0, {"roof": Color(HROOF.get(h.bk, "#9a3a2a")), "wall": Color("#d8cbb0"), "iron": true})
 		Interiors.add(key, H)
-	var wood := _m(Color("#6a4a2a")); var gold := _m(Color("#d4a030"))
-	_box(n, Vector3(1.1, 0.6, 0.7), Vector3(5, 0.3, 1.6), wood)           # the chest
-	_box(n, Vector3(1.15, 0.12, 0.75), Vector3(5, 0.66, 1.6), gold)
-	_box(n, Vector3(2.2, 0.4, 1.2), Vector3(2.2, 0.2, 2.2), _m(Color("#8a2a2a")))  # the bed
-	_box(n, Vector3(0.6, 0.3, 1.0), Vector3(1.4, 0.45, 2.2), _m(Color("#e8e0d0")))
-	_box(n, Vector3(1.4, 0.7, 0.8), Vector3(7.6, 0.35, 1.5), wood)          # a table
+	Interiors.furniture(n, [{"k": "chest", "size": Vector3(1.1, 0.55, 0.62), "xf": Transform3D(Basis(), Vector3(5, 0, 1.6))},
+		{"k": "bed", "size": Vector3(1.2, 0.55, 2.2), "xf": Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3(2.2, 0, 2.2))},
+		{"k": "table", "size": Vector3(1.4, 0.78, 0.8), "xf": Transform3D(Basis(), Vector3(7.6, 0, 1.5)), "top": "candle"}], {"seed": hash(h.id)})
 	_sign(h)
 	stations.append({"key": "hclaim", "n": "", "x": h.x + 5.0, "z": h.z + 10.8, "home": h, "bkey": key})
 	stations.append({"key": "hchest", "n": "", "x": h.x + 5.0, "z": h.z + 2.5, "home": h, "bkey": key})
@@ -196,14 +193,15 @@ func decor(h: Dictionary) -> void:
 	h.dT = g.time
 	if not home_owned(h.id): return
 	var D := Node3D.new(); D.name = "Decor"; n.add_child(D)
-	var wood := _m(Color("#4a3220"))
+	var wood := HouseKit.mat("world/old_timber", Color("#b09880"))
 	var T: Array = []
 	for t in Realms.TITANS:
 		if Realms.titan_at(g, t.id) > -1e11: T.append(t)
 	for i in mini(8, T.size()):
 		var x := 1.6 + i * 0.95
-		_box(D, Vector3(0.7, 0.55, 0.08), Vector3(x, 2.1, 1.06), _m(Color("#6a4a2a")))
-		_box(D, Vector3(0.4, 0.36, 0.12), Vector3(x, 2.15, 1.14), _m(Color(str(T[i].get("c", "#c0c0c0"))), true))
+		_box(D, Vector3(0.7, 0.55, 0.08), Vector3(x, 2.1, 1.06), HouseKit.mat("world/planks", Color("#e0c4a4")))
+		var bs := MeshInstance3D.new(); var bm := SphereMesh.new(); bm.radius = 0.19; bm.height = 0.38; bm.radial_segments = 24; bm.rings = 12; bs.mesh = bm   # a boss of iron in the Titan's colour
+		bs.material_override = HouseKit.mat("world/iron", Color(str(T[i].get("c", "#c0c0c0"))) * 1.7); bs.scale.z = 0.42; bs.position = Vector3(x, 2.17, 1.1); D.add_child(bs)
 		if i < 4:   # on a small plate under the trophy
 			var tl := _label(D, str(T[i].name).trim_prefix("The ").split(" ")[0].split(",")[0].to_upper(), Vector3(x, 1.93, 1.105), Color("#f6cf4e"), 0.0016)
 			tl.billboard = BaseMaterial3D.BILLBOARD_DISABLED; tl.outline_size = 4
@@ -225,15 +223,17 @@ func decor(h: Dictionary) -> void:
 	# your highprince's banner
 	for C in Realms.camps:
 		if g.shattered and g.shattered.pr_tier(C.id) >= 4:
-			_box(D, Vector3(0.06, 1.6, 0.9), Vector3(1.2, 1.9, 5.0), _m(Color(str(C.c))))
+			Interiors.furniture(D, [{"k": "banner", "size": Vector3(1.24, 1.76, 0.1), "xf": Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3(1.06, -0.35, 5.0))}], {"wool": Color(str(C.c))})
 			break
-	# the garden outside the east wall
-	_box(D, Vector3(2.2, 0.15, 3.0), Vector3(11.4, 0.08, 5.0), _m(Color("#4a3222")))
-	var ready := garden_n(h) > 0
+	# the garden outside the east wall: dug earth in a timber edge, its plants tall when they are ripe
+	_box(D, Vector3(2.2, 0.15, 3.0), Vector3(11.4, 0.08, 5.0), HouseKit.mat("world/dirt", Color(1.15, 1.0, 0.86)))
+	for s in [-1.0, 1.0]:
+		_box(D, Vector3(0.12, 0.26, 3.24), Vector3(11.4 + s * 1.16, 0.13, 5.0), wood)
+		_box(D, Vector3(2.2, 0.26, 0.12), Vector3(11.4, 0.13, 5.0 + s * 1.56), wood)
+	var crop := WorldArt.model("flax_stage3" if garden_n(h) > 0 else "flax_stage1")
 	for i in 6:
-		var cone := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = 0.0; cm.bottom_radius = 0.16; cm.height = 0.55 if ready else 0.25; cm.radial_segments = 5
-		cone.mesh = cm; cone.material_override = _m(Color("#6ac040") if ready else Color("#8ad070"))
-		cone.position = Vector3(10.85 + (i % 2) * 1.1, 0.4 if ready else 0.25, 4.0 + (i / 2) * 1.0); D.add_child(cone)
+		var pl := MeshInstance3D.new(); pl.mesh = crop; pl.rotation.y = i * 1.3; pl.scale = Vector3.ONE * 0.85
+		pl.position = Vector3(10.85 + (i % 2) * 1.1, 0.15, 4.0 + (i / 2) * 1.0); D.add_child(pl)
 
 
 ## the garden ripens every 20 minutes, up to three harvests (homeGardenN)
@@ -263,10 +263,9 @@ func _build_forge(f: Dictionary) -> void:
 	_box(n, Vector3(1.0, 4.5, 1.0), Vector3(-2.6, 2.6, -1.8), stone)       # the arch's pillars
 	_box(n, Vector3(1.0, 3.6, 1.0), Vector3(2.6, 2.2, -1.8), stone)
 	_box(n, Vector3(6.2, 0.8, 1.0), Vector3(-0.4, 5.0, -1.8), stone)
-	_box(n, Vector3(1.1, 0.3, 0.5), Vector3(1.0, 0.95, 1.0), _m(Color("#3a3a42")))   # the anvil
-	_box(n, Vector3(0.5, 0.5, 0.4), Vector3(1.0, 0.6, 1.0), _m(Color("#2a2a30")))
-	var gl := MeshInstance3D.new(); var sm := SphereMesh.new(); sm.radius = 0.55; sm.height = 1.1; gl.mesh = sm
-	gl.material_override = _m(col, true); gl.position = Vector3(0, 2.2, -1.2); n.add_child(gl); n.set_meta("glow", gl)
+	Interiors.furniture(n, [{"k": "anvil", "size": Vector3(0.63, 0.76, 0.4), "xf": Transform3D(Basis.from_scale(Vector3.ONE * 1.25), Vector3(1.0, 0.4 - HomeKit.FLOOR, 1.0))}])
+	var gl := Node3D.new(); gl.position = Vector3(0, 1.8, -1.2); n.add_child(gl); n.set_meta("glow", gl)
+	var cr := MeshInstance3D.new(); cr.mesh = WorldArt.base_mesh("crystal_cluster_a"); cr.material_override = WorldArt.crystal_mat(col, 3.0); cr.scale = Vector3.ONE * 1.3; gl.add_child(cr)
 	var l := OmniLight3D.new(); l.light_color = col; l.light_energy = 2.0; l.omni_range = 12.0; l.position = Vector3(0, 2.6, -0.6); n.add_child(l)
 	Signs.board(n, st.n, Vector3(-0.4, 5.0, -1.26), 0.0, col.lightened(0.3), 4.2, 0.6)   # on the arch's lintel
 	stations.append({"key": "rforge", "n": st.n, "x": f.x + 0.5, "z": f.z + 2.4, "site": f.site, "bkey": "f:" + f.site, "home": {}})

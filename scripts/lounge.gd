@@ -25,11 +25,9 @@ var name_box: LineEdit
 var vp: SubViewport
 var stage3d: Node3D
 var body: Node3D = null
-var lef: Node3D = null
 var cam: Camera3D
 var body_key := ""
 var t := 0.0
-var petals: Array = []
 
 
 func _ready() -> void:
@@ -42,52 +40,16 @@ func _ready() -> void:
 	name_box.position = Vector2(64, 132); name_box.size = Vector2(360, 34)
 	name_box.text_changed.connect(func(_s): msg = "")
 	add_child(name_box)
-	_build_hall()
 
 
 func _build_hall() -> void:
 	vp = SubViewport.new(); vp.size = Vector2i(820, 760); vp.own_world_3d = true
 	vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	add_child(vp)
-	var env := Environment.new(); env.background_mode = Environment.BG_COLOR; env.background_color = Color("#1e1218")
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; env.ambient_light_color = Color("#fff0e4"); env.ambient_light_energy = 0.6
-	env.fog_enabled = true; env.fog_light_color = Color("#24161e"); env.fog_density = 0.03
-	var we := WorldEnvironment.new(); we.environment = env; vp.add_child(we)
 	stage3d = Node3D.new(); vp.add_child(stage3d)
-	var sun := DirectionalLight3D.new(); sun.light_color = Color("#ffd0a0"); sun.light_energy = 0.8; sun.rotation = Vector3(-0.9, 0.5, 0); stage3d.add_child(sun)
-	for P in [[Vector3(1.6, 2.2, 2.2), Color("#ffc890"), 0.9], [Vector3(-2.2, 2.0, -1.2), Color("#ffb080"), 0.7]]:
-		var l := OmniLight3D.new(); l.position = P[0]; l.light_color = P[1]; l.light_energy = P[2]; l.omni_range = 12.0; stage3d.add_child(l)
-	var fl := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = 14.0; cm.bottom_radius = 14.0; cm.height = 0.1; cm.radial_segments = 64; fl.mesh = cm
-	var fm := StandardMaterial3D.new(); fm.albedo_color = Color("#4a3a42"); fm.roughness = 0.25; fm.metallic = 0.1; fl.material_override = fm; fl.position.y = -0.05; stage3d.add_child(fl)
-	var gold := StandardMaterial3D.new(); gold.albedo_color = Color("#e8c060"); gold.metallic = 0.7; gold.roughness = 0.3
-	var ring := MeshInstance3D.new(); var tm := TorusMesh.new(); tm.inner_radius = 1.6; tm.outer_radius = 1.9; ring.mesh = tm; ring.scale.y = 0.05
-	var rm := StandardMaterial3D.new(); rm.albedo_color = Color("#f0c860"); rm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; ring.material_override = rm; stage3d.add_child(ring)
-	for i in 12:
-		var a := i / 12.0 * TAU
-		var col := MeshInstance3D.new(); var cy := CylinderMesh.new(); cy.top_radius = 0.35; cy.bottom_radius = 0.42; cy.height = 7.0; col.mesh = cy
-		var cmat := StandardMaterial3D.new(); cmat.albedo_color = Color("#8a7a78"); cmat.roughness = 0.4; col.material_override = cmat
-		col.position = Vector3(cos(a) * 12.0, 3.5, sin(a) * 12.0); stage3d.add_child(col)
-		var capm := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(1, 0.4, 1); capm.mesh = bm; capm.material_override = gold
-		capm.position = Vector3(cos(a) * 12.0, 7.2, sin(a) * 12.0); stage3d.add_child(capm)
-	var rng := RandomNumberGenerator.new(); rng.seed = 5
-	for i in 26:   # soft clouds beyond the columns
-		var c := MeshInstance3D.new(); var sm := SphereMesh.new(); sm.radius = rng.randf_range(2.0, 5.0); sm.height = sm.radius * 0.9; c.mesh = sm
-		var clm := StandardMaterial3D.new(); clm.albedo_color = Color(0.35, 0.29, 0.35, 0.75); clm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; c.material_override = clm
-		var a2 := rng.randf() * TAU; var r := rng.randf_range(22.0, 38.0)
-		c.position = Vector3(cos(a2) * r, rng.randf_range(-2.0, 8.0), sin(a2) * r); stage3d.add_child(c)
-	var pm := StandardMaterial3D.new(); pm.albedo_color = Color("#ffb070"); pm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	for i in 90:   # falling petals
-		var p := MeshInstance3D.new(); var q := QuadMesh.new(); q.size = Vector2(0.08, 0.06); p.mesh = q; p.material_override = pm
-		p.position = Vector3(rng.randf_range(-10, 10), rng.randf_range(0, 10), rng.randf_range(-10, 8)); stage3d.add_child(p); petals.append(p)
-	# Lefisha, seated on light behind you
-	lef = Folk.make_dressed({"skin": "#f6dcc8", "hair": "#f4d890", "torso": ["robe", "#fbf4ff"], "hairOn": true, "who": "lefisha"}, 3)
-	lef.look = false
-	lef.scale = Vector3.ONE * 1.25; lef.position = Vector3(0, 0, -6.5)
-	stage3d.add_child(lef)
-	var halo := OmniLight3D.new(); halo.light_color = Color("#fff4c0"); halo.light_energy = 2.0; halo.omni_range = 5.0; halo.position = Vector3(0, 2.8, -6.2); stage3d.add_child(halo)
-	var hs := MeshInstance3D.new(); var hsm := SphereMesh.new(); hsm.radius = 0.5; hsm.height = 1.0; hs.mesh = hsm
-	var hm := StandardMaterial3D.new(); hm.albedo_color = Color(1, 0.96, 0.75, 0.22); hm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; hm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; hm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	hs.material_override = hm; hs.position = Vector3(0, 2.15, -6.85); stage3d.add_child(hs)
+	LefLounge.hall(stage3d, false, Vector2(1.6, -3.3), -0.2)
+	for P in [[Vector3(1.8, 2.2, 3.0), Color("#ffd8b0"), 1.0], [Vector3(-2.2, 2.0, 1.6), Color("#ffc8a8"), 0.7]]:   # on your face
+		var l := OmniLight3D.new(); l.position = P[0]; l.light_color = P[1]; l.light_energy = P[2]; l.omni_range = 7.0; stage3d.add_child(l)
 	cam = Camera3D.new(); cam.fov = 42.0; stage3d.add_child(cam)
 
 
@@ -98,6 +60,7 @@ func open(done := Callable()) -> void:
 	age = 18; pts = {}; hard = false; msg = ""; t = 0.0
 	name_box.text = ""
 	visible = true; mouse_filter = Control.MOUSE_FILTER_STOP
+	if vp == null: _build_hall()   # the first time only, not at every start of the game
 	vp.size = get_window().size.max(Vector2i(320, 240))   # the screen's own pixels, however big the menus are
 	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -122,13 +85,11 @@ func _process(dt: float) -> void:
 	t += dt
 	var V := get_viewport_rect().size; var fit := minf(1.0, V.y / (_panel_h() + 80.0))   # a low screen draws the whole page smaller
 	scale = Vector2.ONE * fit; size = V / fit
-	# the camera sways gently in front of you; you stand right of the panel, Lefisha behind
-	cam.position = Vector3(-0.35 + sin(t * 0.15) * 0.3, 1.55, 4.9)   # you stand between the two panels
-	cam.look_at(Vector3(-0.3, 1.1, 0))
-	for i in petals.size():
-		var p: MeshInstance3D = petals[i]
-		p.position.y -= dt * (0.4 + (i % 5) * 0.1); p.position.x += sin(t + i) * dt * 0.2; p.rotation.z += dt
-		if p.position.y < 0.0: p.position.y = 10.0
+	# the camera sways gently in front of you; you stand between the two panels with Lefisha beside you, further off
+	# (3.762: how many metres of the hall the screen is high where you stand)
+	var off := (60.0 - clampf((size.x - 1140.0) * 0.6, 0.0, 85.0)) / size.y * 3.762
+	cam.position = Vector3(-off + sin(t * 0.15) * 0.15, 1.55, 4.9)
+	cam.look_at(Vector3(-off, 1.1, 0))
 	var L := look.duplicate()
 	if Chars.stage(age) == "elder": L.hair = "#c8c8c8"
 	if Chars.stage(age) == "teen": L.beard = false
@@ -140,7 +101,6 @@ func _process(dt: float) -> void:
 		if Chars.stage(age) == "teen": body.scale = Vector3(0.94, 0.92, 0.94)
 		stage3d.add_child(body)
 	if body: body.rotation.y = sin(t * 0.4) * 0.6
-	if lef: lef.rotation.y = 0.0
 	queue_redraw()
 
 

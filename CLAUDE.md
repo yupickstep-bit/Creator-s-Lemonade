@@ -491,6 +491,14 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   Your house: `homes_aldmoor.json` "house" per tier plus what you bought, in six places along the walls. `--interiorstest` checks
   every furnished room in the game (no piece in another or in a wall, a way to every bed, seat, work spot and station);
   pictures `HOMES=<ids> --homeshots`. The Depths' elevator is `elevator.glb` from the same script.
+- No plain boxes (owner: every model and texture replaced; 23 Dec 2026). A flat colour is only for what glows, dark openings and
+  thin trims; else `HouseKit.mat(set, tint)` (tint = colour wanted / the set's average, may pass 1), `Art.cloth`, or a furniture piece
+  (`Interiors.furniture` outdoors: y `-HomeKit.FLOOR`). Lefisha's hall is one builder, `LefLounge.hall` (`lounge_kit.glb` from
+  `lounge_props.py`, `world/white_marble` from `white_marble.py`, `cloud_sea.gdshader`): dusk behind the character creator, built when
+  it first opens, with her seated between the two panels; pink day in her Lounge. `HouseKit.craft_table` is the Crafting
+  Table everywhere. `stone_kit.glb` (`stone_props.py`): the ruins' inscriptions, puzzle stones, bells and murals (`Structs._piece`)
+  and a camp's fire. Your base: stations are furniture merged to one mesh (`Base.KITS`, boxes on Low), gathered things lie there as
+  what they are (`DROPM`). Boats and arches name their stuff by colour (`Transport.STUFF`).
 - Road towns, market rows and claimable homes walk-in (task 59, package C; numbers and sets in `data/homes_roads.json`):
   every road-town house (`Realms.TOWNH`, grown outward: inn 10x7 with a double iron door, three shops, homes A/B/C), every
   kingdom market shop (`Realms.MARKETH`, 5.8x6 in two pairs 0.4 m apart) and every claimable home is a 0.3 m thin-walled

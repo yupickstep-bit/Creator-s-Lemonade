@@ -154,7 +154,7 @@ static func dress(t) -> void:
 		t._box(Vector3(1.4, 0.12, 0.9), Vector3(st[0], 0.8, st[1]), wood)   # all on its one solid tile (task 43)
 		for dx in [-0.62, 0.62]:
 			for dz in [-0.4, 0.4]: t._box(Vector3(0.1, 1.9, 0.1), Vector3(st[0] + dx, 0.95, st[1] + dz), dark)
-		var cv: MeshInstance3D = t._box(Vector3(1.45, 0.08, 1.1), Vector3(st[0], 1.95, st[1]), t._mat(Color(st[2]))); cv.rotation.x = 0.12
+		var cv: MeshInstance3D = t._box(Vector3(1.45, 0.08, 1.1), Vector3(st[0], 1.95, st[1]), Art.cloth("linen", Color(st[2]))); cv.rotation.x = 0.12
 		for i in 3: t._box(Vector3(0.28, 0.2, 0.28), Vector3(st[0] - 0.45 + i * 0.45, 0.96, st[1]), t._mat([Color("#c86a3a"), Color("#7a9a4a"), Color("#d8c070")][i]))
 		g.dun.map[int(st[1]) * t.N + int(st[0])] = 1
 	# training dummies in the Adventurers' Hall's yard, and the bailey's drill yard
@@ -340,7 +340,7 @@ static func dress_hall(t, r: Rect2, H: float) -> void:
 		_person(t, ADV[i][0], "villager" if i != 5 else "knight", ADV[i][1], tx + (1.6 if i % 2 == 0 else -1.6), tz, "an adventurer of the guild", ADV[i][2], r)
 	Interiors.furniture(t, tables, {"seed": 3})
 	t._box(Vector3(3.0, 2.0, 0.15), Vector3(cx, 1.6, z1 - 0.2), t._surf("wood", Color("#a07a50"), 0.6))
-	for i in 6: t._box(Vector3(0.4, 0.5, 0.02), Vector3(cx - 1.1 + (i % 3) * 1.1, 1.3 + (i / 3) * 0.7, z1 - 0.3), t._mat(Color("#f0e6c8")))
+	for i in 6: t._box(Vector3(0.4, 0.5, 0.02), Vector3(cx - 1.1 + (i % 3) * 1.1, 1.3 + (i / 3) * 0.7, z1 - 0.3), Art.cloth("linen", Color("#f0e6c8")))
 	t.stations.append({"key": "guild", "n": "the guild board", "x": cx, "z": z1 - 1.2, "node": null, "room": r})
 	for x in [x0 + 0.06, x0 + W - 0.06]: Town.banner(t, Vector3(x, 3.4, z0 + 10.0), PI / 2.0 if x < cx else -PI / 2.0, Vector2(1.2, 2.4))
 	for z in [z0 + 4.0, z0 + 10.0, z0 + 16.0]:

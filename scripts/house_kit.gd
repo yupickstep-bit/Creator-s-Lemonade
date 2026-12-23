@@ -21,7 +21,7 @@ static var _mats := {}
 ## a pack surface mapped in the piece's own space (so beams and tile courses sit the same on every house)
 ## world = true: projected in world space, so walls, footings and gables that meet carry on one texture (ArchKit)
 static func mat(key: String, tint := Color.WHITE, world := false) -> Material:
-	var k := "%s|%s|%s|%s" % [key, tint.to_html(), Art.tier(), world]
+	var k := "%s|%s|%s|%s" % [key, tint, Art.tier(), world]   # not to_html: tints may go over 1
 	if _mats.has(k): return _mats[k]
 	var m: Material = null
 	var path: String = Art.PBR.get(key, key)
@@ -52,7 +52,7 @@ static var _lantern: ArrayMesh = null
 static func lantern(par: Node3D, at: Vector3) -> void:
 	if _lantern == null:
 		var gl := StandardMaterial3D.new(); gl.albedo_color = Color("#ffcf80"); gl.emission_enabled = true; gl.emission = Color("#a8641c"); gl.emission_energy_multiplier = 1.4
-		var iron := StandardMaterial3D.new(); iron.albedo_color = Color("#2a2622"); iron.roughness = 0.6
+		var iron := mat("world/iron", Color(0.34, 0.32, 0.3))
 		var P := [[Vector3(0.13, 0.2, 0.13), Vector3.ZERO], [Vector3(0.24, 0.04, 0.24), Vector3(0, -0.12, 0)], [Vector3(0.26, 0.05, 0.26), Vector3(0, 0.13, 0)], [Vector3(0.12, 0.06, 0.12), Vector3(0, 0.18, 0)]]
 		for cx in [-0.09, 0.09]:
 			for cz in [-0.09, 0.09]: P.append([Vector3(0.02, 0.22, 0.02), Vector3(cx, 0, cz)])
@@ -66,17 +66,25 @@ static func lantern(par: Node3D, at: Vector3) -> void:
 
 
 ## a fire bowl on a stone foot, its light flickering (the castle forecourt, the Titans' arenas); `at` is the ground under it
-static func brazier(par: Node3D, at: Vector3, reach := 6.5) -> void:
-	var iron := StandardMaterial3D.new(); iron.albedo_color = Color("#2a2826"); iron.metallic = 0.6; iron.roughness = 0.55
+static func brazier(par: Node3D, at: Vector3, reach := 6.5, stone := "world/town_stone") -> void:
+	var iron := mat("world/iron", Color(0.38, 0.37, 0.36))
 	var coal := StandardMaterial3D.new(); coal.albedo_color = Color("#ff7a2a"); coal.emission_enabled = true; coal.emission = Color("#ff5a10"); coal.emission_energy_multiplier = 2.4
-	_box(par, Vector3(0.7, 0.5, 0.7), at + Vector3(0, 0.25, 0), ArchKit.mat("world/town_stone", Color("#c8c0b0")))
-	_box(par, Vector3(0.86, 0.1, 0.86), at + Vector3(0, 0.55, 0), ArchKit.mat("world/town_stone", Color("#e4dccc")))
+	_box(par, Vector3(0.7, 0.5, 0.7), at + Vector3(0, 0.25, 0), ArchKit.mat(stone, Color("#c8c0b0")))
+	_box(par, Vector3(0.86, 0.1, 0.86), at + Vector3(0, 0.55, 0), ArchKit.mat(stone, Color("#e4dccc")))
 	for q in [[0.07, 0.1, 0.5, 0.85, iron], [0.38, 0.16, 0.26, 1.23, iron], [0.33, 0.33, 0.04, 1.36, coal]]:   # stem, bowl, embers
 		var mi := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = q[0]; cm.bottom_radius = q[1]; cm.height = q[2]; cm.radial_segments = 16; mi.mesh = cm
 		mi.material_override = q[4]; mi.position = at + Vector3(0, q[3], 0); par.add_child(mi)
 	var fl := Dungeon.flame(0.62); fl.position = at + Vector3(0, 1.62, 0); par.add_child(fl)
 	var l := OmniLight3D.new(); l.light_color = Color("#ff9a4a"); l.light_energy = 1.4; l.omni_range = reach; l.omni_attenuation = 1.4
 	l.position = at + Vector3(0, 1.9, 0); l.set_meta("flicker", at.z); l.add_to_group("torch"); par.add_child(l)
+
+
+## the Crafting Table: a smith's workbench with his tools on it and an anvil on its stump beside it, `w` wide, its front
+## to +z turned by `ry` (Aldmoor's plaza, the kingdoms)
+static func craft_table(par: Node3D, at: Vector3, w: float, ry := 0.0) -> void:
+	var T := Transform3D(Basis(Vector3.UP, ry), at - Vector3(0, HomeKit.FLOOR, 0))
+	Interiors.furniture(par, [{"k": "workbench", "size": Vector3(w - 0.8, 0.9, 0.7), "xf": T.translated_local(Vector3(-0.4, 0, 0)), "top": "smith"},
+		{"k": "anvil", "size": Vector3(0.63, 0.76, 0.4), "xf": T.translated_local(Vector3(w / 2.0 - 0.36, 0, 0.05))}])
 
 
 ## trim: it casts no shadow and is not drawn from far off, so a street of houses stays cheap

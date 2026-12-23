@@ -613,7 +613,7 @@ func _sites(p) -> void:
 	# the Measurers' camp beside the Helm
 	if nh and camp_n == null:
 		var n := Node3D.new(); add_child(n); n.position = Vector3(Hm.x, Wild.gy(Hm.x + 66, Hm.z), Hm.z); camp_n = n
-		var cv := _m("#c8bca0"); var wd := _m("#5a4a3a"); var fl := _m("#b04a3a")
+		var cv := Art.cloth("linen", Color("#c8bca0")); var wd := HouseKit.mat("world/old_timber", Color(0.95, 0.85, 0.72)); var fl := Art.cloth("linen", Color("#b04a3a"))
 		var OC: Dictionary = (Interiors.data().get("camps", {}) as Dictionary).get("orrin", {})
 		var dark := _m("#1a1410"); var roll: Material = Art.cloth("burlap", Color("#6a4a3a"))
 		for q: Array in OC.get("tents", []):   # solid now, each with its flap open on a bedroll toward the fire
@@ -622,8 +622,7 @@ func _sites(p) -> void:
 		if not camp_plan.is_empty():   # Halewyn's tent: an open-fronted pavilion you walk into
 			var H := Shattered.draw_pavilion(n, camp_plan, n.position.y, Art.cloth("linen", Color("#c8bca0")), wd, false, fl)
 			Interiors.add("c:halewyn", H)
-		var fire := MeshInstance3D.new(); fire.mesh = C(0.28, 0, 0.6, 6); var fm := StandardMaterial3D.new(); fm.albedo_color = Color("#ffa040"); fm.emission_enabled = true; fm.emission = Color("#ff8020"); fire.material_override = fm
-		fire.position = Vector3(68, 0.35, 4); n.add_child(fire)
+		Interiors.furniture(n, [{"k": "campfire", "size": Vector3(1.29, 0.59, 1.27), "xf": Transform3D(Basis(), Vector3(68, -HomeKit.FLOOR, 4))}])
 		var lt := OmniLight3D.new(); lt.light_color = Color("#ff9a30"); lt.light_energy = 1.4; lt.omni_range = 8.0; lt.position = Vector3(68, 1, 4); n.add_child(lt)
 		for i in 5:
 			var st := MeshInstance3D.new(); st.mesh = B(0.1, 2.4, 0.1); st.material_override = wd; st.position = Vector3(58 + i * 4, 1.2, -30); n.add_child(st)
@@ -644,7 +643,16 @@ func _sites(p) -> void:
 	var N := nest(); var dn := Vector2(N.x - p.x, N.y - p.z).length()
 	if dn < 220.0 and nest_n == null:
 		var n3 := Node3D.new(); n3.position = Vector3(N.x, Wild.gy(N.x, N.y), N.y); add_child(n3)
-		var ring := MeshInstance3D.new(); var tm := TorusMesh.new(); tm.inner_radius = 6.6; tm.outer_radius = 11.4; ring.mesh = tm; ring.material_override = _m("#6a6250"); ring.position.y = 0.6; n3.add_child(ring)
+		var ring := MeshInstance3D.new(); var tm := TorusMesh.new(); tm.inner_radius = 6.6; tm.outer_radius = 11.4; ring.position.y = 0.6; n3.add_child(ring)
+		# the bank of thrown-up earth, uneven, with torn-out rocks in it, round the dark of the hole
+		tm.rings = 72; tm.ring_segments = 18; var A3 := tm.get_mesh_arrays(); var fn := FastNoiseLite.new(); fn.seed = 9; fn.frequency = 0.16
+		for i in A3[Mesh.ARRAY_VERTEX].size(): A3[Mesh.ARRAY_VERTEX][i] += A3[Mesh.ARRAY_NORMAL][i] * fn.get_noise_3dv(A3[Mesh.ARRAY_VERTEX][i]) * 1.5
+		var am3 := ArrayMesh.new(); am3.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, A3); var rs := SurfaceTool.new(); rs.create_from(am3, 0); rs.generate_normals(); ring.mesh = rs.commit()
+		ring.material_override = HouseKit.mat("world/dirt", Color(1.55, 1.36, 1.12))
+		var pit := MeshInstance3D.new(); pit.mesh = C(7.4, 7.4, 0.1, 28); var pm := StandardMaterial3D.new(); pm.albedo_color = Color("#080605"); pm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; pit.material_override = pm; pit.position.y = 0.03; n3.add_child(pit)
+		for i in 16:
+			var bo := MeshInstance3D.new(); bo.mesh = WorldArt.base_mesh("boulder_a" if i % 2 == 0 else "rock_a"); bo.material_override = HouseKit.mat("lands/frozen_rock", Color(1.0, 0.92, 0.8))
+			var ba := i * 2.4; bo.position = Vector3(cos(ba), 0, sin(ba)) * (7.2 + (i % 5) * 1.0) + Vector3(0, 2.4 - absf((i % 5) - 1.8) * 0.75, 0); bo.rotation = Vector3(i * 0.7, i * 1.9, 0); bo.scale = Vector3.ONE * (0.7 + (i % 3) * 0.35); n3.add_child(bo)
 		Signs.post(n3, "A collapsed burrow", Vector3(12.6, Wild.gy(N.x + 12.6, N.y) - n3.position.y, 0), PI / 2.0, Color("#d8c8a0"), 2.0)
 		nest_n = {"node": n3, "x": N.x + 10, "z": N.y}
 	elif nest_n != null and dn > 280.0: nest_n.node.queue_free(); nest_n = null

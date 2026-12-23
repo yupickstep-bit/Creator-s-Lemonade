@@ -1,13 +1,16 @@
 class_name LefLounge
 extends Control
-## Lefisha's Lounge (port of rLefVisit): the home of the goddess you married, above the world. A floor of white
-## stone ringed with columns in a pink sky, clouds below, petals falling, and Lefisha on a daybed of light.
+## Lefisha's Lounge (port of rLefVisit): the home of the goddess you married, above the world. A floor of cut marble
+## ringed with gilded columns in a pink sky, clouds below, petals falling, and Lefisha on her daybed of light.
 ## Talk with her, rest beside her once a day (full health, +2 potions), or return to Aldmoor.
+## hall() builds the place; the character creator (lounge.gd) stands you in the same one at dusk.
 
+const KIT := "res://assets/models/props/lounge_kit.glb"   # tools/art_kit/scripts/lounge_props.py
+const BAYS := 16
+const SEAT_K := 1.25                                      # her size there: as tall as you
 var g
 var people
 var cam: Camera3D
-var petals: Array = []
 var msg: Label
 var t := 0.0
 var vp: SubViewport
@@ -19,36 +22,9 @@ func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	var svc := SubViewportContainer.new(); svc.stretch = true; svc.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR; svc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); add_child(svc)
 	vp = SubViewport.new(); vp.own_world_3d = true; svc.add_child(vp)
-	var env := Environment.new(); env.background_mode = Environment.BG_COLOR; env.background_color = Color("#f4d8e8")
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; env.ambient_light_color = Color("#fff4f8"); env.ambient_light_energy = 0.8
-	env.fog_enabled = true; env.fog_light_color = Color("#f8e0ec"); env.fog_density = 0.02
-	var we := WorldEnvironment.new(); we.environment = env; vp.add_child(we)
-	var sun := DirectionalLight3D.new(); sun.light_color = Color("#fff0d8"); sun.light_energy = 0.8; sun.rotation = Vector3(-0.9, 0.5, 0); vp.add_child(sun)
-	cam = Camera3D.new(); cam.fov = 42.0; cam.position = Vector3(0, 2.2, 4.2); vp.add_child(cam)
-	var white := StandardMaterial3D.new(); white.albedo_color = Color("#faf6f0"); white.roughness = 0.3
-	var fl := MeshInstance3D.new(); var cy := CylinderMesh.new(); cy.top_radius = 14; cy.bottom_radius = 14; cy.height = 0.2; cy.radial_segments = 48; fl.mesh = cy
-	var fm := StandardMaterial3D.new(); fm.albedo_color = Color("#f4eef0"); fm.roughness = 0.15; fm.metallic_specular = 0.8; fl.material_override = fm; fl.position.y = -0.1; vp.add_child(fl)
-	for i in 12:
-		var a := i / 12.0 * TAU
-		var c := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = 0.35; cm.bottom_radius = 0.42; cm.height = 7.0; c.mesh = cm; c.material_override = white
-		c.position = Vector3(cos(a) * 12.0, 3.5, sin(a) * 12.0); vp.add_child(c)
-	var cloud := StandardMaterial3D.new(); cloud.albedo_color = Color(1, 1, 1, 0.75); cloud.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; cloud.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	for i in 22:
-		var cl := MeshInstance3D.new(); var sm := SphereMesh.new(); var r := 2.0 + randf() * 3.0; sm.radius = r; sm.height = r * 2.0; cl.mesh = sm; cl.material_override = cloud
-		var a2 := randf() * TAU; var rr := 22.0 + randf() * 16.0
-		cl.position = Vector3(cos(a2) * rr, -2.0 + randf() * 10.0, sin(a2) * rr); cl.scale.y = 0.45; vp.add_child(cl)
-	var pm := StandardMaterial3D.new(); pm.albedo_color = Color("#ff9ac8"); pm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	var pmesh := BoxMesh.new(); pmesh.size = Vector3(0.08, 0.02, 0.06)
-	for i in 160:
-		var pe := MeshInstance3D.new(); pe.mesh = pmesh; pe.material_override = pm
-		pe.position = Vector3(randf_range(-13, 13), randf() * 12.0, randf_range(-13, 13)); vp.add_child(pe); petals.append(pe)
-	var bed := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(2.6, 0.45, 1.1); bed.mesh = bm
-	var bmat := StandardMaterial3D.new(); bmat.albedo_color = Color("#f8e8f4"); bmat.emission_enabled = true; bmat.emission = Color("#3a2030"); bed.material_override = bmat
-	bed.position = Vector3(0, 0.22, -3.4); vp.add_child(bed)
-	var lef := Folk.make("robe", "#fbf4ff", "#f0d8f8", 1.0, 77, "lefisha"); lef.look = false
-	lef.scale = Vector3.ONE   # her own room and camera: kept at the size it was framed for
-	lef.position = Vector3(0, 0, -2.6); vp.add_child(lef)
-	var halo := OmniLight3D.new(); halo.light_color = Color("#fff4c0"); halo.light_energy = 2.0; halo.omni_range = 4.0; halo.position = Vector3(0, 2.6, -2.7); vp.add_child(halo)
+	var room := Node3D.new(); vp.add_child(room); hall(room, true, Vector2(0.0, -3.2), 0.0)
+	var key := OmniLight3D.new(); key.light_color = Color("#fff0ea"); key.light_energy = 1.2; key.omni_range = 9.0; key.position = Vector3(-1.6, 2.6, 0.6); vp.add_child(key)
+	cam = Camera3D.new(); cam.fov = 42.0; vp.add_child(cam)
 	# the panel
 	var sb := StyleBoxFlat.new(); sb.bg_color = Color("#2a1c22ee"); sb.border_color = Color("#c8a060"); sb.set_border_width_all(2); sb.set_corner_radius_all(8); sb.set_content_margin_all(12)
 	var pan := PanelContainer.new(); pan.add_theme_stylebox_override("panel", sb); pan.position = Vector2(14, 14); pan.custom_minimum_size = Vector2(320, 0); add_child(pan)
@@ -63,12 +39,8 @@ func _ready() -> void:
 
 func _process(dt: float) -> void:
 	t += dt
-	cam.position.x = sin(t * 0.08) * 0.8
-	cam.look_at(Vector3(0, 1.5, -3))
-	for pe in petals:
-		pe.position.y -= dt * 0.4
-		pe.rotation.y += dt
-		if pe.position.y < 0.0: pe.position.y = 12.0
+	cam.position = Vector3(-0.75 + sin(t * 0.08) * 0.35, 1.75, 2.1)   # she sits right of the panel
+	cam.look_at(Vector3(-0.75, 1.15, -3.2))
 
 
 func talk() -> void:
@@ -90,3 +62,51 @@ func leave() -> void:
 func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and e.physical_keycode == KEY_ESCAPE and not g.talk_ui.visible:
 		leave(); get_viewport().set_input_as_handled()
+
+
+## the hall above the clouds: floor, ring of columns, hangings, lemon trees, fires, falling petals, its sky and its
+## light, and Lefisha seated on her daybed at `bed` (x, z), turned by `ry`. day: pink daylight, else the dusk
+static func hall(par: Node3D, day: bool, bed: Vector2, ry: float) -> void:
+	var sun_at := (Vector3(-0.55, 0.6, 0.6) if day else Vector3(0.1, 0.12, -1.0)).normalized()
+	var sky := ShaderMaterial.new(); sky.shader = load("res://scripts/sky/sky_lemonade.gdshader")   # the game's own sky, held at one hour
+	var P := {"sun_dir": sun_at, "clouds_tex": load("res://assets/textures/sky/clouds.png"), "tw": 0.3 if day else 1.0, "cloud": 0.5, "cloud_speed": 0.0015}
+	for c: Array in [["day_top", "#a9a4d8", "#4a3a62"], ["day_horizon", "#ffd6e2", "#c0708a"], ["dusk_horizon", "#ffc4d2", "#ffa46a"], ["cloud_day", "#fff2f6", "#c88a96"], ["sun_col", "#fff0d8", "#ffd0a0"]]:
+		P[c[0]] = Color(c[1] if day else c[2])
+	var haze := Color("#ffdce8" if day else "#f0a07c").srgb_to_linear(); P["fogc"] = Vector3(haze.r, haze.g, haze.b)
+	for k: String in P: sky.set_shader_parameter(k, P[k])
+	var env := Environment.new(); env.background_mode = Environment.BG_SKY; env.sky = Sky.new(); env.sky.sky_material = sky; env.sky.radiance_size = Sky.RADIANCE_SIZE_64
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; env.ambient_light_color = Color("#ffeef4" if day else "#e8c4c4"); env.ambient_light_energy = 0.42 if day else 0.55
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC; env.tonemap_white = 1.5 if day else 1.0; env.glow_enabled = Art.tier() != "low"; env.glow_intensity = 0.5; env.glow_bloom = 0.04
+	var we := WorldEnvironment.new(); we.environment = env; par.add_child(we)
+	var sun := DirectionalLight3D.new(); sun.light_color = Color("#fff2e0" if day else "#ffb47a"); sun.light_energy = 0.6 if day else 1.5; sun.basis = Basis.looking_at(-sun_at)
+	sun.shadow_enabled = Art.tier() != "low"; sun.directional_shadow_max_distance = 32.0; par.add_child(sun)
+	# the sea of clouds
+	var sea := MeshInstance3D.new(); var pl := PlaneMesh.new(); pl.size = Vector2(460, 460); pl.subdivide_width = 160; pl.subdivide_depth = 160; sea.mesh = pl; sea.position.y = -7.0
+	var sm := ShaderMaterial.new(); sm.shader = load("res://scripts/sky/cloud_sea.gdshader"); sm.set_shader_parameter("clouds_tex", P.clouds_tex); sm.set_shader_parameter("sun_dir", sun_at)
+	sm.set_shader_parameter("lit", Color("#fffafa" if day else "#ffc49a")); sm.set_shader_parameter("shade", Color("#e8bcd0" if day else "#8a5a78"))
+	sea.material_override = sm; sea.custom_aabb = AABB(Vector3(-230, -30, -230), Vector3(460, 80, 460)); par.add_child(sea)
+	# the hall itself: one bay of the ring, turned round it, a cloth in every second gap and lemon trees at four of them
+	var kit := HomeKit.model(KIT); var trees := HomeKit.model("res://assets/models/props/hall_kit.glb"); par.add_child(kit)
+	var bay: Node3D = kit.find_child("lounge_bay", true, false); var cloth: Node3D = kit.find_child("lounge_drape", true, false); var tree: Node3D = trees.find_child("lemontree", true, false)
+	for i in BAYS:
+		var a := i * TAU / BAYS
+		var b: Node3D = bay.duplicate(); b.rotation.y = a + PI / BAYS; kit.add_child(b)
+		if i % 2 == 0: var c: Node3D = cloth.duplicate(); c.rotation.y = a; kit.add_child(c)
+		for s: float in ([-0.13, 0.13] if i % 4 == 0 else []):
+			var tr: Node3D = tree.duplicate(); tr.position = Vector3(sin(a + s), 0, -cos(a + s)) * 11.0; tr.rotation.y = i + s * 9.0; kit.add_child(tr)
+	bay.free(); cloth.free(); trees.free()
+	for x: float in [-3.3, 3.3]: HouseKit.brazier(par, Vector3(bed.x + x, 0, bed.y - 1.6), 7.0, "world/white_marble")
+	var couch: Node3D = kit.find_child("daybed", true, false); couch.position = Vector3(bed.x, 0, bed.y); couch.rotation.y = ry
+	# petals, drifting down
+	var pet: MeshInstance3D = kit.find_child("petal", true, false); var fall := GPUParticles3D.new(); fall.draw_pass_1 = pet.mesh; fall.material_override = pet.get_surface_override_material(0); pet.free()
+	var pm := ParticleProcessMaterial.new(); pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX; pm.emission_box_extents = Vector3(11, 3, 11)
+	pm.direction = Vector3(0.2, -1, 0.1); pm.spread = 20.0; pm.initial_velocity_min = 0.35; pm.initial_velocity_max = 0.6; pm.gravity = Vector3.ZERO
+	pm.particle_flag_rotate_y = true; pm.angle_max = 360.0; pm.angular_velocity_min = -90.0; pm.angular_velocity_max = 90.0
+	pm.turbulence_enabled = true; pm.turbulence_noise_strength = 0.35; pm.turbulence_noise_scale = 4.0; pm.turbulence_influence_max = 0.06
+	fall.process_material = pm; fall.amount = maxi(12, int(110 * float(Quality.p("particle_amount")))); fall.lifetime = 16.0; fall.preprocess = 16.0; fall.position.y = 6.5
+	fall.visibility_aabb = AABB(Vector3(-14, -12, -14), Vector3(28, 18, 28)); fall.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; par.add_child(fall)
+	# Lefisha
+	var lef := Folk.make("robe", "#fbf4ff", "#f0d8f8", 1.0, 77, "lefisha"); lef.look = false; lef.scale = Vector3.ONE * SEAT_K
+	lef.player_ref = {"x": 0.0, "z": 5.0}   # someone to be with: only a lively body can sit on a seat
+	lef.position = Vector3(bed.x, 0.28, bed.y) + Vector3(0, 0, 0.1).rotated(Vector3.UP, ry); lef.rotation.y = ry; par.add_child(lef); lef.home_pose("sit_chair")
+	var halo := OmniLight3D.new(); halo.light_color = Color("#fff0c8"); halo.light_energy = 0.2 if day else 0.5; halo.omni_range = 5.0; halo.position = Vector3(bed.x, 2.7, bed.y + 0.9); par.add_child(halo)

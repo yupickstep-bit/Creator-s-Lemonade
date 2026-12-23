@@ -8,20 +8,22 @@ extends RefCounted
 ## Aldmoor.dress_house (your house). The Low setting keeps Interiors.parts' plain boxes.
 
 const FILES := ["res://assets/models/props/home_kit.glb", "res://assets/models/props/ruin_kit.glb",   # ruin_props.py: what stands on the ruins' floors (RuinFloor)
-	"res://assets/models/props/hall_kit.glb"]   # hall_props.py: the three big rooms of Aldmoor (Aldmoor.furnish)
+	"res://assets/models/props/hall_kit.glb",   # hall_props.py: the three big rooms of Aldmoor (Aldmoor.furnish)
+	"res://assets/models/props/stone_kit.glb"]   # stone_props.py: the ruins' inscriptions, puzzle stones, bells and murals (Structs), a camp's fire
 ## what a slot is made of: [texture set ("" = plain, the vertex colours alone), tint, texture repeats against the set's own size]
 const SLOTS := {"wood": ["world/planks", Color(1.3, 1.12, 0.94), 0.5], "dark": ["world/planks", Color(0.8, 0.68, 0.58), 0.5],
 	"iron": ["world/iron", Color(0.42, 0.42, 0.44), 1.0], "gold": ["world/gold", Color(0.7, 0.62, 0.45), 1.0],
-	"stone": ["lands/frozen_rock", Color(1.25, 1.15, 1.02), 3.0], "cloth": ["people/linen", Color(0.85, 0.8, 0.7), 1.0],
+	"stone": ["lands/frozen_rock", Color(1.25, 1.15, 1.02), 3.0], "marble": ["world/white_marble", Color(1, 1, 1), 1.0], "cloth": ["people/linen", Color(0.85, 0.8, 0.7), 1.0],
 	"wool": ["people/linen", Color(1, 1, 1), 0.6], "straw": ["people/burlap", Color(0.85, 0.68, 0.4), 1.0],
 	"leather": ["people/leather", Color(0.5, 0.33, 0.22), 1.0], "paint": ["", Color(0.9, 0.9, 0.9), 1.0], "soot": ["", Color(0.03, 0.026, 0.022), 1.0]}
+const LIT := {"ember": ["#ff7a2a", "#ff5a10", 2.0], "glow": ["#ffd890", "#ffb850", 2.0], "light": ["#fff1dc", "#ffdcb0", 0.4]}   # what shines: colour, its light, how strong
 const WOOLS := [Color("#7a2f26"), Color("#2f4a72"), Color("#3f5c34"), Color("#8a6a2c"), Color("#5a3560"), Color("#6b4a34")]   # blankets, curtains
 const LOOKS := 3        # at most this many looks of one piece
 const FLOOR := 0.055    # a house's floor boards stand 6 cm over its ground: legs stand on them
 ## how high the top of a mattress is over a house's ground: whoever sleeps lies there (Folk.lie)
 const MATTRESS := {"bed": 0.53, "pallet": 0.29, "bedroll": 0.12}
 ## where a piece burns: [height, size of the flame, forward]
-const FIRES := {"hearth": [[0.36, 0.55, 0.05, -0.09], [0.31, 0.42, 0.08, 0.13]], "brazier": [[1.2, 0.5, 0.0, 0.0]], "cauldron": [[0.18, 0.3, 0.0, 0.0]], "forge": [[1.08, 0.36, 0.0, 0.0]]}
+const FIRES := {"hearth": [[0.36, 0.55, 0.05, -0.09], [0.31, 0.42, 0.08, 0.13]], "brazier": [[1.2, 0.5, 0.0, 0.0]], "cauldron": [[0.18, 0.3, 0.0, 0.0]], "forge": [[1.08, 0.36, 0.0, 0.0]], "campfire": [[0.46, 1.05, 0.04, -0.06], [0.36, 0.75, -0.08, 0.13]]}
 
 static var _m := {}      # piece -> Held
 static var _slot := {}   # piece -> [slot name of each surface]
@@ -101,9 +103,9 @@ static func mat(slot: String, wool: Color) -> Material:
 	var key := "%s|%s|%s" % [slot, wool.to_html() if slot == "wool" else "", Art.tier()]
 	if _mats.has(key): return _mats[key]
 	var m: StandardMaterial3D = null
-	if slot in ["ember", "glow"]:
-		m = StandardMaterial3D.new(); m.albedo_color = Color("#ff7a2a") if slot == "ember" else Color("#ffd890"); m.emission_enabled = true
-		m.emission = Color("#ff5a10") if slot == "ember" else Color("#ffb850"); m.emission_energy_multiplier = 2.0
+	if LIT.has(slot):
+		m = StandardMaterial3D.new(); m.albedo_color = Color(LIT[slot][0]); m.emission_enabled = true
+		m.emission = Color(LIT[slot][1]); m.emission_energy_multiplier = LIT[slot][2]
 	else:
 		var S: Array = SLOTS.get(slot, SLOTS.wood)
 		var c: Color = wool.lerp(Color("#5a5048"), 0.25) * Color(1.3, 1.3, 1.3) if slot == "wool" else S[1]

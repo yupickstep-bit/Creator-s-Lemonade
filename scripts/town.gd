@@ -630,15 +630,7 @@ func _keeper(s: Dictionary, counter := true) -> Node3D:
 
 ## the Crafting Table: a workbench with an anvil and tools, out in the plaza
 func _craft_table(x: float, z: float) -> void:
-	var wood := _surf("wood", Color.WHITE, 0.6); var iron := _mat(Color("#4a4c52"))
-	_box(Vector3(2.4, 0.12, 1.0), Vector3(x, 0.9, z), wood)
-	for dx in [-1.05, 1.05]:
-		for dz in [-0.4, 0.4]: _box(Vector3(0.12, 0.9, 0.12), Vector3(x + dx, 0.45, z + dz), wood)
-	_box(Vector3(0.5, 0.25, 0.3), Vector3(x - 0.6, 1.08, z), iron)          # anvil
-	_box(Vector3(0.7, 0.12, 0.22), Vector3(x - 0.6, 1.25, z), iron)
-	_box(Vector3(0.08, 0.06, 0.4), Vector3(x + 0.4, 1.0, z - 0.1), iron)    # hammer
-	_box(Vector3(0.1, 0.1, 0.12), Vector3(x + 0.4, 1.0, z + 0.12), wood)
-	_box(Vector3(0.35, 0.2, 0.25), Vector3(x + 0.8, 1.06, z + 0.1), _mat(Color("#c88a4a")))  # ore pile
+	HouseKit.craft_table(self, Vector3(x, 0, z), 2.7, PI)   # you stand on its north side
 	var l := OmniLight3D.new(); l.light_color = Color("#ffb060"); l.light_energy = 0.7; l.omni_range = 4.0; l.position = Vector3(x, 2.0, z); add_child(l)
 	Signs.tag(self, "Crafting Table", Vector3(x, 1.7, z), Color("#e8c070"))
 	for dx in [-1, 0, 1]: g.dun.map[int(z) * N + int(x) + dx] = 1
@@ -688,7 +680,7 @@ func _stall(s: Dictionary) -> void:
 	for dx in [-1.0, 1.0]:
 		for dz in [-0.9, 0.6]: _box(Vector3(0.12, 2.4, 0.12), Vector3(s.x + dx, 1.2, s.z + dz), post)
 	_box(Vector3(2.3, 0.08, 1.8), Vector3(s.x, 2.45, s.z - 0.15), _surf("roof", Color(s.roof), 0.45))
-	for i in 4: _box(Vector3(0.5, 0.25, 0.04), Vector3(s.x - 0.85 + i * 0.57, 2.3, s.z - 1.06), _mat(Color(s.c) if i % 2 == 0 else Color("#f0e8d8")))
+	for i in 4: _box(Vector3(0.5, 0.25, 0.04), Vector3(s.x - 0.85 + i * 0.57, 2.3, s.z - 1.06), Art.cloth("linen", Color(s.c) if i % 2 == 0 else Color("#f0e8d8")))
 	# the stall's name on a board under the awning's front edge, on the counter side
 	var front: float = (s.z + 0.78) if s.z < 20 else (s.z - 1.08)
 	Signs.board(self, s.n, Vector3(s.x, 2.18, front), 0.0, Color(s.c).lerp(Color("#f0d08a"), 0.35), 2.1, 0.34)
@@ -849,7 +841,7 @@ func coin_pile() -> void:
 	var total := mini(900, floori(sqrt(float(B)) * 2.4))
 	var G := Node3D.new(); G.name = "CoinPile"; add_child(G)
 	var plat := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(2.4, 0.12, 1.5); plat.mesh = bm
-	var wm := StandardMaterial3D.new(); wm.albedo_color = Color("#5a3a22"); plat.material_override = wm
+	plat.material_override = HouseKit.mat("world/planks", Color("#e0c4a4"))
 	bm.size = Vector3(PILE_E.x * 2.0 + 0.2, 0.12, PILE_E.y * 2.0 + 0.2)
 	plat.position = Vector3(pile_c.x, 0.06, pile_c.y); G.add_child(plat)
 	if total < 1: return

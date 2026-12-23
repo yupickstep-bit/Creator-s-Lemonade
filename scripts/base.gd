@@ -26,6 +26,14 @@ const HARD := ["plains", "forest", "frost", "desert", "hell", "shattered", "divi
 const BTOOL := {"hatchet": "Hatchet", "pick": "Pickaxe", "sickle": "Sickle", "shovel": "Shovel"}
 const BTIER := ["Flint", "Copper", "Iron", "Steel", "Mythril", "Arcane"]
 const BDUR := [120, 220, 360, 520, 750, 1100]
+## what a gathered thing looks like on the ground: a model of assets/models/nature, or [box, texture set, brightness]; any other is a lump of rock
+const DROPM := {"wood": "log_dead", "hardwood": "log_dead", "oak": "log_dead", "willow": "log_mossy", "fiber": "flax_stage2", "thatch": "flax_stage2",
+	"crystal": "crystal_small", "ice": "crystal_small", "glass": "crystal_small", "arcane": "crystal_small", "obsidian": "crystal_small",
+	"planks": [Vector3(0.4, 0.06, 0.15), "world/planks", 1.6], "brick": [Vector3(0.28, 0.13, 0.14), "world/town_stone", 1.5],
+	"ingotI": [Vector3(0.3, 0.09, 0.13), "world/iron", 1.5], "ingotC": [Vector3(0.3, 0.09, 0.13), "world/iron", 1.5]}
+## the furniture kit's model for a station: [piece, size, what lies on it] (Low keeps the boxes of geo)
+const KITS := {"workbench": ["workbench", Vector3(1.0, 0.9, 0.62), "smith"], "craft": ["table", Vector3(0.98, 0.78, 0.94), "arms"], "chest": ["chest", Vector3(0.86, 0.55, 0.52), ""],
+	"anvil": ["anvil", Vector3(0.63, 0.76, 0.4), ""], "bed": ["bed", Vector3(0.9, 0.55, 1.9), ""], "stonecutter": ["stones", Vector3(0.94, 0.56, 0.62), ""], "smelter": ["forge", Vector3(1.28, 2.1, 1.01), ""]}
 ## refined materials: [station, inputs, count, mana]
 const REFINE := {"planks": ["workbench", {"wood": 1}, 2, 0], "brick": ["stonecutter", {"stone": 2}, 1, 0], "ingotI": ["smelter", {"iron": 2, "coal": 1}, 1, 0],
 	"ingotC": ["smelter", {"copper": 2, "coal": 1}, 1, 0], "glass": ["smelter", {"sand": 2, "coal": 1}, 1, 0], "cement": ["stonecutter", {"clay": 1, "stone": 1}, 1, 0],
@@ -359,12 +367,15 @@ func drop(m: String, n: int, x: float, z: float) -> void:
 	if b.d.size() > 160: b.d.pop_front()
 
 
-func _drop_mat(m: String) -> StandardMaterial3D:
-	var key := "drop_" + m
-	if not _mats.has(key):
-		var mt := StandardMaterial3D.new(); mt.albedo_color = Color(BMAT[m][1]); mt.emission_enabled = true; mt.emission = Color(BMAT[m][1]) * 0.35; mt.roughness = 0.5
-		_mats[key] = mt
-	return _mats[key]
+func _drop_node(m: String) -> MeshInstance3D:
+	var c := Color(BMAT[m][1]); var how: Variant = DROPM.get(m, "rock_a"); var s := MeshInstance3D.new()
+	if how is Array:
+		var bm := BoxMesh.new(); bm.size = how[0]; s.mesh = bm; s.material_override = HouseKit.mat(how[1], c * float(how[2])); return s
+	s.mesh = WorldArt.model(how)
+	if how == "rock_a": s.material_override = HouseKit.mat("lands/frozen_rock", c * 2.2)
+	elif how == "crystal_small": s.material_override = WorldArt.crystal_mat(c)
+	if s.mesh != null: s.scale = Vector3.ONE * (0.42 / s.mesh.get_aabb().get_longest_axis_size())
+	return s
 
 
 func drop_tick(dt: float) -> void:
@@ -389,7 +400,7 @@ func drop_tick(dt: float) -> void:
 			var at := old.find_custom(func(q): return is_same(q[0], d))
 			var s: MeshInstance3D = old.pop_at(at)[1] if at >= 0 else null
 			if s == null:
-				s = MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(0.26, 0.26, 0.26); s.mesh = bm; s.material_override = _drop_mat(d[0]); add_child(s)
+				s = _drop_node(d[0]); add_child(s)
 			_drops.append([d, s])
 			s.position = Vector3(float(d[2]), Wild.gy(float(d[2]), float(d[3])) + 0.3 + sin(g.time * 3.3 + float(d[2]) * 3.0) * 0.06, float(d[3]))
 			s.rotation.y += dt * 2.0
@@ -408,8 +419,9 @@ static func bx(w: float, h: float, d: float, x: float, y: float, z: float) -> Ar
 
 ## a piece's shape (bGeo), merged into one mesh
 func geo(t: String, open := false) -> Mesh:
-	var key := t + ("o" if open else "")
+	var key := t + ("o" if open else "") + Art.tier()
 	if _geo.has(key): return _geo[key]
+	if KITS.has(t) and Interiors.tier_n() > 0: _geo[key] = _kit_mesh(t); return _geo[key]
 	const H := 2.6
 	var L: Array = []
 	match t:
@@ -430,7 +442,7 @@ func geo(t: String, open := false) -> Mesh:
 		"fence": L = [bx(0.12, 1, 0.12, -0.44, 0.5, 0), bx(0.12, 1, 0.12, 0.44, 0.5, 0), bx(1, 0.1, 0.06, 0, 0.75, 0), bx(1, 0.1, 0.06, 0, 0.4, 0)]
 		"fgate": L = [bx(0.06, 0.8, 0.9, -0.45, 0.55, 0.45)] if open else [bx(0.9, 0.1, 0.06, 0, 0.75, 0), bx(0.9, 0.1, 0.06, 0, 0.4, 0), bx(0.1, 0.8, 0.06, -0.4, 0.55, 0), bx(0.1, 0.8, 0.06, 0.4, 0.55, 0)]
 		"torch": L = [bx(0.08, 1.3, 0.08, 0, 0.65, 0), bx(0.16, 0.2, 0.16, 0, 1.35, 0)]
-		"lantern": L = [bx(0.08, 1.8, 0.08, 0, 0.9, 0), bx(0.5, 0.06, 0.06, 0.22, 1.8, 0), bx(0.22, 0.3, 0.22, 0.42, 1.55, 0)]
+		"lantern": L = [bx(0.08, 1.8, 0.08, 0, 0.9, 0), bx(0.5, 0.06, 0.06, 0.22, 1.8, 0)]
 		"sign": L = [bx(0.1, 1.2, 0.1, 0, 0.6, 0), bx(0.9, 0.45, 0.06, 0, 1.25, 0)]
 		"workbench": L = [bx(1, 0.1, 0.6, 0, 0.85, 0), bx(0.1, 0.8, 0.1, -0.42, 0.4, -0.22), bx(0.1, 0.8, 0.1, 0.42, 0.4, -0.22), bx(0.1, 0.8, 0.1, -0.42, 0.4, 0.22), bx(0.1, 0.8, 0.1, 0.42, 0.4, 0.22), bx(0.3, 0.2, 0.2, 0.2, 0.98, 0)]
 		"smelter": L = [bx(0.9, 1.1, 0.9, 0, 0.55, 0), bx(0.6, 0.6, 0.6, 0, 1.4, 0), bx(0.3, 0.7, 0.3, 0, 2, 0)]
@@ -445,8 +457,24 @@ func geo(t: String, open := false) -> Mesh:
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for q in L: st.append_from(q[0], 0, q[1])
 	var mesh := st.commit()
+	if t == "garden":   # dug earth inside its frame
+		var e := SurfaceTool.new(); e.begin(Mesh.PRIMITIVE_TRIANGLES); var q := bx(0.86, 0.06, 0.86, 0, 0.17, 0); e.append_from(q[0], 0, q[1]); e.commit(mesh)
+		mesh.surface_set_material(0, tier_mat("station_wood", "")); mesh.surface_set_material(1, HouseKit.mat("world/dirt", Color(1.15, 1.0, 0.86), true))
 	_geo[key] = mesh
 	return mesh
+
+
+## a station's furniture model as one mesh that brings its own materials
+func _kit_mesh(t: String) -> Mesh:
+	var xf := Transform3D(Basis(), Vector3(0, -HomeKit.FLOOR, 0.45 if t == "bed" else 0.0))
+	if t == "smelter": xf.basis = Basis.from_scale(Vector3(0.74, 0.95, 0.9))   # onto its one tile
+	var n := Node3D.new(); Interiors.furniture(n, [{"k": KITS[t][0], "size": KITS[t][1], "xf": xf, "top": KITS[t][2]}])
+	var out := ArrayMesh.new()
+	for c in n.get_children():
+		if not (c is MeshInstance3D): continue   # its flame
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, c.mesh.surface_get_arrays(0)); out.surface_set_material(out.get_surface_count() - 1, c.material_override)
+	n.free()
+	return out
 
 
 ## each tier's look; Land pieces take their land's own stone or wood (bTierMat)
@@ -456,7 +484,7 @@ func tier_mat(tr: String, ld: String) -> StandardMaterial3D:
 	var c: Color = Color({"thatch": "#e8c878", "wood": "#a8743e", "stone": "#b8b2a6", "metal": "#c8d0d8", "arcane": "#c8b0ff", "station_wood": "#8a5a32", "station_stone": "#7a7670"}.get(tr,
 		{"plains": "#d8a060", "forest": "#8a7050", "frost": "#d8f0ff", "desert": "#f0d098", "hell": "#7a4a8a", "shattered": "#b0a0e0", "divine": "#ffffff", "wyrm": "#f0e4c8"}.get(ld, "#a8743e")))
 	# the pack's own surfaces under a worn tint; the flat colours below are only the fallback
-	var SETS := {"thatch": ["world/thatch", "#c8b890"], "wood": ["world/planks", "#c8b8a0"], "station_wood": ["world/planks", "#9a8a78"],
+	var SETS := {"thatch": ["world/thatch", Color(2.1, 1.75, 1.15)], "arcane": ["world/ice", Color(1.15, 0.8, 1.3)], "wood": ["world/planks", "#c8b8a0"], "station_wood": ["world/planks", "#9a8a78"],
 		"stone": ["world/town_stone", "#c8c4bc"], "station_stone": ["world/town_stone", "#9a968e"], "metal": ["world/iron", "#c8ccd0"]}
 	var LANDS := {"plains": ["world/town_stone", "#d0b890"], "forest": ["world/old_timber", "#b8a888"], "frost": ["world/ice", "#d0e0ec"], "desert": ["lands/sandstone_cliff", "#e0d0b0"],
 		"hell": ["world/lava_rock", "#b098b8"], "shattered": ["world/quarry_rock", "#b0a8d0"], "divine": ["world/marble", "#d8d0bc"], "wyrm": ["world/marble", "#c8bca0"]}
@@ -464,6 +492,8 @@ func tier_mat(tr: String, ld: String) -> StandardMaterial3D:
 	if P != null:
 		var pm := Art.pack_material(P[0], Color(P[1]), true, true)
 		if pm != null:
+			if tr == "arcane":   # a faint light in the stone, brightest in its veins
+				pm.emission_enabled = true; pm.emission = Color("#8a5ae0"); pm.emission_texture = pm.albedo_texture; pm.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY; pm.emission_energy_multiplier = 0.35
 			_mats[key] = pm; return pm
 	var m := StandardMaterial3D.new(); m.albedo_color = c; m.roughness = 0.85
 	if tr == "metal": m.metallic = 0.5; m.roughness = 0.45
@@ -511,7 +541,7 @@ func redraw() -> void:
 			var P: Array = L[i]
 			mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, int(P[4]) * PI / 2.0), Vector3(float(P[2]) + 0.5, Wild.gy(float(P[2]) + 0.5, float(P[3]) + 0.5), float(P[3]) + 0.5)))
 		var mi := MultiMeshInstance3D.new(); mi.multimesh = mm
-		mi.material_override = tier_mat(("station_stone" if t in ["smelter", "stonecutter", "anvil"] else "station_wood") if PIECE[t][1] == "s" else parts[1], parts[2])
+		if mm.mesh.surface_get_material(0) == null: mi.material_override = tier_mat(("station_stone" if t in ["smelter", "stonecutter", "anvil"] else "station_wood") if PIECE[t][1] == "s" else parts[1], parts[2])
 		add_child(mi); _grp[key] = mi
 	# torches and lanterns give a little light; signs show their words
 	for P in B().p:
@@ -521,6 +551,8 @@ func redraw() -> void:
 			var l := OmniLight3D.new(); l.light_color = Color("#ffa040"); l.light_energy = 1.2; l.omni_range = 5.0
 			var a := int(P[4]) * PI / 2.0
 			l.position = Vector3(float(P[2]) + 0.5 + (cos(a) * 0.42 if P[0] == "lantern" else 0.0), y0 + 1.5, float(P[3]) + 0.5 - (sin(a) * 0.42 if P[0] == "lantern" else 0.0))
+			if P[0] == "lantern": HouseKit.lantern(l, Vector3(0, 0.05, 0))
+			else: l.add_child(Dungeon.flame(0.3))
 			add_child(l); _grp["light%d_%d" % [P[2], P[3]]] = l
 		elif P[0] == "sign" and str(P[6]) != "" and str(P[6]) != "0":
 			var sn := Node3D.new(); sn.position = Vector3(float(P[2]) + 0.5, y0 + 1.25, float(P[3]) + 0.5); sn.rotation.y = int(P[4]) * PI / 2.0   # painted on both faces of its board
@@ -822,25 +854,19 @@ func _crop_sync(force := false) -> void:
 			var o = _crops.get(k)
 			if o == null or o.st != st or o.c != gd.c or force:
 				if o != null: o.n.queue_free()
-				var n := _crop_mesh(gd.c, pr); n.position = Vector3(x + 0.5, Wild.gy(x + 0.5, z + 0.5) + 0.18, z + 0.5); n.scale = Vector3(1, 0.25 + 0.75 * minf(1.0, pr), 1)
+				var n := _crop_mesh(gd.c, pr); n.position = Vector3(x + 0.5, Wild.gy(x + 0.5, z + 0.5) + 0.18, z + 0.5); n.scale = Vector3.ONE * (0.75 + 0.25 * minf(1.0, pr))
 				add_child(n); _crops[k] = {"n": n, "st": st, "c": gd.c}
 	for k in _crops.keys():
 		if not seen.has(k): _crops[k].n.queue_free(); _crops.erase(k)
 
 
+## what grows in a plot: the wild crops' own models, a tuft at first, fuller, then ripe
 func _crop_mesh(c: String, pr: float) -> Node3D:
-	var C: Dictionary = CROP.get(c, CROP.flax); var n := Node3D.new()
-	var m := StandardMaterial3D.new(); m.albedo_color = Color(C.c)
-	if c == "sapling":
-		var tr := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = 0.04; cm.bottom_radius = 0.06; cm.height = 0.9; tr.mesh = cm; tr.position.y = 0.45; n.add_child(tr)
-		var cr := MeshInstance3D.new(); var sm := SphereMesh.new(); sm.radius = 0.38; sm.height = 0.76; cr.mesh = sm; cr.material_override = m; cr.position.y = 1.0; n.add_child(cr)
-	else:
-		for i in 9:
-			var s := MeshInstance3D.new(); var co := CylinderMesh.new(); co.top_radius = 0.0; co.bottom_radius = 0.07; co.height = 0.7; co.radial_segments = 5; s.mesh = co; s.material_override = m
-			s.position = Vector3((i % 3 - 1) * 0.28, 0.53, (i / 3 - 1) * 0.28); s.rotation.z = (fmod(i * 0.37, 1.0) - 0.5) * 0.25; n.add_child(s)
-			if pr >= 1.0:
-				var h := MeshInstance3D.new(); var hm := SphereMesh.new(); hm.radius = 0.06; hm.height = 0.12; h.mesh = hm
-				var rm := StandardMaterial3D.new(); rm.albedo_color = Color(C.r); h.material_override = rm; h.position = Vector3((i % 3 - 1) * 0.28, 0.92, (i / 3 - 1) * 0.28); n.add_child(h)
+	var n := Node3D.new(); var kind := c if CROP.has(c) else "flax"; var one := kind == "sapling"
+	for i in 1 if one else 4:
+		var s := MeshInstance3D.new(); s.mesh = WorldArt.model("%s_stage%d" % [kind, 3 if pr >= 1.0 else (2 if pr >= 0.25 else 1)]); s.scale = Vector3.ONE * (0.7 if one else 0.62); s.rotation.y = i * 1.7
+		if not one: s.position = Vector3((i % 2 - 0.5) * 0.44, 0, (i / 2 - 0.5) * 0.44)
+		n.add_child(s)
 	return n
 
 
@@ -855,9 +881,9 @@ func _troph_sync(force := false) -> void:
 			var o = _troph.get(k)
 			if o == null or o.it != b.tr[k] or force:
 				if o != null: o.n.queue_free()
-				var n := Node3D.new(); var mi := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(0.08, 0.9, 0.08); mi.mesh = bm
-				var mt := StandardMaterial3D.new(); mt.albedo_color = Color("#d8dce4"); mt.metallic = 0.7; mt.roughness = 0.3; mi.material_override = mt; n.add_child(mi)
-				var gd2 := MeshInstance3D.new(); var gm := BoxMesh.new(); gm.size = Vector3(0.3, 0.06, 0.08); gd2.mesh = gm; gd2.material_override = tier_mat("station_wood", ""); gd2.position.y = -0.3; n.add_child(gd2)
+				var n := ItemArt.display_model(b.tr[k], 0.95) if b.tr[k] is Dictionary else null
+				if n == null:   # no model of its own: a plain blade
+					n = Node3D.new(); var mi := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(0.08, 0.9, 0.08); mi.mesh = bm; mi.material_override = HouseKit.mat("world/iron", Color(1.5, 1.5, 1.6)); n.add_child(mi)
 				n.position = Vector3(x + 0.5, Wild.gy(x + 0.5, z + 0.5) + 1.85, z + 0.5); add_child(n)
 				_troph[k] = {"n": n, "it": b.tr[k]}
 	for k in _troph.keys():

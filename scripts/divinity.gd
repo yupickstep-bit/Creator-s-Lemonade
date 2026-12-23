@@ -230,7 +230,7 @@ func _thing(key: String, at: Vector2, col: Color, label: String, extra := {}) ->
 	var m := MeshInstance3D.new(); var pm := PrismMesh.new(); pm.size = Vector3(0.6, 1.2, 0.6); m.mesh = pm
 	var mm := StandardMaterial3D.new(); mm.albedo_color = col; mm.emission_enabled = true; mm.emission = col; mm.emission_energy_multiplier = 1.5; m.material_override = mm; m.position.y = 1.0; n.add_child(m)
 	var b := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = 0.5; cm.bottom_radius = 0.6; cm.height = 0.3; b.mesh = cm
-	var bm := StandardMaterial3D.new(); bm.albedo_color = Color("#6a6258"); b.material_override = bm; b.position.y = 0.15; n.add_child(b)
+	b.material_override = HouseKit.mat("world/white_marble", Color("#a89c8c")); b.position.y = 0.15; n.add_child(b)
 	var l := OmniLight3D.new(); l.light_color = col; l.light_energy = 1.2; l.omni_range = 5.0; l.position.y = 1.4; n.add_child(l)
 	var o := {"key": key, "x": at.x, "z": at.y, "n": label, "node": n}; o.merge(extra, true)
 	g.structs.inside.append(o)
@@ -400,7 +400,7 @@ func _sanctum(r0: Dictionary) -> void:
 		var col := Color("#ffe8a0") if k == "harishmal" else Color(D.DVG[k].c)
 		var n := Node3D.new(); n.position = Vector3(x, 0, z); g.dun.add_child(n)   # they go with the floor
 		var ped := MeshInstance3D.new(); var pc := CylinderMesh.new(); pc.top_radius = 0.5; pc.bottom_radius = 0.6; pc.height = 0.5; ped.mesh = pc; ped.position.y = 0.25
-		var pm := StandardMaterial3D.new(); pm.albedo_color = Color("#5a5248"); ped.material_override = pm; n.add_child(ped)
+		ped.material_override = HouseKit.mat("world/white_marble", Color("#8c8074")); n.add_child(ped)
 		n.rotation.y = atan2(cx - x, cz - z)   # they face the altar
 		var who: String = "Harishmal" if k == "harishmal" else ("lefisha" if k == "lefisha" else ("f" if str(D.DVG[k].fx).contains("her statue") else "m"))
 		var f := Folk.make("robe", "#f0e8d0", "#ffe8a0", 1.0, hash(k), who); f.look = false; f.still = true; f.scale = Vector3.ONE; f.position.y = 0.5
@@ -410,7 +410,7 @@ func _sanctum(r0: Dictionary) -> void:
 		Signs.board(n, "Harishmal" if k == "harishmal" else D.DVG[k].n, Vector3(0, 0.27, 0.62), 0.0, col if on else Color("#a89a86"), minf(0.95, (R - 0.62) * TAU / 11.0 * 0.78), 0.24)   # gaps between them in the smallest room too
 	var al := Node3D.new(); al.position = Vector3(cx + 1.6, 0, cz); g.structs.add_child(al)
 	var b := MeshInstance3D.new(); var bcm := CylinderMesh.new(); bcm.top_radius = 0.8; bcm.bottom_radius = 0.95; bcm.height = 0.8; b.mesh = bcm
-	var bm := StandardMaterial3D.new(); bm.albedo_color = Color("#b8a878"); b.material_override = bm; b.position.y = 0.4; al.add_child(b)
+	b.material_override = HouseKit.mat("world/white_marble", Color("#e0cc98")); b.position.y = 0.4; al.add_child(b)
 	var orb := MeshInstance3D.new(); var om := SphereMesh.new(); om.radius = 0.28; om.height = 0.56; orb.mesh = om
 	var orm := StandardMaterial3D.new(); orm.albedo_color = Color("#fff4c8") if s.risen else Color("#ffd860"); orm.emission_enabled = true; orm.emission = orm.albedo_color; orm.emission_energy_multiplier = 2.0
 	orb.material_override = orm; orb.position.y = 1.15; al.add_child(orb)
