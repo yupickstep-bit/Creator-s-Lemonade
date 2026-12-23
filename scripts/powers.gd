@@ -277,6 +277,7 @@ func on_die() -> void:
 	if g.player: kills = 0; mom = 0; chg = 0.0; _half = false; shield = 0.0; shell = 0.0; next = []; over.t = -99.0
 	for id in on.keys(): _ended(id)
 	on_clear(); touched()
+	if mis: mis.on_die()
 
 
 # ---------------------------------------------------------------- using them

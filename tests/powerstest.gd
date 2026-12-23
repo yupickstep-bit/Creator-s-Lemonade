@@ -557,6 +557,8 @@ func keys() -> void:
 	g.final.bind("power", KEY_BACKSLASH); P.reset(); p.select_hot(1)
 	await key(KEY_BACKSLASH, true); await key(KEY_1, true); await key(KEY_1, false); await key(KEY_BACKSLASH, false)
 	check(P.cd.has("guardian_shell") and p.hsel == 1, "the hold key can be moved")
+	await key(KEY_ALT, true, true); await key(KEY_ALT, false, true)
+	check(g.stations.visible and g.stations.mode == "blade", "and Right Alt still calls the blade then"); g.stations.close()
 	g.final.reset_keys()
 	# a wand's spells, and the traditions' keys
 	var w := Wands.make_wand(3); for i in 2: w.sock.append(Wands.make_gem(Wands.RGEM.keys()[i], 0))
