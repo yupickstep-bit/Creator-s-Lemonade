@@ -80,7 +80,7 @@ Every life starts in a loincloth, with an Iron Sword and 5,000 coins (`data/star
 - **K** opens the **Discovery Journal**: everything you've found, filtered by kind, with where it is and what you've learned. The map marks them too.
 
 ## The new lands
-- Out past the old maps, seven more lands rise from the uncharted sea: **Thunderreach** (storm-wracked mountains, level 56) and **the Shattered Hour** (where time broke, level 96) in the far north-west; **the Verdant Expanse** (green past green, level 34) and **Ashenfall** (where ash falls like snow, level 68) in the west; **the Drowned Kingdom** (level 62) beside the open sea in the south-west; and **the Eternal Battlefield** (level 82) and **the Unwritten Expanse** (pale as parchment, level 110) in the south. Each has its own ground, weather, monsters, music, 25 materials and its own kinds of place: tree-towns, druid circles, storm shrines, broken clock towers, hourglass monuments, siege engines, war memorials, monoliths, unfinished halls, sunken palaces and more.
+- Out past the old maps, seven more lands rise from the uncharted sea: **Thunderreach** (storm-wracked mountains, level 56) and **the Shattered Hour** (where time broke, level 96) in the far north-west; **the Verdant Expanse** (green past green, level 34) and **Ashenfall** (where ash falls like snow, level 68) in the south-west; **the Drowned Kingdom** (level 62) south of them, beside the open sea; and **the Eternal Battlefield** (level 82) and **the Unwritten Expanse** (pale as parchment, level 110) in the south. Each has its own ground, weather, monsters, music, 25 materials and its own kinds of place: tree-towns, druid circles, storm shrines, broken clock towers, hourglass monuments, siege engines, war memorials, monoliths, unfinished halls, sunken palaces and more.
 - Four more lie below or beyond: **the Hollow Below** (through the hollow gates and under the Hollow Mountain), **the Worldroot Depths** (through the root hollows of the Verdant Expanse), **the Infinite Archive** (behind archive doors) and **the Dreaming Lands** (through the dreaming stones, or by sleeping in your own bed on a deep night). Their floors go on as far as you dare, harder the deeper you go.
 - **Eight legendary places**, one of each: the Fallen Star, the Giant's Grave, the Forgotten Throne, the Crystal Cathedral, the Broken Colossus, the Lost Observatory, the Sea Fortress and the Hollow Mountain. You can see them from far off. At the end of each, past its guardian, lies a **legendary blueprint** for the Forge and a legendary material.
 
@@ -218,7 +218,7 @@ Press **Esc** in game (or **Settings** on the title screen) for:
 Press **M** for the whole world: every land, kingdom, Titan, lair, warcamp, cave, ruin and house. Drag to look around and scroll to zoom. Click a house you've claimed to travel home (not in the middle of a fight, and only up in the world).
 
 ## The wild lands
-Leave Aldmoor by the West Gate. The world around it streams in as you walk: the Grassy Plains first, then the Whispering Forest to the west, Frostreach to the north, the Burning Wastes to the south, and lands beyond. Monsters there are as strong as the land's level. Walk into a lake to swim. Days pass (8 minutes each), the weather changes with the land, and rabbits, deer, birds and fish live out there. The gate's door takes you home (press E).
+Leave Aldmoor by the West Gate. The world around it streams in as you walk: the Grassy Plains first, then the Whispering Forest to the west, Frostreach to the north, the Burning Wastes to the south, and lands beyond. Monsters there are as strong as the land's level. Walk into a lake to swim. Days pass (8 minutes each), the weather changes with the land, and rabbits, deer, birds and fish live out there. Walk back through the gate to go home.
 
 ## Kingdoms
 Roads lead from Aldmoor's West Gate to five kingdoms, one in each land. Speak with a ruler (or King Aldric in Aldmoor's plaza) to pledge your sword, donate, take royal tasks and follow the realm's affairs.
@@ -227,7 +227,7 @@ Roads lead from Aldmoor's West Gate to five kingdoms, one in each land. Speak wi
 Eighteen Titans wait in arenas of standing stones across the lands. Come close and one wakes with its horde, roaring every few seconds to heal them. Beat it for rare loot (it returns an hour later). Near Aldmoor, roads lead to the Goblin Warcamp (100 goblins and their king), Uzgar's Stockade, the Dragon's Crags and the Devil's Pit.
 
 ## The Shattered Plains
-Far to the south-east, chasms split the land into plateaus joined by bridges. Ten highprinces hold warcamps there against the Voidbringers, who raid out of the chasms and race you for the heartgem cocoons. Climb down a ladder (E) to hunt in the chasms, where Chasm Leviathans prowl.
+Far to the south-east, chasms split the land into plateaus joined by bridges. Ten highprinces hold warcamps there against the Voidbringers, who raid out of the chasms and race you for the heartgem cocoons. Climb down a ladder (**G**) to hunt in the chasms, where Chasm Leviathans prowl.
 
 ## Caves, ruins and houses
 Every land has caves (walk into the tunnel to go in, and take the stairs back out), ancient ruins whose chests are watched by guardians, and houses you can claim. A claimed house's chest opens your Vault, and its bed lets you sleep till morning.
