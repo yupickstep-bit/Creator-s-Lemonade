@@ -628,6 +628,9 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   gate, chest, waystone, splash). `SoundBank` picks and loads them; `Sfx.play_bank` / `Sfx.play_at` (3D, fades with
   distance); `Enemy.voice`, `Folk.say`; `Ambience` (`g.ambience`) plays place + weather loops, thunder, your footsteps.
   Numbers in `data/sound_tune.json`. `--soundtest`.
+  Fight sounds (group `fight`, played by `AttackFx.sound`): `tools/sound_kit/fight_sounds.py <out> [name ...]` builds only what you name. Each kind
+  of attack has its own warning, `cue_*` (steel, `beast`, `stone`, `wet`, `bone`; cast, throw), learned by ear: the heavy ones build and stop dead where
+  the blow comes. `... <out> check` measures them and fails when two are too alike.
 - Admin menu (owner): Pause -> "Enter a code" -> `admin` opens `scripts/admin.gd` (items of any rarity, materials, heal,
   coins, levels, gear, time, held weather `SkyDay.force_wx`, open/break/close gates, travel to Aldmoor, the kingdoms, the
   Depths). A fixed list of actions in `run()`; typed text is only compared with "admin" or used to filter the item list.

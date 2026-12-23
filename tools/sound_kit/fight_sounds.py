@@ -4,7 +4,7 @@ sound kit's own synthesizer, sounds.py: no samples, no AI. Every sound is laid u
 crack in the first few milliseconds, a body that falls, something loose (grit, cloth, mail, spit), and the stone round you.
 
     python3 tools/sound_kit/fight_sounds.py [<out dir> [name ...]]      (assets/sounds; all of LIST)
-    python3 tools/sound_kit/fight_sounds.py <out dir> check [name ...]  measures what is there
+    python3 tools/sound_kit/fight_sounds.py <out dir> check [name ...]  measures what is there, and how far apart the warnings are
 
 Writes <out>/fight/<name>_<n>.ogg and the group "fight" in <out>/sounds.json; every other group is left as it is.
 Every sound is seeded from its own name, so a rebuild makes the same sounds.
@@ -19,7 +19,7 @@ from sounds import (SR, bandpass, chirp, click, curve, glottal, highpass, lowpas
                     vowel_filter)
 
 # name: how many, how loud (dB as ears weigh it, over the loudest tenth of a second), and
-#   ! a blow, its loud part is at the very start    | it stops dead    o it loops
+#   ! a blow, its loud part is at the very start    | it builds and stops dead    o it loops
 LIST = {
     "swing_light": (5, -17, ""), "swing_heavy": (5, -14, ""), "claw": (4, -12.5, "!"), "bite": (4, -12.5, "!"),
     "hurt_flesh": (5, -12, "!"), "hurt_heavy": (4, -10, "!"), "hurt_armor": (4, -11.5, "!"), "block": (4, -11, "!"),
@@ -37,6 +37,14 @@ LIST = {
     "mine_set": (2, -16, "!"), "mine_click": (2, -15, "!"),
     "tell": (6, -15, ""), "notice": (5, -18.5, ""),
     "body_light": (4, -15, "!"), "body_heavy": (4, -11.5, "!"), "heart": (2, -17, ""), "breath": (5, -19, ""),
+    # one warning for each kind of attack, learned by ear (owner, 23 Dec 2026: "Each attack has its own clear windup pose and sound")
+    "cue_quick": (3, -15, ""), "cue_combo": (3, -14.5, ""), "cue_heavy": (3, -13, "|"), "cue_gap": (3, -14, "!"),
+    "cue_around": (3, -15, ""), "cue_shove": (3, -14, ""),
+    "cue_beast_quick": (3, -14.5, ""), "cue_beast_heavy": (3, -13, "|"), "cue_beast_gap": (3, -16, "|"), "cue_beast_around": (3, -14.5, ""),
+    "cue_stone_quick": (3, -13.5, ""), "cue_stone_heavy": (3, -12, "|"), "cue_stone_step": (3, -11.5, "!"),
+    "cue_wet_quick": (3, -15, ""), "cue_wet_heavy": (3, -14, "|"), "cue_bone_quick": (3, -15, ""), "cue_bone_heavy": (3, -14, "|"),
+    "cue_cast": (3, -14.5, "|"), "cue_throw": (3, -15, ""),
+    "poise_break": (3, -10, "!"), "phase_roar": (3, -9, ""), "swing_huge": (3, -12, ""),
 }
 PEAK = 0.85   # the fx group's
 
@@ -64,11 +72,11 @@ def full(x):
     return x / (np.abs(x).max() + 1e-9)
 
 
-def mix(rng, d, *layers):
+def mix(rng, d, *layers, lean=0.45):
     """lay sounds over each other: (sound, gain, start in seconds), each first brought to full level. The balance leans
-    a little another way every time, so no two variants are made alike"""
+    a little another way every time (by up to `lean` octaves of level), so no two variants are made alike"""
     x = np.zeros(size(d))
-    for s, gain, at in layers: place(x, full(s) * gain * 2 ** rng.uniform(-0.45, 0.45), at)
+    for s, gain, at in layers: place(x, full(s) * gain * 2 ** rng.uniform(-lean, lean), at)
     return x
 
 
@@ -877,6 +885,256 @@ def breath(rng, i):
     return mix(rng, d, (inn, 0.85, 0), (out, 1, cut), (teeth, 0.13, 0), (rustle(rng, d, 4), 0.06, 0))
 
 
+# ---------------------------------------------------------------- one warning for each kind of attack
+
+IRON = ((1, 0.16, 1), (2.41, 0.14, 0.8), (4.3, 0.2, 0.4)); ROCK = ((1, 0.45, 1), (2.7, 0.4, 0.6), (7, 0.5, 0.2))   # what a drag sounds in: (times the pitch, octaves wide, how loud)
+
+
+def near(i):
+    """a warning is learned by ear, so its three variants (pitch, length) stay close enough to be one sound"""
+    return (1.0, 0.94, 1.06)[i], (1.0, 1.03, 0.97)[i]
+
+
+def cue(rng, d, *layers):
+    return mix(rng, d, *layers, lean=0.08)
+
+
+def even(x):
+    """takes the noise's own accidents out of its loudness: the shape laid on it is then the shape you hear, every time"""
+    w = np.hanning(size(0.03)); e = np.sqrt(np.convolve(x ** 2, w / w.sum(), "same"))
+    return x / (e + 0.1 * e.max())
+
+
+def drag(rng, d, c0, c1, r0, r1, bands=IRON, nf=256):
+    """one hard thing dragged over another: its bands slide from c0 to c1 Hz while it catches and lets go r0 to r1 times a second"""
+    n = size(d)
+    x = even(paint(rng, hiss(rng, d), lambda T, F: sum(g * hump(F, k * c0 * (c1 / c0) ** (T / d), w) for k, w, g in bands), 0.5, nf))
+    return x * (0.18 + 0.82 * np.abs(signal.sawtooth(2 * np.pi * np.cumsum(np.linspace(r0, r1, n) * (1 + 0.4 * drift(rng, n, 50))) / SR)))
+
+
+def voice(rng, d, f0, vowels, throat, rough, air, roll=None):
+    """a chest and a mouth: the cords follow f0 (points over time), `air` is the breath in it, roll how often a second it rattles"""
+    n = size(d); g = glottal(curve(f0, n) * (1 + 0.03 * drift(rng, n, 11)), rough, 0.012, rng)
+    x = vowel_filter(g / g.std() + air * rng.standard_normal(n), vowels, throat, bw=(90, 130, 210))
+    if roll: x = x * (0.2 + 0.8 * np.abs(np.sin(np.pi * np.cumsum(curve(roll, n) * (1 + 0.25 * drift(rng, n, 20))) / SR)))
+    return x
+
+
+def knock(rng, f):
+    """bone on bone: hollow, dry, over at once"""
+    x = full(modes(rng, 0.07, f * np.array([1, 1.71, 2.63, 4.1]), [0.009, 0.006, 0.004, 0.002], [1, 0.8, 0.5, 0.35], 0.015)) + 0.4 * full(burst(rng, 0.07, 900, 6500, 0.0012, 0.0002))
+    return x / np.sqrt((x ** 2).sum())   # each as strong as the next
+
+
+def bubble(rng, d, f0, f1):
+    """air closing under something thick"""
+    return chirp(f0, f1, d, rng) * swell(d, d * 0.3, d * 0.16, d * 0.3) * (1 + 0.5 * drift(rng, size(d), 90))
+
+
+def climb(d, power, low=0.07):
+    """nothing much, then more and more, up to the end"""
+    return low + (1 - low) * np.linspace(0, 1, size(d)) ** power
+
+
+def cue_quick(rng, i):
+    """steel slips an inch, and a sharp breath goes in"""
+    f, s = near(i); d = 0.35 * s
+    return cue(rng, d, (drag(rng, 0.17, 1500 * f, 2700 * f, 70, 150) * swell(0.17, 0.07, 0.04, 0.05), 0.55, 0),
+               (creak(rng, 0.15, [(0, 90), (1, 190)], [410 * f, 900 * f, 1700 * f], 130, 0.5) * swell(0.15, 0.06, 0.04, 0.05), 0.35, 0),
+               (breathe(rng, d - 0.13, ["@", "e", "i"], 1 / f, 0.125, 0.055, 0.05, 0.15), 1, 0.13))
+
+
+def cue_combo(rng, i):
+    """two quick breaths over a double scrape, the second higher: more than one is coming"""
+    f, s = near(i); L = []
+    for k in (0, 1):
+        at = 0.23 * s * k; g = f * 1.32 ** k
+        L += [(drag(rng, 0.12, 2300 * g, 1500 * g, 140, 90) * swell(0.12, 0.035, 0.016, 0.03), 0.65 + 0.35 * k, at),
+              (breathe(rng, 0.16, ["e", "i"], 0.92 / g ** 0.5, 0.07, 0.028, 0.03, 0.1), 0.65 + 0.35 * k, at + 0.02)]
+    return cue(rng, 0.45 * s, *L)
+
+
+def cue_heavy(rng, i):
+    """a long low strain: leather creaks, plate grinds, a chest fills, all of it rising until the blow is let go"""
+    f, s = near(i); d = 1.1 * s; up = climb(d, 2.4)
+    hide = highpass(creak(rng, d, [(0, 9), (0.5, 17), (0.85, 34), (1, 60)], [240 * f, 510 * f, 990 * f, 1800 * f], 70, 0.5), 150)
+    plate = drag(rng, d, 520 * f, 1500 * f, 16, 75, ((1, 0.1, 1), (1.83, 0.09, 0.8), (3.3, 0.1, 0.5)))
+    chest = even(breathe(rng, d, ["u", "o", "a"], 1.2, d, 9, 9, 0.1)) * climb(d, 2.8, 0.02)
+    strain = voice(rng, d, [(0, 70 * f), (0.6, 82 * f), (1, 121 * f)], ["u", "u", "@"], 1.25, 0.5, 0.25)
+    return cue(rng, d, (hide * climb(d, 1.6, 0.2), 0.7, 0), (plate * up, 0.75, 0), (chest, 1, 0), (strain * up, 0.55, 0))
+
+
+def cue_gap(rng, i):
+    """a boot bites and drags through the grit, the weight goes down on it, and the breath is held"""
+    f, s = near(i); d = 0.6 * s; way = swell(0.38, 0.1, 0.07, 0.15)
+    grit = paint(rng, hiss(rng, 0.38), lambda T, F: hump(F, 2400 * f * 0.28 ** (T / 0.38), 0.5) + 0.4 * hump(F, 420 * f, 0.6), 0.9) * way
+    sink = creak(rng, 0.45, [(0, 120), (0.5, 60), (1, 26)], [270 * f, 560 * f, 1080 * f], 120, 0.4) * swell(0.45, 0.17, 0.1, 0.18)
+    return cue(rng, d, (thump(rng, 0.2, 170 * f, 66 * f, 0.018, 0.04, 0.6, 1.5), 1, 0), (burst(rng, 0.1, 260, 2600, 0.016), 0.8, 0), (snap(rng, 0.0015, 300, 6000), 0.4, 0), (grit, 0.8, 0.05),
+               (crackle(rng, 0.38, [(0, 900), (0.4, 700), (1, 60)], 0.0012, 1100, 6000) * way, 0.4, 0.05), (sink, 0.5, 0.12), (breathe(rng, 0.24, ["o", "@", "e"], 1.1, 0.14, 0.07, 0.02, 0.15), 0.45, 0.32))
+
+
+def cue_around(rng, i):
+    """cloth and mail swirl as the body winds up against its turn"""
+    f, s = near(i); d = 0.5 * s; o = d * 0.56; mail = np.zeros(size(d))
+    speed = lambda T: np.exp(-((T - o) / np.where(T < o, d * 0.28, d * 0.2)) ** 2)
+    for _ in range(120): place(mail, click(rng, rng.uniform(2600, 7800) * f, rng.uniform(25, 60), 0.05) * rng.uniform(0.2, 1), np.clip(rng.normal(o, d * 0.17), 0, d))
+    cloth = even(paint(rng, hiss(rng, d), lambda T, F: hump(F, (240 + 1500 * speed(T) ** 1.5) * f, 0.38), 0.25)) * speed(t_axis(d))
+    return cue(rng, d, (cloth * (1 + 0.4 * np.sin(2 * np.pi * 15 * t_axis(d))), 1, 0), (mail, 0.9, 0), (creak(rng, 0.2, [(0, 60), (1, 130)], [350 * f, 760 * f], 140, 0.5) * swell(0.2, 0.09, 0.06, 0.06), 0.25, 0))
+
+
+def cue_shove(rng, i):
+    """a grunt from the belly, and the shield's strap takes the arm"""
+    f, s = near(i); d = 0.35 * s
+    board = modes(rng, 0.14, np.array([196, 301, 452, 690, 1010]) * f, [0.03, 0.024, 0.018, 0.012, 0.008], [1, 0.9, 0.7, 0.5, 0.3], 0.012)
+    strap = creak(rng, 0.2, [(0, 210), (1, 90)], [480 * f, 1080 * f, 2000 * f], 150, 0.5) * fall(0.2, 0.07, 0.01)
+    grunt = voice(rng, 0.29, [(0, 92 * f), (0.3, 133 * f), (1, 84 * f)], ["@", "a", "@"], 1.15, 0.6, 0.3) * swell(0.29, 0.1, 0.045, 0.085)
+    return cue(rng, d, (board, 0.5, 0), (strap, 0.4, 0), (grunt, 1, 0.045))
+
+
+def cue_beast_quick(rng, i):
+    """a snarl, cut short"""
+    f, s = near(i); d = 0.3 * s; mouth = swell(d, d * 0.55, d * 0.3, d * 0.2)
+    snarl = voice(rng, d, [(0, 165 * f), (0.4, 370 * f), (0.65, 330 * f), (1, 205 * f)], ["@", "ae", "e"], 0.82, 1.1, 1.3, [(0, 44), (1, 60)])
+    return cue(rng, d, (drive(snarl * mouth, 1.8), 1, 0), (paint(rng, hiss(rng, d), lambda T, F: hump(F, 4300 * f, 0.5), 0.4) * mouth, 0.45, 0))
+
+
+def cue_beast_heavy(rng, i):
+    """a growl that climbs from the belly into the teeth"""
+    f, s = near(i); d = 0.9 * s; roll = [(0, 17), (0.7, 25), (1, 42)]
+    growl = voice(rng, d, [(0, 52 * f), (0.6, 82 * f), (1, 165 * f)], ["u", "o", "a", "ae"], 1.15, 1.0, 0.5, roll)
+    teeth = paint(rng, hiss(rng, d), lambda T, F: hump(F, 2900 * f, 0.6), 0.6) * np.linspace(0, 1, size(d)) ** 3
+    return cue(rng, d, (drive(growl * climb(d, 1.9, 0.07), 1.7), 1, 0), (teeth, 0.4, 0))
+
+
+def cue_beast_gap(rng, i):
+    """claws find a hold, haunches creak, and it hisses"""
+    f, s = near(i); d = 0.5 * s; claws = np.zeros(size(0.22))
+    for k in range(5):
+        at = 0.031 * k * rng.uniform(0.92, 1.08); place(claws, stone(rng, 0.12), at); place(claws, 0.5 * full(burst(rng, 0.02, 2200, 7000, 0.005)), at)
+    haunch = creak(rng, 0.3, [(0, 40), (1, 95)], [230 * f, 480 * f, 900 * f], 110, 0.5) * swell(0.3, 0.16, 0.09, 0.08)
+    spit = paint(rng, hiss(rng, d), lambda T, F: hump(F, (4700 + 2600 * T / d) * f, 0.26) + 0.2 * hump(F, 2100 * f, 0.4), 0.3) * climb(d, 2.6, 0)
+    return cue(rng, d, (claws, 0.7, 0), (haunch, 0.5, 0.08), (spit, 1, 0))
+
+
+def cue_beast_around(rng, i):
+    """it whirls, and its jaws snap at the end of the turn"""
+    f, s = near(i); d = 0.4 * s; at = 0.32 * s; teeth = np.zeros(size(0.07))
+    whirl = paint(rng, hiss(rng, at), lambda T, F: hump(F, 300 * f * 4.6 ** (T / at), 0.38), 0.5) * climb(at, 1.3, 0) * np.abs(np.sin(np.pi * np.cumsum(np.linspace(22, 46, size(at))) / SR))
+    for k in range(4): place(teeth, modes(rng, 0.05, 1250 * f * rng.uniform(0.8, 1.5) * np.array([1, 1.62, 2.37]), [0.008, 0.005, 0.003], [1, 0.7, 0.5], 0.01), 0.003 * k)
+    return cue(rng, d, (whirl, 0.62, 0), (snap(rng, 0.002, 500, 9000), 0.8, at), (teeth, 1, at), (thump(rng, 0.07, 310 * f, 150 * f, 0.01, 0.016), 0.6, at))
+
+
+def cue_stone_quick(rng, i):
+    """a short grind: one block turns on another and lands"""
+    f, s = near(i); d = 0.5 * s; at = 0.33 * s
+    return cue(rng, d, (drag(rng, at, 330 * f, 620 * f, 24, 44, ROCK, 512) * swell(at, at * 0.7, at * 0.4, at * 0.25), 0.8, 0), (stone(rng, 0.85), 0.9, at), (thump(rng, 0.14, 150 * f, 70 * f, 0.02, 0.035), 1, at),
+               (spill(rng, d, 14, 0.0, 0.4, 0.05, 0.12), 0.3, 0))
+
+
+def cue_stone_heavy(rng, i):
+    """rock grinds upward in five lurches, each higher than the last; as each lets go there is a crack, and grit runs off it"""
+    f, s = near(i); d = 1.2 * s; n = size(d); t = t_axis(d); ph = np.linspace(0, 1, n) ** 1.2 * 4.96; x = np.zeros(n)   # quicker and quicker
+    c = 84 * f * 1.42 ** (np.floor(ph) + 0.5 * (ph % 1)); C = lambda T: np.interp(T, t, c); push = (ph % 1) ** 1.3 * np.clip((1 - ph % 1) / 0.06, 0, 1)
+    grind = even(paint(rng, hiss(rng, d), lambda T, F: hump(F, C(T), 0.4) + 0.7 * hump(F, 2.7 * C(T), 0.35) + 0.2 * hump(F, 7 * C(T), 0.4), 0.4, 512))
+    grind *= 0.4 + 0.6 * np.abs(signal.sawtooth(2 * np.pi * np.cumsum(c * 0.22 * (1 + 0.4 * drift(rng, n, 50))) / SR))
+    for k in range(1, 5):
+        at = d * (k / 4.96) ** (1 / 1.2)
+        place(x, stone(rng, 0.8 - 0.06 * k), at); place(x, 0.8 * spill(rng, 0.2, 12, 0.0, 0.4, 0.01, 0.04), at)
+    up = climb(d, 1.5, 0.16)
+    return cue(rng, d, (grind * (0.05 + 0.95 * push) * up, 1, 0), (x * up, 0.6, 0), (even(quake(rng, d, 56 * f, 9)) * push * up, 0.4, 0))
+
+
+def cue_stone_step(rng, i):
+    """a great foot comes down"""
+    f, s = near(i); d = 0.35 * s
+    return cue(rng, d, (snap(rng, 0.0024, 200, 5000), 0.45, 0), (thump(rng, d, 125 * f, 41 * f, 0.03, 0.08, 0.6, 2.4), 1, 0), (burst(rng, 0.2, 80, 800 * f, 0.03), 0.9, 0), (stone(rng, 1.0), 0.5, 0.001),
+               (quake(rng, d, 56 * f, 0.12), 0.45, 0), (spill(rng, d, 16, 0.0, 0.5, 0.05, 0.08), 0.35, 0))
+
+
+def cue_wet_quick(rng, i):
+    """it gathers itself with a gulp"""
+    f, s = near(i); d = 0.35 * s
+    suck = even(paint(rng, hiss(rng, 0.2), lambda T, F: hump(F, 170 * f * 5.0 ** (T / 0.2), 0.3), 0.4)) * swell(0.2, 0.08, 0.04, 0.07)
+    return cue(rng, d, (bubble(rng, 0.14, 130 * f, 430 * f), 0.9, 0.05), (bubble(rng, 0.09, 230 * f, 700 * f), 0.4, 0.18), (suck, 0.8, 0.03), (wet(rng, d, 18, 240 * f, 1600), 0.6, 0))
+
+
+def cue_wet_heavy(rng, i):
+    """it swells, and its skin stretches"""
+    f, s = near(i); d = 0.9 * s; n = size(d); up = climb(d, 2.2, 0.06); gas = np.zeros(n)
+    skin = paint(rng, creak(rng, d, [(0, 30), (0.5, 85), (1, 340)], [260 * f, 560 * f, 1100 * f, 1900 * f], 260, 0.5), lambda T, F: hump(F, 210 * f * 5.0 ** (T / d), 0.3) / np.sqrt(500 / F) + 0.05, 0.3)
+    gut = paint(rng, hiss(rng, d), lambda T, F: hump(F, 135 * f, 0.5) + 0.5 * hump(F, 330 * f * 1.8 ** (T / d), 0.35), 0.4, 512)
+    for _ in range(60):   # the bubbles under it come thicker, and higher
+        t = d * rng.random() ** 0.55; b = rng.uniform(0.02, 0.05); g = 170 * f * 3.2 ** (t / d) * rng.uniform(0.7, 1.5)
+        place(gas, bubble(rng, b, g, g * 1.6) * rng.uniform(0.2, 1), t)
+    lap = np.abs(np.sin(np.pi * np.cumsum(np.linspace(4.5, 10, n)) / SR))   # it laps to and fro, quicker as it fills
+    return cue(rng, d, (even(skin) * (0.35 + 0.65 * lap) * up, 0.9, 0), (even(gut) * (0.12 + 0.88 * lap) * up, 0.8, 0), (gas * up, 1, 0))
+
+
+def cue_bone_quick(rng, i):
+    """a dry rattle"""
+    f, s = near(i); d = 0.35 * s; x = np.zeros(size(d))
+    for k in range(13): place(x, knock(rng, (900, 1320, 1060, 1650)[k % 4] * f) * (0.4 + 0.6 * np.exp(-((k - 4) / 3.5) ** 2)) * rng.uniform(0.9, 1), 0.0225 * s * k)
+    return room(rng, cue(rng, d, (x, 1, 0), (crackle(rng, d, [(0, 500), (1, 100)], 0.001, 1500, 7000), 0.12, 0)), 0.2, 0.12, 2500)
+
+
+def cue_bone_heavy(rng, i):
+    """joints ratchet back one by one, each tighter than the last"""
+    f, s = near(i); d = 0.9 * s; x = np.zeros(size(d)); t = 0.0
+    for k in range(7):
+        a = 0.3 + 0.7 * (k / 6) ** 3.4
+        place(x, knock(rng, 430 * f * 1.09 ** k) * a, t); place(x, knock(rng, 1500 * f * 1.09 ** k) * 0.45 * a, t + 0.017)
+        t += (0.152 - 0.006 * k) * s
+    dry = creak(rng, d, [(0, 34), (1, 75)], [620 * f, 1450 * f, 2500 * f], 200, 0.6) * climb(d, 1.2, 0.2)
+    return room(rng, cue(rng, d, (x, 1, 0), (dry, 0.1, 0)), 0.25, 0.14, 2000)
+
+
+def cue_cast(rng, i):
+    """air drawn in round a low hum that bends"""
+    f, s = near(i); d = 0.7 * s
+    air = paint(rng, hiss(rng, d), lambda T, F: hump(F, 330 * f * 7.0 ** (T / d), 0.45) + 0.3 * hump(F, 5200, 0.6), 0.5) * climb(d, 1.8, 0.03)
+    hum = sum(voice(rng, d, [(0, 92 * k * f), (0.35, 74 * k * f), (0.7, 93 * k * f), (1, 128 * k * f)], ["u", "u", "o"], 1.45, 0.3, 0.12) for k in (1, 1.018, 0.5))
+    return cue(rng, d, (hum * climb(d, 1.7, 0.16), 1, 0), (air, 0.9, 0), (rustle(rng, d * 0.7, 3), 0.1, 0))
+
+
+def cue_throw(rng, i):
+    """the arm goes back in a whip of cloth, and a grunt goes with it"""
+    f, s = near(i); d = 0.4 * s
+    cloth = paint(rng, hiss(rng, 0.27), lambda T, F: hump(F, 900 * f * 3.6 ** (T / 0.27), 0.5), 0.6) * (0.55 * swell(0.27, 0.05, 0.03, 0.04) + swell(0.27, 0.19, 0.05, 0.035))
+    grunt = voice(rng, 0.19, [(0, 150 * f), (0.4, 218 * f), (1, 165 * f)], ["@", "ae", "@"], 0.95, 0.5, 0.4) * swell(0.19, 0.08, 0.03, 0.05)
+    return cue(rng, d, (cloth, 0.6, 0), (grunt, 1, 0.2 * s))
+
+
+def poise_break(rng, i):
+    """its guard breaks: a great dull crack, the plate rings with it, and then the wind goes out of it"""
+    f, s = near(i); d = 0.9 * s
+    plate = drive(metal(rng, 0.8, 188 * f, 18, 0.26, 0.05), 1.6); loose = np.zeros(size(0.5))
+    for _ in range(16): place(loose, click(rng, rng.uniform(1500, 5200) * f, rng.uniform(18, 45), 0.05) * rng.uniform(0.2, 1), 0.03 + rng.exponential(0.09))
+    groan = voice(rng, 0.55, [(0, 128 * f), (0.3, 112 * f), (1, 62 * f)], ["a", "@", "u"], 1.3, 0.5, 0.7) * swell(0.55, 0.14, 0.07, 0.19)
+    x = cue(rng, d, (snap(rng, 0.003, 200, 8000), 0.9, 0), (split(rng, 0.18, 11, 0.8), 0.8, 0), (thump(rng, 0.6, 165 * f, 47 * f, 0.028, 0.11, 0.6, 2.4), 1, 0), (burst(rng, 0.2, 140, 1700, 0.02), 0.9, 0),
+            (plate, 0.95, 0), (loose, 0.3, 0), (breathe(rng, 0.58, ["a", "@", "u"], 1.3, 0.16, 0.08, 0.2, 0.4), 0.38, 0.28), (groan, 0.34, 0.26))
+    return room(rng, x, 0.6, 0.25, 1500)
+
+
+def phase_roar(rng, i):
+    """a second wind: the air is dragged in, and comes back as a roar"""
+    f, s = near(i); d = 1.6 * s; at = 0.48 * s; out = d - at; n = size(out)
+    roar = sum(voice(rng, out, [(0, 0.75 * k * f), (0.12, 1.25 * k * f), (0.45, 1.1 * k * f), (1, 0.68 * k * f)], ["o", "a", "a", "o", "u"], 1.65, 0.9, 0.8, [(0, 29), (1, 18)]) for k in (57, 72, 95, 133))
+    rumble = paint(rng, hiss(rng, d), lambda T, F: hump(F, 75 * f, 0.6) + 0.3 * hump(F, 240 * f, 0.6), 0.6, 512) * swell(d, at + 0.1, at * 0.6, d * 0.4)
+    x = cue(rng, d, (rumble, 0.6, 0), (breathe(rng, at, ["u", "o", "a"], 1.7, at * 0.95, at * 0.5, 0.04, 0.3), 0.32, 0), (drive(roar * curve([(0, 0), (0.05, 1), (0.42, 0.85), (1, 0)], n), 2.2), 1, at),
+            (thump(rng, 0.5, 125 * f, 42 * f, 0.04, 0.12, 0.6, 2.2), 0.6, at), (paint(rng, hiss(rng, out), lambda T, F: hump(F, 2200, 0.9) * np.exp(-T / 0.5), 0.6), 0.4, at))
+    return room(rng, drive(x, 1.5), 0.8, 0.3, 1400)
+
+
+def swing_huge(rng, i):
+    """something as long as a man goes through the air"""
+    f, s = near(i); d = 0.5 * s; o = d * 0.5
+    def beam(T, F):
+        v = np.exp(-((T - o) / np.where(T < o, d * 0.21, d * 0.24)) ** 2)
+        return hump(F, 115 * f * (0.5 + v), 0.6) + 0.5 * hump(F, 52, 0.5) + 0.5 * hump(F, 560 * f * (0.4 + 0.9 * v), 0.8) * v + 0.2 * hump(F, 2600 * (0.4 + 0.8 * v), 0.8) * v ** 3
+    t = t_axis(d); v = np.exp(-((t - o) / np.where(t < o, d * 0.2, d * 0.23)) ** 2)
+    return cue(rng, d, (drive(even(paint(rng, hiss(rng, d), beam, 0.3, 512)) * v ** 1.2 * (1 + 0.3 * np.sin(2 * np.pi * 9 * (t - o) + 1.5)), 1.6), 1, 0))
+
+
 # ---------------------------------------------------------------- finishing
 
 def weigh(x):
@@ -925,6 +1183,28 @@ def heard(name):
     return np.frombuffer(r.stdout, "<f4").astype(float)
 
 
+def top(x):
+    """the loudest moment (s): the middle of the loudest twentieth of a second"""
+    k = size(0.05); return (np.argmax(np.convolve(np.pad(weigh(x), k) ** 2, np.ones(k), "valid")) - k / 2) / SR
+
+
+def ear(x):
+    """what the ear keeps of a sound: how loud each of 20 bands is every hundredth of a second (dB over nothing, the loudest at 45)"""
+    f, t, Z = signal.stft(weigh(x), SR, nperseg=882, noverlap=661); e = np.geomspace(60, 10000, 21)
+    B = 10 * np.log10(np.array([(np.abs(Z[(f >= a) & (f < b)]) ** 2).sum(0) for a, b in zip(e, e[1:])]) + 1e-12)
+    return np.maximum(0, B - B.max() + 45)
+
+
+def apart(a, b):
+    """how unlike two sounds are (dB), side by side from their first moment on: one that is over is silence against the
+    other, and one played up to 6% faster or slower is still the same"""
+    best = 99.0
+    for r in (0.94, 0.97, 1, 1.03, 1.06):
+        c = b[:, np.minimum((np.arange(round(b.shape[1] * r)) / r).round().astype(int), b.shape[1] - 1)]; n = max(a.shape[1], c.shape[1])
+        best = min(best, np.sqrt(((np.pad(a, ((0, 0), (0, n - a.shape[1]))) - np.pad(c, ((0, 0), (0, n - c.shape[1])))) ** 2).mean()))
+    return best
+
+
 def make(job):
     kind, i = job
     count, want, how = LIST[kind]
@@ -941,18 +1221,24 @@ def make(job):
 
 def check(kinds):
     """measures every file as it is heard, and says what is wrong with it"""
-    bad = 0; total = 0
-    print("%-16s %5s %6s %6s %6s %7s %6s" % ("", "s", "peak", "loud", "ms", "centre", "<120"))
+    bad = 0; total = 0; E = {}
+    print("%-18s %5s %6s %6s %6s %5s %7s %6s" % ("", "s", "peak", "loud", "ms", "top", "centre", "<120"))
     for kind in kinds:
         for i in range(LIST[kind][0]):
             name = "%s_%d" % (kind, i); x = heard(name); how = LIST[kind][2]; pk = np.abs(x).max()
             S = np.abs(np.fft.rfft(x)) ** 2; f = np.fft.rfftfreq(len(x), 1 / SR); total += os.path.getsize(path(name))
             hit = np.argmax(np.abs(x) > pk / 2) / SR * 1000
-            print("%-16s %5.2f %6.2f %6.1f %6.1f %7.0f %5.0f%%" % (name, len(x) / SR, 20 * np.log10(pk), loud(x), hit, (S * f).sum() / S.sum(), 100 * S[f < 120].sum() / S.sum()), end="")
+            print("%-18s %5.2f %6.2f %6.1f %6.1f %5.2f %7.0f %5.0f%%" % (name, len(x) / SR, 20 * np.log10(pk), loud(x), hit, top(x), (S * f).sum() / S.sum(), 100 * S[f < 120].sum() / S.sum()), end="")
+            if kind.startswith("cue_"): E.setdefault(kind, []).append(ear(x))
             wrong = [w for w, no in (("peak over -1 dB", pk > 0.891), ("starts late", how == "!" and hit > 8), ("off centre", abs(x.mean()) > 0.002),
+                                     ("doesn't build", how == "|" and top(x) < 0.7 * len(x) / SR),
                                      ("ends with a click", how != "o" and np.abs(x[-8:]).max() > 0.02),
                                      ("seam", how == "o" and abs(x[0] - x[-1]) > 4 * np.abs(np.diff(x)).std())) if no]
             print("  " + ", ".join(wrong)); bad += len(wrong)
+    if len(E) > 1: print("\n%-18s %8s %8s   (dB; a warning must be nearer to itself than to any other)" % ("", "itself", "nearest"))
+    for k in E if len(E) > 1 else ():
+        own = max(apart(a, b) for a in E[k] for b in E[k]); d, other = min((apart(a, b), o) for o in E if o != k for a in E[k] for b in E[o])
+        print("%-18s %8.1f %8.1f   %s%s" % (k, own, d, other, "" if d > 1.25 * own else "   TOO CLOSE")); bad += d <= 1.25 * own
     print("FIGHT SOUNDS %s, %.2f MB" % ("OK" if not bad else "%d WRONG" % bad, total / 1e6))
     return bad
 

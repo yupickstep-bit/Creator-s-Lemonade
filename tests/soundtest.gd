@@ -41,6 +41,12 @@ func _ready() -> void:
 		var s := SoundBank.loop(a)
 		if not (s is AudioStreamOggVorbis and (s as AudioStreamOggVorbis).loop): miss.append(a)
 	check(miss.is_empty(), "every place and weather loop loads and loops %s" % [miss])
+	miss = []   # learned by ear: a warning that is missing is a blow out of nowhere
+	for c in ["cue_quick", "cue_combo", "cue_heavy", "cue_gap", "cue_around", "cue_shove", "cue_beast_quick", "cue_beast_heavy", "cue_beast_gap", "cue_beast_around",
+			"cue_stone_quick", "cue_stone_heavy", "cue_stone_step", "cue_wet_quick", "cue_wet_heavy", "cue_bone_quick", "cue_bone_heavy", "cue_cast", "cue_throw",
+			"poise_break", "phase_roar", "swing_huge"]:
+		if SoundBank.count("fight", c) != 3 or not (SoundBank.pick("fight", c) is AudioStream): miss.append(c)
+	check(miss.is_empty(), "every kind of attack has its own warning, three of each %s" % [miss])
 	check(SoundBank.pick("mon", "goblin_chatter") is AudioStream and SoundBank.pick("fx", "thunder") is AudioStream, "sounds load")
 	check(SoundBank.folk_voice("guard", {}) == "guard" and SoundBank.folk_voice("villager", {"sex": "f", "hair_colour": "#3a2414"}) == "woman"
 		and SoundBank.folk_voice("villager", {"sex": "m", "hair_colour": "#b8b8b8"}) == "oldman", "a townsperson's voice comes from their job and look")
