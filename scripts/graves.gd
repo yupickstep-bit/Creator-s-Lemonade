@@ -119,7 +119,8 @@ func _recover(G: Dictionary) -> void:
 	for i in G.items.size():
 		var it2: Dictionary = Saves.fix_item(G.items[i])
 		var j := int(slots.get(str(i), -9))
-		if j >= 0 and j < p.hot.size() and p.hot[j] == null: p.hot[j] = it2; n += 1   # back in the hotbar slot it came from
+		if j >= 0 and (j >= p.hot.size() or p.hot[j] != null): j = p.hot.find(null) if p.hot.has(null) else -9   # you hold something new there: the next free slot
+		if j >= 0: p.hot[j] = it2; n += 1   # back in the hotbar slot it came from
 		elif j == -1 and p.lhand == null: p.lhand = it2; n += 1
 		elif p.bag.size() < p.BAGMAX: p.bag.append(it2); n += 1
 		else: g.add_pickup("item", p.x, p.z, {"it": it2, "fresh": true}); over += 1

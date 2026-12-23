@@ -153,6 +153,14 @@ func _remove_sel() -> void:
 	sel = null
 
 
+## what you buy goes to your pack, but a weapon goes straight into an empty right hand (after a death you have only your fists)
+func take_home(it: Dictionary) -> void:
+	var p = g.player
+	p.ensure_hot()
+	if it.cat == "atk" and p.hot[p.hsel] == null: p.hold(it); p.recompute()
+	else: p.bag.append(it)
+
+
 func _replace_sel(it: Dictionary) -> void:
 	var p = g.player
 	match sel.src:
@@ -595,7 +603,7 @@ func act(a: String, arg) -> void:
 			if o.sold: return
 			if p.coins < c: say("Not enough coins."); return
 			if p.bag.size() >= p.BAGMAX: say("Your pack is full."); return
-			p.coins -= c; o.sold = true; p.bag.append(o.it.duplicate(true))
+			p.coins -= c; o.sold = true; take_home(o.it.duplicate(true))
 			say("Bought %s." % DB.full_name(o.it), ItemDraw.rc(o.it.rar)); Sfx.play("coin")
 		"srep":
 			var it: Dictionary = arg; var c2 := Forge.shop_repair_cost(g, it)
@@ -637,7 +645,7 @@ func act(a: String, arg) -> void:
 				p.coins -= c; p.potions += 1; say("Bought a Healing Potion.", Color("#ff9a9a")); Sfx.play("coin", -6.0)
 				return
 			if p.bag.size() >= p.BAGMAX: say("Your pack is full."); return
-			p.coins -= c; p.bag.append(it); g.stock.remove_at(arg)
+			p.coins -= c; take_home(it); g.stock.remove_at(arg)
 			say("Bought " + DB.full_name(it) + ".", ItemDraw.rc(it.rar)); Sfx.play("coin", -6.0)
 		"sell":
 			var it2 = _sel_item()
@@ -843,7 +851,7 @@ func _wand_act(a: String, arg) -> void:
 			var o: Dictionary = Wands.stock(g)[arg]; var c := roundi(o.p * pm)
 			if p.bag.size() >= p.BAGMAX: say("Your pack is full."); return
 			if p.coins < c: say("Not enough coins."); return
-			p.coins -= c; p.bag.append(o.w)
+			p.coins -= c; take_home(o.w)
 			Wands.stock(g)[arg] = {"w": Wands.make_wand(o.w.rar, maxi(1, g.best_floor)), "p": o.p}
 			say("You bought %s. Hold it and press 1 to 5 to cast." % DB.full_name(o.w), Color("#c890ff")); Sfx.play("coin")
 		"wgem":

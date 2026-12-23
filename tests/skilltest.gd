@@ -188,12 +188,11 @@ func _ready() -> void:
 		g.stations.act("buy", stk.find(stk.filter(func(o): return o.cat == "potion")[0]))
 		g.stations.act("buy", stk.find(stk.filter(func(o): return o.cat == "atk")[0]))
 		g.stations.close()
-		check(p.potions == pot + 1 and p.bag.size() == 1 and p.bag[0].cat == "atk", "you buy one of each (%d coins left)" % p.coins)
-		p.hold(p.bag.pop_back())
+		check(p.potions == pot + 1 and p.bag.is_empty() and p.right() != null and not p.fists(), "you buy one of each, and the weapon goes into your empty hand (%d coins left)" % p.coins)
 		g.leave_town(1); await frames(3)
 		var back: Vector2 = g.graves.pos.values()[0]
 		p.x = back.x; p.z = back.y; await frames(2)
-		check(g.graves.list().is_empty() and p.hot.filter(func(o): return o != null).size() + p.bag.size() == 2 and not g.msgs.any(func(m): return str(m.t).contains("0 coins")), "and your first weapon is back too (%s)" % [g.msgs.map(func(m): return m.t)])
+		check(g.graves.list().is_empty() and p.hot.filter(func(o): return o != null).size() == 2 and p.bag.is_empty() and not g.msgs.any(func(m): return str(m.t).contains("0 coins")), "and your first weapon is back on the hotbar too (%s)" % [g.msgs.map(func(m): return m.t)])
 	# dead with nothing: the card doesn't send you back for it
 	g.enter_town(false); p.bag = []; p.set_hands([]); p.mats = {}; p.coins = 5; g.prog.graves = []
 	g.leave_town(1); await frames(2); p.hp = 0.0; await frames(3)

@@ -327,7 +327,7 @@ func buy(sh: Dictionary, i: int) -> String:
 	else:
 		if p.bag.size() >= p.BAGMAX: return "Your pack is full."
 		var o: Dictionary = it.duplicate(true); o.erase("sid")
-		p.bag.append(o)
+		g.stations.take_home(o)
 	p.coins -= c
 	if it.cat != "potion":
 		TB.append(it.sid)
