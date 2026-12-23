@@ -26,6 +26,11 @@
    "loop": true,
    "note": "on guard behind a shield on the left arm"
   },
+  "guard_big": {
+   "len": 3.0,
+   "loop": true,
+   "note": "a heavy body on guard: wide feet, hanging arms, slow breath"
+  },
   "step_f": {
    "len": 0.62,
    "loop": true,
@@ -113,10 +118,10 @@
   "spin": {
    "len": 1.85,
    "loop": false,
-   "note": "winds up tight against the turn, then a full turn with the weapon out",
+   "note": "winds up tight against the turn, then a full turn to its right with the weapon out",
    "raise": 0.4,
-   "hit": 0.56,
-   "open": 1.2,
+   "hit": 0.6,
+   "open": 1.24,
    "stop": true
   },
   "back_swing": {
@@ -124,7 +129,7 @@
    "loop": false,
    "note": "a look over its right shoulder, then a backhand behind itself",
    "raise": 0.36,
-   "hit": 0.54,
+   "hit": 0.56,
    "open": 0.96,
    "stop": true
   },
@@ -135,6 +140,61 @@
    "raise": 0.3,
    "hit": 0.44,
    "open": 0.78,
+   "stop": true
+  },
+  "heavy_side": {
+   "len": 2.0,
+   "loop": false,
+   "note": "a huge flat sweep drawn from far behind its right hip",
+   "raise": 0.58,
+   "hit": 0.78,
+   "open": 1.24,
+   "stop": true
+  },
+  "leap_slam": {
+   "len": 2.1,
+   "loop": false,
+   "note": "a deep crouch, a spring, and both arms come down on landing (the game lifts the body from off to hit)",
+   "raise": 0.42,
+   "off": 0.56,
+   "hit": 0.96,
+   "open": 1.4,
+   "stop": true
+  },
+  "claw_two": {
+   "len": 1.25,
+   "loop": false,
+   "note": "both hands raked inward (for bodies without weapons)",
+   "raise": 0.34,
+   "hit": 0.5,
+   "open": 0.88,
+   "stop": true
+  },
+  "throw": {
+   "len": 1.35,
+   "loop": false,
+   "note": "an overhand throw: the thing leaves the hand at hit",
+   "raise": 0.38,
+   "hit": 0.54,
+   "open": 0.94,
+   "stop": true
+  },
+  "cast_up": {
+   "len": 1.55,
+   "loop": false,
+   "note": "both hands raise power high and apart, then drive it forward",
+   "raise": 0.5,
+   "hit": 0.68,
+   "open": 1.1,
+   "stop": true
+  },
+  "cast_ground": {
+   "len": 1.8,
+   "loop": false,
+   "note": "one fist high, the other hand low, then down on a knee: it drives its fist or staff into the ground",
+   "raise": 0.48,
+   "hit": 0.67,
+   "open": 1.16,
    "stop": true
   },
   "stagger": {
@@ -159,6 +219,28 @@
    "len": 3.0,
    "loop": true,
    "note": "looking about, uneasy, the weapon half ready",
+   "stop": true
+  },
+  "flinch_l": {
+   "len": 0.35,
+   "loop": false,
+   "note": "a blow lands: head and chest knocked to its left"
+  },
+  "flinch_r": {
+   "len": 0.35,
+   "loop": false,
+   "note": "a blow lands: head and chest knocked to its right"
+  },
+  "taunt": {
+   "len": 1.2,
+   "loop": false,
+   "note": "beats its weapon twice on its shield (or forearm), then levels it at you, chin up",
+   "stop": true
+  },
+  "phase": {
+   "len": 1.6,
+   "loop": false,
+   "note": "down on one knee, then it rises and roars: a second wind",
    "stop": true
   }
  }

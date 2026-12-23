@@ -55,7 +55,8 @@ static func _longest(id: String, n: Node3D) -> float:
 
 
 ## put the body's weapon in its hand. Most lie in a closed fist (Fist, below); an entry with its own "rot" is fixed to the
-## hand bone as it is (that bone's +Y runs to the fingertips, the weapon's +Y to its tip).
+## hand bone as it is (that bone's +Y runs to the fingertips, the weapon's +Y to its tip), but for the clips that close the
+## hand themselves (the "fight" library).
 ## Returns the weapon node, or null when the body holds nothing or has no hand.
 static func hold(look: Node3D, body: String, kind: String, box_h: float) -> Node3D:
 	if look == null: return null
@@ -78,7 +79,7 @@ static func hold(look: Node3D, body: String, kind: String, box_h: float) -> Node
 	if e.has("rot"):
 		var r: Array = e.rot
 		w.rotation_degrees = Vector3(float(r[0]), float(r[1]), float(r[2]))
-	elif hand == "hand.R" and S.find_bone("fingers.R") >= 0:
+	if hand == "hand.R" and S.find_bone("fingers.R") >= 0:
 		var f := Fist.new(); f.name = "fist"; f.set_up(S, w, e, look)
 		S.add_child(f)
 	# rigs carry their own scales (armature, bone rests): once it is in the world, measure it against the body and
@@ -109,10 +110,15 @@ class Fist extends SkeletonModifier3D:
 	var cock: Array = []        # [how steeply the hand points (-1 down .. 1 up), degrees the weapon stands out of the arm's line]
 	var up := Vector3.UP        # the body's up, in the skeleton's space
 	var out := 0.0              # the angle now (tests)
+	var fing := -1              # the finger bone, and how far it turns from open to shut
+	var far := 1.0
+	var fixed := false          # an entry with its own "rot" stays as it was fixed ("home") till a clip closes the hand itself
+	var home := Quaternion()
 
 	func set_up(S: Skeleton3D, weapon: Node3D, e: Dictionary, look: Node3D) -> void:
 		var D: Dictionary = MonsterGear.data().fist
 		w = weapon; hand = S.find_bone("hand.R"); grip = float(e.get("grip", 0.0))
+		fixed = e.has("rot"); home = w.quaternion
 		cock = (D.cock as Array).duplicate(true)
 		for k in cock: if float(k[0]) <= float(D.hang): k[1] = float(e.get("rest", k[1]))
 		var t := Transform3D(); var n: Node = S
@@ -126,6 +132,7 @@ class Fist extends SkeletonModifier3D:
 		pos = MonsterGear._v3(D.at) * f.origin.length()
 		var turn := Basis(Vector3.UP, yaw)          # +X the little finger's side, +Z the back of the hand
 		shut[fb] = Quaternion(turn * Vector3.LEFT, deg_to_rad(float(D.curl))) * f.basis.get_rotation_quaternion()
+		fing = fb; far = maxf(0.1, f.basis.get_rotation_quaternion().angle_to(shut[fb]))
 		var tb := S.find_bone("thumb.R")
 		if tb >= 0:
 			var r: Array = D.thumb
@@ -134,7 +141,10 @@ class Fist extends SkeletonModifier3D:
 	func _process_modification_with_delta(_dt: float) -> void:
 		var S := get_skeleton()
 		if S == null or not is_instance_valid(w): return
-		for b: int in shut: S.set_bone_pose_rotation(b, shut[b])
+		# a clip that closes the hand itself was made with a weapon in it (the "fight" library) and points it by itself
+		var own := smoothstep(0.6, 0.95, 1.0 - S.get_bone_pose_rotation(fing).angle_to(shut[fing]) / far)
+		var held := own if fixed else 1.0
+		for b: int in shut: S.set_bone_pose_rotation(b, shut[b] if held >= 1.0 else S.get_bone_pose_rotation(b).slerp(shut[b], held))
 		var s := S.get_bone_global_pose(hand).basis.y.normalized().dot(up)
 		out = float(cock[-1][1])
 		for i in range(1, cock.size()):
@@ -142,10 +152,12 @@ class Fist extends SkeletonModifier3D:
 				out = lerpf(float(cock[i - 1][1]), float(cock[i][1]), smoothstep(float(cock[i - 1][0]), float(cock[i][0]), s)); break
 		# the wrist takes some of it, the fist the rest
 		var D: Dictionary = MonsterGear.data().fist
-		var bend := clampf((out - float(D.wrist_mid)) * float(D.wrist_k), -float(D.wrist_max), float(D.wrist_max))
+		var bend := clampf((out - float(D.wrist_mid)) * float(D.wrist_k), -float(D.wrist_max), float(D.wrist_max)) * (held - own)
+		out = lerpf(out, float(D.own), own)
 		S.set_bone_pose_rotation(hand, S.get_bone_pose_rotation(hand) * Quaternion(Basis(Vector3.UP, yaw) * Vector3.BACK, deg_to_rad(bend)))
 		w.rotation = Vector3(0.0, yaw, deg_to_rad(out - bend))
-		w.position = pos - w.basis.y * grip
+		if fixed: w.quaternion = home.slerp(w.quaternion, own)
+		w.position = (pos - w.basis.y * grip) * held
 
 
 static func _v3(a: Array) -> Vector3:
