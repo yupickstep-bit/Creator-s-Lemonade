@@ -50,7 +50,7 @@ Every life starts in a loincloth, with an Iron Sword and 5,000 coins (`data/star
 - **Third person (F3):** see yourself, in what you wear, sitting in the saddle when you ride.
 
 ## Talking to people
-- Walk up to anyone (the keepers in Aldmoor, the realms' rulers, guild masters and traders, the warlords of the Yornlands, coachmasters) and press **T**. Type whatever you like and press Enter, or tap a suggestion. There is no AI: they read what you write and answer in their own style.
+- Walk up to anyone (the keepers in Aldmoor, the realms' rulers, guild masters and traders, the rulers, nobles and captains of the Yornlands, coachmasters) and press **T**. Type whatever you like and press Enter, or tap a suggestion. There is no AI: they read what you write and answer in their own style.
 - Everyone has a personality: likes and dislikes, a favourite food, a fear, a dream, a secret, a family. Ask about them, tell them about yourself (your name, what you like, how you feel), ask their opinion of a topic or of someone else, ask for news, advice or a joke.
 - They remember you. Friendship grows when you're kind, talk about what they love and bring gifts (**Give**); it falls when you're rude, until you say sorry. Ask if they need help: bring what they want and they'll pay you back.
 - The first time you use a station, its keeper tells you what they do.
@@ -72,7 +72,7 @@ Every life starts in a loincloth, with an Iron Sword and 5,000 coins (`data/star
 - **Crowds** fill the towns and kingdoms by day and go home at night.
 - **Trade wagons** travel the roads with two guards. Some are ambushed by bandits or monsters: drive them off and the merchants pay you. A lost wagon sours the two kingdoms on each other.
 - **War fronts:** when two kingdoms go to war, their armies meet halfway between them. Come close and you fight for your pledged kingdom (or the one Aldmoor likes better); every foe you fell counts.
-- **Riftstorms:** every so often the sky blackens in the east. You have about half a minute to reach shelter (a town, a kingdom, a warcamp, a house or a cave) before the storm hits, pushes you west and wears you down, to a tenth of your health at worst.
+- **Riftstorms:** every so often the sky blackens in the east. You have about half a minute to reach shelter (a town, a kingdom, a stronghold, a house or a cave) before the storm hits, pushes you west and wears you down, to a tenth of your health at worst.
 
 ## Ruins, towers and stranger things
 - Out in the lands stand **126 places**: ancient ruins (temples, libraries, palaces, empty villages, old markets, fortresses), towers (wizards' spires, watchtowers, observatories, beacons, clock towers, prisons, lighthouses), underground ways (crypts, mines, sealed vaults, crystal hollows, laboratories), natural wonders (a great hollow tree, crystal spires, stone arches, fossil beds, floating isles), military camps, forts and posts, farms, lodges and hermitages, and a few rare discoveries: a broken colossus, a giant's grave, a fallen star, a forgotten throne, a silent engine and a sealed door.
@@ -225,7 +225,7 @@ Press **Esc** in game (or **Settings** on the title screen) for:
 - Switches for invert look, head bob, screen shake, damage numbers, minimap, crosshair, FPS counter, soundtrack, keep inventory, fullscreen and V-Sync.
 
 ## Map of the lands
-Press **M** for the whole world: every land, kingdom, Titan, lair, warcamp, cave, ruin and house. Drag to look around and scroll to zoom. Click a house you've claimed to travel home (not in the middle of a fight, and only up in the world).
+Press **M** for the whole world: every land, kingdom, Titan, lair, stronghold, cave, ruin and house. Drag to look around and scroll to zoom. Click a house you've claimed to travel home (not in the middle of a fight, and only up in the world).
 
 ## The wild lands
 Leave Aldmoor by the West Gate. The world around it streams in as you walk: the Grassy Plains first, then the Whispering Forest to the west, Frostreach to the north, the Burning Wastes to the south, and lands beyond. Monsters there are as strong as the land's level. Walk into a lake to swim. Days pass (8 minutes each), the weather changes with the land, and rabbits, deer, birds and fish live out there. Walk back through the gate to go home.

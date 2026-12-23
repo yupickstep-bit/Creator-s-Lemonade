@@ -185,7 +185,7 @@ func _build_home(h: Dictionary) -> void:
 
 
 ## a house you own shows your story (homeDecor): a trophy for every Titan you have killed along the back wall,
-## the weapons in your Vault on a rack, your highprince's banner once you are his Sworn Shield, and a garden
+## the weapons in your Vault on a rack, the banner of the crown you are sworn to, and a garden
 func decor(h: Dictionary) -> void:
 	var n = built.get("h:" + h.id)
 	if n == null or not is_instance_valid(n): return

@@ -1,6 +1,6 @@
 extends Control
 ## The world map (M): every land, the five kingdoms and Aldmoor, the Titans' arenas and the four great
-## lairs, the Shattered Plains' warcamps, caves, ruins and houses, you and any friends. Drag to look
+## lairs, the Yornlands' strongholds, caves, ruins and houses, you and any friends. Drag to look
 ## around, scroll to zoom. Click a house you own to go home (not in the middle of a fight).
 ## The picture of the lands (one pixel per 32×32 tiles) is drawn once on a worker thread, then kept in
 ## user://worldmap.png so later starts have it at once.
