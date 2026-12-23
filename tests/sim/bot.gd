@@ -104,7 +104,9 @@ func place() -> String:
 		if T != null: return str(T.name)
 		var R: Dictionary = g.structs.here(p.x, p.z)
 		if not R.is_empty(): return str(R.name)
-		return "outside Aldmoor's gate" if Aldmoor.in_ward(g, p.x, p.z) else str(Wild.WNAME[Wild.land_at(p.x, p.z)])
+		var H: Array = g.yorn.place()
+		if not H.is_empty(): return str(H[0])
+		return "outside Aldmoor's gate" if Aldmoor.in_ward(g, p.x, p.z) else str(Wild.WNAME[Wild.land_at(p.x, p.z)]) + (", down in the chasms" if Wild.deep else "")
 	return "Depths %d" % g.floor_n
 
 
