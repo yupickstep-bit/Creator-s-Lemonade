@@ -231,6 +231,7 @@ func tick(dt: float, g) -> void:
 		if weapons.size() > 1: try_fire(g, 1 - cur)
 		elif two_handed(): try_fire(g, 0, true)   # a two-handed weapon's right button: the heavy attack
 		elif left_free(): try_fire(g, 1)   # an empty left hand: the right button throws a left punch
+		elif lhand != null: try_fire(g, 0)   # all you hold is in your left hand: either button swings it
 	# camera
 	sink = lerp(sink, sink_to(g) if swim else 0.0, min(1.0, dt * 6.0))   # your eye stays swim_eye above the water
 	position = Vector3(x, EYE + jy + (sin(bobt) * 0.03 if jy <= 0.0 and bob_on else 0.0) + ground_y(g) - sink, z)

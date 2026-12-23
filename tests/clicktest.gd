@@ -135,7 +135,7 @@ func _ready() -> void:
 	await key(KEY_TAB); await both("Dagger", start, "Tab swaps the two")
 	await key(KEY_TAB)
 	mouse(MOUSE_BUTTON_WHEEL_DOWN, true); mouse(MOUSE_BUTTON_WHEEL_DOWN, false); await frames(2)
-	check((await tap(1)) == ["Dagger"], "scrolled to an empty slot, the left hand's weapon is all you hold: the left button swings it")
+	await both("Dagger", "Dagger", "scrolled to an empty slot, the left hand's weapon is all you hold")
 	mouse(MOUSE_BUTTON_WHEEL_UP, true); mouse(MOUSE_BUTTON_WHEEL_UP, false); await frames(2)
 	await both(start, "Dagger", "and back: the main weapon is the right hand's again")
 	p.hold_left(null); p.bag.clear()
