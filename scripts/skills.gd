@@ -165,7 +165,7 @@ static func stats(g, t: Dictionary) -> void:
 	t.luck += s.call("lck") * 0.002
 	t.spd += s.call("agi") * 0.0025
 	t.mana = 100.0 + s.call("int") * 3.0
-	t.manaR = 4.0 + s.call("mnd") * 0.15
+	t.manaR = CombatFeel.num("mana.back", 4.0) + s.call("mnd") * 0.15
 	t.stam = 100.0 + s.call("end") * 2.0
 	t.stamR = 1.0 + s.call("end") * 0.004
 
@@ -188,7 +188,7 @@ static func dmg_mul(g, it: Dictionary) -> float:
 
 
 static func mana_cost(g, pat: String) -> float:
-	return max(3.0, (5.0 + float(DB.PATS[pat].cd) * 12.0) * (1.0 - skill(g, "arc") * 0.0025))
+	return max(3.0, (CombatFeel.num("mana.base", 5.0) + float(DB.PATS[pat].cd) * CombatFeel.num("mana.per_s", 12.0)) * (1.0 - skill(g, "arc") * 0.0025))
 
 
 static func stam_cost(pat: String, heavy := false) -> float:

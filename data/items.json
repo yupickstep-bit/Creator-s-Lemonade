@@ -1338,7 +1338,7 @@
 }
 },
 "TR": {
-"multi": "Multishot: an extra bolt, blade or swing",
+"multi": "Multishot: an extra bolt, blade or swing (two shots in one foe: the second does half)",
 "pierce": "Piercing: bolts pass through, chains jump further",
 "big": "Giant: 40% more area",
 "swift": "Swift: attacks 25% faster",

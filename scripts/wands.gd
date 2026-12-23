@@ -34,8 +34,8 @@ const WOODS := ["Willow Twig", "Yew Branch", "Ironwood Rod", "Moonwood Bough", "
 const CORES := ["Spark Dust", "Mana Pearl", "Spirit Ember", "Arcane Heart", "Phoenix Core", "Void Core", "Divine Core", "World Core"]
 const WOODC := ["#8a6a40", "#6a4a28", "#4a4a52", "#9ab0d8", "#f0e0a0", "#c08ae8", "#fff4d0", "#ff5a3a"]
 const COREC := ["#c8d8ff", "#e8f0ff", "#ff9a5a", "#b05cff", "#ff6a2a", "#4a2a6a", "#fff0a0", "#ff3a2a"]
-const GEMP := [2500, 10000, 40000, 150000]
-const WANDP := [3000, 12000, 45000, 160000]
+const GEMP := [500, 3000, 40000, 150000]   # (the first two of each were 2500, 10000 and 3000, 12000: a Common wand took all 5000 coins a beginner has)
+const WANDP := [900, 5000, 45000, 160000]
 const ELS := ["fire", "frost", "shock", "poison", "void", "holy"]
 
 static var cds := {}       # "<wand id>:<slot>" -> time it is ready again
@@ -189,20 +189,24 @@ static func stock(g) -> Array:
 	var hour := int(Time.get_unix_time_from_system() / 3600.0)
 	if _stock_t == hour and not _stock.is_empty(): return _stock
 	_stock_t = hour
-	_stock = []
-	for r in 4:
-		var w := make_wand(r, maxi(1, g.best_floor))
-		var p: float = WANDP[r]
-		for i in slots(w):
-			var gr := clampi(r - (1 if randf() < 0.5 else 0), 0, 3)
-			var gm := make_gem(RGEM.keys().filter(func(q): return not q in ["stonecall", "woodsplit", "earthshape"]).pick_random(), gr)
-			w.sock.append(gm); p += GEMP[gr] * 0.8
-		_stock.append({"w": w, "p": roundi(p / 100.0) * 100})
+	_stock = range(4).map(func(r): return for_sale(g, r))
 	return _stock
 
 
+## one wand for the shelf, its gems set, and what it costs before price_mul
+static func for_sale(g, r: int) -> Dictionary:
+	var w := make_wand(r, maxi(1, g.best_floor))
+	var p: float = WANDP[r]
+	for i in slots(w):
+		var gr := clampi(r - (1 if randf() < 0.5 else 0), 0, 3)
+		var gm := make_gem(RGEM.keys().filter(func(q): return not q in ["stonecall", "woodsplit", "earthshape"]).pick_random(), gr)
+		w.sock.append(gm); p += GEMP[gr] * 0.8
+	return {"w": w, "p": roundi(p / 100.0) * 100}
+
+
+## cheaper than buying one, for the first woods too (it was 1500 x 2.2 for each step)
 static func craft_cost(g, r: int) -> int:
-	return roundi(1500.0 * pow(2.2, r) * price_mul(g))
+	return roundi(600.0 * pow(2.5, r) * price_mul(g))
 
 
 ## all your wands: hotbar, left hand, pack

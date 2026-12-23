@@ -1344,6 +1344,7 @@ func player_fire(w: Dictionary) -> void:
 func _player_fire(w: Dictionary) -> void:
 	var pat: String = w["pat"]
 	var n := 2 if "multi" in w["traits"] else 1
+	var twin := {"twin": []} if n > 1 else {}   # whom this throw has struck: both shots share the list (_tick_pshots)
 	var pierce = "pierce" in w["traits"]
 	var area = player.w_area(w)
 	var d: float = player.w_dmg(w) * (feel.swing_mul if feel else 1.0)   # a clean strike bites harder, a winded one less
@@ -1385,20 +1386,20 @@ func _player_fire(w: Dictionary) -> void:
 	match pat:
 		"bolt":
 			var bv := shot_v("bolt", 11.0)   # range kept: life x speed
-			for k in n: _shot(w, (k - (n - 1) / 2.0) * 0.15, bv, 4 if pierce else 1, 1.4 * 11.0 / bv, 0.12 * sqrt(area), d)
+			for k in n: _shot(w, (k - (n - 1) / 2.0) * 0.15, bv, 4 if pierce else 1, 1.4 * 11.0 / bv, 0.12 * sqrt(area), d, twin)
 		"spear":
-			for k in n: _shot(w, (k - (n - 1) / 2.0) * 0.12, 16.0, 99, 1.0, 0.16 * sqrt(area), d)
+			for k in n: _shot(w, (k - (n - 1) / 2.0) * 0.12, 16.0, 99, 1.0, 0.16 * sqrt(area), d, twin)
 		"scatter":
 			var m := 5 + (n - 1) * 2
 			var sv := shot_v("scatter", 12.0); var sl := CombatFeel.num("shot_speed.scatter_range", 6.6) / sv
 			for k in m: _shot(w, (k - (m - 1) / 2.0) * 0.12, sv, 2 if pierce else 1, sl, 0.08 * sqrt(area), d)
 		"bow":
 			var av := shot_v("bow", 20.0)
-			for k in n: _shot(w, (k - (n - 1) / 2.0) * 0.08, av, 3 if pierce else 1, 1.5 * 20.0 / av, 0.08, d)
+			for k in n: _shot(w, (k - (n - 1) / 2.0) * 0.08, av, 3 if pierce else 1, 1.5 * 20.0 / av, 0.08, d, twin)
 		"shuriken":
 			for k in 3 + (n - 1) * 2: _shot(w, (k - 1) * 0.22, 12.0, 1, 1.1, 0.09, d, {"bounce": 2})
 		"boomerang":
-			for k in n: _shot(w, (k - (n - 1) / 2.0) * 0.2, 10.0, 99, 1.6, 0.14 * sqrt(area), d, {"ret": 0.5})
+			for k in n: _shot(w, (k - (n - 1) / 2.0) * 0.2, 10.0, 99, 1.6, 0.14 * sqrt(area), d, twin.merged({"ret": 0.5}))
 		"beam":
 			var origin := Vector3(player.x, Player.EYE + player.jy - 0.15, player.z)
 			var bv = aim_help_vy(A)   # the beam gets the same help as shots
@@ -1561,7 +1562,9 @@ func _tick_pshots(dt: float) -> void:
 			if Vector2(e.x - cp.x, e.z - cp.z).length() < e.cr + q.r and abs(e.eye_y(time) - cp.y) < e.m.s * 0.6 + 0.2:
 				q.hs.append(e)
 				if feel: feel.src_player = true
-				hit(e, q.d, q.w, q.get("spark", false)); q.pc -= 1
+				var again: bool = q.has("twin") and e in q.twin
+				if q.has("twin"): q.twin.append(e)
+				hit(e, q.d * (CombatFeel.num("twin_k", 1.0) if again else 1.0), q.w, q.get("spark", false)); q.pc -= 1
 				if feel: feel.src_player = false
 				if q.get("split", false):
 					q.split = false

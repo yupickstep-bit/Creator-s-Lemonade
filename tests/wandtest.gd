@@ -41,6 +41,17 @@ func _ready() -> void:
 	check("wshop" in keys and "manvil" in keys, "Aldmoor has the Wand Shop and a magic anvil")
 	var ws = g.town.stations.filter(func(s): return s.key == "wshop")[0]
 	check(not g.dun.is_wall(ws.x, ws.z), "you can walk up to it (inside the shop, 21 Dec 2026)")
+	# a beginner's purse: a wand with its gem, another gem and three potions, and most of the 5000 coins are left
+	var first: Dictionary = Wands.for_sale(g, 0)
+	var cost: int = roundi((first.p + Wands.GEMP[0]) * Wands.price_mul(g)) + 3 * g.stations.price({"cat": "potion", "rar": 0})
+	check(first.w.sock.size() == 1 and cost < 2500, "a beginner's wand with its gem, one gem more and three potions cost %d" % cost)
+	check(Wands.craft_cost(g, 0) < first.p, "and making the plainest wand is cheaper than buying it (%d, %d)" % [Wands.craft_cost(g, 0), first.p])
+	# and it holds its own: ten seconds of its bolts (mana and what comes back of it) against ten of the sword everybody starts with
+	var bolt: Dictionary = DB.PATS.bolt; var iron := DB.make_weapon(DB.weapon_by_name("Iron Sword"), 0)
+	var plain := DB.make_weapon(DB.weapon_by_name("Willow Wand"), 0)
+	var casts := minf(10.0 / float(bolt.cd), (float(p.mana_max()) + 10.0 * float(p.st.manaR)) / Skills.mana_cost(g, "bolt"))
+	var magic := casts * float(plain.dmg); var steel := 10.0 / float(iron.cd) * float(iron.dmg)
+	check(magic > steel * 0.75, "ten seconds of a Willow Wand's bolts do %.0f, of an Iron Sword %.0f" % [magic, steel])
 	# buying
 	p.coins = 2000000
 	g.stations.open("wands"); g.stations.queue_redraw(); await frames(2)
@@ -49,6 +60,7 @@ func _ready() -> void:
 	var c0: int = p.coins
 	g.stations.act("wbuy", 1)
 	check(p.bag.size() == 1 and Wands.is_wand(p.bag[0]) and p.coins < c0, "buying a wand")
+	check(Wands.stock(g)[1].w != p.bag[0] and Wands.stock(g)[1].w.sock.size() == 2, "the next one on the shelf has its gems too")
 	g.stations.act("wgem", ["frost", 1])
 	check(p.bag.back().cat == "shd" and p.bag.back().sk == "frost" and p.bag.back().rar == 1, "buying a gem")
 	for t in ["gems", "anvil", "craft"]:
@@ -106,6 +118,15 @@ func _ready() -> void:
 	g._hot_pick(1)   # the mouse wheel
 	key(KEY_3)
 	check(p.hsel == 2, "without a wand in hand, the number keys pick hotbar slots")
+	# a weapon that lets two fly at once: both find a foe that stands there, and the second does half (a lord fell in two seconds)
+	var two := DB.make_weapon(DB.weapon_by_name("Willow Wand"), 0); two.traits = ["multi"]; two.nocrit = true
+	foe.x = p.x - sin(p.yaw) * 2.0; foe.z = p.z - cos(p.yaw) * 2.0; foe.hp = 9000.0; foe.aggro = true
+	p.pitch = atan2(foe.eye_y(g.time) - Player.EYE - p.jy, 2.0); p.rotation = Vector3(p.pitch, p.yaw, 0.0)
+	g.pshots.clear(); g.player_fire(two)
+	var pair: int = g.pshots.size()
+	for i in 60: g._tick_pshots(1.0 / 60.0)
+	var did: float = (9000.0 - foe.hp) / p.w_dmg(two)
+	check(pair == 2 and did > 1.4 and did < 1.6, "two bolts in one foe do %.2f times one" % did)
 	g.enemies.erase(foe); foe.queue_free()
 	# wand-making materials drop from monsters (5%)
 	var got := 0

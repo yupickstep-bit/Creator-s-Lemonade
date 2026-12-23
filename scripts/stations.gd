@@ -793,7 +793,7 @@ func _draw_wands(R: Rect2, x: float, y: float) -> void:
 				_txt(r.position + Vector2(58 + font.get_string_size(Wands.RGEM[sk][0], HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 10, 20), Wands.RSPL[sk][0][0] if Wands.RSPL[sk][0][0] == Wands.RSPL[sk][-1][0] else " → ".join(Wands.RSPL[sk].map(func(q): return q[0])), 12, Color("#a8a2b4"))
 				for rr in 4:
 					var c2 := roundi(Wands.GEMP[rr] * pm)
-					_btn(Rect2(r.position.x + 58 + rr * 118, r.position.y + 28, 112, 26), "%s %dk" % [DB.RN[rr], roundi(c2 / 1000.0)], "wgem", [sk, rr], p.coins >= c2)
+					_btn(Rect2(r.position.x + 58 + rr * 118, r.position.y + 28, 112, 26), "%s %s" % [DB.RN[rr], str(c2) if c2 < 10000 else "%dk" % roundi(c2 / 1000.0)], "wgem", [sk, rr], p.coins >= c2)
 				k += 1
 		"anvil":
 			y = _wrap(Vector2(x, y), "Choose a wand, then set gems into its slots or take them out. Slot 1 casts with key 1, slot 2 with key 2, and so on.", 13, Color("#a8a2b4"), _wrap_w(R))
@@ -856,7 +856,7 @@ func _wand_act(a: String, arg) -> void:
 			if p.bag.size() >= p.BAGMAX: say("Your pack is full."); return
 			if p.coins < c: say("Not enough coins."); return
 			p.coins -= c; take_home(o.w)
-			Wands.stock(g)[arg] = {"w": Wands.make_wand(o.w.rar, maxi(1, g.best_floor)), "p": o.p}
+			Wands.stock(g)[arg] = Wands.for_sale(g, int(o.w.rar))
 			say("You bought %s. Hold it and press 1 to 5 to cast." % DB.full_name(o.w), Color("#c890ff")); Sfx.play("coin")
 		"wgem":
 			var c2 := roundi(Wands.GEMP[arg[1]] * pm)
