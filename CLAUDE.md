@@ -443,8 +443,8 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
 - Working townsfolk indoors (owner, 21 Dec 2026): `scripts/work_rooms.gd` (`WorkRooms.build`) puts a keeper in an open
   HouseKit house (`o.hollow`: walls a tile thick, a doorway you walk through, open leaves, floor, ceiling, lamp;
   `HouseKit.open_cells` gives wall/floor tiles), their `Signs.board` over the door, keeper at the back, counter/anvil/desk
-  in front, your spot by the door. Stations keep their keys and carry `room`; `near_station` (Town, Roads, RealmWorld) only
-  offers them from inside. Aldmoor: the six shop houses plus `Town.WORKS` (Weaponsmith with Brandt, Stable, Wand Shop with
+  in front, your spot before the counter (`spots`). Stations keep their keys and carry `room`; `near_station` (Town, Roads, RealmWorld)
+  only offers them inside and within `WorkRooms.REACH` of that spot, never at the door (owner, 23 Dec 2026). Aldmoor: the six shop houses plus `Town.WORKS` (Weaponsmith with Brandt, Stable, Wand Shop with
   the magic anvil, Guild office, Armorer, Ilsabet's map room; `WorkRooms.build` `o.wall_t` 0.3 gives thin walls and
   furniture `boxes` instead of solid tiles); coins inside the Treasury (`Town.pile_c`). Road towns: the inn
   and three shops (`Realms.TOWNW`); kingdoms: Guild and Material Trader (`Realms.KWORKS`) and the market shops

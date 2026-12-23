@@ -1,8 +1,8 @@
 extends Node
 ## Working townsfolk indoors (owner, 21 Dec 2026): every keeper in Aldmoor, a road town, a kingdom and its market works
 ## inside a building of their own. For each one: their station has a room, the keeper stands in it, you can walk from the
-## street through the doorway to the spot in front of them (on the real collision), you can't use it from outside, and
-## using it there opens their page. Run: -- --workindoorstest
+## street through the doorway to the spot in front of them (on the real collision), it is offered at their counter and not
+## already at the door, you can't use it from outside, and using it there opens their page. Run: -- --workindoorstest
 var g
 var fails := 0
 
@@ -37,9 +37,14 @@ func path(from: Vector2, to: Vector2, r := 90) -> Array:
 	return L
 
 
-## walk there step by step on the game's own collision; true when you end up on the spot
-func walk(from: Vector2, to: Vector2) -> bool:
-	var p = g.player
+var came_in := Vector2.INF   # on the last walk: where you stepped into the room, and where its keeper was first offered
+var offered := Vector2.INF
+
+
+## walk to station s step by step on the game's own collision; true when you end up on the spot
+func walk(from: Vector2, s: Dictionary, near: Callable) -> bool:
+	var p = g.player; var to := Vector2(s.x, s.z)
+	came_in = Vector2.INF; offered = Vector2.INF
 	p.x = from.x; p.z = from.y
 	var L := path(from, to)
 	if L.is_empty(): return false
@@ -49,6 +54,9 @@ func walk(from: Vector2, to: Vector2) -> bool:
 			if d.length() < 0.05: break
 			var st := d.limit_length(0.08)
 			g.dun.move(p, st.x, st.y, p.RADIUS)
+			var at := Vector2(p.x, p.z)
+			if came_in == Vector2.INF and (s.room as Rect2).has_point(at): came_in = at
+			if offered == Vector2.INF and is_same(near.call(), s): offered = at
 	return Vector2(p.x - to.x, p.z - to.y).length() < 0.2
 
 
@@ -87,7 +95,11 @@ func one(s: Dictionary, from: Vector2, near: Callable, use: Callable, label: Str
 	if node is Node3D and is_instance_valid(node):
 		var np: Vector3 = node.global_position if node.is_inside_tree() else node.position
 		check(r.grow(0.05).has_point(Vector2(np.x, np.z)), "%s stands inside (%.1f, %.1f)" % [label, np.x, np.z])
-	check(walk(from, Vector2(s.x, s.z)), "%s: walked in through the door to the counter" % label)
+	check(walk(from, s, near), "%s: walked in through the door to the counter" % label)
+	check(offered != Vector2.INF and offered.distance_to(came_in) >= 0.5, "%s is offered at the counter, not at the door (%.1f m in)" % [label, offered.distance_to(came_in)])
+	if node is Node3D and is_instance_valid(node) and s.key != "manvil":
+		var kd := Vector2((node as Node3D).position.x, (node as Node3D).position.z).distance_to(Vector2(s.x, s.z))
+		check(kd < 2.2, "%s: only the counter lies between you (%.1f m)" % [label, kd])
 	if node is Node3D and is_instance_valid(node) and node.is_inside_tree():   # you look at who you want (Town.near_station picks what you face)
 		var lv: Vector3 = (node as Node3D).global_position - Vector3(g.player.x, 0.0, g.player.z)
 		if Vector2(lv.x, lv.z).length() > 0.3: g.player.yaw = atan2(-lv.x, -lv.z)
@@ -128,7 +140,7 @@ func _ready() -> void:
 		for at: Vector2 in [Vector2(SA.x, SA.z), Vector2(SB.x, SB.z), mid]:
 			p.x = at.x; p.z = at.y
 			for want_s: Dictionary in [SA, SB]:
-				if Vector2(want_s.x - p.x, want_s.z - p.z).length() >= 2.2: continue   # out of its reach: it isn't offered at all
+				if Vector2(want_s.x - p.x, want_s.z - p.z).length() >= WorkRooms.REACH: continue   # out of its reach: it isn't offered at all
 				var lv: Vector3 = (want_s.node as Node3D).global_position - Vector3(p.x, 0.0, p.z)
 				p.yaw = atan2(-lv.x, -lv.z)
 				var got = g.town.near_station()

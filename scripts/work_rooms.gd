@@ -74,10 +74,11 @@ static func build(par: Node3D, x: float, z: float, w: float, d: float, y0: float
 	var solid: Array = solid_of(P, kind, ks) if wt >= 1.0 else []   # what stands on the floor and must be solid to walk into
 	var sboxes: Array = solid_boxes(P, kind, ks, str(o.get("trade", ""))) if wt < 1.0 else []
 	var keepers: Array = []; var spots: Array = []
+	var front := maxf(0.0, kcount - 1.0 if kcount >= 0.0 and kind != "stairs" else kback - 1.4)   # you stand at the counter, not by the door
 	for a in ks:
 		var q := pos(P, float(a), kback - (0.3 if kcount >= 0.0 and kind != "stairs" else 0.0))   # at the counter, hands on it
 		keepers.append(Vector3(q.x, y0 + 0.06, q.y))   # on the floor boards
-		spots.append(pos(P, float(a), 0.0))
+		spots.append(pos(P, float(a), front))
 	var face: float = atan2(nv.x, nv.y)   # looking out through the doorway
 	var ry: float = P.ry
 	var iron := HouseKit.mat("trim", Color("#5a5c62"))
@@ -239,11 +240,15 @@ static func _stairwell(n: Node3D, P: Dictionary, sa: float, kback: float, y0: fl
 	lay.call(Vector3(hw * 2.0 - 0.16, 1.9, 0.04), Vector3(0, -deep + 1.9 / 2.0 + 0.32, 2.0 - e - 0.03), hm)
 
 
-## the station dict's "room" check: are you inside the walls?
+## how near you must be to a keeper's spot at the counter before they serve you (owner, 23 Dec 2026: the menu came up at the door)
+const REACH := 1.2
+
+
+## the station dict's "room" check: are you inside the walls, and at the counter? (People at a table are met from any side.)
 static func inside(s: Dictionary, x: float, z: float) -> bool:
 	if not s.has("room"): return true
-	var r: Rect2 = s.room
-	return r.grow(0.05).has_point(Vector2(x, z))
+	var r: Rect2 = s.room; var at := Vector2(x, z)
+	return r.grow(0.05).has_point(at) and (s.key == "person" or at.distance_to(Vector2(s.x, s.z)) < REACH)
 
 
 static func _v3(q: Vector2, y: float) -> Vector3: return Vector3(q.x, y, q.y)
