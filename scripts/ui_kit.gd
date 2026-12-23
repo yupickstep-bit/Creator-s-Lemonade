@@ -20,8 +20,8 @@ static var spills: Array = []      # [{"s": text, "x": right edge, "edge": panel
 static var fits: Array = []        # every button label drawn while debug is on: {"r", "w", "size", "s"}
 static var _clip := {}             # canvas item id -> the inner rect of the last panel it drew
 static var _ext := {}              # canvas item id -> [has, Rect2] while gathering what a menu drew
-static var _seen := {}             # canvas item id -> headings and buttons drawn since its panel, while debug is on
-static var clashes: Array = []     # a heading drawn over other text or a button (debug)
+static var _seen := {}             # canvas item id -> what was drawn since its panel (words, buttons, boxes), while debug is on
+static var clashes: Array = []     # things drawn over each other (debug)
 static var _sc := {}               # canvas item id -> [scale, origin] while a menu too big for its panel is drawn smaller
 static var _want := {}             # canvas item id -> the scale its content needed last frame
 static var _on := {}               # canvas item id -> true between shrink_begin and shrink_end
@@ -141,20 +141,38 @@ static func tinted(kind: String, c: Color) -> StyleBoxTexture:
 ## track: text drawn on this canvas item afterwards is checked against this panel's inner edge (tests).
 static func panel(ci: CanvasItem, R: Rect2, kind := "wood", track := true, alpha := 1.0) -> void:
 	var sb := style(kind)
+	var F := R.grow(n("pad", "frame_out", 8)) if kind == "wood" else R   # the oak is wide: it stands a little outside the menu, clear of the words at its edge
 	if sb != null:
-		ci.draw_style_box(tinted(kind, Color(1, 1, 1, alpha)), R)
+		ci.draw_style_box(tinted(kind, Color(1, 1, 1, alpha)), F)
 	else:
 		var c := col("fallback", kind, "#1a130e"); c.a *= alpha
 		var e := col("fallback", kind + "_edge", "#6a4e30"); e.a *= alpha
-		ci.draw_rect(R, c); ci.draw_rect(R, e, false, 1.5)
+		ci.draw_rect(F, c); ci.draw_rect(F, e, false, 1.5)
 	if track:
-		_clip[ci.get_instance_id()] = R.grow(-n("pad", "edge", 6))
+		_clip[ci.get_instance_id()] = R.grow(-n("pad", "edge" if kind == "wood" else "edge_box", 6))
 		_seen[ci.get_instance_id()] = []
 	else:
-		_grow(ci, R)
-		if debug and _clip.has(ci.get_instance_id()):   # a box inside a menu must not stick out of its frame
-			var e: Rect2 = (_clip[ci.get_instance_id()] as Rect2).grow(n("pad", "edge", 6) + 0.5); var r := to_screen(ci, R)
-			if r.end.x > e.end.x or r.position.x < e.position.x: spills.append({"s": "a box (%s)" % kind, "x": r.end.x, "edge": e.end.x, "who": str(ci.name)})
+		_box(ci, R, kind)
+
+
+## a flat box behind a row or a card of a page. (A bare draw_rect isn't counted in what the page drew: on a small screen the
+## card then ran out over the window's frame.)
+static func card(ci: CanvasItem, R: Rect2, c: Color) -> void:
+	ci.draw_rect(R, c)
+	_box(ci, R, "card")
+
+
+static func _box(ci: CanvasItem, R: Rect2, kind: String) -> void:
+	_grow(ci, R)
+	if debug: _clash(ci, R, "box", kind); _edge(ci, R, "a box (%s)" % kind)
+
+
+## in tests: a box or a button must not stick out of its window
+static func _edge(ci: CanvasItem, R: Rect2, what: String) -> void:
+	if not _clip.has(ci.get_instance_id()): return
+	var e: Rect2 = (_clip[ci.get_instance_id()] as Rect2).grow(n("pad", "edge", 6) + 0.5); var r := to_screen(ci, R)
+	if r.end.x > e.end.x or r.position.x < e.position.x: spills.append({"s": what, "x": r.end.x, "edge": e.end.x, "who": str(ci.name)})
+	elif _on.has(ci.get_instance_id()) and r.end.y > e.end.y: spills.append({"s": what, "x": r.end.x, "edge": e.end.x, "y": r.end.y, "bottom": e.end.y, "who": str(ci.name)})
 
 
 ## a sunken well for an item slot, a card or a hotbar square: the inset frame, or a flat dark square when it is too
@@ -165,6 +183,7 @@ static func well(ci: CanvasItem, r: Rect2, alpha := 1.0) -> void:
 	else:
 		var c := col("fallback", "inset", "#0e0b09"); c.a *= alpha
 		ci.draw_rect(r, c)
+		if debug: _clash(ci, r, "box", "slot")
 
 
 ## stop checking text on this canvas item against its last panel
@@ -191,7 +210,9 @@ static func button(ci: CanvasItem, r: Rect2, label: String, on := true, hot := f
 			ci.draw_rect(r, fc.lightened(0.15) if lit else fc)
 			ci.draw_rect(r, col("fallback", "button_hot_edge" if hot else ("button_off_edge" if not on else "button_edge"), "#5a4630"), false, 1.5)
 	_grow(ci, r)
-	if debug: _clash(ci, r, false, label)
+	if debug:
+		_clash(ci, r, "button", label.strip_edges())
+		if _on.has(ci.get_instance_id()): _edge(ci, r, "the button '%s'" % label.strip_edges())
 	if label == "": return
 	var z: int = size if size > 0 else int(n("font", "button", 14))
 	var c: Color = tc if tc.a > 0.0 else col("text", "button_off" if not on else ("button_hot" if hot else "button"), "#efe3c8")
@@ -237,12 +258,14 @@ static func note(ci: CanvasItem, p: Vector2, s: String, size: int) -> void:
 	if not debug and not _ext.has(id): return
 	var w := measure(s, size)
 	_grow(ci, Rect2(p.x, p.y - size, w, size * 1.3))
+	if debug and _on.has(id) and _sc.has(id):   # on a menu drawn smaller the letters still come in whole sizes (UIFont.line), so a line can be a little longer than measured
+		var z := size * float(_sc[id][0]); w *= maxf(1.0, roundf(z)) / z
 	if debug and s.strip_edges() != "":
 		var f := UIFont.at(size)
-		_clash(ci, Rect2(p.x, p.y - f.get_ascent(size) * 0.8, w, f.get_ascent(size) * 0.8 + f.get_descent(size) * 0.5), size >= UIFont.TITLE_FROM, s)
+		_clash(ci, Rect2(p.x, p.y - f.get_ascent(size) * 0.8, w, f.get_ascent(size) * 0.8 + f.get_descent(size) * 0.5), "text", s)
 	if not debug or not _clip.has(id) or s.strip_edges() == "": return
 	var R: Rect2 = _clip[id]
-	if _sc.has(id):   # the menu is drawn smaller: check where the text really lands
+	if _on.has(id) and _sc.has(id):   # the menu is drawn smaller: check where the text really lands
 		var S: Array = _sc[id]
 		p = (S[1] as Vector2) + (p - (S[1] as Vector2)) * float(S[0]); w *= float(S[0])
 	if p.y < R.position.y: return   # drawn above the panel on purpose (a heading over it)
@@ -252,16 +275,19 @@ static func note(ci: CanvasItem, p: Vector2, s: String, size: int) -> void:
 		spills.append({"s": s, "x": p.x + w, "edge": R.end.x, "y": p.y, "bottom": R.end.y, "who": str(ci.name)})
 
 
-## a heading (size 20+) must not sit on other text or a button drawn on the same menu
-static func _clash(ci: CanvasItem, r: Rect2, head: bool, s: String) -> void:
+## nothing on a menu may lie on another thing: words on words or across a button, a button on a button, anything half
+## out of a box. Things inside a box, and the words on a button drawn without a label (a card you click), are as meant.
+static func _clash(ci: CanvasItem, r: Rect2, what: String, s: String) -> void:
 	var id := ci.get_instance_id()
 	if not _seen.has(id): return
-	var seen: Array = _seen[id]
-	for e in seen:
-		if not (head or e.head): continue
+	var frame := what == "box" or (what == "button" and s == "")
+	r = to_screen(ci, r)
+	for e in _seen[id]:
 		var x: Rect2 = (e.r as Rect2).intersection(r)
-		if x.size.x > 3.0 and x.size.y > 3.0: clashes.append("'%s' over '%s'" % [s.left(30), str(e.s).left(30)])
-	seen.append({"r": r, "head": head, "s": s})
+		if x.size.x <= 3.0 or x.size.y <= 3.0: continue
+		if (frame or e.frame) and ((e.r as Rect2).grow(1.0).encloses(r) or r.grow(1.0).encloses(e.r)): continue
+		clashes.append("%s '%s' over %s '%s'" % [what, s.left(30), e.what, str(e.s).left(30)])
+	_seen[id].append({"r": r, "what": what, "s": s, "frame": frame})
 
 
 static func _grow(ci: CanvasItem, r: Rect2) -> void:
@@ -324,6 +350,10 @@ static func drawing(ci: CanvasItem) -> Transform2D:
 	return Transform2D(0.0, Vector2(k, k), 0.0, (_sc[id][1] as Vector2) * (1.0 - k))
 
 
+## how wide to draw an outline one pixel wide: on a page drawn smaller, a line 1 wide can fall between two pixels and is gone
+static func hairline(ci: CanvasItem) -> float: return 1.0 / drawing(ci).get_scale().x
+
+
 ## the menu is drawn at full size again (a page that never shrinks)
 static func unshrink(ci: CanvasItem) -> void:
 	_sc.erase(ci.get_instance_id())
@@ -345,14 +375,23 @@ static func unscale(ci: CanvasItem, p: Vector2) -> Vector2:
 	return (S[1] as Vector2) + (p - (S[1] as Vector2)) / float(S[0])
 
 
-## a fitted menu: the mode's width from ui_look.json fit_modes, the height of what it drew last frame (`last`, its
-## bottom measured from the panel's top), centred on the screen and kept between fit_min and the screen
-static func fit_rect(mode: String, V: Vector2, last_h: float) -> Rect2:
+## a fitted menu's window: ui_look.json fit_modes says how wide (0: the whole screen) and, if it is a page with tabs, how far
+## from the top it hangs (0: in the middle of the screen). It is as tall as what it drew last frame (`last_h`, from the window's
+## top), kept between fit_min and the screen. `top`: where it stood once it had settled. It stays there while the page is
+## open, and only moves up if it needs the room, so nothing you click on jumps from under the pointer.
+static func fit_rect(mode: String, V: Vector2, last_h: float, top := -1.0) -> Rect2:
 	var F: Array = C().get("fit_modes", {}).get(mode, [0, 0])
 	var mn: Array = C().get("fit_min", [420, 200])
 	var w := clampf(float(F[0]) if float(F[0]) > 0.0 else V.x - 80.0, float(mn[0]), V.x - 80.0)
 	var h := clampf(last_h + float(C().get("fit_pad_bottom", 56)) if last_h > 0.0 else V.y - 80.0, float(mn[1]), V.y - 80.0)
-	return Rect2((V - Vector2(w, h)) / 2.0, Vector2(w, h)).abs()
+	var y := float(F[1]) if float(F[1]) > 0.0 else (minf(top, V.y - 40.0 - h) if top >= 0.0 else (V.y - h) / 2.0)
+	return Rect2((V.x - w) / 2.0, y, w, h).abs()
+
+
+## the least width a fitted page can lay itself out in: on a smaller screen it is drawn smaller, not on top of itself
+static func fit_least(mode: String) -> float:
+	var F: Array = C().get("fit_modes", {}).get(mode, [])
+	return float(F[2]) if F.size() > 2 else 0.0
 
 
 static func is_fit(mode: String) -> bool:

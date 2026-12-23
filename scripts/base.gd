@@ -958,12 +958,9 @@ func draw(s0, R: Rect2, x: float, y: float) -> void:
 
 func _draw_build(s0, R: Rect2, x: float, y: float) -> void:
 	var b := B(); var W := R.size.x - 48
-	s0._txt(Vector2(x, y), "Build", 24, Color("#ffe8b0"))
-	s0._txt(Vector2(x + 90, y), "Gathering %d (+%d%% speed%s) · Building %d (costs -%d%%; Wood 1, Stone 10, Metal 25, Land 35, Arcane 45) · %d pieces of %d" % [glv(), (glv() - 1) * 2, (", +%d yield" % floori(glv() / 10.0)) if glv() >= 10 else "", blv(), mini(30, blv() - 1), b.p.size(), LIMIT], 13, Color("#a8a2b4"))
-	y += 22
-	y += 14
-	for i in 3: s0._btn(Rect2(x + 520 + i * 150, y - 30, 140, 26), ["Stash and tools", "Refine", "Pieces"][i], "bdtab", i, true, bpage == i)
-	y += 10
+	y = s0.title(R, x, y, "Build", 24, Color("#ffe8b0"), "Gathering %d (+%d%% speed%s) · Building %d (costs -%d%%; Wood 1, Stone 10, Metal 25, Land 35, Arcane 45) · %d pieces of %d" % [glv(), (glv() - 1) * 2, (", +%d yield" % floori(glv() / 10.0)) if glv() >= 10 else "", blv(), mini(30, blv() - 1), b.p.size(), LIMIT], 13, Color("#a8a2b4"))
+	for i in 3: s0._btn(Rect2(x + i * 150, y + 14, 140, 26), ["Stash and tools", "Refine", "Pieces"][i], "bdtab", i, true, bpage == i)
+	y += 52
 	match bpage:
 		0:
 			s0._txt(Vector2(x, y + 14), "Build Stash", 16, Color("#f6cf4e")); y += 24
@@ -973,7 +970,7 @@ func _draw_build(s0, R: Rect2, x: float, y: float) -> void:
 				any = true
 				var lab := "%s %d" % [BMAT[k][0], have(k)]; var w: float = s0.font.get_string_size(lab, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 26
 				if cx + w > x + W: cx = x; y += 24
-				s0.draw_rect(Rect2(cx, y, w, 20), Color(1, 1, 1, 0.05)); s0.draw_rect(Rect2(cx + 4, y + 5, 10, 10), Color(BMAT[k][1]))
+				UIKit.card(s0, Rect2(cx, y, w, 20), Color(1, 1, 1, 0.05)); s0.draw_rect(Rect2(cx + 4, y + 5, 10, 10), Color(BMAT[k][1]))
 				s0._txt(Vector2(cx + 18, y + 15), lab, 13, Color("#efe6d6")); cx += w + 6
 			if not any: s0._txt(Vector2(x, y + 15), "Empty. Hold attack on bushes, pebbles, logs, trees and rocks in the wilds to gather.", 13, Color("#a8a2b4"))
 			y += 40
@@ -982,7 +979,7 @@ func _draw_build(s0, R: Rect2, x: float, y: float) -> void:
 			for k in BTOOL:
 				var cur: int = int(b.t[k].l) if b.t.has(k) else -1
 				var r := Rect2(x + (i % 2) * (W / 2), y + (i / 2) * 64, W / 2 - 8, 58)
-				s0.draw_rect(r, Color(1, 1, 1, 0.04))
+				UIKit.card(s0, r, Color(1, 1, 1, 0.04))
 				s0._txt(r.position + Vector2(8, 18), ("%s %s · %d/%d" % [BTIER[cur], BTOOL[k], int(b.t[k].d), BDUR[cur]]) if cur >= 0 else "No " + BTOOL[k], 14, Color("#efe6d6") if cur >= 0 else Color("#7a7488"))
 				if cur < 5:
 					var TR: Array = TOOLR[cur + 1]
@@ -1023,7 +1020,6 @@ func _draw_build(s0, R: Rect2, x: float, y: float) -> void:
 				s0._btn(Rect2(r3.position.x, r3.position.y, r3.size.x, 26), PIECE[k][0], "bdpick", k, true, pick == k)
 				s0._txt(r3.position + Vector2(2, 40), cost_txt(cost(k, tier, px, pz)), 10, Color("#a8a2b4"))
 				i3 += 1
-	if s0.msg != "": s0._txt(Vector2(x, R.end.y - 18), s0.msg, 15, s0.msg_c)
 
 
 func _draw_chest(s0, R: Rect2, x: float, y: float) -> void:
@@ -1034,11 +1030,11 @@ func _draw_chest(s0, R: Rect2, x: float, y: float) -> void:
 	for i in p.bag.size():
 		var r := Rect2(x + (i % 9) * 58, y + 36 + (i / 9) * 58, 54, 54)
 		ItemDraw.slot(s0, p.bag[i], r); s0.buttons.append({"rect": r, "act": "bdput", "arg": i, "on": true})
+	for i in range(C.size(), 27): UIKit.well(s0, Rect2(x + 560 + (i % 9) * 58, y + 36 + (i / 9) * 58, 54, 54), 0.6)   # the room left in it
 	for i in C.size():
 		var r2 := Rect2(x + 560 + (i % 9) * 58, y + 36 + (i / 9) * 58, 54, 54)
 		ItemDraw.slot(s0, C[i], r2); s0.buttons.append({"rect": r2, "act": "bdtake", "arg": i, "on": true})
-	s0._txt(Vector2(x, R.end.y - 40), "Things in a chest stay safe when you die. A chest with things in it can't be taken down.", 12, Color("#8a8498"))
-	if s0.msg != "": s0._txt(Vector2(x, R.end.y - 18), s0.msg, 15, s0.msg_c)
+	s0._txt(Vector2(x, y + 60 + 58 * maxi(3, ceili(p.bag.size() / 9.0))), "Things in a chest stay safe when you die. A chest with things in it can't be taken down.", 12, Color("#8a8498"))
 
 
 func _draw_anvil(s0, R: Rect2, x: float, y: float) -> void:
@@ -1052,7 +1048,6 @@ func _draw_anvil(s0, R: Rect2, x: float, y: float) -> void:
 		s0._btn(Rect2(x + 330, y + 2, 320, 26), "Full" if int(T.d) >= mx2 else "Repair: " + cost_txt(c), "bdfix", k, int(T.d) < mx2 and has_all(c))
 		y += 34
 	s0._btn(Rect2(x, y + 14, 320, 28), "Repair weapons and armour (the forge)", "bdforge")
-	if s0.msg != "": s0._txt(Vector2(x, R.end.y - 18), s0.msg, 15, s0.msg_c)
 
 
 func _draw_garden(s0, R: Rect2, x: float, y: float) -> void:
@@ -1063,7 +1058,6 @@ func _draw_garden(s0, R: Rect2, x: float, y: float) -> void:
 		s0._txt(Vector2(x, y + 20), "%s · plant: %s · grows in %d min · gives %s" % [C.n, cost_txt(C.cost), roundi(C.t / 60.0), cost_txt(C.y)], 14, Color("#efe6d6"))
 		s0._btn(Rect2(x + 660, y + 2, 120, 26), "Plant", "bdplant", c, has_all(C.cost))
 		y += 34
-	if s0.msg != "": s0._txt(Vector2(x, R.end.y - 18), s0.msg, 15, s0.msg_c)
 
 
 func act(s0, a: String, arg) -> void:

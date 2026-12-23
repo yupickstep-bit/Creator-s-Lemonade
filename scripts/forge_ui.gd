@@ -87,6 +87,7 @@ func preview(r: Rect2, E: Dictionary, B: Dictionary) -> void:
 		var env := WorldEnvironment.new(); env.environment = Environment.new(); env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 		env.environment.ambient_light_color = Color("#a8a0b0"); env.environment.ambient_light_energy = 0.8; env.environment.background_mode = Environment.BG_CLEAR_COLOR; vp.add_child(env)
 		var hold := Node3D.new(); vp.add_child(hold); pv_mi = MeshInstance3D.new(); hold.add_child(pv_mi)
+	r = UIKit.to_screen(self, r)   # a real window, set where the page (drawn smaller on a small screen) leaves it room
 	pv_box.position = r.position; pv_box.size = r.size; pv_box.visible = true; pv_seen = true
 	var col := {}
 	for k in F.sel:
@@ -158,18 +159,17 @@ func _draw() -> void:
 		bx -= bw + 6
 		_btn(Rect2(bx, y - 22, bw, 30), T[0], T[1], T[2], true, T[1] == "page" and page == T[2])
 	y += 40
-	# a page too big for a small screen is drawn smaller to stay inside the panel (not the forge page: it places the
-	# name box and the model's view as real windows)
-	var shrink: bool = page in ["repair", "journal", "specs", "lessons"]
-	if shrink: UIKit.shrink_begin(self, R)
+	# a page too big for a small screen is drawn smaller, below the heading, to stay inside the panel; the forge's own page
+	# always lays itself out as wide as it needs, or its parts lay on each other there
+	var U := Rect2(R.position.x, y - 14, R.size.x, R.end.y - y + 14)
+	UIKit.shrink_begin(self, U)
 	match page:
 		"repair": _draw_repair(R, x, y)
 		"journal": _draw_journal(R, x, y)
 		"specs": _draw_specs(R, x, y)
 		"lessons": _draw_lessons(R, x, y)
-		_: _draw_forge(R, x, y)
-	if shrink: UIKit.shrink_end(self, R)
-	else: UIKit.unshrink(self)
+		_: _draw_forge(Rect2(U.position, U.size / minf(1.0, U.size.x / UIKit.fit_least("forge"))), x, y)
+	UIKit.shrink_end(self, U)
 	if msg != "": _txt(Vector2(R.get_center().x, R.end.y - 14), msg, 15, msg_c, true)
 	_txt(Vector2(R.position.x + 20, R.end.y - 14), "Esc to leave", 12, Color(1, 1, 1, 0.4))
 
@@ -276,12 +276,12 @@ func _s_prep(x: float, y: float, w: float, E: Dictionary) -> void:
 		var id: String = F.sel.get(k, "")
 		if id == "": continue
 		var P := Forge.prop(g, id)
-		_txt(Vector2(x, yy + 18), "%s: %s" % [Forge.SLOTN[k][0], P.n], 14, Color("#ffd8a8"))
-		var bx := x + 260
+		_txt(Vector2(x, yy + 14), "%s: %s" % [Forge.SLOTN[k][0], P.n], 14, Color("#ffd8a8")); yy += 22
+		var bx := x
 		_btn(Rect2(bx, yy, 110, 28), "As it is", "prep", [k, ""], true, F.prep.get(k, "") == ""); bx += 116
 		for o in Forge.PREP.get(P.cat, []):
 			var gain: Array = o[3].keys().map(func(a): return "%+d %s" % [o[3][a], a])
-			_btn(Rect2(bx, yy, 210, 28), "%s (%s)" % [o[1], ", ".join(gain)], "prep", [k, o[0]], true, F.prep.get(k, "") == o[0]); bx += 216
+			_btn(Rect2(bx, yy, 240, 28), "%s (%s)" % [o[1], ", ".join(gain)], "prep", [k, o[0]], true, F.prep.get(k, "") == o[0]); bx += 246
 		yy += 40
 
 
@@ -362,7 +362,8 @@ func _s_finish(x: float, y: float, w: float) -> void:
 		_btn(Rect2(x + 90 + i * 36, y + 66, 30, 28), "", "fin", ["wrap", i], true, int(F.fin.wrap) == i)
 		draw_rect(Rect2(x + 94 + i * 36, y + 70, 22, 20), Color(WR[i]))
 	_txt(Vector2(x, y + 128), "Name", 15, Color("#ffd8a8"))
-	name_box.visible = true; name_box.position = Vector2(x + 90, y + 108); name_box.size = Vector2(320, 30)
+	var nr := UIKit.to_screen(self, Rect2(x + 90, y + 108, 320, 30))
+	name_box.visible = true; name_box.position = nr.position; name_box.size = Vector2(320, 30); name_box.scale = nr.size / name_box.size
 	if name_box.text != F.name: name_box.text = F.name
 
 
@@ -386,7 +387,7 @@ func _s_inspect(x: float, y: float, w: float, E: Dictionary) -> void:
 
 ## what it will be: grade, rarity, the numbers, and the chosen material's properties
 func _summary(r: Rect2, E: Dictionary) -> void:
-	draw_rect(r, Color(1, 1, 1, 0.03)); draw_rect(r, Color("#3e3124"), false, 1.0)
+	UIKit.card(self, r, Color(1, 1, 1, 0.03)); draw_rect(r, Color("#3e3124"), false, UIKit.hairline(self))
 	var x := r.position.x + 12; var y := r.position.y + 22
 	var B := Forge.bp(F.bp)
 	if B.is_empty(): _txt(Vector2(x, y), "Nothing chosen yet.", 13, Color("#8a8494")); return

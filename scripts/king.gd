@@ -772,7 +772,7 @@ func _process(_dt: float) -> void:
 func draw(s, R: Rect2, x: float, y: float) -> void:
 	var W := wst()
 	s._txt(Vector2(x, y), "Yusoshi of the Lamp", 26, Color("#9ac8ff"))
-	s._txt(Vector2(x + 300, y), "✦".repeat(int(W.ch)) + "✧".repeat(maxi(0, 3 - int(W.ch))), 22, Color("#ffd860"))
+	s._txt(Vector2(x + UIKit.measure("Yusoshi of the Lamp", 26) + 16, y), "✦".repeat(int(W.ch)) + "✧".repeat(maxi(0, 3 - int(W.ch))), 22, Color("#ffd860"))
 	y += 22
 	s._txt(Vector2(x, y), "%d wish%s left of 3. One returns every %d days." % [W.ch, "" if int(W.ch) == 1 else "es", 2 if W.once.has("free") else 3], 13, Color("#9aa8d8"))
 	y += 16
@@ -791,9 +791,10 @@ func draw(s, R: Rect2, x: float, y: float) -> void:
 		var T: Dictionary = W.task
 		s._txt(Vector2(x, y + 16), "Your bargain: %s (%d/%d)" % [T.t, clampi(task_val(T.c) - int(T.b), 0, int(T.n)), int(T.n)], 14, Color("#ffd860"))
 		s._btn(Rect2(x + 420, y, 80, 24), "Claim", "kgtask", null); s._btn(Rect2(x + 510, y, 110, 24), "Call it off", "kgdrop", null); y += 34
-	input.position = Vector2(x, R.end.y - 70); input.size = Vector2(Wd - 100, 34)
-	s._btn(Rect2(x + Wd - 90, R.end.y - 70, 90, 34), "Wish", "kgsend", null)
-	s._wrap(Vector2(x, R.end.y - 26), "Try: a weapon, armour, gold, a steed, a lesson, a place, a design, a title, the truth, something for a friend. Big wishes cost coins or a task. Some he will not grant.", 12, Color("#6a78a8"), Wd)
+	var box := UIKit.to_screen(s, Rect2(x, y, Wd - 100, 34))   # what you type, under what was said
+	input.position = box.position; input.size = box.size
+	s._btn(Rect2(x + Wd - 90, y, 90, 34), "Wish", "kgsend", null)
+	s._wrap(Vector2(x, y + 54), "Try: a weapon, armour, gold, a steed, a lesson, a place, a design, a title, the truth, something for a friend. Big wishes cost coins or a task. Some he will not grant.", 12, Color("#6a78a8"), Wd)
 
 
 func ui_act(a: String, arg) -> void:

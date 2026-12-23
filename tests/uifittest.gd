@@ -86,6 +86,13 @@ func _ready() -> void:
 		print("screen %s, menus drawn at %s" % [str(VS), str(g.stations.size)])
 		check(Vector2i(g.stations.size) == VS, "the menus really are drawn at %s (got %s)" % [str(VS), str(g.stations.size)])
 		await menus()
+	# and again for someone who has played for months
+	old_hand()
+	for VS in sizes:
+		get_window().size = VS
+		await frames(3)
+		tag = "_full" if VS.x == 1280 else "_full_small"
+		await menus()
 	get_window().size = Vector2i(1280, 800); await frames(3)
 	# the HUD: a long message and the paused screen's controls help
 	g.say("A very long message to see that the HUD wraps it and puts a smoky plate behind it, rather than letting it run off the edge of a small screen.", Color("#ffcf8a"))
@@ -215,11 +222,12 @@ func menus() -> void:
 		g.craft.open(cm)
 		await look("craft_" + cm + tag, g.craft)
 		g.craft.close()
-	# the inventory with a long item under the pointer
-	g.inv.open()
-	if not g.player.bag.is_empty(): g.inv.hover = {"src": "bag", "i": 0}
+	# the inventory and the vault with an item's details up (deaf to the real pointer, which would take the hover off)
+	g.inv.open(); g.inv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	g.inv.hover = {"src": "hot", "i": 0} if g.player.bag.is_empty() else {"src": "bag", "i": 0}
 	await look("inventory" + tag, g.inv)
-	g.inv_vault = true; g.inv.hover = null
+	g.inv_vault = true
+	if not g.vault.is_empty(): g.inv.hover = {"src": "vault", "i": 0}
 	await look("vault" + tag, g.inv)
 	g.inv.close()
 	g.best_floor = maxi(g.best_floor, 23)
@@ -230,6 +238,217 @@ func menus() -> void:
 		g.realm_ui.open(str(Realms.K.keys()[0]))
 		await look("realm" + tag, g.realm_ui)
 		g.realm_ui.visible = false; g.realm_ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	await more_menus()
+
+
+## a character played for months: every number wide, every list long. Then every page has to fit all of it
+func old_hand() -> void:
+	var p = g.player; var K := Skills.sk(g)
+	p.coins = 12345678; K.L = 148; K.pts = 214; g.prog.best = 100; g.prog.cleared = 100
+	for k in Skills.RSK: K.a[k] = 60
+	K.a.fth = 150; g.prog.lv.a.smith = 60; g.prog.forgeSpec = ["blade", "heavy"]
+	g.sky.dayn = 4321
+	p.bag.clear(); g.vault.clear()
+	for i in p.BAGMAX: p.bag.append(DB.make_gem(mini(7, 3 + i % 7)) if i % 4 == 3 else DB.make_item(3 + i % 7, 100, ["atk", "arm", "trk"][i % 4]))
+	for i in g.VAULTMAX: g.vault.append(DB.make_item(3 + i % 7, 100, ["atk", "arm", "trk"][i % 3]))
+	for i in 9: p.hot[i] = DB.make_item(9, 100, "atk")
+	for i in 7: p.bag[i * 4] = Wands.make_wand(i + 1, 100); p.bag[i * 4].sock.append(Wands.make_gem("twin", 7))
+	for it in p.bag:   # three enchantments on every weapon
+		if it.cat == "atk": it.ench = DB.FXK.slice(0, 3)
+	p.bag[28] = g.blades.make("l3")
+	p.sync_hands()
+	for m in g.craft.MATS: g.craft.add_mat(m.id, 99)
+	# the people you know, a wedding in sight, the Church, a pet, full stables, the biggest house
+	var i := 0
+	for d in People.FOLK:
+		var M := Talk.rel(g, "folk:" + d.fid)
+		M.n = 1234; M.a = 95.0 - i * 9.0; M.r = 88.0; M.d = 4300; M.lk = {"likes": 1, "food": 1, "dis": 1, "fear": 1, "dream": 1}; i += 1
+	Talk.rel(g, "folk:" + People.FOLK[1].fid).st = "engaged"
+	Talk.st(g).rings = 12; Talk.st(g).star = 3
+	g.people.church().m = true; g.people.church().n = 1234
+	g.prog.pet = {"kind": Pets.PETS.keys()[-1], "lvl": 19, "xp": 140}
+	var C: Dictionary = g.mounts.rhc(); C.stab = {"horse": true, "beast": true}
+	for k in ["horse", "beast"]:
+		C[k].clear()
+		var sp: Array = Mounts.SP.keys().filter(func(q): return (Mounts.SP[q].st == "horse") == (k == "horse"))
+		for j in Mounts.CAP: C[k].append(Mounts.roll(sp[j % sp.size()])); C[k][-1].bond = 0.9
+	C.act = C.horse[0].id
+	var H := Aldmoor.rh(g); H.tier = 3; H.style = "stone"
+	# quests, expeditions, writings, places, the gates you closed
+	var G: Dictionary = g.quests.gd(); G.pts = 98765; G.done = 1234
+	for j in 3: g.quests.board(true); g.quests.accept(5)
+	for pl in Structs.list: g.structs.mark(pl.id).merge({"ex": true, "lore": true, "puz": true, "fl": 99, "t": 1.0}, true)
+	for j in 4: g.exped.ql().append(g.exped.make(["explore", "lore"][j % 2], Structs.list[j * 7], "Ilsabet Marrow"))
+	g.exped.ql()[1].s = "done"
+	g.exped.offer = g.exped.make("explore", Structs.list[3], "Ilsabet Marrow")
+	for j in 30: g.exped.write("The %dth Tablet of the Sunken Observatory" % j, "They set the stars down one at a time, and wrote where each had been, so that somebody could put them back.")
+	for l in Lands.data().RLAND: g.prog.get_or_add("realmD", {})[l] = 88
+	for l in Lands.SURFACE: g.prog.get_or_add("rxLand", {})[l] = 1
+	for l in Lands.data().RLEG: g.prog.get_or_add("rflegBP", {})[l] = 1
+	# the story: every storyline under way, the first one told; your ward; the Haven; the God Dragons' tasks; the lamp
+	var ST: Dictionary = g.story.S(); var ids: Array = Story.D.ALL.keys()
+	for id in ids: ST.s[id] = {"st": 2, "i": Story.D.ALL[id].st.size() - 1, "q": 1}
+	ST.s[ids[0]] = {"st": 3, "i": 9, "q": 0, "end": Story.D.ALL[ids[0]].ends.keys()[0]}
+	ST.titles = ["Warden of the Northern Marches", "Breaker of the Tenfold Pact", "Friend of the First Flight"]
+	ST.fl.kd = 1
+	var kd: Dictionary = g.story.kd(); kd.tre = 1234567.0; kd.adv = {Story.KADV[0][0]: 1}
+	kd.ev = {"t": Story.KEV[0][0], "o": Story.KEV[0][1]}
+	for e in Story.KEV:   # the matter with the most to say
+		if UIKit.measure(e[0], 14) + 99.0 * (e[1] as Array).size() > UIKit.measure(kd.ev.t, 14) + 99.0 * (kd.ev.o as Array).size(): kd.ev = {"t": e[0], "o": e[1]}
+	var V: Dictionary = g.div.S()
+	for k in Divinity.gods(): V.free[k] = 1; V.ess[k] = 1
+	V.merge({"risen": 1, "hav": 10, "hor": 1, "guard": 1, "heart": 1, "nullk": 1, "rel": 2, "shards": 987}, true)
+	for id in Wyrm.RGOD: g.wyrm.G()[id].merge({"met": 1, "pact": 1, "q": 6}, true)
+	# home: everything in the stash, a full chest, every gate of the last month
+	var b: Dictionary = g.base.B()
+	for m in Base.BMAT: b.s[m] = 9999
+	b.c["1,1"] = []
+	for j in 27: b.c["1,1"].append(DB.make_item(3 + j % 7, 100, "arm"))
+	b.x.g = 9.0e6; b.x.b = 9.0e6
+	g.lemon.S().bag = {}
+	for q in g.lemon.D.potions: g.lemon.S().bag[q.id] = 99
+	# on the move with all the gear there is; every tradition found; every chapter and giant's book open; every creature met
+	if p.mv == null: p.mv = Move.new(g, p)
+	var mv: Dictionary = p.mv.S()
+	for id in Move.GEAR:
+		if not id in mv.gear: mv.gear.append(id)
+		mv.eq[Move.GEAR[id][0]] = id
+	for k in Spec.KS: g.spec.S().d[k] = 1
+	for c in Vast.D.RLORE: g.prog.get_or_add("rlore", {})[c.id] = 1
+	for q in Vast.giants(): g.vast.st().found[q.id] = 1; g.vast.st().meet[q.id] = 9
+	for m in DB.MONS: g.codex[int(m.no)] = 99
+
+
+## the pages with something picked or half done: an item at the merchant's, a pair in the breeding pen, each step at the forge
+## and the crafting table, every tradition, storyline, chapter and creature
+func picked_menus() -> void:
+	var S = g.stations; var p = g.player
+	var long := {}   # of each kind, the thing in your bag with the longest name
+	for i in p.bag.size():
+		var it: Dictionary = p.bag[i]; var k: String = "blade" if it.has("sb") else ("wand" if Wands.is_wand(it) else str(it.cat))
+		if not long.has(k) or UIKit.measure(DB.full_name(it), 17) > UIKit.measure(DB.full_name(p.bag[long[k]]), 17): long[k] = i
+	for k in long:
+		for mt in [["shop", "sell"], ["shop", "reforge"], ["enchant", "buy"], ["gamble", "buy"]]:
+			S.open(mt[0]); S.tab = mt[1]; S.sel = {"src": "bag", "i": long[k]}
+			await look("picked_%s_%s_%s%s" % [mt[0], mt[1], k, tag], S); S.close()
+		g.inv.open(); g.inv.mouse_filter = Control.MOUSE_FILTER_IGNORE; g.inv.hover = {"src": "bag", "i": long[k]}
+		await look("picked_bag_%s%s" % [k, tag], g.inv); g.inv.close()
+	# the breeding pen: a pair that suits, a pair that does not, the young one, its line
+	var C: Dictionary = g.mounts.rhc()
+	if not C.horse.is_empty():
+		var a: Dictionary = C.horse[0]; var b = C.horse.filter(func(c): return c.id != a.id and c.sp == a.sp)[0]
+		var bad = (C.horse + C.beast).filter(func(c): return Breed.compat(a, c) == 0)[0]
+		S.open("stable"); S.tab = "pen"
+		S.bsel = [a.id, b.id]; await look("pen_pair" + tag, S)
+		S.bsel = [a.id, bad.id]; await look("pen_bad" + tag, S)
+		S.bsel = [null, null]; S.born = {"id": b.id, "msg": "It has its mother's eyes and its father's temper, and a coat like neither."}; await look("pen_born" + tag, S)
+		S.born = null; S.lin_id = b.id; S.tab = "lin"; await look("pen_line" + tag, S); S.close()
+	# the forge, step by step: a blueprint of every kind, then one thing of each sort all the way
+	var FU = g.forge_ui; FU.open(""); FU.page = "forge"
+	var tys := {}
+	for B in Forge.BP:
+		if tys.has(B.ty): continue
+		tys[B.ty] = true
+		FU.F = Forge.new_state(); FU.F.merge({"ty": B.ty, "step": 2}, true); await look("forge_bp_%s%s" % [str(B.ty).validate_filename(), tag], FU)
+	for ty in ["Greatsword", "Chestpiece", "Shield", "Staff"]:
+		var B: Dictionary = Forge.BP.filter(func(q): return q.ty == ty)[0]
+		FU.F = Forge.new_state(); FU.F.ty = ty; FU.F.bp = B.id
+		for sl in Forge.slots(B):
+			for id in p.mats:
+				if g.craft.MATI.has(id) and Forge.prop(g, id).cat in sl[1]: FU.F.sel[sl[0]] = id
+		for st in range(3, 11): FU.F.step = st; await look("forge_%s_%d%s" % [ty.to_lower(), st, tag], FU)
+	FU.F = Forge.new_state(); FU.close()
+	# the crafting table: each part from three materials, then the whole weapon
+	g.craft.open("craft")
+	for k in g.craft.PSTEPS:
+		g.craft.C.step = k
+		if k != "build":
+			var ln := {}   # of each line one: three unlike materials offer the most to choose from
+			for id in p.mats:
+				if g.craft.MATI.has(id) and g.craft.MATI[id].role in g.craft.PARTK[k].role: ln[g.craft.MATI[id].line] = id
+			g.craft.C.mats[k] = ln.values().slice(0, 3)
+			await look("table_%s%s" % [k, tag], g.craft)
+			for q in 7: g.craft.forge_part()
+		await look("table_%s_made%s" % [k, tag], g.craft)
+	g.craft.close()
+	# every tradition with its wordiest skill picked, every storyline under way and told
+	var known: Array = Spec.KS.filter(func(k): return g.spec.has_sp(k))
+	for k in known:
+		var sk: Array = g.spec.SK.values().filter(func(s): return s.sp == k)
+		sk.sort_custom(func(a, b): return str(a.d).length() > str(b.d).length())
+		g.spec.sel = k; g.spec.pick = sk[0].id; S.open("skills"); await look("skill_%s%s" % [k, tag], S); S.close()
+	var ST: Dictionary = g.story.S().s
+	for id in ST.keys():
+		if not Story.D.ALL.has(id): continue
+		var was: Dictionary = ST[id].duplicate(); g.story.sel = id
+		S.open("storylines"); await look("story_%s%s" % [id, tag], S)
+		ST[id] = {"st": 3, "i": 9, "q": 0, "end": Story.D.ALL[id].ends.keys()[-1]}; await look("story_%s_told%s" % [id, tag], S)
+		ST[id] = was; S.close()
+	# every chapter of the Chronicle, every page of the giants' books
+	for q in ["forge", "chron"] + Vast.giants().map(func(G): return G.id):
+		var n: int = Vast.D.RLORE.size() if q == "forge" else (Vast.D.GCHRON if q == "chron" else Vast.giant(q)).pages.size()
+		for i in n: g.vast.bk = q; g.vast.bp = i; S.open("vbook"); await look("read_%s_%d%s" % [q, i, tag], S); S.close()
+	g.vast.bk = "forge"; g.vast.bp = 0
+	# the guild's board at the Guild Master's, and the creature with the most to tell
+	g.book.open("guild", true); await look("board" + tag, g.book)
+	var best := 0
+	for i in DB.MONS.size():
+		if str(DB.KIT.get(DB.MONS[i].body, "")).length() + str(DB.MONS[i].name).length() > str(DB.KIT.get(DB.MONS[best].body, "")).length() + str(DB.MONS[best].name).length(): best = i
+	g.book.tab = "beasts"; g.book.bsel = best; await look("beast" + tag, g.book); g.book.bsel = -1; g.book.close()
+
+
+## the pages that need something in hand: a tab, a gate, a coach post, a blade ...
+func more_menus() -> void:
+	var S = g.stations; var TR = g.transport; var Bs = g.base
+	for mt in [["wands", ["gems", "anvil", "craft"]], ["wsmith", ["srep", "sfg"]], ["armorer", ["srep"]], ["stable", ["beast", "pen", "pets"]]]:
+		for t in mt[1]:
+			S.open(mt[0]); S.tab = t; await look("stations_%s_%s%s" % [mt[0], t, tag], S); S.close()
+	for t in ["exp", "writ", "realm", "vast"]:
+		S.jt = t; S.open("discover"); await look("stations_discover_" + t + tag, S); S.close()
+	S.jt = "places"
+	for pg in ["keys", "backups", "art"]:
+		g.final.open(pg); await look("options_" + pg + tag, S); S.close()
+	for i in 3:
+		Bs.ui = "build"; Bs.bpage = i; S.open("base"); await look("build_%d%s" % [i, tag], S); S.close()
+	Bs.bpage = 0
+	for u in ["chest", "anvil", "garden"]:
+		Bs.ui_k = "1,1"; Bs.ui = u; S.open("base"); await look("base_" + u + tag, S); S.close()
+	for m in ["satan", "hire", "kingdom"]:
+		S.open(m); await look("stations_" + m + tag, S); S.close()
+	for t in ["statues", "cov", "haven", "harish", "council"]:
+		g.div.tab = t; S.open("dvaltar"); await look("altar_" + t + tag, S); S.close()
+	g.king.open(); await look("lamp" + tag, S); S.close()
+	for id in Wyrm.RGOD:
+		g.wyrm.open_god(id); await look("dragon_" + id + tag, S); S.close()
+	g.myth.set_creative(true); S.open("creative"); await look("creative" + tag, S); S.close(); g.myth.set_creative(false)
+	# every blade's story, the longest first to break
+	g.blades.load_data()
+	for id in g.blades.D:
+		g.blades.open_lore(g.blades.make(id)); await look("blade_" + id + tag, S); S.close()
+	# what a ruin's carving says, one of each kind of place
+	var kinds := {}
+	for id in Structs.by:
+		if kinds.has(Structs.by[id].t): continue
+		kinds[Structs.by[id].t] = true; S.rst_read = id; S.open("rstlore"); await look("carving_" + str(Structs.by[id].t) + tag, S); S.close()
+	# travel: a coach post, a waystone, a landing, a lift, a halt of the Old Line
+	var home = TR.post_by_id("aldmoor"); var T: Dictionary = TR.S()
+	for P in TR._posts(): T.seen["post:" + P.id] = P.n
+	TR.ui = {"kind": "post", "o": home}; S.open("trn"); await look("travel_post" + tag, S); S.close()
+	TR.ui = {"kind": "portal", "o": TR.post_portal(home)}; S.open("trn"); await look("travel_waystone" + tag, S); S.close()
+	T.seen["dock:98:98"] = "Farshore Landing"; T.seen["xdock:98:98"] = [6400, 6400, 6400.0, 6400.0]
+	TR.ui = {"kind": "dock", "o": {"key": "dock:99:99", "n": "Testmere Landing", "x": 6300.0, "z": 6300.0, "wx": 6310.0, "wz": 6300.0}}
+	S.open("trn"); await look("travel_landing" + tag, S); S.close()
+	TR.ui = {"kind": "lift", "o": {"lift": {"st": [{"x": 6300.0, "z": 6300.0, "n": "Testfall Foot"}, {"x": 6330.0, "z": 6300.0, "n": "Testfall Head"}], "H": 7.8, "key": "lift:0:0"}, "li": 0}}
+	S.open("trn"); await look("travel_lift" + tag, S); S.close()
+	var rl = null
+	for k in range(1, 24):
+		if rl == null and TR.rail_at(k, k) != null and not TR.lines_of(TR.rail_at(k, k)).is_empty(): rl = TR.rail_at(k, k)
+	var B = TR.build_site("rail", rl)
+	TR.ui = {"kind": "rail", "o": B.rail}; S.open("trn"); await look("travel_halt" + tag, S); S.close(); B.node.queue_free(); TR._spots_drop(B)
+	await picked_menus()
+	# a gate of each theme
+	for Th in g.gates.TH.themes:
+		g.gates.use(g.gates.make_gate(6300.0, 6340.0, "S", str(Th.id), {"red": true, "double": true, "mismatch": true})); await look("gate_" + str(Th.id) + tag, S); S.close()
 
 
 ## draw a menu a few frames, then check its text and buttons
@@ -244,7 +463,7 @@ func look(nm: String, ci: CanvasItem) -> void:
 	var names := ", ".join(sp.slice(0, 4).map(func(e): return ("'%s' (below the bottom: %d > %d)" % [str(e.s).left(40), int(e.y), int(e.bottom)]) if e.has("bottom") else ("'%s' (%d > %d)" % [str(e.s).left(40), int(e.x), int(e.edge)])))
 	check(sp.is_empty(), "%s: no text runs past its panel%s" % [nm, "" if sp.is_empty() else ": " + names])
 	var cl: Array = UIKit.clashes.duplicate()
-	check(cl.is_empty(), "%s: no heading sits on other text or a button%s" % [nm, "" if cl.is_empty() else ": " + str(cl.slice(0, 3))])
+	check(cl.is_empty(), "%s: nothing lies on anything else%s" % [nm, "" if cl.is_empty() else " (%d): %s" % [cl.size(), str(cl.slice(0, 5))]])
 	var bad: Array = []
 	var mn := int(UIKit.n("font", "button_min", 11))
 	for f in UIKit.fits:

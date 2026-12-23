@@ -59,7 +59,7 @@ func _wrap(p: Vector2, s: String, w: float, size: int, c: Color) -> float:
 
 func _btn(r: Rect2, label: String, act: String, arg = null, on := true, hot := false) -> void:
 	var i := buttons.size()
-	buttons.append({"rect": r, "act": act, "arg": arg, "on": on})
+	buttons.append({"rect": UIKit.to_screen(self, r), "act": act, "arg": arg, "on": on})   # its click area where it really lands
 	UIKit.button(self, r, label, on, hot, hover == i and on, 13)
 
 
@@ -78,7 +78,8 @@ func _draw() -> void:
 	y += 50
 	var clip := Rect2(R.position.x, y - 10, R.size.x, R.end.y - y - 20)
 	match tab:
-		"guild": _draw_guild(x, y, R)
+		"guild":   # three quests and a full board are more than a small screen holds: drawn smaller there (the other pages scroll)
+			UIKit.shrink_begin(self, R); _draw_guild(x, y, R); UIKit.shrink_end(self, R)
 		"journal": _draw_journal(x, y - scroll, R, clip)
 		"ach": _draw_ach(x, y - scroll, R, clip)
 		"beasts": _draw_beasts(x, y, R)
@@ -115,7 +116,7 @@ func _draw_guild(x: float, y: float, R: Rect2) -> void:
 func _qrow(q: Dictionary, i: int, act: String, x: float, y: float, R: Rect2) -> float:
 	var Q = g.quests
 	var w := R.size.x - 60
-	draw_rect(Rect2(x, y, w, 44), Color(1, 1, 1, 0.04))
+	UIKit.card(self, Rect2(x, y, w, 44), Color(1, 1, 1, 0.04))
 	_txt(Vector2(x + 18, y + 31), Q.GR[q.r], 22, Color(Q.GRC[q.r]), true)
 	_txt(Vector2(x + 40, y + 18), "%s: %s" % [Q.GQT[q.t], q.txt], 14, Color.WHITE)
 	var sub := "%d coins · %d guild points%s" % [q.coins, q.pts, (" · %s %s item" % ["an" if "AEIOU".contains(DB.RN[q.item].left(1)) else "a", DB.RN[q.item]]) if int(q.item) >= 0 else ""]

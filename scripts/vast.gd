@@ -890,7 +890,7 @@ func draw_book(s, R: Rect2, x: float, y: float) -> void:
 		var per := maxi(1, int((R.size.x - 60.0) / 80.0))
 		for i in L.size():
 			s._btn(Rect2(x + (i % per) * 80, y + 14 + (i / per) * 30, 74, 26), str(L[i].t).split(".")[0], "vxpg", i, true, i == bp)
-		y += 14 + ((L.size() - 1) / per + 1) * 30 + 14
+		y += 14 + ((L.size() - 1) / per + 1) * 30 + 24
 		var C: Dictionary = L[bp]
 		s._txt(Vector2(x, y), C.t, 22, Color("#ffcf9a")); y += 28
 		if not lore_ok(C):
@@ -926,7 +926,7 @@ func draw_book(s, R: Rect2, x: float, y: float) -> void:
 
 ## the Journal of the Vast: each giant, where it is said to be, how many pages you hold
 func draw_journal(s, R: Rect2, x: float, y: float) -> void:
-	s._txt(Vector2(x, y), "The Journal of the Vast", 26, Color("#e8d8b0")); y += 22
+	s._txt(Vector2(x, y), "Journal of the Vast", 24, Color("#e8d8b0")); y += 22
 	s._txt(Vector2(x, y), "%d of %d found. Read their books at the Old Kings' Hall in Aldmoor, or here." % [n_found(), giants().size()], 13, Color("#a89a86")); y += 26
 	for G in giants():
 		var f := found(G.id)
@@ -938,7 +938,7 @@ func draw_journal(s, R: Rect2, x: float, y: float) -> void:
 	y += 6
 	s._btn(Rect2(x, y, 260, 26), "The Chronicle of the Old Kings", "vxbook", "chron")
 	s._btn(Rect2(x + 270, y, 260, 26), "The Chronicle of Forgeborn (L)", "vxbook", "forge")
-	y += 40
+	y += 50
 	var tips: Array = D.get("GTIPS", [])
 	if not tips.is_empty(): s._wrap(Vector2(x, y), "“" + str(tips[int(Time.get_unix_time_from_system() / 20.0) % tips.size()]) + "”", 14, Color("#c8b8a0"), minf(760.0, R.size.x - 80))
 

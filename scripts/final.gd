@@ -265,7 +265,7 @@ func draw(s0, R: Rect2, x: float, y: float) -> void:
 				col += 1
 				if col >= 4: col = 0; row += 1
 			if col > 0: row += 1
-	if bmsg != "": s0._txt(Vector2(x, R.end.y - 18), bmsg, 15, Color("#9ae07a"))
+	s0.say(bmsg, Color("#9ae07a"))   # on the window's bottom line, like every page's
 
 
 func act(s0, a: String, arg) -> void:

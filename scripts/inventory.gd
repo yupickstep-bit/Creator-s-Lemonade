@@ -278,7 +278,7 @@ func _slot(src: String, i: int, r: Rect2, label := "") -> void:
 		_icon(it, r)
 		draw_rect(r, _rc(it.rar), false, 2.0)
 	else:
-		draw_rect(r, Color(1, 1, 1, 0.12), false, 1.0)
+		draw_rect(r, Color(1, 1, 1, 0.12), false, UIKit.hairline(self))
 		if label != "": _txt(r.get_center() + Vector2(0, 5), label, 11, Color(1, 1, 1, 0.25), true)
 	if is_held: draw_rect(r.grow(2), Color.WHITE, false, 2.5)
 	if hover != null and hover.src == src and hover.i == i: draw_rect(r, Color(1, 1, 1, 0.12))
@@ -307,7 +307,8 @@ func _draw() -> void:
 	for h in ["Click to pick up and place · right-click to wear, hold or put away · X drops · E or Esc closes", "Right-click wears or holds · X drops"]:
 		if UIKit.measure(h, 13) <= pp_btn.position.x - hx - 12: _txt(Vector2(hx, y0), h, 13, Color("#a8a2b4")); break
 	p.ensure_hot()
-	UIKit.shrink_begin(self, R)   # on a small screen the page is drawn smaller so it stays inside the panel
+	var under := Rect2(R.position.x, y0 + 10, R.size.x, R.end.y - y0 - 10)   # below the heading's line, which keeps its size
+	UIKit.shrink_begin(self, under)   # on a small screen the page is drawn smaller so it stays inside the panel
 	# hands: the right holds the chosen hotbar slot, the left a second weapon (or your shield)
 	var hy := y0 + 30
 	_txt(Vector2(x0, hy), "Hands", 17, C_GOLD)
@@ -335,7 +336,7 @@ func _draw() -> void:
 	_slot("worn", 4, cell.call(0, 1), "shield"); _slot("worn", 1, cell.call(1, 1), "chest")
 	_slot("worn", 2, cell.call(1, 2), "legs"); _slot("worn", 3, cell.call(1, 3), "feet")
 	var fr := Rect2(x0 + 2 * (c + gp), wy + 10, c, 4 * c + 3 * gp)
-	draw_rect(fr, Color(0.06, 0.045, 0.035, 0.95)); draw_rect(fr, Color("#2e251a"), false, 1.0)
+	draw_rect(fr, Color(0.06, 0.045, 0.035, 0.95)); draw_rect(fr, Color("#2e251a"), false, UIKit.hairline(self))
 	if g.figure != null and g.figure.tex() != null: draw_texture_rect(g.figure.tex(), fr.grow(-2), false)
 	_txt(Vector2(x0, wy + 26 + 4 * (c + gp)), "Trinkets", 13, Color("#a8a2b4"))
 	for k in 3: _slot("worn", 7 + k, Rect2(x0 + k * (c + gp), wy + 32 + 4 * (c + gp), c, c), "trinket")
@@ -364,7 +365,7 @@ func _draw() -> void:
 		_txt(Vector2(bx, by + 24 + rows * (bc + 4)), "+%d more in your pack" % (p.bag.size() - cols * rows), 12, Color("#8a8494"))
 	# vault
 	if g.inv_vault:
-		var vy := by + 40 + rows * (bc + 4)
+		var vy := by + 48 + rows * (bc + 4)
 		_txt(Vector2(bx, vy), "The Vault  %d/%d  · safe even when you die" % [g.vault.size(), g.VAULTMAX], 17, Color("#9fd8ff"))
 		for k in g.VAULTMAX:
 			_slot("vault", k, Rect2(bx + (k % 10) * (bc - 6 + 4), vy + 12 + (k / 10) * (bc - 6 + 4), bc - 6, bc - 6))   # no wider than the pack: the details stand to the right
@@ -375,7 +376,7 @@ func _draw() -> void:
 	if show != null:
 		var it = _item_at(show.src, show.i)
 		if it != null: _details(it, dx, dy)
-	UIKit.shrink_end(self, R)
+	UIKit.shrink_end(self, under)
 	if held != null:
 		var it2 = _item_at(held.src, held.i)
 		if it2 != null:
@@ -421,7 +422,7 @@ func _details(it: Dictionary, x: float, y: float) -> void:
 			var B: Dictionary = DB.IT.ARMS if it.cat == "arm" else DB.IT.TRKS
 			for k in it.s:
 				var v: float = it.s[k]
-				line.call(("+%d%% " % roundi(v * 100) if k in p.PCT else "+%.1f " % v) + p.STAT_NAMES[k])
+				line.call(("%+d%% " % roundi(v * 100) if k in p.PCT else "%+.1f " % v) + p.STAT_NAMES[k])
 			var ab: String = B[it.bases[0]].get("ab", "")
 			if ab != "": line.call("Ability: " + DB.IT.ABIL[ab].n, Color("#c9a3ff"))
 			if DB.IT.TPR.has(it.bases[0]):

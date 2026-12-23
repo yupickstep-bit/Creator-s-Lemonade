@@ -202,8 +202,8 @@ func draw(s0, R: Rect2, x: float, y: float) -> void:
 		var L := offer()
 		for i in L.size():
 			s0._btn(Rect2(x, y + 30 + i * 40, 560, 34), "%s · reward: %s infernal gear" % [L[i].txt, DB.RN[mini(int(L[i].rar), DB.RN.size() - 1)]], "dptake", i)
-	s0._txt(Vector2(x, R.end.y - 40), "Contracts fulfilled: %d" % int(s.n), 13, Color("#a89a90"))
-	if s0.msg != "": s0._txt(Vector2(x, R.end.y - 18), s0.msg, 15, s0.msg_c)
+		y += maxi(0, L.size() - 1) * 40
+	s0._txt(Vector2(x, y + 90), "Contracts fulfilled: %d" % int(s.n), 13, Color("#a89a90"))
 
 
 func act(s0, a: String, arg) -> void:

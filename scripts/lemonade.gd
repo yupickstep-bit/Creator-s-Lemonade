@@ -616,7 +616,7 @@ func draw(s, R: Rect2, x: float, y: float) -> void:
 		tab = {"lemon_rum": "rum", "lemon_info": "info"}.get(s.mode, "lemon")
 	var SH: Dictionary = shop()
 	var W := minf(820.0, R.size.x - 60.0)
-	s._head(R, x, y, str(SH.get("n", "The Gilded Lemon")), 26, Color("#ffe070")); y += 30
+	s._head(x, y, str(SH.get("n", "The Gilded Lemon")), 26, Color("#ffe070")); y += 30
 	var tabs := [["lemon", "Lemonade"], ["rum", "Rumours"], ["info", "Whispers"], ["miss", "Secret missions (%d)" % active().size()]]
 	for i in tabs.size(): s._btn(Rect2(x + i * 170, y, 160, 28), tabs[i][1], "lmtab", tabs[i][0], true, tab == tabs[i][0])
 	y += 44

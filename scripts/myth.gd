@@ -538,19 +538,19 @@ func draw_creative(s0, R: Rect2, x: float, y: float) -> void:
 	var acts := [["+10,000 coins", "coins"], ["Fill potions", "pot"], ["Kill all monsters", "kill"], ["Empty pack", "bag"], ["Floor +10", "floor"], ["Mythical items", "myth"], ["Special items", "special"]]
 	for i in acts.size(): s0._btn(Rect2(x + i * 146, y + 6, 140, 28), acts[i][0], "mycx", acts[i][1])
 	y += 50
-	s0._txt(Vector2(x, y), "Every item: pick a rarity, then click one to put it in your pack (pack %d/%d)" % [g.player.bag.size(), g.player.BAGMAX], 14, Color("#efe6d6")); y += 10
+	s0._txt(Vector2(x, y), "Items: pick a rarity, then a kind; one of them goes in your pack (%d/%d)" % [g.player.bag.size(), g.player.BAGMAX], 14, Color("#efe6d6")); y += 10
 	for i in 8: s0._btn(Rect2(x + i * 112, y, 106, 24), DB.RN[i], "myrar", i, true, crar == i)
 	y += 34
-	var cats := ["atk", "atk", "atk", "atk", "arm", "arm", "arm", "trk", "trk"]
-	for i in cats.size(): s0._btn(Rect2(x + i * 112, y, 106, 26), {"atk": "Weapon", "arm": "Armor", "trk": "Trinket"}[cats[i]], "myitem", cats[i])
+	var cats := {"atk": "A weapon", "arm": "Some armor", "trk": "A trinket"}
+	for i in 3: s0._btn(Rect2(x + i * 112, y, 106, 26), cats.values()[i], "myitem", cats.keys()[i])
 	y += 44
 	s0._txt(Vector2(x, y), "Monsters: click one to spawn it in front of you", 14, Color("#efe6d6")); y += 8
 	var L: Array = DB.MONS.filter(func(m): return m.body != "spawner")
 	for i in mini(L.size(), 80):   # with a picture of each, as the original's creative menu has (Part 50)
-		var r := Rect2(x + (i % 10) * 104, y + (i / 10) * 34, 100, 30)
+		var r := Rect2(x + (i % 8) * 130, y + (i / 8) * 33, 126, 30)
 		s0._btn(r, "", "myegg", i)
 		s0.draw_texture_rect(Tex.monster(L[i]), Rect2(r.position + Vector2(2, 2), Vector2(26, 26)), false)
-		s0._txt(r.position + Vector2(31, 19), str(L[i].name).left(11), 11, Color.WHITE)
+		s0._txt(r.position + Vector2(31, 19), UIKit.cut(str(L[i].name), 92, 11), 11, Color.WHITE)
 
 
 func creative_act(s0, a: String, arg) -> void:

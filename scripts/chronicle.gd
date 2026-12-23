@@ -360,8 +360,8 @@ func draw(s, R: Rect2, x: float, y: float) -> void:
 		s._txt(Vector2(x, y), ("Day %d" % int(r[0])) if int(r[0]) >= 0 else "Before", 13, Color("#a89a86"))
 		y = s._wrap(Vector2(x + 96, y), str(r[1]), 15, Color("#efe6d6"), W - 96) + 6
 		i += 1
-	if i < rows.size(): s._btn(Rect2(x, R.end.y - 46, 150, 26), "Read on", "vxcmore", i)
-	if co > 0: s._btn(Rect2(x + 160, R.end.y - 46, 190, 26), "Back to the start", "vxcmore", 0)
+	if i < rows.size(): s._btn(Rect2(x, y, 150, 26), "Read on", "vxcmore", i)
+	if co > 0: s._btn(Rect2(x + (160 if i < rows.size() else 0), y, 190, 26), "Back to the start", "vxcmore", 0)
 
 
 func act(_s, a: String, arg) -> void:

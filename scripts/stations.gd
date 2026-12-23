@@ -13,7 +13,9 @@ var respec_sure := false
 var tears_sure := false
 var buttons: Array = []
 var hover := -1
-var fit_h := {}   # a fitted window's content height last frame, per mode (UIKit.fit_rect)
+var win := Rect2()   # the window as it is drawn now (UIKit.fit_rect)
+var fit_h := {}      # how tall what each page showed last frame was
+var fit_y := -1.0    # where the window's top stands, once that has settled, while the page is open
 var sel = null           # {"src", "i"} of the picked item
 var msg := ""
 var msg_c := Color("#ffcf8a")
@@ -36,7 +38,7 @@ func _ready() -> void:
 
 
 func open(m: String) -> void:
-	mode = m; sel = null; msg = ""; tab = "wands" if m == "wands" else ("sbuy" if m in ["wsmith", "armorer"] else ("horse" if m == "stable" else "buy")); tears_sure = false; respec_sure = false
+	mode = m; fit_y = -1.0; sel = null; msg = ""; tab = "wands" if m == "wands" else ("sbuy" if m in ["wsmith", "armorer"] else ("horse" if m == "stable" else "buy")); tears_sure = false; respec_sure = false
 	visible = true; mouse_filter = Control.MOUSE_FILTER_STOP
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
@@ -188,66 +190,94 @@ func _draw() -> void:
 	buttons = []
 	var V := size
 	draw_rect(Rect2(Vector2.ZERO, V), Color(0, 0, 0, 0.5))
-	var R := Rect2(40, 40, V.x - 80, V.y - 80)
-	var fit := UIKit.is_fit(mode)
-	if fit: R = UIKit.fit_rect(mode, V, fit_h.get(mode, 0.0))   # a small window: as tall as what it showed last frame
-	UIKit.panel(self, R)
-	var x := R.position.x + 24; var y := R.position.y + 36
-	var p = g.player
-	_txt(Vector2(R.end.x - 24 - font.get_string_size("%d coins" % p.coins, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x, y), "%d coins" % p.coins, 18, Color("#f6cf4e"))
-	UIKit.shrink_begin(self, R)   # a page too big for a small screen is drawn smaller to stay inside its panel (a fitted window too, once it is as tall as the screen)
+	# the window is as tall as what its page showed last frame; the page lays itself out in all it may take on this screen
+	var page: String = "base_" + g.base.ui if mode == "base" and UIKit.is_fit("base_" + g.base.ui) else mode
+	win = UIKit.fit_rect(page, V, fit_h.get(page, 0.0), fit_y)
+	var most := Rect2(win.position, Vector2(win.size.x, V.y - 80.0))
+	var L := Rect2(most.position, Vector2(maxf(most.size.x, UIKit.fit_least(page)), most.size.y))
+	UIKit.panel(self, win)
+	var x := win.position.x + 24; var y := win.position.y + 36
+	_txt(Vector2(win.end.x - 24 - _coins_w(), y), "%d coins" % g.player.coins, 18, Color("#f6cf4e"))
+	UIKit.shrink_begin(self, most)   # a page too big for a small screen is drawn smaller to stay inside its panel
 	match mode:
-		"shop": _draw_shop(R, x, y)
-		"enchant": _draw_enchant(R, x, y)
-		"gamble": _draw_gamble(R, x, y)
-		"grace": _draw_grace(R, x, y)
-		"bank": _draw_bank(R, x, y)
-		"trophies": _draw_trophies(R, x, y)
-		"stairs": _draw_stairs(R, x, y)
-		"wands": _draw_wands(R, x, y)
-		"wsmith", "armorer": _draw_smith(R, x, y)
-		"move": _draw_move(R, x, y)
-		"stable": _draw_stable(R, x, y)
-		"trn": g.transport.draw(self, R, x, y)
-		"gate": g.gates.draw(self, R, x, y)
-		"people": _draw_people(R, x, y)
-		"church": _draw_church(R, x, y)
-		"housing": _draw_housing(R, x, y)
-		"tshop": _draw_tshop(R, x, y)
-		"rstlore": _draw_rstlore(R, x, y)
-		"discover": _draw_discover(R, x, y)
-		"vbook": g.vast.draw_book(self, R, x, y)
-		"rgod": g.wyrm.draw_god(self, R, x, y)
-		"lamp": g.king.draw(self, R, x, y)
-		"story": g.story.draw_dlg(self, R, x, y)
-		"base": g.base.draw(self, R, x, y)
-		"creative": g.myth.draw_creative(self, R, x, y)
-		"options": g.final.draw(self, R, x, y)
-		"blade": g.blades.draw(self, R, x, y)
-		"satan": g.deep.draw(self, R, x, y)
-		"skills": g.spec.draw(self, R, x, y)
-		"hire": g.world2.draw_hire(self, R, x, y)
-		"storylines": g.story.draw_page(self, R, x, y)
-		"kingdom": g.story.draw_kd(self, R, x, y)
-		"dvaltar": g.div.draw(self, R, x, y)
-		"dreamask": _draw_dreamask(R, x, y)
-		"cart": _draw_cart(R, x, y)
-		"rxask": _draw_rxask(R, x, y)
-		"rxrest": _draw_rxrest(R, x, y)
-		"rxtrade": _draw_rxtrade(R, x, y)
-		"inn": _draw_inn(R, x, y)
-		"lemon", "lemon_rum", "lemon_info": g.lemon.draw(self, R, x, y)
-	var E := UIKit.shrink_end(self, R)
-	if fit:   # remember how tall this window's content was; _process redraws every frame, so the box fits on the next
-		var h := E.end.y - R.position.y if E.has_area() else 0.0
-		if absf(h - float(fit_h.get(mode, 0.0))) > 0.5: fit_h[mode] = h
-	if msg != "": _txt(Vector2(R.get_center().x, R.end.y - 18), msg, 16, msg_c, true)
-	_txt(Vector2(R.position.x + 24, R.end.y - 18), "Esc to leave", 12, Color(1, 1, 1, 0.4))
+		"shop": _draw_shop(L, x, y)
+		"enchant": _draw_enchant(L, x, y)
+		"gamble": _draw_gamble(L, x, y)
+		"grace": _draw_grace(L, x, y)
+		"bank": _draw_bank(L, x, y)
+		"trophies": _draw_trophies(L, x, y)
+		"stairs": _draw_stairs(L, x, y)
+		"wands": _draw_wands(L, x, y)
+		"wsmith", "armorer": _draw_smith(L, x, y)
+		"move": _draw_move(L, x, y)
+		"stable": _draw_stable(L, x, y)
+		"trn": g.transport.draw(self, L, x, y)
+		"gate": g.gates.draw(self, L, x, y)
+		"people": _draw_people(L, x, y)
+		"church": _draw_church(L, x, y)
+		"housing": _draw_housing(L, x, y)
+		"tshop": _draw_tshop(L, x, y)
+		"rstlore": _draw_rstlore(L, x, y)
+		"discover": _draw_discover(L, x, y)
+		"vbook": g.vast.draw_book(self, L, x, y)
+		"rgod": g.wyrm.draw_god(self, L, x, y)
+		"lamp": g.king.draw(self, L, x, y)
+		"story": g.story.draw_dlg(self, L, x, y)
+		"base": g.base.draw(self, L, x, y)
+		"creative": g.myth.draw_creative(self, L, x, y)
+		"options": g.final.draw(self, L, x, y)
+		"blade": g.blades.draw(self, L, x, y)
+		"satan": g.deep.draw(self, L, x, y)
+		"skills": g.spec.draw(self, L, x, y)
+		"hire": g.world2.draw_hire(self, L, x, y)
+		"storylines": g.story.draw_page(self, L, x, y)
+		"kingdom": g.story.draw_kd(self, L, x, y)
+		"dvaltar": g.div.draw(self, L, x, y)
+		"dreamask": _draw_dreamask(L, x, y)
+		"cart": _draw_cart(L, x, y)
+		"rxask": _draw_rxask(L, x, y)
+		"rxrest": _draw_rxrest(L, x, y)
+		"rxtrade": _draw_rxtrade(L, x, y)
+		"inn": _draw_inn(L, x, y)
+		"lemon", "lemon_rum", "lemon_info": g.lemon.draw(self, L, x, y)
+	var E := UIKit.shrink_end(self, most)
+	var h := E.end.y - win.position.y if E.has_area() else 0.0   # remembered: _process redraws every frame, so the box fits on the next
+	if absf(h - float(fit_h.get(page, 0.0))) > 0.5: fit_h[page] = h
+	elif fit_y < 0.0: fit_y = win.position.y
+	var room := win.size.x - 48.0
+	var z := UIKit.fit_size(msg, room, 16)
+	if msg != "": _txt(Vector2(win.get_center().x, win.end.y - 18), UIKit.cut(msg, room, z), z, msg_c, true)
+	if msg == "" or UIKit.measure(msg, z) < room - 176.0: _txt(Vector2(win.position.x + 24, win.end.y - 18), "Esc to leave", 12, Color(1, 1, 1, 0.4))   # (a long message takes the whole line)
+
+
+## the width of your coins, written in a page's top right corner
+func _coins_w() -> float: return UIKit.measure("%d coins" % g.player.coins, 18)
+
+
+## how far right a page's top line may run: up to your coins
+func head_end() -> float:
+	return win.position.x + (win.size.x - 40.0 - _coins_w()) / UIKit.drawing(self).get_scale().x
+
+
+## a page's title, and a few words about it on the same line, or under it where there is no room before your coins.
+## Returns the baseline of the last line, to go on from.
+func title(R: Rect2, x: float, y: float, s: String, size: int, c: Color, about := "", az := 13, ac := Color("#a8a2b4")) -> float:
+	_txt(Vector2(x, y), s, size, c)
+	if about == "": return y
+	var ax := x + UIKit.measure(s, size) + 16.0
+	if ax + UIKit.measure(about, az) <= head_end(): _txt(Vector2(ax, y), about, az, ac); return y
+	return _wrap(Vector2(x, y + 22), about, az, ac, R.size.x - 48.0) - az - 5.0
+
+
+## a page's tabs on its title's line, narrower where your coins leave less room
+func _head_tabs(tx: float, y: float, tabs: Array) -> void:
+	var w := minf(148.0, (head_end() - tx) / tabs.size())
+	for T in tabs: _btn(Rect2(tx, y - 21, w - 8.0, 27), T[1], "tab", T[0], true, tab == T[0]); tx += w
 
 
 ## a heading that fits the room left of the coins in the corner: smaller, then cut, if it must
-func _head(R: Rect2, x: float, y: float, s: String, size: int, c: Color) -> void:
-	var room := R.end.x - 24.0 - UIKit.measure("%d coins" % g.player.coins, 18) - 16.0 - x
+func _head(x: float, y: float, s: String, size: int, c: Color) -> void:
+	var room := head_end() - x
 	var z := UIKit.fit_size(s, room, size, 16)
 	_txt(Vector2(x, y), UIKit.cut(s, room, z), z, c)
 
@@ -282,7 +312,7 @@ func _desc(it: Dictionary, x: float, y: float) -> float:
 		for k in it.get("ench", []): _txt(Vector2(x, y), "Enchant: " + DB.FXD[k].n, 13, Color(DB.FXD[k].c)); y += 18
 	elif it.cat in ["arm", "trk"]:
 		var bits: Array = []
-		for k in it.s: bits.append(("+%d%% " % roundi(float(it.s[k]) * 100) if k in Player.PCT else "%+.*f " % [1 if k == "regen" else 0, float(it.s[k])]) + Player.STAT_NAMES[k])
+		for k in it.s: bits.append(("%+d%% " % roundi(float(it.s[k]) * 100) if k in Player.PCT else "%+.*f " % [1 if k == "regen" else 0, float(it.s[k])]) + Player.STAT_NAMES[k])
 		_txt(Vector2(x, y), ", ".join(bits), 13, Color("#c9c4d4")); y += 18
 	elif it.cat == "potion":
 		_txt(Vector2(x, y), "Heals 40% of your max HP (H to drink)", 13, Color("#c9c4d4")); y += 18
@@ -291,22 +321,19 @@ func _desc(it: Dictionary, x: float, y: float) -> float:
 
 func _draw_shop(R: Rect2, x: float, y: float) -> void:
 	var p = g.player
-	_txt(Vector2(x, y), "Merchant", 24, Color("#f6cf4e"))
-	_txt(Vector2(x + maxf(130.0, UIKit.measure("Merchant", 24) + 16), y), '"Coins for wares, friend. I can reforge your gear too."', 14, Color("#c9c4d4"))
-	y += 30
+	y = title(R, x, y, "Merchant", 24, Color("#f6cf4e"), '"Coins for wares, friend. I can reforge your gear too."', 14, Color("#c9c4d4")) + 30
 	for t in [["buy", "Buy"], ["sell", "Sell"], ["reforge", "Reforge"]]:
 		_btn(Rect2(x + ["buy", "sell", "reforge"].find(t[0]) * 110, y, 100, 30), t[1], "tab", t[0], true, tab == t[0])
 	y += 50
 	if tab == "buy":
 		for k in g.stock.size():
 			var it: Dictionary = g.stock[k]
-			var r := Rect2(x, y + k * 50, 44, 44)
+			var r := Rect2(x + (k % 2) * 504, y + (k / 2) * 56, 44, 44); var at := r.position + Vector2(54, 18)
 			ItemDraw.slot(self, it, r)
-			_txt(Vector2(x + 54, y + k * 50 + 18), DB.full_name(it) if it.cat != "potion" else "Healing Potion (you have %d)" % p.potions, 15, ItemDraw.rc(it.rar) if it.cat != "potion" else Color("#ff9a9a"))
-			_txt(Vector2(x + 54, y + k * 50 + 36), _short(it), 12, Color("#a8a2b4"))
-			_btn(Rect2(x + 430, y + k * 50 + 7, 110, 30), "%d coins" % price(it), "buy", k, p.coins >= price(it), true)
-		var yy = y + g.stock.size() * 50 + 20
-		_txt(Vector2(x, yy + 20), "Gear is worn: a helmet, chestpiece, legs, boots, two rings, three trinkets and a shield.", 13, Color("#8a8494"))
+			_txt(at, UIKit.cut(DB.full_name(it) if it.cat != "potion" else "Healing Potion (you have %d)" % p.potions, 312, 15), 15, ItemDraw.rc(it.rar) if it.cat != "potion" else Color("#ff9a9a"))
+			_txt(at + Vector2(0, 18), UIKit.cut(_short(it), 312, 12), 12, Color("#a8a2b4"))
+			_btn(Rect2(r.position + Vector2(374, 7), Vector2(114, 30)), "%d coins" % price(it), "buy", k, p.coins >= price(it), true)
+		_txt(Vector2(x, y + ceili(g.stock.size() / 2.0) * 56 + 22), "Gear is worn: a helmet, chestpiece, legs, boots, two rings, three trinkets and a shield.", 13, Color("#8a8494"))
 	elif tab == "sell":
 		_picker(R, "Pick an item to sell (the merchant pays 30%)")
 		var it = _sel_item()
@@ -317,7 +344,7 @@ func _draw_shop(R: Rect2, x: float, y: float) -> void:
 		if not junk.is_empty():
 			var jv := 0
 			for t in junk: jv += sell_val(t)
-			_btn(Rect2(x, R.end.y - 90, 300, 34), "Sell all Common and Uncommon in the pack (+%d)" % jv, "selljunk", null, true)
+			_btn(Rect2(x, y + 150, 400, 34), "Sell all Common and Uncommon in the pack (+%d)" % jv, "selljunk", null, true)
 	else:
 		_picker(R, "Pick an item to reforge (a new random modifier)")
 		var it2 = _sel_item()
@@ -331,7 +358,7 @@ func _short(it: Dictionary) -> String:
 		"atk": return "%s · %d damage" % [ItemArt.kind_name(it), roundi(g.player.w_dmg(it))]
 		"arm", "trk":
 			var bits: Array = []
-			for k in it.s: bits.append(("+%d%% " % roundi(float(it.s[k]) * 100) if k in Player.PCT else "%+.*f " % [1 if k == "regen" else 0, float(it.s[k])]) + Player.STAT_NAMES[k])
+			for k in it.s: bits.append(("%+d%% " % roundi(float(it.s[k]) * 100) if k in Player.PCT else "%+.*f " % [1 if k == "regen" else 0, float(it.s[k])]) + Player.STAT_NAMES[k])
 			return ", ".join(bits)
 		"shd": return "a gemstone: teaches %s when set into a wand at the Wand Shop's anvil" % Wands.spell_of(it)[0]
 		"potion": return "heals 40% of your max HP"
@@ -375,7 +402,7 @@ func _draw_gamble(R: Rect2, x: float, y: float) -> void:
 	_btn(Rect2(x + 400, y + 44, 90, 32), "All in", "bet", -1, p.coins >= 1, true)
 	y += 110
 	_txt(Vector2(x, y), "Gamble gear", 18, Color("#f6cf4e"))
-	y = _wrap(Vector2(x, y + 22), "Stake an item for a 45% shot at a new item one rarity higher, or pay coins to try upgrading it in place (lower odds at higher rarity; you keep it if it fails).", 13, Color("#c9c4d4"), 560)
+	y = _wrap(Vector2(x, y + 22), "Stake an item for a 45% shot at a new item one rarity higher, or pay coins to try upgrading it in place (lower odds at higher rarity; you keep it if it fails).", 13, Color("#c9c4d4"), minf(560.0, R.end.x - 510.0 - x))
 	_picker(R, "Pick an item")
 	var it = _sel_item()
 	if it == null: return
@@ -394,8 +421,8 @@ func _draw_grace(R: Rect2, x: float, y: float) -> void:
 	# the character card (BATCH 3): who you are, how old, immortal or Hardcore
 	var c := Chars.me()
 	var ag: float = float(c.age)
-	var cr := Rect2(x, y - 22, 1000, 58)
-	draw_rect(cr, Color(1, 1, 1, 0.04))
+	var cr := Rect2(x, y - 22, minf(1000.0, head_end() - x), 58)
+	UIKit.card(self, cr, Color(1, 1, 1, 0.04))
 	var line := "%s · age %d (%d months)%s%s" % [Chars.STAGE[Chars.stage(ag)], floori(ag), roundi((ag - floorf(ag)) * 12.0), " · immortal" if c.imm else "", " · HARDCORE" if c.hard else ""]
 	_txt(cr.position + Vector2(10, 20), c.name, 18, Color("#ffcf6a"))
 	_txt(cr.position + Vector2(20 + font.get_string_size(c.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x, 20), line, 13, Color("#ff6a5a") if c.hard else Color("#c9c4d4"))
@@ -406,7 +433,7 @@ func _draw_grace(R: Rect2, x: float, y: float) -> void:
 	_txt(cr.position + Vector2(maxf(340.0, 30.0 + font.get_string_size(c.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x + font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x), 20), "Gathering %d · Building %d" % [gl, bl2], 13, Color("#9ae07a"))
 	if not c.imm and not c.get("tearsUsed", false):
 		_btn(Rect2(cr.end.x - 330, cr.position.y + 12, 320, 30), ("Really? You'd stay %d forever. Click again." % floori(ag)) if tears_sure else "Drink the Tears of Immortality", "tears", null, true)
-	y += 50
+	y += 62
 	var K := Skills.sk(g)
 	var need := Skills.xp_need(int(K.L))
 	_txt(Vector2(x, y), "Level %d" % K.L, 24, Color("#ffd870"))
@@ -421,7 +448,7 @@ func _draw_grace(R: Rect2, x: float, y: float) -> void:
 		var A: Dictionary = Skills.RSK[a]
 		var n := Skills.skill(g, a)
 		var r := Rect2(x + (k % 2) * 560, y + (k / 2) * 50, 540, 44)
-		draw_rect(r, Color(1, 1, 1, 0.04))
+		UIKit.card(self, r, Color(1, 1, 1, 0.04))
 		draw_rect(Rect2(r.position, Vector2(4, r.size.y)), Color(A.c))
 		_txt(r.position + Vector2(12, 18), "%s  %d/%d  · %s" % [A.n, n, Skills.MAXSK, A.d], 14, Color(A.c))
 		_txt(r.position + Vector2(12, 36), Skills.fx(a, n), 12, Color("#c9c4d4"))
@@ -430,7 +457,7 @@ func _draw_grace(R: Rect2, x: float, y: float) -> void:
 			_btn(Rect2(r.end.x - 150 + q * 50, r.position.y + 8, 44, 28), "+%d" % amt, "skup", [a, amt], int(K.pts) >= 1 and n < Skills.MAXSK, true)
 			q += 1
 		k += 1
-	y += ceili(Skills.RSK.size() / 2.0) * 50 + 6
+	y += ceili(Skills.RSK.size() / 2.0) * 50 + 16
 	y = _wrap(Vector2(x, y), "Starting out: 100 health, 100 stamina, 100 mana, 2 health back per second and no critical hits. Spell weapons (staves, tomes, rods, beams, auras...) use mana and grow with Intelligence, never Strength; other weapons use a little stamina and grow with Strength.", 12, Color("#a8a2b4"), _wrap_w(R))
 	var rc := Skills.respec_cost(g)
 	_btn(Rect2(x, y + 8, 380, 30), ("Click again: unlearn everything for %d coins" if respec_sure else "Unlearn all skills (%d coins)") % rc, "respec", null, p.coins >= rc)
@@ -472,7 +499,7 @@ func _draw_stairs(R: Rect2, x: float, y: float) -> void:
 	_btn(Rect2(x, y + 10, 280, 44), "Take the stairs down to floor 1", "descend", 1, true, true)
 	var cr: bool = g.myth.cave_ready()
 	_btn(Rect2(x + 300, y + 10, 400, 44), "The Coin Cave: 3 waves, double coins" if cr else "The Coin Cave reopens in %d min" % g.myth.cave_mins(), "coincave", null, cr, cr)
-	_btn(Rect2(x + 710, y + 10, 220, 44), "A red door: Satan", "satan")
+	_btn(Rect2(x + 710, y + 10, 180, 44), "A red door: Satan", "satan")
 	var top: int = max(1, int(g.prog.get("best", 0)), g.best_floor)
 	for f in range(1, top + 1):
 		var i := f - 1
@@ -718,9 +745,8 @@ func _draw_wands(R: Rect2, x: float, y: float) -> void:
 	var p = g.player
 	var pm := Wands.price_mul(g)
 	_txt(Vector2(x, y), "The Wand Shop", 24, Color("#c890ff"))
-	var tx := x + 210
-	for T in [["wands", "Buy a wand"], ["gems", "Buy gems"], ["anvil", "Magic anvil"], ["craft", "Craft a wand"]]:
-		_btn(Rect2(tx, y - 24, 140, 30), T[1], "tab", T[0], true, tab == T[0]); tx += 148
+	var tx := x + UIKit.measure("The Wand Shop", 24) + 20
+	_head_tabs(tx, y, [["wands", "Buy a wand"], ["gems", "Buy gems"], ["anvil", "Magic anvil"], ["craft", "Craft a wand"]])
 	y += 22
 	match tab:
 		"wands":
@@ -729,7 +755,7 @@ func _draw_wands(R: Rect2, x: float, y: float) -> void:
 			for i in L.size():
 				var o: Dictionary = L[i]; var w: Dictionary = o.w
 				var r := Rect2(x + (i % 2) * 560, y + 6 + (i / 2) * 120, 540, 110)
-				draw_rect(r, Color(1, 1, 1, 0.04))
+				UIKit.card(self, r, Color(1, 1, 1, 0.04))
 				ItemDraw.icon(self, w, Rect2(r.position + Vector2(8, 8), Vector2(48, 48)))
 				_txt(r.position + Vector2(66, 26), DB.full_name(w), 16, ItemDraw.rc(w.rar))
 				_txt(r.position + Vector2(66, 46), "%d gem slot%s · %d damage" % [Wands.slots(w), "" if Wands.slots(w) == 1 else "s", roundi(p.w_dmg(w))], 12, Color("#a8a2b4"))
@@ -745,10 +771,10 @@ func _draw_wands(R: Rect2, x: float, y: float) -> void:
 			for sk in Wands.RGEM:
 				if sk == "earthshape": continue   # found only as loot
 				var r := Rect2(x + (k % 2) * 560, y + 4 + (k / 2) * 66, 540, 60)
-				draw_rect(r, Color(1, 1, 1, 0.04))
+				UIKit.card(self, r, Color(1, 1, 1, 0.04))
 				ItemDraw.icon(self, {"cat": "shd", "sk": sk, "rar": 2}, Rect2(r.position + Vector2(4, 6), Vector2(48, 48)))
 				_txt(r.position + Vector2(58, 20), Wands.RGEM[sk][0], 15, Color(Wands.RGEM[sk][1]))
-				_txt(r.position + Vector2(58 + font.get_string_size(Wands.RGEM[sk][0], HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 10, 20), " → ".join(Wands.RSPL[sk].map(func(q): return q[0])), 12, Color("#a8a2b4"))
+				_txt(r.position + Vector2(58 + font.get_string_size(Wands.RGEM[sk][0], HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 10, 20), Wands.RSPL[sk][0][0] if Wands.RSPL[sk][0][0] == Wands.RSPL[sk][-1][0] else " → ".join(Wands.RSPL[sk].map(func(q): return q[0])), 12, Color("#a8a2b4"))
 				for rr in 4:
 					var c2 := roundi(Wands.GEMP[rr] * pm)
 					_btn(Rect2(r.position.x + 58 + rr * 118, r.position.y + 28, 112, 26), "%s %dk" % [DB.RN[rr], roundi(c2 / 1000.0)], "wgem", [sk, rr], p.coins >= c2)
@@ -770,7 +796,7 @@ func _draw_wands(R: Rect2, x: float, y: float) -> void:
 			for i in Wands.slots(w):
 				var r := Rect2(x + i * kst, y, kst - 10.0, 150)
 				var kc := r.size.x / 2.0
-				draw_rect(r, Color(1, 1, 1, 0.05)); draw_rect(r, Color("#3e3124"), false, 1.0)
+				UIKit.card(self, r, Color(1, 1, 1, 0.05)); draw_rect(r, Color("#3e3124"), false, UIKit.hairline(self))
 				_txt(r.position + Vector2(kc, 18), "Key %d" % (i + 1), 13, Color("#ffcf6a"), true)
 				if i < w.sock.size():
 					var gm: Dictionary = w.sock[i]
@@ -798,7 +824,7 @@ func _draw_wands(R: Rect2, x: float, y: float) -> void:
 				var hw: int = p.mats.get(wid, 0); var hc: int = p.mats.get(cid, 0)
 				var cost := Wands.craft_cost(g, r)
 				var rr := Rect2(x + (r % 2) * 560, y + 4 + (r / 2) * 76, 540, 70)
-				draw_rect(rr, Color(1, 1, 1, 0.04))
+				UIKit.card(self, rr, Color(1, 1, 1, 0.04))
 				_txt(rr.position + Vector2(10, 22), Wands.RWANDS[r][0], 16, ItemDraw.rc(r))
 				_txt(rr.position + Vector2(170, 22), "%s · %d slot%s" % [DB.RN[r], Wands.slots({"rar": r}), "" if r == 0 else "s"], 12, Color("#a8a2b4"))
 				_txt(rr.position + Vector2(10, 44), "%s %d/3 · %s %d/1 · %d coins" % [Wands.WOODS[r], hw, Wands.CORES[r], hc, cost], 12, Color("#c9c4d4"))
@@ -856,9 +882,8 @@ func _draw_smith(R: Rect2, x: float, y: float) -> void:
 	var p = g.player
 	var D: Dictionary = Forge.SHOP[mode]
 	_txt(Vector2(x, y), D.n, 24, Color(D.col))
-	var tx := x + 260
-	for T in [["sbuy", "Buy"], ["srep", "Repair"], ["sfg", "Use the forge"]]:
-		_btn(Rect2(tx, y - 24, 140, 30), T[1], "tab", T[0], true, tab == T[0]); tx += 148
+	var tx := x + UIKit.measure(D.n, 24) + 20
+	_head_tabs(tx, y, [["sbuy", "Buy"], ["srep", "Repair"], ["sfg", "Use the forge"]])
 	y = _wrap(Vector2(x, y + 24), "%s: \"%s\"" % [D.keeper, D.hi], 14, Color("#c9a878"), _wrap_w(R))
 	match tab:
 		"sbuy":
@@ -868,7 +893,7 @@ func _draw_smith(R: Rect2, x: float, y: float) -> void:
 			for i in L.size():
 				var o: Dictionary = L[i]; var it: Dictionary = o.it
 				var r := Rect2(x + (i % 3) * (cw + 10.0), y + 8 + (i / 3) * 132, cw, 124)
-				draw_rect(r, Color(1, 1, 1, 0.02 if o.sold else 0.05))
+				UIKit.card(self, r, Color(1, 1, 1, 0.02 if o.sold else 0.05))
 				ItemDraw.icon(self, it, Rect2(r.position + Vector2(8, 8), Vector2(48, 48)))
 				_txt(r.position + Vector2(64, 24), UIKit.cut(DB.full_name(it), cw - 72, 15), 15, ItemDraw.rc(it.rar))
 				_txt(r.position + Vector2(64, 42), UIKit.cut("%s · %s" % [DB.RN[mini(9, it.rar)], it.forged.grade], cw - 72, 12), 12, Color("#a8a2b4"))
@@ -888,7 +913,7 @@ func _draw_smith(R: Rect2, x: float, y: float) -> void:
 			for i in L2.size():
 				var it2: Dictionary = L2[i]
 				var r2 := Rect2(x, y + 8 + i * 56, 700, 50)
-				draw_rect(r2, Color(1, 1, 1, 0.05))
+				UIKit.card(self, r2, Color(1, 1, 1, 0.05))
 				ItemDraw.icon(self, it2, Rect2(r2.position + Vector2(4, 4), Vector2(42, 42)))
 				_txt(r2.position + Vector2(56, 22), DB.full_name(it2), 14, ItemDraw.rc(it2.rar))
 				_txt(r2.position + Vector2(56, 40), "%d/%d%s" % [roundi(it2.dur), it2.durMax, " · broken" if float(it2.dur) <= 0.0 else ""], 12, Color("#a8a2b4"))
@@ -906,9 +931,7 @@ func _draw_move(R: Rect2, x: float, y: float) -> void:
 	if p.mv == null: p.mv = Move.new(g, p)
 	var mv: Move = p.mv
 	var M := mv.S()
-	_txt(Vector2(x, y), "Movement", 24, Color("#a8d8ff"))
-	_txt(Vector2(x + UIKit.measure("Movement", 24) + 16, y), "You are on %s. Movement has its own masteries and gear; it doesn't use your combat skills or your magic." % Move.TER[mv.ter][0], 12, Color("#a8a2b4"))
-	y += 22
+	y = title(R, x, y, "Movement", 24, Color("#a8d8ff"), "Underfoot: %s. Movement has its own masteries and gear; it doesn't use your combat skills or your magic." % str(Move.TER[mv.ter][0]).to_lower(), 12) + 22
 	var LW: float = R.size.x - 540.0   # the left part; the outfitter is on the right
 	var abil := [["Sprint", "hold Ctrl while moving"], ["Slide", "X while sprinting; jump out of it for a long jump"], ["Short and long jumps", "tap Space for a hop, hold it for the full jump"],
 		["Climb", "hold W and Space against a wall, cliff, tree or spire in the open world"], ["Wall run", "sprint-jump along a wall and keep holding W; Space kicks off"],
@@ -921,7 +944,7 @@ func _draw_move(R: Rect2, x: float, y: float) -> void:
 	for mk in Move.MAST:
 		var X: Array = Move.MAST[mk]; var m: Dictionary = M.m[mk]
 		var r := Rect2(x + (k % 2) * (LW / 2.0), y + (k / 2) * 58, LW / 2.0 - 8, 54)
-		draw_rect(r, Color(1, 1, 1, 0.04)); draw_rect(Rect2(r.position, Vector2(4, r.size.y)), Color(X[1]))
+		UIKit.card(self, r, Color(1, 1, 1, 0.04)); draw_rect(Rect2(r.position, Vector2(4, r.size.y)), Color(X[1]))
 		var lv := int(m.l); var nd := Move.need(lv)
 		_txt(r.position + Vector2(12, 18), "%s · level %d%s" % [X[0], lv, " (max)" if lv >= Move.P.maxL else " · %d / %d" % [floori(m.x), nd]], 14, Color(X[1]))
 		draw_rect(Rect2(r.position + Vector2(12, 24), Vector2(200, 5)), Color("#1a1410"))
@@ -929,24 +952,23 @@ func _draw_move(R: Rect2, x: float, y: float) -> void:
 		var nxt := ""
 		for tl in X[4]:
 			if lv < int(tl): nxt = "Level %d: %s" % [tl, X[4][tl]]; break
-		_txt(r.position + Vector2(12, 44), (X[2] + " Each level: " + X[3] + ".") if nxt == "" else nxt, 10, Color("#a8a2b4"))
+		var about := UIKit.wrap_lines((X[2] + " Each level: " + X[3] + ".") if nxt == "" else nxt, r.size.x - 36.0, 10)
+		for i in mini(2, about.size()): _txt(r.position + Vector2(12, 40 + i * 11), about[i], 10, Color("#a8a2b4"))
 		k += 1
-	y += 4 * 58 + 6
+	y += 4 * 58 + 14
 	# gear: what you own, what's on, the outfitter
 	_txt(Vector2(x, y + 4), "Traversal gear", 16, Color("#ffd8a8"))
-	var gx := x; var gy := y + 14
+	y += 14
 	for sl in Move.SLOT:
-		var cur: String = M.eq.get(sl, "")
-		_txt(Vector2(gx, gy + 14), "%s: %s" % [Move.SLOT[sl], Move.GEAR[cur][1] if cur != "" else "nothing"], 12, Color("#f6cf4e") if cur != "" else Color("#8a8494"))
-		var bx := gx
-		for id in M.gear:
-			if Move.GEAR[id][0] != sl: continue
+		var cur: String = M.eq.get(sl, ""); var own: Array = M.gear.filter(func(id): return Move.GEAR[id][0] == sl)
+		_txt(Vector2(x, y + 16), Move.SLOT[sl] + (": none" if own.is_empty() else ""), 12, Color("#f6cf4e") if cur != "" else Color("#8a8494"))
+		var bx := x + 104
+		for id in own:
 			var lab: String = ("Take off " if cur == id else "") + Move.GEAR[id][1]
 			var bw := font.get_string_size(lab, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 18
-			_btn(Rect2(bx, gy + 18, bw, 22), lab, "mveq", id, true, cur == id); bx += bw + 4
-		gy += 46
-		if gy > y + 14 + 46 * 2: gy = y + 14; gx += LW / 2.0
-	y += 14 + 46 * 3 + 4
+			_btn(Rect2(bx, y, bw, 22), lab, "mveq", id, true, cur == id); bx += bw + 4
+		y += 17 if own.is_empty() else 24
+	y += 8
 	# profiles and hidden techniques
 	var px := x
 	_txt(Vector2(x, y + 8), "Profiles:", 13, Color("#ffd8a8"))
@@ -962,8 +984,7 @@ func _draw_move(R: Rect2, x: float, y: float) -> void:
 		var t: String = (Move.SEC[sk][0] + ": " + Move.SEC[sk][3]) if M.sec.has(sk) else ("???: " + Move.SEC[sk][1])
 		_txt(Vector2(sx, y + 4), t, 11, Color("#cfe8b0") if M.sec.has(sk) else Color("#7a6e5e")); y += 15
 	# routes and portals (trn): what you know, and your own portal stone
-	y += 8
-	_txt(Vector2(sx, y + 4), g.transport.summary(), 11, Color("#c8d8f0")); y += 10
+	_txt(Vector2(sx, y + 6), g.transport.summary(), 11, Color("#c8d8f0")); y += 10
 	_btn(Rect2(sx, y + 4, 320, 22), ("Move my portal stone here" if g.transport.S().own != null else "Set my portal stone here") + " (1500 coins)", "trnown", null, g.in_wild and p.coins >= 1500)
 	# the outfitter
 	var ox := R.end.x - 500.0; var oy := R.position.y + 80
@@ -1005,9 +1026,7 @@ func _stable_act(a: String, arg: String) -> void:
 
 func _draw_stable(R: Rect2, x: float, y: float) -> void:
 	var M = g.mounts; var C: Dictionary = M.rhc()
-	_txt(Vector2(x, y), "The Stablemaster (Wenna)", 26, Color("#ffcf9a"))
-	_txt(Vector2(x + maxf(340.0, UIKit.measure("The Stablemaster (Wenna)", 26) + 16), y), "Tame creatures out in the world by riding them; keep them here. V calls your mount.", 13, Color("#a8a2b4"))
-	y += 30
+	y = title(R, x, y, "The Stablemaster (Wenna)", 26, Color("#ffcf9a"), "Tame creatures out in the world by riding them; keep them here. V calls your mount.") + 30
 	var tx := x
 	for t in [["horse", "Horse Stable"], ["beast", "Beast Stable"], ["pen", "Breeding pen"], ["pets", "Pets"]]:
 		var bw := font.get_string_size(t[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 24
@@ -1028,7 +1047,7 @@ func _draw_stable(R: Rect2, x: float, y: float) -> void:
 		for k in Pets.PETS:
 			var D2: Dictionary = Pets.PETS[k]
 			var r := Rect2(x, y, R.size.x - 48, 50)
-			draw_rect(r, Color(0.09, 0.07, 0.11, 0.95)); draw_rect(Rect2(r.position, Vector2(4, r.size.y)), Color(D2.c))
+			UIKit.card(self, r, Color(0.09, 0.07, 0.11, 0.95)); draw_rect(Rect2(r.position, Vector2(4, r.size.y)), Color(D2.c))
 			_txt(r.position + Vector2(14, 21), D2.n, 17, Color(D2.c))
 			_txt(r.position + Vector2(14, 41), "It " + D2.d + ".", 13, Color("#a8a2b4"))
 			var have: bool = P != null and P.kind == k
@@ -1059,7 +1078,7 @@ func _draw_stable(R: Rect2, x: float, y: float) -> void:
 		var S0: Dictionary = Mounts.SP[c.sp]
 		var act: bool = C.act == c.id
 		var r2 := Rect2(x, y, R.size.x - 48, 52)
-		draw_rect(r2, Color("#3a2e1a") if act else Color(0.09, 0.07, 0.11, 0.95))
+		UIKit.card(self, r2, Color("#3a2e1a") if act else Color(0.09, 0.07, 0.11, 0.95))
 		draw_rect(Rect2(r2.position, Vector2(4, r2.size.y)), Color(Mounts.RAR_C[Mounts.rar(c.sp)]))
 		_txt(r2.position + Vector2(14, 19), c.name, 16, Color.WHITE)
 		var G = Breed.genes(c); var brd = Breed.breed_of(g, c)
@@ -1077,7 +1096,7 @@ func _draw_stable(R: Rect2, x: float, y: float) -> void:
 			bx -= bw2 + 6; _btn(Rect2(bx, r2.position.y + 13, bw2, 26), lab, "rmove", arg)
 		if not act: bx -= 76; _btn(Rect2(bx, r2.position.y + 13, 70, 26), "Ride", "ract", arg, Breed.grown(g, c))
 		bx -= 86; _btn(Rect2(bx, r2.position.y + 13, 80, 26), "Lineage", "blin", c.id)
-		y += 58
+		y += 55
 
 
 # ---------------------------------------------------------------- the breeding pen (brdPenUI, brdCard, brdLineUI)
@@ -1085,7 +1104,7 @@ func _draw_stable(R: Rect2, x: float, y: float) -> void:
 ## a creature's card: colours, speed and jump, temperament, looks, the eleven stats and its mutations
 func _brd_card(c: Dictionary, r: Rect2) -> void:
 	var G = Breed.genes(c); var S0: Dictionary = Mounts.SP[c.sp]; var brd = Breed.breed_of(g, c); var bs = Breed.base(c.sp, brd)
-	draw_rect(r, Color(0.12, 0.09, 0.07, 0.95)); draw_rect(Rect2(r.position, Vector2(4, r.size.y)), Color(Mounts.RAR_C[Mounts.rar(c.sp)]))
+	UIKit.card(self, r, Color(0.12, 0.09, 0.07, 0.95)); draw_rect(Rect2(r.position, Vector2(4, r.size.y)), Color(Mounts.RAR_C[Mounts.rar(c.sp)]))
 	var x := r.position.x + 14; var y := r.position.y + 20
 	_txt(Vector2(x, y), c.name, 17, Color.WHITE)
 	_txt(Vector2(x + font.get_string_size(c.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 10, y), S0.n + ("  ·  " + brd.n + " breed" if brd != null else "") + "  ·  generation %d" % int(G.gen) + ("" if Breed.grown(g, c) else "  ·  growing %d%%" % roundi(Breed.grow(g, c) * 100)), 12, Color("#a89a86"))
@@ -1101,15 +1120,15 @@ func _brd_card(c: Dictionary, r: Rect2) -> void:
 	if G.eg: looks.append("shining eyes")
 	_txt(Vector2(x + 32, y + 24), Breed.TMP.get(G.tmp, G.tmp) + "  ·  Looks: " + (", ".join(looks) if not looks.is_empty() else "plain"), 12, Color("#c8bca8"))
 	y += 40
-	var col := 0
+	var col := 0; var cw := r.size.x / 2.0 - 10.0; var lw := minf(130.0, cw - 144.0)   # two columns: a stat's name, its bar, its number
 	for k in Breed.K:
 		if bs[k] <= 0: continue
-		var bx := x + (col % 2) * (r.size.x / 2.0 - 10); var by := y + (col / 2) * 16
+		var bx := x + (col % 2) * cw; var by := y + (col / 2) * 16
 		_txt(Vector2(bx, by + 4), Breed.KN[k], 11, Color("#c8bca8"))
 		var v: int = int(G.st[k])
-		draw_rect(Rect2(bx + 110, by - 3, 130, 6), Color("#1a1410"))
-		draw_rect(Rect2(bx + 110, by - 3, 130 * minf(1.0, v / 100.0), 6), Color("#f6cf4e") if v >= bs[k] + 16 else Color("#8ab86a"))
-		_txt(Vector2(bx + 248, by + 4), str(v), 11, Color.WHITE)
+		draw_rect(Rect2(bx + 110, by - 3, lw, 6), Color("#1a1410"))
+		draw_rect(Rect2(bx + 110, by - 3, lw * minf(1.0, v / 100.0), 6), Color("#f6cf4e") if v >= bs[k] + 16 else Color("#8ab86a"))
+		_txt(Vector2(bx + 118 + lw, by + 4), str(v), 11, Color.WHITE)
 		col += 1
 	if not G.mut.is_empty():
 		_txt(Vector2(x, y + ceili(col / 2.0) * 16 + 10), " · ".join(G.mut.map(func(q): return Breed.MUT[q])), 12, Color("#d8b8ff"))
@@ -1126,7 +1145,7 @@ func _draw_pen(R: Rect2, x: float, y: float) -> void:
 		var c: Dictionary = o.c; var G = Breed.genes(c)
 		var s_: String = "A" if bsel[0] == c.id else ("B" if bsel[1] == c.id else "")
 		var r := Rect2(x, yy, lw, 30)
-		draw_rect(r, Color("#3a2e1a") if s_ != "" else Color(0.09, 0.07, 0.11, 0.95))
+		UIKit.card(self, r, Color("#3a2e1a") if s_ != "" else Color(0.09, 0.07, 0.11, 0.95))
 		_txt(r.position + Vector2(8, 13), c.name, 14, Color.WHITE)
 		_txt(r.position + Vector2(8, 26), "%s · gen %d · %s · bond %d%%%s" % [Mounts.SP[c.sp].n, int(G.gen), G.tmp, roundi(float(c.get("bond", 0.0)) * 100), "" if Breed.grown(g, c) else " · growing"], 11, Color("#a89a86"))
 		_btn(Rect2(r.end.x - 214, yy + 3, 68, 24), ("✓ " if s_ == "A" else "") + "First", "bsel", [0, c.id], true, s_ == "A")
@@ -1150,7 +1169,7 @@ func _draw_pen(R: Rect2, x: float, y: float) -> void:
 	var a: Dictionary = A.c; var b: Dictionary = B.c
 	var bad = Breed.check(g, a, b); var cp = Breed.compat(a, b)
 	var ga = Breed.genes(a); var gb = Breed.genes(b)
-	draw_rect(Rect2(px, y, pw, 330), Color(0.08, 0.12, 0.08, 0.95)); draw_rect(Rect2(px, y, 4, 330), Color("#8ab86a") if cp else Color("#c0302a"))
+	UIKit.card(self, Rect2(px, y, pw, 330), Color(0.08, 0.12, 0.08, 0.95)); draw_rect(Rect2(px, y, 4, 330), Color("#8ab86a") if cp else Color("#c0302a"))
 	var yy2 := y + 20
 	_txt(Vector2(px + 14, yy2), "%s and %s" % [a.name, b.name], 16, Color.WHITE); yy2 += 20
 	var sps: Array = [a.sp] if a.sp == b.sp else [a.sp, b.sp]
@@ -1220,12 +1239,11 @@ func M_caravan() -> bool: return g.player.mv != null and g.player.mv.caravan_sho
 
 func _draw_people(R: Rect2, x: float, y: float) -> void:
 	var S5 := Talk.st(g); var PE = g.people; var p = g.player
-	_txt(Vector2(x, y), "People", 26, Color("#ffcf9a"))
-	_txt(Vector2(x + UIKit.measure("People", 26) + 16, y), "Everyone you have talked to, and how they feel about you. T talks to whoever is near; type whatever you like. Romance is only for adults.", 12, Color("#a8a2b4"))
-	y += 22
+	y = title(R, x, y, "People", 26, Color("#ffcf9a"), "Everyone you have talked to, and how they feel about you. T talks to whoever is near; type whatever you like. Romance is only for adults.", 12) + 22
 	# married, courting, rings
-	draw_rect(Rect2(x, y, R.size.x - 48, 36), Color(0.12, 0.08, 0.1, 0.95))
 	var lk = PE.lover_key()
+	var two: bool = R.size.x < 1200.0 and (lk != null or S5.get("wed") != null)   # no room for the rings beside your sweetheart: they go under
+	UIKit.card(self, Rect2(x, y, R.size.x - 48, 72 if two else 36), Color(0.12, 0.08, 0.1, 0.95))
 	if S5.get("wed") != null:
 		_txt(Vector2(x + 10, y + 23), "💍 Married to %s" % PE.name_of(S5.wed), 16, Color("#ffcf6a"))
 		_btn(Rect2(x + 300, y + 5, 90, 26), "Divorce", "pdiv")
@@ -1237,7 +1255,8 @@ func _draw_people(R: Rect2, x: float, y: float) -> void:
 		if M0.st == "engaged": _btn(Rect2(bx, y + 5, 170, 26), "Hold the wedding", "pwed", null, true, true); bx += 176
 		_btn(Rect2(bx, y + 5, 100, 26), "Break up", "pbreak")
 	else: _txt(Vector2(x + 10, y + 23), "Single.", 15, Color("#a8a2b4"))
-	var rx := R.end.x - 24 - 560
+	var rx := R.end.x - 24 - 540
+	if two: rx = x + 10; y += 36
 	_txt(Vector2(rx, y + 23), "Rings: %d" % int(S5.rings), 13, Color.WHITE)
 	_btn(Rect2(rx + 66, y + 5, 170, 26), "Buy a ring (%s)" % "5,000", "pring", null, p.coins >= People.RING)
 	_txt(Vector2(rx + 246, y + 23), "Starlight: %d" % int(S5.star), 13, Color.WHITE)
@@ -1261,7 +1280,7 @@ func _draw_people(R: Rect2, x: float, y: float) -> void:
 		var cx := x + (i % 2) * (cw + 8); var cy := y + (i / 2) * 84
 		if cy > R.end.y - 110: _txt(Vector2(x, R.end.y - 40), "...and %d more" % (met.size() - i), 12, Color("#a8a2b4")); break
 		var r := Rect2(cx, cy, cw, 78)
-		draw_rect(r, Color(0.1, 0.08, 0.06, 0.95))
+		UIKit.card(self, r, Color(0.1, 0.08, 0.06, 0.95))
 		_txt(r.position + Vector2(10, 18), P2.name.left(1).to_upper() + P2.name.substr(1), 15, Color("#ffcf6a"))
 		_txt(r.position + Vector2(18 + font.get_string_size(P2.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x, 18), P2.job, 11, Color("#a89a86"))
 		var s := Talk.status(M2, P2)
@@ -1280,7 +1299,7 @@ func _draw_people(R: Rect2, x: float, y: float) -> void:
 		if lk2.has("fear"): know.append("afraid of " + P2.fear)
 		if lk2.has("dream"): know.append("dream: " + P2.dream)
 		if M2.get("want") != null: know.append("wants " + Talk.mat_name(g, M2.want))
-		_txt(r.position + Vector2(10, 53), (" · ".join(know) if not know.is_empty() else "Talk more to learn about them.").left(96), 11, Color("#d8d0c4") if not know.is_empty() else Color("#7a6e5e"))
+		_txt(r.position + Vector2(10, 53), UIKit.cut(" · ".join(know) if not know.is_empty() else "Talk more to learn about them.", cw - 116, 11), 11, Color("#d8d0c4") if not know.is_empty() else Color("#7a6e5e"))
 		_txt(r.position + Vector2(10, 70), "Usually " + PE.where(P2.key), 11, Color("#a89a86"))
 		var tracking: bool = S5.get("track") == P2.key
 		_btn(Rect2(r.end.x - 96, r.position.y + 50, 88, 22), "Stop" if tracking else "Track", "puntrack" if tracking else "ptrack", P2.key, true, tracking)
@@ -1305,7 +1324,7 @@ func _draw_church(R: Rect2, x: float, y: float) -> void:
 		var P: Array = People.PRAYERS[i]
 		var ok: bool = f >= int(P[0]); var used: bool = int(C.pr.get(str(i), -1)) == d
 		var r := Rect2(x + (i % 3) * (cw + 8), y + (i / 3) * 78, cw, 72)
-		draw_rect(r, Color(0.1, 0.08, 0.06, 0.95)); draw_rect(Rect2(r.position, Vector2(4, r.size.y)), Color("#fff0b0") if ok else Color("#3e3124"))
+		UIKit.card(self, r, Color(0.1, 0.08, 0.06, 0.95)); draw_rect(Rect2(r.position, Vector2(4, r.size.y)), Color("#fff0b0") if ok else Color("#3e3124"))
 		_txt(r.position + Vector2(12, 18), (P[1] if ok else "🔒 " + P[1]) + "   ", 14, Color("#fff0b0") if ok else Color("#9a8468"))
 		_txt(r.position + Vector2(r.size.x - 70, 18), "Faith %d" % P[0], 11, Color("#a89a86"))
 		_wrap(Vector2(r.position.x + 12, r.position.y + 36), P[2], 11, Color("#c8bca8"), cw - 110)
@@ -1330,7 +1349,7 @@ func _draw_housing(R: Rect2, x: float, y: float) -> void:
 		y += 14
 		var i := 0
 		for k in Aldmoor.STYLES:
-			_btn(Rect2(x + i * 250, y, 240, 30), "Build a %s Cottage · %d" % [Aldmoor.STYLES[k].n, Aldmoor.PRICE.build], "hbuild", k, g.player.coins >= Aldmoor.PRICE.build, k == "timber"); i += 1
+			_btn(Rect2(x + i * 250, y, 240, 30), "Build %s Cottage · %d" % [Breed.an(Aldmoor.STYLES[k].n), Aldmoor.PRICE.build], "hbuild", k, g.player.coins >= Aldmoor.PRICE.build, k == "timber"); i += 1
 		y += 40
 		_btn(Rect2(x, y, 300, 30), "Buy a Townhouse · %d" % Aldmoor.PRICE.buy, "hbuy", null, g.player.coins >= Aldmoor.PRICE.buy)
 		return
@@ -1351,7 +1370,7 @@ func _draw_housing(R: Rect2, x: float, y: float) -> void:
 		var F: Array = Aldmoor.FURN[j]
 		var have: int = int(H.f.get(F[0], 0)); var mx: int = Aldmoor.CH_MAX[t] if F[0] == "chest" else 1
 		var r := Rect2(x + (j % 2) * (cw + 16), y + (j / 2) * 56, cw, 50)
-		draw_rect(r, Color(0.1, 0.08, 0.06, 0.95))
+		UIKit.card(self, r, Color(0.1, 0.08, 0.06, 0.95))
 		_txt(r.position + Vector2(12, 20), F[1] + ("  (%d/%d)" % [have, mx] if F[0] == "chest" else ("  ✓" if have > 0 else "")), 15, Color("#fff0b0"))
 		_txt(r.position + Vector2(12, 40), F[2], 11, Color("#c8bca8"))
 		if have < mx: _btn(Rect2(r.end.x - 110, r.position.y + 10, 100, 28), "%d coins" % Aldmoor.PRICE[F[0]], "hfurn", F[0], g.player.coins >= Aldmoor.PRICE[F[0]])
@@ -1361,7 +1380,7 @@ func _draw_housing(R: Rect2, x: float, y: float) -> void:
 func _draw_tshop(R: Rect2, x: float, y: float) -> void:
 	var p = g.player; var sh: Dictionary = tshop
 	if sh.is_empty(): return
-	_txt(Vector2(x, y), sh.name, 24, Color("#f6cf4e"))
+	_head(x, y, sh.name, 24, Color("#f6cf4e"))
 	y += 22
 	var blurb: String = {"trink": "Custom trinkets made in the %s, with that land's own blessing on top of their usual powers." % Wild.WNAME.get(sh.bk, "wilds"),
 		"alch": "Potions and elixirs. An elixir blesses you for a while.", "gem": "Cut gems for your wands: each teaches a spell.", "arms": "Weapons and armor from the local forges."}.get(sh.sk, "")
@@ -1377,7 +1396,7 @@ func _draw_tshop(R: Rect2, x: float, y: float) -> void:
 			"elix": nm = it.name; sub = g.roads.elix_txt(it); col = Color("#9ae07a")
 			_: nm = DB.full_name(it); sub = _short(it); col = ItemDraw.rc(it.rar)
 		if it.cat in ["potion", "elix"]:
-			draw_rect(r, Color(0.08, 0.06, 0.1)); draw_rect(r, col, false, 1.5)
+			UIKit.card(self, r, Color(0.08, 0.06, 0.1)); draw_rect(r, col, false, 1.5)
 			draw_circle(r.get_center() + Vector2(0, 4), 12, col.darkened(0.2)); draw_rect(Rect2(r.get_center() + Vector2(-4, -16), Vector2(8, 10)), col.darkened(0.2))
 		else: ItemDraw.slot(self, it, r)
 		_txt(Vector2(x + 54, y + k * 52 + 18), nm, 15, col)
@@ -1402,7 +1421,7 @@ func _draw_inn(R: Rect2, x: float, y: float) -> void:
 	var c: int = g.roads.inn_cost()
 	_btn(Rect2(x, y, 300, 32), "Rest the night (%d coins): full health" % c, "tinn", "rest", g.player.coins >= c, true)
 	_btn(Rect2(x + 310, y, 220, 32), "Buy a round (%d coins)" % (c / 2), "tinn", "ale", g.player.coins >= c / 2)
-	y += 50
+	y += 58
 	if g.prog.has("inn_talk"): y = _wrap(Vector2(x, y), str(g.prog.inn_talk), 15, Color("#ffd8a0"), R.size.x - 60) + 10
 	_txt(Vector2(x, y), "News from the road:", 16, Color("#f6cf4e"))
 	y += 22
@@ -1418,7 +1437,7 @@ func _draw_rstlore(R: Rect2, x: float, y: float) -> void:
 	var p = Structs.by.get(rst_read)
 	if p == null: return
 	var TT: Dictionary = Structs.T[p.t]
-	_txt(Vector2(x, y), p.name, 24, Color("#e8d8b0"))
+	_head(x, y, p.name, 24, Color("#e8d8b0"))
 	y += 22
 	_txt(Vector2(x, y), "%s · %s" % [Structs.CAT[TT.cat][0], Structs.COND[p.cond].n], 13, Color("#a89a86"))
 	y += 24
@@ -1459,7 +1478,7 @@ func _draw_jexp(R: Rect2, x: float, y: float) -> void:
 		else: _btn(Rect2(r.end.x - 90, r.end.y - 32, 80, 26), "Abandon", "rxabandon", q.id)
 	y += ((L.size() + 1) / 2) * 110 + 8
 	var st: int = g.exped.step(); var SS: Array = Expeditions.STORY
-	draw_rect(Rect2(x, y, R.size.x - 48, 60), Color(0.1, 0.08, 0.04, 0.95))
+	UIKit.card(self, Rect2(x, y, R.size.x - 48, 60), Color(0.1, 0.08, 0.04, 0.95))
 	_txt(Vector2(x + 12, y + 20), "The Unmapped Lands  %d/%d" % [mini(st, SS.size()), SS.size()], 15, Color("#ffd860"))
 	_wrap(Vector2(x + 12, y + 38), ("%s: %s" % [SS[st][0], SS[st][1]]) if st < SS.size() else "Finished. You are a Pathfinder.", 11, Color("#e8dcc0"), R.size.x - 80)
 
@@ -1490,7 +1509,7 @@ func _draw_jrealm(R: Rect2, x: float, y: float) -> void:
 		_txt(r.position + Vector2(10, 18), L.n if seen else "???", 13, Color("#e8d8b0") if seen else Color("#8a8a90"))
 		var sub: String = ("Danger %d+" % int(L.lv) if k in Lands.SURFACE else "Deepest: %d · danger %d+" % [int(RD.get(k, 0)), int(L.lv)]) if seen else ("Somewhere past the old edge of the map." if k in Lands.SURFACE else "Not on any map.")
 		_txt(r.position + Vector2(10, 36), sub, 11, Color("#a89a86"))
-	y += ((keys.size() + 2) / 3) * 52 + 16
+	y += ((keys.size() + 2) / 3) * 52 + 24
 	_txt(Vector2(x, y), "Legendary places", 22, Color("#ffd860"))
 	y += 12
 	var D: Dictionary = g.structs.dd()
@@ -1502,7 +1521,7 @@ func _draw_jrealm(R: Rect2, x: float, y: float) -> void:
 		_txt(r2.position + Vector2(10, 18), LG.n if e.get("ex", false) else ("Marked on your map" if not e.is_empty() else "???"), 13, Color("#ffd860") if e.get("ex", false) else Color("#8a8a90"))
 		var sb: String = ("Blueprint found" if B.has(k2) else ("Guardian defeated" if e.get("guard", false) else "Not yet conquered")) if e.get("ex", false) else "In " + Wild.WNAME[LG.land]
 		_txt(r2.position + Vector2(10, 36), sb, 11, Color("#a89a86"))
-	y += ((lk.size() + 2) / 3) * 52 + 16
+	y += ((lk.size() + 2) / 3) * 52 + 24
 	_txt(Vector2(x, y), "Designs found", 22, Color("#9fd0ff"))
 	var names: Array = []
 	for b in Lands.LEGBP + Expeditions.LOSTBP: names.append(b.n if B.has(b.leg) else "???")
@@ -1517,7 +1536,7 @@ func _draw_cart(R: Rect2, x: float, y: float) -> void:
 	_txt(Vector2(x, y), "\"Half the world is blank on my maps, and the other half is wrong. Help me fix that, and I'll pay for it.\"", 14, Color("#c9c4d4"))
 	y += 26
 	var st: int = E.step(); var SS: Array = Expeditions.STORY
-	draw_rect(Rect2(x, y, R.size.x - 48, 92), Color(0.1, 0.08, 0.04, 0.95)); draw_rect(Rect2(x, y, R.size.x - 48, 92), Color("#ffd860"), false, 1.0)
+	UIKit.card(self, Rect2(x, y, R.size.x - 48, 92), Color(0.1, 0.08, 0.04, 0.95)); draw_rect(Rect2(x, y, R.size.x - 48, 92), Color("#ffd860"), false, UIKit.hairline(self))
 	if st < SS.size():
 		_txt(Vector2(x + 12, y + 20), "The Unmapped Lands · %d/%d: %s" % [st + 1, SS.size(), SS[st][0]], 15, Color("#ffd860"))
 		_wrap(Vector2(x + 12, y + 38), SS[st][1], 13, Color("#efe6d6"), R.size.x - 80)
@@ -1526,7 +1545,7 @@ func _draw_cart(R: Rect2, x: float, y: float) -> void:
 	else: _wrap(Vector2(x + 12, y + 24), "\"You've mapped more of the world than anyone alive. I'm putting your name on the edge of every chart.\"", 14, Color("#efe6d6"), R.size.x - 80)
 	y += 104
 	_draw_offer(R, x, y, true)
-	_txt(Vector2(x, R.end.y - 44), "Your expeditions are in the Discovery Journal (K), and the nearest shows at the right of your screen.", 12, Color("#8a8494"))
+	_txt(Vector2(x, y + 146), "Your expeditions are in the Discovery Journal (K), and the nearest shows at the right of your screen.", 12, Color("#8a8494"))
 
 
 func _draw_offer(R: Rect2, x: float, y: float, cart: bool) -> void:
@@ -1552,7 +1571,7 @@ func _draw_rxrest(R: Rect2, x: float, y: float) -> void:
 	var p = Structs.by.get(rx_place)
 	if p == null: return
 	var E = g.exped; var D: Dictionary = E.restore_def(p); var r: Dictionary = E.rr().get(p.id, {})
-	_head(R, x, y, "Restore " + p.name, 24, Color("#e8d8b0"))
+	_head(x, y, "Restore " + p.name, 24, Color("#e8d8b0"))
 	y += 26
 	_txt(Vector2(x, y), "Restored, it would become %s." % Expeditions.SVC[D.svc], 14, Color("#c9c4d4"))
 	y += 28
@@ -1569,7 +1588,7 @@ func _draw_rxrest(R: Rect2, x: float, y: float) -> void:
 func _draw_rxtrade(R: Rect2, x: float, y: float) -> void:
 	var p = Structs.by.get(rx_place)
 	if p == null: return
-	_head(R, x, y, "%s: trading post" % p.name, 24, Color("#e8d8b0"))
+	_head(x, y, "%s: trading post" % p.name, 24, Color("#e8d8b0"))
 	_txt(Vector2(x, y + 22), "Local goods, new every day.", 13, Color("#a89a86"))
 	y += 44
 	var st: Array = g.exped.trade_stock(p)
@@ -1590,13 +1609,13 @@ func _draw_places(R: Rect2, x: float, y: float) -> void:
 	for k in Structs.CAT: tabs.append([k, Structs.CAT[k][0]])
 	var tx := x
 	for t in tabs:
-		var w: float = font.get_string_size(t[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 20
+		var w: float = font.get_string_size(t[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 22
 		_btn(Rect2(tx, y, w, 26), t[1], "jf", t[0], true, jf == t[0]); tx += w + 6
 	y += 40
 	var show: Array = L.filter(func(p): return jf == "all" or Structs.T[p.t].cat == jf)
 	show.sort_custom(func(a, b): return float(D[a.id].get("t", 0)) > float(D[b.id].get("t", 0)))
 	if show.is_empty():
-		_wrap(Vector2(x, y), "Nothing yet. Ruins, towers and stranger things lie all over the lands beyond the walls. Anything you see is recorded here and on your map.", 15, Color("#c9c4d4"), R.size.x - 60)
+		_wrap(Vector2(x, y + 10), "Nothing yet. Ruins, towers and stranger things lie all over the lands beyond the walls. Anything you see is recorded here and on your map.", 15, Color("#c9c4d4"), R.size.x - 60)
 		return
 	var cw := (R.size.x - 48 - 16) / 3.0; var ch := 96.0
 	var rows := int((R.end.y - 40 - y) / (ch + 8))

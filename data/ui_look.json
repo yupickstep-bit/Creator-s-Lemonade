@@ -1,6 +1,6 @@
 {
 	"_note": "UI boxes that fit their text and the game (task #30). Read by scripts/ui_kit.gd (UIKit). Art: tools/art_kit/scripts/ui_frame_art.py -> assets/ui/frame/.",
-	"pad": {"panel": 24, "inset": 12, "button_x": 10, "button_y": 6, "tooltip": 10, "plate_x": 14, "plate_y": 7, "edge": 6, "foot": 28, "hud_w": 820},
+	"pad": {"panel": 24, "inset": 12, "button_x": 10, "button_y": 6, "tooltip": 10, "plate_x": 14, "plate_y": 7, "frame_out": 8, "edge": 12, "edge_box": 6, "foot": 28, "hud_w": 820},
 	"font": {"button": 14, "button_min": 11, "line_gap": 5, "body": 16},
 	"tex": {
 		"wood": {"file": "panel_wood.png", "m": 20},
@@ -17,7 +17,13 @@
 		"button_edge": "#5a4630", "button_hot_edge": "#f0b04a", "button_off_edge": "#2a2622"},
 	"text": {"button": "#efe3c8", "button_off": "#6e665c", "button_hot": "#fff0c8"},
 	"plate_alpha": 0.85,
-	"fit_modes": {"dreamask": [760, 0], "rxask": [760, 0], "rxrest": [760, 0], "rxtrade": [640, 0], "tshop": [760, 0], "lemon": [900, 0], "lemon_rum": [900, 0], "lemon_info": [900, 0], "trn": [780, 0], "gate": [760, 0]},
+	"_fit_modes": "the station windows, as big as what they show: [width (0: the screen's), hangs this far from the top (0: in the middle), least width it can lay itself out in]. Pages with tabs hang, so the tabs stay put. (forge: the forge's own page fills the screen; only its least width counts)",
+	"fit_modes": {"dreamask": [760, 0], "rxask": [760, 0], "rxrest": [760, 0], "rxtrade": [640, 0], "tshop": [760, 0], "lemon": [900, 0], "lemon_rum": [900, 0], "lemon_info": [900, 0], "trn": [780, 0], "gate": [760, 0],
+		"shop": [1040, 40, 1040], "enchant": [1100, 0, 1100], "gamble": [1060, 0, 1060], "grace": [1148, 0, 1148], "bank": [860, 0], "trophies": [860, 0], "stairs": [944, 0],
+		"wands": [1148, 40, 1148], "wsmith": [1148, 40, 1148], "armorer": [1148, 40, 1148], "move": [0, 40, 1190], "stable": [0, 40, 1100], "people": [0, 0], "church": [0, 0, 1100], "housing": [0, 0, 1100],
+		"rstlore": [780, 0], "discover": [0, 40, 1100], "vbook": [0, 40], "rgod": [820, 0], "lamp": [820, 0], "story": [860, 0], "base": [0, 40, 1130], "base_anvil": [720, 0], "base_garden": [840, 0],
+		"creative": [0, 40, 1090], "options": [0, 40, 1130], "blade": [900, 0], "satan": [800, 0], "skills": [0, 40, 1150], "hire": [1000, 0], "storylines": [0, 40], "kingdom": [1010, 40, 1010], "dvaltar": [960, 40, 960],
+		"cart": [920, 0], "inn": [900, 0], "forge": [0, 0, 1220]},
 	"fit_min": [420, 200],
 	"fit_pad_bottom": 56,
 	"fit_scale_min": 0.7

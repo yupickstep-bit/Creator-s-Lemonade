@@ -861,7 +861,7 @@ func draw_god(s, R: Rect2, x: float, y: float) -> void:
 		var fl := ("Really fight %s? It never rises again." % D.n) if sure else "Fight it"
 		var w2: float = s.font.get_string_size(fl, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 24
 		s._btn(Rect2(bx, y, w2, 28), fl, "wyfight", id)
-	y += 42
+	y += 50
 	s._wrap(Vector2(x, y), "Divine materials: anything of rarity Legendary or better from the Celestial Heights or the Wyrmreach. A God Dragon that is killed never rises again.", 12, Color("#8a7a6a"), W)
 
 

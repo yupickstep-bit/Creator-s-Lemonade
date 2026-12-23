@@ -365,7 +365,7 @@ func draw(s0, R: Rect2, x: float, y: float) -> void:
 		var i := 0
 		for d in LIST:
 			var got: bool = d.id in found()
-			s0._txt(Vector2(x + (i % 4) * 280, y + 60 + (i / 4) * 18), d.name if got else "???", 12, Color(K[d.k].c) if got else Color("#5a5468")); i += 1
+			s0._txt(Vector2(x + (i % 4) * (R.size.x - 48.0) / 4.0, y + 60 + (i / 4) * 18), d.name if got else "???", 12, Color(K[d.k].c) if got else Color("#5a5468")); i += 1
 		return
 	var d: Dictionary = D[it.sb]; var k: Dictionary = K[d.k]
 	if _art_id != str(it.sb):   # kept, so it lives until it is drawn: the art pack's blade (Batch 5), else the pixel art
@@ -390,7 +390,7 @@ func draw(s0, R: Rect2, x: float, y: float) -> void:
 		_: rows = ["All ten Graces, endless Riftlight", "Flight: 60 s · Bladewind"]
 	rows.append("Soulsever: %d%% chance to fell a non-boss foe outright, 10%% to paralyze" % roundi(float(k.exe) * 100.0))
 	for r in rows: s0._txt(Vector2(x, y + 14), "• " + r, 13, Color("#8fe08f")); y += 18
-	s0._txt(Vector2(x, R.end.y - 16), "Fan-made gear inspired by Brandon Sanderson's Stormlight Archive; the stats and stories are made up for this game.", 11, Color("#8a7a66"))
+	s0._txt(Vector2(x, y + 24), "Fan-made gear inspired by Brandon Sanderson's Stormlight Archive; the stats and stories are made up for this game.", 11, Color("#8a7a66"))
 
 
 ## Right Alt: the story of the blade you hold, or the one you point at in your pack, or the list (sbLoreKey)

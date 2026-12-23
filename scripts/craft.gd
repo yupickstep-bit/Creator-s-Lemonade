@@ -367,7 +367,7 @@ func _txt(p: Vector2, s: String, size: int, c: Color, center := false) -> void:
 
 func _btn(r: Rect2, label: String, act: String, arg = null, on := true, hot := false, col := Color.WHITE) -> void:
 	var i := buttons.size()
-	buttons.append({"rect": r, "act": act, "arg": arg, "on": on})
+	buttons.append({"rect": UIKit.to_screen(self, r), "act": act, "arg": arg, "on": on})   # its click area where it really lands
 	UIKit.button(self, r, label, on, hot, hover == i and on, 13, col if col != Color.WHITE else Color(0, 0, 0, 0))
 
 
@@ -432,9 +432,10 @@ func _draw() -> void:
 	var p = g.player
 	var ct := "%d coins · Pouch %d/%d · Smithing %d" % [p.coins, pouch_used(), POUCHMAX, smith_level()]
 	_txt(Vector2(R.end.x - 20 - font.get_string_size(ct, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x, y), ct, 15, Color("#f6cf4e"))
+	if mode != "trade": UIKit.unshrink(self)
 	match mode:
 		"craft": _draw_craft(R, x, y)
-		"trade": _draw_trade(R, x, y)
+		"trade": UIKit.shrink_begin(self, R); _draw_trade(R, x, y); UIKit.shrink_end(self, R)   # a full Pouch is a long list
 		"guide": _draw_guide(R, x, y)
 	if msg != "": _txt(Vector2(R.get_center().x, R.end.y - 14), msg, 15, msg_c, true)
 	_txt(Vector2(R.position.x + 20, R.end.y - 14), "Esc to leave", 12, Color(1, 1, 1, 0.4))
@@ -504,7 +505,6 @@ func _floors_of(b: String) -> String:
 
 
 func _draw_craft(R: Rect2, x: float, y: float) -> void:
-	var p = g.player
 	_txt(Vector2(x, y), "Crafting Table", 24, Color("#e8c070"))
 	_btn(Rect2(x + maxf(200.0, UIKit.measure("Crafting Table", 24) + 14), y - 22, 90, 28), "Guide", "mode", "guide")
 	y += 16
@@ -515,8 +515,18 @@ func _draw_craft(R: Rect2, x: float, y: float) -> void:
 		if s == "charm" and not C.sel.charms.is_empty(): done = " ✓%d" % C.sel.charms.size()
 		_btn(Rect2(x + i * 150, y, 142, 30), "%d. %s%s" % [i + 1, "Assemble" if s == "build" else PARTK[s].n, done], "step", s, true, C.step == s)
 	y += 48
-	if C.step == "build": _draw_build(R, x, y); return
+	# below the steps, drawn smaller where the screen is too small (the assembling page is laid out at least 1140 wide)
+	var U := Rect2(R.position.x, y - 14, R.size.x, R.end.y - y + 14)
+	UIKit.shrink_begin(self, U)
+	if C.step == "build": _draw_build(Rect2(R.position, Vector2(maxf(1140.0, R.size.x), R.size.y)), x, y)
+	else: _draw_part(R, x, y)
+	UIKit.shrink_end(self, U)
+
+
+func _draw_part(R: Rect2, x: float, y: float) -> void:
+	var p = g.player
 	var k: String = C.step
+	var gx := R.end.x - 360.0; var room := gx - x - 12.0   # the drawing stands on the right, the rest keeps clear of it
 	_txt(Vector2(x, y), PARTK[k].d, 13, Color("#c9c4d4")); y += 20
 	# materials you can use for this part
 	_txt(Vector2(x, y + 6), "Your materials (click up to %d to mix):" % MAXPM, 14, Color("#e8c070"))
@@ -529,7 +539,7 @@ func _draw_craft(R: Rect2, x: float, y: float) -> void:
 		if m.id in C.mats[k]: draw_rect(r.grow(2), Color.WHITE, false, 2.5)
 		if m.rar > sm_max(): draw_line(r.position, r.end, Color(1, 0.3, 0.3, 0.8), 2.0)
 		_txt(r.end - Vector2(14, 3), str(p.mats[m.id]), 11, Color.WHITE)
-		buttons.append({"rect": r, "act": "pickmat", "arg": m.id, "on": true})
+		buttons.append({"rect": UIKit.to_screen(self, r), "act": "pickmat", "arg": m.id, "on": true})
 	if own.is_empty(): _txt(Vector2(x, y + 40), "No %s materials. They drop in the Depths; the Material Trader sells basic ones." % ("/".join(PARTK[k].role)), 13, Color("#8a8494"))
 	var yy: float = y + 24 + max(1, int(ceil(own.size() / 12.0))) * (cs + 4)
 	var ms: Array = C.mats[k].map(func(id): return MATI[id])
@@ -537,8 +547,10 @@ func _draw_craft(R: Rect2, x: float, y: float) -> void:
 		var M := mix_mat(ms)
 		var cost := 0
 		for m in ms: cost += part_cost(m)
-		_txt(Vector2(x, yy + 14), M.n + " · " + DB.RN[mini(M.rar, 9)], 15, Color(DB.RC[mini(M.rar, 9)]))
-		_txt(Vector2(x, yy + 34), gives(M, k), 12, Color("#c9c4d4"))
+		_txt(Vector2(x, yy + 14), UIKit.cut(M.n + " · " + DB.RN[mini(M.rar, 9)], room, 15), 15, Color(DB.RC[mini(M.rar, 9)]))
+		var gl := UIKit.wrap_lines(gives(M, k), room, 12)
+		for i in gl.size(): _txt(Vector2(x, yy + 34 + i * 16), gl[i], 12, Color("#c9c4d4"))
+		yy += maxi(0, gl.size() - 1) * 16
 		var can: bool = p.coins >= cost and ms.all(func(m): return m.rar <= sm_max())
 		_btn(Rect2(x, yy + 46, 300, 36), "Forge %s %s (%d coins)" % ["mixed" if ms.size() > 1 else ms[0].n, PARTK[k].n, cost], "forge", null, can, true)
 		if ms.any(func(m): return m.rar > sm_max()):
@@ -546,21 +558,22 @@ func _draw_craft(R: Rect2, x: float, y: float) -> void:
 		yy += 96
 	# parts you've already forged of this kind
 	var mine: Array = p.parts.filter(func(pt): return pt.kind == k)
+	var cols := clampi(int((room + 6.0) / 120.0), 1, 6)
 	_txt(Vector2(x, yy + 10), "Your %s parts:" % PARTK[k].n.to_lower(), 14, Color("#e8c070"))
 	for i in mine.size():
 		var pt: Dictionary = mine[i]
-		var r := Rect2(x + (i % 6) * 120, yy + 18 + (i / 6) * 50, 114, 44)
+		var r := Rect2(x + (i % cols) * 120, yy + 18 + (i / cols) * 50, 114, 44)
 		var on: bool = (pt.id in C.sel.charms) if k == "charm" else (C.sel[k] == pt.id)
 		_btn(r, "", "selpart", pt.id, true, on)
 		_mini_art(pt.px, Rect2(r.position + Vector2(4, 4), Vector2(36, 36)))
-		_txt(r.position + Vector2(44, 20), String(part_mat(pt).n).substr(0, 10), 11, Color(DB.RC[mini(pt.rar, 9)]))
+		_txt(r.position + Vector2(44, 20), UIKit.cut(part_mat(pt).n, 66, 11), 11, Color(DB.RC[mini(pt.rar, 9)]))
 		_txt(r.position + Vector2(44, 36), DB.RN[mini(pt.rar, 9)], 10, Color("#a8a2b4"))
 	if mine.is_empty(): _txt(Vector2(x + 140, yy + 10), "none yet", 13, Color("#8a8494"))
 	# the drawing
-	var gx := R.end.x - 360.0; var gy := R.position.y + 100
+	var gy := R.position.y + 100
 	_txt(Vector2(gx, gy - 8), "Draw the %s (click to paint, right-click to erase)" % PARTK[k].n.to_lower(), 12, Color("#c9c4d4"))
 	var cell := 20.0
-	draw_rect(Rect2(gx, gy, cell * 16, cell * 16), Color(0.06, 0.05, 0.08))
+	UIKit.card(self, Rect2(gx, gy, cell * 16, cell * 16), Color(0.06, 0.05, 0.08))
 	# the other parts faintly behind
 	for ok in ["head", "guard", "grip", "charm"]:
 		if ok == k: continue
@@ -574,13 +587,13 @@ func _draw_craft(R: Rect2, x: float, y: float) -> void:
 		var rr := Rect2(gx + (i % 16) * cell, gy + (i / 16) * cell, cell, cell)
 		if v2 != null: draw_rect(rr, Color(v2))
 		draw_rect(rr, Color(1, 1, 1, 0.05), false, 1.0)
-		buttons.append({"rect": rr, "act": "px", "arg": i, "on": true})
+		buttons.append({"rect": UIKit.to_screen(self, rr), "act": "px", "arg": i, "on": true})
 	_btn(Rect2(gx, gy + cell * 16 + 8, 150, 30), "Starting shape", "tpl", null)
 	_btn(Rect2(gx + 160, gy + cell * 16 + 8, 150, 30), "Clear", "clearpx", null)
 
 
 func _mini_art(px: Array, r: Rect2) -> void:
-	draw_rect(r, Color(0, 0, 0, 0.3))
+	UIKit.card(self, r, Color(0, 0, 0, 0.3))
 	var c := r.size.x / 16.0
 	for i in 256:
 		if px[i] != null: draw_rect(Rect2(r.position + Vector2((i % 16) * c, (i / 16) * c), Vector2(c, c)), Color(px[i]))
@@ -594,18 +607,18 @@ func _draw_build(R: Rect2, x: float, y: float) -> void:
 	var parts := [["Head", E.H], ["Guard", E.G], ["Grip", E.R]]
 	for i in parts.size():
 		var pt = parts[i][1]
-		_txt(Vector2(x + i * 220, y + 10), parts[i][0] + ": " + (String(part_mat(pt).n).substr(0, 18) if pt else "none"), 13, Color(DB.RC[mini(pt.rar, 9)]) if pt else Color("#8a8494"))
+		_txt(Vector2(x + i * 220, y + 10), UIKit.cut(parts[i][0] + ": " + (part_mat(pt).n if pt else "none"), 208, 13), 13, Color(DB.RC[mini(pt.rar, 9)]) if pt else Color("#8a8494"))
 	_txt(Vector2(x + 660, y + 10), "Charms: %d (holds %d)" % [E.ch.size(), E.maxInf], 13, Color("#c9c4d4"))
 	_txt(Vector2(x, y + 34), "Rarity: %s (the weakest of head, guard and grip) · cost %d coins" % [DB.RN[mini(E.rar, 9)], E.cost], 14, Color(DB.RC[mini(E.rar, 9)]))
 	y += 50
 	_txt(Vector2(x, y + 8), "What it shoots:", 14, Color("#e8c070"))
-	for i in E.pats.size():
-		_btn(Rect2(x + 120 + i * 104, y - 8, 98, 26), DB.PATS[E.pats[i]].n, "pat", E.pats[i], true, C.pat == E.pats[i])
-	y += 30
+	for i in E.pats.size():   # a part of three materials can offer a dozen: seven to a row, clear of the picture
+		_btn(Rect2(x + 120 + (i % 7) * 104, y - 8 + (i / 7) * 30, 98, 26), DB.PATS[E.pats[i]].n, "pat", E.pats[i], true, C.pat == E.pats[i])
+	y += 30 + (max(0, E.pats.size() - 1) / 7) * 30
 	_txt(Vector2(x, y + 8), "Movement (%d):" % E.maxMod, 14, Color("#e8c070"))
 	for i in E.mods.size():
-		_btn(Rect2(x + 120 + i * 104, y - 8, 98, 26), String(MODS[E.mods[i]]).split(":")[0], "mod", E.mods[i], true, E.mods[i] in C.mods)
-	y += 30
+		_btn(Rect2(x + 120 + (i % 7) * 104, y - 8 + (i / 7) * 30, 98, 26), String(MODS[E.mods[i]]).split(":")[0], "mod", E.mods[i], true, E.mods[i] in C.mods)
+	y += 30 + (max(0, E.mods.size() - 1) / 7) * 30
 	_txt(Vector2(x, y + 8), "Effects (%d):" % E.maxFx, 14, Color("#e8c070"))
 	for i in E.fx.size():
 		_btn(Rect2(x + 120 + (i % 7) * 104, y - 8 + (i / 7) * 30, 98, 26), DB.FXD[E.fx[i]].n, "fx", E.fx[i], true, E.fx[i] in C.fx, Color(DB.FXD[E.fx[i]].c))

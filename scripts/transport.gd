@@ -1305,7 +1305,7 @@ func summary() -> String:
 func draw(st, R: Rect2, x: float, y: float) -> void:
 	var T := S(); var o = ui.get("o"); var p = g.player
 	var W: float = R.size.x - 48
-	var row := func(yy: float, h := 30.0): st.draw_rect(Rect2(x, yy, W, h), Color(0.09, 0.07, 0.11, 0.95))
+	var row := func(yy: float, h := 30.0): UIKit.card(st, Rect2(x, yy, W, h), Color(0.09, 0.07, 0.11, 0.95))
 	match ui.get("kind", ""):
 		"post":
 			var P: Dictionary = o

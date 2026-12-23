@@ -788,12 +788,12 @@ func draw(s0, R: Rect2, x: float, y: float) -> void:
 	for i in 4:
 		var id = st.eq[i]; var s = SK.get(id) if id != null else null
 		s0._btn(Rect2(x + i * 232, y, 226, 30), ("F%d · %s" % [i + 5, s.n]) if s != null else ("F%d · empty slot" % (i + 5)), "spuneq", i, s != null, s != null)
-	y += 44
+	y += 54
 	var col0 := y
 	for k in vis:
 		var A: Dictionary = D.RSPEC[k]; var xx = st.x.get(k, {"xp": 0.0, "L": 1}); var L := maxi(1, int(xx.L))
 		var r := Rect2(x, y, 250, 40)
-		s0.draw_rect(r, Color("#2a1e14") if k == sel else Color("#140e0a")); s0.draw_rect(Rect2(x, y, 4, 40), Color(A.c))
+		UIKit.card(s0, r, Color("#2a1e14") if k == sel else Color("#140e0a")); s0.draw_rect(Rect2(x, y, 4, 40), Color(A.c))
 		s0._txt(Vector2(x + 10, y + 16), str(A.n).replace("The ", ""), 13, Color("#ffe8b0") if k == sel else Color("#cbb898"))
 		if st.m.has(k): s0._txt(Vector2(x + 200, y + 16), "MASTER", 10, Color("#ffd84a"))
 		var pct := 1.0 if L >= MAXL else clampf(float(xx.xp) / need(L), 0.0, 1.0)
@@ -830,9 +830,10 @@ func draw(s0, R: Rect2, x: float, y: float) -> void:
 	for id in pos:
 		var s: Dictionary = SK[id]; var S1 := state(s); var c := Color("#3a3028") if S1 == "locked" else Color(A2.c)
 		var r2 := Rect2(pos[id] - Vector2(CW / 2.0 - 4, 16), Vector2(CW - 8, 32))
-		s0.draw_rect(r2, Color("#2e2216") if S1 in ["learned", "eq"] else Color("#120d09"))
-		s0.draw_rect(r2, Color("#ffd84a") if S1 == "eq" else (Color.WHITE if pick == id else c), false, 2.0 if S1 != "locked" or pick == id else 1.0)
-		s0._txt(r2.position + Vector2(5, 13), ("◆ " if s.ty == "a" else "● ") + str(s.n), 11, Color("#8a7a68") if S1 == "locked" else Color("#f0e2c4"))
+		UIKit.card(s0, r2, Color("#2e2216") if S1 in ["learned", "eq"] else Color("#120d09"))
+		s0.draw_rect(r2, Color("#ffd84a") if S1 == "eq" else (Color.WHITE if pick == id else c), false, 2.0 if S1 != "locked" or pick == id else UIKit.hairline(s0))
+		var nm: String = ("◆ " if s.ty == "a" else "● ") + str(s.n)
+		s0._txt(r2.position + Vector2(5, 13), nm, UIKit.fit_size(nm, r2.size.x - 10.0, 11, 9), Color("#8a7a68") if S1 == "locked" else Color("#f0e2c4"))
 		s0._txt(r2.position + Vector2(5, 27), "%s · %d%s" % ["active" if s.ty == "a" else "passive", s.lv, " · locked" if S1 == "locked" else (" · learn!" if S1 == "avail" else "")], 9, Color("#9a8468"))
 		s0.buttons.append({"rect": r2, "act": "sppick", "arg": id, "on": true})
 		bottom = maxf(bottom, r2.end.y)

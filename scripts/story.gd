@@ -692,7 +692,7 @@ func draw_page(s0, R: Rect2, x: float, y: float) -> void:
 	var total: int = D.STYD.size(); var dn: int = D.STYD.keys().filter(func(k): return done(k)).size()
 	s0._txt(Vector2(x, y), "Storylines", 26, Color("#e8d8b0"))
 	s0._txt(Vector2(x + UIKit.measure("Storylines", 26) + 16, y), "%d of %d finished%s" % [dn, total, ("  ·  known as: " + ", ".join(s.titles.slice(-3))) if not s.titles.is_empty() else ""], 13, Color("#a89a86"))
-	if kd_on(): s0._btn(Rect2(R.end.x - 160, y - 20, 120, 26), "Kingdom", "sykd", null)
+	if kd_on(): s0._btn(Rect2(s0.head_end() - 120, y - 20, 120, 26), "Kingdom", "sykd", null)
 	y += 20
 	var ly := y
 	for id in ids:
@@ -719,8 +719,8 @@ func draw_page(s0, R: Rect2, x: float, y: float) -> void:
 	var y2: float = s0._wrap(Vector2(bx, y + 40), D2.d, 14, Color("#efe6d6"), W) + 6
 	if int(q2.st) == 3:
 		var E: Array = D2.ends[q2.end]
-		s0._txt(Vector2(bx, y2 + 14), "Ending: " + E[0], 17, Color("#ffd84a")); y2 = s0._wrap(Vector2(bx, y2 + 22), E[1], 14, Color("#efe6d6"), W)
-		s0._txt(Vector2(bx, y2 + 14), "%d endings exist. This one followed from what you decided." % D2.ends.size(), 12, Color("#a89a86")); y2 += 24
+		s0._txt(Vector2(bx, y2 + 14), "Ending: " + E[0], 17, Color("#ffd84a")); y2 = s0._wrap(Vector2(bx, y2 + 36), E[1], 14, Color("#efe6d6"), W)
+		if D2.ends.size() > 1: s0._txt(Vector2(bx, y2 + 14), "%d endings exist. This one followed from what you decided." % D2.ends.size(), 12, Color("#a89a86")); y2 += 24
 	else:
 		var step: Dictionary = D2.st[mini(int(q2.i), D2.st.size() - 1)]
 		s0._txt(Vector2(bx, y2 + 14), "Chapter %d of %d: %s" % [int(step.ch) + 1, D2.ch.size(), D2.ch[int(step.ch)]], 16, Color("#efe6d6"))
@@ -746,7 +746,7 @@ func draw_kd(s0, R: Rect2, x: float, y: float) -> void:
 	var hd := "The Kingdom of Aldmoor" if crown else "The Granary Ward"
 	s0._txt(Vector2(x, y), hd, 26, Color("#e8d8b0"))
 	s0._txt(Vector2(x + UIKit.measure(hd, 26) + 16, y), "You rule here." if crown else "King Aldric has given you this ward to govern.", 13, Color("#a89a86"))
-	s0._btn(Rect2(R.end.x - 160, y - 20, 120, 26), "Storylines", "sypage", null)
+	s0._btn(Rect2(s0.head_end() - 120, y - 20, 120, 26), "Storylines", "sypage", null)
 	y += 30
 	s0._txt(Vector2(x, y), "Treasury: %d coins   ·   Taxes:" % int(K.tre), 15, Color("#ffd860"))
 	for i in 3: s0._btn(Rect2(x + 260 + i * 70, y - 18, 64, 24), ["Low", "Fair", "Heavy"][i], "sytax", i, true, int(K.tax) == i)
@@ -768,7 +768,7 @@ func draw_kd(s0, R: Rect2, x: float, y: float) -> void:
 	y += 66
 	s0._txt(Vector2(x, y + 14), "Advisers (up to three; each steadily improves one thing)", 16, Color("#e8d8b0")); y += 22
 	for i in KADV.size(): s0._btn(Rect2(x + i * 185, y, 178, 26), KADV[i][1], "syadv", KADV[i][0], true, K.adv.has(KADV[i][0]))
-	y += 40
+	y += 50
 	s0._wrap(Vector2(x, y), "Each day the treasury takes in taxes (more with good trade), food runs down, and you are paid a share that grows with how well things are going. Heavy taxes fill the treasury and empty the streets. " + " ".join(K.log.slice(0, 3)), 12, Color("#a89a86"), minf(900.0, R.size.x - 80))
 
 

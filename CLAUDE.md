@@ -162,6 +162,12 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   Full-screen menus too big for a small screen are drawn smaller (`shrink_begin/end`; map clicks with `unscale` or
   store `to_screen` rects). `--uifittest` checks text against panel edges (and for button labels cut to "…") at 1280x800
   and 1024x640, the character creator too; `--menushots`.
+  A town window is as big as what it shows: `fit_modes` gives [width, its top (0 = the middle of the screen), least width to lay the page
+  out on]; the top stays where it settled while you turn its tabs. The wood frame stands `frame_out` px outside the menu, clear of the
+  words. What follows a heading is placed by measuring it (`Stations.title`, `head_end`), never at a fixed x. The test also fails when
+  a text, button or box lies on another (`UIKit._clash`), and walks every page twice: a new game, and `old_hand()`, who has played for months
+  (full bags, eight-figure coins, everyone met). A new page goes in its `menus()` or `more_menus()`.
+  Draw a row's or card's flat box with `UIKit.card` (a bare `draw_rect` isn't counted); half-done pages are walked too (`picked_menus()`).
 - Size of menus and text: everything 2D is laid out for a 1280x800 screen and `Settings.fit_ui` (each frame, from
   `SettingsUI`) grows it with the window through `content_scale_factor`, times the player's `uiScale` setting (Settings >
   "Size of menus and text"). So the screen a menu sees (`get_viewport_rect`) is at least 1024x640, never the window's

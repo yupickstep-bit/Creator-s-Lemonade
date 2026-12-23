@@ -598,7 +598,7 @@ func draw(s0, R: Rect2, x: float, y: float) -> void:
 		var w: float = s0.font.get_string_size(t[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 22
 		s0._btn(Rect2(tx, y, w, 26), t[1], "dvtab", t[0], true, tab == t[0]); tx += w + 6
 	y += 34
-	if msg != "": y = s0._wrap(Vector2(x, y + 4), msg, 14, Color("#fff0c0"), W) + 8
+	if msg != "": y = s0._wrap(Vector2(x, y + 14), msg, 14, Color("#fff0c0"), W) - 6
 	match tab:
 		"statues":
 			s0._txt(Vector2(x, y + 14), "Harishmal, the Forsaken Protector: " + ("returned, at his full power." if s.risen else "dead. A remnant of him is in your keeping."), 15, Color("#ffe8a0")); y += 24
@@ -621,7 +621,7 @@ func draw(s0, R: Rect2, x: float, y: float) -> void:
 				s0._btn(Rect2(x, y, 220, 28), "Go to the Last Horizon", "dvhor", null, n >= 8)
 				s0._btn(Rect2(x + 230, y, 240, 28), "Go to the Worldroot Depths", "dvroot", null, n >= 8)
 				s0._btn(Rect2(x + 480, y, 240, 28), "Begin the Divine Covenant", "dvrit", null, covenant_ready())
-				y += 40
+				y += 50
 				s0._wrap(Vector2(x, y), "When the ritual begins, things will come for the light. Hold the chamber until it is done.", 13, Color("#a89a86"), W)
 		"haven":
 			for i in D.DVHAV.size():
@@ -653,20 +653,20 @@ func draw(s0, R: Rect2, x: float, y: float) -> void:
 				var ok: bool = {"harish": s.risen, "bloom": s.rel >= 5, "void": s.sb.has("watcher"), "eleven": gods().all(func(q): return s.free.has(q))}[k]
 				s0._btn(Rect2(mx, y, 200, 24), M[0] if ok else "(locked) " + M[0], "dvmant", k, ok, s.get("mantle", "") == k); mx += 206
 		"harish":
-			y = s0._wrap(Vector2(x, y), "\"" + ["I keep expecting it all to be gone. And then someone sells me a pie.", "Tell me about your kings. No: tell me about your bakers. I want to know what you did with the time.", "I am exactly as strong as I was. That was never the difficult part."][int(g.time / 20.0) % 3] + "\"", 15, Color("#ffe8a0"), W) + 8
+			y = s0._wrap(Vector2(x, y + 14), "\"" + ["I keep expecting it all to be gone. And then someone sells me a pie.", "Tell me about your kings. No: tell me about your bakers. I want to know what you did with the time.", "I am exactly as strong as I was. That was never the difficult part."][int(g.time / 20.0) % 3] + "\"", 15, Color("#ffe8a0"), W) + 8
 			s0._btn(Rect2(x, y, 260, 26), "Ask him to stay at the Haven" if s.comp else "Ask him to walk with you", "dvcomp", null); y += 34
 			var bx2 := x
 			for k in D.DVMODE:
 				var ok2: bool = k == "guardian" or s.hav >= 6
 				s0._btn(Rect2(bx2, y, 120, 24), D.DVMODE[k][0], "dvmode", k, ok2, s.mode == k); bx2 += 126
-			y += 32
+			y += 42
 			y = s0._wrap(Vector2(x, y), D.DVMODE[s.mode][1] + ("" if s.hav >= 6 else " Build the Companion Quarters to unlock the other modes."), 13, Color("#a89a86"), W) + 12
 			s0._txt(Vector2(x, y + 14), "Harishmal and Lefisha  %d/5" % mini(5, s.rel), 16, Color("#ffc8e8")); y += 24
 			if s.rel < 5:
 				var Q: Array = D.DVREL[s.rel]
 				if s.hav < 8 and s.rel >= 2: s0._txt(Vector2(x, y + 14), "Build the Hall of Memories to go on.", 13, Color("#a89a86"))
 				else:
-					s0._txt(Vector2(x, y + 14), Q[0], 15, Color("#efe6d6")); y += 20
+					s0._txt(Vector2(x, y + 14), Q[0], 15, Color("#efe6d6")); y += 32
 					for l in Q[1]: y = s0._wrap(Vector2(x, y + 2), l, 13, Color("#c9c4d4"), W)
 					var obj: Dictionary = Q[2]
 					if obj.has("pay"): s0._btn(Rect2(x, y + 6, 220, 26), "Give %d coins" % int(obj.pay), "dvrel", null, g.player.coins >= int(obj.pay))
@@ -676,10 +676,10 @@ func draw(s0, R: Rect2, x: float, y: float) -> void:
 						else: s0._btn(Rect2(x, y + 6, 260, 26), "Tell them (%d/%d)" % [mini(have, int(obj.n)), int(obj.n)], "dvrel", null, have >= int(obj.n))
 			else: s0._txt(Vector2(x, y + 14), "They are home. The Garden of Eternity is open (Portal Network).", 13, Color("#a89a86"))
 		"council":
-			y = s0._wrap(Vector2(x, y), "The freed Gods gather in the Hall of Eleven. They will abide by what you decide; that was Harishmal's condition.", 13, Color("#a89a86"), W) + 6
+			y = s0._wrap(Vector2(x, y + 14), "The freed Gods gather in the Hall of Eleven. They will abide by what you decide; that was Harishmal's condition.", 13, Color("#a89a86"), W) + 6
 			var fr: Array = gods().filter(func(k): return s.free.has(k)).slice(0, 3)
 			for q in D.DVCN:
-				s0._txt(Vector2(x, y + 15), q[1], 15, Color("#fff0c0")); y += 20
+				s0._txt(Vector2(x, y + 15), q[1], 15, Color("#fff0c0")); y += 20 if fr.is_empty() else 32
 				for k in fr: y = s0._wrap(Vector2(x + 10, y + 2), D.DVG[k].n + ": \"" + D.DVG[k].cn[q[0]] + "\"", 12, Color(D.DVG[k].c), W - 10)
 				var ox := x
 				for o in q[2]:

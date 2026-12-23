@@ -758,22 +758,21 @@ func dismiss_body() -> void:
 ## the hire page (part of guildUI)
 func draw_hire(s0, R: Rect2, x: float, y: float) -> void:
 	var m0 = hired()
-	s0._txt(Vector2(x, y), "Hire a companion", 26, Color("#ffe8b0"))
-	s0._txt(Vector2(x + 260, y), "One guild member at a time walks with you out in the world. A Cleric heals you; the others fight.", 13, Color("#a8a2b4"))
-	y += 22
+	y = s0.title(R, x, y, "Hire a companion", 26, Color("#ffe8b0"), "One guild member at a time walks with you out in the world. A Cleric heals you; the others fight.") + 22
 	if m0 != null:
 		s0._txt(Vector2(x, y + 14), "With you: %s, %s (rank %s)" % [m0.n, m0.cls, g.quests.GR[int(m0.r)]], 16, Color(m0.c))
 		s0._btn(Rect2(x + 520, y - 4, 140, 26), "Part ways", "w2fire"); y += 30
 	var L: Array = members().duplicate()
 	L.sort_custom(func(a, b): return int(a.r) < int(b.r))
+	var cw := (R.size.x - 60.0) / 2.0
 	for i in L.size():
 		var m: Dictionary = L[i]
-		var cx := x + (i % 2) * 560; var cy := y + 8 + (i / 2) * 34
+		var cx := x + (i % 2) * (cw + 12.0); var cy := y + 8 + (i / 2) * 34
 		if cy > R.end.y - 40: break
-		s0.draw_rect(Rect2(cx, cy, 548, 30), Color(1, 1, 1, 0.04))
+		UIKit.card(s0, Rect2(cx, cy, cw, 30), Color(1, 1, 1, 0.04))
 		s0._txt(Vector2(cx + 14, cy + 21), g.quests.GR[int(m.r)], 18, Color(g.quests.GRC[int(m.r)]), true)
 		s0._txt(Vector2(cx + 34, cy + 20), "%s · %s" % [m.n, m.cls], 14, Color(m.c))
-		s0._btn(Rect2(cx + 400, cy + 2, 140, 26), "Hire: %d" % HIRE[int(m.r)], "w2hire", m.id, g.player.coins >= HIRE[int(m.r)] and (m0 == null or m0.id != m.id), true)
+		s0._btn(Rect2(cx + cw - 148, cy + 2, 140, 26), "Hire: %d" % HIRE[int(m.r)], "w2hire", m.id, g.player.coins >= HIRE[int(m.r)] and (m0 == null or m0.id != m.id), true)
 
 
 func act(s0, a: String, arg) -> void:
