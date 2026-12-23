@@ -388,6 +388,8 @@ func _bodies() -> void:
 		var lo: float = H.map(func(k): return k[1]).min(); var hi: float = H[0][1]
 		var land: float = H.filter(func(k): return k[1] < lo + (hi - lo) * 0.15)[0][0]; at += CombatFeel.at("fall.lead", float(F.heavy))   # (it is seen within three frames)
 		check(lo < hi * 0.5 and absf(at - land) < 0.1 + 5.4 / H.size(), "its chest goes down from %.2f to %.2f m in %.2f s, and the thump comes with it (%+.2f s)" % [hi, lo, land, at - land])
+	var coins: Array = g.pickups.filter(func(d): return d.kind == "coin")
+	check(not coins.is_empty() and g.fx_kept.get_children().any(func(n): return n is Sprite3D and n.texture == coins[0].node.texture), "the look of the coins it drops was made behind the title: the first kill doesn't hold up the picture")
 	clear_foes()
 
 

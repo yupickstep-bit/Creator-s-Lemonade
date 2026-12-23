@@ -361,6 +361,7 @@ func _keep_fx() -> void:
 		for mi in w.find_children("*", "MeshInstance3D", true, false): mi.material_overlay = m
 		return Node3D.new())
 	if _heart_scene() != null: _fx_left.append(_heart_scene().instantiate)
+	_fx_left.append(_flat_drop.bind("coin"))   # (the first kill's coins held the picture up)
 	for s in kit.warm_steps(): _fx_left.append(func(): s.call(player.cam.global_position - player.cam.global_basis.z); return Node3D.new())   # the monsters' attacks: drawn once, their looks stay
 	_fx_left.append(func(): kit.clear(); return Node3D.new())
 
@@ -2505,19 +2506,23 @@ func add_pickup(kind: String, x: float, z: float, data: Dictionary) -> void:
 	elif kind == "heart" and _heart_scene() != null:   # our own model (tools/art_kit/scripts/heart_pickup.py), not a flat pixel sprite
 		node = _heart_scene().instantiate()
 		for gi in node.find_children("*", "GeometryInstance3D", true, false): (gi as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	else:
-		var s := Sprite3D.new()
-		s.texture = Tex.coin() if kind == "coin" else Tex.heart()
-		s.billboard = BaseMaterial3D.BILLBOARD_ENABLED; s.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-		s.pixel_size = 0.028 if kind == "coin" else 0.04; s.shaded = false
-		var ci := ItemArt.coin_icon() if kind == "coin" else null   # the art pack's coins (Batch 5)
-		if ci != null: s.texture = ci; s.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS; s.pixel_size = 0.0022; s.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
-		node = s
+	else: node = _flat_drop(kind)
 	node.position = Vector3(x, 0.3 + Wild.gy(x, z), z)
 	add_child(node)
 	var p := {"kind": kind, "node": node, "x": x, "z": z, "ph": randf() * TAU}
 	p.merge(data)
 	pickups.append(p)
+
+
+## a coin on the ground (or a heart, should its model be missing)
+func _flat_drop(kind: String) -> Sprite3D:
+	var s := Sprite3D.new()
+	s.texture = Tex.coin() if kind == "coin" else Tex.heart()
+	s.billboard = BaseMaterial3D.BILLBOARD_ENABLED; s.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	s.pixel_size = 0.028 if kind == "coin" else 0.04; s.shaded = false
+	var ci := ItemArt.coin_icon() if kind == "coin" else null   # the art pack's coins (Batch 5)
+	if ci != null: s.texture = ci; s.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS; s.pixel_size = 0.0022; s.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	return s
 
 
 static var _heart_ps: PackedScene = null
