@@ -30,6 +30,8 @@ Port history, part by part: `PORT_PLAN.md`. What's ported vs. missing: `FEATURE_
   (`spren`, `ideal`, `SURGE`, `highstorm`) live on only as keys. All 40 Fallen blades circle one mystery, the Day of Setting Down (RLORE
   chapter V): the motes all tired in one day, nobody remembers why, and no story may explain it. A story says of a sword
   only what its model shows (`design` in items_catalog.json lists rings, crowns and tassels that were never built). Old saves' gear is renamed in `Saves.OLD_NAMES`. `--deeptest`.
+  The shape of the blades' story is still close to those books: the owner was asked and keeps it (23 Dec 2026), and with it the credit line on
+  the blades' page.
   The Yornlands (were the Shattered Plains, key `shattered`; a yorn is an old wound that aches before bad weather): ten warlords, whose houses
   began as shepherds, fight over yornhearts (key `gemheart`), because one keeps a camp warm for a year and only grass and scrub grow there; the
   Tenfold Pact shared them out until a winter with nine. The storyline is "The War of Ten Banners". The Chasmborn (meta `void`) are what fell

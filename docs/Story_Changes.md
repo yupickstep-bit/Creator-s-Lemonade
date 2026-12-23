@@ -3,9 +3,10 @@
 The owner asked for the stories to be rewritten in the game's own words. This is every name and every fact that is different now, old first.
 Only what you read changed: ids and save keys are the same, and an older save shows the new names by itself.
 
-The blades' stories were rewritten the night before (their lore is told in `data/blades.json` and chapter V). Still close to the Stormlight
-books, for the owner to decide: not the words but the shape of the blades' story (everybody lays the blades down on one day, blades
-that scream, five vows, ten Choirs with two Graces each, plate that resists them) and the credit line on the blades' page.
+The blades' stories were rewritten the night before (their lore is told in `data/blades.json` and chapter V). The shape of their
+story is still close to the Stormlight books, though no name or word is: everybody lays the blades down on one day, blades that scream,
+five vows, ten Choirs with two Graces each, plate that resists them. The owner was asked on 23 Dec 2026 and keeps it as it is, with the
+credit line on the blades' page.
 
 **Land and people**
 - The Shattered Plains -> The Yornlands
