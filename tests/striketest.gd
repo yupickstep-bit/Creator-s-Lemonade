@@ -88,7 +88,7 @@ func _ready() -> void:
 	g.dun.custom(44, Rect2i(2, 2, 40, 40), wall, Vector2i(41, 41))
 	clear_foes()
 	seed(7)
-	tables(); numbers(); choosing(); landing(); stopped(); combos(); pauses()
+	tables(); everyone(); led(); numbers(); choosing(); landing(); stopped(); combos(); pauses()
 	senses(); losing(); answers(); poise(); phases(); pack(); fair(); potion(); off()
 	print("STRIKETEST %s (%d failed)" % ["OK" if fails == 0 else "FAILED", fails])
 	get_tree().quit(1 if fails > 0 else 0)
@@ -135,6 +135,93 @@ func tables() -> void:
 		var lost: Array = R.attacks.filter(func(q): return e.look == null or not e.look._has(Strikes.clip_of(q)[0])).map(func(q): return "%s (%s)" % [q.name, Strikes.clip_of(q)[0]])
 		check(lost.is_empty(), "%s: its body has every movement %s" % [f, lost if not lost.is_empty() else ""])
 	clear_foes()
+
+
+# ---------------------------------------------------------------- nobody is forgotten
+
+## every place in scripts/ that sets a monster down (file:function). A new one: write it here, let comes() know what comes there
+## if it isn't a monster of the lists in it, and give that a table in data/foes
+const PLACES := """divinity:_boss divinity:_rit_tick enemy:_spawner_tick extras:add_spawner extras:colo_floor extras:rush_tick game:enter_cave game:start_floor game:summon game:wild_tick
+	gates:_adds gates:_break_spawn gates:_mon lemonade:_hunt myth:aqua_spawn myth:cave_tick myth:creative_act orrin:_burrow orrin:boss places:_ruin_start power_missions:_raise
+	quests:_bounties realm_world:_wspawn realm_world:dun_start roads:_mon roads:bandit roads:soldier shattered:cocoon_spawn shattered:levi_spawn shattered:tick shattered:vb_spawn
+	spec:start story:_duel structs:_floor structs:_realm_floor vast:_rise_bones wyrm:_fight_tick wyrm:_gods_tick wyrm:pull wyrm:start_fight"""
+## who has no table of attacks, and why
+const NONE := {"spawner": "a portal in a wall: it only lets others out", "cocoon": "it lies there until it hatches", "colo": "the Colossus: a controller of its own moves it and strikes (extras.gd)",
+	"aq": "whatever swims keeps to its water (Enemy._aqua)"}
+
+
+## everything a place can set down that has a definition of its own (the rest are ordinary bodies under other names, sizes and marks)
+func comes() -> Array:
+	var L: Array = DB.MONS + DB.BOSSES.map(func(m): return m.merged({"name": str(m.name) + ", Rush Champion"}, true))
+	for b in DB.BODY.keys() + DB.WEAK.keys(): L.append(Foe.mon(g, b + "+lord", 8))
+	for k in Realms.K.values(): if k.has("boss"): L.append(DB.BOSSES[int(k.boss.b) % DB.BOSSES.size()].merged({"name": k.boss.name, "s": 3.6}, true))   # a realm dungeon's master
+	for T in g.gates.TH.themes:
+		L.append_array([g.gates.boss_def(T.id), g.gates.echo_def(T.id)])
+		for m in DB.MONS: if not m.get("boss", false): L.append(g.gates.gate_look(T, m))
+	for T in Realms.TITANS: L.append(RealmWorld.titan_def(T))
+	for k in ["goblin", "orc", "dragon", "devil"]: L.append(RealmWorld.lair_def(k))
+	L.append_array(g.shattered.VOID.values() + [g.shattered.LEVI, Orrin.BURROWER] + Orrin.BOSS.values().map(func(m): return m.merged({"boss": true})))
+	for k in Myth.AQK: L.append(g.myth.aqua_def(k))
+	for k in Wyrm.RWY: for a in Wyrm.RAGE.size(): L.append(Wyrm.def(k, a))
+	for k in Wyrm.RGOD: L.append(g.wyrm._god_def(k))
+	return L + [Wyrm.anelse_def()]
+
+
+## what Strikes._find reads of a monster, without the monster
+class Who:
+	var m := {}
+	var gear := ""
+	var look = null
+
+
+func everyone() -> void:
+	var rx := RegEx.create_from_string("(?<![\\w.])(g\\.)?spawn\\("); var known := PLACES.replace("\n", " ").replace("\t", " ").split(" ", false); var new := {}
+	for d in [""] + Array(DirAccess.get_directories_at("res://scripts")):
+		for f in DirAccess.get_files_at("res://scripts/" + d):
+			if not f.ends_with(".gd"): continue
+			var fn := ""
+			for l in FileAccess.get_file_as_string("res://scripts/" + d + "/" + f).split("\n"):
+				if l.begins_with("func ") or l.begins_with("static func "): fn = l.get_slice("func ", 1).get_slice("(", 0)
+				if fn != "spawn" and not l.strip_edges().begins_with("#") and rx.search(l) != null and not f.trim_suffix(".gd") + ":" + fn in known: new[f.trim_suffix(".gd") + ":" + fn] = true
+	check(new.is_empty(), "every place that sets a monster down is on the list %s" % [new.keys()])
+	var bare := {}; var n := {}
+	for m in comes():
+		var w := Who.new(); w.m = m; var id := EnemyLook.resolve(m); w.look = {"id": id} if id != "" else null
+		if m.has("aq") or m.body == "spawner": continue
+		n["%s %s" % [m.get("name", m.body), id]] = true
+		for gear in (["sword", "archer", "bomb", "shaman"] if m.body == "goblin" and not m.get("boss", false) else [MonsterGear.kind_for(m)]):
+			w.gear = gear
+			if g.strikes._find(w).is_empty(): bare["%s (%s)" % [m.get("name", m.body), id if gear == "" else gear]] = true
+	check(bare.is_empty(), "each of the %d kinds the game can set down has attacks %s" % [n.size(), bare.keys()])
+	check(Strikes.D().skip_meta.all(func(k): return NONE.has(k)), "no mark keeps one on the old way without a reason %s" % [Strikes.D().skip_meta])
+	for T in g.gates.TH.themes:
+		var M: Dictionary = g.gates.boss_def(T.id); var E: Dictionary = g.gates.echo_def(T.id)
+		check(EnemyLook.resolve(E) == EnemyLook.resolve(M) and E.name != M.name, "%s has the master's own shape" % E.name)
+	# an old one that stands guard in a cave or a ruin is still one of its kind
+	clear_foes()
+	var e = g.spawn(Foe.plain("goblin", "", true), MID.x - 4.0, MID.y)
+	g.guard = e; Strikes._found.clear(); g.strikes.ask(e)
+	check(e.sk_on == 1 and g.mind.stays(e), "an old goblin on guard in a cave fights like a goblin, and doesn't leave its post")
+	g.guard = null
+
+
+## a script leads them (Enemy.led): raiders on the march, whoever ambushed a wagon. Never while you are near, and never in the middle of a blow
+func led() -> void:
+	clear_foes()
+	var e = g.shattered.vb_spawn("soldier", MID.x - 14.0, MID.y - 8.0, 5)
+	e.x = MID.x - 14.0; e.z = MID.y - 8.0; e.aggro = true; e.cd = 0.0; e.set_meta("goals", [Vector2(e.x, e.z + 30.0)])
+	g.strikes.ask(e)
+	var at := Vector2(e.x, e.z); var march := func(_t, _e): g.shattered._march()
+	var R := run(e, 2.0, march)
+	check(e.sk_on == 1 and R.begun.is_empty() and e.z - at.y > 2.0 and absf(e.x - at.x) < 0.4 and absf(wrapf(e.yaw, -PI, PI)) < 0.4, "you 16 m off: a raider marches on its goal, looking where it goes (%.1f m in 2 s)" % (e.z - at.y))
+	p.x = e.x + 3.0; p.z = e.z
+	var z := [INF, 0.0]   # where it stood as its blow began, with you suddenly far away again: how far it was carried along
+	R = run(e, 6.0, func(t, ee):
+		march.call(t, ee)
+		if ee.sk_ph > 0 and z[0] == INF: z[0] = ee.z; p.x = ee.x + 14.0
+		if ee.sk_ph > 0 and z[0] != INF: z[1] = maxf(z[1], absf(ee.z - z[0])))
+	check(not R.begun.is_empty() and z[1] < 0.3, "within ten metres it turns on you (%s), and nothing drags it along in the middle of a blow (%.2f m)" % [R.begun[0][0] if not R.begun.is_empty() else "never", z[1]])
+	check(e.z - z[0] > 2.0, "... then it marches on (%.1f m)" % (e.z - z[0]))
 
 
 ## what a blow costs you: armour always helps, and none takes more than its share of your health

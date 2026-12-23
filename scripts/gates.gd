@@ -690,8 +690,7 @@ func _fill(q: Dictionary, L: Dictionary) -> void:
 					g.add_chest(c.x, c.y, 1); g.pickups.back().gchest = "c%d_0" % r.i
 				if r.kind == "secret" and q.get("double", false):   # a double dungeon: its hidden master waits here
 					var HB: Dictionary = loot_data().get("hidden_boss", {})
-					var hm := boss_def(q.theme)
-					hm.name = str(HB.get("name", "The Echo of %s")) % hm.name
+					var hm := echo_def(q.theme)
 					var hlv := clampi(int(q.lv) + int(HB.get("level_bonus", 3)), int(el[0]), int(el[1]))
 					var he = _mon(q, "hid", hm, c + Vector2(0.0, 1.2), hlv)
 					if he != null:
@@ -845,6 +844,14 @@ func boss_def(theme: String) -> Dictionary:
 	var elt: String = T.get("element", "")
 	if DB.EL.has(elt): m.el = elt; m.c = DB.EL[elt].c
 	m.gate = theme
+	return m
+
+
+## a double gate's second master: the theme's own again. Its shape (and with it its attacks) is found by the master's name, so it is kept before the name changes
+func echo_def(theme: String) -> Dictionary:
+	var m := boss_def(theme)
+	m.gmodel = EnemyLook.resolve(m)
+	m.name = str(loot_data().get("hidden_boss", {}).get("name", "The Echo of %s")) % m.name
 	return m
 
 

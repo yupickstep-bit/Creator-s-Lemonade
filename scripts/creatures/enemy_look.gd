@@ -223,9 +223,10 @@ func _set_loops() -> void:
 
 
 ## the pack's dragons were made to draw BACK in the moment they bite (their root goes against the way they look: 1.6 m for a God Dragon), so the jaws
-## snapped shut far from what the bite hits: turned round they go to it. (The clips belong to the file, shared by all who wear it: done once.)
+## snapped shut far from what the bite hits: turned round they go to it. So does any other body whose row says "forward". (The clips belong to the
+## file, shared by all who wear it: done once.)
 func _bite_forward() -> void:
-	if anim == null or C.get("rig", "") != "dragon": return
+	if anim == null or not (C.get("rig", "") == "dragon" or C.get("forward", false)): return
 	for cn in anim.get_animation_list():
 		if not str(cn).begins_with("attack"): continue
 		var a := anim.get_animation(cn)
@@ -351,7 +352,8 @@ func play_once(slot: String) -> void:
 ## an attack (strikes.gd): its contact, second 'hit' of the clip, comes T seconds from now. It draws back at its own speed
 ## to the pose at second 'raise' and hangs there, still coiling a little so it never freezes; then it is let go at full
 ## speed, runs on through its active moment (act), and recovers for as long as it stands open (rec): with an 'open' pose
-## (second of the clip) it hangs in that, spent, and gathers itself at the last. slot: a clip slot or a clip's own name
+## (second of the clip) it hangs in that, spent, and gathers itself at the last. from: the second the clip is taken up from
+## (what comes before belongs to something else: a landing that begins high in the air). slot: a clip slot or a clip's own name
 const SK_COIL := 0.12        # this share of the draw back is left for the wait
 func strike(slot: String, raise: float, hit: float, T: float, act: float, rec: float, open := 0.0, from := 0.0) -> void:
 	if dead: return

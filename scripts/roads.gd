@@ -1041,11 +1041,8 @@ func _wagons(dt: float) -> void:
 		# whoever ambushed it goes for the wagon unless you're in their way
 		for e in g.enemies:
 			if e.get_meta("wgt", "") != w.id or e.hp <= 0.0 or e.dormant: continue
-			var v := Vector2(w.x - e.x, w.z - e.z)
-			if v.length() < 1.6: w.hp -= e.dmg * 0.6 * dt * g.powers.time_k(e); w.flash = 0.1
-			elif Vector2(e.x - p.x, e.z - p.z).length() > 10.0:
-				var mv: Vector2 = v.normalized() * maxf(1.2, e.spd) * dt * g.powers.time_k(e)
-				g.dun.move(e, mv.x, mv.y, e.wall_r())
+			if Vector2(w.x - e.x, w.z - e.z).length() < 1.6: w.hp -= e.dmg * 0.6 * dt * g.powers.time_k(e); w.flash = 0.1
+			if Vector2(e.x - p.x, e.z - p.z).length() > 10.0: e.led = Vector2(w.x, w.z)   # (Enemy.tick walks it there)
 		if w.hp <= 0.0:
 			wagon_lost(w); w.node.queue_free(); wagons.erase(w); continue
 		if Vector2(w.x - p.x, w.z - p.z).length() > 120.0:

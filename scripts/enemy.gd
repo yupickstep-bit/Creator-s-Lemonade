@@ -199,6 +199,7 @@ var seen_at := Vector2.INF   # where it last saw or heard you
 var lost_t := 0.0         # how long it hasn't seen you
 var way := PackedVector2Array()   # its way round the walls
 var way_t := 0.0
+var led := Vector2.INF    # where a script leads it this frame in place of you: raiders on the march, ambushers to their wagon
 var rolls := 0.0          # how much you have rolled lately, and stayed at its back
 var back_t := 0.0
 var react_t := 0.0        # it saw you drink (or you won't stop swinging): in a moment it answers
@@ -388,6 +389,7 @@ func face_dir(px: float, pz: float) -> float:
 	if sk_ph > 0 and sk.get("tail", false): return yaw if sk_ph > 1 else atan2(x - px, z - pz)   # it turns its back on you: the tail comes round
 	if sk_ph >= 2: return atan2(sk_dir.x, sk_dir.y)   # its attack's line is set
 	if sk_ph == 1 and str(sk.get("kind", "")) == "pound" and sk_at.distance_to(Vector2(x, z)) > 0.1: return atan2(sk_at.x - x, sk_at.y - z)   # it looks where it will strike
+	if led != Vector2.INF: return atan2(mdir.x, mdir.y) if moved else atan2(led.x - x, led.y - z)   # on its way there, or at it
 	if sk_on == 1 and (not aggro or lost_t > 0.3): return gaze   # calm, or looking for you
 	var readying: bool = sk_ph == 1 or sk_pace or wind > 0.0 or chW > 0.0 or rollW > 0.0 or lungeW > 0.0 or hold_t > 0.0 or tell > 0.0 or (cd < 0.3 and aggro)
 	if not readying and ai not in FACE_PLAYER and vel > float(motion().get("stop_v", 0.25)) * 2.0 and mdir != Vector2.ZERO:
@@ -570,7 +572,10 @@ func tick(dt: float, g) -> void:
 	if aq_on: _aqua(dt, g, d, ux, uz, sp, sees, busy or held or M.get("root", false))
 	elif not busy and not held and not M.get("root", false) and dodge_t <= 0.0 and not (g.strikes and g.strikes.pace(self, dt, d, ux, uz, sp, sees)):
 		var vt: Vector3 = Vector3(d, ux, uz)
-		if minded and (lost_t > 0.3 or g.time < start_t): vt = g.mind.track(self, dt)   # it can't see you: to where it last did
+		if led != Vector2.INF:   # to within a metre and a half of it (never while a blow is under way: then it is busy)
+			var u: Vector2 = g.mind.way_to(self, led)
+			vt = Vector3(led.distance_to(Vector2(x, z)) + near - 1.2, u.x, u.y)
+		elif minded and (lost_t > 0.3 or g.time < start_t): vt = g.mind.track(self, dt)   # it can't see you: to where it last did
 		elif g.tactics: vt = g.tactics.target_for(self, d, ux, uz, dt)   # where it wants to be (tactics.gd)
 		if vt.x >= 0.0: _move(dt, g, vt.x, vt.y, vt.z, sp, t)   # (below 0: it has reached its place and stands)
 	# flamethrower: a stream of fire that turns to follow you
@@ -616,6 +621,7 @@ func tick(dt: float, g) -> void:
 		bT -= dt
 		if bT <= 0.0: bT = 0.12; bq -= 1; g.enemy_shot(self, 0.0, 5.0, false)
 	_settle(dt, g, t, x_was, z_was)
+	led = Vector2.INF
 
 
 ## the end of its frame: how it moved, which way it turns, where it stands
@@ -657,7 +663,7 @@ func el_now() -> String:
 func _move(dt: float, g, d: float, ux: float, uz: float, sp: float, t: float) -> void:
 	var mx := 0.0; var mz := 0.0
 	var way := ai
-	if sk_on == 1 and ai in ["burrow", "brute", "blink", "flyer"]: way = "chase"   # its attacks are in its table: not the ones built into these walks
+	if (sk_on == 1 and ai in ["burrow", "brute", "blink", "flyer"]) or (led != Vector2.INF and ai != "hop"): way = "chase"   # its attacks are in its table: not the ones built into these walks (and who is led somewhere goes straight there)
 	match way:
 		"hop":
 			var hop: float = fmod(t * 1.3 + ph, 1.0)

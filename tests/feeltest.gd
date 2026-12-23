@@ -117,7 +117,7 @@ func _ready() -> void:
 	# warnings before attacks: a shot waits for its tell
 	clear_foes()
 	var s = foe("skull", 4.0)
-	s.set_meta("goals", [])   # one without a table of attacks (Strikes skip_meta); the others' warnings: --striketest
+	s.set_meta("colo", true)   # one without a table of attacks (Strikes skip_meta); the others' warnings: --striketest
 	s.cd = 0.001; s.tell = 0.0
 	var n0: int = g.eshots.size()
 	for i in 30:

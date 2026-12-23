@@ -1,7 +1,7 @@
 {
 	"_": "Smart, fair fighting for monsters (scripts/tactics.gd; owner task 44). Starting values: tune here, not in code. Setting 'smartFoes' turns all of it off.",
 	"on": true,
-	"skip_meta": ["aq", "wgt", "goals", "gboss", "giant", "orrB", "colo"],
+	"skip_meta": ["aq", "gboss", "giant", "orrB", "colo"],
 	"skip_ai": ["colo", "spawner", "burrow", "phase", "brute"],
 	"aware_s": 0.6,
 	"cap": 0.35,

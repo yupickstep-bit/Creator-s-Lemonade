@@ -48,7 +48,7 @@ func sip(n: float) -> float:
 
 ## one of those that never lose you and have no home to go to: bosses, what a caller raised, scripted fights
 func stays(e) -> bool:
-	if e.minion or g.strikes.is_big(e): return true
+	if e.minion or e == g.guard or Strikes.is_big(e): return true
 	for k in Strikes.D().get("stay_meta", []): if e.has_meta(str(k)): return true
 	return false
 

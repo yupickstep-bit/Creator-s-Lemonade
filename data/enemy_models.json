@@ -55,7 +55,7 @@
  },
  "_tint_doc": "How strongly the monster's own colour (m.c) tints the model's painted albedo: elemental versions, elders, bosses (a borrowed body in a boss colour) and plain ones. Models with tint false keep their own paint.",
  "tint": {"elemental": 0.55, "elder": 0.45, "boss": 0.3, "base": 0.0},
- "_fit_doc": "Size: the model is scaled so max(height, width) = s * k (s = the monster's old sprite size, the same number the hitbox comes from). y lifts the model (in model metres), yaw turns it (degrees). aim (in a rig): a clip that strikes this many degrees to the left of where the body faces; the body is turned back by as much while it plays, so the blow goes at you.",
+ "_fit_doc": "Size: the model is scaled so max(height, width) = s * k (s = the monster's old sprite size, the same number the hitbox comes from). y lifts the model (in model metres), yaw turns it (degrees). aim (in a rig): a clip that strikes this many degrees to the left of where the body faces; the body is turned back by as much while it plays, so the blow goes at you. forward (true): its attack clips carry it backwards as they strike; turned round they go at you.",
  "motion": {"_doc": "How a monster turns and walks (Enemy.animate, EnemyLook._process). Turning is a spring: k = turn_k / max(0.6, s), never faster than turn_max (rad/s). vs = its own speed smoothed (vs_k per s; knockback not counted). It starts walking the moment it moves and stops after vs < stop_v for stop_t s. It runs when vs > mid * s * (1 + run_hyst), mid = sqrt(walk_v * run_v) of its rig or model (the ground speed its walk and run clips were made for, m/s per metre of size s; measured from planted feet, 21 Dec 2026), and walks again below mid * s * (1 - run_hyst). Walk and run clips play at vs / (clip_v * s), held in speed_k (a model may carry its own speed_k: small scurriers step up to 3x). steps false: a floating model, no step matching. What the legs still can't make up shows as a bound (bound: bob = share of its height, pitch radians, hz strides a second, ease per second), so nothing slides stiffly. A light hit on a moving body leans it (hit_lean) instead of the hit clip. Burrowers sink and rise over sink_t s. TUNE.",
   "turn_k": 40.0, "turn_max": 6.0, "vs_k": 8.0, "stop_v": 0.25, "stop_t": 0.2, "run_hyst": 0.15, "walk_v": 2.0, "run_v": 3.6,
   "speed_k": [0.55, 2.0], "hit_lean": 0.1, "sink_t": 0.25,
@@ -200,7 +200,7 @@
   "gb_riftcaller": {"idle": "idle_hover", "walk": "drift", "run": "drift", "attack": ["attack_grasp", "attack_rift_lash"], "cast": "attack_void_bolt", "heavy": "attack_rift_storm",
    "hit": "hit_light", "death": "death", "roar": "taunt", "fly_idle": "idle_hover", "fly_move": "drift", "k": 1.0},
   "gb_thornmaw": {"idle": "idle_breathe", "walk": "walk", "run": "walk", "attack": ["attack_bite", "attack_claw_swipe"], "heavy": "attack_tail_sweep", "hit": "hit_light",
-   "death": "death", "roar": "roar", "windup": "roar", "k": 1.0, "fit": "len", "kl": 0.7}
+   "death": "death", "roar": "roar", "windup": "roar", "k": 1.0, "fit": "len", "kl": 0.7, "forward": true}
  },
  "people": {
   "knight": {"sex": "m", "skin": "#d0a07a", "hair_colour": "#3a2a1a", "eye_colour": "#3a3020", "keys": {"build_muscular": 0.6},

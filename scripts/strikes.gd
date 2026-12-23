@@ -12,7 +12,8 @@ class_name Strikes
 ## Numbers for all: data/foes/_shared.json "tune". What a monster knows and wants (noticing, losing you, answering what
 ## it sees you do) is scripts/foe_mind.gd. The state lives on the Enemy (sk_*). Enemy.tick asks turn() when its clock
 ## (cd) runs out, tick_e() while an attack runs and pace() between; EnemyLook.strike() plays the clip so that its contact
-## comes on time. A monster with no table fights the old way (touch and kit). Nothing is saved.
+## comes on time ("clip", and its seconds "from", "raise", "hit", "open": clip_of). A monster with no table fights the old way
+## (touch and kit). Nothing is saved.
 
 const DIR := "res://data/foes/"
 static var _D := {}           # _shared.json
@@ -135,9 +136,10 @@ static func find(R: Dictionary, name: String) -> Dictionary:
 	return {}
 
 
-## a lord, a master, a Titan: it takes only a table made for it ("big": true)
-func is_big(e) -> bool:
-	return e.m.get("boss", false) or e.m.has("kit") or e == g.guard
+## a lord, a master, a Titan: it takes only a table made for it ("big": true). (An elder who only stands guard, in a cave or a
+## ruin, is still one of its kind)
+static func is_big(e) -> bool:
+	return e.m.get("boss", false) or e.m.has("kit")
 
 
 func _find(e) -> Dictionary:
@@ -198,7 +200,7 @@ func blow(e, q: Dictionary) -> float:
 	var is_void: bool = e.el_now() == "void"
 	var past := _past(e.el_now())
 	var K := 100.0 * (1.0 + num("armour_lv", 0.12) * (lv - 1.0))
-	var dmg: float = e.dmg * float(q.get("damage", 1.0)) * at_level(e.sk_row.get("dmg_k", 1.0), lv, 1.0) * at_level(e.sk_row.get("hit_k", val("hit_k")), lv) * float(e.M.get("out", 1.0)) * (num("crowd.dmg_k", 1.0) if in_crowd(e) else 1.0)
+	var dmg: float = e.dmg * float(q.get("damage", 1.0)) * at_level(e.sk_row.get("dmg_k", 1.0), lv, 1.0) * at_level(e.sk_row.get("hit_k", val("hit_k")), lv) * float(e.M.get("out", 1.0)) * (num("crowd.dmg_k", 1.0) if in_crowd(e) or in_band(e) else 1.0)
 	dmg *= K / (K + def * (num("void_def", 0.5) if is_void else 1.0)) / past
 	dmg *= pow(p.max_hp / at_level(val("body"), lv), at_level(val("body_k"), lv))   # much health helps half as much as it says, little hurts half as much
 	return minf(dmg, most(e))
@@ -268,6 +270,8 @@ static func busy(o) -> bool:
 
 ## one of a throng: a Titan's horde, the goblins' hundred. They strike by turns, and softer than one you fight by itself
 static func in_crowd(e) -> bool: return e.has_meta("horde") or e.has_meta("army")
+## raiders on the plateaus, whoever falls on a wagon: many at once too, and as soft, but they don't wait for one another
+static func in_band(e) -> bool: return e.has_meta("goals") or e.has_meta("wgt")
 
 
 ## may it begin an attack now? Only so many strike at once, and never one from outside your view while another is at you
@@ -341,8 +345,10 @@ func in_view(e) -> bool:
 
 # ---------------------------------------------------------------- an attack
 
-## the clip of an attack: [its name, the second its drawn-back pose is reached, the second of contact, the second of the
-## spent pose it recovers in (0 = none)]. A fighting move ("fight/...") knows these itself
+## the clip of an attack: [its name, the second its drawn-back pose is reached ("raise"), the second of contact ("hit"), the
+## second of the spent pose it recovers in ("open", 0 = none), the second it is taken up from ("from", 0 = its start; a word
+## there, "hand" or "mouth", is where a throw leaves the body: strike_kinds.gd)]. A fighting move ("fight/...") knows the first
+## four itself
 static func clip_of(q: Dictionary) -> Array:
 	var c := str(q.get("clip", "attack"))
 	var F: Dictionary = FolkClips.fight_def(c) if c.begins_with("fight/") else {}

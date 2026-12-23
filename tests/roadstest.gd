@@ -123,6 +123,11 @@ func _ready() -> void:
 		var foes: Array = g.enemies.filter(func(e): return e.get_meta("wgt", "") == w.id)
 		check(w.ambd and foes.size() >= 3, "an ambush (%d)" % foes.size())
 		check(foes.all(func(e): return not g.in_view(e.x, e.z) or Vector2(e.x - p.x, e.z - p.z).length() > 50.0), "nobody of it appears before your eyes")
+		var hp0: float = w.hp
+		foes[0].x = w.x + 1.0; foes[0].z = w.z; foes[1].x = w.x - 6.0; foes[1].z = w.z; p.x = w.x + 12.0
+		RD._wagons(0.1)
+		check(w.hp < hp0 and foes[1].led == Vector2(w.x, w.z), "with you out of the way they go for the wagon, and hurt it")
+		p.x = w.x + 3.0
 		var c0: int = p.coins
 		for e in foes: e.hp = 0.0
 		RD._wagon_step(w, 0.05)

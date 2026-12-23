@@ -452,7 +452,7 @@ func tick(dt: float) -> void:
 	_allies(dt)
 	_squad(dt)
 	_cocoons()
-	_march(dt)
+	_march()
 	for s in stations:   # the princes turn to watch you (only people turn; a thing stays put)
 		if is_instance_valid(s.node) and s.node is Folk: s.node.rotation.y = lerp_angle(s.node.rotation.y, atan2(p.x - s.x, p.z - s.z), min(1.0, dt * 3.0))
 	if not in_sp: return
@@ -569,20 +569,15 @@ func _allies(dt: float) -> void:
 		if v.length() > 0.1: a.node.rotation.y = lerp_angle(a.node.rotation.y, atan2(v.x, v.y), min(1.0, dt * 8.0))
 
 
-## raiders march on their goal unless you're close enough to draw them off
-func _march(dt: float) -> void:
+## raiders march on their goal unless you're close enough to draw them off (Enemy.tick walks them there)
+func _march() -> void:
 	var p = g.player
 	for e in g.enemies:
 		if not e.has_meta("goals") or e.dormant: continue
 		var goals: Array = e.get_meta("goals")
-		if goals.is_empty(): continue
-		if Vector2(e.x - p.x, e.z - p.z).length() < 10.0: continue
-		var gl: Vector2 = goals[0]
-		var v := gl - Vector2(e.x, e.z)
-		if v.length() < 2.0:
-			goals.pop_front(); continue
-		var mv = v.normalized() * max(1.2, e.spd) * dt
-		g.dun.move(e, mv.x, mv.y, e.wall_r())
+		if goals.is_empty() or Vector2(e.x - p.x, e.z - p.z).length() < 10.0: continue
+		if Vector2(e.x, e.z).distance_to(goals[0]) < 2.0: goals.pop_front()
+		else: e.led = goals[0]
 
 
 ## cocoons hatch after four minutes if no soldiers guard them (cocoonTick)

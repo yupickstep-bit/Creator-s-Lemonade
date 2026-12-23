@@ -566,6 +566,10 @@ func _creatures(dt: float, p) -> void:
 			g.say("You are standing on a Stoneback. It breathes about once a minute.", Color("#e8e4d8")); g.save_now()
 
 
+const BURROWER := {"no": 7300, "name": "Burrower", "body": "troll", "boss": false, "s": 3.6, "hp": 260.0, "dmg": 16.0, "c": "#8a7a60", "acc": "#c8b890", "el": "",
+	"shot": "spread", "rate": 2.2, "kit": ["slam", "quake"], "minF": 1, "fly": false, "elder": false}
+
+
 ## Burrowers come up under people who stay on the ground of the Footfall Plain (orqBurrow)
 func _burrow(dt: float, p) -> void:
 	if bur != null and (not is_instance_valid(bur) or bur.hp <= 0.0): bur = null
@@ -578,8 +582,7 @@ func _burrow(dt: float, p) -> void:
 			if g.wild.is_wall(x, z): x = p.x; z = p.z + 2.0
 			var lv := Wild.level_at(p.x, p.z)
 			var f0: int = g.floor_n; g.floor_n = lv
-			bur = g.spawn({"no": 7300, "name": "Burrower", "body": "troll", "boss": false, "s": 3.6, "hp": 260.0, "dmg": 16.0, "c": "#8a7a60", "acc": "#c8b890", "el": "",
-				"shot": "spread", "rate": 2.2, "kit": ["slam", "quake"], "minF": 1, "fly": false, "elder": false}, x, z)
+			bur = g.spawn(BURROWER.duplicate(), x, z)
 			g.floor_n = f0
 			bur.set_meta("lv", lv); bur.aggro = true
 			g.shake(0.8); Sfx.play("rumble", -4.0); g.fx_ring(Vector3(x, 0.05, z), 2.4, Color("#b0a890"))

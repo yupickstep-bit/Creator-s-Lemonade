@@ -1,8 +1,12 @@
 extends RefCounted
 ## A monster by a short name, for the tests and tools about their attacks (striketest, foeduel, foeshots):
 ##   body | body.gear (goblin.archer) | gm_<theme>_<kind> | name:<part of a boss's name> | master:<gate theme id> |
-##   titan:<its id> | lair:<goblin, orc, dragon or devil> | god:<space, time, wealth or ruler> | anelse | wyrm:<kind of dragon>,
+##   titan:<its id> | lair:<goblin, orc, dragon or devil> | god:<space, time, wealth or ruler> | anelse | wyrm:<kind of dragon> |
+##   name:<Leviathan, Burrower, Queen, Warden or Ninth> (OUT: set down by their own land),
 ##   then +elder, +elite, +lord (a floor's lord on that body), +<element>, +young (a dragon; else it is grown).
+const OUT := {"big_gb_thornmaw": "Leviathan", "name_burrower": "Burrower", "name_the_burrower_queen": "Queen", "name_the_warden_of_the_wall": "Warden", "name_the_ninth_of_the_vast": "Ninth"}   # table: name
+
+
 static func spec(s: String) -> Dictionary:
 	var L := s.split("+", false); var o := {"id": L[0], "gear": "", "elder": false, "elite": false, "lord": false, "el": ""}
 	for i in range(1, L.size()):
@@ -20,6 +24,7 @@ static func plain(body: String, el := "", elder := false) -> Dictionary:
 
 static func mon(g, s: String, floor_n := 3) -> Dictionary:
 	var o := spec(s)
+	if o.id.substr(5) in OUT.values(): return {"Leviathan": g.shattered.LEVI, "Burrower": Orrin.BURROWER}.get(o.id.substr(5), Orrin.BOSS.get(o.id.substr(5).to_lower())).duplicate()
 	if o.id.begins_with("name:"):
 		for m in DB.BOSSES: if str(m.name).to_lower().contains(o.id.substr(5).to_lower()): return m.duplicate()
 		return {}
@@ -48,6 +53,7 @@ static func put(g, s: String, x: float, z: float, floor_n := 3):
 	if s == "": return null   # (a table only others build on)
 	var o := spec(s); var m := mon(g, s, floor_n)
 	if m.is_empty(): return null
+	if o.id.substr(5) in OUT.values(): return out(g, o.id.substr(5), x, z, floor_n)
 	if o.id.begins_with("name:"): m.dmg *= DB.boss_k("dmg_k", maxi(0, (floor_n - 5) / 10), 2.4); m.s = float((DB.mt("named_boss", {}) as Dictionary).get("s", 3.2))
 	if o.id.begins_with("titan:") or o.id.begins_with("lair:"): return giant(g, m, x, z, floor_n)
 	if o.id.begins_with("god:") or o.id == "anelse":   # as Wyrm.start_fight and Wyrm.pull set them down
@@ -82,8 +88,23 @@ static func giant(g, m: Dictionary, x: float, z: float, lv: int):
 	return e
 
 
+## one of OUT, as its own land sets it down
+static func out(g, n: String, x: float, z: float, lv: int):
+	var e
+	if n == "Burrower":
+		var f0: int = g.floor_n
+		g.floor_n = lv; e = g.spawn(Orrin.BURROWER.duplicate(), x, z); g.floor_n = f0
+		e.set_meta("lv", lv); e.aggro = true
+	elif n == "Leviathan": e = g.shattered.levi_spawn(x, z, lv)
+	else: e = g.orrin.boss(n.to_lower(), x, z, lv)
+	e.x = x; e.z = z
+	g.strikes.ask(e)
+	return e
+
+
 ## the short name of whoever fights by a table in data/foes ("" = no monster is made for it alone)
 static func who(g, file: String) -> String:
+	if OUT.has(file): return "name:" + str(OUT[file])
 	if file.begins_with("name_"):
 		for T in Realms.TITANS: if Strikes.file_of("name_" + str(T.name)) == file: return "titan:" + str(T.id)
 		for k in ["goblin", "orc", "dragon", "devil"]: if Strikes.file_of("name_" + str(RealmWorld.lair_def(k).name)) == file: return "lair:" + k
