@@ -275,6 +275,12 @@ func _ready() -> void:
 	var cpos = TR.spot(p.x + 6.0, p.z, 10)
 	TR.spawn_caravan(cpos)
 	check(not TR.car.is_empty() and TR.spots.any(func(s): return s.kind == "caravan"), "a trading caravan on the road")
+	# (it rolled on while you walked up: twelve times in a row nothing opened, because it had left again)
+	p.x = TR.car.x - 9.0; p.z = TR.car.z; var car0 := Vector2(TR.car.x, TR.car.z)
+	for i in 10: TR._caravan_tick(0.05)
+	var car1 := Vector2(TR.car.x, TR.car.z); p.x = TR.car.x - 3.0; p.z = TR.car.z
+	for i in 60: TR._caravan_tick(0.05)
+	check(car1.distance_to(car0) > 0.3 and Vector2(TR.car.x, TR.car.z) == car1, "it travels, and stops while you stand by it")
 	TR.use(TR.car.spot)
 	check(g.stations.mode == "move" and p.mv.caravan_shop, "it sells traversal gear out here")
 	check(p.mv.buy("b_spike").begins_with("You bought"), "and you can buy from it")

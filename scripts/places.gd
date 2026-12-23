@@ -66,8 +66,8 @@ func tick(dt: float) -> void:
 		if k.begins_with("f:"):
 			var gl = built[k].get_meta("glow")
 			if gl: gl.scale = Vector3.ONE * (1.0 + sin(g.time * 6.0 + built[k].position.x) * 0.08)
-	# walking into a cave's tunnel takes you inside (caveWalk)
-	if not Wild.deep and p.jy < 0.5:
+	# walking into a cave's tunnel takes you inside (caveWalk); a coach or cart that rolls past its mouth takes you on
+	if not Wild.deep and p.jy < 0.5 and not g.transport.busy():
 		for c in Realms.caves:
 			if abs(p.z - c.z) > 4.0 or abs(p.x - c.x - 0.5) > 3.0: continue
 			if abs(p.x - (c.x + 0.5)) < 1.6 and p.z < c.z - 0.55 and p.z > c.z - 2.2:

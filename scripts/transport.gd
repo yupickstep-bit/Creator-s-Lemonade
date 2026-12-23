@@ -920,12 +920,13 @@ func _caravan_tick(dt: float) -> void:
 	car_t -= dt
 	if not car.is_empty():
 		car.t -= dt
-		var nx: float = car.x + car.dx * 1.4 * dt; var nz: float = car.z + car.dz * 1.4 * dt
-		if _free(nx, nz): car.x = nx; car.z = nz
-		else:
-			var a := randf() * TAU; car.dx = cos(a); car.dz = sin(a)
+		if Vector2(car.x - p.x, car.z - p.z).length() > 5.0:   # it stops for whoever walks up to it (it rolled on, and you ran after it for a look at its goods)
+			var nx: float = car.x + car.dx * 1.4 * dt; var nz: float = car.z + car.dz * 1.4 * dt
+			if _free(nx, nz): car.x = nx; car.z = nz
+			else:
+				var a := randf() * TAU; car.dx = cos(a); car.dz = sin(a)
+			for w in car.node.get_meta("wheels"): w.rotation.x += dt * 2.0
 		car.node.position = Vector3(car.x, Wild.gy(car.x, car.z), car.z); car.node.rotation.y = atan2(car.dx, car.dz)
-		for w in car.node.get_meta("wheels"): w.rotation.x += dt * 2.0
 		car.spot.x = car.x + 1.4; car.spot.z = car.z
 		var d := Vector2(car.x - p.x, car.z - p.z).length()
 		if (car.t <= 0.0 and d > 40.0) or d > 170.0:

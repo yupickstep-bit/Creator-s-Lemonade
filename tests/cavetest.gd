@@ -23,6 +23,13 @@ func _ready() -> void:
 	p.x = c.x + 0.5; p.z = c.z + 9.0
 	for i in 20: await get_tree().process_frame
 	check(PL.built.has("c:" + c.id), "the cave mouth is built")
+	# a cart that rolls past the tunnel's mouth takes you on (a ride down the Old Line ended in a cave)
+	g.transport.start_ride({"kind": "cart", "pts": [{"x": p.x, "z": p.z}, {"x": p.x, "z": c.z - 14.0}], "v": 18.0, "hop": true, "name": "test"})
+	var tr := Time.get_ticks_msec(); var swallowed := false
+	while g.transport.busy() and Time.get_ticks_msec() - tr < 20000:
+		await get_tree().process_frame
+		swallowed = swallowed or g.in_cave
+	check(not swallowed and g.in_wild and not g.transport.busy() and Vector2(p.x - c.x - 0.5, p.z - c.z + 14.0).length() < 8.0, "a cart that rolls past a cave's mouth takes you on, not inside")
 	p.z = c.z - 1.0
 	for i in 3: await get_tree().process_frame
 	check(g.in_cave and not g.in_wild and g.cave.id == c.id, "walking in takes you inside")
