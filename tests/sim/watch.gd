@@ -213,7 +213,7 @@ func _health() -> void:
 	# whose mark on the HUD is new this frame (it points at who struck)
 	var by = null; var a = null
 	for h in g.feel.hurts:
-		if h.t >= 0.88: a = h.a
+		if h.m >= 0.88: a = h.a
 	if a != null:
 		var bd := 0.06
 		for e in g.enemies:

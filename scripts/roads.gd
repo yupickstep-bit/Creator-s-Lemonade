@@ -1199,7 +1199,7 @@ func _storm(dt: float) -> void:
 		st_d -= dt
 		if st_d <= 0.0:
 			st_d = 1.6
-			p.hp -= p.max_hp * 0.025; p.hurt = 0.2
+			p.hp -= p.max_hp * 0.025; g.feel.on_hurt(p.max_hp * 0.025)
 			if g.time - st_tip > 12.0: st_tip = g.time; g.say("The storm batters you! Get to shelter.", Color("#ff9a7a"))
 	if storm.t <= 0.0: storm_end()
 

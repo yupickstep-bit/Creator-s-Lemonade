@@ -86,7 +86,7 @@ func lean() -> void:
 		g.say("The Sleeper's dream is kind. For a moment you see the whole floor at once, every room, and your wounds close.", Color("#d08aff"))
 		Sfx.play("stairs", -4.0, 0.7)
 	else:
-		g.shake(1.6); p.hp = maxf(1.0, p.hp - p.max_hp * 0.2)
+		g.shake(1.6); p.hp = maxf(1.0, p.hp - p.max_hp * 0.2); g.feel.on_hurt(p.max_hp * 0.2)
 		for e in g.enemies:
 			if e.hp > 0.0 and not e.m.get("boss", false): e.dormant = false; e.aggro = true; e.set_meta("hunt", true)
 		g.say("It stirs. The floor heaves. Every nightmare on this floor wakes up and comes looking for you.", Color("#ff7a9a"))

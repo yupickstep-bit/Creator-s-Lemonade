@@ -3009,6 +3009,8 @@ func _update_view_model(dt: float) -> void:
 	vm_left = "shield" if vm_parts.has("shield") else ("blade" if vm_parts.has("left") else ("bow" if fam == "bow" else ("cast" if fam == "staff" else ("on" if HD.has("L_on") else ""))))
 	var st := FPMoves.stance(fam, vm_left if vm_left in ["shield", "blade", "on"] else "")
 	var mv: Dictionary = fp_moves.tick(dt, str(w.pat), fam)
+	var jo: Vector4 = feel.hands()   # a blow you took throws both hands back
+	bob += Vector3(jo.x, jo.y, jo.z); st.rr += Vector3(jo.w, 0.0, -jo.x * 3.0); st.lr += Vector3(jo.w, 0.0, -jo.x * 3.0)
 	vm_st = st; vm_bob = bob
 	rh.position = st.rp + mv.rp + bob; rh.basis = FPMoves.grip_basis(st.rr + mv.rr, mv.rq)
 	lh.position = st.lp + mv.lp + bob; lh.basis = FPMoves.grip_basis(st.lr + mv.lr, mv.lq)

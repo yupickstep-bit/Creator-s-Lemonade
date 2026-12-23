@@ -237,5 +237,85 @@ func _ready() -> void:
 	my_hit(kf, 99999.0, w)
 	await frames(2)
 	check(not (kf in g.enemies) and g.feel.mark_c == Color("#ff5a4a"), "a kill shows a red hit marker")
+	await _hurt()
+	await _near()
 	print("FEELTEST ", "OK" if fails == 0 else "FAILED", " (%d failed)" % fails)
 	get_tree().quit()
+
+
+## a blow of this share of your health from e, armour and all, and what it did to you
+func _blow(share: float, e) -> Dictionary:
+	await wait_game(1.3)   # the last one is over
+	var p = g.player; var f = g.feel
+	p.hp = p.max_hp; p.shove = Vector2.ZERO; p.dash_t = -1.0; f.hurts.clear(); f.kick = Vector2.ZERO; f._dull = 0.0
+	p.hurt_by(share * p.max_hp * (100.0 + float(p.st.get("def", 0.0))) / 100.0, "", e)
+	return {"k": f.hurts[0].k if f.hurts else 0.0, "red_s": f.hurts[0].T if f.hurts else 0.0, "kick": f.kick, "push": p.shove / Player.SHOVE, "hands": f._jolt.x, "dull": f._dull, "lost": (p.max_hp - p.hp) / p.max_hp}
+
+
+## being hurt: everything by the share of your health the blow took (data/combat_feel.json "hurt")
+func _hurt() -> void:
+	clear_foes()
+	var p = g.player; var f = g.feel
+	var e = foe("slime", 1.8); e.cd = 99.0; e.spd = 0.0; e.set_meta("skip_ai", true)
+	p.yaw = atan2(-(e.x - p.x), -(e.z - p.z)); p.pitch = 0.0
+	var a: Dictionary = await _blow(0.03, e); var b: Dictionary = await _blow(0.3, e)
+	check(absf(a.lost - 0.03) < 0.005 and absf(b.lost - 0.3) < 0.02, "(a blow that takes 3 %% of your health, one that takes 30 %%: %.3f, %.3f)" % [a.lost, b.lost])
+	check(b.k > a.k * 4.0 and b.kick.length() > a.kick.length() * 3.0 and b.hands > a.hands * 4.0 and b.red_s > a.red_s * 2.0, "a big blow is felt many times as hard: %s against %s" % [b, a])
+	check(a.push == Vector2.ZERO and a.dull == 0.0, "a light blow neither pushes you nor dulls the world")
+	check(b.push.length() > 0.3 and b.push.length() <= 0.7 and b.push.dot(Vector2(p.x - e.x, p.z - e.z)) > 0.0 and b.dull > 0.5, "a heavy one pushes you %.2f m away from it and dulls the world for a moment" % b.push.length())
+	check(b.kick.x > 0.05 and absf(b.kick.y) < 0.02, "from ahead: your head goes back")
+	p.yaw += PI / 2.0   # now it stands on your right
+	var c: Dictionary = await _blow(0.3, e)
+	check(c.kick.y > 0.05 and absf(c.kick.x) < 0.02 and absf(f._screen_angle(f.hurts[0].a) - PI / 2.0) < 0.2, "from the right: your head goes over to the left, and the red is strongest on the right (%s)" % [c.kick])
+	p.yaw -= PI / 2.0
+	# a flame, a pool, a volley's later shots: many small ones run into each other
+	await wait_game(1.3)
+	var felt := 0; var last: float = f._felt_at; var t0: float = g.time
+	while g.time - t0 < 2.0:
+		p.hp = p.max_hp; p.hurt_by(p.max_hp * 0.01, "", null)
+		if f._felt_at != last: last = f._felt_at; felt += 1
+		await wait_game(0.05)
+	check(felt >= 2 and felt <= 8, "twenty small blows a second are felt %d times in two seconds, not as a buzz" % felt)
+	p.burn = 0.0; p.pT = 0.0; f._felt_at = -10.0; f._seep = 0.0; f.hurts.clear()
+	for i in 5: f.seep(p.max_hp * 0.01)
+	check(f.hurts.size() == 1 and f._jolt.y < 0.4, "burning and poison show faintly once they took 3 %")
+	# the push never goes into a wall
+	var at := Vector2(p.x, p.z); var way := Vector2.ZERO; var free := 0.0
+	for q in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]:
+		var L := 0.0
+		while not g.dun.is_wall(at.x + q.x * L, at.y + q.y * L) and L < 40.0: L += 0.05
+		if way == Vector2.ZERO or L < free: way = q; free = L
+	p.x = at.x + way.x * (free - 0.45); p.z = at.y + way.y * (free - 0.45)
+	p.thrown(way * 3.0); var n := 0
+	while p.shove.length() > 0.01 and n < 400: n += 1; p.tick(0.016, g)
+	var went := (Vector2(p.x, p.z) - at).dot(way)
+	check(went < free and not g.dun.is_wall(p.x, p.z), "a push of 3 m into a wall 0.45 m off stops at it (%.2f of %.2f m)" % [went, free])
+	p.x = at.x; p.z = at.y
+	clear_foes()
+
+
+## close to death: a heart that quickens, colour that drains, and all of it gone once you are healed
+func _near() -> void:
+	var p = g.player; var f = g.feel
+	p.burn = 0.0; p.pT = 0.0
+	p.hp = p.max_hp; await wait_game(1.6)
+	check(f.near_k == 0.0 and g.env.adjustment_saturation == 1.0 and not AudioServer.is_bus_effect_enabled(AudioServer.get_bus_index("SFX"), 0), "in good health: no sign of it, full colour, clear sound")
+	var beats := []
+	for hs in [0.27, 0.07]:
+		p.hp = p.max_hp * hs; await wait_game(1.0)
+		var m := 0; var t0: float = g.time; var was: float = f._beat
+		while g.time - t0 < 3.0:
+			p.hp = p.max_hp * hs; await frames(1)
+			if f._beat > was + 0.2: m += 1
+			was = f._beat
+		beats.append(m)
+	check(beats[0] >= 2 and beats[1] > beats[0], "below 30 %% your heart is heard, and faster the nearer death is (%d beats in 3 s at 27 %%, %d at 7 %%)" % beats)
+	check(f.near_k > 0.9 and g.env.adjustment_saturation < 0.45 and AudioServer.is_bus_effect_enabled(AudioServer.get_bus_index("SFX"), 0), "at 7 %% the colour is nearly gone (%.2f) and the world's sounds are muffled" % g.env.adjustment_saturation)
+	check(AudioServer.get_bus_index("Body") >= 0 and AudioServer.get_bus_effect_count(AudioServer.get_bus_index("Body")) == 0, "(your own body's sounds stay clear)")
+	Settings.S.shake = false; await frames(2)
+	check(g.env.adjustment_saturation > 0.6, "with 'Screen shake' off half as much of the colour goes (%.2f)" % g.env.adjustment_saturation)
+	Settings.S.shake = true
+	p.hp = p.max_hp; await wait_game(0.4)
+	check(f.near_k > 0.0 and f.near_k < 1.0, "healed: it lets go of you slowly")
+	await wait_game(1.6)
+	check(f.near_k == 0.0 and g.env.adjustment_saturation == 1.0, "and then it is gone")

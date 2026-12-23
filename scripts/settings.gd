@@ -88,9 +88,10 @@ static func fmt(r: Array, v: float) -> String:
 	return r[5] % v
 
 
-## a bus for the music and one for sound effects, so their volumes are separate
+## a bus for the music and one for sound effects, so their volumes are separate; "Body" is your own body's sounds (as loud
+## as the effects are set, but clear when CombatFeel dulls those)
 static func ensure_buses() -> void:
-	for b in ["Music", "SFX"]:
+	for b in ["Music", "SFX", "Body"]:
 		if AudioServer.get_bus_index(b) < 0:
 			AudioServer.add_bus()
 			var i := AudioServer.bus_count - 1
@@ -114,7 +115,7 @@ static func fit_ui(w: Window) -> void:
 static func apply(g) -> void:
 	ensure_buses()
 	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Music"), vol_db(float(val("music")) * 1.4))
-	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("SFX"), vol_db(float(val("sfx"))))
+	for b in ["SFX", "Body"]: AudioServer.set_bus_volume_db(AudioServer.get_bus_index(b), vol_db(float(val("sfx"))))
 	if g == null: return
 	var p = g.player
 	p.base_fov = float(val("fov"))

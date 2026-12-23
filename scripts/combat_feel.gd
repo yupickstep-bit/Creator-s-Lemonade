@@ -23,7 +23,19 @@ var mark_t := 0.0          # the crosshair's hit marker
 var mark_c := Color.WHITE
 var clean_t := 0.0         # a clean strike just landed: a ring round the crosshair
 var kick := Vector2.ZERO   # the camera's kick: pitch, roll (radians)
-var hurts: Array = []      # where blows came from: [{a: angle, t}]
+var kick_d := 12.0         # how fast that kick leaves the view (slower after a heavy blow you took)
+var hurts: Array = []      # the blows you still see: [{a: where from (INF: nobody shows), m: its mark's time left, k: how heavy, 0..1, t: its red's time left, T}]
+var near_k := 0.0          # how close to death you are, 0..1 (eased: it lets go as you heal)
+var _owed := 0.0           # the share of your health taken since you last felt a blow, and when the last bit of it went
+var _owed_at := -10.0
+var _felt_at := -10.0
+var _seep := 0.0           # the same for what burning, poison and deep water take, a little every frame
+var _jolt := Vector3.ZERO  # your hands thrown back: how hard (0..1), for how long still, to which side
+var _dull := 0.0           # the world's sounds are dulled for this long still
+var _beat := 0.0           # your heart's next beat, and what is left of the last one's swell on the screen
+var _pulse := 0.0
+var _sat := 1.0            # the colour left in the world, and how dull its sounds are, as last set
+var _wet := 0.0
 var src_player := false    # set while your own attack is landing (Game.player_fire, your shots)
 var swing_mul := 1.0       # this swing's damage: clean strike or winded (set by Player.try_fire)
 var swing_dir := 0.0       # which way the melee blow landing now sweeps (-1 right to left, 1 left to right; Player.land_strike)
@@ -35,6 +47,7 @@ var _sparks: Array = []
 var _spark_i := 0
 var _snd_t := {}
 static var _glint_tex: Texture2D
+static var _edge_tex: GradientTexture2D
 
 
 static func D() -> Dictionary:
@@ -54,15 +67,26 @@ static func num(path: String, def := 0.0) -> float:
 	return float(v)
 
 
+## a number between the two of a pair in the data ([light, heavy]), k of the way
+static func at(path: String, k: float, def := Vector2.ZERO) -> float:
+	var v = D()
+	for q in path.split("."):
+		if not v is Dictionary or not v.has(q): return lerpf(def.x, def.y, k)
+		v = v[q]
+	return lerpf(float(v[0]), float(v[1]), k) if v is Array and v.size() > 1 else lerpf(def.x, def.y, k)
+
+
 ## once a frame (real time). Returns how fast the world runs now: 1, a crawl during hit-stop, slower after a
 ## perfect dodge. Your own movement and the camera always run at full speed.
 func tick(dt: float) -> float:
 	stop_t = maxf(0.0, stop_t - dt); slow_t = maxf(0.0, slow_t - dt)
 	dodge_cd -= dt; counter_t -= dt; mark_t -= dt; clean_t -= dt
 	if not hurts.is_empty():
-		for h in hurts: h.t -= dt
-		hurts = hurts.filter(func(h): return h.t > 0.0)
-	kick = kick.lerp(Vector2.ZERO, minf(1.0, dt * num("kick.decay", 12.0)))
+		for h in hurts: h.t -= dt; h.m -= dt
+		hurts = hurts.filter(func(h): return h.t > 0.0 or h.m > 0.0)
+	kick = kick.lerp(Vector2.ZERO, minf(1.0, dt * kick_d))
+	if kick.length() < 0.002: kick_d = num("kick.decay", 12.0)
+	_senses(dt)
 	if g.player and g.player.cam and not g.in_title:
 		g.player.cam.rotation.x = kick.x; g.player.cam.rotation.z = kick.y
 	var k := 1.0
@@ -95,12 +119,12 @@ func kick_cam(pitch: float, roll: float) -> void:
 	kick = Vector2(clampf(kick.x + pitch, -mx, mx), clampf(kick.y + roll, -mx, mx))
 
 
-func rumble(kind: String) -> void:
+func rumble(kind: String, k := 1.0) -> void:
 	if not Settings.val("rumble"): return
 	var pads := Input.get_connected_joypads()
 	if pads.is_empty(): return
 	var r = D().get("rumble", {}).get(kind, [])
-	if r is Array and r.size() >= 3: Input.start_joy_vibration(pads[0], float(r[0]), float(r[1]), float(r[2]))
+	if r is Array and r.size() >= 3: Input.start_joy_vibration(pads[0], float(r[0]) * k, float(r[1]) * k, float(r[2]))
 
 
 # ---------------------------------------------------------------- your blows
@@ -366,19 +390,97 @@ func perfect(_src = null) -> void:
 	if g.powers: g.powers.on_dodge()
 
 
-## a blow reached you (Player.hurt_by): the camera is knocked away from it, and the HUD shows where it came from
-func on_hurt(lost: float, src) -> void:
+## a blow took `lost` health from you (Player.hurt_by, or whatever else struck you): what you see, hear and feel of it goes by
+## the share of your health it was. Blows close together (a flame, a pool, a volley's later shots) add up until the last one
+## has rung out, and are then felt as one: never a buzz. src: who struck, if anybody; soaked: the share your armour stopped
+func on_hurt(lost: float, src = null, soaked := 0.0) -> void:
 	var p = g.player
-	var share := lost / maxf(1.0, p.max_hp)
-	var kk := num("kick.hurt_big", 0.05) if share >= num("kick.big_share", 0.15) else num("kick.hurt", 0.028)
-	var side := 0.0
+	if lost <= 0.0 or p.max_hp <= 0.0: return
+	p.hurt = 0.35
+	var a := INF; var ahead := 0.5; var side := 0.0
 	if src != null and is_instance_valid(src) and src is Node3D and src.get("x") != null:
-		var a := atan2(float(src.z) - p.z, float(src.x) - p.x)
-		hurts.append({"a": a, "t": 0.9})
+		a = atan2(float(src.z) - p.z, float(src.x) - p.x)
 		var rel := _screen_angle(a)
-		side = sin(rel)
-	kick_cam(kk * 0.5, -side * kk)
-	rumble("hurt")
+		ahead = cos(rel); side = sin(rel)
+	var h := {}   # one mark for each side you are struck from
+	for q in hurts: if q.a == a or (a != INF and q.a != INF and absf(angle_difference(q.a, a)) < 0.35): h = q
+	if h.is_empty(): h = {"a": a, "m": 0.0, "k": 0.0, "t": 0.0, "T": 1.0}; hurts.append(h)
+	if a != INF: h.a = a; h.m = 0.9
+	if g.time - _owed_at > 1.0: _owed = 0.0
+	_owed += lost / p.max_hp; _owed_at = g.time
+	var full := num("hurt.full", 0.25)
+	var k := clampf(_owed / full, num("hurt.least", 0.15), 1.0)
+	if g.time - _felt_at < at("hurt.gap", k, Vector2(0.42, 0.12)): return
+	_felt_at = g.time; _owed = 0.0
+	var one := minf(1.0, lost / p.max_hp / full)   # this blow alone: only a solid one moves you or makes your ears ring
+	h.k = k; h.T = at("hurt.red_s", k, Vector2(0.28, 0.7)); h.t = h.T
+	var kk := at("hurt.kick", k, Vector2(0.012, 0.07))   # your head goes the way it was struck: back from ahead, over to the left from the right
+	kick_d = at("hurt.kick_back", k, Vector2(12.0, 7.0))
+	kick_cam(kk * ahead, side * kk)
+	_jolt = Vector3(k, at("hurt.hands_s", k, Vector2(0.2, 0.36)), side)
+	rumble("hurt", k)
+	if a != INF and one >= num("hurt.push_from", 0.4):
+		p.thrown(Vector2(-cos(a), -sin(a)) * num("hurt.push", 0.6) * remap(one, num("hurt.push_from", 0.4), 1.0, 0.25, 1.0))
+	var heavy := one >= num("hurt.heavy", 0.6)
+	if heavy: _dull = num("hurt.dull_s", 0.9)
+	Sfx.play_bank("fight", "hurt_heavy" if heavy else ("hurt_armor" if soaked >= num("hurt.armour", 0.25) else "hurt_flesh"),
+		at("hurt.vol", k, Vector2(-9.0, -1.0)), at("hurt.pitch", k, Vector2(1.08, 0.94)), "Body")
+
+
+## burning, poison and deep water take a little every frame: now and then you see, faintly, what they took
+func seep(lost: float) -> void:
+	_seep += lost / maxf(1.0, g.player.max_hp)
+	if _seep < num("hurt.seep", 0.03) or g.time - _felt_at < 0.6: return
+	_seep = 0.0; _felt_at = g.time
+	hurts.append({"a": INF, "m": 0.0, "k": num("hurt.least", 0.15), "t": 0.5, "T": 0.5})
+
+
+## how a blow you took throws both your hands now: to the side, down and back (metres), w: how far they turn (radians)
+func hands() -> Vector4:
+	if _jolt.y <= 0.0: return Vector4.ZERO
+	var T := at("hurt.hands_s", _jolt.x, Vector2(0.2, 0.36))
+	var e := smoothstep(0.0, 0.18, 1.0 - _jolt.y / T) * smoothstep(0.0, 0.8, _jolt.y / T) * (1.0 if Settings.val("shake") else 0.4)
+	var m := at("hurt.hands", _jolt.x, Vector2(0.02, 0.08)) * e
+	return Vector4(-_jolt.z * m, -m * 0.6, m, deg_to_rad(at("hurt.hands_turn", _jolt.x, Vector2(5.0, 20.0))) * e)
+
+
+## your body's own signs, every frame: near death your heart is heard, faster and faster, colour drains and the world's sounds
+## go dull (they do for a moment after a heavy blow too). With "Screen shake" off nothing pulses and less colour goes
+func _senses(dt: float) -> void:
+	_jolt.y = maxf(0.0, _jolt.y - dt)
+	var p = g.player
+	if p == null: return
+	var still: bool = g.in_title or g.paused()   # a page is open: you hear the page
+	var two: bool = g.split != null and g.split.on   # (Player 2 sees and hears the same world)
+	if not still:
+		_dull = maxf(0.0, _dull - dt)
+		var from := num("near.from", 0.3); var hs: float = p.hp / maxf(1.0, p.max_hp)
+		var want := 0.0 if hs >= from or p.hp <= 0.0 else lerpf(num("near.least", 0.35), 1.0, clampf((from - hs) / maxf(0.01, from - num("near.full", 0.06)), 0.0, 1.0))
+		near_k = move_toward(near_k, want, dt * num("near.on" if want > near_k else "near.off", 2.5 if want > near_k else 0.7))
+		_pulse *= exp(-dt * 4.5)
+		_beat -= dt
+		if near_k > 0.05 and _beat <= 0.0 and want > 0.0:
+			_beat = at("near.beat_s", near_k, Vector2(1.15, 0.52)); _pulse = 1.0
+			Sfx.play_bank("fight", "heart_1" if near_k > 0.7 else "heart_0", at("near.vol", near_k, Vector2(-7.0, 3.0)), 1.0, "Body")
+	if g.in_title: near_k = 0.0; _dull = 0.0; hurts.clear()
+	var calm := 1.0 if Settings.val("shake") else 0.5
+	var sat := 1.0 - (0.0 if two else num("near.drain", 0.65) * near_k * calm)
+	if sat < 1.0 or _sat < 1.0: g.env.adjustment_saturation = sat
+	_sat = sat
+	_muffle(0.0 if still else maxf(num("near.dull", 0.4) * near_k * float(not two), clampf(_dull / 0.5, 0.0, 1.0)))
+
+
+## how dull the world's sounds are, 0..1 (your own body's go on their own bus and stay clear)
+func _muffle(k: float) -> void:
+	if k == _wet: return
+	_wet = k
+	var i := AudioServer.get_bus_index("SFX")
+	if i < 0: return
+	if AudioServer.get_bus_effect_count(i) == 0:
+		var nf := AudioEffectLowPassFilter.new(); nf.db = AudioEffectFilter.FILTER_12DB
+		AudioServer.add_bus_effect(i, nf)
+	AudioServer.set_bus_effect_enabled(i, 0, k > 0.01)
+	(AudioServer.get_bus_effect(i, 0) as AudioEffectFilter).cutoff_hz = 20000.0 * pow(num("hurt.dull_hz", 650.0) / 20000.0, k)
 
 
 ## a world direction (angle in x/z) as a screen angle: 0 straight ahead, positive to the right
@@ -398,16 +500,29 @@ func draw_hud(c: Control, V: Vector2, ctr: Vector2) -> void:
 		var a := clampf(slow_t / 0.3, 0.0, 1.0)
 		c.draw_rect(Rect2(Vector2.ZERO, V), Color(0.55, 0.78, 1.0, 0.07 * a))
 		for i in 6: c.draw_rect(Rect2(Vector2(i * 5, i * 5), V - Vector2(i * 10, i * 10)), Color(0.75, 0.9, 1.0, 0.1 * a * (1.0 - i / 6.0)), false, 5.0)
-	# low health: the edges pulse red
-	if p.hp > 0.0 and p.hp < p.max_hp * 0.25:
-		var pk := 0.5 + 0.5 * sin(g.time * 6.0)
-		var a2: float = (0.14 + 0.1 * pk) * (1.0 - p.hp / (p.max_hp * 0.25) * 0.5)
-		for i in 8: c.draw_rect(Rect2(Vector2(i * 7, i * 7), V - Vector2(i * 14, i * 14)), Color(0.55, 0.02, 0.02, a2 * (1.0 - i / 8.0)), false, 7.0)
-	# where the last blows came from
+	# what a blow took: red at the edges, most on the side it came from; and an arc round the crosshair that way
 	for h in hurts:
-		var ang := -PI / 2.0 + _screen_angle(h.a)
-		var al: float = clampf(h.t / 0.9, 0.0, 1.0)
-		c.draw_arc(ctr, minf(V.x, V.y) * 0.2, ang - 0.32, ang + 0.32, 16, Color(0.9, 0.12, 0.08, 0.75 * al), 7.0)
+		var way := Vector2.ZERO
+		if h.a != INF:
+			var rel := _screen_angle(h.a)
+			way = Vector2(sin(rel), -cos(rel))
+			if h.m > 0.0: c.draw_arc(ctr, minf(V.x, V.y) * 0.2, rel - PI / 2.0 - 0.32, rel - PI / 2.0 + 0.32, 16, Color(0.9, 0.12, 0.08, lerpf(0.45, 0.8, h.k) * h.m / 0.9), lerpf(3.0, 7.0, h.k))
+		if h.t > 0.0: edges(c, V, Color(0.62, 0.02, 0.02, at("hurt.red", h.k, Vector2(0.2, 0.9)) * smoothstep(0.0, 1.0, h.t / h.T)), way * num("hurt.lean", 0.14))
+	# close to death: dark edges that swell with every beat of your heart
+	if near_k > 0.0:
+		var pk := _pulse if Settings.val("shake") else 0.35
+		edges(c, V, Color(0.07, 0.0, 0.0, num("near.dark", 0.8) * near_k))
+		edges(c, V, Color(0.6, 0.02, 0.02, (0.25 + 0.5 * pk) * near_k))
+
+
+## the screen's edges in a colour, the middle left clear. way: the clear middle moves off that way, so that side is the strongest
+func edges(c: Control, V: Vector2, col: Color, way := Vector2.ZERO) -> void:
+	if _edge_tex == null:
+		var gr := Gradient.new(); gr.interpolation_mode = Gradient.GRADIENT_INTERPOLATE_CUBIC
+		gr.offsets = PackedFloat32Array([0.0, 0.5, 0.72, 1.0]); gr.colors = PackedColorArray([Color(1, 1, 1, 0), Color(1, 1, 1, 0), Color(1, 1, 1, 0.42), Color.WHITE])
+		_edge_tex = GradientTexture2D.new(); _edge_tex.gradient = gr; _edge_tex.width = 256; _edge_tex.height = 256
+		_edge_tex.fill = GradientTexture2D.FILL_RADIAL; _edge_tex.fill_from = Vector2(0.5, 0.5); _edge_tex.fill_to = Vector2(1.0, 0.5)
+	c.draw_texture_rect(_edge_tex, Rect2(V * (Vector2(-0.225, -0.225) - way), V * 1.45), false, col)
 
 
 ## the crosshair's hit marker: four short ticks; a gold ring for a clean strike

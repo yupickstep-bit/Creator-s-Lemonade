@@ -162,7 +162,7 @@ func _fx_tick(dt: float) -> void:
 		if fx[k] <= 0.0: fx.erase(k)
 	var p = g.player
 	if fx_on("abyss") or fx_on("whisper") or fx_on("starlit") or fx_on("dream"): p.mend(p.max_hp * 0.015 * dt)
-	if fx_on("drag") or fx_on("hunger"): p.hp = maxf(1.0, p.hp - p.max_hp * 0.03 * dt)
+	if fx_on("drag") or fx_on("hunger"): p.hp = maxf(1.0, p.hp - p.max_hp * 0.03 * dt); g.feel.seep(p.max_hp * 0.03 * dt)
 	if fx_on("hunger") and eye != null:
 		var v := Vector2(eye.x - p.x, eye.z - p.z)
 		if v.length() > 3.0: v = v.normalized() * 2.2 * dt; if not g.wild.is_wall(p.x + v.x, p.z + v.y): p.x += v.x; p.z += v.y
@@ -210,7 +210,7 @@ func encounter(id: String, roll := -1.0) -> bool:
 				give_fx("lowgrav", 60.0)
 				_tell("The ground forgets you", "Near the Wanderer, gravity loosens its grip. For a minute every jump carries you high into the air.", "dash")
 			else:
-				give_fx("knock", 1.8); g.shake(1.4); p.hp = maxf(1.0, p.hp - p.max_hp * 0.18); Sfx.play("rumble", 0.0)
+				give_fx("knock", 1.8); g.shake(1.4); p.hp = maxf(1.0, p.hp - p.max_hp * 0.18); g.feel.on_hurt(p.max_hp * 0.18); Sfx.play("rumble", 0.0)
 				_tell("Tremor", "The Wanderer's foot comes down and the shockwave throws you flat.", "hurt")
 		"ribs":
 			if r < 0.55:
@@ -225,7 +225,7 @@ func encounter(id: String, roll := -1.0) -> bool:
 				give_fx("might", 180.0)
 				_tell("The oath answers you", "A hum climbs from the blade into your arm and stays there. Your blows land like a falling giant (+50% damage).", "magic")
 			else:
-				g.shake(1.0); p.hp = maxf(1.0, p.hp - p.max_hp * 0.3); give_fx("knock", 1.2)
+				g.shake(1.0); p.hp = maxf(1.0, p.hp - p.max_hp * 0.3); g.feel.on_hurt(p.max_hp * 0.3); give_fx("knock", 1.2)
 				g.fx_ring(Vector3(p.x, 0.1, p.z), 2.4, Color("#bfe8ff"))
 				_tell("The sky notices you", "Lightning finds Oathcleaver, and you were standing too close.", "hurt")
 		"face":
@@ -265,7 +265,7 @@ func encounter(id: String, roll := -1.0) -> bool:
 				give_fx("dream", 150.0); p.hp = p.max_hp; g.dun.seen.fill(1)
 				_tell("The Sleeper's dream is kind", "For a moment you see the whole floor at once, every room, and your wounds close.", "magic")
 			else:
-				g.shake(1.6); p.hp = maxf(1.0, p.hp - p.max_hp * 0.2); Sfx.play("rumble", 0.0)
+				g.shake(1.6); p.hp = maxf(1.0, p.hp - p.max_hp * 0.2); g.feel.on_hurt(p.max_hp * 0.2); Sfx.play("rumble", 0.0)
 				for e in g.enemies:
 					if e.hp > 0 and not e.m.get("boss", false): e.dormant = false; e.aggro = true; e.set_meta("hunt", true)
 				_tell("It stirs", "The floor heaves. Every nightmare on this floor wakes up and comes looking for you.", "kill")

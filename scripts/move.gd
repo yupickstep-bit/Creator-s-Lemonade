@@ -550,7 +550,7 @@ func swim_tick(dt: float) -> void:
 		tip("dive", "You dive. Look up and swim to rise. Watch your breath.")
 		if moving: xp("swim", dt * 1.6, p.x, p.z + 64.0)
 		if br > breath_max():
-			p.hp -= p.max_hp * 0.08 * dt
+			p.hp -= p.max_hp * 0.08 * dt; g.feel.seep(p.max_hp * 0.08 * dt)
 			if g.time - gasp > 2.0: gasp = g.time; g.say("You are out of air!", Color("#7fd8ff"))
 	else:
 		if br > 0.0 and was_deep and Ls >= 9: p.vy = 3.6; p.jy = 0.06

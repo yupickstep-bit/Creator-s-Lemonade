@@ -50,11 +50,11 @@ static func count(grp: String, pre: String) -> int:
 	return (_man.get(grp + "/" + pre, []) as Array).size()
 
 
-## one of the sounds under this name, at random (null if there are none)
+## one of the sounds under this name, at random (null if there are none); a whole name ("heart_1") is that one
 static func pick(grp: String, pre: String) -> AudioStream:
 	_load()
 	var L: Array = _man.get(grp + "/" + pre, [])
-	if L.is_empty(): return null
+	if L.is_empty(): return stream(grp, pre)
 	return stream(grp, str(L[randi() % L.size()]))
 
 

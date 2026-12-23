@@ -93,11 +93,9 @@ func _draw() -> void:
 	if g == null or g.player == null or g.in_title: return
 	var V := size
 	var p = g.player
-	# hurt flash and status tints
-	if p.hurt > 0.0:
-		draw_rect(Rect2(Vector2.ZERO, V), Color(0.8, 0.05, 0.05, p.hurt * 0.6))
-	if p.burn > 0.0: draw_rect(Rect2(Vector2.ZERO, V), Color(1, 0.4, 0.1, 0.08))
-	if p.pT > 0.0: draw_rect(Rect2(Vector2.ZERO, V), Color(0.4, 0.9, 0.2, 0.07))
+	# burning and poison colour the edges (a blow's red: CombatFeel.draw_hud)
+	if g.feel and p.burn > 0.0: g.feel.edges(self, V, Color(1, 0.4, 0.1, 0.4))
+	if g.feel and p.pT > 0.0: g.feel.edges(self, V, Color(0.35, 0.75, 0.15, 0.35))
 	# crosshair
 	var c := V / 2.0
 	_up = 0.0 if Wands.held(p).is_empty() else 58.0

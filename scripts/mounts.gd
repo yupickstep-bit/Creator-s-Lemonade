@@ -505,7 +505,7 @@ func tame_done() -> void:
 func throw_off() -> void:
 	var p = g.player; var w: Dictionary = ride.w
 	ride = {}
-	p.hp -= p.max_hp * 0.06; g.shake(0.8); p.hurt = 0.4
+	p.hp -= p.max_hp * 0.06; g.shake(0.8); g.feel.on_hurt(p.max_hp * 0.06)
 	Sfx.play("roar", -8.0)
 	var at := _spot(cos(p.yaw) * 1.4, -sin(p.yaw) * 1.4)
 	p.x = at.x; p.z = at.y

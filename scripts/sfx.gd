@@ -95,13 +95,13 @@ func _process(_dt: float) -> void:
 
 
 ## one of the sound kit's sounds (SoundBank: group "mon", "folk", "step", "fx"; name like "goblin_chatter"), heard
-## where you are
-func play_bank(grp: String, pre: String, vol_db: float = -8.0, pitch: float = 1.0) -> void:
+## where you are. bus "Body": your own body's (a blow you take, your heart), which stay clear when the world goes dull
+func play_bank(grp: String, pre: String, vol_db: float = -8.0, pitch: float = 1.0, bus := "SFX") -> void:
 	var s := SoundBank.pick(grp, pre)
 	if s == null: return
 	var p := _pool[_next]
 	_next = (_next + 1) % _pool.size()
-	p.stream = s; p.volume_db = vol_db; p.pitch_scale = pitch
+	p.stream = s; p.volume_db = vol_db; p.pitch_scale = pitch; p.bus = bus
 	p.play()
 
 
@@ -124,6 +124,7 @@ func play(name: String, vol_db: float = -6.0, pitch: float = 1.0) -> void:
 	var p := _pool[_next]
 	_next = (_next + 1) % _pool.size()
 	p.stream = _snd[name]
+	p.bus = "SFX"
 	p.volume_db = vol_db
 	p.pitch_scale = pitch * randf_range(0.94, 1.06)
 	p.play()

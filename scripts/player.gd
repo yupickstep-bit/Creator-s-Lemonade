@@ -193,8 +193,8 @@ func tick(dt: float, g) -> void:
 		drink_t -= dt
 		if not sipped and drink_t <= Strikes.num("you.drink_s", 0.75) - Strikes.num("you.heal_at", 0.45): _swallow(g)
 	# what hurts you over time
-	if burn > 0.0: burn -= dt; hp -= bd * dt
-	if pT > 0.0: pT -= dt; hp -= pd * dt
+	if burn > 0.0: burn -= dt; hp -= bd * dt; g.feel.seep(bd * dt)
+	if pT > 0.0: pT -= dt; hp -= pd * dt; g.feel.seep(pd * dt)
 	else: pd = 0.0
 	slow_t = max(0.0, slow_t - dt)
 	hurt = max(0.0, hurt - dt)
@@ -488,9 +488,7 @@ func hurt_by(dmg: float, el: String, src = null) -> void:
 	hp -= lost
 	if g_ref and lost > 0.0: Forge.armor_hurt(g_ref, lost)   # forged armor wears as you are hurt
 	if has_src and float(st.get("thorns", 0.0)) > 0.0: src.hp -= st.thorns
-	hurt = 0.35
-	Sfx.play("hurt", -8.0)
-	if g_ref and g_ref.feel and lost > 0.0: g_ref.feel.on_hurt(lost, src)   # the camera is knocked, the HUD shows from where
+	if g_ref and g_ref.feel: g_ref.feel.on_hurt(lost, src, 1.0 - thru)   # the red, the sound, the push and the rest, by what it took
 	match el:
 		"fire": bd = maxf(dmg * 0.25, bd if burn > 0.0 else 0.0); burn = 2.5; burn0 = 2.5   # (a volley's weak follow-ups don't put the fire out)
 		"frost": slow_t = 1.5; slow0 = 1.5
@@ -979,9 +977,25 @@ func drink_k() -> float:
 
 
 ## a monster's blow lands (strikes.gd): it throws you back by push metres; a solid one knocks the flask from your lips
-const SHOVE := 9.0
 func jolt(push: Vector2, po: float) -> void:
 	if g_ref.myth.creative() or g_ref.mounts.riding() or g_ref.transport.busy(): return
-	shove = push * SHOVE
+	thrown(push)
 	if drink_t > 0.0 and not sipped and po >= Strikes.num("you.spill", 25.0):
 		drink_t = 0.0; g_ref.say_now("The blow knocks the potion from your lips.", Color("#ff9a7a"))
+
+
+## a blow pushes you: `push` metres, quick at first and fading (tick moves you, through the walls' own test). It stops short of
+## water, lava and any edge you could fall from; of two at once you get the longer
+const SHOVE := 9.0
+func thrown(push: Vector2) -> void:
+	if g_ref.myth.creative() or g_ref.mounts.riding() or g_ref.transport.busy(): return
+	var L := push.length()
+	if L < 0.01: return
+	var way := push / L; var free := L
+	if g_ref.dun == g_ref.wild and not swim and not wading:
+		free = 0.0
+		while free < L:
+			var n := Vector2(x, z) + way * (minf(free + 0.1, L) + RADIUS)
+			if g_ref.wild.in_water(n.x, n.y) or Wild.gy(x, z) - Wild.gy(n.x, n.y) > 0.5: break
+			free = minf(free + 0.1, L)
+	if free * SHOVE > shove.length(): shove = way * free * SHOVE
