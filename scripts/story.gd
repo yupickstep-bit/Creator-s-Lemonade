@@ -652,18 +652,18 @@ func draw_tracker(h, V: Vector2) -> void:
 	if L.is_empty(): return
 	var y := 200.0
 	box = Rect2(V.x - 16.0, y - 12.0, 0.0, 8.0 + L.size() * 42.0 + 12.0)
-	h._txt(Vector2(V.x - 24 - h.font.get_string_size("QUESTS (U)", HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x, y), "QUESTS (U)", 11, Color("#9a8468"))
+	h._txt(Vector2(V.x - 24 - UIKit.measure("QUESTS (U)", 11), y), "QUESTS (U)", 11, Color("#9a8468"))
 	y += 8
 	for l in L:
-		var w: float = maxf(h.font.get_string_size(l[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x, h.font.get_string_size(l[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x) + 18
+		var w: float = maxf(UIKit.measure(l[0], 13), UIKit.measure(l[1], 12)) + 18
 		w = minf(w, 360.0)
 		box = box.merge(Rect2(V.x - 16 - w, y, w, 36))
 		h.draw_rect(Rect2(V.x - 16 - w, y, w, 36), Color(0, 0, 0, 0.45))
 		h.draw_rect(Rect2(V.x - 16, y, 3, 36), l[2])
-		h._txt(Vector2(V.x - 24 - minf(h.font.get_string_size(l[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x, w - 18), y + 14), l[0], 13, l[2])
+		h._txt(Vector2(V.x - 24 - minf(UIKit.measure(l[0], 13), w - 18), y + 14), l[0], 13, l[2])
 		var dt2: String = l[1]
-		if h.font.get_string_size(dt2, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x > 340.0: dt2 = dt2.left(56) + "…"
-		h._txt(Vector2(V.x - 24 - h.font.get_string_size(dt2, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x, y + 30), dt2, 12, Color("#efe6d6"))
+		if UIKit.measure(dt2, 12) > 340.0: dt2 = dt2.left(56) + "…"
+		h._txt(Vector2(V.x - 24 - UIKit.measure(dt2, 12), y + 30), dt2, 12, Color("#efe6d6"))
 		y += 42
 
 

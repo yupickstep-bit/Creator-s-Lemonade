@@ -86,6 +86,7 @@ func _ready() -> void:
 		print("screen %s, menus drawn at %s" % [str(VS), str(g.stations.size)])
 		check(Vector2i(g.stations.size) == VS, "the menus really are drawn at %s (got %s)" % [str(VS), str(g.stations.size)])
 		await menus()
+	await level_ups("new")
 	# and again for someone who has played for months
 	old_hand()
 	for VS in sizes:
@@ -93,6 +94,7 @@ func _ready() -> void:
 		await frames(3)
 		tag = "_full" if VS.x == 1280 else "_full_small"
 		await menus()
+	await level_ups("old")
 	get_window().size = Vector2i(1280, 800); await frames(3)
 	# the HUD: a long message and the paused screen's controls help
 	g.say("A very long message to see that the HUD wraps it and puts a smoky plate behind it, rather than letting it run off the edge of a small screen.", Color("#ffcf8a"))
@@ -315,9 +317,62 @@ func menus() -> void:
 	await more_menus()
 
 
+## what `Blades._remember` asks of a foe
+class Foe:
+	var minion := true
+	var m := {"name": "Giant Rat"}
+
+
+## the moment you gain a level, at every window with the menus at their smallest and largest: all the HUD then shows (the level line,
+## the message, the tip, the EXP that floats up, and what a tradition, a pet and a blade say when they gain one), then the pages
+## it sends you to. The HUD has no panel of its own: its frame is the screen.
+func level_ups(who: String) -> void:
+	var K := Skills.sk(g); var hud = g.hud; var id: int = hud.get_instance_id(); var S = g.stations; var sp = g.spec
+	var watch := func() -> void: UIKit._seen[id] = []; UIKit._clip[id] = Rect2(Vector2.ZERO, hud.size)
+	hud.draw.connect(watch)
+	if who == "old": K.L = 998; K.pts = 1996
+	var L0 := int(K.L); var way: String = Spec.KS[0]   # the tradition with the longest name
+	for k in Spec.KS:
+		if str(Spec.D.RSPEC[k].xpn).length() > str(Spec.D.RSPEC[way].xpn).length(): way = k
+	sp.S().d[way] = 1
+	var w: Dictionary = g.blades.make("l3")
+	for VS in [Vector2i(1024, 640), Vector2i(1280, 800), Vector2i(1920, 1080)]:
+		for size_k in [0.6, 1.25]:
+			get_window().size = VS; Settings.S.uiScale = size_k
+			g.net_ui.open_ = true   # with no pointer to catch, the HUD's "Click to play" would lie over it all
+			await frames(3)
+			var nm := "_%s_%dx%d_%d%%" % [who, VS.x, VS.y, roundi(size_k * 100.0)]
+			# letters are drawn in whole pixels: boxes sized for anything else are too short for them on a bigger screen
+			var k2: float = hud.get_viewport().get_final_transform().get_scale().x; var off := 0.0; var words := "Your companion reaches level 20 and has learned all that you can teach her."
+			for z in range(10, 27):
+				var f: Font = UIFont.title(UIFont.px(1, k2)) if z >= UIFont.TITLE_FROM else UIFont.body()
+				off = maxf(off, absf(UIKit.measure(words, z) - f.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, UIFont.px(z, k2)).x / k2))
+			check(off < 0.5, "a line is measured as long as it comes out, whatever its size (%.1f off)%s" % [off, nm])
+			g.msgs.clear(); g.xp_fl.clear(); K.L = L0; K.xp = 0
+			Skills.give_xp(g, Skills.xp_need(L0) + 1.0)
+			for i in 3:   # two foes at one blow, and another as that number floats off
+				if i == 2: g.xp_fl[0].t = 0.8
+				g.xp_up(12 if who == "new" else 61728394)
+			w.ideal = 3; w.mem = {"k": 999, "t": [], "lv": 0, "b": 0, "f": 0}; g.blades._remember(w, Foe.new())
+			g.prog.pet = {"kind": "wolf", "lvl": 19, "xp": 999}; g.pets.on_kill()
+			sp.S().x[way] = {"xp": 0.0, "L": Spec.MAXL - 1}; sp.xp(way, 1.0e6)
+			g.hints.cur = "level"; g.hints.t = 0.0
+			for m in g.msgs: m.life = float(m.s) - 0.4   # all up at once, and not fading
+			check(K.L == L0 + 1 and g.msgs.size() == 4 and g.xp_fl.size() == 2, "level %d, and the message, the vow, the pet's and the tradition's lines are up (%d), the EXP of two foes at once on one line (%d)%s" % [K.L, g.msgs.size(), g.xp_fl.size(), nm])
+			await look("level_hud" + nm, hud)
+			g.net_ui.open_ = false; g.hints.cur = ""
+			for m in ["grace", "skills", "move", "stable"]:
+				S.open(m); await look("level_" + m + nm, S); S.close()
+			g.blades.open_lore(w); await look("level_blade" + nm, S); S.close()
+			g.inv.open(); g.inv.mouse_filter = Control.MOUSE_FILTER_IGNORE; await look("level_bag" + nm, g.inv); g.inv.close()
+	hud.draw.disconnect(watch); UIKit._seen.erase(id); UIKit._clip.erase(id)
+	g.msgs.clear(); g.xp_fl.clear(); Settings.S.uiScale = 1.0
+
+
 ## a character played for months: every number wide, every list long. Then every page has to fit all of it
 func old_hand() -> void:
 	var p = g.player; var K := Skills.sk(g)
+	Chars.me().name = "Wilhelmina Marrowmount"   # as long as the creator lets a name be
 	p.coins = 12345678; K.L = 148; K.pts = 214; g.prog.best = 100; g.prog.cleared = 100
 	for k in Skills.RSK: K.a[k] = 60
 	K.a.fth = 150; g.prog.lv.a.smith = 60; g.prog.forgeSpec = ["blade", "heavy"]

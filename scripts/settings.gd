@@ -107,6 +107,7 @@ static func fit_ui(w: Window) -> void:
 	var V := Vector2(w.size)
 	var k := minf(float(val("uiScale")) * maxf(1.0, minf(V.x / 1280.0, V.y / 800.0)), maxf(1.0, minf(V.x / 1024.0, V.y / 640.0)))
 	if not is_equal_approx(k, w.content_scale_factor): w.content_scale_factor = k
+	UIKit.page_k = k   # what text is measured for
 
 
 ## put every setting into effect

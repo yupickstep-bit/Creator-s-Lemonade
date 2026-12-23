@@ -200,6 +200,8 @@ func _draw() -> void:
 	var x := win.position.x + 24; var y := win.position.y + 36
 	_txt(Vector2(win.end.x - 24 - _coins_w(), y), "%d coins" % g.player.coins, 18, Color("#f6cf4e"))
 	UIKit.shrink_begin(self, most)   # a page too big for a small screen is drawn smaller to stay inside its panel
+	# laid out wider than the window, all of that width is to fit, not just as far as its lines go: letters come in whole pixels, so a line can end a little further on
+	if L.size.x > most.size.x: UIKit._grow(self, Rect2(L.position, Vector2(L.size.x, 1.0)))
 	match mode:
 		"shop": _draw_shop(L, x, y)
 		"enchant": _draw_enchant(L, x, y)
@@ -426,12 +428,12 @@ func _draw_grace(R: Rect2, x: float, y: float) -> void:
 	UIKit.card(self, cr, Color(1, 1, 1, 0.04))
 	var line := "%s · age %d (%d months)%s%s" % [Chars.STAGE[Chars.stage(ag)], floori(ag), roundi((ag - floorf(ag)) * 12.0), " · immortal" if c.imm else "", " · HARDCORE" if c.hard else ""]
 	_txt(cr.position + Vector2(10, 20), c.name, 18, Color("#ffcf6a"))
-	_txt(cr.position + Vector2(20 + font.get_string_size(c.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x, 20), line, 13, Color("#ff6a5a") if c.hard else Color("#c9c4d4"))
+	_txt(cr.position + Vector2(20 + UIKit.measure(c.name, 18), 20), line, 13, Color("#ff6a5a") if c.hard else Color("#c9c4d4"))
 	var note: String = "You drank the Tears of Immortality: you never age." if c.imm else ("You are 100: you will not grow any older." if ag >= 100.0 else "A year passes every 2 hours of play.")
 	_txt(cr.position + Vector2(10, 42), note + " Magic power ×%.2f: it grows every time you use magic.%s" % [Skills.mag_pow(g), " Age slows you a little." if Chars.stage(ag) == "elder" else ""], 12, Color("#a8a2b4"))
 	# Gathering and Building (Part 44): they rise as you gather and build
 	var gl: int = g.base.glv(); var bl2: int = g.base.blv()
-	_txt(cr.position + Vector2(maxf(340.0, 30.0 + font.get_string_size(c.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x + font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x), 20), "Gathering %d · Building %d" % [gl, bl2], 13, Color("#9ae07a"))
+	_txt(cr.position + Vector2(maxf(340.0, 30.0 + UIKit.measure(c.name, 18) + UIKit.measure(line, 13)), 20), "Gathering %d · Building %d" % [gl, bl2], 13, Color("#9ae07a"))
 	if not c.imm and not c.get("tearsUsed", false):
 		_btn(Rect2(cr.end.x - 330, cr.position.y + 12, 320, 30), ("Really? You'd stay %d forever. Click again." % floori(ag)) if tears_sure else "Drink the Tears of Immortality", "tears", null, true)
 	y += 62

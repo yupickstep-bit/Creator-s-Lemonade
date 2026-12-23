@@ -83,7 +83,7 @@ static func inkify(c: Color) -> Color:
 ## inked lettering: dark ink over a faint parchment halo (in place of the HUD's black edge)
 static func label(ci: CanvasItem, p: Vector2, s: String, sz: int, c: Color, center := true, title := false) -> void:
 	var f: Font = UIFont.title() if title else UIFont.at(sz)
-	if center: p.x -= f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x / 2.0
+	if center: p.x -= UIKit.measure(s, sz, title) / 2.0
 	var h := col("label_halo"); h.a = num("label_halo_a", 0.6) * c.a
 	var ic := inkify(c)
 	var under := [[0.0, 4, h]]

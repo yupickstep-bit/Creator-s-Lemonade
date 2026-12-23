@@ -55,7 +55,7 @@ func _ready() -> void:
 	check(g.prebuild.all(func(j): return EnemyLook.resolve(j[1]) == ""), "the title screen builds old monster shapes only for bodies without a model (%d)" % g.prebuild.size())
 	# ---- text is measured once
 	for s in ["The gates of Aldmoor stay shut.", "+12 EXP"]:
-		for z in [13, 24]: check(is_equal_approx(UIKit.measure(s, z), UIFont.at(z).get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, z).x) and UIKit._wide[z].has(s), "'%s' at %d is as wide as the font says, and remembered" % [s, z])
+		for z in [13, 24]: check(is_equal_approx(UIKit.measure(s, z), UIFont.at(z).get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, z).x) and UIKit._wide.values().any(func(W): return W.has(s)), "'%s' at %d is as wide as the font says, and remembered" % [s, z])
 	Saves.delete_slot(5); g.new_game(5); g.talk_ui.no_intros = true
 	await frames(3)
 	var p = g.player

@@ -45,6 +45,7 @@ func _txt(p: Vector2, s: String, size: int, c: Color, align := HORIZONTAL_ALIGNM
 		return
 	if align == HORIZONTAL_ALIGNMENT_CENTER: p.x -= tw / 2.0
 	elif align == HORIZONTAL_ALIGNMENT_RIGHT: p.x -= tw
+	UIKit.note(self, p, s, size)   # (UIKit.note, .card: the fit test sees what the HUD draws)
 	UIFont.text(self, p, s, size, c, 5, 0.85)
 
 
@@ -55,9 +56,13 @@ func _pw() -> float:
 
 ## the place name at the top left: shrunk, then cut, so it ends before the minimap
 func _title(s: String, c: Color) -> void:
-	var mw := size.x - 24.0 - 230.0
-	var z := UIKit.fit_size(s, mw, 22, 15)
-	_txt(Vector2(24, 36 + _top), UIKit.cut(s, mw, z), z, c)
+	_line(Vector2(24, 36 + _top), s, size.x - 24.0 - 230.0, 22, c, 15)
+
+
+## one line in a set width: shrunk, then cut
+func _line(p: Vector2, s: String, w: float, z: int, c: Color, least := 11) -> void:
+	z = UIKit.fit_size(s, w, z, least)
+	_txt(p, UIKit.cut(s, w, z), z, c)
 
 
 ## centred HUD text on a smoky plate (the [G] prompts, messages, the boss's name), so it reads over any scene
@@ -73,7 +78,7 @@ func _ptxt(p: Vector2, s: String, size: int, c: Color, align := HORIZONTAL_ALIGN
 
 ## lettering on the minimap's layer
 func _mtxt(p: Vector2, s: String, size: int, c: Color, align := HORIZONTAL_ALIGNMENT_LEFT, _w := -1.0) -> void:
-	var tw := UIFont.at(size).get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	var tw := UIKit.measure(s, size)
 	if align == HORIZONTAL_ALIGNMENT_CENTER: p.x -= tw / 2.0
 	elif align == HORIZONTAL_ALIGNMENT_RIGHT: p.x -= tw
 	UIFont.text(_M, p, s, size, c, 5, 0.85)
@@ -164,8 +169,8 @@ func _draw() -> void:
 		var tt = g.talk_target()
 		if tt != null: _txt(c + Vector2(0, 74), "[T] talk to " + str(tt.name), 15, Color("#e8d8b8"), HORIZONTAL_ALIGNMENT_CENTER, 0)
 	# health
-	var hb := Rect2(24, V.y - 54, 300, 22)
-	draw_rect(hb, Color(0, 0, 0, 0.6))
+	var hb := Rect2(24, V.y - 54, minf(300.0, V.x / 2.0 - 256.0), 22)   # on a narrow page it ends before the hotbar
+	UIKit.card(self, hb, Color(0, 0, 0, 0.6))
 	var k: float = clamp(p.hp / p.max_hp, 0.0, 1.0)
 	draw_rect(Rect2(hb.position + Vector2(2, 2), Vector2((hb.size.x - 4) * k, hb.size.y - 4)), Color("#d23a3a").lerp(Color("#5fd35f"), k))
 	_txt(hb.position + Vector2(8, 17), "%d / %d" % [roundi(p.hp), roundi(p.max_hp)], 16, Color.WHITE)
@@ -173,12 +178,12 @@ func _draw() -> void:
 	var by := hb.position.y - 30.0   # above the "Level N" line (_bars, V.y - 62)
 	_fx_y = V.y - 76.0
 	for b in g.vast.badges():
-		var bw: float = font.get_string_size(b[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 14
+		var bw: float = UIKit.measure(b[0], 13) + 14
 		draw_rect(Rect2(24, by - 16, bw, 18), Color(0, 0, 0, 0.6)); draw_rect(Rect2(24, by - 16, 3, 18), b[1])
 		_txt(Vector2(32, by - 3), b[0], 13, b[1]); _fx_y = by - 16.0; by -= 21
 	# dash
 	var dk: float = clamp(1.0 - p.dash_cd / 0.85, 0.0, 1.0)
-	draw_rect(Rect2(24, V.y - 28, 300 * dk, 4), Color("#9fe4ff") if dk >= 1.0 else Color(0.6, 0.8, 1, 0.4))
+	draw_rect(Rect2(24, V.y - 28, hb.size.x * dk, 4), Color("#9fe4ff") if dk >= 1.0 else Color(0.6, 0.8, 1, 0.4))
 	# where you are and how dangerous its creatures are ("Danger N"; your own level is the "Level N" at the bottom);
 	# below ground, "Floor N of M". In a boss fight the column drops under the boss's name and bar.
 	_top = 40.0 if g.guard != null and is_instance_valid(g.guard) and g.boss_fight else 0.0
@@ -225,20 +230,22 @@ func _draw() -> void:
 	if g.myth: g.myth.draw_hud(self, V)
 	if g.myth and g.myth.creative(): _txt(Vector2(V.x / 2, 22), "CREATIVE", 14, Color("#7de07d"), HORIZONTAL_ALIGNMENT_CENTER, 0)   # the Coin Cave's waves, the Treads' flight (Part 45)   # the gathering ring, the build ghost's label, the tool belt (Part 44)
 	_graves(V)
-	# weapons
+	# weapons: two cards beside the hotbar, narrower on a narrow page (they lay on its last slots), what they say cut to fit
+	var cw := minf(196.0, V.x / 4.0 - 124.0)
 	for i in p.weapons.size():
 		var w: Dictionary = p.weapons[i]
 		var has_en: bool = not w.get("ench", []).is_empty()
-		var r := Rect2(V.x - 408 + i * 202, V.y - (78 if has_en else 64), 196, 58 if has_en else 44)
+		var r := Rect2(V.x - 4 - (2 - i) * (cw + 6), V.y - (78 if has_en else 64), cw, 58 if has_en else 44)
 		UIKit.well(self, r, 0.8)
 		draw_rect(r, Color(DB.RC[w.rar]) if i == p.cur else Color(1, 1, 1, 0.15), false, 2.0 if i == p.cur else 1.0)
-		_txt(r.position + Vector2(8, 18), DB.full_name(w), 14, _rc(w.rar))
-		_txt(r.position + Vector2(8, 36), "%s · %d dmg%s" % [ItemArt.kind_name(w), roundi(p.w_dmg(w)), (" · %d gem%s" % [w.sock.size(), "s" if w.sock.size() > 1 else ""]) if not w.sock.is_empty() else ""], 13, Color("#c9c4d4"))
+		_line(r.position + Vector2(8, 18), DB.full_name(w), cw - 16.0, 14, _rc(w.rar))
+		_line(r.position + Vector2(8, 36), "%s · %d dmg%s" % [ItemArt.kind_name(w), roundi(p.w_dmg(w)), (" · %d gem%s" % [w.sock.size(), "s" if w.sock.size() > 1 else ""]) if not w.sock.is_empty() else ""], cw - 16.0, 13, Color("#c9c4d4"))
 		var ex := 8.0
 		for ek in w.get("ench", []):
 			var F: Dictionary = DB.FXD[ek]
+			if ex + UIKit.measure(F.n, 12) > cw - 8.0: break
 			_txt(r.position + Vector2(ex, 52), F.n, 12, Color(F.c))
-			ex += font.get_string_size(F.n, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 10
+			ex += UIKit.measure(F.n, 12) + 10
 		var ck: float = clamp(p.wcd[i] / w.cd, 0.0, 1.0)
 		if ck > 0.0: draw_rect(Rect2(r.position + Vector2(0, r.size.y - 3), Vector2(r.size.x * ck, 3)), Color(1, 1, 1, 0.5))
 	# boss bar
@@ -360,7 +367,7 @@ func _feed(V: Vector2) -> void:
 		var w := 0.0
 		for r in rows: w = maxf(w, UIKit.measure(r, 13))
 		var y0 := y - (rows.size() - 1) * 16.0
-		draw_rect(Rect2(V.x - 26.0 - w, y0 - 14.0, w + 12.0, rows.size() * 16.0 + 4.0), Color(0, 0, 0, 0.45 * col.a))
+		UIKit.card(self, Rect2(V.x - 26.0 - w, y0 - 14.0, w + 12.0, rows.size() * 16.0 + 4.0), Color(0, 0, 0, 0.45 * col.a))
 		draw_rect(Rect2(V.x - 14.0, y0 - 14.0, 2.0, rows.size() * 16.0 + 4.0), Color(col, col.a))
 		for k in rows.size(): _txt(Vector2(V.x - 20.0, y0 + k * 16.0), rows[k], 13, col, HORIZONTAL_ALIGNMENT_RIGHT)
 		y = y0 - 22.0
@@ -611,22 +618,24 @@ func _bars(x0: float, y0: float, w: float, p) -> void:
 	for pair in [[sr, p.stam / max(1.0, p.stam_max()), Color("#e84a4a") if p.exh else Color("#c8e04a"), "Stamina %d/%d" % [roundi(p.stam), roundi(p.stam_max())]],
 			[mr, p.mana / max(1.0, p.mana_max()), Color("#5a9aff"), "Mana %d/%d" % [roundi(p.mana), roundi(p.mana_max())]]]:
 		var r: Rect2 = pair[0]
-		draw_rect(r, Color(0, 0, 0, 0.6))
+		UIKit.card(self, r, Color(0, 0, 0, 0.6))
 		draw_rect(Rect2(r.position + Vector2(1, 1), Vector2((r.size.x - 2) * clamp(pair[1], 0.0, 1.0), r.size.y - 2)), pair[2])
 		_txt(r.position + Vector2(4, -3), pair[3], 11, Color(1, 1, 1, 0.75))
 	var K := Skills.sk(g)
 	var need := Skills.xp_need(int(K.L))
 	var xr := Rect2(x0, y0 - 15, w, 5)
-	draw_rect(xr, Color(0, 0, 0, 0.6))
+	UIKit.card(self, xr, Color(0, 0, 0, 0.6))
 	draw_rect(Rect2(xr.position, Vector2(xr.size.x * clamp(float(K.xp) / need, 0.0, 1.0), xr.size.y)), Color("#7de07d"))
 	var lt := "Level %d" % K.L
 	if int(K.pts) > 0: lt += " · %d point%s (E)" % [K.pts, "" if int(K.pts) == 1 else "s"]
 	var Vy := size.y
-	_txt(Vector2(24, Vy - 62), lt, 14, Color("#7de07d"))
-	_txt(Vector2(34 + font.get_string_size(lt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x, Vy - 62), "·  ✦ Magic ×%.2f" % Skills.mag_pow(g), 14, Color("#7ab4ff"))
+	var mt := "·  ✦ Magic ×%.2f" % Skills.mag_pow(g)
+	var z := UIKit.fit_size(lt + mt, x0 - 42.0, 14)   # both beside the hotbar, however narrow the page
+	_txt(Vector2(24, Vy - 62), lt, z, Color("#7de07d"))
+	_txt(Vector2(34 + UIKit.measure(lt, z), Vy - 62), mt, z, Color("#7ab4ff"))
 	for f in g.xp_fl:
 		var a: float = clamp(1.6 - f.t, 0.0, 1.0)
-		_txt(Vector2(x0 + w * 0.5, y0 - 40 - f.t * 26), "+%d EXP" % f.n, 14, Color(0.49, 0.88, 0.49, a), HORIZONTAL_ALIGNMENT_CENTER, 0)
+		_txt(Vector2(x0 + w * 0.5, y0 - 50 - f.t * 19), "+%d EXP" % f.n, 14, Color(0.49, 0.88, 0.49, a), HORIZONTAL_ALIGNMENT_CENTER, 0)
 
 
 ## your lost belongings: how long they have and which way they lie
@@ -638,7 +647,7 @@ func _graves(V: Vector2) -> void:
 		if o.blink and int(Time.get_ticks_msec() / 400) % 2 == 0: c = Color("#ff9a7a")
 		_txt(Vector2(24, y), o.t, 14, c)
 		if o.a != null:
-			var tx: float = 24 + font.get_string_size(o.t, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 16
+			var tx: float = 24 + UIKit.measure(o.t, 14) + 16
 			var cc := Vector2(tx, y - 5)
 			var d := Vector2(0, -7).rotated(-float(o.a))
 			draw_line(cc - d, cc + d, c, 2.0)

@@ -59,6 +59,11 @@ static func text(ci: CanvasItem, p: Vector2, s: String, size: int, c: Color, edg
 	line(ci, p, s, size, c, under, size >= TITLE_FROM)
 
 
+## the whole pixels a size is drawn in on a page drawn k times as big. A half goes down: the window's own scale and the one text is
+## measured for (UIKit.measure) differ in the last digit, so one would round up and the other down
+static func px(size: int, k: float) -> int: return maxi(1, roundi(size * k - 0.01))
+
+
 ## one line over its outlines ([drop, width, colour] each), drawn at the screen's own pixels: Godot puts every letter on a whole
 ## step of the page, and a page grown for a big screen (Settings.fit_ui) or shrunk for a small one crowded letters and words
 static func line(ci: CanvasItem, p: Vector2, s: String, size: int, c: Color, under: Array, heading: bool) -> void:
@@ -66,8 +71,8 @@ static func line(ci: CanvasItem, p: Vector2, s: String, size: int, c: Color, und
 	var T := ci.get_viewport().get_final_transform() * ci.get_global_transform_with_canvas() * page
 	var k := T.get_scale().x
 	if k < 0.01: return
-	var z := maxi(1, roundi(size * k))
-	var f := title(maxi(1, roundi(k))) if heading else body()
+	var z := px(size, k)
+	var f := title(px(1, k)) if heading else body()
 	ci.draw_set_transform_matrix(page * Transform2D(0.0, Vector2.ONE / k, 0.0, T.affine_inverse() * (T * p).round()))
 	for u in under: ci.draw_string_outline(f, Vector2(0, roundf(u[0] * k)), s, HORIZONTAL_ALIGNMENT_LEFT, -1, z, maxi(1, roundi(u[1] * k)), u[2], 3, 0, 0, 1.0)
 	ci.draw_string(f, Vector2.ZERO, s, HORIZONTAL_ALIGNMENT_LEFT, -1, z, c, 3, 0, 0, 1.0)

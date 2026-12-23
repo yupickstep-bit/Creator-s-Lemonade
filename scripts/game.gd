@@ -1533,7 +1533,7 @@ func kill(e: Enemy) -> void:
 	Wands.mat_drop(self, e)
 	var xp := Skills.xp_for(self, e) * (0.3 if e.minion else 1.0)
 	Skills.give_xp(self, xp)
-	xp_fl.append({"t": 0.0, "n": roundi(xp)})
+	xp_up(roundi(xp))
 	var v := (3.0 + floor_n * 2.0) * (8.0 if boss else (2.0 if elder else (0.3 if e.minion else 1.0))) * myth.coin_mul()
 	drop_coins(v, e.x, e.z)
 	var gate_mon: bool = in_cave and cave.has("gate")   # inside a gate the loot comes from the gate's own tables (Gates.on_kill)
@@ -1635,6 +1635,12 @@ const TX_COL := {"glob": "#7ad04a", "spore": "#b0d050", "bone": "#efe6d0", "web"
 
 func later(t: float, f: Callable) -> void:
 	timers.append({"t": t, "f": f})
+
+
+## "+12 EXP" floats up over the bars; gains close together make one line (they lay on each other)
+func xp_up(n: int) -> void:
+	if not xp_fl.is_empty() and xp_fl[-1].t < 0.8: xp_fl[-1].n += n; xp_fl[-1].t = 0.0
+	else: xp_fl.append({"t": 0.0, "n": n})
 
 
 func say_p(txt: String, c: Color) -> void:

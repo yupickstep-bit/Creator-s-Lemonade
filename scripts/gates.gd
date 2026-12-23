@@ -1260,7 +1260,7 @@ func _pay(B: Dictionary, x: float, z: float, src := "", q: Dictionary = {}) -> v
 		g.drop_coins(float(B.coins), x, z)
 		if not T.is_empty(): T.coins += int(B.coins)
 	if float(B.xp) > 0.0:
-		Skills.give_xp(g, float(B.xp)); g.xp_fl.append({"t": 0.0, "n": roundi(float(B.xp))})
+		Skills.give_xp(g, float(B.xp)); g.xp_up(roundi(float(B.xp)))
 		if not T.is_empty(): T.xp += float(B.xp)
 
 

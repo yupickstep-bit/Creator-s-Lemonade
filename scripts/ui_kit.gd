@@ -48,17 +48,25 @@ static func col(group: String, k: String, def := "#000000") -> Color:
 
 # ---------------------------------------------------------------- measuring
 
-## how wide a text is. Remembered: Godot's font keeps only its last 64 strings and measures the rest anew, and wrapping a
+static var page_k := 1.0   # screen pixels to a step of the page (Settings.fit_ui)
+static var _wide := {}     # [letters' size in pixels, a heading's gap between letters] -> {text: width in pixels}
+## how wide a text comes out. Letters are drawn in whole pixels (UIFont.line), so on a screen that draws the page bigger a line is a few
+## hundredths longer or shorter than its size says: on a 1080p screen 13 is drawn 18 pixels high, not 17.55, and ran out of its box.
+## Remembered: Godot's font keeps only its last 64 strings and measures the rest anew, and wrapping a
 ## message asks for every growing piece of it every frame, which cost more than the rest of the game while one showed
-static var _wide := {}   # size -> {text: width}
-static func measure(s: String, size: int) -> float:
-	var W: Dictionary = _wide.get_or_add(size, {})
+static func measure(s: String, size: int, heading := false) -> float: return _drawn(s, size, page_k, heading)
+
+
+static func _drawn(s: String, size: int, k: float, heading := false) -> float:
+	heading = heading or size >= UIFont.TITLE_FROM
+	var z := UIFont.px(size, k); var gap := UIFont.px(1, k) if heading else 0
+	var W: Dictionary = _wide.get_or_add(Vector2i(z, gap), {})
 	var w = W.get(s)
 	if w == null:
 		if W.size() > 4000: W.clear()
-		w = UIFont.at(size).get_string_size(s, L, -1, size).x
+		w = (UIFont.title(gap) if heading else UIFont.body()).get_string_size(s, L, -1, z).x
 		W[s] = w
-	return w
+	return w / k
 
 
 ## the lines a text breaks into at width w (words wider than w are split too; "\n" starts a new line)
@@ -258,8 +266,7 @@ static func note(ci: CanvasItem, p: Vector2, s: String, size: int) -> void:
 	if not debug and not _ext.has(id): return
 	var w := measure(s, size)
 	_grow(ci, Rect2(p.x, p.y - size, w, size * 1.3))
-	if debug and _on.has(id) and _sc.has(id):   # on a menu drawn smaller the letters still come in whole sizes (UIFont.line), so a line can be a little longer than measured
-		var z := size * float(_sc[id][0]); w *= maxf(1.0, roundf(z)) / z
+	if debug and _on.has(id) and _sc.has(id): w = _drawn(s, size, page_k * float(_sc[id][0]))   # on a menu drawn smaller they are other whole pixels
 	if debug and s.strip_edges() != "":
 		var f := UIFont.at(size)
 		_clash(ci, Rect2(p.x, p.y - f.get_ascent(size) * 0.8, w, f.get_ascent(size) * 0.8 + f.get_descent(size) * 0.5), "text", s)
