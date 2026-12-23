@@ -239,6 +239,7 @@ func _cam2() -> void:
 ## Player 2's corner of the screen (p2Hud), the crosshair, and the line between the halves
 func _draw_hud() -> void:
 	var V := hud.size; var f := UIFont.body()
+	if float(p2.hurt) > 0.0: g.feel.edges(hud, Vector2(V.x / 2.0, V.y), Color(0.62, 0.02, 0.02, 2.0 * float(p2.hurt)), Vector2.ZERO, Vector2(V.x / 2.0, 0.0))   # (under their health and words)
 	hud.draw_rect(Rect2(V.x / 2.0 - 2.0, 0, 4, V.y), Color("#0c0a08"))
 	var x := V.x / 2.0 + 14.0; var y := 14.0; var bw := minf(230.0, V.x * 0.2)
 	hud.draw_rect(Rect2(x - 4, y - 4, bw + 8, 56), Color(0, 0, 0, 0.7))
@@ -248,7 +249,6 @@ func _draw_hud() -> void:
 	hud.draw_string(f, Vector2(x, y + 46), "Potions %d · %d coins (shared)" % [int(p2.pot), g.player.coins], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#efe6d6"))
 	var c := Vector2(V.x * 0.75, V.y / 2.0)
 	hud.draw_line(c - Vector2(8, 0), c + Vector2(8, 0), Color(1, 1, 1, 0.8), 2.0); hud.draw_line(c - Vector2(0, 8), c + Vector2(0, 8), Color(1, 1, 1, 0.8), 2.0)
-	if float(p2.hurt) > 0.0: g.feel.edges(hud, Vector2(V.x / 2.0, V.y), Color(0.62, 0.02, 0.02, 2.0 * float(p2.hurt)), Vector2.ZERO, Vector2(V.x / 2.0, 0.0))
 	if float(p2.dead) > 0.0:
 		hud.draw_rect(Rect2(V.x / 2.0, 0, V.x / 2.0, V.y), Color(0, 0, 0, 0.55))
 		hud.draw_string(f, Vector2(V.x * 0.75 - 120, V.y / 2.0), "Down! Back up in %d s" % ceili(p2.dead), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color("#ff9a8a"))
