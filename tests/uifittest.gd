@@ -133,6 +133,7 @@ func _ready() -> void:
 	check(mb.x + mb.y / 2.0 + UIKit.n("pad", "plate_x", 14) <= tb.position.x and mb.x - mb.y / 2.0 >= 0.0, "the middle lines stay left of the quest tracker (%d..%d, tracker from %d)" % [int(mb.x - mb.y / 2.0), int(mb.x + mb.y / 2.0), int(tb.position.x)])
 	g.story.box = Rect2()
 	await cards()
+	await char_page()
 	# the talk intro fits its page: grows for a long one, shrinks for a short one, never leaves the screen
 	var tu = g.talk_ui
 	if tu.has_method("pages"):
@@ -235,6 +236,43 @@ func cards() -> void:
 	Chars.me().name = was; Chars.me().erase("diedWhere"); Settings.S.uiScale = scale0
 	H.queue_free(); g.hud.visible = true
 	get_window().size = Vector2i(1280, 800); await frames(3)
+
+
+## the character page (C) is a part of the HUD: with something in every slot, both hands full and the most to say about each, all of
+## it is inside the page, nothing on anything else, and the page does not cut the quest list in two
+func char_page() -> void:
+	var p = g.player; var hud = g.hud; var id: int = hud.get_instance_id(); var scale0 = Settings.val("uiScale")
+	var long := func(it: Dictionary) -> int: return DB.full_name(it).length() + 24 * (it.get("s", {}) as Dictionary).size()
+	var most := func(make: Callable) -> Dictionary:
+		var best: Dictionary = make.call()
+		for i in 30:
+			var it: Dictionary = make.call()
+			if long.call(it) > long.call(best): best = it
+		return best
+	p.sack.clear(); p.lhand = null; p.hsel = 0; p.hot[0] = DB.make_weapon(DB.weapon_by_name("Iron Sword"), 1, 0); p.sync_hands()
+	for b in DB.IT.ARMS.keys().filter(func(k): return not DB.IT.ARMS[k].get("special", false)):
+		if p.worn()[DB.wr_slot({"cat": "arm", "bases": [b]})] < 0: p.wear(most.call(func(): return DB.make_gear("arm", 7, 100, b)))
+	for ring in [1, 0]:
+		var B: Array = DB.IT.TRKS.keys().filter(func(k): return int(DB.IT.TRKS[k].get("ring", 0)) == ring and not DB.IT.TRKS[k].get("special", false))
+		for i in 3 - ring: p.wear(most.call(func(): return DB.make_gear("trk", 7, 100, B.pick_random())))
+	p.hot[0] = Wands.make_wand(7, 100)
+	while p.hot[0].sock.size() < Wands.slots(p.hot[0]): p.hot[0].sock.append(Wands.make_gem("twin", 7))
+	p.sync_hands(); p.recompute()
+	check(p.gear_list().size() == 10, "something in all ten slots (%d)" % p.gear_list().size())
+	g.enter_town(false); g.story.qt = true; g.show_char = true
+	var watch := func() -> void: UIKit._clip.erase(id); UIKit._seen.erase(id)
+	hud.draw.connect(watch)
+	for VS in [Vector2i(1024, 640), Vector2i(1280, 800), Vector2i(1920, 1080)]:
+		for k in [1.0, 1.25]:
+			Settings.S.uiScale = k; get_window().size = VS
+			g.net_ui.open_ = true; await frames(4); g.msgs.clear()
+			await look("character_%d_%d" % [VS.x, k * 100], hud)
+			check(not g.story.box.has_area(), "... and the quest list is away while it is up")
+			g.net_ui.open_ = false
+	hud.draw.disconnect(watch)
+	var esc := InputEventKey.new(); esc.physical_keycode = KEY_ESCAPE; esc.pressed = true; g._unhandled_input(esc)
+	check(not g.show_char and not g.settings_ui.busy(), "Esc closes it, like every other page")
+	g.show_char = false; Settings.S.uiScale = scale0; get_window().size = Vector2i(1280, 800); await frames(3)
 
 
 ## every drawn menu

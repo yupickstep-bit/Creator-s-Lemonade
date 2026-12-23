@@ -660,7 +660,7 @@ func lines() -> Array:
 
 func draw_tracker(h, V: Vector2) -> void:
 	box = Rect2()
-	if not qt or g.over: return
+	if not qt or g.over or g.show_char: return   # (the character page would cut it in two)
 	var L := lines()
 	if L.is_empty(): return
 	var y := maxf(200.0, h.mini_end + 13.0)

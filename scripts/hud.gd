@@ -281,8 +281,8 @@ func _draw() -> void:
 		var bq: Dictionary = g.gates.brk_near
 		_txt(Vector2(V.x / 2, 118 if g.realm_world.army_left <= 0 else 142), "Rank %s gate break: %d left" % [bq.rank, int(bq.get("brk_left", 0))], 20, Color("#ff6a5a"), HORIZONTAL_ALIGNMENT_CENTER, 0)
 	if g.get("hints") != null and not click and not g.over: g.hints.draw(self, V)   # a tip for new players (scripts/hints.gd)
-	_gear_row(V, p)
-	if g.show_char: _char_panel(V, p)
+	if g.show_char: _char_panel(V, p)   # (it lists the gear itself, and would lie half over the row)
+	else: _gear_row(V, p)
 	if p.sink > 0.05: draw_rect(Rect2(Vector2.ZERO, V), Color(0.2, 0.45, 0.8, 0.22 * minf(1.0, p.sink / maxf(0.05, p.sink_to(g)))))
 	if p.mv and p.mv.dv > 0.6: draw_rect(Rect2(Vector2.ZERO, V), Color(0.04, 0.2, 0.3, minf(0.75, 0.35 + p.mv.dv * 0.08)))   # under water
 	_effects(V, p)
@@ -486,8 +486,10 @@ func _gear_row(V: Vector2, p) -> void:
 
 
 func _char_panel(V: Vector2, p) -> void:
-	var R := Rect2(V.x / 2 - 430, 90, 860, V.y - 230)
+	var R := Rect2(V.x / 2 - 430, 90, 860, V.y - 196)   # down to the bars
 	UIKit.panel(self, R)
+	_txt(Vector2(R.position.x + 20, R.end.y - 16), "%s or Esc closes" % Final.key_name("char"), 12, Color("#8a8494"))
+	UIKit.shrink_begin(self, R)   # on a small page, or with large letters, a full set of gear ran out below it
 	var x := R.position.x + 20; var y := R.position.y + 32
 	_txt(Vector2(x, y), "Character", 24, Color("#f6cf4e"))
 	y += 30
@@ -538,6 +540,7 @@ func _char_panel(V: Vector2, p) -> void:
 		if not w.traits.is_empty(): ln.append("traits: " + ", ".join(w.traits))
 		if not ln.is_empty(): _txt(Vector2(gx + 10, gy), "  · ".join(ln), 12, Color("#a8a2b4"))
 		gy += 20
+	UIKit.shrink_end(self, R)
 
 
 ## out in the wild the minimap is the ground around you, 64 tiles across, north up

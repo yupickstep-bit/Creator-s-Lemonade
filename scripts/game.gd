@@ -926,7 +926,9 @@ func _unhandled_input(e: InputEvent) -> void:
 		return
 	if e is InputEventKey and e.pressed and not e.echo:
 		match e.physical_keycode:
-			KEY_ESCAPE: settings_ui.open_pause()
+			KEY_ESCAPE:
+				if show_char: show_char = false   # it closes like every other page
+				else: settings_ui.open_pause()
 			KEY_M: worldmap.open()
 			KEY_SPACE: player.try_jump()
 			KEY_X: if not wyrm.slow_time() and player.mv and not mounts.riding() and not transport.busy(): player.mv.slide_try()   # Chronavar's Patience, or a slide
