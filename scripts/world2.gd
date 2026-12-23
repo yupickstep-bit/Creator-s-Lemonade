@@ -730,7 +730,7 @@ func comp_tick(dt: float) -> void:
 	if m.cls == "Cleric":
 		cler_t -= dt
 		if cler_t <= 0.0 and p.hp < p.max_hp * 0.75:
-			cler_t = 4.0; p.hp = minf(p.max_hp, p.hp + p.max_hp * 0.08)
+			cler_t = 4.0; p.mend(p.max_hp * 0.08)
 
 
 func dismiss_body() -> void:

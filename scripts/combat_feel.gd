@@ -363,6 +363,7 @@ func perfect(_src = null) -> void:
 	Sfx.play("perfect", -6.0)
 	rumble("perfect")
 	if g.quests: g.quests.life_add("perfectDodges")
+	if g.powers: g.powers.on_dodge()
 
 
 ## a blow reached you (Player.hurt_by): the camera is knocked away from it, and the HUD shows where it came from

@@ -899,7 +899,7 @@ func inside_tick(dt: float) -> void:
 	var p = g.player
 	var r = g.dun.room_at(p.x, p.z)
 	if r != null and r.get("kind", "") == "preboss" and p.hp > 0.0:
-		p.hp = minf(p.max_hp, p.hp + p.max_hp * float(layout_data().get("rest_heal_per_s", 0.08)) * dt)
+		p.mend(p.max_hp * float(layout_data().get("rest_heal_per_s", 0.08)) * dt)
 	if inside.state != "cleared": stats(inside).t += dt
 	if r != null and r.has("i"):   # rooms you've set foot in (the HUD's room count)
 		if not (inside.get("been") is Array): inside.been = []

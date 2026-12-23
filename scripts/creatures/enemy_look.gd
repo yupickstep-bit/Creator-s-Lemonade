@@ -25,6 +25,7 @@ static var _mats := {}       # tinted copies of the pack materials, shared by ev
 static var _lifts := {}      # "id/clip" -> how high a flying clip lifts the root bone (model metres)
 static var _overlay: ShaderMaterial
 static var corpses := 0      # dying bodies still on screen
+var pace := 1.0              # how fast this one moves (Time Break)
 static var time_k := 1.0     # how fast fights run (CombatFeel: hit-stop and the perfect dodge's slow motion)
 
 var en: Enemy
@@ -391,7 +392,7 @@ static func _where(par: Node) -> String:
 
 
 func _process(dt: float) -> void:
-	var sv := time_k * _strike_v()   # a body that fell in the kill's freeze plays on with the world; a blow has its own pace
+	var sv := time_k * pace * _strike_v()   # a body that fell in the kill's freeze plays on with the world; a blow has its own pace
 	var ap := wisp.anim if wisp else anim
 	if ap and ap.speed_scale != sv: ap.speed_scale = sv
 	if dead:
@@ -400,7 +401,7 @@ func _process(dt: float) -> void:
 			_ly = move_toward(_ly, _lift_to, _lift_v * dt); model.position.y = _ly
 		return
 	if en == null: return
-	dt *= time_k
+	dt *= time_k * pace
 	rotation.y = en.yaw + yaw_off
 	# leaning back from a blow (combat feel)
 	if en.tilt > 0.0: en.tilt = move_toward(en.tilt, 0.0, dt * CombatFeel.num("react.tilt.back", 1.6))
@@ -484,7 +485,7 @@ func _match_steps() -> void:
 	var raw := vs / cv
 	raw_k = raw
 	step_k = clampf(raw, float(K[0]), float(K[1]))
-	anim.speed_scale = time_k * step_k
+	anim.speed_scale = time_k * pace * step_k
 	if raw > float(K[1]) and fv <= 0.0: lag = clampf(raw / float(K[1]) - 1.0, 0.0, 1.0)
 
 

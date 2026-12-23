@@ -517,7 +517,7 @@ func pray(i: int) -> String:
 	if maxi(1, Skills.skill(g, "fth")) < int(P[0]): return "Your Faith is not yet strong enough (%d needed)." % P[0]
 	if int(C.pr.get(str(i), -1)) == day(): return "You have already prayed that today."
 	match i:
-		0: p.hp = minf(p.max_hp, p.hp + p.max_hp * 0.34)
+		0: p.mend(p.max_hp * 0.34)
 		1: p.potions += 1
 		2: buffs.dmg = 600.0
 		3:

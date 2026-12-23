@@ -199,7 +199,7 @@ func tick(dt: float, g) -> void:
 	slow_t = max(0.0, slow_t - dt)
 	hurt = max(0.0, hurt - dt)
 	swift_t -= dt; ward_t -= dt; ret_t -= dt; pot_cd -= dt
-	if hp > 0.0: hp = min(max_hp, hp + (float(st.get("regen", 0.0)) + (g_ref.people.regen_add() if g_ref and g_ref.people else 0.0)) * dt)
+	if hp > 0.0: mend((float(st.get("regen", 0.0)) + (g_ref.people.regen_add() if g_ref and g_ref.people else 0.0)) * dt)
 	bars_tick(dt)
 	hvy_t = max(0.0, hvy_t - dt)
 	if roll_t >= 0.0:
@@ -291,6 +291,7 @@ func try_fire(g, i: int, heavy := false) -> void:
 	if g.myth and g.myth.fire(w0): return   # the Riftcaller Wand
 	if g.blades and w0.has("sb") and g.blades.summoning(): return   # still summoning: ten heartbeats
 	if g.spec and g.spec.oath_blocks(w0): return   # the Empty Hand Oath
+	if g.powers and g.powers.flag("ghost"): return   # a ghost can't strike
 	var w: Dictionary = w0
 	var pat: String = w.get("pat", "slash")
 	# spells cost mana and make your magic grow; everything else costs stamina (rStamCost, rManaCost)
@@ -304,7 +305,7 @@ func try_fire(g, i: int, heavy := false) -> void:
 				if tired_t <= 0.0: tired_t = 2.0; g.say("Not enough mana.", Color("#7ab4ff")); Sfx.play("hurt", -20.0, 1.6)
 				return
 			mana -= c; Skills.mag_grow(g, c)
-		else:
+		elif not (w.get("fist", false) and g.powers and g.powers.flag("nostam")):   # (Thousand Hands never tire)
 			if exh:
 				if tired_t <= 0.0: tired_t = 2.0; g.say("You are out of breath!", Color("#c8e04a"))
 				return
@@ -429,13 +430,22 @@ func try_dash() -> void:
 	roll_s = dash_dir.x * cos(yaw) + dash_dir.y * -sin(yaw)
 	if g_ref: g_ref.fx_ring(Vector3(x, 0.05, z), 0.9, Color("#d8c8a8")); g_ref.dust(x, z, 8)
 	if g_ref and g_ref.quests: g_ref.quests.life_add("dashes")
+	if g_ref and g_ref.powers: g_ref.powers.on_roll()
 	if mv != null: mv.on_dash()
 	Sfx.play("dash")
 
 
 ## enemy damage reaches you (port of hurtP's core: dash dodge, Sap, elements, holy healing)
+## health back. What goes past full is lost, unless a power keeps it (Overheal). stolen: your blow took it out of a foe
+func mend(n: float, stolen := false) -> void:
+	var past := hp + n - max_hp
+	hp = minf(max_hp, hp + n)
+	if past > 0.0 and g_ref and g_ref.powers: g_ref.powers.spill(past, stolen)
+
+
 func hurt_by(dmg: float, el: String, src = null) -> void:
 	if g_ref and g_ref.myth and g_ref.myth.creative(): return   # Creative mode: you can't be hurt
+	if g_ref and g_ref.powers and g_ref.powers.safe(): return   # a ghost, or in the middle of a dash or a leap
 	if g_ref and g_ref.mounts: dmg *= g_ref.mounts.hurt_mul()   # a protective mount
 	if dash_t > -0.1: return
 	if g_ref and g_ref.spec:   # counters, dodges and the traditions' armour
@@ -467,6 +477,7 @@ func hurt_by(dmg: float, el: String, src = null) -> void:
 	var thru: float = 100.0 / (100.0 + float(st.get("def", 0.0)) * (vd if el == "void" else 1.0))   # what your armour lets past
 	var lost: float = dmg * (1.3 if el == "shock" else 1.0) * thru
 	if vd > 0.0 or (has_src and src.sk_on == 1): dmg *= thru   # there (and from strikes.gd's monsters) burning and poison come from what got through, not from the whole blow
+	if g_ref and g_ref.powers: lost = g_ref.powers.hurt(lost, src)   # thorns and cold for whoever struck you, then your shields
 	hp -= lost
 	if g_ref and lost > 0.0: Forge.armor_hurt(g_ref, lost)   # forged armor wears as you are hurt
 	if has_src and float(st.get("thorns", 0.0)) > 0.0: src.hp -= st.thorns
@@ -832,6 +843,7 @@ func recompute() -> void:
 		if g_ref.story: g_ref.story.stats(t)   # the storylines' endings
 		if g_ref.blades: g_ref.blades.stats(t)   # Living Plate and the Surges
 		if g_ref.spec: g_ref.spec.stats(t)   # the traditions' passives and buffs
+		if g_ref.powers: g_ref.powers.stats(t)
 		if g_ref.quests: g_ref.quests.stats(t)   # guild rank perks
 	t.cdr += 0.06 * A.get("fury", 0.0); t.hp += 20.0 * A.get("giant", 0.0); t.ls += 0.025 * A.get("leech", 0.0); t.luck += 0.15 * A.get("light", 0.0)
 	if g_ref: Chars.stats(t)   # age: elders are a little frailer and slower
@@ -839,6 +851,7 @@ func recompute() -> void:
 	if g_ref and g_ref.people: t.maxhp = roundf(t.maxhp * g_ref.people.hp_mul())   # someone to come home to
 	if g_ref and g_ref.king and g_ref.div: t.maxhp = roundf(t.maxhp * (1.0 + g_ref.king.hp_pct() + g_ref.div.hp_pct()))
 	if g_ref and g_ref.spec: t.maxhp = roundf(t.maxhp * g_ref.spec.hp_mul())
+	if g_ref and g_ref.powers: t.maxhp = roundf(t.maxhp * g_ref.powers.hp_mul())
 	t.cdr = min(t.cdr, 0.6); t.spd = min(t.spd, 1.5); t.ls = min(t.ls, 0.3)
 	st = t
 	var was := max_hp
@@ -883,7 +896,7 @@ func w_dmg(w: Dictionary) -> float:
 
 
 func w_area(w: Dictionary) -> float:
-	return 1.0 + float(st.get("area", 0.0)) + float(DB.mod_of(w).get("area", 0.0)) + sock_fx(w).get("vast", 0.0) + (0.4 if "big" in w.traits else 0.0) + float(w.get("cs", {}).get("size", 0.0))
+	return 1.0 + float(st.get("area", 0.0)) + float(DB.mod_of(w).get("area", 0.0)) + sock_fx(w).get("vast", 0.0) + (0.4 if "big" in w.traits else 0.0) + float(w.get("cs", {}).get("size", 0.0)) + (g_ref.powers.reach(w) if g_ref and g_ref.powers else 0.0)
 
 
 func w_crit(w: Dictionary) -> float:
@@ -891,7 +904,7 @@ func w_crit(w: Dictionary) -> float:
 
 
 func w_cd(w: Dictionary) -> float:
-	var cut: float = min(0.75, float(st.get("cdr", 0.0)) + bst_of(w).get("cdr", 0.0) + sock_fx(w).get("haste", 0.0))
+	var cut: float = min(0.75, float(st.get("cdr", 0.0)) + bst_of(w).get("cdr", 0.0) + sock_fx(w).get("haste", 0.0) + (g_ref.powers.haste(w) if g_ref and g_ref.powers else 0.0))
 	return float(w.cd) * (0.75 if "swift" in w.traits else 1.0) * (1.0 - cut) / (1.0 + float(DB.mod_of(w).get("spd", 0.0)) + float(w.get("cs", {}).get("spd", 0.0)))
 
 
@@ -947,7 +960,7 @@ func _swallow(g) -> void:
 	potions -= 1; pot_cd = 1.0 * (1.0 - Skills.skill(g_ref, "dex") * 0.004)   # Dexterity: quicker hands
 	var heal := max_hp * 0.4
 	var hp0 := hp
-	hp = min(max_hp, hp + heal); burn = 0.0; pT = 0.0
+	mend(heal); burn = 0.0; pT = 0.0
 	if g.spec: g.spec.on_potion(hp0)   # the Forbidden Alchemist
 	g.say("Glug! +%d HP" % roundi(heal), Color("#ff9a9a")); Sfx.play("coin", -6.0, 0.5)
 

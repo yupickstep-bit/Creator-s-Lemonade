@@ -541,8 +541,8 @@ func _comp_tick(dt: float) -> void:
 		ccd[k] = cd; f.call()
 		if nm != "" and float(ccd.get("sayT", 0.0)) <= 0.0: ccd.sayT = 6.0; g.say("Harishmal: " + nm, Color("#ffe8a0"))
 	if not foes.is_empty():
-		if mode in ["guardian", "divine"] and hurt: cast.call("prot", 16.0, func(): p.hp = minf(mh, p.hp + mh * 0.15); g.fx_ring(Vector3(p.x, 0.1, p.z), 2.4, Color("#ffe8a0")), "Eternal Protection")
-		if mode in ["support", "divine"] and p.hp < mh * 0.7: cast.call("mercy", 12.0, func(): p.hp = minf(mh, p.hp + mh * 0.12); g.fx_ring(Vector3(p.x, 0.1, p.z), 1.8, Color("#c8ffb0")), "Creation's Mercy")
+		if mode in ["guardian", "divine"] and hurt: cast.call("prot", 16.0, func(): p.mend(mh * 0.15); g.fx_ring(Vector3(p.x, 0.1, p.z), 2.4, Color("#ffe8a0")), "Eternal Protection")
+		if mode in ["support", "divine"] and p.hp < mh * 0.7: cast.call("mercy", 12.0, func(): p.mend(mh * 0.12); g.fx_ring(Vector3(p.x, 0.1, p.z), 1.8, Color("#c8ffb0")), "Creation's Mercy")
 		var t = foes[0]
 		for e in foes:
 			if Vector2(e.x - comp.x, e.z - comp.z).length() < Vector2(t.x - comp.x, t.z - comp.z).length(): t = e

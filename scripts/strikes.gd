@@ -155,8 +155,9 @@ func blow(e, q: Dictionary) -> float:
 
 
 ## once a frame before the monsters think (world time)
-func tick(dt: float) -> void:
-	kinds.tick(dt)
+## `held` = how fast what they have thrown or laid goes on (Time Break nearly stops it)
+func tick(dt: float, held := 1.0) -> void:
+	kinds.tick(dt * held)
 	var p = g.player
 	var at := Vector2(p.x, p.z)
 	if dt > 0.0:

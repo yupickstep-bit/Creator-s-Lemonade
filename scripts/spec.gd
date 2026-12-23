@@ -221,7 +221,7 @@ func on_hurt(dmg: float, src) -> float:
 		return -1.0
 	var dg := P("dodge")
 	if dg > 0.0 and randf() < minf(0.4, dg): g.say_p("dodge", Color("#cfe6ff")); return -1.0
-	var r := clampf(P("dr"), -0.5, 0.65)
+	var r := clampf(1.0 - (1.0 - P("dr")) * (1.0 - g.powers.dr()), -0.5, 0.65)   # (the powers' share too: one limit for both)
 	return dmg * (1.0 - r)
 
 
@@ -273,7 +273,7 @@ func on_potion(hp0: float) -> void:
 	var b := P("potion")
 	if b > 0.0:
 		var p = g.player
-		p.hp = minf(p.max_hp, p.hp + maxf(0.0, p.hp - hp0) * b)
+		p.mend(maxf(0.0, p.hp - hp0) * b)
 
 
 func on_tame() -> void: add("tame"); xp("beast", 120.0); xp("dbound", 60.0)
@@ -403,7 +403,7 @@ func do_part(Pp: Dictionary, s: Dictionary):
 			if Pp.has("stat"): buf.append({"k": str(Pp.stat), "v": float(Pp.get("v", 0.0)), "t": clock + float(Pp.get("t", 8.0)), "s": s.id})
 			p.recompute(); _ring(p.x, p.z, 1.6, col)
 		"heal":
-			p.hp = minf(p.max_hp, p.hp + p.max_hp * float(Pp.get("p", 0.2))); _ring(p.x, p.z, 1.3, Color("#7de07d"))
+			p.mend(p.max_hp * float(Pp.get("p", 0.2))); _ring(p.x, p.z, 1.3, Color("#7de07d"))
 		"counter":
 			ct = {"t": clock + float(Pp.get("t", 1.0)), "m": float(Pp.get("m", 2.0))}; _ring(p.x, p.z, 1.0, Color("#ffe8a0"))
 		"veil":

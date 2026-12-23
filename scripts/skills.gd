@@ -137,6 +137,7 @@ static func give_xp(g, n: float) -> int:
 	if n <= 0.0: return 0
 	if g.get("people") != null: n *= g.people.xp_mul()   # Lefisha's Favour
 	if g.get("spec") != null: n *= g.spec.xp_mul()
+	if g.get("powers") != null: g.powers.earn(roundi(n))   # as much again goes into the powers' purse
 	var K := sk(g)
 	K.xp = int(K.xp) + roundi(n)
 	var up := 0
@@ -146,7 +147,7 @@ static func give_xp(g, n: float) -> int:
 	if up > 0:
 		var p = g.player
 		p.recompute()
-		p.hp = min(p.max_hp, p.hp + p.max_hp * 0.25); p.stam = p.stam_max(); p.mana = p.mana_max()
+		p.mend(p.max_hp * 0.25); p.stam = p.stam_max(); p.mana = p.mana_max()
 		g.say("Level %d! +%d skill points. Open your inventory ({key:inv}) and pick Level Up to spend them." % [K.L, up * PTS], Color("#9aff7a"))
 		Sfx.play("stairs", -6.0, 1.5)
 		g.fx_ring(Vector3(p.x, 0.05, p.z), 1.8, Color("#7de07d"))
