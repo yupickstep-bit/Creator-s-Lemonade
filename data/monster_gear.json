@@ -9,7 +9,7 @@
   "curl": 78, "thumb": [-45, 20], "at": [0.22, 0.82, -0.16], "palm": 14, "wrist_mid": 60, "wrist_k": 0.4, "wrist_max": 20, "own": 60},
  "hold": {
   "goblin:sword": {"model": "goblin_blade", "len": 0.5, "grip": 0.045},
-  "goblin:archer": {"model": "goblin_bow", "len": 0.6, "hand": "hand.L", "rot": [0, 0, 0]},
+  "goblin:archer": {"model": "goblin_bow", "len": 0.6, "hand": "hand.L", "rot": [9, -20, -50]},
   "goblin:bomb": {"model": "goblin_bomb", "len": 0.2, "rot": [0, 0, 0]},
   "goblin:shaman": {"model": "goblin_staff", "len": 1.05, "glow": "#8fdc3a", "rot": [180, 0, 0], "grip": 0.55},
   "kobold": {"model": "sling", "len": 0.45, "rot": [0, 0, 0]},
