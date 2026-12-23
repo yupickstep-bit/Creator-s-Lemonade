@@ -1,10 +1,10 @@
 extends RefCounted
-## The 20 routes of the simulated players (owner, 23 Dec 2026: "run 20 simulations at the same time playing through this
-## game taking different routes"): twenty different people, each with a way of their own through Creator's Lemonade.
+## The routes of the simulated players (owner, 23 Dec 2026: "run 20 simulations at the same time playing through this
+## game taking different routes"): twenty different people and, since the two kingdoms came, one for their war, each with a way of their own.
 ## A route says where its person goes and what they press, in the words a player reads on the screen. How they walk, fight,
 ## look things over and click is the player's part (tests/sim/bot.gd). Every route goes on for as long as it is given.
 ## One route: godot --headless --fixed-fps 30 --audio-driver Dummy --path . -- --simplay, with ROUTE=<name> MIN=<minutes>
-## SEED=<n> SIM_OUT=<file.jsonl> in the environment. All twenty at once: tools/sim/run.sh.
+## SEED=<n> SIM_OUT=<file.jsonl> in the environment. All at once: tools/sim/run.sh.
 
 ## words: the plan it writes down. start: "new", or an older character (OLDER). style: see SimBot.style
 const ROUTES := {
@@ -48,6 +48,8 @@ const ROUTES := {
 		"style": {"kind": "sword", "react": 0.18, "dodge": 0.9, "greed": 0.5, "drink": 0.45, "care": 0.4, "look": 0.3}},
 	"masher": {"words": "I press everything: any key, any button, any page, in and out, save, title, back again.", "start": "new",
 		"style": {"kind": "any", "react": 0.6, "dodge": 0.2, "greed": 0.5, "drink": 0.3, "care": 0.2, "look": 0.5}},
+	"war": {"words": "Level 78, and off to the Yornlands: every stronghold I can walk to, whoever talks there, a crown to swear to, a cocoon, and the biggest beast there is.", "start": "lv78",
+		"style": {"kind": "sword", "react": 0.2, "dodge": 0.8, "greed": 0.6, "drink": 0.45, "care": 0.6, "look": 0.6}},
 }
 ## An older character, as an honest player would have it by then: gear from the floors just above, two points a level, and a
 ## purse after shopping. (By EXP alone one who clears every floor once is level 13 on floor 8 and 26 on floor 18: these
@@ -55,6 +57,7 @@ const ROUTES := {
 const OLDER := {
 	"lv25": {"L": 25, "floor": 8, "coins": 3500, "kills": 420, "a": {"vig": 16, "str": 16, "end": 8, "agi": 4, "dex": 4}},
 	"lv45": {"L": 45, "floor": 18, "coins": 14000, "kills": 1600, "a": {"vig": 28, "str": 28, "end": 14, "agi": 8, "dex": 10}},
+	"lv78": {"L": 78, "floor": 40, "coins": 60000, "kills": 5200, "a": {"vig": 48, "str": 48, "end": 24, "agi": 14, "dex": 20}},
 }
 ## the weapon patterns each kind of player looks for in a shop
 const PATS := {"sword": ["slash"], "bow": ["bow"], "hammer": ["hammer"], "spear": ["spear"], "wand": ["bolt", "beam", "chain"], "fist": [], "any": []}
@@ -323,6 +326,54 @@ func route_end(b) -> void:
 	await _depths(b, func(): return b.g.prog.has("endless"))
 	b.note("milestone", "Endless is open")
 	await _depths(b)
+
+
+# ---------------------------------------------------------------- 21: the war of the Yornlands
+
+func route_war(b) -> void:
+	var ids: Array = YornWar.D().holds.keys(); var been := {}
+	await b.spend()
+	_up_there(b, ids[b.rng.randi() % ids.size()])
+	while await _on(b):
+		if not b.g.in_wild or not b.g.yorn.in_land: _up_there(b, ids[b.rng.randi() % ids.size()]); await b.wait(2.0); continue
+		await b.clear(18.0); await b.loot(10.0)
+		if b.p.hp < b.p.max_hp * 0.6: await b.rest()
+		var Y: Dictionary = b.g.yorn.war()
+		var L: Array = ids.map(func(id): return {"id": id, "n": YornWar.hold_name(id), "x": YornWar.at(id).x, "z": YornWar.at(id).y, "hold": id})
+		for c in Y.c: L.append({"id": "cocoon %d" % int(c.id), "n": "a cocoon", "x": float(c.x), "z": float(c.z)})
+		if Y.b != null: L.append({"id": "beast %s" % Y.b.id, "n": str(YornWar.beast_d(Y.b.id).n), "x": float(Y.b.x), "z": float(Y.b.z)})
+		var q := _nearest(b, L, been, INF)
+		if q.is_empty(): b.note("milestone", "seen the whole war once"); been = {}; await b.explore(60.0); continue
+		been[q.id] = true
+		if not await _walk_to(b, q.n, q.x, q.z, 12.0 if q.has("hold") else 5.0): continue
+		if q.has("hold"): await _hold(b, q.hold); continue
+		b.note("milestone", "at %s, with %d soldiers near" % [q.n, b.g.yorn.troops.units.size()])
+		await b.clear(26.0); await b.loot(12.0); await b.explore(15.0)
+
+
+## (nobody walks 5,000 paces for a test: this one is set down at a gate)
+func _up_there(b, id: String) -> void:
+	var G := YornHolds.gates(id); var at := YornWar.at(id)
+	b.g.enter_wild(at if G.is_empty() else (G[0] as Vector2) + ((G[0] as Vector2) - at).normalized() * 6.0)
+	b.note("milestone", "at the gate of %s" % YornWar.hold_name(id))
+
+
+## a stronghold: whose it is, everything and everybody in it that can be used or spoken with
+func _hold(b, id: String) -> void:
+	var o: Dictionary = b.g.yorn.war().o[id]
+	b.note("milestone", "%s, held by %s: garrison %d, damage %.1f, %d soldiers to be seen" % [YornWar.hold_name(id), o.own if o.own != "" else "nobody", int(o.gar), float(o.dmg), b.g.yorn.troops.units.size()])
+	for s in b.g.yorn.stations.filter(func(q): return str(q.get("camp", "")) == id):
+		if _out_of_it(b): return
+		if not await b.go(s.x, s.z, minf(1.8, float(s.get("r", 2.4)) * 0.8)): b.note("no_way", "could not get to %s in %s: %s" % [s.n, YornWar.hold_name(id), b.why]); continue
+		if s.has("talk") and b.rng.randf() < 0.5:
+			if await b.talk(""): await _read(b); await b.wait(1.0); b.note("shop", "%s: %s" % [s.n, ", ".join(b.labels().map(func(q): return str(q.s)))]); await b.close()
+		await b.use(); await b.wait(0.6); await _read(b)
+		if b.page() == "": b.note("no_page", "used %s in %s and nothing opened" % [s.n, YornWar.hold_name(id)]); continue
+		b.note("shop", "%s: %s" % [s.n, ", ".join(b.labels().map(func(q): return str(q.s)))])
+		if b.g.stations.mode == "yruler":
+			if not bought.has("oath") and await b.pick("Swear"): bought.oath = true; await b.wait(1.0)
+			await b.pick("Ask for a task"); await b.wait(1.0)
+		await _answer(b); await b.close()
 
 
 # ---------------------------------------------------------------- 20: the masher

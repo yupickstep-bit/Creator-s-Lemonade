@@ -97,9 +97,9 @@
 	"kneel": ["The ten houses have knelt to two crowns: four to the Queen of Varrowmark, six to the High King of Saelith. The war is the same war."]
 },
 "near": {
-	"_": "what you see of it near you. build, gone: a stronghold stands from this close, until this far. r, cap_r: how far an outpost and a capital reach. worn: from this much damage it looks it. news_s: between two lines of news. raid*: beasts out of the chasms",
+	"_": "what you see of it near you. build, gone: a stronghold stands from this close, until this far. r, cap_r: how far an outpost and a capital reach. worn: from this much damage it looks it. news_s: between two lines of news. raid*: beasts out of the chasms, on a stronghold (every raid seconds) or on you out in the open (raid_you, never on top of another fight)",
 	"build": 160, "gone": 220, "worn": 0.5, "r": 25, "cap_r": 46, "news_s": 7, "head_s": 300,
-	"raid": [55, 100], "raid_n": [6, 10], "raid_near": 90, "raid_far": 170, "raid_bodies": ["golem", "spider", "worm", "beetle", "skull", "eye"]
+	"raid": [55, 100], "raid_you": [150, 260], "raid_n": [6, 10], "raid_near": 90, "raid_far": 170, "raid_bodies": ["golem", "spider", "worm", "beetle", "skull", "eye"]
 },
 "finds": {
 	"_": "what the war leaves near you, for so many seconds; waking: how often the old blade still has something in it. rubble: [piece, its size x y z, where x z, turned]",

@@ -15,6 +15,8 @@ func disperse(_cid: int) -> void: pass
 func mark(_e) -> Vector2: return Vector2.INF
 func struck(_e, _q: Dictionary) -> bool: return false
 func on_kill(_e) -> void: pass
+func band(_id: String) -> bool: return false
+func hunt(_side: String) -> bool: return false
 
 
 ## a soldier's step, a body's width clear of walls and tent cloth (or out of them), sliding along what stops them

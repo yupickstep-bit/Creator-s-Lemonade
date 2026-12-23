@@ -67,6 +67,19 @@ func _ready() -> void:
 	check(g.in_wild and Vector2(p.x - float(Realms.K[kid].x), p.z - float(Realms.K[kid].z)).length() < 60.0, "travel: to %s" % kid)
 	A.run("go_floor", 5); for i in 5: await get_tree().process_frame
 	check(not g.in_wild and not g.in_town and g.floor_n == 5, "travel: the Depths, floor 5")
+	# the war of the Yornlands
+	var Y: Dictionary = g.yorn.war(); var n1: int = Y.n
+	A.run("yo_step", 1); check(int(Y.n) == n1 + 1 and A.note.text != "", "the war takes a step (%s)" % A.note.text)
+	A.run("yo_cocoon", 0.0); check(A.note.text.begins_with("That happens"), "down in the Depths nothing of it can be made")
+	var st: int = YornWar.standing(Y, "saelith"); A.run("yo_st", ["saelith", 25]); check(YornWar.standing(Y, "saelith") == st + 25, "standing with Saelith (%s)" % A.note.text)
+	A.run("yo_go", "thal"); for i in 40: await get_tree().process_frame
+	check(g.in_wild and YornHolds.at(p.x, p.z) == "thal", "travel: into Cinderwatch")
+	for k in ["saelith", "varrowmark", ""]:
+		A.run("yo_take", k); check(str(Y.o.thal.own) == k, "it goes to %s (%s)" % [k if k != "" else "nobody", A.note.text])
+	var nc: int = Y.c.size(); A.run("yo_cocoon", 0.98); check(Y.c.size() == nc + 1 and YornWar.stage(Y, Y.c[-1]) == 3, "a cocoon about to open (%s)" % A.note.text)
+	A.run("yo_beast", "strider"); check(Y.b != null and Y.b.id == "strider", "a Great Beast (%s)" % A.note.text)
+	A.run("yo_raid"); check(g.enemies.any(func(e): return e.has_meta("goals")), "a raid of beasts (%s)" % A.note.text)
+	for act in ["yo_band", "yo_hunt"]: A.run(act); check(A.note.text != "", "%s answers (%s)" % [act, A.note.text])
 	A.run("go_town"); for i in 5: await get_tree().process_frame
 	check(g.in_town, "travel: home to Aldmoor")
 	print("ADMINTEST %s (%d failed)" % ["OK" if fails == 0 else "FAILED", fails])

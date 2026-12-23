@@ -1,6 +1,7 @@
 extends PanelContainer
 ## The admin menu (owner asked, 20 Dec 2026): Pause -> "Enter a code" -> type admin. For testing the game: take any item
-## or material, top yourself up, set the time and the weather, open and break gates, and travel anywhere.
+## or material, top yourself up, set the time and the weather, open and break gates, travel anywhere, and move the war of
+## the Yornlands along.
 ## Security: this is a fixed list of approved game actions. Nothing typed here is ever run: the code box is only compared
 ## with the word "admin", and the item search only filters the list. Every button calls one named action in run().
 
@@ -34,7 +35,7 @@ func _init() -> void:
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL; top.add_child(t)
 	var close := Button.new(); close.text = "Close"; close.custom_minimum_size.x = 110; close.pressed.connect(func(): visible = false; g.settings_ui.open_pause()); top.add_child(close)
 	tabs = TabContainer.new(); tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL; v.add_child(tabs)
-	_items_tab(); _mats_tab(); _you_tab(); _world_tab(); _travel_tab()
+	_items_tab(); _mats_tab(); _you_tab(); _world_tab(); _travel_tab(); _yorn_tab()
 	note = Label.new(); note.add_theme_color_override("font_color", Color("#9fe08a")); note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.custom_minimum_size.x = 720; v.add_child(note)
 
@@ -135,6 +136,35 @@ func _travel_tab() -> void:
 	for f in FLOORS: _btn(c, "Floor %d" % f, "go_floor", f)
 
 
+func _yorn_tab() -> void:
+	var v := _page("Yornlands"); var n := 0
+	_head(v, "Travel to a stronghold")
+	var a := _row(v)
+	for id in YornWar.D().holds:
+		if n > 0 and n % 5 == 0: a = _row(v)
+		_btn(a, YornWar.hold_name(id), "yo_go", id); n += 1
+	_head(v, "The stronghold you stand in")
+	var b := _row(v)
+	for k in YornWar.KS: _btn(b, "Give it to %s" % YornWar.kd(k).n, "yo_take", k)
+	_btn(b, "Empty it", "yo_take", ""); _btn(b, "Send a war band", "yo_band"); _btn(b, "Send a raid of beasts", "yo_raid")
+	_head(v, "Near you, up on the plateaus")
+	var c := _row(v)
+	_btn(c, "A young cocoon", "yo_cocoon", 0.0); _btn(c, "One about to open", "yo_cocoon", 0.98)
+	_btn(c, "The travelling merchant", "yo_find", "merchant"); _btn(c, "An old blade in the rubble", "yo_find", "rumour")
+	_head(v, "Wake a Great Beast near you")
+	var d := _row(v)
+	for id in YornWar.D().beasts: _btn(d, str(YornWar.beast_d(id).n), "yo_beast", id)
+	_head(v, "What the two crowns think of you")
+	var e := _row(v)
+	for k in YornWar.KS:
+		for q in [25, -25]: _btn(e, "%s %+d" % [YornWar.kd(k).n, q], "yo_st", [k, q])
+	_btn(e, "Send hunters after me", "yo_hunt")
+	_head(v, "The war itself (it goes on by itself, a step a minute)")
+	var f := _row(v)
+	for r in [["One step", 1], ["A day of it", YornWar.days(1.0)], ["Ten days", YornWar.days(10.0)]]: _btn(f, r[0], "yo_step", r[1])
+	_btn(f, "Latest news", "yo_step", 0)
+
+
 func _fill_items() -> void:
 	if items == null: return
 	items.clear(); shown = []
@@ -232,6 +262,44 @@ func run(act: String, arg = null) -> void:
 		"go_floor":
 			visible = false; g.settings_ui.resume()
 			g.floor_n = int(arg); g.start_floor()
+		"yo_go":
+			var to := YornWar.at(str(arg)); var G := YornHolds.gates(str(arg))
+			if not G.is_empty(): to = (G[0] as Vector2).move_toward(to, 4.0)
+			visible = false; g.settings_ui.resume(); g.enter_wild(to)
+		"yo_step":
+			for i in int(arg): YornWar.step(g.yorn.war())
+			if int(arg) > 5: YornWar.shout.clear()
+			g.yorn.clock()
+			var L := YornWar.news(g.yorn.war(), 1); say("No news yet." if L.is_empty() else "%s: %s" % L[0])
+		"yo_st":
+			YornWar.add_standing(g.yorn.war(), arg[0], arg[1])
+			say("In %s you are %s now (%d)." % [YornWar.kd(arg[0]).n, YornWar.standing_name(g.yorn.war(), arg[0]), YornWar.standing(g.yorn.war(), arg[0])])
+		"yo_take", "yo_band", "yo_raid", "yo_cocoon", "yo_find", "yo_beast", "yo_hunt": _yorn(act, arg)
+
+
+## what needs you to stand up there
+func _yorn(act: String, arg) -> void:
+	var p = g.player; var Y: Dictionary = g.yorn.war(); var id := YornHolds.at(p.x, p.z)
+	if not g.in_wild or g.in_cave or not g.yorn.in_land: say("That happens up on the plateaus of the Yornlands: travel to a stronghold first."); return
+	var spot := YornWar.open_near(p.x, p.z, 20.0, 60.0) if act in ["yo_cocoon", "yo_beast"] else Vector2.ZERO
+	if spot == Vector2.INF: say("No open ground near here."); return
+	match act:
+		"yo_take":
+			if id == "" or YornWar.is_cap(id): say("Stand in one of the eight outposts: a capital never falls."); return
+			if str(arg) == "": YornWar.leave(Y, id, "abandon", 2.0)
+			else: YornWar.take(Y, id, str(arg))
+			say(str(YornWar.news(Y, 1)[0][1]))
+		"yo_band": say("A war band is on its way to %s." % YornWar.hold_name(id) if id != "" and g.yorn.troops.band(id) else "No war band can come here now.")
+		"yo_raid": say("%d beasts are coming." % g.shattered.raid(p.x, p.z, 8, Wild.level_at(p.x, p.z)))
+		"yo_cocoon": YornWar.lay(Y, spot, "common", float(arg)); say("A cocoon stands %d m from you: it is on your map." % int(spot.distance_to(Vector2(p.x, p.z))))
+		"yo_find": say("It is near you: look for the gold dot on the small map." if g.yorn.find(str(arg)) else "No place for it out of your sight. Turn round and try again.")
+		"yo_beast":
+			g.yorn.beasts.clear(); Y.b = null; YornWar.beast_live = false
+			YornWar.hatch(Y, {"k": "common", "x": spot.x, "z": spot.y}, str(arg)); say("%s is loose, %d m from you." % [YornWar.beast_d(arg).n, int(spot.distance_to(Vector2(p.x, p.z)))])
+		"yo_hunt":
+			var sent := false
+			for k in YornWar.KS: if YornWar.hostile(Y, k) and g.yorn.troops.hunt(k): sent = true
+			say("Three hunters are after you." if sent else "Nobody hunts you: a crown sends hunters when you stand at -25 or lower with it, and only onto its own land.")
 
 
 func say(t: String) -> void:

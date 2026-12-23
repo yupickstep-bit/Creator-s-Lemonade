@@ -281,10 +281,18 @@ static func new_cocoon(Y: Dictionary, tell := true) -> bool:
 	var q := open_near(C.x, C.z, float(c.away[0]), float(c.away[1]))
 	if q == Vector2.INF or Y.c.any(func(o): return Vector2(float(o.x), float(o.z)).distance_to(q) < 120.0): return false
 	var k := _pick(c.kinds)
-	Y.cid = int(Y.cid) + 1
-	Y.c.append({"id": Y.cid, "k": k, "x": q.x, "z": q.y, "at": Y.n, "len": roundi(days(c.days) * float(c.kinds[k].t) * rng.randf_range(1.0 - float(c.spread), 1.0 + float(c.spread))), "cl": {"varrowmark": 0.0, "saelith": 0.0}})
+	lay(Y, q, k)
 	if tell: note(Y, "cocoon", {"o": hold_name(hold_near(q.x, q.y)), "k": "" if k == "common" else c.kinds[k].n + " "})
 	return true
+
+
+## a new cocoon on this spot, `p` (0..1) of its way already gone
+static func lay(Y: Dictionary, q: Vector2, k := "common", p := 0.0) -> Dictionary:
+	var c := D().cocoons as Dictionary
+	var n := roundi(days(c.days) * float(c.kinds[k].t) * rng.randf_range(1.0 - float(c.spread), 1.0 + float(c.spread)))
+	Y.cid = int(Y.cid) + 1
+	Y.c.append({"id": Y.cid, "k": k, "x": q.x, "z": q.y, "at": int(Y.n) - int(n * p), "len": n, "cl": {"varrowmark": 0.0, "saelith": 0.0}})
+	return Y.c[-1]
 
 
 static func cocoon(Y: Dictionary, id: int) -> Dictionary:

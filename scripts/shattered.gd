@@ -277,16 +277,17 @@ func tick(dt: float) -> void:
 		return
 	if g.yorn.beasts.beast != null: return   # one thing at a time: nothing else climbs up while a Great Beast is here
 	if T.raid <= 0.0:
-		var N := YornHolds.N()
-		T.raid = randf_range(float(N.raid[0]), float(N.raid[1]))
-		var id := ""; var bd := float(N.raid_near)
+		var N := YornHolds.N(); var id := ""; var bd := float(N.raid_near)
 		for h in g.yorn.holds.built:
 			var d := YornWar.at(h).distance_to(Vector2(p.x, p.z))
 			if d < bd and not YornWar.is_cap(h) and g.yorn.holds.built[h].own != "": bd = d; id = h
+		var R: Array = N.raid if id != "" else N.raid_you
+		T.raid = randf_range(float(R[0]), float(R[1]))
 		var n := randi_range(int(N.raid_n[0]), int(N.raid_n[1])); var lv2: int = Wild.level_at(p.x, p.z)
 		if id != "":
 			var at := YornWar.at(id)
 			if raid(at.x, at.y, n, lv2) > 0: g.say("Beasts climb out of the chasms and make for %s!" % YornWar.hold_name(id), Color("#e8b070"))
+		elif g.mind.fight_t > 0.0: T.raid = 15.0   # you have your hands full: they wait below
 		elif YornHolds.at(p.x, p.z) == "" and raid(p.x, p.z, roundi(n * 0.6), lv2) > 0: g.say("Claws on stone, below the edge. Something is climbing up to you.", Color("#e8b070"))
 	if T.lev <= 0.0:
 		T.lev = 30.0
