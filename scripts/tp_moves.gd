@@ -191,7 +191,8 @@ func _process_modification_with_delta(dt: float) -> void:
 
 ## the modelled hands and the weapon follow the hand bones as they are now
 func _hands_only() -> void:
-	var lie := smoothstep(0.7, 1.05, g.dying)   # as your dead body lands, the hand opens and what it held lies flat (it stood up out of the fist)
+	var fk := _folk()
+	var lie := smoothstep(0.7, 1.05, g.dying) if fk != null and fk.down else 0.0   # as your dead body lands, the hand opens and what it held lies flat (it stood up out of the fist)
 	for s in ["R", "L"]:
 		if hands_ok: FPArms.show_hand(R, s, 1.0, _shape(s) if lie < 0.5 else "open")
 		if grips.has(s):
