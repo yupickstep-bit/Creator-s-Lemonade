@@ -367,10 +367,10 @@ func _draw() -> void:
 		var vy := by + 40 + rows * (bc + 4)
 		_txt(Vector2(bx, vy), "The Vault  %d/%d  · safe even when you die" % [g.vault.size(), g.VAULTMAX], 17, Color("#9fd8ff"))
 		for k in g.VAULTMAX:
-			_slot("vault", k, Rect2(bx + (k % 12) * (bc - 6 + 4), vy + 12 + (k / 12) * (bc - 6 + 4), bc - 6, bc - 6))
+			_slot("vault", k, Rect2(bx + (k % 10) * (bc - 6 + 4), vy + 12 + (k / 10) * (bc - 6 + 4), bc - 6, bc - 6))   # no wider than the pack: the details stand to the right
 	# details of the hovered (or held) item
 	var show = hover if hover != null and _item_at(hover.src, hover.i) != null else held
-	var dx := maxf(R.end.x - 300, bx + (12 * (bc - 2) if g.inv_vault else cols * (bc + 4)) + 20); var dy := y0 + 34   # right of the slots (the Vault's last column lay under it)
+	var dx := maxf(R.end.x - 300, bx + cols * (bc + 4) + 20); var dy := y0 + 34   # right of the slots, even on a narrow screen
 	UIKit.panel(self, Rect2(dx - 12, dy - 20, DETAIL_STRIP, R.size.y - 100), "inset", false, 0.7)   # the detail strip: a sunken well
 	if show != null:
 		var it = _item_at(show.src, show.i)

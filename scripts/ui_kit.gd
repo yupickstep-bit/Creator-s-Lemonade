@@ -150,6 +150,11 @@ static func panel(ci: CanvasItem, R: Rect2, kind := "wood", track := true, alpha
 	if track:
 		_clip[ci.get_instance_id()] = R.grow(-n("pad", "edge", 6))
 		_seen[ci.get_instance_id()] = []
+	else:
+		_grow(ci, R)
+		if debug and _clip.has(ci.get_instance_id()):   # a box inside a menu must not stick out of its frame
+			var e: Rect2 = (_clip[ci.get_instance_id()] as Rect2).grow(n("pad", "edge", 6) + 0.5); var r := to_screen(ci, R)
+			if r.end.x > e.end.x or r.position.x < e.position.x: spills.append({"s": "a box (%s)" % kind, "x": r.end.x, "edge": e.end.x, "who": str(ci.name)})
 
 
 ## a sunken well for an item slot, a card or a hotbar square: the inset frame, or a flat dark square when it is too

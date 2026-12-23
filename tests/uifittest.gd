@@ -201,6 +201,8 @@ func menus() -> void:
 	g.inv.open()
 	if not g.player.bag.is_empty(): g.inv.hover = {"src": "bag", "i": 0}
 	await look("inventory" + tag, g.inv)
+	g.inv_vault = true; g.inv.hover = null
+	await look("vault" + tag, g.inv)
 	g.inv.close()
 	g.best_floor = maxi(g.best_floor, 23)
 	g.elev_ui.open()
