@@ -34,7 +34,7 @@ void fragment() {
 		float beat = floor(TIME * 24.0);
 		float row = floor(hash1(beat) * 8.0);
 		vec2 uv = vec2(1.0 - q.y, (clamp(q.x * 0.5 + 0.5, 0.02, 0.98) + row) / 8.0);
-		h = texture(bolts, uv).g * 1.3 + exp(-abs(q.x) * 7.0) * 0.18;
+		h = texture(bolts, uv).b * 1.3 + exp(-abs(q.x) * 7.0) * 0.18;
 		h *= (1.0 - v_t) * (0.6 + 0.6 * hash1(beat + 3.3));
 		cov = clamp(h, 0.0, 1.0) * 0.3;
 	}
