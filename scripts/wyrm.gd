@@ -469,7 +469,7 @@ func _fight_tick(dt: float) -> void:
 		return
 	if e.hp <= 0.0: return
 	if randf() < dt / 3.5: g.shake(0.35)
-	F.sp -= dt
+	F.sp -= dt * g.powers.time_k(e)
 	if F.sp <= 0.0:
 		F.sp = {"ruler": 14.0, "wealth": 8.0, "space": 9.0, "time": 10.0}[F.id]
 		match F.id:

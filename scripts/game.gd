@@ -1084,20 +1084,19 @@ func _frame(dt: float) -> void:
 	_update_view_model(dt)
 	_trail_tick(dt)
 	if tactics: tactics.tick(wdt)
-	if strikes: strikes.tick(wdt, powers.time_things()); mind.tick(wdt)
+	if strikes: strikes.tick(wdt); mind.tick(wdt)
 	for e in enemies: powers.tick_foe(e, wdt)
 	_tick_pshots(dt)
 	player.ab_tick(dt, self)
-	var tdt := wdt * powers.time_things()   # (Time Break holds what they threw and laid, and their traps)
-	extras.trap_tick(tdt)
+	extras.trap_tick(wdt * powers.time_things())   # (Time Break holds the traps too; what a foe threw or laid keeps its foe's pace, Powers.time_of)
 	extras.doors_tick(dt)
 	extras.secret_tick()
 	extras.rush_tick(wdt)
 	extras.colo_tick(wdt * powers.time_big())
-	_tick_eshots(tdt)
-	_tick_hazards(tdt)
+	_tick_eshots(wdt)
+	_tick_hazards(wdt)
 	if kit: kit.tick(wdt)
-	_tick_timers(tdt)
+	_tick_timers(wdt * (powers.time_big() if boss_fight else powers.time_things()))
 	_tick_pending(dt)
 	for e in enemies.duplicate():
 		if e.hp <= 0.0: kill(e)
@@ -1133,6 +1132,7 @@ func _frame(dt: float) -> void:
 		say("Your Phoenix Feather flares! You rise again.", Color("#ff9a3c")); fx_ring(Vector3(player.x, 0.05, player.z), 3.0, Color("#ff9a3c"))
 	if player.hp <= 0.0 and Settings.val("keepInv"):
 		# Keep inventory: you wake in Aldmoor with everything you carried
+		powers.on_die()
 		life.deaths = int(life.get("deaths", 0)) + 1
 		player.hp = player.max_hp; player.burn = 0.0; player.pT = 0.0; player.slow_t = 0.0
 		if in_cave: in_cave = false; cave = {}
@@ -1532,6 +1532,7 @@ func hit(e: Enemy, d: float, w: Dictionary, no_chain := false) -> void:
 	if e.has_meta("taken"): d *= float(e.get_meta("taken"))   # an Armored gate elite shrugs off part of it
 	if e.ai == "spawner": extras.spawner_hit(e); return
 	if e.dormant or e.hp <= 0.0 or e.under or (e.M and e.M.get("hide", false)): return
+	if is_same(w, ABIT): e.set_meta("pw_hit", true)   # your trinket, your relic: what falls to it is your kill (Powers.yours)
 	if w.has("forged"): d = Forge.weapon_hit(self, w.get("_src", w), d)   # forged weapons wear; broken, half as hard
 	if w.has("sb"): d *= blades.mul(w)   # an untrained Anelse Blade glances off; a bonded one bites
 	if w.name != "ability": d = spec.on_hit(e, d, w)   # sneaking, marks, dragons, bare hands (Part 48)
@@ -1552,8 +1553,9 @@ func hit(e: Enemy, d: float, w: Dictionary, no_chain := false) -> void:
 	var BX: Dictionary = {} if is_ab else player.bst_of(w)
 	var SX: Dictionary = {} if is_ab else player.sock_fx(w)
 	var crit: float = (float(player.st.get("crit", 0.05)) if is_ab else player.w_crit(w)) + Mx.get("critIn", 0.0) + powers.sure(w, no_chain)
-	if randf() < crit:
-		d *= 2.0 + (0.0 if is_ab else float(w.get("cs", {}).get("critd", 0.0)) + powers.critd()); col = Color("#ffd34d")
+	if powers.guest: crit -= powers.stat("crit")   # (Player 2: your powers are not theirs)
+	if randf() < crit and not w.get("nocrit", false):
+		d *= 2.0 + (0.0 if is_ab else float(w.get("cs", {}).get("critd", 0.0)) + (0.0 if powers.guest else powers.critd())); col = Color("#ffd34d")
 	for el in w.get("elems", []):
 		match el:
 			"fire": e.burn = 3.0; e.bd = max(e.bd, d * 0.3)
@@ -1600,7 +1602,7 @@ func hit(e: Enemy, d: float, w: Dictionary, no_chain := false) -> void:
 			fx_line(Vector3(e.x, e.eye_y(time), e.z), Vector3(nz.x, nz.eye_y(time), nz.z), Color("#ffe88a"))
 			hit(nz, d * 0.6, w, true)
 	if SX.get("fortune", 0.0) > 0.0 and e.hp <= 0.0: drop_coins((6.0 + floor_n * 3.0) * SX.fortune * 4.0, e.x, e.z)
-	player.mend(d * powers.steal(float(player.st.get("ls", 0.0)) + float(w.get("cs", {}).get("ls", 0.0))), true)
+	player.mend(d * powers.steal(float(player.st.get("ls", 0.0)) + float(w.get("cs", {}).get("ls", 0.0)) - (powers.stat("ls") if powers.guest else 0.0)), true)
 	# trinket stacks and weapon enchantments
 	for k in player.procs:
 		if randf() < player.procs[k]: e.add_stack(k, d, self)
@@ -2122,7 +2124,7 @@ func ground_slam(e: Enemy, R: float, w: float, n: int, sv: float, cr_only := fal
 	if w <= 0.0:
 		var d := Vector2(player.x - e.x, player.z - e.z).length()
 		fx_ring(Vector3(e.x, 0.05, e.z), R, Color("#d9b38c")); shake(0.5)
-		if d < R and (cr_only or player.jy < 0.35): player.hurt_by(e.dmg * 2.0, e.m.el)
+		if d < R and (cr_only or player.jy < 0.35): player.hurt_by(e.dmg * 2.0, e.m.el, e)
 		_ring_out(e, n, sv, Player.EYE - 0.35)
 		return
 	e.hold_t = w
@@ -2180,7 +2182,7 @@ func _ep_end(q: Dictionary) -> void:
 	elif land == "boom":
 		var R: float = q.get("R", 1.0)
 		fx_ring(Vector3(at.x, 0.05, at.y), R, Color("#d9b38c"))
-		if not q.get("hitP", false) and Vector2(player.x - at.x, player.z - at.y).length() < R and player.jy < 0.35: player.hurt_by(q.d, q.el)
+		if not q.get("hitP", false) and Vector2(player.x - at.x, player.z - at.y).length() < R and player.jy < 0.35: player.hurt_by(q.d, q.el, e)
 	elif land == "shards":
 		fx_ring(Vector3(at.x, 0.05, at.y), 1.3, Color("#c0b8a0")); shake(0.2)
 		var n: int = q.get("n", 8)
@@ -2210,12 +2212,13 @@ func soften(e: Enemy, f: int) -> void:
 	if f >= 1 and f <= D.size(): e.dmg *= float(D[f - 1])
 
 
-func _tick_eshots(dt: float) -> void:
+func _tick_eshots(dt0: float) -> void:
 	var pp := Vector3(player.x, Player.EYE - 0.25 + player.jy, player.z)
 	var vcam: Camera3D = get_viewport().get_camera_3d()   # first or third person
 	var camp: Vector3 = vcam.global_position if vcam != null else player.cam.global_position
 	var near_r := CombatFeel.num("cam_fade.shot_r", 0.5)
 	for q in eshots.duplicate():
+		var dt: float = dt0 * powers.time_of(q.get("src"))   # (broken time: a shot goes at the pace of whoever let it go)
 		q.l -= dt; q.age += dt
 		if q.has("g"): q.vel.y -= q.g * dt
 		if q.get("flame", false):
@@ -2257,27 +2260,28 @@ func _tick_eshots(dt: float) -> void:
 				if q.src != null and is_instance_valid(q.src) and q.src is Enemy: hit(q.src, q.d * player.dfb * 3.0, ABIT, true)
 			elif q.has("sk"): strikes.kinds.shot_hits(q)
 			else: player.hurt_by(q.d * volley_k(q.src), q.el, q.src)
-			if q.get("web", false):
+			if powers.safe(): pass   # (a web doesn't hold a ghost)
+			elif q.get("web", false):
 				if player.slow_t <= 0.0: say("Webbed!", Color("#e8e2cf"))   # once, not again while you are still stuck
 				player.slow_t = max(player.slow_t, 2.5); player.slow0 = player.slow_t
-			if q.has("slowP"): player.slow_t = max(player.slow_t, q.slowP); player.slow0 = player.slow_t
+			if q.has("slowP") and not powers.safe(): player.slow_t = max(player.slow_t, q.slowP); player.slow0 = player.slow_t
 		if q.l <= 0.0 or q.age > 10.0:
 			_ep_end(q)
 			q.mesh.queue_free(); eshots.erase(q)
 
 
-func _tick_hazards(dt: float) -> void:
-	flame_cd -= dt
+func _tick_hazards(dt0: float) -> void:
+	flame_cd -= dt0
 	var p = player
 	for h in hazards.duplicate():
-		var keep := false
+		var keep := false; var dt: float = dt0 * powers.time_of(h.get("src"))
 		var mat := h.mesh.material_override as StandardMaterial3D   # (null: a mark of the kit)
 		if h.kind == "pool":
 			h.life -= dt; h.tk -= dt
 			if mat: mat.albedo_color.a = 0.6 * min(1.0, h.life / 0.5)
 			if h.tk <= 0.0 and Vector2(p.x - h.x, p.z - h.z).length() < h.R and (p.jy < 0.25 or h.has("tall")):
 				h.tk = 0.5
-				if h.has("slow"): p.slow_t = maxf(p.slow_t, h.slow); p.slow0 = p.slow_t
+				if h.has("slow") and not powers.safe(): p.slow_t = maxf(p.slow_t, h.slow); p.slow0 = p.slow_t
 				if h.dmg > 0.0: p.hurt_by(h.dmg, h.el, h.get("src"))
 			keep = h.life > 0.0
 		elif h.kind == "mine":

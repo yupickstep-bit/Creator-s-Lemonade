@@ -564,7 +564,7 @@ func _allies(dt: float) -> void:
 			g.pop_num(Vector3(tgt.x, tgt.eye_y(g.time) + 0.4, tgt.z), str(roundi(dmg)), Color("#c8e0ff"))
 		# the Voidbringers hit back
 		for e in g.enemies:
-			if e.has_meta("void") and Vector2(e.x - a.x, e.z - a.z).length() < 1.2: a.hp -= e.dmg * 0.5 * dt
+			if e.has_meta("void") and Vector2(e.x - a.x, e.z - a.z).length() < 1.2: a.hp -= e.dmg * 0.5 * dt * g.powers.time_k(e)
 		a.node.position = Vector3(a.x, Wild.gy(a.x, a.z), a.z)
 		if v.length() > 0.1: a.node.rotation.y = lerp_angle(a.node.rotation.y, atan2(v.x, v.y), min(1.0, dt * 8.0))
 

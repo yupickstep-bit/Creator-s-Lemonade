@@ -125,6 +125,11 @@ func _ready() -> void:
 	check(p.hsel == posmod(h0 + 1, 9), "the D-pad picks the next hotbar slot")
 	await tap(JOY_BUTTON_DPAD_LEFT)
 	check(p.hsel == h0, "and the one before")
+	var W: Powers = g.powers; W.S().own = {"guardian_shell": 1, "vanishing_smoke": 1}; W.S().eq = ["guardian_shell", "vanishing_smoke", null, null]; W.reset()
+	await btn(JOY_BUTTON_DPAD_DOWN, true); await tap(JOY_BUTTON_A); await tap(JOY_BUTTON_B)
+	check(W.on.has("guardian_shell") and g.spec.veil > g.spec.clock and p.jy <= 0.0 and p.dash_t <= 0.0, "the D-pad held down: A and B use your first two powers, and neither jump nor roll")
+	check(Final.key_name("power") == "D-pad down" and W.ui._n(3) == "Y", "and the slots show their buttons")
+	await btn(JOY_BUTTON_DPAD_DOWN, false); check(not W.hold, "let go, they are A and B again"); g.spec.veil = 0.0; W.S().own = {}; W.S().eq = [null, null, null, null]; W.reset()
 	# a hand-drawn screen: the inventory, worked with the pointer. The button follows a key you moved
 	var it: Dictionary = p.hot[p.hsel]
 	g.final.bind("inv", KEY_F4)

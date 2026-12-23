@@ -147,7 +147,7 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   comes up: talk, shop (`shop_keys`), bag, map (the wild), attack (a foe within `foe_r`), dodge (a blow taken), level,
   skills (F9, F5-F8), lemon (R), ride, gate, swim. `look()` polls 4x a second; `want(id)` queues (data `order`), one at a time,
   never while a menu is open. Once per character: save key `prog.hints.seen` (additive; an older save at `seasoned_level`+
-  starts with all seen). `{key:<name>}` in the text shows the bound key (`Final.keys`). Setting `hints` turns them off.
+  starts with all seen but the one about powers). `{key:<name>}` in the text shows the bound key (`Final.keys`). Setting `hints` turns them off.
   `--hintstest`; pictures `--hintshots`. (Move's own technique tips, `Move.tip`, are separate.)
 - Menus warm wood and gold (owner, 21 Dec 2026): the deep-blue theme (`blueTheme`, `UiTheme`) is off by default. A settings
   file without `themeV2` (written before) had the old default saved, so `Settings.load_all` turns it off once; a choice made
@@ -248,6 +248,9 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   place at its back, blow after blow), .2-.35 s later. Whatever hides you goes into `FoeMind.hidden()`. Its blows weigh your armour against its level
   (`Strikes.blow`), read at yours / `lv_k` at most. Metas `skip_meta` keep the old way, `stay_meta` never lose you. `EnemyLook.strike` fits a clip to
   the attack: `fight/` moves (`data/fight_clips.json`) carry `raise`/`hit`/`open`, other clips take them from the row.
+  Those 31 moves are for bodies on the people skeleton only (no `gm_*`, `boss_*`, `gb_*`), written as poses in `tools/anim_kit/fight_clips.py <folder>` and baked, one library a body, into
+  `assets/anims/fight` by `godot --headless --path . --script tools/anim_kit/fight_libs.gd -- <folder>`: run both after a change. They are made for a weapon that stands 60 degrees out of the
+  hand's line (`monster_gear.json` `own`). To freeze a body for a picture stop its child `EnemyLook.LOD_SCRIPT` too: it plays the clip on. `--fightcliptest`, pictures `--fightclipshots`.
   More than a blow at arm's length is a row's `kind` (`scripts/strike_kinds.gd` `StrikeKinds`: its header says what each does; what a row
   leaves out stands in `_shared.json` `kinds`): shot, lob, charge, dive, burrow, zone, beam, breath, call, wave, ring, spikes, blink. Each
   can be stepped out of or jumped, none goes through a wall, and a stagger takes back whatever it had begun. `--strikekindstest`.

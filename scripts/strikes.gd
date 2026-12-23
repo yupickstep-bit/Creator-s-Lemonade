@@ -201,8 +201,8 @@ func blow(e, q: Dictionary) -> float:
 
 ## once a frame before the monsters think (world time)
 ## `held` = how fast what they have thrown or laid goes on (Time Break nearly stops it)
-func tick(dt: float, held := 1.0) -> void:
-	kinds.tick(dt * held)
+func tick(dt: float) -> void:
+	kinds.tick(dt)
 	var p = g.player
 	var at := Vector2(p.x, p.z)
 	if dt > 0.0:
@@ -492,6 +492,7 @@ func _touch(e, q: Dictionary) -> void:
 
 ## it has found you: it hurts, it shoves you, and for a breath nothing else can. src: null when its monster has died since
 func land(src, dmg: float, el: String, q: Dictionary, way: Vector2) -> void:
+	if g.powers.safe(): return   # a ghost, or in the middle of a dash or a leap (or it struck your copy): it neither hurts, shoves nor slows you
 	var p = g.player; var po := float(q.get("poise", 30.0))
 	_count("hit", q)
 	p.hurt_by(dmg, el, src)

@@ -49,6 +49,8 @@ static func n0(n: int) -> String:
 	return s
 
 
+## what picks slot i while the powers' key is held: its number, or the controller's button
+func _n(i: int) -> String: return "ABXY"[i] if Pad.using else str(i + 1)
 func _key(id: String) -> String:
 	return g.final.key_name(id) if g.final.has_method("key_name") else OS.get_keycode_string(g.final.key_of(id) as Key)
 
@@ -249,7 +251,7 @@ func _detail(s0, D: Rect2, id: String) -> void:
 	s0._txt(Vector2(tx, y + 43), ("Rank %d of 5" % rk if rk < 5 else "Rank 5, the highest") if rk > 0 else ("Secret" if hide else "From a mission" if ms else "Not yours yet"), 15, GOLD if rk > 0 else DIM)
 	if not hide:
 		var how := "Works by itself while it is equipped."
-		if active(id): how = ("Press %s+%d to use it." % [_key("power"), at + 1] if at >= 0 else "You use it: hold %s and press its slot's number." % _key("power")) + " Ready again after %s s." % rest(id, maxi(1, rk))
+		if active(id): how = ("Press %s+%s to use it." % [_key("power"), _n(at)] if at >= 0 else "You use it: hold %s and press its slot's %s." % [_key("power"), "button" if Pad.using else "number"]) + " Ready again after %s s." % rest(id, maxi(1, rk))
 		s0._wrap(Vector2(tx, y + 64), how, 13, DIM, tw)
 	y = ir.end.y + 28.0
 	if hide: y = s0._wrap(Vector2(x, y), "\"%s\"" % str(o.hint), 17, HEAD, w) + 8.0
@@ -427,7 +429,7 @@ func _slots(s0, A: Rect2) -> void:
 		if no == "" and _over(s0, r): s0.draw_rect(r.grow(-2), Color(1, 1, 1, 0.06))
 		if call_: s0.draw_rect(r.grow(-1), Color(GOLD, beat), false, 2.5)
 		var ir := Rect2(r.position + Vector2(10, 25), Vector2(62, 62)); var tx := ir.end.x + 8.0; var tw := r.end.x - 8.0 - tx
-		s0._txt(r.position + Vector2(11, 18), "%s+%d" % [_key("power"), i + 1], 13, HEAD if id != null and active(id) else DIM)
+		s0._txt(r.position + Vector2(11, 18), "%s+%s" % [_key("power"), _n(i)], 13, HEAD if id != null and active(id) else DIM)
 		s0.draw_rect(ir, Color(0.03, 0.02, 0.015, 0.8)); s0.draw_rect(ir, col(id) if id != null else Color("#4a3a2a"), false, UIKit.hairline(s0))
 		if id == null: s0._txt(Vector2(tx, ir.get_center().y + 5.0), "Empty", 15, DIM)
 		else:
@@ -467,7 +469,7 @@ func _put(s0, i: int, id: String) -> void:
 	var no := P.why_not()
 	if no != "" or not P.equip(i, id): _no(s0, no); return
 	slot = -1; carry = false
-	s0.say("%s is in slot %d. %s" % [Powers.R[id].n, i + 1, "Hold %s and press %d to use it." % [_key("power"), i + 1] if active(id) else "It works by itself."], GOOD)
+	s0.say("%s is in slot %d. %s" % [Powers.R[id].n, i + 1, "Hold %s and press %s to use it." % [_key("power"), _n(i)] if active(id) else "It works by itself."], GOOD)
 	Sfx.play("coin", -14.0, 1.6)
 
 
@@ -545,7 +547,7 @@ func hud(h: Control, V: Vector2) -> void:
 			var big: bool = P.hold and away <= 0.0
 			var t := Rect2(r.position, Vector2(20, 22) if big else Vector2(15, 16)); var z := 18 if big else 13
 			h.draw_rect(t, Color(0.05, 0.035, 0.025, 0.85))
-			h._txt(Vector2(t.get_center().x, UIKit.mid_base(t.get_center().y, z)), str(i + 1), z, GOLD if P.hold else HEAD, HORIZONTAL_ALIGNMENT_CENTER)
+			h._txt(Vector2(t.get_center().x, UIKit.mid_base(t.get_center().y, z)), _n(i), z, GOLD if P.hold else HEAD, HORIZONTAL_ALIGNMENT_CENTER)
 	if E.any(func(id): return id != null and active(id)):
 		var p: Vector2 = X[0][3].end + Vector2(8, -6)   # (it ends before the stamina bar)
 		h._txt(p, UIKit.cut("Hold %s" % _key("power"), V.x / 2.0 - 232.0 - p.x, 12), 12, GOLD if P.hold else Color(1, 1, 1, 0.45))

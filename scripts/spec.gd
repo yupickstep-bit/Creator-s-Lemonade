@@ -215,7 +215,7 @@ func on_hit(e, d: float, w: Dictionary) -> float:
 func on_hurt(dmg: float, src) -> float:
 	if ct != null and float(ct.t) > clock and src != null and is_instance_valid(src) and src is Enemy and src.hp > 0.0:
 		var m: float = float(ct.m) * (1.0 + P("ctr")); ct = null
-		g.hit(src, base_dmg() * m, _fist_it())
+		src.set_meta("pw_hit", true); g.hit(src, base_dmg() * m, _fist_it())   # (what falls to it is your kill: Powers.yours)
 		g.fx_ring(Vector3(g.player.x, Wild.gy(g.player.x, g.player.z) + 0.1, g.player.z), 1.4, Color("#ffe8a0"))
 		g.say("Countered!", Color("#ffe8a0"))
 		return -1.0
@@ -294,6 +294,7 @@ func cast(i: int) -> void:
 	if id == null: g.say("No skill in slot %d. Press {key:skills} for Skills to equip one." % (i + 1), Color("#cbb898")); return
 	var s = SK.get(id)
 	if s == null or not S().l.has(id): return
+	if g.powers and g.powers.flag("ghost"): g.say("A ghost can't strike.", Color("#cbb898")); return
 	if float(cd.get(id, 0.0)) > 0.0: g.say("%s is ready in %d s." % [s.n, ceili(cd[id])], Color("#cbb898")); Sfx.play("hurt", -22.0, 1.6); return
 	var p = g.player
 	var stc: float = float(s.st)
@@ -332,6 +333,7 @@ func shit(e, m: float, Pp: Dictionary) -> void:
 	var n := int(Pp.get("hits", 1))
 	var it := _fist_it(str(Pp.get("el", "")))
 	if Pp.get("k", "") == "bomb": it.bomb = true   # (a flask is no bare hand: the powers' missions ask)
+	if is_instance_valid(e): e.set_meta("pw_hit", true)
 	for i in n:
 		if is_instance_valid(e) and e.hp > 0.0: g.hit(e, d / (n * 0.75 if n > 1 else 1.0), it)
 	if not is_instance_valid(e): return

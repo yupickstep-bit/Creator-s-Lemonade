@@ -188,7 +188,27 @@ request left something open. Part 3 is how it is built.
 - **Traditions stay as they are**: F5 to F8 skills are not multiplied by powers (they weren't by weapons either). Wand spells,
   arrows and thrown weapons are.
 - **Slots change only when no foe within 30 m is after you.** Buying and ranking up is allowed any time.
-- **Player 2** (split screen) has no powers.
+- **Player 2** (split screen) has no powers, nor any share of yours.
+
+After a hard review of the whole system (23 Dec 2026, `review` in the test):
+
+- **One blow of a power** is never past `blow_cap` (200) of your plain ones; a critical hit comes on top. With Blink Strike, Limit
+  Break and the rest behind it Worldpunch came to 1,600, and one blow felled the lords of floors 1 to 9.
+- **Who resists like a boss**: bosses, Titans, lairs and gate masters, and whoever fights you by name: the duels of stories, traditions and
+  missions, wanted monsters, the Lemon's hunts, ruin guardians. A cocoon can't be thrown or pulled either.
+- **Time Break**: what a foe threw, laid or set going keeps its foe's pace, so a boss's goes at half speed like the boss.
+- **Wild Card**: the power it fires then waits like any other, and one that is waiting can't be drawn.
+- **Twin Cast** of Blink Strike or Vanishing Smoke makes the one blow that much harder (x2 is x3, x4 is x7); Meteor Drop strikes
+  twice where you land.
+- **Frost Knuckles and Winter Coat** can't freeze a foe again for `thaw` (3) seconds after it thawed: it stood frozen for good.
+- **Explosions** (Chain Reaction, Wildfire and the fusions) are never critical and don't go through walls. A foe behind a wall is no
+  part of the crowd either.
+- **Kept in the save**: how long each power still has to wait, and the kills of Living Weapon.
+- **Ghost Walk**: no wand, no F5 to F8 and no blade or storm of yours strikes while you are one, and no web holds you.
+- **Dragon's Breath** goes where you look: over or before a foe it misses. It and Flame Roar set foes alight on top of their number.
+- **Black Sun** opens over the foe you look at, or the nearest before you; with nobody there, as far off as it goes.
+- **Moonlit Blood**: the hour stands still in the Depths, so there it stays day or night as it was when you went down.
+- **Quicker punches** stop at the game's 75%, gear and powers together.
 
 ## 3. How it is built
 
@@ -215,6 +235,8 @@ anything off, so nothing can loop. The one chain is explosions and fire at a foe
 (`on_kill`), `Game._frame` (`tick`, `tick_foe`, `time_things`), `_tick_eshots` (`catches`), `die` (`on_die`), `_clear` (`on_clear`), the
 number keys (`number`); `Player.recompute` (`stats`, `hp_mul`), `w_area` (`reach`), `w_cd` (`haste`), `hurt_by` (`safe`, `hurt`),
 `mend` (all health you get back goes through it; `spill` keeps what is past full), `try_dash` (`on_roll`); `Spec.on_hurt` (`dr`);
-`Skills.give_xp` (`earn`); `CombatFeel.perfect` (`on_dodge`); `Story.lines` (`tracker`); `EnemyLook.pace`.
+`Skills.give_xp` (`earn`); `CombatFeel.perfect` (`on_dodge`); `Story.lines` (`tracker`); `EnemyLook.pace`. Whatever a foe leaves
+behind it (shots, hazards, `StrikeKinds.live`) asks `time_of(its owner)`; what lives by a clock of its own (a gate master's minions, a dragon's
+spells) `time_k(e)`.
 
 Test: `--powerstest` (`PW=each,fusions` runs only those parts).

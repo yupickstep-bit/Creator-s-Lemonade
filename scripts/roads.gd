@@ -827,7 +827,7 @@ func _allies(dt: float) -> void:
 			if a.bow: g.fx_line(Vector3(a.x, 1.0 + Wild.gy(a.x, a.z), a.z), Vector3(tgt.x, tgt.eye_y(g.time), tgt.z), Color("#e8d8a0"))
 			if tgt.hp <= 0.0: g.kill(tgt)
 		for e in g.enemies:
-			if e.hp > 0.0 and _foe_of(a, e) and Vector2(e.x - a.x, e.z - a.z).length() < 1.3: a.hp -= e.dmg * 0.5 * dt
+			if e.hp > 0.0 and _foe_of(a, e) and Vector2(e.x - a.x, e.z - a.z).length() < 1.3: a.hp -= e.dmg * 0.5 * dt * g.powers.time_k(e)
 		a.node.position = Vector3(a.x, Wild.gy(a.x, a.z), a.z)
 		if v.length() > 0.1: a.node.rotation.y = lerp_angle(a.node.rotation.y, atan2(v.x, v.y), min(1.0, dt * 8.0))
 
@@ -1028,9 +1028,9 @@ func _wagons(dt: float) -> void:
 		for e in g.enemies:
 			if e.get_meta("wgt", "") != w.id or e.hp <= 0.0 or e.dormant: continue
 			var v := Vector2(w.x - e.x, w.z - e.z)
-			if v.length() < 1.6: w.hp -= e.dmg * 0.6 * dt; w.flash = 0.1
+			if v.length() < 1.6: w.hp -= e.dmg * 0.6 * dt * g.powers.time_k(e); w.flash = 0.1
 			elif Vector2(e.x - p.x, e.z - p.z).length() > 10.0:
-				var mv := v.normalized() * maxf(1.2, e.spd) * dt
+				var mv: Vector2 = v.normalized() * maxf(1.2, e.spd) * dt * g.powers.time_k(e)
 				g.dun.move(e, mv.x, mv.y, e.wall_r())
 		if w.hp <= 0.0:
 			wagon_lost(w); w.node.queue_free(); wagons.erase(w); continue

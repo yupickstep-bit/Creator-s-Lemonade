@@ -909,8 +909,8 @@ func inside_tick(dt: float) -> void:
 	for e in g.enemies:
 		if cam and e.has_meta("elite") and is_instance_valid(e): EliteMarks.tick(e, cam.global_position, float(foes().get("elite", {}).get("mark_cap_m", 6.0)), float(foes().get("elite", {}).get("mark_fade_m", 4.0)))
 		if e.has_meta("regen") and e.hp > 0.0 and e.aggro:
-			e.hp = minf(e.max_hp, e.hp + e.max_hp * float(e.get_meta("regen")) * dt)
-		if e.has_meta("gboss") and e.hp > 0.0 and not e.dormant: _boss_tick(e, dt)
+			e.hp = minf(e.max_hp, e.hp + e.max_hp * float(e.get_meta("regen")) * dt * g.powers.time_k(e))
+		if e.has_meta("gboss") and e.hp > 0.0 and not e.dormant: _boss_tick(e, dt * g.powers.time_k(e))
 	# a way out takes you only once you've stood in it a moment (a step or a roll through it doesn't)
 	var on := exits.find(Vector2i(int(p.x), int(p.z)))
 	_hold = _hold + dt if on >= 0 else 0.0

@@ -293,7 +293,7 @@ func _throw(e, q: Dictionary, i: int) -> void:
 	if q.has("land"): s.zd = S.blow(e, patch(q.land))
 	if lob:
 		s.mk = g.kit.mark(mark_of(lk), o.spot.x, o.spot.y, num(q, "R"), lk)
-		live.append({"k": "mark", "n": s.mk, "t": 0.0, "T": T})
+		live.append({"k": "mark", "src": weakref(e), "n": s.mk, "t": 0.0, "T": T})
 
 
 ## it finds you in the air (Game._tick_eshots). The first of a volley hurts whole, the rest a little
@@ -518,7 +518,8 @@ func tick(dt: float) -> void:
 		if e == null or e.hp <= 0.0 or e.sk_ph <= 0: _drop(id)
 	for i in range(live.size() - 1, -1, -1):
 		var x: Dictionary = live[i]; var done := false
-		x.t += dt
+		var k: float = dt * g.powers.time_of(x.src.get_ref())   # (broken time: it goes at the pace of whoever let it go)
+		x.t += k
 		match str(x.k):
 			"mark":   # where a lob will come down
 				done = not is_instance_valid(x.n) or x.t > x.T + 0.6
@@ -536,8 +537,8 @@ func tick(dt: float) -> void:
 				if e != null and up >= 0.0:
 					if e.under: e.under = false; g.kit.play("raise", Vector3(e.x, 0.0, e.z), {"look": x.lk, "k": _size(e)})
 					e.sink = clampf(1.0 - up, 0.0, 1.0)
-			"wave": done = _wave(x, dt)
-			"ring": done = _ring(x, dt)
+			"wave": done = _wave(x, k)
+			"ring": done = _ring(x, k)
 			"spikes": done = _spikes(x)
 		if done: live.remove_at(i)
 

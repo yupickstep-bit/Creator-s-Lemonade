@@ -145,6 +145,7 @@ static func cast(g, slot: int) -> bool:
 	var p = g.player
 	var H := held(p)
 	if H.is_empty(): return false
+	if g.powers.flag("ghost"): g.say("A ghost can't cast.", Color("#c890ff")); return true
 	var w: Dictionary = H.w
 	var S: Array = w.get("sock", [])
 	if slot >= S.size():

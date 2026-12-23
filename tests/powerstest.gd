@@ -33,7 +33,7 @@ func no_foes() -> void:
 ## you: bare-handed or with a sword, whole, at a spot, no powers at work
 func fresh(bare := true, at := MID) -> void:
 	no_foes()
-	P.S().own = {}; P.S().eq = [null, null, null, null]; P.reset()
+	P.S().own = {}; P.S().eq = [null, null, null, null]; P.S().cd = {}; P.S().kills = 0; P.reset()
 	P.moves.clear(); P.dodged = -99.0; P.hurt_at = -99.0; P.still = 0.0; P._pul = {}; P._nf.clear()
 	p.x = at.x; p.z = at.y; p.yaw = 0.0; p.pitch = 0.0; p.jy = 0.0; p.vy = 0.0; p.swim = false
 	p.ensure_hot(); p.hot.fill(null); p.lhand = null; p.hsel = 0
@@ -81,7 +81,7 @@ func step(secs: float, foes := false) -> void:
 		if foes: for e in g.enemies: P.tick_foe(e, DT)
 		else: for e in g.enemies: e.stunT = maxf(0.0, e.stunT - DT)
 		g._tick_pshots(DT)
-		g._tick_eshots(DT * P.time_things())
+		g._tick_eshots(DT)
 		if p.jy > 0.0 or p.vy != 0.0:
 			p.vy -= Player.GRAV * DT; p.jy = maxf(0.0, p.jy + p.vy * DT)
 			if p.jy <= 0.0: p.vy = 0.0
@@ -138,7 +138,7 @@ func _ready() -> void:
 	sword = DB.make_weapon(DB.weapon_by_name("Iron Sword"), 1, 0)
 	seed(11)
 	var only := OS.get_environment("PW")
-	for part in ["tables", "purse", "slots", "each", "stacking", "fusions", "loops", "bosses", "walls", "missions", "looks", "page", "saves", "keys"]:
+	for part in ["tables", "purse", "slots", "each", "stacking", "fusions", "loops", "bosses", "walls", "review", "missions", "looks", "page", "saves", "keys"]:
 		if only != "" and not (part in only.split(",")): continue
 		var t0 := Time.get_ticks_msec()
 		await call(part)
@@ -249,7 +249,7 @@ func probe(id: String, r: int) -> float:
 		"spiked_hide": wear([id], r); var e = foe(); var a: float = p.hp; p.hurt_by(20.0, "", e); return lost([e]) / (a - p.hp)
 		"winter_coat":
 			wear([id], r); var e = foe(); var n := 0
-			for i in 200: e.frzT = 0.0; e.slow = 0.0; p.hp = p.max_hp; p.hurt_by(0.1, "", e); n += 1 if e.frzT > 0.0 else 0; if e.slow <= 0.0: n -= 1000
+			for i in 200: e.frzT = 0.0; e.set_meta("thaw", -9.0); e.slow = 0.0; p.hp = p.max_hp; p.hurt_by(0.1, "", e); n += 1 if e.frzT > 0.0 else 0; if e.slow <= 0.0: n -= 1000
 			return n / 200.0
 		"afterimage", "shadow_twin", "wolf_pack", "stone_sentinels": return probe_ally(id, r)
 		"second_fist": wear([id], r); return blows(foe(), 20, 0.12) / (20.0 * base()) - 1.0
@@ -280,7 +280,7 @@ func probe(id: String, r: int) -> float:
 		"burning_knuckles": wear([id], r); var e = foe(); var d := blow(e); return e.bd * e.burn / d
 		"frost_knuckles":
 			wear([id], r); var e = foe(); var n := 0
-			for i in 40: e.frzT = 0.0; blow(e); n += 1 if e.frzT > 0.0 else 0
+			for i in 40: e.frzT = 0.0; e.set_meta("thaw", -9.0); blow(e); n += 1 if e.frzT > 0.0 else 0
 			check(e.slow > 0.0, "frost_knuckles slow"); return n / 40.0
 		"last_word":
 			wear([id], r); var n := 0
@@ -464,6 +464,117 @@ func bosses() -> void:
 	check(b.hp > 0.0 and is_equal_approx(d2, d1 * 1.5), "Last Word: a boss takes half as much again")
 
 
+# ---------------------------------------------------------------- what the hard review found (23 Dec 2026)
+
+func review() -> void:
+	# --- a damaged save
+	var good := 0; var bads := [5, "x", [1], null, {"own": 5, "eq": "x", "m": null, "c": [], "fus": 1, "xp": "300", "cd": "x", "kills": []}, {}]
+	for bad in bads:
+		g.prog.powers = bad; P.tick(DT); P.use(0); P.equip(0, null)
+		if P.S().eq == [null, null, null, null] and P.owned().is_empty() and P.purse() >= 0 and P.kills == 0 and P.cd.is_empty(): good += 1
+	check(good == bads.size(), "damaged powers in a save are put right: %d of %d" % [good, bads.size()])
+	g.prog.powers = {"xp": 1000000.0, "own": {"skyfall": "3", "iron_blood": 99.0, "momentum": -2}, "eq": ["skyfall", "skyfall", "momentum", "iron_blood", "x"], "m": {}, "c": {}, "fus": {}, "cd": {"iron_blood": 3.0, "nobody": 4.0, "skyfall": 5.0, "worldpunch": "x"}}
+	P.tick(DT)
+	check(P.purse() == 1000000 and P.rank("skyfall") == 3 and P.rank("iron_blood") == 5 and P.rank("momentum") == 0 and P.S().eq == ["skyfall", null, null, "iron_blood"] and P.cd.keys() == ["skyfall"], "and what is yours stays")
+	# --- an arrow whose archer is gone
+	fresh(); wear(["catching_hands"]); var e = foe(6.0); var o = foe(4.0); P.use(0); shot(e); g.enemies.erase(e); e.free(); step(0.8)
+	check(lost([o]) > 0.0 and g.eshots.is_empty(), "the arrow of an archer who is gone is caught, and goes to whom you look at")
+	# --- one blow of a power
+	fresh(); wear(["worldpunch", "killers_eye", "blink_strike", "limit_break"]); e = foe(3.0); P.use(3); P.use(2); P.use(0); step(1.5)
+	check(absf(lost([e]) / base() - 200.0) < 0.5, "the strongest Worldpunch is 200 blows of yours: x%.1f" % (lost([e]) / base()))
+	fresh(); wear(["worldpunch"]); e = foe(1.8); P.use(0); step(1.5); check(absf(lost([e]) / base() - 40.0) < 0.5, "alone it is as written: x%.1f" % (lost([e]) / base()))
+	# --- who counts as a boss, and what can't be thrown
+	good = 0; var marks := ["titan", "lairboss", "dvboss", "gboss", "dunboss", "pwm", "styDuel", "spduel", "bounty", "lsm", "rstG", "ghid"]
+	for k in marks: fresh(); e = foe(); e.set_meta(k, 1); good += 1 if Powers.boss(e) else 0
+	check(good == marks.size() and not Powers.boss(foe()), "duel masters, wanted monsters, hunts and hidden masters resist like bosses")
+	for id in ["sky_uppercut", "bone_slam", "black_sun"]:
+		fresh(); wear([id]); e = foe(1.8); e.inert = true; var at := Vector2(e.x, e.z); P.use(0); var up := 0.0
+		for i in 60: step(DT); up = maxf(up, e.lift)
+		check(up == 0.0 and Vector2(e.x, e.z).distance_to(at) < 0.05 and lost([e]) > 0.0, "a cocoon stays where it is under %s" % id)
+	# --- broken time
+	fresh(); wear(["time_break"]); var b = foe(8.0, 4.0, 1e8, 0.0, true); e = foe(8.0, -4.0); P.use(0)
+	for x in [b, e]: shot(x); g.eshots[-1].pos = Vector3(x.x, 1.0, x.z); g.eshots[-1].vel = Vector3(0, 0, -5.0)
+	step(1.0); var s0: float = absf(g.eshots[0].pos.z - b.z); var s1: float = absf(g.eshots[1].pos.z - e.z)
+	check(absf(s0 - 2.5) < 0.1 and absf(s1 - 0.25) < 0.05, "in broken time a boss's shot goes at half its pace (%.2f m), another's nearly stands (%.2f m)" % [s0, s1])
+	check(is_equal_approx(P.time_of(b), 0.5) and is_equal_approx(P.time_of(null), 0.05), "and so does what they laid")
+	# --- smoke
+	fresh(); e = foe(6.0); e.sk_on = 0; e.sk_row = {}; g.spec.veil = g.spec.clock + 9.0
+	for i in 20: e.tick(DT, g)
+	var saw: bool = e.aggro; g.spec.veil = 0.0
+	for i in 20: e.tick(DT, g)
+	check(not saw and e.aggro, "nobody sees you in the smoke, however near")
+	# --- standing still
+	fresh(); wear(["bedrock"]); P.still = 0.0
+	for i in 480: p.z -= 3.2 / 240.0; P.tick(1.0 / 240.0)
+	check(P.still < 0.02, "walking is not standing, however many frames there are")
+	for i in 480: P.tick(1.0 / 240.0)
+	check(P.still > 1.9, "standing is")
+	# --- a ghost
+	fresh(); wear(["ghost_walk", "blade_storm"]); e = foe(1.6); P.use(1); step(0.5); var h: float = e.hp; P.use(0); step(1.0)
+	check(is_equal_approx(e.hp, h), "a ghost's blades strike nobody")
+	var w := Wands.make_wand(3); w.sock.append(Wands.make_gem(Wands.RGEM.keys()[0], 0)); p.hot[0] = w; p.select_hot(0); p.sync_hands(); p.mana = 1000.0; Wands.cds.clear()
+	check(Wands.cast(g, 0) and Wands.cd_left(w, 0) == 0.0, "nor does its wand")
+	g.spec.S().l["o_breath"] = 1; g.spec.S().eq[0] = "o_breath"; g.spec.cd.clear(); g.spec.cast(0); check(not g.spec.cd.has("o_breath"), "nor its skills"); g.spec.S().l.erase("o_breath"); g.spec.S().eq[0] = null
+	p.strike = {"w": sword, "mul": 1.0, "clean": false, "heavy": false, "src": 0}; h = lost([e]); p.land_strike(g); check(lost([e]) == h, "nor a blow it began before")
+	shot(e); g.eshots[-1].web = true; p.slow_t = 0.0; step(0.3); check(p.slow_t <= 0.0, "and no web holds it")
+	# --- waits
+	fresh(); wear(["wild_card", "skyfall", "quick_soul", "limit_break"]); e = foe(3.0); P.use(0); step(1.0)
+	check(P.cd.has("skyfall") or P.on.has("limit_break"), "what a Wild Card fires has to wait like the real one")
+	P.cd["skyfall"] = 9.0; P.cd["limit_break"] = 9.0; P.cd.erase("wild_card"); check(not P.use(0), "and one that waits can't be drawn")
+	fresh(); wear(["skyfall", "quick_soul", "limit_break"]); var c0 := P.cd_of("skyfall"); P.use(2); check(is_equal_approx(P.cd_of("skyfall"), c0), "Limit Break shortens no wait")
+	# --- a dark star on a boss at arm's length
+	fresh(); wear(["black_sun"]); e = foe(1.7, 0.0, 1e8, 0.0, true); P.use(0); step(4.6)
+	check(lost([e]) / base() > 11.0, "Black Sun crushes a boss before you as written: x%.1f" % (lost([e]) / base()))
+	# --- a leap under a low roof
+	var top := 0.0; var was: bool = g.dun.roofed; g.dun.roofed = true; var wh: float = g.dun.ceil_at(p.x, p.z)
+	for j in [0.0, 0.5, 0.9]:
+		fresh(); wear(["meteor_drop"]); p.jy = j; p.vy = 1.0 if j > 0.0 else 0.0; P.use(0)
+		for i in 90: step(DT); top = maxf(top, p.jy + Player.EYE)
+	check(top < wh - 0.05, "Meteor Drop stays under a roof of %.1f m, from a jump too: eyes at %.2f m" % [wh, top]); g.dun.roofed = was
+	fresh(); wear(["meteor_drop"]); e = foe(1.0); P.use(0)
+	for i in 420: p.vy = 0.3; step(DT)
+	check(lost([e]) == 0.0, "held up in the air, it doesn't crash")
+	# --- fired twice
+	for id in ["blink_strike", "vanishing_smoke"]:
+		fresh(); wear([id, "twin_cast"]); e = foe(6.0); P._st["twin"] = 9.0; P.use(0); step(0.4); var k := blow(e) / base()
+		check(absf(k - 7.0) < 0.05, "%s fired twice: the next blow x%.1f instead of x4" % [id, k])
+	var D := []
+	for tw in [0.0, 9.0]: fresh(); wear(["meteor_drop", "twin_cast"]); e = foe(2.0); P._st["twin"] = tw; P.use(0); step(2.5); D.append(lost([e]))
+	check(D[0] > 0.0 and absf(D[1] / D[0] - 2.0) < 0.05, "Meteor Drop fired twice strikes twice where you land: x%.2f" % (D[1] / maxf(1.0, D[0])))
+	# --- frost
+	fresh(); wear(["frost_knuckles"]); e = foe(); var froze := 0
+	for i in 75:
+		blow(e)
+		for j in 24: step(DT, false); e.frzT = maxf(0.0, e.frzT - DT); froze += 1 if e.frzT > 0.0 else 0
+	check(froze > 100 and froze < 75 * 24 * 0.45, "Frost Knuckles freeze a foe %d%% of the time, not for good" % roundi(froze / 18.0))
+	# --- a beam goes where you look
+	var hits_at := []
+	for a in [0.0, 1.2, -1.2]: fresh(); wear(["dragons_breath"]); e = foe(6.0); p.pitch = a; look(); P.use(0); step(1.6); hits_at.append(lost([e]) / base())
+	check(hits_at[0] > 11.0 and hits_at[1] == 0.0 and hits_at[2] == 0.0, "Dragon's Breath hits what you look at: x%.1f, over it x%.1f, before it x%.1f" % hits_at)
+	# --- explosions
+	fresh(); p.st.crit = 99.0; e = foe(); P.spark(e, 10.0, "", false); var d0 := lost([e]); p.st.crit = 99.0; P.spark(e, 10.0)
+	check(is_equal_approx(d0, 10.0) and lost([e]) > 25.0, "a blast is never a critical hit; lightning may be")
+	g.dun.custom(44, Rect2i(2, 2, 40, 40), range(12, 33).map(func(i): return Vector2i(i, 20)), Vector2i(41, 41))
+	fresh(); wear(["chain_reaction", "against_the_crowd"]); e = foe(1.0, 0.0, 100.0); o = foe(3.2); var near2 = foe(1.0, 1.5)
+	check(is_equal_approx(P.mult(near2, false), 1.0 + 2 * P.val("against_the_crowd", "p")), "a foe behind a wall is no crowd")
+	e.set_meta("pw_hit", true); e.hp = 0.0; step(0.4); check(lost([near2]) > 0.0 and lost([o]) == 0.0, "and no blast goes through it")
+	g.dun.custom(44, Rect2i(2, 2, 40, 40), [], Vector2i(41, 41))
+	# --- a shield
+	fresh(); wear(["guardian_shell"]); P.use(0); p.hurt_by(5.0, "fire", foe()); p.hurt_by(5.0, "poison", foe())
+	check(p.burn <= 0.0 and p.pT <= 0.0 and p.hp == p.max_hp, "what a shell soaks up neither burns nor poisons you")
+	# --- a broken weapon, a sleeping blade
+	fresh(false); var b0 := base(); var old := sword.duplicate(true); sword.forged = true; sword.durMax = 100; sword.dur = 0.0; check(is_equal_approx(base(), b0 * 0.5), "a broken weapon is worth half")
+	sword.clear(); sword.merge(old)
+	# --- Player 2
+	fresh(false); wear(["killers_eye", "lifedrinker"]); p.st.crit = P.stat("crit"); p.hp = 10.0; e = foe(); P.guest = true; var hard := 0
+	for i in 200: h = e.hp; g.hit(e, 10.0, sword); hard += 1 if h - e.hp > 15.0 else 0
+	P.guest = false
+	check(hard < 24 and p.hp < 11.0, "Player 2 has none of your powers: %d hard blows in 200" % hard)
+	# --- kills
+	fresh(); e = foe(); g.hit(e, 1.0, g.ABIT, true); o = foe(); g.spec.shit(o, 1.0, {}); check(P.yours(e) and P.yours(o), "what falls to your trinkets and your skills is your kill")
+	fresh()
+
+
 # ---------------------------------------------------------------- never in a wall
 
 func walls() -> void:
@@ -472,7 +583,7 @@ func walls() -> void:
 	g.dun.custom(44, Rect2i(2, 2, 40, 40), W.filter(func(c): return absi(c.x - 22) > 1 or absi(c.y - 22) > 1), Vector2i(41, 41))
 	for id in ["thunder_dash", "meteor_drop", "blink_strike"]:
 		var bad := 0; var used := 0
-		for i in 40:
+		for i in 160 if id == "blink_strike" else 40:   # (there is seldom room behind a foe among pillars)
 			var at := Vector2(randf_range(3, 41), randf_range(3, 41))
 			if g.dun.collide(at.x, at.y, Player.RADIUS): continue
 			fresh(true, at); wear([id]); p.yaw = randf() * TAU; look()
@@ -514,12 +625,13 @@ func more(nm: String) -> void:
 # ---------------------------------------------------------------- saves
 
 func saves() -> void:
-	fresh(); wear(["iron_blood", "skyfall"], 3); P.S().xp = 1234; P.S().eq[3] = "iron_blood"; P.S().eq[0] = null; P.S().fus["inferno"] = 1
+	fresh(); wear(["iron_blood", "skyfall"], 3); P.S().xp = 1234; P.S().eq[3] = "iron_blood"; P.S().eq[0] = null; P.S().fus["inferno"] = 1; P.kills = 41; P.cd["skyfall"] = 12.0
 	g.save_now(); g.prog.powers = {}
 	g.continue_game(5)
 	for i in 3: await get_tree().process_frame
 	p = g.player
 	check(P.purse() == 1234 and P.rank("iron_blood") == 3 and P.rank("skyfall") == 3 and P.S().eq == [null, "skyfall", null, "iron_blood"] and P.known("inferno"), "saved and loaded: purse, ranks, slots, fusions")
+	check(P.kills == 41 and P.cd.has("skyfall") and P.cd["skyfall"] > 10.0 and P.cd0["skyfall"] > 12.0, "and the foes you slew and the wait of a power: %.1f of %.1f s" % [P.cd.get("skyfall", 0.0), P.cd0.get("skyfall", 0.0)])
 	P.tick(DT); check(P.stat("hp") > 0.0 and p.max_hp > 100.0, "and at work again")
 	# a save from before there were powers
 	var K := Skills.sk(g); K.L = 20; K.xp = 0; var life := 0
@@ -552,9 +664,9 @@ func keys() -> void:
 	check(P.cd.has("guardian_shell") and P.on.has("guardian_shell") and p.hsel == 0, "Left Alt and 1 use the first power, and leave the hotbar alone")
 	await key(KEY_ALT, false); await key(KEY_2, true); await key(KEY_2, false)
 	check(p.hsel == 1, "with Alt up again 2 is the hotbar's")
-	P.reset(); await key(KEY_ALT, true, true); await key(KEY_1, true); await key(KEY_1, false); await key(KEY_ALT, false, true); g.stations.close()
+	P.cd.clear(); P.reset(); await key(KEY_ALT, true, true); await key(KEY_1, true); await key(KEY_1, false); await key(KEY_ALT, false, true); g.stations.close()
 	check(P.cd.is_empty(), "Right Alt is the blade's, not the powers'")
-	g.final.bind("power", KEY_BACKSLASH); P.reset(); p.select_hot(1)
+	g.final.bind("power", KEY_BACKSLASH); P.cd.clear(); P.reset(); p.select_hot(1)
 	await key(KEY_BACKSLASH, true); await key(KEY_1, true); await key(KEY_1, false); await key(KEY_BACKSLASH, false)
 	check(P.cd.has("guardian_shell") and p.hsel == 1, "the hold key can be moved")
 	await key(KEY_ALT, true, true); await key(KEY_ALT, false, true)

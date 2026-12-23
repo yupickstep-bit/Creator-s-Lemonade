@@ -25,7 +25,7 @@ const ACTIONS := [["fwd", "Move forward", KEY_W], ["back", "Move back", KEY_S], 
 const KEYS_PATH := "user://keys.json"
 ## how the screen names what to press: [with the keyboard and mouse ("" = the key the action is on), with a controller ("" = no
 ## button has it)]. The first are actions, the rest what can't be moved
-const NAMES := {"jump": ["", "A"], "use": ["", "Y"], "talk": ["", "D-pad up"], "potion": ["", "X"], "map": ["", "RB"], "inv": ["", "Back"], "mount": ["", "R3"], "sprint": ["", "L3"],
+const NAMES := {"jump": ["", "A"], "use": ["", "Y"], "talk": ["", "D-pad up"], "potion": ["", "X"], "map": ["", "RB"], "inv": ["", "Back"], "mount": ["", "R3"], "sprint": ["", "L3"], "power": ["", "D-pad down"],
 	"fwd": ["", "the stick up"], "back": ["", "the stick down"], "left": ["", "the stick left"], "right": ["", "the stick right"],
 	"walk": ["", "the left stick"], "row": ["", "the left stick"], "lean": ["", "the left stick"], "look": ["the mouse", "the right stick"],
 	"attack": ["Left click", "RT"], "other": ["Right click", "LT"], "roll": ["Shift", "B"], "enter": ["Enter", "A"], "esc": ["Esc", "B"], "click": ["click", "A"], "rclick": ["right-click", "X"], "strike": ["Space or click", "A"]}

@@ -528,9 +528,9 @@ func leave_body() -> void:
 	set_look(Color.WHITE, 0.0)
 	lag = 0.0; _bound = 0.0
 	if model != null: model.rotation.x = _rx0; model.position.y = _ly   # it falls from where it stood, not mid-bound
-	corpses += 1; sk_on = false
+	corpses += 1; sk_on = false; pace = 1.0
 	var cn := _clip_name("death")
-	var drop := 0.0
+	var drop: float = maxf(0.0, en.lift)   # one you had thrown up falls first
 	if en.fly: drop = maxf(0.0, position.y + (_boxes.get(id, AABB()) as AABB).position.y * scale.y - Wild.gy(position.x, position.z))
 	var sink := float(en.m.get("s", 1.0)) * 0.6
 	var ln := 1.2

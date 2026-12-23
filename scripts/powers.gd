@@ -46,7 +46,9 @@ var chg := 0.0               # Charge
 var _half := false           # it has struck at the half of a doubled Charge
 var mom := 0                 # Momentum
 var mom_t := -99.0
-var kills := 0               # foes slain since you last died (Living Weapon)
+var kills: int:              # foes slain since you last died (Living Weapon); kept with your save
+	get: return int(S().get("kills", 0))
+	set(v): S().kills = v
 var dodged := -99.0          # when your last perfect dodge was
 var hurt_at := -99.0         # when you were last hurt
 var still := 0.0             # how long you have stood still
@@ -56,6 +58,9 @@ var over := {"id": "", "t": -99.0, "v": 0.0}   # Overflow: until when, and which
 var blinked = null           # the foe you last blinked behind (weakref), and when your blow out of it landed
 var blink_hit := -99.0
 var decoy := false           # a foe fooled by your copy is thinking right now: what it does to you, it does to the copy
+var twinned := false         # a Twin Cast's second one is being fired just now
+var guest := false           # Player 2 is striking (split.gd): your powers are not theirs
+var _seen = null             # the save that was looked through for damage
 var _fx: Array = []          # the effects at work: [power id, its fx row, rank]
 var _st := {}                # the "stat" ones, added up
 var _fl := {}                # the flags: name -> its entry in _fx
@@ -67,7 +72,7 @@ var _fr := 0                 # frames counted
 var _nf := {}                # how many foes are near, this frame
 var _pos := Vector2.ZERO
 var _own = null              # the save these were added up for
-var _none := {"xp": 0, "own": {}, "eq": [null, null, null, null], "m": {}, "c": {}, "fus": {}}
+var _none := {"xp": 0, "own": {}, "eq": [null, null, null, null], "m": {}, "c": {}, "fus": {}, "cd": {}}
 
 
 static func load_data() -> void:
@@ -97,12 +102,28 @@ func _ready() -> void:
 ## this character's powers. The first time, one who has already lived starts with a share of all the EXP it has earned
 func S() -> Dictionary:
 	if not (g.prog is Dictionary): return _none
-	if not g.prog.has("powers"):
+	if not (g.prog.get("powers") is Dictionary):
 		var K := Skills.sk(g); var life := int(K.xp)
 		for l in range(1, int(K.L)): life += Skills.xp_need(l)
 		g.prog.powers = _none.duplicate(true)
 		g.prog.powers.xp = floori(life * tn("start_share", 0.25))
+	if not is_same(_seen, g.prog.powers): _seen = g.prog.powers; _tidy(_seen)
 	return g.prog.powers
+
+
+static func _n(v) -> int: return int(v) if v is int or v is float else (int(v.to_float()) if v is String else 0)
+## a damaged save: what can't be right is put right once, what is yours stays
+static func _tidy(s: Dictionary) -> void:
+	for k in ["own", "m", "c", "fus", "cd"]: if not (s.get(k) is Dictionary): s[k] = {}
+	for k in ["xp", "kills"]: s[k] = maxi(0, _n(s.get(k)))
+	for id in s.own.keys():
+		if _n(s.own[id]) < 1: s.own.erase(id)
+		else: s.own[id] = mini(_n(s.own[id]), 5)
+	for id in s.cd.keys(): if not (s.cd[id] is float or s.cd[id] is int) or not R.has(id) or not R[id].has("cd"): s.cd.erase(id)
+	var E := [null, null, null, null]; var L = s.get("eq")
+	if L is Array:
+		for i in mini(4, L.size()): if L[i] is String and R.has(L[i]) and s.own.has(L[i]) and not (L[i] in E): E[i] = L[i]
+	s.eq = E
 
 
 func purse() -> int: return int(S().xp)
@@ -259,10 +280,11 @@ func _fresh() -> void:
 
 ## a new game, another save: nothing of the last one stays
 func reset() -> void:
-	on = {}; cd = {}; cd0 = {}; next = []; _acc = {}; chg = 0.0; _half = false; kills = 0; mom = 0
+	on = {}; cd = S().cd; cd0 = {}; next = []; _acc = {}; chg = 0.0; _half = false; mom = 0   # (the waits belong to the save: saving and loading doesn't end them)
 	shield = 0.0; shell = 0.0; over = {"id": "", "t": -99.0, "v": 0.0}; blinked = null; decoy = false
 	on_clear()
 	touched()
+	for id in cd: cd0[id] = maxf(float(cd[id]), cd_of(id))
 
 
 ## you changed place: what stood or flew there is gone, what is in you stays (Game._clear)
@@ -290,14 +312,15 @@ func use(i: int) -> bool:
 	if id == null: g.say("No power in slot %d. Press {key:skills} and pick Powers to equip one." % (i + 1), Color("#cbb898")); return false
 	if R[id].ty != "a": g.say("%s works by itself." % R[id].n, Color("#cbb898")); return false
 	if float(cd.get(id, 0.0)) > 0.0: g.say("%s is ready in %d s." % [R[id].n, ceili(cd[id])], Color("#cbb898")); Sfx.play("hurt", -22.0, 1.6); return false
-	if g.over or (g.transport != null and g.transport.busy()): return false
+	if g.over: return false
+	if g.transport != null and g.transport.busy(): g.say("Not while you are being carried.", Color("#cbb898")); return false
 	if flag("ghost"): g.say("A ghost can't strike.", Color("#cbb898")); return false
 	if not fire(id, rank(id)): return false
 	cd[id] = cd_of(id); cd0[id] = cd[id]
 	if stat("overflow") > 0.0: over = {"id": id, "t": clock + tn("overflow_t", 6.0), "v": stat("overflow")}; touched()
 	if randf() < stat("twin"):
 		g.say_p("TWIN CAST", Color("#ffe08a"))
-		later(tn("twin_gap", 0.35), func(): fire(id, rank(id)))
+		later(tn("twin_gap", 0.35), func(): twinned = true; fire(id, rank(id)); twinned = false)
 	return true
 
 
@@ -309,7 +332,9 @@ func fire(id: String, r: int, wild := false) -> bool:
 
 
 func cd_of(id: String) -> float:
-	return maxf(0.5, lerpf(float(R[id].cd[0]), float(R[id].cd[1]), (maxi(1, rank(id)) - 1) / 4.0) * (1.0 - minf(tn("cd_cut_max", 0.6), stat("pcd"))))
+	var cut := 0.0
+	for q in _fx: if q[1].k == "stat" and q[1].s == "pcd": cut += at(R[q[0]].v[q[1].v], q[2])   # (as written: what lifts your powers' strength shortens no wait)
+	return maxf(0.5, lerpf(float(R[id].cd[0]), float(R[id].cd[1]), (maxi(1, rank(id)) - 1) / 4.0) * (1.0 - minf(tn("cd_cut_max", 0.6), cut)))
 
 
 ## 0 = ready, 1 = just used
@@ -354,7 +379,7 @@ func tick(dt: float) -> void:
 	if not flag("shell"): shell = 0.0
 	if flag("ghost"): p.burn = 0.0; p.pT = 0.0
 	var at2 := Vector2(p.x, p.z)
-	still = still + dt if at2.distance_to(_pos) < 0.02 and p.jy <= 0.0 else 0.0
+	still = still + dt if at2.distance_to(_pos) < 1.2 * dt + 0.0001 and p.jy <= 0.0 else 0.0   # (under 1.2 m a second: a step is shorter the more frames there are)
 	_pos = at2
 	for q in _fx:
 		var f: Dictionary = q[1]
@@ -376,9 +401,11 @@ static func alive(e) -> bool: return e != null and is_instance_valid(e) and e.hp
 func foes() -> Array: return g.spec.foes()
 
 
-## one that can't be frozen solid, thrown, grabbed, pulled or knocked down
-static func boss(e) -> bool:
-	return e.m.get("boss", false) or e.ai == "colo" or e.has_meta("titan") or e.has_meta("lairboss") or e.has_meta("dvboss") or e.has_meta("gboss") or e.has_meta("dunboss") or e.has_meta("pwm")
+## one that can't be frozen solid, thrown, grabbed, pulled or knocked down: bosses, and whoever fights you alone or by name
+## (a story's or a mission's duel, a wanted monster, a secret hunt, a ruin's guardian, a gate's hidden master)
+const BOSS := ["titan", "lairboss", "dvboss", "gboss", "dunboss", "pwm", "styDuel", "spduel", "bounty", "lsm", "rstG", "ghid"]
+static func boss(e) -> bool: return e.m.get("boss", false) or e.ai == "colo" or BOSS.any(func(k): return e.has_meta(k))
+static func rooted(e) -> bool: return boss(e) or e.inert   # (a cocoon can't be thrown or pulled either)
 static func big(e) -> bool: return boss(e) or Spec.big(e) or e.has_meta("elite")
 
 
@@ -390,7 +417,7 @@ func near(x: float, z: float, r: float, sees := false) -> Array:
 
 
 func _count(r: float) -> int:
-	if not _nf.has(r): _nf[r] = near(g.player.x, g.player.z, r).size()
+	if not _nf.has(r): _nf[r] = near(g.player.x, g.player.z, r, true).size()   # (not one behind a wall)
 	return _nf[r]
 
 
@@ -411,6 +438,9 @@ func freeze(e, T: float) -> void:
 	if boss(e): return
 	if e.frzT <= 0.0: g.pop_text(e, "FROZEN", Color("#bfeaff"))
 	e.frzT = maxf(e.frzT, T)
+## ... by your knuckles or your coat: once it has thawed it can't be frozen so again for a while
+func _thawed(e) -> bool: return clock >= float(e.get_meta("thaw", -9.0))
+func _frost(e, T: float) -> void: freeze(e, T); e.set_meta("thaw", clock + T + tn("thaw", 3.0))
 
 
 ## you had a hand in it: your blow, your spark or your fire (not only a guard, a pet or another monster)
@@ -428,7 +458,10 @@ func bare() -> bool: return g.player != null and g.player.fists()
 func base() -> float:
 	var p = g.player
 	var w: Dictionary = p.weapons[0] if not p.weapons.is_empty() and p.weapons[0] is Dictionary else DB.make_fist(p.fist_level())
-	return p.w_dmg(w) * (1.0 + g.spec.P("fist") if w.get("fist", false) else 1.0)
+	var k := 1.0
+	if w.has("forged") and w.has("durMax") and float(w.get("dur", 1.0)) <= 0.0: k = 0.5   # broken (Forge.weapon_hit)
+	if w.has("sb"): k *= g.blades.worth(w)
+	return p.w_dmg(w) * k * (1.0 + g.spec.P("fist") if w.get("fist", false) else 1.0)
 
 
 ## the item a power strikes with. Bare-handed, its blows count as bare hands
@@ -469,7 +502,7 @@ func _mul(q: Array, e, fist: bool, best := false) -> float:
 
 
 func mom_max(f: Dictionary) -> int: return int(FU.hundredfold.max) if fused("hundredfold") else int(f.max)
-func momentum() -> int: return mom if clock - mom_t < 2.0 else 0
+func momentum() -> int: return mom if clock - mom_t < float(R.momentum.fx[0].keep) else 0
 
 
 ## every damage power multiplied together, before the cap. id: a power striking its own blow
@@ -525,6 +558,7 @@ func mul(e, d: float, w: Dictionary, no_chain: bool) -> float:
 	var m1 := _spend()
 	for q in _fx: if q[1].k == "titan": d += _titan(q, e)
 	var c := tn("cap", 40.0) / (twice() if w.get("fist", false) else 1.0)
+	if w.has("pw"): c = minf(c, maxf(1.0, tn("blow_cap", 200.0) * base() / maxf(0.001, d)))   # one blow of a power is never past 200 plain ones (a critical comes on top)
 	_d0 = d * minf(c, m1 * mult(e, fist, str(w.get("pw", ""))))
 	return _d0
 
@@ -593,7 +627,7 @@ func _on_hit(q: Array, e, d: float) -> void:
 		"poison": poison(e, d * v, float(f.t))
 		"chill":
 			chill(e, float(f.t))
-			if _nth(q[0], v): freeze(e, float(f.frz))
+			if _thawed(e) and _nth(q[0], v): _frost(e, float(f.frz))
 		"execute":
 			if e.hp > 0.0 and not boss(e) and e.hp < e.max_hp * minf(0.5, v): e.hp = 0.0; g.pop_text(e, "LAST WORD", Color("#ffe08a"))
 
@@ -612,7 +646,7 @@ func _charge(e, punch: bool) -> void:
 	if hits <= 0.0: return
 	var t = e if e.hp > 0.0 else g.nearest(e.x, e.z, 6.0, [e], false)
 	if t == null: t = e
-	for o in (near(t.x, t.z, float(FU.thunder_fists.r)) if fused("thunder_fists") else [t]):
+	for o in (near(t.x, t.z, float(FU.thunder_fists.r), true) if fused("thunder_fists") else [t]):
 		moves.bolt_on(o)
 		spark(o, base() * x * hits * minf(tn("cap", 40.0), mult(o, bare(), id)), "")
 	if heal > 0.0: g.player.mend(g.player.max_hp * heal)
@@ -624,11 +658,12 @@ func charge_max() -> float:
 	return h
 
 
-## a blow that is only a spark of another. It lands, and that is all it does
-func spark(e, d: float, el := "") -> void:
+## a blow that is only a spark of another. It lands, and that is all it does (crit: not even hard, when an explosion does it)
+func spark(e, d: float, el := "", crit := true) -> void:
 	if not alive(e): return
 	var it := HITS
 	if el != "": it = HITS.duplicate(); it.elems = [el]
+	if not crit: it = it.duplicate(); it.nocrit = true
 	e.set_meta("pw_hit", true)
 	g.hit(e, d, it, true)
 
@@ -641,7 +676,7 @@ func spark_x(e, x: float, id: String, el := "") -> void:
 ## a small explosion of a fusion's: x of your blows to every foe within r, sparks only
 func burst(x: float, z: float, r: float, k: float, lk: String, _from = null) -> void:
 	moves.boom(x, z, r, lk)
-	for o in near(x, z, r): spark(o, base() * k * minf(tn("cap", 40.0), mult(o, bare())))
+	for o in near(x, z, r, true): spark(o, base() * k * minf(tn("cap", 40.0), mult(o, bare())), "", false)   # (no wall lets it through)
 
 
 # ---------------------------------------------------------------- a foe falls (Game.kill)
@@ -662,18 +697,18 @@ func on_kill(e) -> void:
 					var r := val(q[0], f.v, q[2]); var dm := base() * float(f.x) * minf(tn("cap", 40.0), mult(null, bare(), q[0]))
 					later(tn("chain_gap", 0.1), func():
 						moves.boom(x, z, r, "fire", 0.6)
-						for o in near(x, z, r): ignite(o, dm, float(f.burn)))
+						for o in near(x, z, r, true): ignite(o, dm, float(f.burn)))
 			"blast":
 				var r2 := float(f.r); var d := minf(e.max_hp * val(q[0], f.v, q[2]), base() * tn("blast_cap", 20.0))   # never past 20 blows of yours
 				later(tn("chain_gap", 0.1), func():
 					moves.boom(x, z, r2, "void")
-					for o in near(x, z, r2): spark(o, d))
+					for o in near(x, z, r2, true): spark(o, d, "", false))
 	if fused("inferno") and float(e.get_meta("roar", -9.0)) > clock:
 		later(tn("chain_gap", 0.1), func(): burst(x, z, float(FU.inferno.r), float(FU.inferno.x), "fire"))
 	if fused("absolute_zero") and e.frzT > 0.0:
 		later(tn("chain_gap", 0.1), func():
 			burst(x, z, float(FU.absolute_zero.r), float(FU.absolute_zero.x), "frost")
-			for o in near(x, z, float(FU.absolute_zero.r)): chill(o, 2.0))
+			for o in near(x, z, float(FU.absolute_zero.r), true): chill(o, 2.0))
 
 
 # ---------------------------------------------------------------- you (Player, Spec)
@@ -733,7 +768,7 @@ func hurt(d: float, src) -> float:
 				"thorns": spark(src, d * v * (float(FU.walking_fortress.k) if fused("walking_fortress") else 1.0))
 				"chill":
 					chill(src, float(q[1].t))
-					if randf() < v: freeze(src, float(q[1].frz))
+					if _thawed(src) and randf() < v: _frost(src, float(q[1].frz))
 	var a := minf(shell, d); shell -= a; d -= a
 	var b := minf(shield, d); shield -= b
 	if a + b > 0.0 and looks: looks.soaked(a > 0.0)
@@ -763,6 +798,8 @@ func catches(q: Dictionary) -> bool:
 # ---------------------------------------------------------------- broken time, and foes fooled by your copy
 
 func time_k(e) -> float: return 1.0 if not _fl.has("timebreak") else (tn("time_boss", 0.5) if boss(e) else tn("time_foe", 0.05))
+## ... for a thing one of them threw, laid or set going: at its owner's own pace
+func time_of(src) -> float: return 1.0 if not _fl.has("timebreak") else (time_k(src) if is_instance_valid(src) and src is Enemy else tn("time_foe", 0.05))
 ## ... for what they have thrown and laid, and for a fight that runs outside its foe (the Colossus)
 func time_things() -> float: return tn("time_foe", 0.05) if _fl.has("timebreak") else 1.0
 func time_big() -> float: return tn("time_boss", 0.5) if _fl.has("timebreak") else 1.0

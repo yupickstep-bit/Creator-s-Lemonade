@@ -493,7 +493,7 @@ func tick(dt: float, g) -> void:
 	if sk_on < 0 and g.strikes: g.strikes.ask(self)
 	var minded: bool = sk_on == 1 and g.mind != null   # it has a table of its own: a mind too (foe_mind.gd)
 	if minded: g.mind.sense(self, dt, d, sees)
-	elif (sees and d < 9.0) or flash > 0.0: aggro = true
+	elif (sees and d < 9.0 and (g.spec.veil <= g.spec.clock or Spec.big(self))) or flash > 0.0: aggro = true   # (smoke or a veil hides you from all but the big ones)
 	_voice_tick(dt, d)
 	if not aggro:
 		if sk_ph > 0: g.strikes.stop(self)   # it lost interest: no blow left hanging
@@ -541,7 +541,7 @@ func tick(dt: float, g) -> void:
 				rollT = 0.0; stunT = 0.9
 		if d < near + 0.5 and g.feel and g.feel.dodged(self): pass   # rolled through it
 		elif d < near + 0.5 and p.inv <= 0.0:
-			p.hurt_by(dmg * 1.6, m.el); p.inv = 0.7; rollT = 0.0; stunT = 0.5
+			p.hurt_by(dmg * 1.6, m.el, self); p.inv = 0.7; rollT = 0.0; stunT = 0.5
 	elif leapT > 0.0:
 		leapT -= dt
 		var lv := DB.mv("leap_v", 9.0)
@@ -549,7 +549,7 @@ func tick(dt: float, g) -> void:
 		bob = sin(clamp(leapT / 0.4, 0.0, 1.0) * PI) * 0.4
 		if d < near + 0.5 and not lmiss and g.feel and g.feel.dodged(self): lmiss = true   # it sails past you
 		elif d < near + 0.5 and not lmiss and p.inv <= 0.0:
-			p.hurt_by(dmg * 1.4, m.el if m.el != "" else "poison"); p.inv = 0.6; leapT = 0.0
+			p.hurt_by(dmg * 1.4, m.el if m.el != "" else "poison", self); p.inv = 0.6; leapT = 0.0
 	elif chW > 0.0:
 		chW -= dt
 		if chW <= 0.0: chargeT = ch_len; ch_len = 0.85; chit = false; cdx = ux; cdz = uz
@@ -559,7 +559,7 @@ func tick(dt: float, g) -> void:
 		g.dun.move(self, cdx * cv * dt, cdz * cv * dt, wr)
 		if d < near + 0.55 and not chit:
 			chit = true
-			if not (g.feel and g.feel.dodged(self)): p.hurt_by(dmg * 2.2, m.el); g.shake(0.45)
+			if not (g.feel and g.feel.dodged(self)): p.hurt_by(dmg * 2.2, m.el, self); g.shake(0.45)
 	elif sk_ph > 0: g.strikes.tick_e(self, dt, d, ux, uz)   # an attack under way (strikes.gd)
 	else:
 		busy = false
@@ -700,7 +700,7 @@ func _move(dt: float, g, d: float, ux: float, uz: float, sp: float, t: float) ->
 				if wind <= 0.0:
 					var R: float = 1.9 * m["s"] / 1.5 + 0.6
 					g.fx_ring(Vector3(x, 0.05, z), R, Color("#d9b38c")); g.shake(0.3)
-					if d < R and g.player.jy < 0.35: g.player.hurt_by(dmg * 1.8, m.el)
+					if d < R and g.player.jy < 0.35: g.player.hurt_by(dmg * 1.8, m.el, self)
 			elif d < 1.5 + near: wind = 0.75; g.pop_text(self, "!", Color("#ffd84a"))
 			else: mx = ux * sp; mz = uz * sp
 		"burrow":

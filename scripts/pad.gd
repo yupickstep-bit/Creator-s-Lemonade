@@ -2,7 +2,7 @@ class_name Pad
 extends Node
 ## Game controllers (port of padTick / padPlay). While you play, the left stick moves (pressed: sprint), the right stick looks
 ## (pressed: your mount), RT attacks with your main hand and LT with the other, B rolls, the D-pad's left and right pick a hotbar
-## slot, and the other buttons hold down the keys of what they do (PLAY), so a key you moved is followed. In a menu the left stick
+## slot, its down held makes A, B, X and Y your four powers, and the other buttons hold down the keys of what they do (PLAY), so a key you moved is followed. In a menu the left stick
 ## moves the real mouse pointer, A and X are its two buttons and the right stick its wheel, so every screen made for the mouse
 ## works as it is; in windows made of Godot's buttons, and on the title screen, the D-pad goes from button to button.
 
@@ -10,7 +10,8 @@ const DEAD := 0.18
 const MINE := 77            # marks the events the pad makes: they don't mean you are back at the keyboard
 ## what a button holds down while you play: an action's key (Final.ACTIONS), or a key that can't be moved
 const PLAY := {JOY_BUTTON_A: "jump", JOY_BUTTON_X: "potion", JOY_BUTTON_Y: "use", JOY_BUTTON_DPAD_UP: "talk", JOY_BUTTON_RIGHT_SHOULDER: "map", JOY_BUTTON_BACK: "inv",
-	JOY_BUTTON_RIGHT_STICK: "mount", JOY_BUTTON_LEFT_SHOULDER: KEY_TAB, JOY_BUTTON_START: KEY_ESCAPE}
+	JOY_BUTTON_RIGHT_STICK: "mount", JOY_BUTTON_LEFT_SHOULDER: KEY_TAB, JOY_BUTTON_START: KEY_ESCAPE, JOY_BUTTON_DPAD_DOWN: "power"}
+const POWERS := [JOY_BUTTON_A, JOY_BUTTON_B, JOY_BUTTON_X, JOY_BUTTON_Y]   # while the powers' key is held: slots 1 to 4
 static var using := false   # you played with the controller last: the screen names its buttons (Final.key_name)
 var used := false           # it was touched this frame
 
@@ -137,11 +138,15 @@ func _play(dt: float) -> void:
 	p.pad_fire = Input.get_joy_axis(dev, JOY_AXIS_TRIGGER_RIGHT) > 0.4
 	p.pad_alt = Input.get_joy_axis(dev, JOY_AXIS_TRIGGER_LEFT) > 0.4
 	if p.pad_fire or p.pad_alt or p.pad_move != Vector2.ZERO or look != Vector2.ZERO: used = true
+	var pw := held.has(JOY_BUTTON_DPAD_DOWN)
 	for b in PLAY:
 		if edge(b):
+			if pw and b in POWERS: g.powers.number(POWERS.find(b)); continue
 			var key: int = Final.key_of(PLAY[b]) if PLAY[b] is String else PLAY[b]
 			_hold(b, _key(key, true), _key(key, false))
-	if edge(JOY_BUTTON_B): p.try_dash()   # (Shift on the keyboard)
+	if edge(JOY_BUTTON_B):   # (Shift on the keyboard)
+		if pw: g.powers.number(1)
+		else: p.try_dash()
 	if edge(JOY_BUTTON_LEFT_STICK): p.pad_sprint = not p.pad_sprint
 	if p.pad_move == Vector2.ZERO: p.pad_sprint = false
 	var step := int(edge(JOY_BUTTON_DPAD_RIGHT)) - int(edge(JOY_BUTTON_DPAD_LEFT))

@@ -211,7 +211,7 @@ func step(dt: float) -> void:
 			var v := Vector2(e.x - p2.x, e.z - p2.z); var dd := v.length()
 			if dd > 2.6 + e.m.s * 0.35: continue
 			if dd > 0.8 and v.normalized().dot(f) < 0.45: continue
-			e.aggro = true; g.hit(e, d, wpn); hitn += 1
+			e.aggro = true; g.powers.guest = true; g.hit(e, d, wpn); g.powers.guest = false; hitn += 1
 			if is_instance_valid(e) and e.hp <= 0.0 and g.enemies.has(e): g.kill(e)
 			if not g.enemies.has(e): p2.kills = int(p2.kills) + 1
 		g.fx_ring(Vector3(p2.x + f.x * 1.3, _ground(p2.x, p2.z) + 0.1, p2.z + f.y * 1.3), 1.0, Color("#7fc8ff"))
@@ -222,7 +222,7 @@ func step(dt: float) -> void:
 	for e in g.enemies:
 		if not is_instance_valid(e) or e.dormant or e.hp <= 0.0 or not e.aggro: continue
 		if Vector2(e.x - p2.x, e.z - p2.z).length() < 1.2 + e.m.s * 0.3:
-			p2.hp = float(p2.hp) - e.dmg * 0.6 * dt; p2.hurt = 0.3
+			p2.hp = float(p2.hp) - e.dmg * 0.6 * dt * g.powers.time_k(e); p2.hurt = 0.3
 	if float(p2.hp) <= 0.0:
 		p2.hp = 0.0; p2.dead = 6.0
 		g.say("Player 2 is down! They get back up beside you in a few seconds.", Color("#ff9a8a")); Sfx.play("hurt", -6.0)

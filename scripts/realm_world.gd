@@ -495,6 +495,7 @@ func _fight_tick(dt: float) -> void:
 	if F.kind == "titan":
 		var boss = F.boss
 		if boss == null or not is_instance_valid(boss): return
+		dt *= g.powers.time_k(boss)   # (in broken time its fight goes at its pace)
 		if boss.hp > 0.0: boss.hp = min(boss.max_hp, boss.hp + boss.max_hp * 0.0015 * dt)
 		var alive: int = mine.filter(func(e): return e.minion).size()
 		army_left = alive
@@ -512,7 +513,7 @@ func _fight_tick(dt: float) -> void:
 			for e in mine:
 				if e.minion: e.aggro = true; e.dormant = false; e.hp = min(e.max_hp, e.hp + e.max_hp * 0.3)
 	elif F.id == "goblin":
-		F.t -= dt
+		F.t -= dt * g.powers.time_things()
 		var alive2: int = mine.filter(func(e): return e.has_meta("army")).size()
 		if F.left > 0 and alive2 < 22 and F.t <= 0.0:
 			F.t = 0.25

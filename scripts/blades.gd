@@ -208,15 +208,18 @@ func stats(t: Dictionary) -> void:
 func mul(it: Dictionary) -> float:
 	var d = D.get(it.get("sb", ""))
 	if d == null: return 1.0
-	var m := 1.0
+	var m := worth(it)
 	if d.k == "dead":
 		it.trn = int(it.get("trn", 0)) + 1
 		if int(it.trn) < 300 and randf() < 0.25: m *= 0.5
-		if float(it.get("bond", 0.0)) >= 300.0: m *= 1.1
-	if d.k == "living":
-		if float(it.get("dormT", 0.0)) > 0.0: m *= 0.25
-		m *= 1.0 + 0.08 * (int(it.get("ideal", 1)) - 1)
 	return m
+## ... leaving out the luck of one blow (Powers.base asks what your blows are worth)
+func worth(it: Dictionary) -> float:
+	var d = D.get(it.get("sb", ""))
+	if d == null: return 1.0
+	if d.k == "dead" and float(it.get("bond", 0.0)) >= 300.0: return 1.1
+	if d.k == "living": return (0.25 if float(it.get("dormT", 0.0)) > 0.0 else 1.0) * (1.0 + 0.08 * (int(it.get("ideal", 1)) - 1))
+	return 1.0
 
 
 ## Soulsever, paralysis and the Graces on a hit (sbHit)

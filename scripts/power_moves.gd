@@ -60,6 +60,7 @@ func run(q: Dictionary, id: String, r: int, wild := false) -> bool:
 			if id == "frozen_fangs" and P.fused("absolute_zero"): o.frz = float(Powers.FU.absolute_zero.frz)
 			P.later(_swing() if q.has("punch") else 0.0, func(): o.x = p.x; o.z = p.z; o.f = g.spec._fwd(); _waves.append(o); P.looks.wave(o); _feel(q))
 		"blink":
+			if P.twinned: return true   # (cast twice: you stay behind it, and the blow grows)
 			if _saddled(): return false
 			var e = g.aim_target()
 			if not Powers.alive(e) or e.ai == "spawner": return _no("Look at a foe first.")
@@ -70,7 +71,10 @@ func run(q: Dictionary, id: String, r: int, wild := false) -> bool:
 			p.yaw = atan2(-d.x, -d.y); p.pitch = clampf(atan2(e.eye_y(g.time) - Player.EYE, d.length()), -1.0, 1.0)
 			P.looks.blink(here, Vector3(p.x, 0.0, p.z))
 			P.blinked = weakref(e)
-		"next": P.next = P.next.filter(func(n): return n.id != id); P.next.append({"id": id, "m": m, "t": P.clock + T, "used": 0})
+		"next":
+			var was := P.next.filter(func(n): return n.id == id and int(n.used) == 0)
+			if P.twinned and not was.is_empty(): m = float(was[0].m) + m - 1.0   # (cast twice, the one blow is that much harder: twice x2 is x3)
+			P.next = P.next.filter(func(n): return n.id != id); P.next.append({"id": id, "m": m, "t": P.clock + T, "used": 0})
 		"bolts":
 			var L := P.near(p.x, p.z, float(q.r))
 			if L.is_empty(): return _no("No foe is near enough.")
@@ -92,14 +96,15 @@ func run(q: Dictionary, id: String, r: int, wild := false) -> bool:
 		"grab":
 			var e = _front(float(q.r))
 			if e == null: return _no("Nobody is in reach.")
-			var T2 := 0.2 if Powers.boss(e) else 0.55
-			if not Powers.boss(e): _stun(e, T2 + float(q.stun)); _air.append({"e": e, "t": 0.0, "T": T2, "up": 1.1, "hold": true})
+			var T2 := 0.2 if Powers.rooted(e) else 0.55
+			if not Powers.rooted(e): _stun(e, T2 + float(q.stun)); _air.append({"e": e, "t": 0.0, "T": T2, "up": 1.1, "hold": true})
 			P.later(T2 * 0.6, func(): _swing(true))
 			P.later(T2, _slam.bind([e], Vector2(e.x, e.z), q, id, m))
 		"meteor":
+			if P.twinned and not _leap.is_empty(): _leap.twin = true; return true   # (cast twice: it strikes twice where you land)
 			if _saddled() or p.swim: return _no("Not from here.") if p.swim else false
-			var room: float = g.dun.ceil_at(p.x, p.z) - Player.EYE - 0.25   # never through a ceiling
-			p.vy = minf(float(q.up), sqrt(2.0 * Player.GRAV * maxf(0.2, room))); p.jy = maxf(p.jy, 0.02)
+			var room: float = g.dun.ceil_at(p.x, p.z) - Player.EYE - 0.25 - p.jy   # never through a ceiling
+			p.vy = minf(float(q.up), sqrt(2.0 * Player.GRAV * maxf(0.05, room))); p.jy = maxf(p.jy, 0.02)
 			_leap = {"q": q, "id": id, "r": r, "m": m, "f": f, "t": 0.0, "top": 0.0}
 			P.looks.leap()
 		"nova":
@@ -117,14 +122,16 @@ func run(q: Dictionary, id: String, r: int, wild := false) -> bool:
 			for i in n: P.later(0.05 * i, func(): _dagger(L, i, q, id, m))
 		"beam": _beams.append({"q": q, "id": id, "m": m / float(q.n), "n": int(q.n), "next": P.clock})
 		"sun":
-			var d := _open(f, float(q.d))
+			var o2 = g.aim_target()   # over the foe you look at, or the nearest before you; else as far ahead as it goes
+			if o2 == null: o2 = _front(float(q.d))
+			var d := _open(f, float(q.d) if o2 == null else minf(float(q.d), Vector2(o2.x - p.x, o2.z - p.z).length()))
 			var s := {"q": q, "id": id, "m": m / float(q.n), "x": p.x + f.x * d, "z": p.z + f.y * d, "t": 0.0, "T": T, "next": 0.0, "node": null}
 			s.node = P.looks.sun(s); _suns.append(s)
 		"wild":
-			var L := P.owned().filter(func(o): return Powers.R[o].ty == "a" and o != id and not P.on.has(o))
+			var L := P.owned().filter(func(o): return Powers.R[o].ty == "a" and o != id and not P.on.has(o) and not P.cd.has(o))   # (one that is still waiting can't be drawn)
 			L.shuffle()
 			for o in L:
-				if P.fire(o, P.rank(o) + 1, true): P.looks.wild(); g.say_p(str(Powers.R[o].n).to_upper(), Color("#ffe08a")); return true
+				if P.fire(o, P.rank(o) + 1, true): P.cd[o] = P.cd_of(o); P.cd0[o] = P.cd[o]; P.looks.wild(); g.say_p(str(Powers.R[o].n).to_upper(), Color("#ffe08a")); return true
 			return _no("None of your other powers can answer just now.")
 	if q.has("snd") and not q.has("punch"): kit().sound(str(q.snd), here + Vector3(0, 1.0, 0), -5.0)
 	return true
@@ -151,7 +158,7 @@ func _stun(e, t: float) -> void:
 
 
 func _push(e, f: Vector2, d: float) -> void:
-	if d > 0.0 and Powers.alive(e) and not Powers.boss(e): g.feel.push(e, f, d)
+	if d > 0.0 and Powers.alive(e) and not Powers.rooted(e): g.feel.push(e, f, d)
 
 
 ## the weight of a big punch: the camera, a held breath, its sound. punch: 1 to 3
@@ -208,14 +215,14 @@ func _launch(one: Array, q: Dictionary, id: String, m: float) -> void:
 	if not Powers.alive(e): return
 	_hit(e, m, id, str(q.get("el", ""))); _feel(q)
 	P.looks.uppercut(e)
-	if not Powers.boss(e): _stun(e, float(q.stun)); _air.append({"e": e, "t": 0.0, "T": 1.0, "up": float(q.up)})
+	if not Powers.rooted(e): _stun(e, float(q.stun)); _air.append({"e": e, "t": 0.0, "T": 1.0, "up": float(q.up)})
 
 
 ## down it goes, on whoever stands there
 func _slam(one: Array, at: Vector2, q: Dictionary, id: String, m: float) -> void:
-	if is_instance_valid(one[0]): at = Vector2(one[0].x, one[0].z)
+	if is_instance_valid(one[0]): at = Vector2(one[0].x, one[0].z); one[0].lift = 0.0; _air = _air.filter(func(a): return a.e != one[0])
 	P.looks.slam(at, float(q.R)); _feel(q)
-	for o in P.near(at.x, at.y, float(q.R)): _hit(o, m, id, str(q.get("el", ""))); _stun(o, float(q.stun))
+	for o in P.near(at.x, at.y, float(q.R), true): _hit(o, m, id, str(q.get("el", ""))); _stun(o, float(q.stun))
 
 
 func _cone(q: Dictionary, id: String, r: int, m: float) -> void:
@@ -263,7 +270,7 @@ func _dagger(L: Array, i: int, q: Dictionary, id: String, m: float) -> void:
 ## an enemy's shot, taken out of the air and sent back where it came from
 func throw_back(q: Dictionary, k: float) -> void:
 	g.eshots.erase(q)
-	var e = q.src if q.src is Enemy and Powers.alive(q.src) else g.aim_target()
+	var e = q.src if is_instance_valid(q.src) and q.src is Enemy and Powers.alive(q.src) else g.aim_target()   # (its archer may be gone)
 	var to: Vector3 = (Vector3(e.x, e.eye_y(g.time), e.z) - q.pos).normalized() if e != null else g.player.aim_dir()
 	var o := {"mesh": q.mesh, "pos": q.pos, "vel": to * maxf(11.0, q.vel.length() * 1.4), "w": Powers.HITS, "pc": 1, "l": 2.2, "r": 0.3, "hs": [], "spark": true}
 	o.d = maxf(float(q.d), P.base()) * k * minf(Powers.tn("cap", 40.0), P.mult(null, P.bare()))
@@ -286,11 +293,12 @@ func boom(x: float, z: float, r: float, lk: String, k := 1.0) -> void: P.looks.b
 # ---------------------------------------------------------------- what a timed power does again and again
 
 func pulse(f: Dictionary, id: String, r: int) -> void:
+	if P.flag("ghost"): return   # (a ghost's storms and blades strike nobody either)
 	var p = g.player; var x := P.val(id, f.v, r) if f.has("v") else float(f.get("x", 1.0))
 	match str(f.do):
 		"zap":
 			var storm: bool = P.fused("black_storm") and not _suns.is_empty()   # the cloud stands over the dark star
-			var L: Array = P.near(_suns[0].x, _suns[0].z, float(_suns[0].q.R)) if storm else P.near(p.x, p.z, float(f.r), true)
+			var L: Array = P.near(_suns[0].x, _suns[0].z, float(_suns[0].q.R), true) if storm else P.near(p.x, p.z, float(f.r), true)
 			if not storm and L.size() > 1: L = [L[randi() % mini(3, L.size())]]
 			for e in L: bolt_on(e); P.spark_x(e, x, id)
 		"spin": for e in P.near(p.x, p.z, float(f.r), true): P.spark_x(e, x, id); P.looks.spun(e)
@@ -350,10 +358,16 @@ func _fall(dt: float) -> void:
 	if p.vy < 0.0: p.vy -= 22.0 * dt; P.looks.falling()   # and down like a stone
 	if float(L.t) < 6.0 and (p.jy > 0.0 or float(L.t) < 0.1): return
 	_leap = {}
+	if p.jy > 0.0: return   # something holds you up: no crash without a landing
 	var q: Dictionary = L.q
 	var m: float = L.m * (1.0 + minf(float(q.fall_max), float(q.fall) * maxf(0.0, float(L.top) - y)))   # harder the further you fell
+	_crash(q, L.id, m, Vector2(p.x, p.z))
+	if L.has("twin"): P.later(0.25, _crash.bind(q, L.id, m, Vector2(p.x, p.z)))
+
+
+func _crash(q: Dictionary, id: String, m: float, at: Vector2) -> void:
 	P.looks.crash(float(q.R)); _feel(q)
-	for e in P.near(p.x, p.z, float(q.R), true): _hit(e, m, L.id); _stun(e, float(q.stun)); _push(e, Vector2(e.x - p.x, e.z - p.z), 0.8)
+	for e in P.near(at.x, at.y, float(q.R), true): _hit(e, m, id); _stun(e, float(q.stun)); _push(e, Vector2(e.x, e.z) - at, 0.8)
 
 
 func _wave(w: Dictionary, dt: float) -> void:
@@ -398,24 +412,26 @@ func _beam(b: Dictionary) -> void:
 		return
 	if P.clock < float(b.next): return
 	b.next = P.clock + float(b.q.every); b.n -= 1
+	var lv := maxf(0.05, Vector2(A.x, A.z).length())   # (looking up or down it reaches less far over the ground, and passes over or under some)
 	for e in P.foes():
 		var v := Vector2(e.x - p.x, e.z - p.z); var al := v.dot(f)
-		if al > 0.0 and al < L + e.cr and absf(v.cross(f)) < 0.8 + e.cr and g.dun.los(p.x, p.z, e.x, e.z): _hit(e, b.m, b.id, str(b.q.get("el", "")))
+		var y: float = Player.EYE + p.jy - 0.28 + A.y / lv * al + Wild.gy(p.x, p.z) - Wild.gy(e.x, e.z) - e.eye_y(g.time) - e.lift   # how far over its middle the fire goes by
+		if al > 0.0 and al < L * lv + e.cr and absf(v.cross(f)) < 0.8 + e.cr and absf(y) < e.m.s * 0.6 + 0.8 and g.dun.los(p.x, p.z, e.x, e.z): _hit(e, b.m, b.id, str(b.q.get("el", "")))
 	g.shake(0.08)
 	if int(b.n) <= 0: _beams.erase(b)
 
 
 func _sun(s: Dictionary, dt: float) -> void:
 	var q: Dictionary = s.q; s.t += dt; P.looks.sun_tick(s)
-	for e in P.near(s.x, s.z, float(q.R)):
-		if Powers.boss(e): continue
+	for e in P.near(s.x, s.z, float(q.R), true):
+		if Powers.rooted(e): continue
 		var d := Vector2(s.x - e.x, s.z - e.z)
 		if d.length() > 0.5: d = d.normalized() * minf(d.length() - 0.4, 4.0 * dt); g.dun.move(e, d.x, d.y, e.wall_r())
 	if s.t < float(s.next): return
 	s.next += float(s.T) / float(q.n)
 	var last: bool = s.t + 0.01 >= float(s.T) - float(s.T) / float(q.n)
 	P.looks.sun_pulse(s)
-	for e in P.near(s.x, s.z, float(q.R) * 0.5 if not last else float(q.R)): _hit(e, s.m, s.id)
+	for e in P.near(s.x, s.z, float(q.R) * 0.5 if not last else float(q.R), true): _hit(e, s.m, s.id)
 	if not last: return
 	P.looks.sun_end(s); g.shake(0.35)
 	_suns.erase(s)

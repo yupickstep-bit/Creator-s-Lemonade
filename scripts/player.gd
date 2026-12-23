@@ -351,6 +351,7 @@ func land_strike(g) -> void:
 	var s := strike
 	strike = {}
 	if s.is_empty() or g == null: return
+	if g.powers and g.powers.flag("ghost"): return   # (you became a ghost before it landed)
 	if g.feel:
 		g.feel.swing_mul = float(s.mul)
 		if s.clean: g.feel.clean_t = 0.15
@@ -479,7 +480,11 @@ func hurt_by(dmg: float, el: String, src = null) -> void:
 	var thru: float = 100.0 / (100.0 + float(st.get("def", 0.0)) * (vd if el == "void" else 1.0))   # what your armour lets past
 	var lost: float = dmg * (1.3 if el == "shock" else 1.0) * thru
 	if vd > 0.0 or (has_src and src.sk_on == 1): dmg *= thru   # there (and from strikes.gd's monsters) burning and poison come from what got through, not from the whole blow
-	if g_ref and g_ref.powers: lost = g_ref.powers.hurt(lost, src)   # thorns and cold for whoever struck you, then your shields
+	if g_ref and g_ref.powers:   # thorns and cold for whoever struck you, then your shields
+		var whole := lost
+		lost = g_ref.powers.hurt(lost, src)
+		if lost < whole: dmg *= lost / whole   # (what a shield soaked up neither burns nor poisons you)
+		if lost <= 0.0: el = ""
 	hp -= lost
 	if g_ref and lost > 0.0: Forge.armor_hurt(g_ref, lost)   # forged armor wears as you are hurt
 	if has_src and float(st.get("thorns", 0.0)) > 0.0: src.hp -= st.thorns
