@@ -52,7 +52,7 @@ const DIPBASE := [["aldmoor", "thornwood", 40], ["aldmoor", "frosthelm", 30], ["
 	["frosthelm", "lumenspire", 10], ["frosthelm", "sandhaven", 0], ["cindergate", "lumenspire", -55], ["cindergate", "sandhaven", 10], ["lumenspire", "sandhaven", 15]]
 const GRIEF := ["bandits wearing {A} colours robbed {B} trade wagons", "a {B} envoy was thrown out of the {A} court in chains", "{A} soldiers burned a {B} border village",
 	"a royal cousin of {B} was poisoned at a feast in {A}", "{A} seized {B} merchant ships and their cargo", "{A} priests called the ruler of {B} a heretic",
-	"{A} hired the Voidbringers' spies against {B}", "{A} raised its tolls on {B} roads ten times over", "a {B} holy relic was stolen and found in {A} vaults",
+	"{A} hired a warlord's spies against {B}", "{A} raised its tolls on {B} roads ten times over", "a {B} holy relic was stolen and found in {A} vaults",
 	"{A} sheltered the traitors who murdered a {B} general"]
 
 static var K := {}            # id -> kingdom (with x, z, x0, z0, dun)
@@ -90,10 +90,10 @@ const KWORKS := {"guild": [13, 27, 7, 5, "e"], "mtrade": [25, 25, 7, 5, "w"]}   
 const T_MOUND := 20
 const T_HWALL := 21
 const T_HFLOOR := 22
-const HOMEN := {"plains": "Meadowbrook Cottage", "forest": "Fernhollow Lodge", "frost": "Snowpine Cabin", "hell": "Emberhold", "divine": "Sunspire Retreat", "desert": "Oasis House"}   # the ten warcamps of the Shattered Plains: {id, name, c, x, z}
-const PRINCES := [["vos", "Highprince Aldren Vos", "#3a6ad0"], ["thal", "Highprince Corvane Thal", "#c83a3a"], ["dane", "Highprince Merrick Dane", "#3aa85a"],
-	["gath", "Highprince Sorell Gath", "#e0a020"], ["kord", "Highprince Vashen Kord", "#8a3ac8"], ["reyne", "Highprince Torvald Reyne", "#e07a20"],
-	["calloway", "Highprincess Isra Calloway", "#20b0b8"], ["hale", "Highprince Brannoc Hale", "#8a5a3a"], ["venn", "Highprincess Lysa Venn", "#e05aa0"], ["moor", "Highprince Garrick Moor", "#d8d8e0"]]
+const HOMEN := {"plains": "Meadowbrook Cottage", "forest": "Fernhollow Lodge", "frost": "Snowpine Cabin", "hell": "Emberhold", "divine": "Sunspire Retreat", "desert": "Oasis House"}   # the ten warcamps of the Yornlands: {id, name, c, x, z, g: "m" or "f"}
+const PRINCES := [["vos", "Warlord Aldren Vos", "#3a6ad0"], ["thal", "Warlord Corvane Thal", "#c83a3a"], ["dane", "Warlord Merrick Dane", "#3aa85a"],
+	["gath", "Warlord Sorell Gath", "#e0a020"], ["kord", "Warlord Vashen Kord", "#8a3ac8"], ["reyne", "Warlord Torvald Reyne", "#e07a20"],
+	["calloway", "Warlord Isra Calloway", "#20b0b8", "f"], ["hale", "Warlord Brannoc Hale", "#8a5a3a"], ["venn", "Warlord Lysa Venn", "#e05aa0", "f"], ["moor", "Warlord Garrick Moor", "#d8d8e0"]]
 static var ready := false
 static var mtx := Mutex.new()
 
@@ -442,7 +442,7 @@ static func _giants() -> void:
 				if x * x + z * z <= 36: _op(T.x + x, T.z + z, T_PLAZA)
 
 
-## the ten warcamps of the highprinces on the Shattered Plains: a plateau with a palisade, and bridges out in four directions (spPlan)
+## the ten warlords' camps in the Yornlands: a plateau with a palisade, and bridges out in four directions (spPlan)
 static func _camps() -> void:
 	var SPX0 := LOFS + 2 * WB; var SPZ0 := LOFS + 2 * WB; var WN0 := 8448
 	var sp: Array = []
@@ -454,7 +454,7 @@ static func _camps() -> void:
 	for n in PRINCES.size():
 		var P: Array = PRINCES[n]
 		var x := roundi(sp[n][0] + (rng.randf() - 0.5) * 200.0); var z := roundi(sp[n][1] + (rng.randf() - 0.5) * 200.0)
-		camps.append({"id": P[0], "name": P[1], "c": P[2], "x": x, "z": z})
+		camps.append({"id": P[0], "name": P[1], "c": P[2], "x": x, "z": z, "g": P[3] if P.size() > 3 else "m"})
 		Shattered.lay_camp(camps[-1])   # its pavilion and solid tents (task 59, package D)
 		for dz in range(-25, 26):
 			for dx in range(-25, 26):
@@ -821,7 +821,7 @@ static func event(g) -> void:
 		if rel > -30.0: adj(g, a, b, 2 + randi() % 3); dlog(g, "A trade caravan from %s reaches %s safely." % [A, B]); gain(g, a, 8, true); gain(g, b, 8, true)
 	elif r < 0.42:
 		adj(g, a, b, 5 + randi() % 5); dlog(g, "%s sends %s %s." % [A, B, ["a feast of honour", "a gift of rare horses", "a cask of royal wine", "a promise of friendship", "a marriage proposal"].pick_random()])
-	elif r < 0.52: adj(g, a, b, 3); dlog(g, "%s and %s drive off Voidbringers together." % [A, B])
+	elif r < 0.52: adj(g, a, b, 3); dlog(g, "%s and %s drive off raiders together." % [A, B])
 	elif r < 0.7: adj(g, a, b, -(4 + randi() % 5), "border clash"); dlog(g, "Soldiers of %s and %s clash over a border stone." % [A, B])
 	elif r < 0.85: adj(g, a, b, -(3 + randi() % 4), "insult"); dlog(g, "An envoy of %s insults the court of %s." % [A, B])
 	else:

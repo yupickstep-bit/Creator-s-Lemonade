@@ -100,7 +100,7 @@ def table():
      "hell":     ("The Burning Wastes", L + "ash_flats", L + "burned_ground", W + "lava_rock", L + "volcanic_rock", "#4a2018", "#ffb07a", "#5a3028", ["dead"], "Ash plains, lava rivers, glowing cracks"),
      "divine":   ("Celestial Heights", L + "celestial_grass", W + "marble", W + "marble_tiles", L + "celestial_stone", "#e8e0d0", "#fff8e0", "#b0a890", ["big_oak"], "Bright, pale gold, light motes in the air"),
      "desert":   ("Sunscorch Desert", L + "desert_sand", L + "red_sand", W + "flagstone", L + "sandstone_cliff", "#d8b890", "#fff0d0", "#a08060", ["cactus"], "Dunes, mesas, heat haze"),
-     "shattered":("The Shattered Plains", L + "cracked_earth", L + "withered_grass", L + "rock_ground", W + "quarry_rock", "#9a9080", "#ffe8c8", "#7a7060", ["dead"], "Plateaus split by chasms, highstorms"),
+     "shattered":("The Yornlands", L + "cracked_earth", L + "withered_grass", L + "rock_ground", W + "quarry_rock", "#9a9080", "#ffe8c8", "#7a7060", ["dead"], "Plateaus split by chasms, riftstorms"),
      "wyrm":     ("The Wyrmreach", L + "wyrm_scorch", L + "red_earth", L + "rock_ground", L + "volcanic_rock", "#5a3a3a", "#ffd0a0", "#5a4040", ["dead", "pine"], "Dragon country: scorched stone and bone"),
      "thunder":  ("Thunderreach", L + "storm_slate", L + "withered_grass", L + "rock_ground", W + "cliff_rock", "#5a6878", "#d8e4ff", "#4a5668", ["pine", "dead"], "Storm-lashed slate shelves, lightning"),
      "hour":     ("The Shattered Hour", L + "hour_sand", L + "cracked_earth", W + "marble_tiles", L + "celestial_stone", "#c8b080", "#fff0c0", "#8a7a5a", ["dead"], "Golden time-sand, frozen moments, clock ruins"),

@@ -9,7 +9,8 @@ extends Node
 const GONE := {"Armor Sack": ["saves.gd"], "Site of Grace": [], "Sites of Grace": [], "fountain": [], "fuse weapons": [], "Sockets": [], "dungeon portals by": [], "Hallowed Lands": [], "Frostlands": [],
 	"Brother Anselm": [], "Martha": [], "Old Tomas": [], "Oakmere": [], "Briarholt": [], "Rimeford": [], "Ashpit": [], "Dawnmere": [], "Saltwind": [],
 	"hundred floors": ["chronicle.json"], "hundredth floor": ["chronicle.json"], "hundred and one floors": [],   # the story ends on floor 20; the deed of clearing floor 100 stays
-	"Wizard Tower": ["story.json", "chronicle.json", "vast.json"], "Dungeon Gate": ["vast.json"]}
+	"Wizard Tower": ["story.json", "chronicle.json", "vast.json"], "Dungeon Gate": ["vast.json"],
+	"Shattered Plains": ["saves.gd"], "Voidbringer": ["saves.gd"], "void-thing": [], "Highprince": [], "highprince": [], "Heartgem": [], "heartgem": [], "Gemheart": [], "gemheart": [], "Desolation": []}
 const ART := ["looks.json", "creatures.json", "items_catalog.json", "weapon_parts.json"]   # art catalogues: nobody reads their names
 ## a key that can be moved, called by the letter it starts on ("press G", "(U)", "V calls your mount"). A text writes {key:<name>}
 const LETTER := "\\b(?:[Pp]ress|[Hh]old|[Tt]ap) (?:[B-HJ-PR-Z]|F[5-9]|F10|Ctrl|Space)\\b(?!')|(?<![\\w{'’.:/+-])(?:[B-HJ-PR-Z]|F[5-9]|F10|Ctrl) (?:to|at|by|opens|closes|shows|hides|calls|talks|drinks|drops|rows|works)\\b|\\((?:[^()]*[ ,:])?(?:[B-HJ-PR-Z]|F[5-9]|F10|F%d|Ctrl)\\)"
@@ -80,6 +81,10 @@ func words() -> void:
 	check(kx.search("Call it (V)") != null and kx.search("press G to sit") != null and named.is_empty(), "no text calls a key you can move by its first letter %s" % ["" if named.is_empty() else str(named)])
 	# where the words say things are: [the words as they stand in the game, whether it is so]
 	Realms.ensure(); Wyrm.ensure()
+	# a name of one word is no sentence: whatever the game calls something today, a save's old names are not in it
+	var names: Array = g.craft.MATS.map(func(m): return m.n) + Realms.camps.map(func(c): return c.name) + g.shattered.VOID.values().map(func(m): return m.name) + Wild.WNAME.values() + Blades.LIST.map(func(d): return d.name) + DB.WEAPONS.map(func(w): return w.name)
+	var stale: Array = names.filter(func(n): return Saves.fix_words(n) != n)
+	check(stale.is_empty(), "no material, camp, monster, land or weapon wears a name that is gone %s" % str(stale))
 	var home := Vector2(Wild.KX + 40, Wild.KZ + 40)
 	var on := func(key: String, side: String) -> bool: var q := spot(key); return AldmoorMap.district(q.x, q.y) == "the Plaza" and side in way(Vector2(40.5, 39.5), q)
 	var ward := func(q: Vector2) -> String: return AldmoorMap.district(q.x, q.y)

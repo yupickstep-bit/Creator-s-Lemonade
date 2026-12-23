@@ -95,7 +95,7 @@ const WBIO := {
 }
 const WLV := {"sea": 6, "plains": 6, "forest": 22, "frost": 38, "hell": 58, "divine": 78, "desert": 52, "shattered": 64, "wyrm": 88,
 	"thunder": 56, "hour": 96, "verdant": 34, "ashen": 68, "battle": 82, "unwritten": 110, "drowned": 62, "hollow": 74, "worldroot": 90, "archive": 100, "dream": 105, "orr_plain": 62, "orr_court": 74, "orr_ribs": 82, "orr_sea": 92}
-const WNAME := {"sea": "The Open Sea", "plains": "Grassy Plains", "forest": "Whispering Forest", "frost": "Frostreach", "hell": "The Burning Wastes", "divine": "Celestial Heights", "desert": "Sunscorch Desert", "shattered": "The Shattered Plains", "wyrm": "The Wyrmreach",
+const WNAME := {"sea": "The Open Sea", "plains": "Grassy Plains", "forest": "Whispering Forest", "frost": "Frostreach", "hell": "The Burning Wastes", "divine": "Celestial Heights", "desert": "Sunscorch Desert", "shattered": "The Yornlands", "wyrm": "The Wyrmreach",
 	"thunder": "Thunderreach", "hour": "The Shattered Hour", "verdant": "The Verdant Expanse", "ashen": "Ashenfall", "battle": "The Eternal Battlefield", "unwritten": "The Unwritten Expanse", "drowned": "The Drowned Kingdom", "hollow": "The Hollow Below", "worldroot": "The Worldroot Depths", "archive": "The Infinite Archive", "dream": "The Dreaming Lands",
 	"orr_plain": "Orrin's Silence: the Footfall Plain", "orr_court": "Orrin's Silence: the Standing Court", "orr_ribs": "Orrin's Silence: the Ribfields", "orr_sea": "Orrin's Silence: the Leaning Sea"}
 

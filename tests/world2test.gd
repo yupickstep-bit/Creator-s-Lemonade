@@ -142,10 +142,10 @@ func _ready() -> void:
 	g.wild.stream(p.x, p.z, true); await frames(3)
 	g.shattered.build(C)
 	var occ: Array = g.enemies.filter(func(e): return e.get_meta("occ", "") == C.id)
-	check(occ.size() >= 3, "%d Voidbringers hold it" % occ.size())
+	check(occ.size() >= 3, "%d Chasmborn hold it" % occ.size())
 	var pr0: int = g.shattered.prep(C.id)
 	for e in occ: e.hp = 0.0; g.kill(e)
-	check(float(st.get("fall", 0.0)) <= 0.0 and g.shattered.prep(C.id) > pr0, "you win it back: the prince remembers")
+	check(float(st.get("fall", 0.0)) <= 0.0 and g.shattered.prep(C.id) > pr0, "you win it back: the warlord remembers")
 	# a companion from the guild
 	p.coins = 100000
 	var m: Dictionary = World2.members()[0]

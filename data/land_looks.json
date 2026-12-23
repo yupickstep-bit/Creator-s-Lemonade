@@ -95,7 +95,7 @@
    "notes": "Dunes, mesas, heat haze"
   },
   "shattered": {
-   "name": "The Shattered Plains",
+   "name": "The Yornlands",
    "ground": "lands/cracked_earth",
    "ground2": "lands/withered_grass",
    "path": "lands/rock_ground",
@@ -107,7 +107,7 @@
    "trees": [
     "dead"
    ],
-   "notes": "Plateaus split by chasms, highstorms"
+   "notes": "Plateaus split by chasms, riftstorms"
   },
   "wyrm": {
    "name": "The Wyrmreach",

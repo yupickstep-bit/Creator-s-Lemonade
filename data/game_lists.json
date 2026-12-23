@@ -328,7 +328,7 @@
    "The Burning Wastes",
    "Celestial Heights",
    "Sunscorch Desert",
-   "The Shattered Plains",
+   "The Yornlands",
    "The Wyrmreach"
   ]
  },
@@ -1236,7 +1236,7 @@
    "Ashen Promise",
    "Stormwidow",
    "Lostward",
-   "Highstorm's End",
+   "Galefall's End",
    "Bleakthorn",
    "Twilight Penance",
    "Shattered Ideal",
@@ -1251,7 +1251,7 @@
    "Riftwidow",
    "Cairnbreaker",
    "Elegy",
-   "The Last Recreant",
+   "The Last Oathbreaker",
    "Vessa, the Bright Wind",
    "Thrumm, the Patient Judge",
    "Lirael, the Ember Heart",
@@ -2109,11 +2109,11 @@
    "kind": "gemheart",
    "role": "core",
    "names": [
-    "Chipped Heartgem",
-    "Clear Heartgem",
-    "Radiant Heartgem",
-    "Flawless Heartgem",
-    "Heartgem of the Deep"
+    "Chipped Yornheart",
+    "Clear Yornheart",
+    "Radiant Yornheart",
+    "Flawless Yornheart",
+    "Yornheart of the Deep"
    ]
   },
   {
@@ -2135,9 +2135,9 @@
    "names": [
     "Chasm Stone",
     "Plateau Rubble",
-    "Stormrock",
-    "Shardstone",
-    "Heartstone"
+    "Riftrock",
+    "Anelse Stone",
+    "Yornstone"
    ]
   },
   {
@@ -2145,11 +2145,11 @@
    "kind": "voidash",
    "role": "infuse",
    "names": [
-    "Void Ash",
-    "Shadow Ember",
-    "Void Ichor",
-    "Void Shard",
-    "Heart of Night"
+    "Chasm Ash",
+    "Dusk Ember",
+    "Rift Ichor",
+    "Rift Shard",
+    "Heart of the Chasm"
    ]
   },
   {
@@ -2158,10 +2158,10 @@
    "role": "infuse",
    "names": [
     "Torn Banner",
-    "Prince's Ribbon",
+    "Herald's Ribbon",
     "War Standard",
     "Plate Fragment",
-    "Highprince's Seal"
+    "Warlord's Seal"
    ]
   },
   {

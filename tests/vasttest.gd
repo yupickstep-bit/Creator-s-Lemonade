@@ -66,7 +66,7 @@ func _ready() -> void:
 	V.encounter("ribs", 0.9)
 	check(g.enemies.size() == n0 + 5 and g.enemies[-1].m.name == "Risen Bone", "Kaul-Vorath: the dead of the plains rise")
 	V.encounter("eye", 0.9)
-	check(V.fx_on("hunger") and V.spd_mul() < 0.6 and g.enemies.size() == n0 + 8, "the Rift-Eye hungers: it pulls, and the void-things come")
+	check(V.fx_on("hunger") and V.spd_mul() < 0.6 and g.enemies.size() == n0 + 8, "the Rift-Eye hungers: it pulls, and the Chasmborn come")
 	V.encounter("whale", 0.1)
 	check(V.fx_on("starlit"), "Lumeth: starlight")
 	check(V.badges().size() >= 6, "each effect shows under your health with the seconds left")

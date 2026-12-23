@@ -186,6 +186,8 @@ Gates of a theme are more likely (60%) in its home land.
 | Void Ash / Shadow Ember / Void Ichor / Void Shard / Heart of Night | Chasm Ash / Dusk Ember / Rift Ichor / Rift Shard / Heart of the Chasm |
 | Prince's Ribbon / Highprince's Seal | Herald's Ribbon / Warlord's Seal |
 
+Done (23 Dec 2026) but for the Feather Blades. Until the two kingdoms exist the ten highprinces are ten warlords (Warlord Aldren Vos ...) and the Voidbringers are the Chasmborn.
+
 - **Removed:** the 10 highprinces and the Voidbringers. Wild spawns that used to be Voidbringers are now native Yornlands beasts, which belong to nobody.
 - **Kept:** the chasms, bridges, ladders down to the chasm floor, the monsters down there, and Chasm Leviathans.
 - **Journal entries:**

@@ -680,7 +680,7 @@ func build_site(kind: String, s: Dictionary):
 	match kind:
 		"aportal":
 			var P := {"id": "a_%d_%d" % [s.si, s.sj], "n": "The %s Arch" % name_of(s.si, s.sj, 3), "t": "Ancient portal", "x": s.x, "z": s.z, "fee": 600, "lv": 8,
-				"d": "An old arch in the %s wilds." % Wild.WNAME.get(land, land)}
+				"d": "An old arch in the %s wilds." % str(Wild.WNAME.get(land, land)).trim_prefix("The ")}
 			var n := portal_mesh(Color("#b08aff")); Signs.post(n, "Ancient portal", Vector3(2.0, 0, 0.6), 0.0, Color("#d8b8ff"), 1.5)
 			var A := {"kind": kind, "key": s.key, "x": s.x, "z": s.z, "node": _place(n, s.x, s.z)}
 			P._site = A; _spot_add("portal", s.x, s.z + 0.8, "use the ancient portal", P)

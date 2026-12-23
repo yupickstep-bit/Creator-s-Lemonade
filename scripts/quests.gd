@@ -74,7 +74,7 @@ func make_quest(r: int) -> Dictionary:
 			q.txt = "Slay %d %s%s %s" % [q.n, bn, "s" if q.n > 1 and not bn.ends_with("s") else "", "near Aldmoor" if r < 2 and near.has(q.body) else "anywhere"]
 		"land":
 			q.bk = lands.pick_random(); q.n = 20 + r * 8
-			q.txt = "Slay %d monsters in the %s" % [q.n, Wild.WNAME[q.bk]]
+			q.txt = "Slay %d monsters in the %s" % [q.n, Wild.WNAME[q.bk].trim_prefix("The ")]
 		"gather":
 			var L: Array = g.craft.MATS.filter(func(m): return m.rar >= max(0, r - 1) and m.rar <= r + 1 and m.line != "trophy" and m.b != "gate")
 			var m2: Dictionary = L.pick_random() if not L.is_empty() else g.craft.MATS[0]
@@ -87,13 +87,13 @@ func make_quest(r: int) -> Dictionary:
 			q.bk = bk; q.x = P0.x + 20; q.z = P0.z + 20; q.n = 1
 			if t == "bounty":
 				q.nm = BNAME1.pick_random() + " " + BNAME2.pick_random()
-				q.txt = "Wanted: %s, last seen in the %s near (%d, %d)" % [q.nm, Wild.WNAME[bk], q.x, q.z]
-			else: q.txt = "Clear the bandit camp in the %s near (%d, %d)" % [Wild.WNAME[bk], q.x, q.z]
+				q.txt = "Wanted: %s, last seen in the %s near (%d, %d)" % [q.nm, Wild.WNAME[bk].trim_prefix("The "), q.x, q.z]
+			else: q.txt = "Clear the bandit camp in the %s near (%d, %d)" % [Wild.WNAME[bk].trim_prefix("The "), q.x, q.z]
 		"escort":
 			q.n = 1 + (1 if r > 2 else 0) + (1 if r > 4 else 0)
 			q.txt = "Save %d trade wagon%s from an ambush" % [q.n, "s" if q.n > 1 else ""]
 		"boss": q.n = 1; q.txt = "Slay a Titan or one of the great bosses"
-		_: q.n = 1; q.txt = "Slay a Chasm Leviathan in the Shattered Plains"
+		_: q.n = 1; q.txt = "Slay a Chasm Leviathan in the Yornlands"
 	var mul: float = {"slay": 1.0, "land": 1.1, "escort": 1.3, "gather": 1.0, "bounty": 1.6, "bandit": 1.7, "boss": 3.0, "deep": 3.5}[t]
 	q.coins = roundi(80.0 * pow(1 + r, 1.7) * mul); q.pts = roundi(18.0 * (1 + r) * mul)
 	q.item = mini(7, r + 1) if randf() < 0.35 + r * 0.07 else -1

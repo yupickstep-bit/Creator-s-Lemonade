@@ -105,6 +105,6 @@ func _ready() -> void:
 	var C: Dictionary = Realms.camps[0]
 	p.x = C.x + 0.5; p.z = C.z + 12.5
 	for i in 30: await get_tree().process_frame
-	check(g.shattered.allies.size() > 0 and g.shattered.allies.all(func(a): return a.node is Folk and a.node.model != null), "the princes' soldiers too")
+	check(g.shattered.allies.size() > 0 and g.shattered.allies.all(func(a): return a.node is Folk and a.node.model != null), "the warlords' soldiers too")
 	print("BODYTEST ", "OK" if fails == 0 else "FAILED", " (%d failed)" % fails)
 	get_tree().quit()

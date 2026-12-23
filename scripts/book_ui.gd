@@ -140,7 +140,7 @@ func _draw_journal(x: float, y: float, R: Rect2, clip: Rect2) -> void:
 	var y0 := y
 	if y > clip.position.y: _txt(Vector2(x, y + 10), "Journal · %d of %d entries" % [got, Q.JR.size()], 18, Color("#f6cf4e"))
 	y += 24
-	if y > clip.position.y: y = _wrap(Vector2(x, y + 12), "What you have seen and learned. Explore the lands, visit the kingdoms, open ruin chests for torn pages, and face what lives on the Shattered Plains.", R.size.x - 60, 13, Color("#a8a2b4"))
+	if y > clip.position.y: y = _wrap(Vector2(x, y + 12), "What you have seen and learned. Explore the lands, visit the kingdoms, open ruin chests for torn pages, and face what lives in the Yornlands.", R.size.x - 60, 13, Color("#a8a2b4"))
 	else: y += 34
 	for c in cats:
 		var ids: Array = cats[c]

@@ -205,7 +205,7 @@ func encounter(id: String, roll := -1.0) -> bool:
 			if r < 0.36:
 				var n := 600 + randi() % 900
 				p.coins += n; g.craft.add_mat("shattered.chasmstone.4", 2)
-				_tell("A shard falls from the Wanderer", "A slab of ancient stone breaks from its body and crashes beside you. Inside: %d coins and Heartstone." % n, "coin")
+				_tell("A shard falls from the Wanderer", "A slab of ancient stone breaks from its body and crashes beside you. Inside: %d coins and Yornstone." % n, "coin")
 			elif r < 0.7:
 				give_fx("lowgrav", 60.0)
 				_tell("The ground forgets you", "Near the Wanderer, gravity loosens its grip. For a minute every jump carries you high into the air.", "dash")
@@ -258,7 +258,7 @@ func encounter(id: String, roll := -1.0) -> bool:
 				_tell("The Rift-Eye approves", "A little of its sight enters you: your blows find every weak place (+30% damage). Shards of its world come loose in your hands.", "magic")
 			else:
 				give_fx("hunger", 7.0); _rise_void()
-				_tell("The Rift-Eye hungers", "It pulls at you, and the void-things climb out of the dark to help it.", "kill")
+				_tell("The Rift-Eye hungers", "It pulls at you, and the Chasmborn climb out of the dark to help it.", "kill")
 			Sfx.play("drone", 0.0, 0.6)
 		"sleeper":
 			if r < 0.55:

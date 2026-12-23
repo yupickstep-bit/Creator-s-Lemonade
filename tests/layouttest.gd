@@ -13,10 +13,10 @@ func check(ok: bool, what: String) -> void:
 func _ready() -> void:
 	await get_tree().process_frame
 	Realms.ensure()
-	var parts := {
+	var parts := {   # (the camps under the titles their leaders had when this was recorded)
 		"kingdoms": Realms.K.keys().map(func(id): var k: Dictionary = Realms.K[id]; return [id, k.x, k.z, k.get("dun", {}).get("x", 0), k.get("dun", {}).get("z", 0)]),
 		"spots": Realms.spots, "titans": Realms.TITANS.map(func(t): return [t.get("x", 0), t.get("z", 0)]),
-		"lairs": Realms.lairs, "camps": Realms.camps, "caves": Realms.caves, "ruins": Realms.ruins,
+		"lairs": Realms.lairs, "camps": Realms.camps.map(func(c): return {"id": c.id, "name": Shattered.talk_key(c).trim_prefix("n:"), "c": c.c, "x": c.x, "z": c.z}), "caves": Realms.caves, "ruins": Realms.ruins,
 		"forges": Realms.forges, "homes": Realms.homes, "towns": Realms.towns,
 		"structs": Structs.list.map(func(s): return [s.id, s.t, s.x, s.z]),
 		"wyrm": Wyrm.pois, "peaks": King.peaks.map(func(p): return [p.x, p.z]),

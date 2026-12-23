@@ -194,7 +194,7 @@ static func persona(key: String, name: String, extra := {}) -> Dictionary:
 		var t2: String = pk.call(TK)
 		if not t2 in likes and not t2 in dis: dis.append(t2)
 	var g: String = W.get("g", extra.get("g", "f" if R.randf() < 0.5 else "m"))
-	var first := name if name.begins_with("the ") else RegEx.create_from_string("^(Old|Lady|Brother|Captain|Pilgrim|Archivist|King|Sister|Master|Queen|Lord|Seraph|Sultana)\\s+").sub(name, "").split(" ")[0]
+	var first := name if name.begins_with("the ") else RegEx.create_from_string("^(Warlord|Old|Lady|Brother|Captain|Pilgrim|Archivist|King|Sister|Master|Queen|Lord|Seraph|Sultana)\\s+").sub(name, "").split(" ")[0]
 	var P := {"key": key, "name": name, "first": first, "g": g, "job": W.get("job", extra.get("job", "a townsperson")), "sty": sty, "age": age, "tr": tr, "likes": likes, "dis": dis,
 		"food": W.get("food", pk.call(D.T5FOOD)), "col": pk.call(D.T5COL), "hob": W.get("hob", pk.call(D.T5HOB)), "fear": pk.call(D.T5FEAR), "dream": pk.call(D.T5DREAM),
 		"secret": pk.call(D.T5SECRET), "from": W.get("from", pk.call(D.T5HOME)), "catch": pk.call(D.T5CATCH.get(sty, D.T5CATCH.plain)),

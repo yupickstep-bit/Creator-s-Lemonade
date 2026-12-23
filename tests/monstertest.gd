@@ -117,7 +117,7 @@ func _ready() -> void:
 	g.enemies.erase(a); a.queue_free()
 	# no model: the spawner portal and the player's own body art keep the old look
 	check(EnemyLook.resolve({"name": "Spawner", "body": "spawner"}) == "", "the spawner keeps its portal")
-	check(EnemyLook.resolve({"name": "Heartgem Cocoon", "body": "golem"}) == "", "the cocoon keeps its old body")
+	check(EnemyLook.resolve({"name": "Yornheart Cocoon", "body": "golem"}) == "", "the cocoon keeps its old body")
 	await frames(2)
 	Saves.delete_slot(5)
 	print("MONSTERTEST ", "OK" if fails == 0 else "FAILED", " (%d failed)" % fails)

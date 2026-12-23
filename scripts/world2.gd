@@ -4,7 +4,7 @@ class_name World2
 ## beams), gFar* (the far view), rwx* (seeded rain that people react to), ww* (danger warnings, the signpost at the
 ## gate, land danger on the big map, the roads out of Aldmoor), SWING/addGate (Aldmoor's west gate swings open),
 ## fdFauna for the town (hens, cats, dogs, goats, pigs, sheep, a cow and a horse in Aldmoor), campFallTick/
-## campOccupy/campRetakeCheck (warcamps that fall to the Voidbringers and can be won back) and compD/compTick
+## campOccupy/campRetakeCheck (warcamps that fall to the Chasmborn and can be won back) and compD/compTick
 ## (a guild member who travels with you)).
 
 const FOG_C := 32
@@ -632,11 +632,11 @@ func camp_tick(dt: float) -> void:
 		var stren := (40.0 + randf() * 100.0) * (1.7 if storm else 1.0)
 		if float(st.g) < stren:
 			st.fall = Time.get_unix_time_from_system(); st.g = 0
-			if g.in_wild: g.say("Word comes: the warcamp of %s has fallen to the Voidbringers!" % C.name, Color("#ff7a5a"))
+			if g.in_wild: g.say("Word comes: %s's camp has fallen to the Chasmborn!" % C.name, Color("#ff7a5a"))
 		else: st.g = maxi(0, int(st.g) - roundi(stren * 0.6))
 
 
-## a fallen camp is ash and Voidbringers when you get there (campRuin, campOccupy); shattered.build calls this
+## a fallen camp is ash and Chasmborn when you get there (campRuin, campOccupy); shattered.build calls this
 func camp_fallen_build(C: Dictionary, n: Node3D) -> void:
 	var ash := HouseKit.mat("world/old_timber", Color(0.34, 0.31, 0.29)); var bl := Art.cloth("burlap", Color("#2c2622"))   # charred poles, scorched cloth
 	var cm := CylinderMesh.new(); cm.top_radius = 0.25; cm.bottom_radius = 1.6; cm.height = 0.8; cm.radial_segments = 28; cm.rings = 7
@@ -649,7 +649,7 @@ func camp_fallen_build(C: Dictionary, n: Node3D) -> void:
 	if not P.is_empty(): Shattered.draw_pavilion(n, P, 0.0, bl, true)
 	for q in [Vector2(-4, -4), Vector2(4, -4), Vector2(-4, 4), Vector2(4, 4)]:
 		HouseKit._box(n, Vector3(0.18, 2.2, 0.18), Vector3(q.x, 1.1, q.y), ash).rotation.z = 0.3
-	Signs.posted(n, "The fallen warcamp of " + C.name, Vector3(0, 0, 23.0), 0.0, Color("#ff7a5a"), 4.4)
+	Signs.posted(n, "The fallen warcamp of " + str(C.name).trim_prefix("Warlord "), Vector3(0, 0, 23.0), 0.0, Color("#ff7a5a"), 4.4)
 	if g.enemies.any(func(e): return e.get_meta("occ", "") == C.id): return
 	var lv: int = Wild.level_at(C.x, C.z) + 4
 	for i in 10:
@@ -661,7 +661,7 @@ func camp_fallen_build(C: Dictionary, n: Node3D) -> void:
 	if q2 != null:
 		var L = g.shattered.vb_spawn("lord", q2.x, q2.y, lv + 2)
 		if L != null: L.set_meta("occ", C.id)
-	g.say("The warcamp of %s is in Voidbringer hands. Clear them out to win it back!" % C.name, Color("#ff7a5a"))
+	g.say("%s's camp is in the hands of the Chasmborn. Clear them out to win it back!" % C.name, Color("#ff7a5a"))
 
 
 func on_kill(e) -> void:
@@ -673,7 +673,7 @@ func on_kill(e) -> void:
 	st.fall = 0.0; st.g = 80
 	var C: Dictionary = S.camp_of(id)
 	S.pr_add(id, 40)
-	g.say("You drive the Voidbringers out. %s's banner flies again over the warcamp." % C.get("name", "The prince"), Color("#ffd84a")); Sfx.play("level", -4.0)
+	g.say("You drive the Chasmborn out. %s's banner flies over the camp again." % C.get("name", "The warlord"), Color("#ffd84a")); Sfx.play("level", -4.0)
 	S.unbuild(id)
 
 

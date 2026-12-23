@@ -21799,7 +21799,7 @@
   "material:shattered.gemheart.0": {
    "cat": "material",
    "old_id": "shattered.gemheart.0",
-   "name": "Chipped Heartgem",
+   "name": "Chipped Yornheart",
    "land": "shattered",
    "line": "gemheart",
    "role": "core",
@@ -21819,7 +21819,7 @@
   "material:shattered.gemheart.1": {
    "cat": "material",
    "old_id": "shattered.gemheart.1",
-   "name": "Clear Heartgem",
+   "name": "Clear Yornheart",
    "land": "shattered",
    "line": "gemheart",
    "role": "core",
@@ -21839,7 +21839,7 @@
   "material:shattered.gemheart.2": {
    "cat": "material",
    "old_id": "shattered.gemheart.2",
-   "name": "Radiant Heartgem",
+   "name": "Radiant Yornheart",
    "land": "shattered",
    "line": "gemheart",
    "role": "core",
@@ -21859,7 +21859,7 @@
   "material:shattered.gemheart.3": {
    "cat": "material",
    "old_id": "shattered.gemheart.3",
-   "name": "Flawless Heartgem",
+   "name": "Flawless Yornheart",
    "land": "shattered",
    "line": "gemheart",
    "role": "core",
@@ -21879,7 +21879,7 @@
   "material:shattered.gemheart.4": {
    "cat": "material",
    "old_id": "shattered.gemheart.4",
-   "name": "Heartgem of the Deep",
+   "name": "Yornheart of the Deep",
    "land": "shattered",
    "line": "gemheart",
    "role": "core",
@@ -22039,7 +22039,7 @@
   "material:shattered.chasmstone.2": {
    "cat": "material",
    "old_id": "shattered.chasmstone.2",
-   "name": "Stormrock",
+   "name": "Riftrock",
    "land": "shattered",
    "line": "chasmstone",
    "role": "body",
@@ -22059,7 +22059,7 @@
   "material:shattered.chasmstone.3": {
    "cat": "material",
    "old_id": "shattered.chasmstone.3",
-   "name": "Shardstone",
+   "name": "Anelse Stone",
    "land": "shattered",
    "line": "chasmstone",
    "role": "body",
@@ -22079,7 +22079,7 @@
   "material:shattered.chasmstone.4": {
    "cat": "material",
    "old_id": "shattered.chasmstone.4",
-   "name": "Heartstone",
+   "name": "Yornstone",
    "land": "shattered",
    "line": "chasmstone",
    "role": "body",
@@ -22099,7 +22099,7 @@
   "material:shattered.voidash.0": {
    "cat": "material",
    "old_id": "shattered.voidash.0",
-   "name": "Void Ash",
+   "name": "Chasm Ash",
    "land": "shattered",
    "line": "voidash",
    "role": "infuse",
@@ -22118,7 +22118,7 @@
   "material:shattered.voidash.1": {
    "cat": "material",
    "old_id": "shattered.voidash.1",
-   "name": "Shadow Ember",
+   "name": "Dusk Ember",
    "land": "shattered",
    "line": "voidash",
    "role": "infuse",
@@ -22137,7 +22137,7 @@
   "material:shattered.voidash.2": {
    "cat": "material",
    "old_id": "shattered.voidash.2",
-   "name": "Void Ichor",
+   "name": "Rift Ichor",
    "land": "shattered",
    "line": "voidash",
    "role": "infuse",
@@ -22156,7 +22156,7 @@
   "material:shattered.voidash.3": {
    "cat": "material",
    "old_id": "shattered.voidash.3",
-   "name": "Void Shard",
+   "name": "Rift Shard",
    "land": "shattered",
    "line": "voidash",
    "role": "infuse",
@@ -22175,7 +22175,7 @@
   "material:shattered.voidash.4": {
    "cat": "material",
    "old_id": "shattered.voidash.4",
-   "name": "Heart of Night",
+   "name": "Heart of the Chasm",
    "land": "shattered",
    "line": "voidash",
    "role": "infuse",
@@ -22213,7 +22213,7 @@
   "material:shattered.banner.1": {
    "cat": "material",
    "old_id": "shattered.banner.1",
-   "name": "Prince's Ribbon",
+   "name": "Herald's Ribbon",
    "land": "shattered",
    "line": "banner",
    "role": "infuse",
@@ -22270,7 +22270,7 @@
   "material:shattered.banner.4": {
    "cat": "material",
    "old_id": "shattered.banner.4",
-   "name": "Highprince's Seal",
+   "name": "Warlord's Seal",
    "land": "shattered",
    "line": "banner",
    "role": "infuse",

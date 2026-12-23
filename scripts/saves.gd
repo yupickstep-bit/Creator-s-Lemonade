@@ -60,6 +60,8 @@ static func load_prog(n: int) -> Dictionary:
 	if w is Dictionary:
 		for k in Chars.WORLD_KEYS:
 			if w.has(k): p[k] = w[k]
+	for k in ["guild", "dip", "chron", "forgeJ", "inn_talk", "graves"]:   # where whole sentences or names are kept
+		if p.has(k): p[k] = fix_words(p[k])
 	return p
 
 
@@ -124,8 +126,27 @@ static func describe(n: int) -> String:
 const PARTKINDS := ["head", "guard", "grip", "charm"]
 
 
-## names the game no longer uses, for gear already in a save (the ids are the same)
-const OLD_NAMES := {"Shardplate": "Wardplate", "Highstorm's End": "Galefall's End", "The Last Recreant": "The Last Oathbreaker"}
+## names the game no longer uses, for what is already in a save (the ids are the same). Whole names only: a sword its owner
+## named "Voidbringer" keeps that name
+const OLD_NAMES := {"Shardplate": "Wardplate", "Highstorm's End": "Galefall's End", "The Last Recreant": "The Last Oathbreaker",
+	"Shattered Plains": "Yornlands", "Highprince's": "Warlord's", "Prince's Ribbon": "Herald's Ribbon", "Heartgem": "Yornheart",
+	"Stormrock": "Riftrock", "Shardstone": "Anelse Stone", "Heartstone": "Yornstone", "Void Ash": "Chasm Ash", "Shadow Ember": "Dusk Ember",
+	"Void Ichor": "Rift Ichor", "Void Shard": "Rift Shard", "Heart of Night": "Heart of the Chasm", "Voidbringers": "Chasmborn",
+	"Voidbringer Soldier": "Chasmborn Soldier", "Voidbringer Caller": "Chasmborn Caller", "Voidbringer Wraith": "Chasmborn Wraith",
+	"Voidbringer Brute": "Chasmborn Brute", "Voidbringer Crawler": "Chasmborn Crawler", "Voidbringer Skull": "Chasmborn Skull",
+	"Voidbringer Lord": "Chasmborn Lord"}
+
+
+## the same for the sentences a save keeps (guild quests, the kingdoms' news, where a deed was done): values only, never keys
+static func fix_words(v) -> Variant:
+	if v is String:
+		for k in OLD_NAMES: v = v.replace(k, OLD_NAMES[k])
+	elif v is Array:
+		for i in v.size(): v[i] = fix_words(v[i])
+	elif v is Dictionary:
+		for k in v: v[k] = fix_words(v[k])
+	return v
+
 
 static func fix_item(it) -> Variant:
 	if not (it is Dictionary) or not it.has("cat"): return null
@@ -165,7 +186,7 @@ static func fix_item(it) -> Variant:
 			it.name = Wands.gem_name(it)
 		_:
 			return null
-	for k in OLD_NAMES: it.name = str(it.name).replace(k, OLD_NAMES[k])
+	it.name = fix_words(str(it.name))
 	if it.has("desc"): it.desc = str(it.desc).replace("in your Armor Sack", "while you wear it")   # a saved trinket's old words
 	return it
 

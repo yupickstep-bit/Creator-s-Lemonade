@@ -3287,7 +3287,9 @@ func talk_target():
 				"guild": L.append({"x": s.x, "z": s.z, "key": "guild:" + s.realm, "name": "the Guild Master of " + rn, "extra": {"job": "the Guild Master of " + rn}})
 				"mtrade": L.append({"x": s.x, "z": s.z, "key": "mtrade:" + s.realm, "name": "the Material Trader of " + rn, "extra": {"job": "a material trader"}})
 		for s in shattered.stations:
-			if s.key == "prince": L.append({"x": s.x, "z": s.z, "key": "n:" + str(s.n), "name": str(s.n), "extra": {"job": "a prince of the Shattered Plains", "g": "m", "who": {"sty": "courtly", "noRom": true}}})
+			if s.key == "prince":
+				var C: Dictionary = shattered.camp_of(s.camp)
+				L.append({"x": s.x, "z": s.z, "key": Shattered.talk_key(C), "name": str(s.n), "extra": {"job": "a warlord of the Yornlands", "g": C.g, "who": {"sty": "courtly", "noRom": true}}})
 		for s in roads.stations:
 			L.append({"x": s.x, "z": s.z, "key": "shop:" + s.shop.id, "name": ("the innkeeper of " + s.n) if s.key == "inn" else ("the " + s.n), "extra": {"job": "the innkeeper at " + s.n if s.key == "inn" else "a shopkeeper, the " + s.n}})
 		for sp in transport.spots:

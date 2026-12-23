@@ -1,15 +1,15 @@
 class_name Shattered
 extends Node3D
-## The Shattered Plains (port of the JS warcamps, campTick, allies, vbSpawn/vbRaid/raidTick, cocoonSpawn/cocoonTick,
+## The Yornlands (port of the JS warcamps, campTick, allies, vbSpawn/vbRaid/raidTick, cocoonSpawn/cocoonTick,
 ## the Chasm Leviathan, spDeath, ladders and the chasm floor's monsters).
-## Ten highprinces hold warcamps on the plateaus; the Voidbringers climb out of the chasms to raid them and to take
-## the heartgem cocoons that rise on the plateaus; Chasm Leviathans hunt down in the chasms. You can climb down
-## into the chasms on ladders.
+## Ten warlords hold warcamps on the plateaus; the Chasmborn climb out of the chasms to raid them and to take
+## the yornheart cocoons that rise on the plateaus; Chasm Leviathans hunt down in the chasms. You can climb down
+## into the chasms on ladders. (Ids and save keys keep the old names: "shattered", "prince", "void", "gemheart".)
 
 var g
 var built := {}          # camp id -> Node3D
 var allies: Array = []   # {node, x, z, hp, camp, bow, cd, home}
-var stations: Array = [] # princes to speak with
+var stations: Array = [] # warlords to speak with
 var cocoons: Array = []
 var T := {"raid": 35.0, "coc": 60.0, "lev": 30.0, "deep": 2.0, "regen": 4.0}
 var VOID := {}
@@ -25,13 +25,13 @@ func _ready() -> void:
 			if m.body == b: return m
 		return DB.MONS[0]
 	var n := 6001
-	for k in [["soldier", "knight", "Voidbringer Soldier", 1.3], ["caller", "cultist", "Voidbringer Caller", 1.2], ["wraith", "ghost", "Voidbringer Wraith", 1.2],
-			["brute", "golem", "Voidbringer Brute", 1.6], ["crawler", "spider", "Voidbringer Crawler", 1.0], ["skull", "skull", "Voidbringer Skull", 0.9]]:
+	for k in [["soldier", "knight", "Chasmborn Soldier", 1.3], ["caller", "cultist", "Chasmborn Caller", 1.2], ["wraith", "ghost", "Chasmborn Wraith", 1.2],
+			["brute", "golem", "Chasmborn Brute", 1.6], ["crawler", "spider", "Chasmborn Crawler", 1.0], ["skull", "skull", "Chasmborn Skull", 0.9]]:
 		var B: Dictionary = base.call(k[1]).duplicate()
 		B.merge({"no": n, "name": k[2], "el": "void", "hp": float(B.hp) * k[3] * 1.25, "dmg": float(B.dmg) * 1.2, "minF": 1, "elder": false, "c": "#2a1a3a", "acc": "#ff3c6e"}, true)
 		VOID[k[0]] = B; n += 1
 	var L: Dictionary = DB.BOSSES[3].duplicate()
-	L.merge({"no": 6020, "name": "Voidbringer Lord", "el": "void", "boss": true, "hp": 2600.0, "dmg": 22.0, "s": 3.0, "minF": 1, "c": "#2a1a3a"}, true)
+	L.merge({"no": 6020, "name": "Chasmborn Lord", "el": "void", "boss": true, "hp": 2600.0, "dmg": 22.0, "s": 3.0, "minF": 1, "c": "#2a1a3a"}, true)
 	VOID["lord"] = L
 	LEVI = {"no": 6100, "name": "Chasm Leviathan", "body": "troll", "boss": true, "s": 7.2, "hp": 8000.0, "c": "#2a3646", "el": "", "shot": "boss", "rate": 1.15, "dmg": 30.0,
 		"kit": ["boulder", "quake", "charge", "slam", "fissure"], "acc": "#ffb030", "minF": 1, "fly": false, "elder": false}
@@ -43,7 +43,7 @@ func camp_state(id: String) -> Dictionary:
 	return g.prog.camps[id]
 
 
-# ---------------------------------------------------------------- prince reputation (PRT, prep, prTier, prAdd)
+# ---------------------------------------------------------------- your standing with a warlord (PRT, prep, prTier, prAdd)
 
 const PRT := [[0, "Stranger"], [25, "Known"], [75, "Friend"], [150, "Ally"], [300, "Sworn Shield"]]
 var sq_t := 0.0
@@ -62,36 +62,41 @@ func camp_of(id: String) -> Dictionary:
 	return {}
 
 
-## the prince remembers what you did for his camp; a new tier brings its gift
+## what a warlord remembers of your talks is saved under the title older saves know
+static func talk_key(C: Dictionary) -> String:
+	return "n:Highprince%s%s" % ["ss" if C.g == "f" else "", str(C.name).trim_prefix("Warlord")]
+
+
+## a warlord remembers what you did for the camp; a new tier brings its gift
 func pr_add(id: String, v: int) -> void:
 	if not g.prog.has("prep") or not (g.prog.prep is Dictionary): g.prog.prep = {}
 	var t0 := pr_tier(id)
 	g.prog.prep[id] = maxi(0, prep(id) + v)
 	var t1 := pr_tier(id)
 	if t1 <= t0: return
-	var C := camp_of(id); var nm: String = C.get("name", "The prince")
-	g.say("%s: you are now %s of his camp." % [nm, PRT[t1][1]], Color("#f6cf4e"))
+	var C := camp_of(id); var nm: String = C.get("name", "The warlord")
+	g.say("%s: you are now %s to the camp." % [nm, PRT[t1][1]], Color("#f6cf4e"))
 	Sfx.play("stairs")
 	g.life.prtier = maxi(int(g.life.get("prtier", 0)), t1)
 	match t1:
 		2: g.player.coins += 500; g.say(nm + ": \"A friend of my camp is a friend of mine. Take this, for the road.\" (+500 coins)", Color("#f6cf4e"))
-		3: g.say(nm + ": \"My soldiers will ride with you whenever you walk the Plains.\"", Color("#f6cf4e"))
+		3: g.say(nm + ": \"My soldiers will ride with you whenever you walk the Yornlands.\"", Color("#f6cf4e"))
 		4:
 			var it: Dictionary = DB.make_gear("arm", 6, maxi(g.floor_n, 60))
 			for k in it.s: it.s[k] = float(it.s[k]) * 2.4
 			it.s.def = float(it.s.get("def", 0.0)) + 40.0; it.s.hp = float(it.s.get("hp", 0.0)) + 80.0
 			it.name = nm.split(" ")[-1] + "'s Wardplate"; it.lock = true; it.custom = "prince"
 			g.add_pickup("item", g.player.x, g.player.z + 0.6, {"it": it})
-			g.say(nm + " kneels and gives you a suit of Wardplate. You are his Sworn Shield.", Color("#f6cf4e"))
+			g.say(nm + " kneels and gives you a suit of Wardplate. You are the camp's Sworn Shield.", Color("#f6cf4e"))
 
 
-## the prince's errand: bring down Voidbringers near his camp (repeatable)
+## a warlord's errand: bring down Chasmborn near the camp (repeatable)
 func pr_task(id: String) -> Dictionary:
 	if not g.prog.has("prtask") or not (g.prog.prtask is Dictionary): g.prog.prtask = {}
 	return g.prog.prtask.get(id, {})
 
 
-## a squad of the friendliest prince's soldiers rides with you on the Plains (squadTick)
+## a squad of the friendliest warlord's soldiers rides with you in the Yornlands (squadTick)
 func _squad(dt: float) -> void:
 	var p = g.player
 	var best := ""; var bv := 0
@@ -126,7 +131,7 @@ func _folk(par: Node3D, kind: String, c: String, acc: String, at: Vector3, s := 
 
 # ---------------------------------------------------------------- camps you walk into (task 59, package D)
 
-## The prince's great tent is an open-fronted pavilion you walk into (map table, cot, chest), and the twelve small tents
+## The warlord's great tent is an open-fronted pavilion you walk into (map table, cot, chest), and the twelve small tents
 ## (but the two the pavilion stands on) are solid, with a flap open on a bedroll. Laid out once in Realms._camps (lay_camp: the pavilion's cloth walls and
 ## every tent stamped into the wild's collision); numbers in data/homes_kingdoms.json "camps".
 static var plans := {}   # "c:<camp id>" -> the pavilion's plan
@@ -165,7 +170,7 @@ static func guard_at(k: int) -> Vector2:
 	var a := k * 0.63
 	for j in 32:
 		var q := Vector2(cos(a), sin(a)) * 8.0
-		var ok := not r.has_point(q) and q.distance_to(Vector2(0, -6)) > 1.5   # nor on the prince
+		var ok := not r.has_point(q) and q.distance_to(Vector2(0, -6)) > 1.5   # nor on the warlord
 		for t in tents():
 			var tq := tent_at(t)
 			if q.distance_to(Vector2(tq.x, tq.z)) < 2.4: ok = false
@@ -223,16 +228,16 @@ static func draw_tent(par: Node3D, at: Vector3, r: float, h: float, segs: int, r
 	Interiors.furniture(n, [{"k": "bedroll", "size": Vector3(0.75, 0.12, ln), "xf": Transform3D(Basis(), Vector3(0.05, -HomeKit.FLOOR, 0))}])
 
 
-## tents, banners and a fire in the prince's colours (campDecor)
+## tents, banners and a fire in the warlord's colours (campDecor)
 func build(C: Dictionary) -> void:
 	var n := Node3D.new(); n.position = Vector3(C.x + 0.5, 0, C.z + 0.5); add_child(n); built[C.id] = n
-	if float(camp_state(C.id).get("fall", 0.0)) > 0.0 and g.world2: g.world2.camp_fallen_build(C, n); return   # fallen to the Voidbringers (Part 49)
+	if float(camp_state(C.id).get("fall", 0.0)) > 0.0 and g.world2: g.world2.camp_fallen_build(C, n); return   # fallen to the Chasmborn (Part 49)
 	var col := Color(C.c)
 	var tent: Material = Art.cloth("burlap", col.darkened(0.3)); var pale: Material = Art.cloth("linen", col.lerp(Color("#8a8070"), 0.5)); var wood: Material = HouseKit.mat("ladder", Color("#8a7a68"))
 	for k in tents():   # solid, each open toward the fire
 		var q := tent_at(k)
 		draw_tent(n, Vector3(q.x, 0.0, q.z), 1.5, 2.4, 4, q.y, -Vector2(q.x, q.z).normalized(), tent if k % 3 else pale)
-	# the prince's great tent: an open-fronted pavilion you walk into (package D)
+	# the warlord's great tent: an open-fronted pavilion you walk into (package D)
 	var P: Dictionary = plans.get("c:" + str(C.id), {})
 	if not P.is_empty():
 		var H := draw_pavilion(n, P, 0.0, tent, false, pale)
@@ -242,9 +247,9 @@ func build(C: Dictionary) -> void:
 		var fl := MeshInstance3D.new(); fl.mesh = Pavilion.flag(1.4, 0.9); fl.material_override = tent; fl.position = Vector3(pp.x + 0.08, 4.1, pp.y); n.add_child(fl)
 	var fire := OmniLight3D.new(); fire.light_color = Color("#ff9a30"); fire.light_energy = 1.6; fire.omni_range = 9.0; fire.position = Vector3(0, 1.0, 2); n.add_child(fire)
 	Interiors.furniture(n, [{"k": "campfire", "size": Vector3(1.29, 0.59, 1.27), "xf": Transform3D(Basis(), Vector3(0, -HomeKit.FLOOR, 2))}])
-	Signs.posted(n, "Warcamp of " + C.name, Vector3(0, 0, 23.0), 0.0, col.lightened(0.3), 4.4)
-	# the prince before the great tent
-	var pr := _folk(n, "noble", C.c, "#f6cf4e", Vector3(0, 0.0, -6), 1.1, C.name)
+	Signs.posted(n, "Warcamp of " + str(C.name).trim_prefix("Warlord "), Vector3(0, 0, 23.0), 0.0, col.lightened(0.3), 4.4)
+	# the warlord before the great tent
+	var pr := _folk(n, "noble", C.c, "#f6cf4e", Vector3(0, 0.0, -6), 1.1, C.g)
 	Signs.tag(n, C.name, Vector3(0, 2.3, -6))
 	stations.append({"key": "prince", "n": C.name, "x": C.x + 0.5, "z": C.z - 5.0, "camp": C.id, "node": pr})
 	# soldiers come out to guard it
@@ -296,12 +301,12 @@ func talk(s: Dictionary) -> void:
 		return
 	if tk.is_empty() and pr_tier(C.id) < 4:
 		g.prog.prtask[C.id] = {"n": 12 + pr_tier(C.id) * 4, "have": 0}
-		g.say("%s (you are %s here): \"Bring down %d Voidbringers near my camp, and I will remember it.\"" % [C.name, PRT[pr_tier(C.id)][1], 12 + pr_tier(C.id) * 4], Color(C.c).lightened(0.3))
+		g.say("%s (you are %s here): \"Bring down %d Chasmborn near my camp, and I will remember it.\"" % [C.name, PRT[pr_tier(C.id)][1], 12 + pr_tier(C.id) * 4], Color(C.c).lightened(0.3))
 		return
 	if not tk.is_empty():
 		g.say("%s (you are %s here): \"%d of %d so far. The chasms are not getting any emptier.\"" % [C.name, PRT[pr_tier(C.id)][1], int(tk.have), int(tk.n)], Color(C.c).lightened(0.3))
 		return
-	g.say("%s: \"The Voidbringers come out of the chasms every night. My camp holds %d soldiers. Break their cocoons before they hatch, and watch the depths for Leviathans.\"" % [C.name, garrison], Color(C.c).lightened(0.3))
+	g.say("%s: \"The Chasmborn come up out of the chasms day and night. My camp holds %d soldiers. Break the cocoons before they hatch, and watch the depths for Leviathans.\"" % [C.name, garrison], Color(C.c).lightened(0.3))
 
 
 # ---------------------------------------------------------------- the ladders down into the chasms
@@ -412,7 +417,7 @@ func cocoon_spawn() -> void:
 	var s = spot(p.x, p.z, 40.0, 85.0, false, true)   # a rare event: look harder than a raid does before missing it
 	if s == null: return
 	var lv: int = Wild.level_at(s.x, s.y)
-	var m := {"no": 6110, "name": "Heartgem Cocoon", "body": "golem", "boss": false, "s": 2.6, "hp": 900.0, "c": "#8a6a4a", "acc": "#ff9ad0", "el": "", "shot": "single", "rate": 9.0, "dmg": 1.0, "minF": 1, "fly": false, "elder": false}
+	var m := {"no": 6110, "name": "Yornheart Cocoon", "body": "golem", "boss": false, "s": 2.6, "hp": 900.0, "c": "#8a6a4a", "acc": "#ff9ad0", "el": "", "shot": "single", "rate": 9.0, "dmg": 1.0, "minF": 1, "fly": false, "elder": false}
 	var f0: int = g.floor_n
 	g.floor_n = lv
 	var e = g.spawn(m, s.x, s.y)
@@ -421,7 +426,7 @@ func cocoon_spawn() -> void:
 	cocoons.append(e)
 	raid(s.x, s.y, 7 + randi() % 6, lv)
 	var dir = ["east", "south-east", "south", "south-west", "west", "north-west", "north", "north-east"][(roundi(atan2(s.y - p.z, s.x - p.x) / (TAU / 8)) + 8) % 8]
-	g.say("A great cocoon has risen on a plateau to the %s! The Voidbringers race for its heartgem." % dir, Color("#ff9ad0"))
+	g.say("A great cocoon has risen on a plateau to the %s! The Chasmborn are already on their way to it." % dir, Color("#ff9ad0"))
 
 
 func levi_spawn(x: float, z: float, lv: int):
@@ -453,7 +458,7 @@ func tick(dt: float) -> void:
 	_squad(dt)
 	_cocoons()
 	_march()
-	for s in stations:   # the princes turn to watch you (only people turn; a thing stays put)
+	for s in stations:   # the warlords turn to watch you (only people turn; a thing stays put)
 		if is_instance_valid(s.node) and s.node is Folk: s.node.rotation.y = lerp_angle(s.node.rotation.y, atan2(p.x - s.x, p.z - s.z), min(1.0, dt * 3.0))
 	if not in_sp: return
 	T.raid -= dt; T.coc -= dt; T.lev -= dt; T.deep -= dt
@@ -490,8 +495,8 @@ func tick(dt: float) -> void:
 		var lv2: int = Wild.level_at(p.x, p.z)
 		var n := 8 + randi() % 8
 		if C2 != null:
-			if raid(C2.x + 0.5, C2.z + 0.5, n, lv2): g.say("Voidbringers climb out of the chasms and march on the warcamp of %s!" % C2.name, Color("#c070ff"))
-		elif raid(p.x, p.z, roundi(n * 0.6), lv2): g.say("Shadows stir at the chasm edge: Voidbringers are coming for you.", Color("#c070ff"))
+			if raid(C2.x + 0.5, C2.z + 0.5, n, lv2): g.say("The Chasmborn climb out of the chasms and march on %s's camp!" % C2.name, Color("#c070ff"))
+		elif raid(p.x, p.z, roundi(n * 0.6), lv2): g.say("Shadows stir at the chasm edge: the Chasmborn are coming for you.", Color("#c070ff"))
 	if T.coc <= 0.0:
 		T.coc = 120.0 + randf() * 90.0
 		if cocoons.size() < 3: cocoon_spawn()
@@ -512,7 +517,7 @@ func _step(a: Dictionary, mv: Vector2) -> void:
 		a.x += q.x; a.z += q.y; return
 
 
-## the princes' soldiers fight the Voidbringers near their camp (a light port of allyTick)
+## the warlords' soldiers fight the Chasmborn near their camp (a light port of allyTick)
 func _allies(dt: float) -> void:
 	for a in allies.duplicate():
 		if a.hp <= 0.0:
@@ -520,7 +525,7 @@ func _allies(dt: float) -> void:
 		a.cd -= dt
 		var tgt = null; var bd := 30.0
 		var T: Tactics = g.tactics if g.tactics and g.tactics.active() else null
-		if T:   # the Voidbringer that matters most (scripts/tactics.gd)
+		if T:   # the Chasmborn that matters most (scripts/tactics.gd)
 			tgt = T.pick_target(a.x, a.z, 30.0, false, func(e): return e.has_meta("void") and e.has_meta("deep") == Wild.deep)
 			if tgt != null: bd = Vector2(tgt.x - a.x, tgt.z - a.z).length()
 		else:
@@ -562,7 +567,7 @@ func _allies(dt: float) -> void:
 			a.node.attack()
 			if a.bow: g.fx_line(Vector3(a.x, 1.0, a.z), Vector3(tgt.x, tgt.eye_y(g.time), tgt.z), Color("#e8d8a0"))
 			g.pop_num(Vector3(tgt.x, tgt.eye_y(g.time) + 0.4, tgt.z), str(roundi(dmg)), Color("#c8e0ff"))
-		# the Voidbringers hit back
+		# the Chasmborn hit back
 		for e in g.enemies:
 			if e.has_meta("void") and Vector2(e.x - a.x, e.z - a.z).length() < 1.2: a.hp -= e.dmg * 0.5 * dt * g.powers.time_k(e)
 		a.node.position = Vector3(a.x, Wild.gy(a.x, a.z), a.z)
@@ -596,7 +601,7 @@ func _cocoons() -> void:
 				for k in 4:
 					var q = spot(e.x, e.z, 2.0, 6.0)
 					if q != null: vb_spawn("soldier", q.x, q.y, lv)
-				g.say("The Voidbringers kept the cocoon: a Voidbringer Lord hatches from it!", Color("#c070ff"))
+				g.say("Nobody cracked the cocoon in time. A Chasmborn Lord climbs out of it!", Color("#c070ff"))
 
 
 ## what dying means out here (spDeath): called from kill
@@ -615,7 +620,7 @@ func on_death(e) -> void:
 		for k in 2 + randi() % 2: g.craft.add_mat((hg.pick_random() if not hg.is_empty() else g.craft.MATI["shattered.gemheart.0"]).id)
 		g.drop_coins(400.0 + lv * 20.0, e.x, e.z)
 		g.add_pickup("item", e.x + 0.5, e.z, {"it": DB.make_item(5 if randf() < 0.3 else 4, lv)})
-		g.say("You cracked the cocoon! Heartgems and treasure spill out.", Color("#ff9ad0"))
+		g.say("You cracked the cocoon! Yornhearts and treasure spill out.", Color("#ff9ad0"))
 		if C != null: camp_state(C.id).g = int(camp_state(C.id).g) + 10; pr_add(C.id, 5)
 		Sfx.play("stairs")
 	elif e.has_meta("levi"):
@@ -623,17 +628,17 @@ func on_death(e) -> void:
 		g.drop_coins(3000.0, e.x, e.z)
 		g.add_pickup("item", e.x + 0.8, e.z, {"it": DB.make_item(6 if randf() < 0.35 else 5, lv, "atk")})
 		g.player.potions += 1
-		g.say("The Chasm Leviathan is slain! Its carapace and heartgem are yours.", Color("#ffb030"))
+		g.say("The Chasm Leviathan is slain! Its carapace and yornheart are yours.", Color("#ffb030"))
 		g.shake(0.8); Sfx.play("stairs")
 	if e.has_meta("void"):
-		# the nearest camp's prince hears about it (prAdd on a Voidbringer kill near a camp)
+		# the nearest camp's warlord hears about it (prAdd on a Chasmborn kill near a camp)
 		var nc = _near_camp(e.x, e.z, 90.0)
 		if nc != null:
 			pr_add(nc.id, 6 if e.m.get("boss", false) else 1)
 			var tk := pr_task(nc.id)
 			if not tk.is_empty() and int(tk.have) < int(tk.n):
 				tk.have = int(tk.have) + 1
-				if int(tk.have) >= int(tk.n): g.say("Go back to %s: his errand is done." % nc.name, Color("#f6cf4e"))
+				if int(tk.have) >= int(tk.n): g.say("Go back to %s: the errand is done." % nc.name, Color("#f6cf4e"))
 	if e.has_meta("void") and randf() < 0.12:
 		var va: Array = g.craft.MATS.filter(func(m): return m.b == "shattered" and m.line == "voidash" and m.t <= 2)
 		if not va.is_empty(): g.craft.add_mat(va.pick_random().id)

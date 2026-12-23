@@ -50,7 +50,7 @@ Every life starts in a loincloth, with an Iron Sword and 5,000 coins (`data/star
 - **Third person (F3):** see yourself, in what you wear, sitting in the saddle when you ride.
 
 ## Talking to people
-- Walk up to anyone (the keepers in Aldmoor, the realms' rulers, guild masters and traders, the princes of the Shattered Plains, coachmasters) and press **T**. Type whatever you like and press Enter, or tap a suggestion. There is no AI: they read what you write and answer in their own style.
+- Walk up to anyone (the keepers in Aldmoor, the realms' rulers, guild masters and traders, the warlords of the Yornlands, coachmasters) and press **T**. Type whatever you like and press Enter, or tap a suggestion. There is no AI: they read what you write and answer in their own style.
 - Everyone has a personality: likes and dislikes, a favourite food, a fear, a dream, a secret, a family. Ask about them, tell them about yourself (your name, what you like, how you feel), ask their opinion of a topic or of someone else, ask for news, advice or a joke.
 - They remember you. Friendship grows when you're kind, talk about what they love and bring gifts (**Give**); it falls when you're rude, until you say sorry. Ask if they need help: bring what they want and they'll pay you back.
 - The first time you use a station, its keeper tells you what they do.
@@ -93,7 +93,7 @@ Every life starts in a loincloth, with an Iron Sword and 5,000 coins (`data/star
 - **Writings:** every inscription, book and journal you read is kept in the journal's Writings tab. The journal also has tabs for expeditions and for the realms, legendary places and designs you've found.
 
 ## The Vast
-- The giants of the first age still walk the world. **Orm, Hesk and Vael**, the Wanderers, are walking mountains on slow circles (they keep walking while the game is closed: you'll feel their footfalls from far off). **The Bones of Kaul-Vorath** lie east of Aldmoor and whisper when you walk inside the ribs; **Oathcleaver**, a sword the size of a tower, stands in the Frostreach; **Ommorak**, a face in the hill of the Forest, opens its eyes when you stand before it. **Lumeth** swims across the night sky, **Thalassor**'s shadow passes under you when you swim the open sea, **the Rift-Eye** waits in the Shattered Plains' chasms, and on some dungeon floors from 3 down there is a pit, and something at the bottom looks up.
+- The giants of the first age still walk the world. **Orm, Hesk and Vael**, the Wanderers, are walking mountains on slow circles (they keep walking while the game is closed: you'll feel their footfalls from far off). **The Bones of Kaul-Vorath** lie east of Aldmoor and whisper when you walk inside the ribs; **Oathcleaver**, a sword the size of a tower, stands in the Frostreach; **Ommorak**, a face in the hill of the Forest, opens its eyes when you stand before it. **Lumeth** swims across the night sky, **Thalassor**'s shadow passes under you when you swim the open sea, **the Rift-Eye** waits in the chasms of the Yornlands, and on some dungeon floors from 3 down there is a pit, and something at the bottom looks up.
 - Standing before one changes you for a while, for good or ill: low gravity, a blessing that heals, +50% damage, sight that reaches farther, or blindness, a shockwave, the dead rising out of the grass. The effects show under your health with the seconds left.
 - People remember them: Old Brannoch and Pilgrim Ysolde in Aldmoor, and a hermit at each of the still giants. Each giant has a **book**; its pages fill as you find it and stand before it. The **Journal of the Vast** is a tab in the Discovery Journal (K), and the map marks the giants you've found.
 - **The Old Kings' Hall**, through the door in Aldmoor's north wall by Market Row, keeps a room for each of the Vast. Find a giant and its statue is unveiled and its Old King's chest opens. Find all eight and the treasury opens: 10,000 coins and Orrin's Unworn Crown.
@@ -106,7 +106,7 @@ Every life starts in a loincloth, with an Iron Sword and 5,000 coins (`data/star
 - A new world starts in the great hall of Castle Aldmoor (the opening flight and the four intro pages were taken out on 20 Dec 2026; their story is in the Chronicle, L). The Depths' last boss is the Colossus on floor 20: it wakes further as you fight it, and when it falls the ending's pages play and Endless mode opens (the floors below go on without end).
 - Every storyline has five achievements on the achievements page.
 - The guild board has **escort** quests: save trade wagons from ambushes on the roads.
-- On the Shattered Plains each prince remembers what you do near his camp: Stranger, Known, Friend (500 coins), Ally (two of his soldiers ride with you) and Sworn Shield (his Wardplate). Talk to him for an errand.
+- In the Yornlands each warlord remembers what you do near the camp: Stranger, Known, Friend (500 coins), Ally (two of the camp's soldiers ride with you) and Sworn Shield (a suit of Wardplate). Talk to one for an errand.
 
 ## Options
 - The pause menu's **Controls & save backups** page: rebind any of 25 actions to any key (Reset all keys puts them back), back up a world (every character in it) to a file, restore one, or open the backups folder.
@@ -121,7 +121,7 @@ Every life starts in a loincloth, with an Iron Sword and 5,000 coins (`data/star
 - **Creative mode**: F10. You can't be hurt; take coins, potions and any item, the Mythical items and six Special items (Meteor Gauntlet, Stormcaller Staff, Black Hole Orb, Treasure Magnet, Lantern of Truth, Shadow Cloak), spawn any monster, skip floors.
 
 ## Anelse Blades and the Depths
-- **Anelse Blades** (82 of them) drop very rarely, and only once you have reached floor 10 of the Depths: Fallen ones from bosses, chests and the far wilds; Waking ones from bosses in the far wilds; whole ones from the Wyrmreach's dragons; the Blade Above All from the Void Lord on the Shattered Plains. A Fallen blade takes ten heartbeats to summon (five once you have bonded with it for five minutes). A Waking blade comes at once, lets you fly for 15 seconds, and its mote talks to you, remembers what you've fought together and swears vows with you (+8% damage each). A whole one gives two Graces that run on Riftlight (a potion fills it). Any of them can sever a foe's soul outright. **Right Alt** opens its story.
+- **Anelse Blades** (82 of them) drop very rarely, and only once you have reached floor 10 of the Depths: Fallen ones from bosses, chests and the far wilds; Waking ones from bosses in the far wilds; whole ones from the Wyrmreach's dragons; the Blade Above All from a Chasmborn Lord or a Chasm Leviathan in the Yornlands. A Fallen blade takes ten heartbeats to summon (five once you have bonded with it for five minutes). A Waking blade comes at once, lets you fly for 15 seconds, and its mote talks to you, remembers what you've fought together and swears vows with you (+8% damage each). A whole one gives two Graces that run on Riftlight (a potion fills it). Any of them can sever a foe's soul outright. **Right Alt** opens its story.
 - **The Sleeper Below**: on some floors from Floor 3 there's a pit with a stone face. Press G at its rim to lean over: the dream may heal you and show you the floor, or it stirs and wakes everything.
 - **Satan** waits behind a red door at the Stair-Keep: take one of three contracts, fulfil it, get a piece of Infernal gear. Each one is harder.
 - **Aldmoor's West Gate** is open from the first day: go down into the Depths or out into the world, as you like.
@@ -141,13 +141,13 @@ Every life starts in a loincloth, with an Iron Sword and 5,000 coins (`data/star
 - A signpost outside Aldmoor's west gate (which swings open as you walk up) names the four nearest lands. Crossing into a land far above your level warns you.
 - The far view draws the whole world in the distance (Settings: Far view).
 - Rain comes on about one day in four, at the same hours for everyone; Aldmoor's people get under a roof. Hens, cats, dogs, goats and more wander the town.
-- Warcamps on the Shattered Plains can fall to raids while you are away; win them back for their prince.
+- Warcamps in the Yornlands can fall to raids while you are away; win them back for their warlord.
 - Hire a companion from the Adventurers' Guild (the guild tab's button): one guild member walks with you out in the world.
 
 ## Traditions (F9)
 - Thirteen traditions, each with its own mastery level (to 40), branches of passive and active skills. Four are open from the start (the Twin Soul for two weapons, the Colossus for heavy blows, the Endless Wanderer for travel, the Master Artificer for forging) and grow with milestones. Nine are secret: fight with bare hands, kill unseen, read old writings, tame beasts... and someone will come to find you with a questline of their own, with duels, choices and, for the Empty Hand, an Oath that sets your weapons aside.
 - Learning a skill is free once you meet its needs. Passives always work; equip four active skills on **F5–F8**. Magic (keys 1–5) and your character level are separate.
-- A house you own shows your Titan trophies, the weapons in your Vault on a rack and your highprince's banner; its garden can be harvested every 20 minutes, and its bed leaves you Well Rested. The Treasury's coins pile up beside its keeper.
+- A house you own shows your Titan trophies, the weapons in your Vault on a rack and your warlord's banner; its garden can be harvested every 20 minutes, and its bed leaves you Well Rested. The Treasury's coins pile up beside its keeper.
 
 ## Powers (F9)
 - **71 powers** in six groups: Fists, Elements, Body, Speed and Shadow, Hunter, and Missions. Open them with **F9** (the Powers tab beside Traditions) or the **Powers** button in your inventory.
@@ -166,7 +166,7 @@ Every life starts in a loincloth, with an Iron Sword and 5,000 coins (`data/star
 - Gathering and Building levels show on the Level Up page; Building opens the higher tiers and makes pieces cheaper.
 
 ## Orrin's Silence
-- Far east, past the Wyrmreach and the Shattered Plains, is a country built for something a hundred times your size: the Footfall Plain, the Standing Court, the Ribfields and the Leaning Sea (levels 60 to 104). Its wonders show from far off: sixteen figures in two rows, the Hollow Stair, a ribcage and its skull, the Unfinished Wall, towers fallen into the sea, and the Helm. You can't walk through them, but you can fly over.
+- Far east, past the Wyrmreach and the Yornlands, is a country built for something a hundred times your size: the Footfall Plain, the Standing Court, the Ribfields and the Leaning Sea (levels 60 to 104). Its wonders show from far off: sixteen figures in two rows, the Hollow Stair, a ribcage and its skull, the Unfinished Wall, towers fallen into the sea, and the Helm. You can't walk through them, but you can fly over.
 - Striders walk over you, Skywhales drift overhead, Stonebacks are hills you can climb, and on the plain Burrowers come up under anyone who stays on the ground.
 - The Measurers live by the Helm: Surveyor-Prime Halewyn starts **The Ninth Name**, Chainman Orrel pays for figures (the top of the Stair, four towers from the water, a Stoneback) and Quartermaster Bede sells supplies. The story leads into three dungeons (in at the fallen statue's neck, under the Stair's first step, and through the Wall's middle gate), to the Burrower Queen and the Warden of the Wall, and at last to the Lowered Hand, where Ysolde asks what you want done with the ninth name. There are three endings.
 
@@ -236,8 +236,8 @@ Roads lead from Aldmoor's West Gate to five kingdoms, one in each land. Speak wi
 ## Titans and great bosses
 Eighteen Titans wait in arenas of standing stones across the lands. Come close and one wakes with its horde, roaring every few seconds to heal them. Beat it for rare loot (it returns an hour later). Near Aldmoor, roads lead to the Goblin Warcamp (100 goblins and their king), Uzgar's Stockade, the Dragon's Crags and the Devil's Pit.
 
-## The Shattered Plains
-Far to the south-east, chasms split the land into plateaus joined by bridges. Ten highprinces hold warcamps there against the Voidbringers, who raid out of the chasms and race you for the heartgem cocoons. Climb down a ladder (**G**) to hunt in the chasms, where Chasm Leviathans prowl.
+## The Yornlands
+Far to the south-east, chasms split the land into plateaus joined by bridges. A yorn, the shepherds say, is an old wound that aches before bad weather. Nothing worth burning grows there, and a yornheart, the heart of an old Leviathan in its cocoon, keeps a camp warm for a year: that is what ten warlords fight over from their warcamps. The Chasmborn, whatever fell into the chasms and was not looked for, climb out to raid the camps and race you for the cocoons. Climb down a ladder (**G**) to hunt in the chasms, where Chasm Leviathans prowl.
 
 ## Caves, ruins and houses
 Every land has caves (walk into the tunnel to go in, and take the stairs back out), ancient ruins whose chests are watched by guardians, and houses you can claim. A claimed house's chest opens your Vault, and its bed lets you sleep till morning or nightfall.

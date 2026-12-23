@@ -2418,7 +2418,7 @@
    "anatomy_family": "amorphous",
    "height_m": 2.0,
    "element": null,
-   "design_brief": "Glassy amber cocoon on the Shattered Plains, veined and pulsing, something curled inside; cracks and hatches when hit.",
+   "design_brief": "Glassy amber cocoon in the Yornlands, veined and pulsing, something curled inside; cracks and hatches when hit.",
    "skeleton": {
     "template": "amorphous",
     "bone_chains": [
@@ -2445,7 +2445,7 @@
     "MKIND:cocoon"
    ],
    "new_id": false,
-   "notes": "Cocoons grow on the Shattered Plains; warcamps and Voidbringers fight over them."
+   "notes": "Cocoons grow in the Yornlands; warcamps and Chasmborn fight over them."
   },
   "dummy": {
    "name": "Training Dummy",
@@ -2882,7 +2882,7 @@
     "MKIND:leviathan"
    ],
    "new_id": false,
-   "notes": "Hunts in the chasms of the Shattered Plains, rarely on the plateaus. Inventory lists it under water monsters."
+   "notes": "Hunts in the chasms of the Yornlands, rarely on the plateaus. Inventory lists it under water monsters."
   },
   "boss_cinderwing": {
    "name": "Cinderwing the Dragon",

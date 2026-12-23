@@ -366,7 +366,7 @@ func _ready() -> void:
 	Dn.map[wc] = wold
 	clear_foes(); await frames(1)
 
-	# 7. your side: pets, roads allies (wagon guards, soldiers, the companion), the princes' soldiers
+	# 7. your side: pets, roads allies (wagon guards, soldiers, the companion), the warlords' soldiers
 	face_x()
 	var idle = foe("goblin", 1.5, 0.0, "sword")
 	var wind = foe("goblin", 4.0, PI * 0.5, "sword")
@@ -439,7 +439,7 @@ func _ready() -> void:
 	check(al.hp <= ah, "and doesn't heal")
 	for a in [al, bw]:
 		a.node.queue_free(); RD.allies.erase(a)
-	# the princes' soldiers use the same picks
+	# the warlords' soldiers use the same picks
 	var SH = g.shattered
 	if SH:
 		var sq := {"node": Node3D.new(), "x": p.x - 2.0, "z": p.z + 2.0, "hp": 100.0, "bow": false, "cd": 99.0, "home": Vector2(p.x + 1.5, p.z), "squad": true}

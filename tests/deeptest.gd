@@ -41,7 +41,7 @@ func _ready() -> void:
 	check(dead.name == "Sorrowmourn" and dead.sb == "d0" and dead.pat == "slash" and int(dead.rar) == 4, "a Fallen Anelse Blade")
 	check(Blades.K.dead.n == "Fallen Anelse Blade" and Blades.K.living.n == "Waking Anelse Blade" and Blades.desc(dead).begins_with("Fallen Anelse Blade"), "the owner's names for them")
 	# the stories in the game's own words (owner, 23 Dec): motes, Choirs, Graces, Riftlight, Wardplate, riftstorms
-	var own := RegEx.create_from_string("(?i)windrunner|skybreaker|dustbringer|edgedancer|truthwatcher|lightweaver|elsecaller|willshaper|stoneward|bondsmith|recrean|shardplate|stormlight|highstorm|\\bspren\\b|vorin|cremling|lighteye|bridgeman|highlord|\\bsurges?\\b")
+	var own := RegEx.create_from_string("(?i)windrunner|skybreaker|dustbringer|edgedancer|truthwatcher|lightweaver|elsecaller|willshaper|stoneward|bondsmith|recrean|shardplate|stormlight|highstorm|\\bspren\\b|vorin|cremling|lighteye|bridgeman|highlord|\\bsurges?\\b|voidbring|highprinc|heartgem|gemheart|shattered plains|desolation")
 	var said := {}
 	for d in Blades.LIST:
 		var t := "%s %s %s %s" % [d.name, d.order, d.lore, d.card]
@@ -59,6 +59,15 @@ func _ready() -> void:
 	var olds: Dictionary = B.make("d24"); olds.name = "Highstorm's End"
 	var plate := {"cat": "arm", "bases": [DB.IT.ARMS.keys()[0]], "name": "Vos's Shardplate", "s": {}}
 	check(Saves.fix_item(olds).name == "Galefall's End" and Saves.fix_item(plate).name == "Vos's Wardplate", "an old save's gear takes the new names")
+	# the same for the Yornlands (owner, 23 Dec); what a player may have typed stays
+	for q: Array in [["Heartgem Dagger", "Yornheart Dagger"], ["Voidbringer Soldier Greaves", "Chasmborn Soldier Greaves"], ["Highprince's Longsword", "Warlord's Longsword"], ["Stormrock Sword", "Riftrock Sword"], ["Voidbringer", "Voidbringer"]]:
+		olds.name = q[0]
+		check(Saves.fix_item(olds).name == q[1], "%s in an old save is %s" % q)
+	# and the sentences it keeps, as it is read in: values only, never a key
+	var prog0 := Saves.load_prog(5); var aged := prog0.duplicate()
+	aged.guild = {"q": [{"txt": "Slay a Chasm Leviathan in the Shattered Plains", "Heartgem": 1.0}]}; aged.inn_talk = "Aldmoor and Frosthelm drive off Voidbringers together."
+	Saves.save_prog(5, aged); aged = Saves.load_prog(5); Saves.save_prog(5, prog0)
+	check(aged.guild == {"q": [{"txt": "Slay a Chasm Leviathan in the Yornlands", "Heartgem": 1.0}]} and aged.inn_talk == "Aldmoor and Frosthelm drive off Chasmborn together.", "so are its guild quests and the news at the inn")
 	for f in ["res://scripts/blades.gd", "res://scripts/roads.gd", "res://scripts/world2.gd", "res://data/journal.json"]:
 		check(not "shardblade" in FileAccess.get_file_as_string(f).to_lower(), "%s says Anelse Blade, not the old name" % f.get_file())
 	g.floor_n = 4; g.start_floor(); await frames(2)

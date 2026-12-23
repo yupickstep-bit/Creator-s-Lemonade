@@ -262,7 +262,7 @@
 			"k": "land:shattered",
 			"n": 1,
 			"fame": 2,
-			"t": "You stood on the Shattered Plains, at the edge of the war of the ten camps."
+			"t": "You stood in the Yornlands, at the edge of the war of the ten camps."
 		},
 		{
 			"id": "l_wyrm",
@@ -912,11 +912,11 @@
 		"adventurer.master": "The Guild Master gave $pname the stamp and the keys. The hall's theirs now.",
 		"adventurer.forgotten": "They say Farwalker's last expedition is still marked unfinished. They say a lot of things.",
 		"adventurer.vanished": "Someone said $pname walked into the sea after Thalassor. Well, they're back, aren't they?",
-		"conqueror.unifier": "Ten banners in one hall on the Shattered Plains. $pname did that.",
-		"conqueror.emperor": "There's one banner on the Shattered Plains now, and it's $pname's. I'd not cross them.",
-		"conqueror.liberator": "The cruel princes are gone from the plains. The soldiers pick their own captains now, they say.",
-		"conqueror.tyrant": "The highprinces obey $pname. They also sharpen their knives, I hear.",
-		"conqueror.broken": "The war on the plains goes on, same as ever.",
+		"conqueror.unifier": "Ten banners in one hall in the Yornlands. $pname did that.",
+		"conqueror.emperor": "There's one banner in the Yornlands now, and it's $pname's. I'd not cross them.",
+		"conqueror.liberator": "The cruel warlords are gone from the Yornlands. The soldiers pick their own captains now, they say.",
+		"conqueror.tyrant": "The warlords obey $pname. They also sharpen their knives, I hear.",
+		"conqueror.broken": "The war in the Yornlands goes on, same as ever.",
 		"explorer.open": "Have you read the new pages of the Chronicle? The tavern's been arguing about them all week.",
 		"explorer.keeper": "They say $pname holds the oldest record in the world, and decides who reads it.",
 		"explorer.lost": "Velmora found something old, and $pname burned it. Nobody will say what it was.",
@@ -968,7 +968,7 @@
 	"sty": {
 		"ruler": "King Aldric watched to see what kind of person you were.",
 		"adventurer": "The Adventurers' Hall keeps the names of the great ones on its wall.",
-		"conqueror": "Ten highprinces fight over the Shattered Plains, and they had forgotten why their ancestors stopped.",
+		"conqueror": "Ten warlords fight over who will be warm in the Yornlands, and they had forgotten why their ancestors stopped.",
 		"explorer": "Archivist Velmora found records that should not exist, and asked you to read old stones.",
 		"dragon": "An old dragon hunter wanted to know why, before he died.",
 		"forbidden": "A blank book found you. It was not blank for you.",
@@ -1008,7 +1008,7 @@
 				"The wall of the Adventurers' Hall keeps the names of the great ones, and for sixty years the highest name on it was Halden Farwalker's. He mapped more of the six kingdoms than all the Guild's surveyors together, and he is the reason the Guild has seven ranks: he said that six was not enough to tell the good from the great.",
 				"His last expedition went south past Ashenfall to the Drowned Kingdom, where the towers of a sunken court still stand up out of the water at low tide. His journal ends with a map and one line: \"Do not wake what sleeps under the tide.\" He saw Thalassor circling the drowned towers, as it has circled them since the Drowned Court went under, and he turned back. He never went out again. The Hall marked his last expedition \"unfinished\", and left it so.",
 				"Some in the Hall believe the Drowned Court was the court of Maren the Drowned, the second of the Old Kings, who rowed out alone to speak with the deep and came back with webbed fingers. The archivists will not write it down. But they note that Maren's shell says the tide is the Undertow breathing, and that Farwalker's map puts the drowned towers exactly where the tides are strongest.",
-				"Six years before the ground opened, three parties of the Guild went out and did not come home: one in the Whispering Forest, one in the Frostreach, one on the Shattered Plains. One man of the forest party, Pell Odran, lived, and hid, and let the families believe all were dead. When Farwalker's granddaughter Nessa came to the Hall with his journal, it was the knight from the Stair-Keep who went south with her."
+				"Six years before the ground opened, three parties of the Guild went out and did not come home: one in the Whispering Forest, one in the Frostreach, one in the Yornlands. One man of the forest party, Pell Odran, lived, and hid, and let the families believe all were dead. When Farwalker's granddaughter Nessa came to the Hall with his journal, it was the knight from the Stair-Keep who went south with her."
 			]
 		},
 		{
@@ -1016,9 +1016,9 @@
 			"t": "XXV. The Tenfold Pact",
 			"lock": "Finish the storyline \"The War of Ten Crowns\".",
 			"p": [
-				"The highprinces of the Shattered Plains teach their children that their grandfathers' grandfathers made peace because they were wise. It is a lie, and the oldest copies of the Tenfold Pact say so. They stopped fighting because, on the night the chasms opened, something came up out of the deepest of them, and it took all ten banners together to put it back.",
-				"They wrote down what they had learned on one sheet and cut it into ten pieces, one for each camp, so that no prince could read it without the others. Its last line is the only one every camp still remembers: \"If the Eye opens again, ten banners or none.\" The pieces were scattered across the old places of the plains as the camps fell out, and the Pact became a word that soldiers said without knowing what it meant.",
-				"The ten houses of the plains are older than most kingdoms. Vos keeps its word. Thal strikes first. Dane would rather trade. Gath buys armies, and Sorell Gath always collects. Kord rules by fear. Reyne has never retreated. Calloway reads, and Isra Calloway writes everything down. Hale keeps the old ways. Venn protects whoever is weakest. Moor waits, and Garrick Moor has waited thirty years. The last marshal of the Pact was Edda Kray, who carried its banner when there was one to carry.",
+				"The warlords of the Yornlands teach their children that their ancestors made peace because they were wise. It is a lie, and the oldest copies of the Tenfold Pact say so. They were fighting about grass, and they would have gone on. They stopped because, on the night the chasms opened, something came up out of the deepest of them, and it took all ten banners together to put it back.",
+				"They wrote down what they had learned on one sheet and cut it into ten pieces, one for each camp, so that no warlord could read it without the others. Its last line is the only one every camp still remembers: \"If the Eye opens again, ten banners or none.\" The lines about sharing out the yornhearts were forgotten first, in the winter there were only nine. The pieces were scattered across the old places of the Yornlands as the camps fell out, and the Pact became a word that soldiers said without knowing what it meant.",
+				"The ten houses of the Yornlands are older than most kingdoms, and all ten began with sheep: the colour a camp flies is the colour it once painted on its flock. Vos keeps its word. Thal strikes first. Dane would rather trade. Gath buys armies, and Sorell Gath always collects. Kord rules by fear. Reyne has never retreated. Calloway reads, and Isra Calloway writes everything down. Hale keeps the old ways. Venn protects whoever is weakest. Moor waits, and Garrick Moor has waited thirty years. The last marshal of the Pact was Edda Kray, who carried its banner when there was one to carry.",
 				"The camps' own records name a soldier from Aldmoor who served under the last Pact, before the Pact fell apart: Maren Holt, \"the one who would not burn the camp\". Holt went home and, years later, burned three towns. War makes two people of everyone."
 			]
 		},
@@ -1050,7 +1050,7 @@
 			"p": [
 				"There is a book in Aldmoor that is blank for everyone but one reader. It turns up on pillows and in market baskets, and nobody remembers bringing it. Malrec Voss, who has studied forbidden records for thirty years, says it was written by people who made themselves be forgotten, and that it has seven sealed sections that open when its reader learns what each one wants them to learn.",
 				"The Pale Broker, who buys what cannot be sold, is mentioned in it, unflatteringly. He knows who wrote it, and sells the knowledge for a memory: one good day, gone as if it never happened. He says he is in the same trade as the authors. He collects what the world forgets.",
-				"What the seals hold is the strangest record in the six kingdoms. A map of the Depths with twenty-one floors, the second seal found \"under the feet of the city\". A page that says the Void is not an element but the place where forgotten things go, and that the Voidbringers of the Shattered Plains are leftovers, not invaders. A page about the thing at the bottom of the Depths that says it is awake, and has always been awake, and watches through the bottomless pits. Those who have stood at the edge of a pit on the twentieth floor say it spoke two words: \"Not yet.\"",
+				"What the seals hold is the strangest record in the six kingdoms. A map of the Depths with twenty-one floors, the second seal found \"under the feet of the city\". A page that says the Void is not an element but the place where forgotten things go, and that the Chasmborn of the Yornlands are leftovers, not invaders. A page about the thing at the bottom of the Depths that says it is awake, and has always been awake, and watches through the bottomless pits. Those who have stood at the edge of a pit on the twentieth floor say it spoke two words: \"Not yet.\"",
 				"The fifth seal holds half a sentence in a hand that is not the authors': \"When the eleventh returns, I will\". The seventh is a guard, left in the Unwritten Expanse where the Gods stopped making. Behind it are the pages cut out of every copy of this Chronicle: the quarrel of the Gods, the death of Harishmal, and what the ten did afterwards, written by the people who watched it happen."
 			]
 		},

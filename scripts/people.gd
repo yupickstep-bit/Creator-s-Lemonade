@@ -612,6 +612,8 @@ func lover_key():
 
 
 func name_of(key: String) -> String:
+	for C in Realms.camps:
+		if Shattered.talk_key(C) == key: return C.name   # their keys keep an older title
 	if key.begins_with("n:"): return key.substr(2)
 	if key.begins_with("folk:"):
 		for d in FOLK:
