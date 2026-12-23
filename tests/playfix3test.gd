@@ -53,9 +53,10 @@ func _ready() -> void:
 	g = get_parent()
 	await frames(1)
 	check(g.prebuild.all(func(j): return EnemyLook.resolve(j[1]) == ""), "the title screen builds old monster shapes only for bodies without a model (%d)" % g.prebuild.size())
-	await frames(20)
+	for i in 60: if not g._fx_left.is_empty(): await frames(1)
 	var kept: int = g.fx_kept.get_child_count()
 	check(g._fx_left.is_empty() and kept >= 14 and not g.fx_kept.is_visible_in_tree() and g.feel._sparks.size() == 8, "and keeps one hidden example of each early effect, so none is built in a fight (%d)" % kept)
+	check(AttackFx._meshes.has("warm%d" % AttackFx.tier()) and g.kit._live.is_empty() and g.kit._marks.is_empty(), "the monsters' attack effects are readied there too, and nothing of them stays on the title")
 	# ---- text is measured once
 	for s in ["The gates of Aldmoor stay shut.", "+12 EXP"]:
 		for z in [13, 24]: check(is_equal_approx(UIKit.measure(s, z), UIFont.at(z).get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, z).x) and UIKit._wide.values().any(func(W): return W.has(s)), "'%s' at %d is as wide as the font says, and remembered" % [s, z])

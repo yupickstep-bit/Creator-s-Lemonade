@@ -232,6 +232,7 @@ func tick(dt: float) -> void:
 	wx_k = move_toward(wx_k, want, dt * 0.15)
 	var dark := wx_k * (0.6 if weather == "rain" else (0.55 if weather == "snow" else (0.3 if weather == "ash" else 0.15)))
 	dark = maxf(dark, storm_k * 0.85)
+	var gloom := storm_k * storm_k * day   # under a riftstorm it is as dark as in the bank of cloud that brought it
 	if indoor:
 		for q2 in [rain, ash, dust, embers]: q2.emitting = false
 		snow.visible = false
@@ -270,7 +271,7 @@ func tick(dt: float) -> void:
 	var sun_dir := Vector3(sx, sh, 0.3).normalized()
 	sun.look_at_from_position(Vector3.ZERO, -sun_dir if sh > -0.05 else sun_dir * Vector3(-1, -1, 1), Vector3.UP if abs(sun_dir.y) < 0.99 else Vector3.RIGHT)
 	sun.light_color = Color("#ffa060") if tw > 0.3 else Color("#fff0d0")
-	sun.light_energy = (0.8 * day + 0.15 * tw) * (1.0 - dark * 0.6) + flash * 1.5
+	sun.light_energy = (0.8 * day + 0.15 * tw) * (1.0 - dark * 0.6) * (1.0 - gloom * 0.55) + flash * 1.5
 	sun.shadow_opacity = 1.0 - dark * 0.8   # soft shadows under a covered sky
 	sun.shadow_enabled = day > 0.2 and g.quality != "potato"
 	moon.look_at_from_position(Vector3.ZERO, sun_dir, Vector3.UP if abs(sun_dir.y) < 0.99 else Vector3.RIGHT)
@@ -280,10 +281,10 @@ func tick(dt: float) -> void:
 	if g.in_wild:
 		var B: Dictionary = Wild.WBIO[bk if bk != "sea" else "plains"]
 		fog = fog.lerp(Color(B.fog) * (0.25 + 0.75 * day), 0.45)
-	fog = fog.lerp(Color("#6a7480") * (0.3 + 0.7 * day), dark)
+	fog = fog.lerp(Color("#6a7480") * (0.3 + 0.7 * day), dark) * (1.0 - gloom * 0.5)
 	env.fog_light_color = fog
 	env.ambient_light_color = Color("#4a5a98").lerp(Color("#dfeaff"), day).lerp(Color("#ffb890"), tw * 0.4)
-	env.ambient_light_energy = (0.25 + 0.3 * day) * (1.0 - dark * 0.3)
+	env.ambient_light_energy = (0.25 + 0.3 * day) * (1.0 - dark * 0.3) * (1.0 - gloom * 0.35)
 	if g.in_wild:
 		env.fog_depth_begin = 30.0; env.fog_depth_end = lerp(95.0, 40.0 if weather in ["rain", "snow", "dust"] else 70.0, wx_k)   # the begin too: the engine pulls it down to the end
 		if storm_k > 0.0: env.fog_depth_end = minf(env.fog_depth_end, lerp(95.0, 34.0, storm_k))
@@ -293,7 +294,7 @@ func tick(dt: float) -> void:
 	sky_mat.set_shader_parameter("tw", tw)
 	sky_mat.set_shader_parameter("tod", tod)
 	sky_mat.set_shader_parameter("cloud", 0.35 + maxf(wx_k * (0.9 if weather in ["rain", "snow"] else 0.45), storm_k * 0.9))   # no holes of bright blue while it rains, snows or storms
-	sky_mat.set_shader_parameter("dark", dark - flash * 0.5)
+	sky_mat.set_shader_parameter("dark", dark + gloom * 0.5 - flash * 0.5)
 	var fl := fog.srgb_to_linear()   # as the engine does with the fog itself: raw, the sky's edge was far brighter than the haze before it, a white band by day and by night
 	sky_mat.set_shader_parameter("fogc", Vector3(fl.r, fl.g, fl.b))
 

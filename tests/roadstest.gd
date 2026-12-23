@@ -152,6 +152,10 @@ func _ready() -> void:
 	var x1: float = p.x
 	await frames(5)
 	check(p.hp < p.max_hp and p.x < x1, "it batters you and pushes you west")
+	var SK = g.sky; var was: Array = [SK.tod, SK.wx_k, SK.storm_k]; var suns: Array = []
+	for k in [0.0, 1.0]: SK.tod = 0.25; SK.wx_k = 0.0; SK.flash = 0.0; SK.storm_k = k; SK.tick(0.0); suns.append(SK.sun.light_energy)
+	check(suns[1] < suns[0] * 0.35, "noon goes dark under it (%.2f, else %.2f)" % [suns[1], suns[0]])
+	SK.tod = was[0]; SK.wx_k = was[1]; SK.storm_k = was[2]
 	p.x = t0.x; p.z = t0.z + 3.0
 	check(RD.shelter() and RD.storm_hud().contains("sheltered"), "a town is shelter")
 	RD.storm.t = 0.01

@@ -347,7 +347,8 @@ func _keep_fx() -> void:
 	fx_kept = Node3D.new(); fx_kept.visible = false; fx_kept.process_mode = Node.PROCESS_MODE_DISABLED; add_child(fx_kept)
 	var wear := func(mesh: Mesh, m: Material) -> Node3D:
 		var mi := MeshInstance3D.new(); mi.mesh = mesh; mi.material_override = m; return mi
-	_fx_left = [func(): return wear.call(TorusMesh.new(), _fade_mat(Color.WHITE)), func(): return wear.call(SphereMesh.new(), _dust_mat()),
+	_fx_left = [func(): kit.warm(player.cam.global_position - player.cam.global_basis.z); return Node3D.new(),   # the monsters' attacks keep their own looks once drawn
+		func(): return wear.call(TorusMesh.new(), _fade_mat(Color.WHITE)), func(): return wear.call(SphereMesh.new(), _dust_mat()),
 		func(): return wear.call(_strip(Vector3.ZERO, Vector3.RIGHT), _fade_mat(Color.WHITE)), func(): return _num_label("0123456789", Color.WHITE),
 		func(): feel._make_sparks(); return Node3D.new(), func(): return MonsterGear.glow("orb", Color.WHITE), func(): return MonsterGear.wave(Color.WHITE, Vector2.ONE), MonsterGear.pool_fire]
 	for k in ["anelse:a0", "forge:archstaff", "forge:astrolabe", "gear:b_marsh"]: _fx_left.append(WeaponBuilder.build_item.bind(k))   # glass, runes, gems and painted plate between them
@@ -361,6 +362,7 @@ func _keep_fx() -> void:
 		for mi in w.find_children("*", "MeshInstance3D", true, false): mi.material_overlay = m
 		return Node3D.new())
 	if _heart_scene() != null: _fx_left.append(_heart_scene().instantiate)
+	_fx_left.append(func(): kit.clear(); return Node3D.new())
 
 
 func _prebuild_step() -> void:
