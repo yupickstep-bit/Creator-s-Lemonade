@@ -541,12 +541,16 @@ static func facade(t, P: Dictionary) -> void:
 	Interiors.furniture(t, L)
 
 
-## a lemon: a slightly pointed yellow sphere, waxy
+## a lemon lying on its side: drawn out to a nub at both ends, its peel grained
 static func lemon_mesh(r: float) -> MeshInstance3D:
-	var mi := MeshInstance3D.new(); var s := SphereMesh.new(); s.radius = r; s.height = r * 2.0; s.radial_segments = 14; s.rings = 8
-	mi.mesh = s; mi.scale = Vector3(1.0, 1.0, 1.32)
-	var m := StandardMaterial3D.new(); m.albedo_color = Color("#e8c430"); m.roughness = 0.45
-	mi.material_override = m
+	var s := SphereMesh.new(); s.radius = r; s.height = r * 2.0; s.radial_segments = 24; s.rings = 16
+	var A := s.get_mesh_arrays(); var P: PackedVector3Array = A[Mesh.ARRAY_VERTEX]
+	for i in P.size(): P[i].y *= 1.22 + 0.24 * pow(absf(P[i].y) / r, 14.0)
+	A[Mesh.ARRAY_VERTEX] = P
+	var am := ArrayMesh.new(); am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, A)
+	var st := SurfaceTool.new(); st.create_from(am, 0); st.generate_normals()
+	var mi := MeshInstance3D.new(); mi.mesh = st.commit(); mi.rotation.x = PI / 2.0
+	mi.material_override = HouseKit.mat("people/leather", Color(1.17, 1.12, 0.29))
 	return mi
 
 

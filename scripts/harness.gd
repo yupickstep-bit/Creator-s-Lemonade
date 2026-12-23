@@ -87,7 +87,7 @@ func _strands() -> void:
 	var n := 0
 	for s in straps: n += int(s[4])
 	var cy := CylinderMesh.new(); cy.top_radius = 1.0; cy.bottom_radius = 1.0; cy.height = 1.0; cy.radial_segments = 6; cy.rings = 0
-	var lm := StandardMaterial3D.new(); lm.albedo_color = Color("#3a2416"); lm.roughness = 0.65; cy.material = lm
+	cy.material = Art.cloth("leather", Color("#4a2e1e"))
 	mm = MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = cy; mm.instance_count = n
 	for i in n: mm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ONE * 0.001), Vector3(0, 0.5, 0)))
 	var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.custom_aabb = AABB(Vector3(-1.5, 0, 0), Vector3(3, 2, 4)); add_child(mi)

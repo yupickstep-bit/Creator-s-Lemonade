@@ -702,6 +702,14 @@
    "note": "no lake-fish model yet: a tinted piranha stands in",
    "lift": -0.37
   },
+  "fauna:lizard": {
+   "models": [
+    "mount_drake"
+   ],
+   "scale": 0.29,
+   "coat": "#a8905c", "rate": [0.5, 3.2],
+   "note": "no lizard model yet: a small sand-coloured drake stands in"
+  },
   "town:hen": {
    "models": [
     "hen"

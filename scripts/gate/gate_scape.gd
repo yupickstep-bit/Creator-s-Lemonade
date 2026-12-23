@@ -171,7 +171,7 @@ static func land_dressed(name: String, SC: Dictionary, glow := "") -> Mesh:
 			match nm:
 				"stone": use = _mat(str(SC.get("stone", data().get("ruin_stone", "world/castle_stone"))), Color(SC.get("stone_tint", "#ffffff")))
 				"cap": use = _cap(Color(glow if glow != "" else "#c8b8a0"))
-				"stem": use = _plain(Color("#d8d0bc"))
+				"stem": use = HouseKit.mat("world/white_marble", Color(0.95, 0.93, 0.88))   # its faint veins make a pale, damp stalk
 				_: use = _mat(str(SC.get("wall", "world/cave_rock")), Color(SC.get("wall_tint", "#ffffff")))
 			m.surface_set_material(i, use)
 		_dressed[key] = m
@@ -185,14 +185,6 @@ static func _cap(c: Color) -> Material:
 		var m := StandardMaterial3D.new()
 		m.albedo_color = c.darkened(0.15); m.roughness = 0.6
 		m.emission_enabled = true; m.emission = c.darkened(0.45); m.emission_energy_multiplier = 0.5
-		_mats[key] = m
-	return _mats[key]
-
-
-static func _plain(c: Color) -> Material:
-	var key := "plain|" + c.to_html()
-	if not _mats.has(key):
-		var m := StandardMaterial3D.new(); m.albedo_color = c; m.roughness = 0.85
 		_mats[key] = m
 	return _mats[key]
 
