@@ -722,6 +722,7 @@ func _clear() -> void:
 	for p in pickups: p.node.queue_free()
 	for h in hazards: h.mesh.queue_free()
 	hazards = []; timers = []
+	if prog.has("end_due"): later(3.0, _ending)
 	near_pick = null; look_t = null
 	extras.clear()
 	if structs: structs._free_inside()   # a ruin's stairs, writings and puzzle: dying in one left them standing in Aldmoor
@@ -1777,12 +1778,21 @@ func kill(e: Enemy) -> void:
 		var last: int = DB.mt("final_floor", 20)
 		if e.m.has("colo") and floor_n >= last and not prog.has("endless"):   # (deeper: a save that was already past it)
 			# the Forgeborn falls: the ending's pages, and Endless mode opens (showStory('end'))
-			prog.endless = 1; quests.life_add("endless")
-			later(3.0, func(): pages.show_story("end", func(): say("Endless mode is open: the Stair-Keep goes on past floor %d, and the floors keep getting harder." % last, Color("#ffcf6a"))))
+			prog.endless = 1; prog.end_due = 1; quests.life_add("endless")
+			later(3.0, _ending)
 		play_music("dun2")
 	e.leave_body()
 	if e.look == null or not e.look.dead: feel.body_down(Vector3(e.x, Wild.gy(e.x, e.z), e.z), feel.fall_of(e))   # no body stays: it is gone in its dust
 	e.queue_free()
+
+
+## the ending's pages. They are owed (prog.end_due) until you see them: whoever died, took the stairs or left the game in the
+## seconds after the last blow never got them
+func _ending() -> void:
+	if not prog.has("end_due"): return
+	if in_title or dying >= 0.0 or death_t > 0.0: later(1.0, _ending); return
+	prog.erase("end_due")
+	pages.show_story("end", func(): say("Endless mode is open: the Stair-Keep goes on past floor %d, and the floors keep getting harder." % DB.mt("final_floor", 20), Color("#ffcf6a")))
 
 
 ## a gnome (the foe that runs from you) caught and killed drops the purse it lifted: coins by its level, now and then

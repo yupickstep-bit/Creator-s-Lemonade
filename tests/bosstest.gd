@@ -244,6 +244,13 @@ func _ending() -> void:
 	await run(1.5)
 	check(g.quests.ach().has("f50"), "and Legend of the Depths is yours, there and then")
 	check(not await fell(20) and not await fell(30), "it plays once")
+	# nothing that happens in the seconds before the pages open takes them from you
+	for q in [["you die", func(): g.die()], ["you leave the game", func(): g.save_now(); g.to_title(); await run(4.0); g.continue_game(5)]]:
+		g.prog.erase("endless"); await floor_at(20); g.extras.colo.t = g.extras.colo.top; g.guard.dormant = false; g.guard.hp = 0.0
+		await run(1.0); var early: bool = g.pages.on or not g.prog.has("end_due")
+		await q[1].call(); await run(8.0, func(): return g.pages.on)
+		check(not early and g.pages.on and not g.in_title and g.death_t <= 0.0 and not g.prog.has("end_due"), "%s before the ending's pages open: they come when you are back" % q[0])
+		g.pages.close(); await run(0.2)
 	# below it the Depths go on
 	await floor_at(21)
 	check(g.guard != null and int(g.prog.best) >= 21 and g.extras.elevator != null, "the floors below 20 are open, and the lift")

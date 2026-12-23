@@ -150,7 +150,7 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   How many monsters live on a floor, and how few of them Elders: `_tune.crowd`, dealt round the rooms by turns. Each is `worth` so many of the
   crowd that stood there before (`Enemy.worth`): its EXP, coins, what may fall and the Depths' contracts count it so many times.
   A lord sleeps until you step into its hall (`Extras.doors_tick`) or shoot it; then the doors shut, but still let you in from outside.
-  Floor 20 (`final_floor`) is the end of the story: its Colossus brings the ending and Endless mode (`prog.endless`); the
+  Floor 20 (`final_floor`) is the end of the story: its Colossus brings the ending (owed as `prog.end_due` until you have seen it) and Endless mode (`prog.endless`); the
   floors below are Endless. The Colossus wakes further as you fight it (`_tune.colossus`: stages 1-5 on floor 10, 6-10 on
   floor 20, fully awake below): `colo.t` is its stage (what it can do), `Extras.colo_tier()` its floor (how hard it hits).
 - Hints for new players (owner, 21 Dec 2026): `scripts/hints.gd` (`Hints`, `g.hints`), text and numbers in `data/hints.json`.
