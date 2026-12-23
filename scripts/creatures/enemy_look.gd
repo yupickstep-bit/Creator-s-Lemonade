@@ -44,6 +44,7 @@ var sk_on := false           # an attack's clip is playing (strike()): it lasts 
 var sk_p: Array = []         # its pace: [up to this second of the attack, how fast the clip runs], ...
 var hit_cd := 0.0
 var dead := false
+var _fall := {}              # on its way down (_falling): {feel, f: CombatFeel.fall_of, t: down by then at the latest, sk, bone: what is watched, y: when it is down to here}
 var _fl0 := 0.0
 var _last_pos := Vector3.INF
 var _over := false
@@ -424,6 +425,7 @@ func _process(dt: float) -> void:
 	if ap and ap.speed_scale != sv: ap.speed_scale = sv
 	if dead:
 		if _where(get_parent()) != _home: queue_free()
+		if not _fall.is_empty(): _falling(dt * sv if _fall.bone >= 0 else dt)
 		if model != null and (_ly != _lift_to or model.position.y != _ly):
 			_ly = move_toward(_ly, _lift_to, _lift_v * dt); model.position.y = _ly
 		return
@@ -559,12 +561,37 @@ func leave_body() -> void:
 	if _has(cn):
 		_play(cn, bl("death", 0.2))
 		if anim and anim.has_animation(cn): ln = anim.get_animation(cn).length
+	_fall = {"feel": par.feel, "f": par.feel.fall_of(en), "t": minf(ln * 0.7, 1.2), "bone": -1}
+	if drop > 0.0: _fall.t = 0.45 - CombatFeel.at("fall.lead", float(_fall.f.heavy))
+	elif model != null:   # its chest is watched as it falls, or what stands highest in a body without one
+		var S := model.find_children("*", "Skeleton3D", true, false)
+		if not S.is_empty():
+			var sk := S[0] as Skeleton3D; var hi := -INF; var b := sk.find_bone("chest")
+			for i in range(sk.get_bone_count()) if b < 0 else [b]:
+				var y: float = (sk.global_transform * sk.get_bone_global_pose(i).origin).y - global_position.y
+				if y > hi: hi = y; _fall.bone = i
+			_fall.sk = sk
+			_fall.y = global_position.y + hi * CombatFeel.at("fall.start", float(_fall.f.heavy))
+			if hi < 0.45: _fall.bone = -1; _fall.t = 0.1   # (it lies low as it is)
 	en = null
 	var tw := create_tween()
 	if drop > 0.0: tw.tween_property(self, "position:y", -drop, 0.45).as_relative().set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 	tw.tween_interval(clampf(ln, 0.5, 3.0) + 1.2)
 	tw.tween_property(self, "position:y", -sink, 0.8).as_relative()
 	tw.tween_callback(queue_free)
+
+
+## the dead body goes down: its thud begins just before it lands (the sound's own thump comes a moment after its start)
+func _falling(dt: float) -> void:
+	_fall.t -= dt
+	var p := global_position
+	if _fall.bone >= 0 and is_instance_valid(_fall.sk):
+		var c: Vector3 = _fall.sk.global_transform * _fall.sk.get_bone_global_pose(_fall.bone).origin
+		if _fall.t > 0.0 and c.y > _fall.y: return
+		p.x = c.x; p.z = c.z
+	elif _fall.t > 0.0: return
+	var q := _fall; _fall = {}
+	q.feel.body_down(Vector3(p.x, Wild.gy(p.x, p.z), p.z), q.f)
 
 
 func _exit_tree() -> void:

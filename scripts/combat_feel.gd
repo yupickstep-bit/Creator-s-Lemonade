@@ -268,6 +268,26 @@ func on_kill(e) -> void:
 	rumble("kill")
 
 
+## how a foe of yours goes down: {w: its weight, heavy, mat}
+func fall_of(e) -> Dictionary:
+	var mat := mat_of(e)
+	var w: float = float(e.m.get("s", 1.0)) * num("fall.weight." + mat, 1.0)
+	return {"w": w, "heavy": w >= num("fall.heavy", 1.3), "mat": mat}
+
+
+## a dead body is about to reach the ground at `at` (its true place): it is heard by its weight, and as its trunk lands real dust
+## goes up; a big one is felt in the ground. Ghosts leave nothing to fall, slime only splashes
+func body_down(at_p: Vector3, f: Dictionary) -> void:
+	if f.mat == "ooze": play_at("hit_ooze", at_p, -8.0, 0.7)
+	if f.w <= 0.0 or (g.dun == g.wild and g.wild.in_water(at_p.x, at_p.z)): return
+	var h := float(f.heavy)
+	g.kit.sound("body_heavy" if f.heavy else "body_light", at_p, at("fall.vol", h, Vector2(-7.0, -3.0)), clampf(1.25 - 0.25 * f.w, 0.8, 1.15))
+	g.later(at("fall.lead", h, Vector2(0.21, 0.3)), func():
+		if g.in_title: return
+		var big: bool = f.w >= num("fall.ground", 1.6)
+		g.kit.play("slam" if big else "puff", at_p, {"look": "stone", "k": minf(f.w, 3.5) * num("fall.dust", 1.1) * (0.4 if big else 1.0), "quiet": true, "world": true}))
+
+
 # ---------------------------------------------------------------- what a foe is made of
 
 func mat_of(e) -> String:

@@ -239,6 +239,7 @@ func _ready() -> void:
 	check(not (kf in g.enemies) and g.feel.mark_c == Color("#ff5a4a"), "a kill shows a red hit marker")
 	await _hurt()
 	await _blows()
+	await _bodies()
 	await _near()
 	print("FEELTEST ", "OK" if fails == 0 else "FAILED", " (%d failed)" % fails)
 	get_tree().quit()
@@ -352,6 +353,26 @@ func _blows() -> void:
 	var d: Dictionary = await _swing(by.slash)
 	check(e.hp < 1e6 and "slash" in d.heard and has.call(d.heard, "hit_") and not has.call(d.heard, "parry"), "one that lands has the blade's bite and what it struck: %s" % [d.heard])
 	p.yaw = yaw0; clear_foes()
+
+
+## the dead have weight: a body lands with a thud by what it weighs, not in the moment it is struck
+func _bodies() -> void:
+	clear_foes()
+	for q in [["goblin", "body_light"], ["golem", "body_heavy"], ["ghost", ""]]:
+		var e = foe(q[0], 3.0); e.cd = 99.0
+		for i in 40:   # (until its model stands there)
+			await frames(1)
+			if e.look != null and e.look.model != null: break
+		var F: Dictionary = g.feel.fall_of(e)
+		_heard(); g.kill(e)
+		var early := _heard().any(func(n): return str(n).begins_with("body_"))
+		var t0: float = g.time; var n := ""
+		while g.time - t0 < 1.8 and n == "":
+			await frames(1)
+			for h in _heard(): if str(h).begins_with("body_"): n = str(h)
+		if q[1] == "": check(n == "" and F.w == 0.0, "nothing of a %s falls" % q[0])
+		else: check(n.begins_with(q[1]) and not early and g.time - t0 > 0.05, "a dead %s (weight %.1f) lands %.2f s after your blow: %s" % [q[0], F.w, g.time - t0, n])
+	clear_foes()
 
 
 ## close to death: a heart that quickens, colour that drains, and all of it gone once you are healed

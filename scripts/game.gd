@@ -1664,7 +1664,7 @@ func kill(e: Enemy) -> void:
 	Sfx.play("kill", -8.0)
 	e.voice("death")
 	if feel: feel.on_kill(e)
-	fx_ring(Vector3(e.x, 0.05, e.z), e.m.s * 0.8, Color(e.m.c))
+	if not AttackFx.on(): fx_ring(Vector3(e.x, 0.05, e.z), e.m.s * 0.8, Color(e.m.c))   # (else its body lands: CombatFeel.body_down)
 	var boss: bool = e.m.get("boss", false)
 	var elder: bool = e.m.get("elder", false)
 	var luck: float = player.st.get("luck", 0.0)
@@ -1744,6 +1744,7 @@ func kill(e: Enemy) -> void:
 			later(3.0, func(): pages.show_story("end", func(): say("Endless mode is open: the Stair-Keep goes on past floor %d, and the floors keep getting harder." % last, Color("#ffcf6a"))))
 		play_music("dun2")
 	e.leave_body()
+	if e.look == null or not e.look.dead: feel.body_down(Vector3(e.x, Wild.gy(e.x, e.z), e.z), feel.fall_of(e))   # no body stays: it is gone in its dust
 	e.queue_free()
 
 
