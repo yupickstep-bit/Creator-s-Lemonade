@@ -15,7 +15,7 @@ void fragment() {
 	float f = 1.0 - clamp(dot(out_n, normalize(VIEW)), 0.0, 1.0);   // 0 where it faces you .. 1 at its edge
 	float n = clouds();
 	float a = mix(hide.x, hide.y, smoothstep(thin.x, thin.y, f + (n - 0.5) * 0.9)) * here(n, -VERTEX.z);
-	float w = smoothstep(0.35, 0.8, f) * smoothstep(1.05, 0.85, f + n * 0.12) * (0.3 + 1.4 * n);
+	float w = smoothstep(0.2, 0.62, f) * smoothstep(1.0, 0.62, f + n * 0.12) * (0.3 + 1.4 * n);   // (a soft light inside its outline, never a line round it)
 	float l = legs(n);
 	ALBEDO = (core * lit * light * (1.0 + day * up) * a + rim * mix(1.0, lit, 0.3) * (w + veins * smoothstep(0.52, 0.8, n) * (1.0 - f)) * smoothstep(0.0, 0.12, a)) * l;
 	ALPHA = a * l;
