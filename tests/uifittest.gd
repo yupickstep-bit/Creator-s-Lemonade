@@ -243,7 +243,8 @@ func busy_hud() -> void:
 		GT.debug_to_boss(); await frames(2)
 		var boss = GT.masters()[0]; boss.dormant = false; boss.aggro = true; await frames(2)
 		g.set_process(false); g.guard = boss; g.boss_fight = true
-		var E: Array = g.enemies.filter(func(e): return e != boss); E.sort_custom(func(a, b): return str(a.m.name).length() > str(b.m.name).length())
+		var E: Array = g.enemies.filter(func(e): return e != boss and not e.has_meta("elite")); E.sort_custom(func(a, b): return str(a.m.name).length() > str(b.m.name).length())
+		GT.make_elite(E[0], ["regenerating", "explosive", "armored"])   # the longest name there is
 		g.look_t = E[0]; await look("busy_boss" + nm, hud); g.look_t = null
 		g.set_process(true); g.boss_fight = false; g.guard = null; GT.leave(); await frames(3)
 	hud.draw.disconnect(watch); UIKit._seen.erase(id); UIKit._clip.erase(id)

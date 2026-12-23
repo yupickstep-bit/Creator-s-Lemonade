@@ -443,7 +443,8 @@ func _target(V: Vector2) -> void:
 	if e == null or (g.boss_fight and e == g.guard): return
 	var w := 260.0
 	var o := Vector2(V.x / 2 - w / 2, 64 if not g.boss_fight else 76)
-	_txt(Vector2(V.x / 2, o.y), e.m.name, 16, Color(e.m.c).lerp(Color.WHITE, 0.5), HORIZONTAL_ALIGNMENT_CENTER, 0)
+	var z := UIKit.fit_size(e.m.name, 280.0, 16)   # an elite's three words and its name: about as wide as the bar, clear of the place's name in a boss fight (_title)
+	_txt(Vector2(V.x / 2, o.y), UIKit.cut(e.m.name, 280.0, z), z, Color(e.m.c).lerp(Color.WHITE, 0.5), HORIZONTAL_ALIGNMENT_CENTER, 0)
 	if e.ai == "spawner":
 		_txt(Vector2(V.x / 2, o.y + 20), "%d hit%s to shut it down" % [2 - e.sp_hits, "" if e.sp_hits == 1 else "s"], 14, Color("#e0b0ff"), HORIZONTAL_ALIGNMENT_CENTER, 0)
 		return

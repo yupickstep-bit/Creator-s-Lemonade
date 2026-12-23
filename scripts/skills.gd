@@ -217,4 +217,4 @@ static func mag_grow(g, cost: float) -> void:
 	c.mp = mp + cost / 100.0 / (1.0 + mp / 40.0)
 	Chars.dirty = true
 	if floori((mag_pow(g) - 1.0) / 0.05 + 1e-6) > floori((before - 1.0) / 0.05 + 1e-6):
-		g.say("Your magic grows: power ×%.2f. Every spell you cast makes it stronger." % mag_pow(g), Color("#7ab4ff"), true)
+		g.say("Your magic grows: power ×%.2f.%s" % [mag_pow(g), " Every spell you cast makes it stronger." if before < 1.05 else ""], Color("#7ab4ff"), true)   # why, the first time
