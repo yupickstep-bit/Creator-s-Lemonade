@@ -2,8 +2,9 @@ extends Node
 ## the mouse buttons, pressed for real (Input.parse_input_event), by a brand-new character made through the title and the
 ## creator: the left one always swings your main weapon, or your fists, and the right one your other hand; after every
 ## menu, with anything in your hands, with a click shorter than a frame, after dying, on a controller and with Player 2
-## in. Without a window the mouse can't be held (Player.mouse_on), so whether the game took it back is only checked in
-## one: xvfb-run -a godot --path . --rendering-driver opengl3 -- --clicktest. Run: -- --clicktest
+## in. And in all that time a new character earns no achievement for nothing. Without a window the mouse can't be held
+## (Player.mouse_on), so whether the game took it back is only checked in one:
+## xvfb-run -a godot --path . --rendering-driver opengl3 -- --clicktest. Run: -- --clicktest
 var g
 var fails := 0
 var foe = null
@@ -116,7 +117,7 @@ func _ready() -> void:
 	check(g.in_title and await press(g.title, "new") and g.lounge.visible, "New game opens the creator")
 	g.lounge.name_box.text = "Bram"
 	check(await press(g.lounge, "go") and g.in_town and not g.in_title, "Step into the light: you stand in Aldmoor")
-	var start: String = p.weapons[0].name
+	var start: String = p.weapons[0].name; var born: float = g.time; var feats: int = g.quests.ach().size()
 	await both(start, "Left fist", "straight after the creator")
 	# ---- on floor 1, a foe in reach
 	g.leave_town(1); await frames(3); set_foe()
@@ -163,6 +164,8 @@ func _ready() -> void:
 	S.fake.atk = true; await frames(4); S.fake.atk = false
 	check(foe.hp < h, "and Player 2's trigger swings Player 2's sword (%.0f)" % (h - foe.hp))
 	S.leave(""); await frames(2)
+	# ---- nothing you did so far is a feat (owner, 23 Dec 2026: a new character earned "Hoarder" at once)
+	check(g.time - born > 30.0 and g.quests.ach().size() == feats, "%d seconds into a new life no achievement was unlocked (%s)" % [g.time - born, g.quests.ach().keys()])
 	# ---- dead: your weapon is in the sack, so your fists swing
 	foe = null
 	p.hp = 0.0; await frames(4)
