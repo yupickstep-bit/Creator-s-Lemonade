@@ -9,7 +9,7 @@ extends Node
 const GONE := {"Armor Sack": ["saves.gd"], "Site of Grace": [], "Sites of Grace": [], "fountain": [], "fuse weapons": [], "Sockets": [], "dungeon portals by": [], "Hallowed Lands": [], "Frostlands": [],
 	"Brother Anselm": [], "Martha": [], "Old Tomas": [], "Oakmere": [], "Briarholt": [], "Rimeford": [], "Ashpit": [], "Dawnmere": [], "Saltwind": [],
 	"hundred floors": ["chronicle.json"], "hundredth floor": ["chronicle.json"], "hundred and one floors": [],   # the story ends on floor 20; the deed of clearing floor 100 stays
-	"Wizard Tower": ["story.json", "chronicle.json", "vast.json"], "Dungeon Gate": ["vast.json"],
+	"Wizard Tower": [], "Dungeon Gate": ["vast.json"],
 	"Shattered Plains": ["saves.gd"], "Voidbringer": ["saves.gd"], "void-thing": [], "Highprince": [], "highprince": [], "Heartgem": [], "heartgem": [], "Gemheart": [], "gemheart": [], "Desolation": [],
 	"Stormwarden": ["saves.gd"], "Lightweave": [], "ten heartbeats": [], "Ashborn": [], "Balrog": ["saves.gd"], "Shattered Ideal": ["saves.gd"], "Lirael": ["saves.gd"], "Iron Throne": ["saves.gd"], "Ten Crowns": []}
 const ART := ["looks.json", "creatures.json", "items_catalog.json", "weapon_parts.json"]   # art catalogues: nobody reads their names
@@ -92,6 +92,8 @@ func words() -> void:
 	var ch: Array = AldmoorMap.HOMES.chapel.r; var en: Array = AldmoorMap.SHOPS.enchant.r; var tv: Array = AldmoorMap.HOMES.tavern.r
 	var poi := func(k: String) -> Vector2: var o: Dictionary = Wyrm.pois.filter(func(q): return q.k == k)[0]; return Vector2(o.x, o.z)
 	var col: Dictionary = Structs.list.filter(func(q): return "Broken Colossus" in q.name)[0]
+	var hill := Vector2(Vast.GSITE.face.x, Vast.GSITE.face.z)
+	var nests: Array = Wyrm.pois.filter(func(q): return q.k == "gnest"); nests.sort_custom(func(a, b): return a.x < b.x)
 	var all := ""
 	for f in T: all += "\n".join(T[f]) + "\n"
 	for S: Array in [
@@ -109,6 +111,9 @@ func words() -> void:
 		["the ground moved in the south-west. Three towns stood there", way(home, land("ashen")) == "south-west"],
 		["The Drowned Kingdom, far to the south, past Ashenfall", beyond("ashen", Vector2.DOWN) == "drowned"],
 		["East of the Celestial Heights the land goes dark and red", beyond("divine", Vector2.RIGHT) == "wyrm"],
+		["They lie in one long line across the far north, Astraveth's in the west and Regnathar's in the east", nests[0].god == "space" and nests[-1].god == "ruler" and nests.all(func(q): return q.z < 900.0) and nests[-1].x - nests[0].x > 1200.0],
+		["It lies in the Forest west of here, under a hill that is not a hill", way(home, hill) == "west" and Wild.land_at(hill.x, hill.y) == "forest"],
+		["The woods it kept are the Verdant Expanse, south-west of there", way(hill, land("verdant")) == "south-west"],
 		["The far north-east, past the Celestial Heights", way(home, poi.call("anelse")) == "north-east"],
 		["a cathedral that rings every hour, east of the storms", beyond("thunder", Vector2.RIGHT) == "hour"],
 		["in the north of what is now the Sunscorch Desert", poi.call("vking").y < land("desert").y],

@@ -926,7 +926,7 @@
 		"dragon.fifth": "They say the Four made room for a fifth. For $pname. I don't know what that means either.",
 		"dragon.sovereign": "Regnathar bowed his head to $pname. A finger's width. Every dragon saw it.",
 		"dragon.last": "Eryndor's spear hangs beside $pname's now. Nobody touches them.",
-		"forbidden.sealed": "There's a lead box under the Wizard Tower, and only $pname has the key.",
+		"forbidden.sealed": "There's a lead box under the Collegium in Lumenspire, and only $pname has the key.",
 		"forbidden.master": "$pname read the book that reads back. All seven sections. Look at their eyes sometime.",
 		"forbidden.champion": "The Pale Broker says $pname works for him. I'd not believe a word he says.",
 		"forbidden.void": "$pname can step where forgotten things go. My aunt saw them vanish in the market.",
@@ -945,7 +945,7 @@
 		"beast.wild": "$pname belongs more to the forest than the town now. We've noticed.",
 		"beast.dragon": "A young dragon chose $pname. Not as a mount. As kin, Rowan says.",
 		"beast.protector": "Ommorak walks again. The hill west of here got up and walked, and $pname asked it to.",
-		"beast.last": "$pname wrote down everything Sennet Orrow knew. The Wizard Tower wanted a copy.",
+		"beast.last": "$pname wrote down everything Sennet Orrow knew. The Collegium in Lumenspire wanted a copy.",
 		"fallen.redeemed": "Ser Maren Holt's name is back on the wall of honours. $pname did that. Garran Vale saw it.",
 		"fallen.buried": "Some old business about Ashenfall. $pname let it lie, they say. Best for everyone.",
 		"fallen.avenger": "$pname named the houses that profited from Ashenfall, in the square. It was not pretty.",
@@ -1039,7 +1039,7 @@
 			"lock": "Finish the storyline \"The Blood of the First Dragon\".",
 			"p": [
 				"Before the Gods, something nested in the north and dreamed of fire with wings. The dragons are its children. When the Eleven sealed themselves away and left the world to itself, every dragon of the Wyrmreach flew south at once, the First Flight, to see whether the world was safe to leave alone. The sky was dark for three days. They decided it was not. So they went home and shut the north behind them, and Regnathar has kept it shut ever since.",
-				"Pyrrhax was not an attack. He was a scout, sent south to look again, and he burned what frightened him, which was everything; the Warden Corvane killed him, and the dragons never forgot it, and never blamed him. Since then the four God Dragons have sat at the four corners of the empty square in the far north and told every dragon to stay home. When a hunter asks them what they are keeping, they say only: \"We keep the north shut.\"",
+				"Pyrrhax was not an attack. He was a scout, sent south to look again, and he burned what frightened him, which was everything; the Warden Corvane killed him, and the dragons never forgot it, and never blamed him. Since then the four God Dragons have lain in one line across the far north and told every dragon to stay home. When a hunter asks them what they are keeping, they say only: \"We keep the north shut.\"",
 				"Eryndor, who killed nineteen dragons, spent fifty years believing they were beasts. His partner spent twenty years writing down that they had rules: that every dragon looks first; that the Rime dragons warn three times and the Shadow dragons never; that they bury their dead when nobody is watching. She was right. In the fortieth year of Aldric's reign one more dragon came south, Vharagos, to see what the people of the south had become, and was beaten, and bowed, and flew north to tell the others."
 			]
 		},
@@ -1103,7 +1103,7 @@
 			"lock": "Finish \"What the Stones Remember\".",
 			"p": [
 				"A single page appeared in the Old Kings' Hall one morning, older than anything Archivist Velmora had ever handled. It lists eleven things: three that walk, four that fly, one that guards, one that is chained, one that sleeps, one that weeps.",
-				"The three that walk are the Wanderers, Orm, Hesk and Vael, and they were spared by the Wardens because they bear the locks. The four that fly are the God Dragons at the corners of the empty square, and the one that guards is Anelse, kneeling among them; none of them guards the others, and all of them guard the same door in the north. The one that is chained is Vaseshamel, \"lest he be offered a fourth wish\", and for four hundred years he has not been shouting at servants: he has been shouting \"no\". The one that sleeps is the Sleeper Below. The Depths are not a crack but a shaft, dug down to it by Gorath to keep an eye on it, and it sleeps so that something else stays shut.",
+				"The three that walk are the Wanderers, Orm, Hesk and Vael, and they were spared by the Wardens because they bear the locks. The four that fly are the God Dragons in their line across the far north, and the one that guards is Anelse, kneeling before them; none of them guards the others, and all of them guard the same door in the north. The one that is chained is Vaseshamel, \"lest he be offered a fourth wish\", and for four hundred years he has not been shouting at servants: he has been shouting \"no\". The one that sleeps is the Sleeper Below. The Depths are not a crack but a shaft, dug down to it by Gorath to keep an eye on it, and it sleeps so that something else stays shut.",
 				"The one that weeps is Lefisha. The eleven are the locks on one prison, the last thing the Eleven made together, before Harishmal died and they could not bear the sight of each other. What is inside was there before the Gods, and it is starting to wake. Whether it is the same thing that nested in the north and dreamed the dragons, the page does not say. The dragons, asked, say only that they keep the north shut."
 			]
 		}
