@@ -458,6 +458,7 @@ func knock() -> void:
 func _dusk() -> void:
 	var p = g.player; var F: Dictionary = D._tune.fight
 	if not (g.in_wild and not g.in_cave and g.mounts.night()) or g.mounts.riding() or _slept() or P.why_not() != "" or not _heart(): return
+	if g.enemies.any(func(e): return e.aggro and Vector2(e.x - p.x, e.z - p.z).length() < 25.0): return   # (it waits until you are alone)
 	var at := Vector2.INF; var best := -INF
 	for i in 48:   # open ground a few steps off, before your eyes if it can be
 		var v := Vector2.from_angle(i * 2.4); var q := Vector2(p.x, p.z) + v * lerpf(float(F.from), float(F.to), i / 47.0)
@@ -532,7 +533,8 @@ func _fight(dt: float) -> void:
 	if not is_instance_valid(foe): foe = null; return
 	var F: Dictionary = D._tune.fight; var p = g.player; var twin: bool = fight.id == "shadow_twin"
 	fight.t += dt
-	g.wild_spawn_t = maxf(g.wild_spawn_t, 1.0)   # nothing new wanders in on it
+	g.wild_spawn_t = maxf(g.wild_spawn_t, 1.0)   # one against one: nothing new wanders in on it, and nobody about takes notice
+	for e in g.enemies: if e != foe and not e.aggro: e.set("note", 0.0)
 	if fight.ph != "off":
 		if fight.at.distance_to(Vector2(p.x, p.z)) > float(F.leave_m): _over("left"); return
 		if twin and not g.mounts.night(): _over("dawn"); return
@@ -546,7 +548,7 @@ func _fight(dt: float) -> void:
 			_face(dt)
 			if twin: PowerShade.fade(fight.mesh, clampf(fight.t / float(F.up_s), 0.0, 1.0))
 			if fight.t >= float(F.up_s):
-				fight.ph = "on"; g.enemies.append(foe); foe.aggro = true; foe.cd = 0.6; Sfx.play("kill", -6.0, 0.7)
+				fight.ph = "on"; g.enemies.append(foe); foe.aggro = true; foe.tac_al = true; foe.cd = 0.6; Sfx.play("kill", -6.0, 0.7)   # (tac_al: it calls nobody)
 		"on":
 			foe.aggro = true
 			if foe.hp < foe.max_hp: fight.hit += dt

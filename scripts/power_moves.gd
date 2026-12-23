@@ -19,7 +19,6 @@ const NEARLY := 0.03
 
 var P: Powers
 var g
-var _own_kit: AttackFx = null
 var _go := {}              # the dash under way
 var _leap := {}            # the leap under way
 var _waves: Array = []
@@ -30,11 +29,8 @@ var _hung: Array = []      # bolts hanging in broken time (Frozen Thunder): [foe
 var _back: Array = []      # flying fists that come back
 
 
-## the attack effects (the game's own once it has them)
-func kit() -> AttackFx:
-	if g.get("kit") != null: return g.kit
-	if _own_kit == null: _own_kit = AttackFx.new(); _own_kit.g = g; g.add_child(_own_kit)
-	return _own_kit
+## the attack effects
+func kit() -> AttackFx: return g.kit
 
 
 func busy() -> bool: return not _go.is_empty() or not _leap.is_empty()
@@ -43,7 +39,6 @@ func busy() -> bool: return not _go.is_empty() or not _leap.is_empty()
 func clear() -> void:
 	for s in _suns: if is_instance_valid(s.node): s.node.queue_free()
 	_go = {}; _leap = {}; _waves = []; _air = []; _beams = []; _suns = []; _hung = []; _back = []
-	if _own_kit: _own_kit.clear()
 
 
 # ---------------------------------------------------------------- the words
@@ -325,7 +320,6 @@ func tick(dt: float) -> void:
 		if not (o in g.pshots): _back.erase(o)
 		elif float(o.ret) > 0.0 and g.dun.is_wall(o.pos.x + o.vel.x * 0.05, o.pos.z + o.vel.z * 0.05): o.ret = 0.0   # a wall turns it too
 		if float(o.ret) <= 0.0: o.hs.clear(); _back.erase(o)   # on its way back it hits them again
-	if _own_kit: _own_kit.tick(dt)
 
 
 ## in steps that stop at any wall, like walking (Dungeon.move): it can never end inside one

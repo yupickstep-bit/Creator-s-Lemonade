@@ -13,7 +13,7 @@ func run(test) -> void:
 	t = test; g = t.g; P = t.P; X = P.looks
 	t.check(X != null, "power_looks.gd is there")
 	if X == null: return
-	sounds()
+	sounds(); g.kit.clear()   # (what the parts before drew)
 	var q0 := str(Settings.S.get("quality", "full"))
 	for q in ["potato", "light", "full", "high"]:
 		Settings.S["quality"] = q; Settings.apply(g)
@@ -36,7 +36,7 @@ func left() -> String:
 
 
 func clean() -> String:
-	P.moves.clear(); X.clear()
+	P.moves.clear(); X.clear(); g.kit.clear()
 	await get_tree().process_frame
 	return left()
 
@@ -50,7 +50,7 @@ func lasting(q: String) -> void:
 		t.step(0.5)
 		if not X._on.has(id) or X._on[id].k < 0.9: bad.append(id + " doesn't show"); continue
 		if P.on.has(id):
-			P.on_clear(); await get_tree().process_frame
+			P.on_clear(); g.kit.clear(); await get_tree().process_frame   # (as Game._clear does)
 			if left() != "": bad.append("%s leaves %s when you change place" % [id, left()])
 			t.step(0.1)
 			if not X._on.has(id): bad.append(id + " is not put up again")
@@ -76,7 +76,7 @@ func moment(q: String) -> void:
 		for i in 8: t.step(0.1); most = maxi(most, K._live.size() + X._bits.size() + K._spikes.size() + K._breath.size() + g.pshots.size())
 		if most == 0: bad.append(id + " draws nothing")
 		if most > many[1]: many = [id, most]
-		P.on_clear(); await get_tree().process_frame
+		P.on_clear(); g.kit.clear(); await get_tree().process_frame
 		if left() != "": bad.append("%s leaves %s when you change place in the middle of it" % [id, left()])
 		P.cd.clear(); P.use(0)
 		t.step(4.8); t.no_foes()

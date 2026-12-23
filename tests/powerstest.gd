@@ -77,7 +77,7 @@ func step(secs: float, foes := false) -> void:
 	for i in ceili(secs / DT):
 		g.time += DT
 		steady(); look()
-		P.tick(DT)
+		P.tick(DT); g.kit.tick(DT)
 		if foes: for e in g.enemies: P.tick_foe(e, DT)
 		else: for e in g.enemies: e.stunT = maxf(0.0, e.stunT - DT)
 		g._tick_pshots(DT)

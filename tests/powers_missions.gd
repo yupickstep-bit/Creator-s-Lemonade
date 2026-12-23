@@ -35,7 +35,7 @@ func hall() -> void:
 ## a character who has done nothing yet, standing where they stand
 func anew(bare := true) -> void:
 	t.fresh(bare, Vector2(p.x, p.z))
-	P.S().m = {}; P.S().c = {}; g.spec.S().c = {}; g.prog.erase("gate"); g.prog.erase("giants")
+	P.S().m = {}; P.S().c = {}; g.spec.S().c = {}; g.prog.erase("gate"); g.prog.erase("giants"); g.prog.best = 1
 	M._own = null; g.msgs = []; M._look()
 
 
@@ -308,11 +308,16 @@ func red() -> void:
 	hall()
 
 
+## one potion, to the last drop
+func potion() -> void:
+	p.potions = 3; p.hp = 1.0; p.pot_cd = 0.0; p.drink_potion(g); await run_for(1.0, func(): return p.drink_t <= 0.0)
+
+
 ## Time Break: from walking in to the clear, not a drop and not a fall
 func time() -> void:
 	await plains(); anew(); M.begin("time_break")
 	var q := await gate_in("D"); master(q); check(P.rank("time_break") == 0, "a rank D gate is not enough for Time Break"); await out()
-	q = await gate_in("C"); p.potions = 3; p.hp = 1.0; p.pot_cd = 0.0; p.drink_potion(g); look()
+	q = await gate_in("C"); await potion(); look()
 	check(p.potions == 2 and said("Time Break"), "a potion drunk behind the gate: one line says it no longer counts")
 	await out(); g.gates.enter(q); await run_for(0.2); g.msgs = []; look()
 	check(not said("Time Break"), "said once, not again on the way back in")
@@ -323,8 +328,7 @@ func time() -> void:
 	check(g.in_town, "a fall behind the gate, and you wake in Aldmoor")
 	g.enter_wild(); await run_for(0.2); q.state = "open"; g.gates.enter(q); await run_for(0.2); master(q)
 	check(q.state == "cleared" and P.rank("time_break") == 0, "that gate no longer counts either"); await out()
-	p.potions = 3; p.hp = 1.0; p.pot_cd = 0.0; p.drink_potion(g)
-	q = await gate_in("C"); await out(); g.gates.enter(q); await run_for(0.2); master(q)
+	await potion(); q = await gate_in("C"); await out(); g.gates.enter(q); await run_for(0.2); master(q)
 	check(P.rank("time_break") == 1, "a potion before the gate is no matter: a rank C gate walked through dry is Time Break")
 	hall()
 
@@ -545,15 +549,19 @@ func shadow() -> void:
 	p.x = at.x; p.z = at.y; g.sky.tod = 0.4; g.sky.force_wx = "clear"
 	await run_for(8.0, func(): return M._signs.has("market")); await run_for(1.0)
 	p.x = at.x; p.z = at.y; anew(false); p.x = at.x; p.z = at.y
-	M.begin("shadow_twin"); g.sky.tod = 0.4; await run_for(1.0)
+	g.wild_spawn_t = 1e9; M.begin("shadow_twin"); g.sky.tod = 0.4; await run_for(1.0)
 	check(M.foe == null, "by day your shadow lies where it should")
-	g.sky.tod = 0.7; await run_for(1.0, func(): return M.foe != null)
+	var e0 = t.foe(6.0); e0.aggro = true; g.sky.tod = 0.7; await run_for(0.6)
+	check(M.foe == null, "nor does it get up while something is after you")
+	t.no_foes(); await run_for(1.0, func(): return M.foe != null)
 	check(M.foe != null and M.fight.id == "shadow_twin" and said("Your shadow gets up"), "after dark, at the heart of a ruin, it gets up")
 	if M.foe == null: hall(); return
 	var d: float = Vector2(M.foe.x - p.x, M.foe.z - p.z).length()
 	check(d > 3.5 and d < 9.0 and not g.dun.collide(M.foe.x, M.foe.z, 0.3), "a few steps off, on open ground (%.1f m)" % d)
 	await run_for(3.0, func(): return M.fight.ph == "on")
 	check(M.fight.ph == "on" and M.foe.dmg > 0.0 and M.foe.m.name == "Your Shadow", "and fights")
+	e0 = t.foe(7.0); e0.aggro = false; await run_for(2.0); check(not e0.aggro, "one against one: another foe seven steps off takes no notice")
+	g.enemies.erase(e0); e0.queue_free()
 	# you leave: it is gone, and not back tonight
 	p.x += 45.0; await run_for(0.3); check(M.fight.is_empty() or M.fight.ph == "off", "leave it, and it lies down")
 	await run_for(2.5); p.x = at.x; p.z = at.y; await run_for(1.0)
@@ -584,7 +592,7 @@ func shadow() -> void:
 			if p.hp < p.max_hp and Vector2(M.foe.x, M.foe.z).distance_to(at) > 3.0: far = true; break
 		check(M.foe.gear == q[1] and far, "with a %s in your hand it strikes you from afar" % q[0])
 		M._gone()
-	hall()
+	g.wild_spawn_t = 0.0; hall()
 
 
 ## only when asked for (PM=levels), for tuning: how long both fights last and what they cost, at other levels
