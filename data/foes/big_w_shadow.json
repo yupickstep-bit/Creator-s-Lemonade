@@ -1,0 +1,9 @@
+{
+	"_doc": "The Shadow Dragon: a Wyrmreach dragon (big_w.json) that is gone when you look, and beside you when you look again.",
+	"like": "big_w",
+	"look": "w_shadow",
+	"with": [
+		{"name": "dark", "use": ["gap"], "kind": "blink", "range": [1.6, 7.6], "angle": 180, "windup": 0.55, "active": 0.1, "recovery": 0.7, "damage": 0, "poise": 0, "cooldown": 7.0, "weight": 1.2, "next": [["snap", 1.0]], "clip": "attack_roar", "raise": 0.2, "hit": 0.5, "far": 1.8, "behind": 0.6, "cue": "cue_gap"}
+	],
+	"lord": {"hp_k": [[1, 0.8], [3, 1.8], [5, 2.2], [10, 6.5], [20, 6.5], [40, 8.5], [80, 7.0]], "dmg_k": 0.9, "poise": 70, "pause": [0.6, 1.8], "with": []}
+}

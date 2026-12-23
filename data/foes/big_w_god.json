@@ -1,0 +1,30 @@
+{
+	"_doc": "What the four God Dragons share (name_<theirs>.json): fourteen metres of dragon that stands over you. Its jaws come down to you from above, its claw sends a furrow through the ground, it drops its whole weight where you stand. Under its neck its breath can't reach you: then come the wings and the ground itself. It turns slowly: run round it, and mind the tail. From half its health on it leaves the ground.",
+	"look": "w_god",
+	"big": true,
+	"ground": true,
+	"stand": 4.2,
+	"turn": 1.4,
+	"run": 2.4,
+	"poise": 260,
+	"moves": {"circle": 1.0, "in": 2.5, "off": 0.5, "hold": 5.0},
+	"hp_k": [[70, 0.42], [118, 1.0]],
+	"dmg_k": 0.2,
+	"most_hit": [[1, 0.3], [5, 0.38], [10, 0.42]],
+	"pause": [0.6, 1.8],
+	"phase": {},
+	"attacks": [
+		{"name": "bite", "use": ["quick"], "range": [0, 6.2], "angle": 40, "windup": 0.78, "active": 0.15, "recovery": 0.95, "damage": 1.0, "poise": 60, "cooldown": 1.6, "weight": 1.0, "clip": "attack_bite", "raise": 0.3, "hit": 0.58, "reach": 3.6, "arc": 17, "lunge": 3.6, "lunge_t": 0.3, "end": 2.8, "rear": 5, "tip": 8, "cue": "cue_beast_quick", "snd": "bite"},
+		{"name": "furrow", "use": ["quick", "ranged"], "kind": "wave", "range": [0, 8.6], "angle": 45, "windup": 0.8, "active": 0.1, "recovery": 0.9, "damage": 0.8, "poise": 45, "cooldown": 4.5, "weight": 1.1, "next": [["furrow_2", 0.9]], "clip": "attack_claw_swipe", "raise": 0.3, "hit": 0.53, "v": 10.0, "len": 10.0, "wide": 2.0, "look": "stone", "rear": 14, "tip": 4, "lunge_t": 0.26, "cue": "cue_beast_quick", "snd": "claw"},
+		{"name": "furrow_2", "kind": "wave", "range": [0, 9.0], "angle": 55, "windup": 0.62, "active": 0.1, "recovery": 0.95, "damage": 0.8, "poise": 45, "cooldown": 0, "weight": 0, "next": [["snap", 0.7]], "clip": "attack_claw_swipe", "raise": 0.3, "hit": 0.53, "v": 10.0, "len": 10.0, "wide": 2.0, "look": "stone", "rear": 11, "tip": 4, "lunge_t": 0.24, "snd": "claw"},
+		{"name": "snap", "range": [0, 7.4], "angle": 45, "windup": 0.72, "active": 0.15, "recovery": 1.35, "damage": 1.2, "poise": 70, "cooldown": 0, "weight": 0, "clip": "attack_bite", "raise": 0.3, "hit": 0.58, "reach": 3.6, "arc": 17, "lunge": 4.6, "lunge_t": 0.34, "end": 2.8, "rear": 5, "tip": 8, "snd": "bite"},
+		{"name": "crush", "use": ["delayed"], "kind": "pound", "range": [0, 5.2], "angle": 60, "windup": 1.45, "active": 0.15, "recovery": 1.8, "damage": 2.0, "poise": 120, "cooldown": 8.0, "weight": 0.7, "armor": true, "clip": "wing_buffet", "raise": 0.4, "hit": 0.66, "leap": 5.4, "R": 3.0, "rise": 1.6, "lunge_t": 0.45, "end": 1.8, "look": "stone", "cue": "cue_beast_heavy", "snd": "body_heavy"},
+		{"name": "breath", "use": ["ranged", "delayed"], "kind": "breath", "range": [1.0, 9.4], "angle": 45, "windup": 1.05, "active": 2.0, "recovery": 1.4, "damage": 0.75, "poise": 15, "cooldown": 9.0, "weight": 1.1, "clip": "breath_ground", "raise": 0.35, "hit": 0.5, "reach": 10.5, "arc": 15, "turn": 14, "rear": 8, "lunge_t": 0.4, "cue": "cue_beast_heavy", "snd": "breath"},
+		{"name": "ram", "use": ["gap"], "range": [4.4, 9.4], "angle": 35, "windup": 1.0, "active": 0.2, "recovery": 1.3, "damage": 1.3, "poise": 90, "cooldown": 6.0, "weight": 1.1, "clip": "dive", "raise": 0.1, "hit": 0.5, "reach": 3.4, "arc": 17, "lunge": 6.4, "lunge_t": 0.6, "end": 2.6, "push": 2.0, "cue": "cue_beast_gap", "snd": "body_heavy"},
+		{"name": "wings", "use": ["quick", "around"], "kind": "pound", "range": [0, 2.4], "angle": 180, "windup": 0.9, "active": 0.14, "recovery": 1.2, "damage": 0.65, "poise": 100, "cooldown": 6.5, "weight": 0.9, "clip": "wing_buffet", "raise": 0.4, "hit": 0.66, "R": 7.2, "over": 9.0, "look": "stone", "push": 3.4, "cue": "cue_beast_around", "snd": "swing_huge"},
+		{"name": "tail", "use": ["around"], "range": [0, 2.8], "angle": [95, 180], "windup": 0.85, "active": 0.22, "recovery": 1.25, "damage": 1.0, "poise": 80, "cooldown": 4.0, "weight": 1.5, "clip": "attack_tail_sweep", "raise": 0.3, "hit": 0.53, "tail": true, "reach": 2.6, "arc": 48, "lunge": 0.0, "push": 2.0, "cue": "cue_beast_around", "snd": "swing_huge"},
+		{"name": "quake", "use": ["delayed", "around"], "kind": "ring", "range": [0, 6.0], "angle": 180, "windup": 1.2, "active": 0.1, "recovery": 1.5, "damage": 0.9, "poise": 60, "cooldown": 11.0, "weight": 0.8, "armor": true, "clip": "attack_claw_swipe", "raise": 0.3, "hit": 0.53, "R": 13.0, "v": 7.5, "look": "stone", "rear": 19, "tip": 5, "lunge_t": 0.3, "cue": "cue_stone_step", "snd": "slam"},
+		{"name": "from_above", "use": ["gap", "delayed"], "kind": "pound", "range": [2.0, 9.4], "angle": 90, "windup": 1.4, "active": 0.3, "recovery": 1.9, "damage": 1.9, "poise": 130, "cooldown": 10.0, "weight": 1.1, "phase": 2, "armor": true, "clip": "dive", "raise": 0.1, "hit": 0.5, "leap": 16.0, "R": 3.8, "lunge_t": 0.75, "rise": 5.0, "end": 3.0, "look": "stone", "cue": "cue_beast_heavy", "snd": "swing_huge"},
+		{"name": "storm", "use": ["ranged", "delayed"], "kind": "spikes", "range": [0, 9.4], "angle": 180, "windup": 1.3, "active": 0.1, "recovery": 1.6, "damage": 1.0, "poise": 45, "cooldown": 13.0, "weight": 1.0, "phase": 2, "armor": true, "clip": "enrage", "raise": 0.2, "hit": 0.5, "pat": "under", "drop": "light", "n": 9, "gap": 0.38, "R": 1.5, "fuse": 0.95, "cue": "phase_roar", "cue_vol": -8, "snd": "blast"}
+	]
+}

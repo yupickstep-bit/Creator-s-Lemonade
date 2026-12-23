@@ -1,0 +1,15 @@
+{
+	"_doc": "Regnathar: a God Dragon (big_w_god.json) that is used to being obeyed. Its cry bows your knees; then its decree comes down on the spot you stand on. Lightning runs in its furrows. Its dragons come when it calls (scripts/wyrm.gd). At half its health the crown burns: ring after ring, and a storm that follows you.",
+	"like": "big_w_god",
+	"look": "w_god_ruler",
+	"dmg_k": 0.17,
+	"with": [
+		{"name": "furrow", "look": "shock"},
+		{"name": "furrow_2", "look": "shock"},
+		{"name": "sceptre", "use": ["ranged"], "kind": "shot", "range": [3.0, 9.4], "angle": 50, "windup": 0.9, "active": 0.1, "recovery": 1.0, "damage": 0.7, "poise": 25, "cooldown": 4.5, "weight": 1.0, "clip": "attack_breath", "raise": 0.35, "hit": 0.5, "bolt": "shock", "n": 5, "fan": 58, "v": 12.0, "size": 1.6, "rad": 0.5, "cue": "cue_cast", "snd": "zap"},
+		{"name": "decree", "use": ["ranged", "delayed"], "kind": "spikes", "range": [1.5, 9.4], "angle": 180, "windup": 1.0, "active": 0.1, "recovery": 1.2, "damage": 1.1, "poise": 50, "cooldown": 7.5, "weight": 1.0, "clip": "attack_roar", "raise": 0.2, "hit": 0.5, "pat": "under", "drop": "light", "n": 4, "gap": 0.55, "R": 1.5, "fuse": 0.85, "cue": "cue_cast", "snd": "zap"},
+		{"name": "kneel", "use": ["delayed", "ranged"], "kind": "breath", "range": [0.5, 8.0], "angle": 45, "windup": 1.15, "active": 0.7, "recovery": 0.9, "damage": 0.5, "poise": 60, "cooldown": 12.0, "weight": 0.9, "next": [["decree", 0.8]], "clip": "attack_roar", "raise": 0.2, "hit": 0.5, "scream": 2.6, "reach": 11.0, "arc": 34, "turn": 18, "every": 9.0, "slow": 2.0, "rear": 16, "tip": 4, "lunge_t": 0.3, "look": "ghost", "cue": "cue_heavy", "snd": "screech"},
+		{"name": "crown", "use": ["delayed", "around"], "kind": "ring", "range": [0, 8.0], "angle": 180, "windup": 1.25, "active": 0.1, "recovery": 1.5, "damage": 1.0, "poise": 55, "cooldown": 11.0, "weight": 1.0, "phase": 2, "armor": true, "clip": "attack_claw_swipe", "raise": 0.3, "hit": 0.53, "R": 13.0, "v": 7.5, "n": 2, "gap": 0.9, "rear": 19, "tip": 5, "lunge_t": 0.3, "cue": "cue_stone_step", "snd": "shock_hit"},
+		{"name": "storm", "gap": 0.34, "fuse": 0.85, "snd": "zap"}
+	]
+}

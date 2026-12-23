@@ -29,6 +29,7 @@
   "The Chronomancer": "golem",
   "Nyx the Starless": "gb_riftcaller",
   "Overseer Mk-IX": "gazer",
+  "Anelse, Angel of the Last Light": "people:anelse",
   "Kagemaru the Ronin": "people:samurai",
   "The Bone King": "skeleton",
   "Talos the Bronze Sentinel": "golem",
@@ -212,6 +213,9 @@
    "parts": [{"part": "robe", "tint": "{c}"}, {"part": "hood", "tint": "{c}"}, {"part": "belt", "tint": "#2a1a14"}, {"part": "shoes", "tint": "#2a1a14"}], "wear": 0.6},
   "ghost": {"sex": "m", "skin": "#c8d0f0", "hair_colour": "#d0d8ff", "eye_colour": "#e0f0ff", "eye_glow": true, "aura": "#9fb4ff", "ghost": 0.5,
    "parts": [{"part": "robe", "tint": "{c}"}, {"part": "hood", "tint": "{c}"}, {"part": "hair_long", "tint": "#d0d8ff"}], "wear": 0.2},
+  "anelse": {"sex": "f", "skin": "#a8a196", "hair_colour": "#a89c80", "eye_colour": "#fff4d0", "eye_glow": true, "aura": "#8a7c58", "keys": {"face_soft": 0.6},
+   "parts": [{"part": "hair_flowing", "tint": "#a89c80"}, {"part": "dress", "tint": "#8f897c"}, {"part": "sash", "tint": "#8a6c2a"}, {"part": "cloak", "tint": "#8f897c"}, {"part": "bracers", "tint": "#7a6128"}],
+   "armour": {"head": "sunhalo"}, "wear": 0.1},
   "samurai": {"sex": "m", "skin": "#d8b088", "hair_colour": "#101010", "eye_colour": "#2a1a10", "keys": {"build_muscular": 0.5},
    "parts": [{"part": "hair_ponytail", "tint": "#101010"}, {"part": "gambeson", "tint": "{c}"}, {"part": "pants", "tint": "#1a1a20"}, {"part": "sash", "tint": "#8a1a1a"}],
    "armour": {"head": "dreadvisor", "chest": "scale", "legs": "steeltassets", "feet": "sandals"}, "wear": 0.5}

@@ -418,7 +418,7 @@ func _sweep(q: Dictionary, o: Dictionary) -> float:
 ## the thread of light from its eye along `way`, at the height of your chest where you stand
 func _thread(e, q: Dictionary, o: Dictionary, way: Vector2, lk: String) -> void:
 	var p = g.player; var a := _from(e, q); var L := _open(Vector2(a.x, a.z), way, num(q, "len"))
-	if e.sk_ph == 1 or not o.has("slope"): o.slope = (Wild.gy(p.x, p.z) + Player.EYE - 0.3 - a.y) / maxf(1.0, Vector2(p.x - a.x, p.z - a.z).length())
+	if e.sk_ph == 1 or num(q, "sweep") > 0.0 or not o.has("slope"): o.slope = (Wild.gy(p.x, p.z) + Player.EYE - 0.3 - a.y) / maxf(1.0, Vector2(p.x - a.x, p.z - a.z).length())
 	o.a = a; o.b = a + Vector3(way.x, o.slope, way.y) * L
 	if not o.has("beam"): o.beam = g.kit.beam(o.a, o.b, lk, num(q, "wide") * 0.75); o.n.append(o.beam)
 	AttackFx.aim(o.beam, o.a, o.b)

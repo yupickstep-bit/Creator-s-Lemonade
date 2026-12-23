@@ -1,0 +1,12 @@
+{
+	"_doc": "The Tide Dragon: a Wyrmreach dragon (big_w.json). A wall of water comes from its claws: jump it, or step aside. Its breath makes you heavy.",
+	"like": "big_w",
+	"look": "w_tide",
+	"with": [
+		{"name": "breath", "look": "water", "slow": 1.2},
+		{"name": "spit", "bolt": "water", "look": "water"},
+		{"name": "sky", "look": "water"},
+		{"name": "swell", "use": ["ranged"], "kind": "wave", "range": [1.4, 6.8], "angle": 40, "windup": 0.86, "active": 0.1, "recovery": 1.05, "damage": 1.1, "poise": 50, "cooldown": 6.0, "weight": 1.0, "clip": "attack_claw_swipe", "raise": 0.3, "hit": 0.53, "v": 8.5, "len": 5.6, "wide": 0.8, "look": "water", "push": 1.0, "cue": "cue_wet_heavy", "snd": "body_heavy"}
+	],
+	"lord": {"hp_k": [[1, 0.8], [3, 1.8], [5, 2.2], [10, 6.5], [20, 6.5], [40, 8.5], [80, 7.0]], "dmg_k": 0.9, "poise": 70, "pause": [0.6, 1.8], "with": []}
+}

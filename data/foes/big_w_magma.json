@@ -1,0 +1,11 @@
+{
+	"_doc": "The Magma Dragon: a Wyrmreach dragon (big_w.json). Where it falls on you the ground stays molten.",
+	"like": "big_w",
+	"look": "w_magma",
+	"with": [
+		{"name": "crush", "land": {"what": "pool", "R": 1.2, "life": 4.5, "damage": 0.1, "look": "fire"}},
+		{"name": "from_above", "land": {"what": "pool", "R": 1.6, "life": 4.5, "damage": 0.1, "look": "fire"}},
+		{"name": "spit", "n": 3}
+	],
+	"lord": {"hp_k": [[1, 0.8], [3, 1.8], [5, 2.2], [10, 6.5], [20, 6.5], [40, 8.5], [80, 7.0]], "dmg_k": 0.9, "poise": 70, "pause": [0.6, 1.8], "with": []}
+}

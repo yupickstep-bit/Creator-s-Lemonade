@@ -437,7 +437,7 @@ func start_fight(id: String) -> void:
 		var f0: int = g.floor_n; g.floor_n = 118
 		e = g.spawn(_god_def(id), N.x + 0.5, N.z + 0.5); g.floor_n = f0; gods[id] = e
 	e.dormant = false; e.aggro = true; e.set_meta("rgod", id); e.set_meta("lv", 118)
-	boss_floor(e, 120.0)
+	g.strikes.ask(e); boss_floor(e, 120.0)   # (the health its table gives it first: the floor has the last word)
 	g.guard = e; g.boss_fight = true
 	fight = {"id": id, "e": e, "t": 0.0, "sp": 6.0}
 	g.shake(1.2); Sfx.play("rumble", 0.0)
@@ -471,30 +471,32 @@ func _fight_tick(dt: float) -> void:
 	if randf() < dt / 3.5: g.shake(0.35)
 	F.sp -= dt * g.powers.time_k(e)
 	if F.sp <= 0.0:
-		F.sp = {"ruler": 14.0, "wealth": 8.0, "space": 9.0, "time": 10.0}[F.id]
+		F.sp = {"ruler": 30.0, "wealth": 8.0, "space": 9.0, "time": 10.0}[F.id]   # (ruler: his dragons fight like the wild ones now, so between two calls there is time for him alone)
 		match F.id:
-			"space":
+			"space" when e.sk_on != 1:   # (with real attacks it folds the distance itself: data/foes/name_astraveth_the_space_dragon.json)
 				var a := randf() * TAU; var r := 12.0 + randf() * 20.0
 				var x: float = N.x + 0.5 + cos(a) * r; var z: float = N.z + 0.5 + sin(a) * r
 				g.fx_ring(Vector3(e.x, 0.2, e.z), 4.0, Color("#9ab0ff"))
 				if not g.dun.collide(x, z, e.wall_r()) and not g.wild.in_water(x, z): e.x = x; e.z = z   # never into rock or the sea
 				g.fx_ring(Vector3(x, 0.2, z), 4.0, Color("#9ab0ff"))
 				g.say("Astraveth folds the distance and is somewhere else.", Color("#9ab0ff"))
-			"time":
+			"time" when e.sk_on != 1:   # (now whatever of its attacks touches you slows you; this one nobody could step out of)
 				g.vast.give_fx("drag", 3.5); g.say("Chronavar slows the moment around you.", Color("#7affe8"))
 			"wealth":
 				var lost: int = mini(p.coins, roundi(p.coins * 0.02))
 				if lost > 0: p.coins -= lost; coins_seen = p.coins; g.say("Aurumvex's gold-storm tears %d coins from your purse!" % lost, Color("#ffd84a"))
 			"ruler":
-				for k in 2:
+				var more := 0 if g.enemies.any(func(q): return q.has_meta("rgodM")) else 2   # two at its side, and more only when both have fallen
+				for k in more:
 					var a2 := randf() * TAU
 					var x2: float = N.x + 0.5 + cos(a2) * 14.0; var z2: float = N.z + 0.5 + sin(a2) * 14.0
 					if g.wild.is_wall(x2, z2): continue
 					var f0: int = g.floor_n; g.floor_n = 112
-					var m = g.spawn(def(RWY.keys()[randi() % 12], 1), x2, z2)
+					var m = g.spawn(def(RWY.keys()[randi() % 12], 0), x2, z2)   # young ones: you see him over them, and they fall fast
 					g.floor_n = f0
 					m.minion = true; m.set_meta("rgodM", true); m.set_meta("lv", 112); m.aggro = true
-				g.say("Regnathar calls his dragons to him!", Color("#c070ff"))
+					m.set_meta("horde", true)   # like a Titan's followers they strike by turns, and softer: the fight is with him
+				if more > 0: g.say("Regnathar calls his dragons to him!", Color("#c070ff"))
 
 
 func _god_down(e) -> void:
@@ -672,6 +674,12 @@ func anelse_near():
 	return null
 
 
+## what she is when she wakes
+static func anelse_def() -> Dictionary:
+	return {"no": 7590, "name": "Anelse, Angel of the Last Light", "body": "demon", "boss": true, "s": 5.0, "hp": 8000.0, "c": "#fff4d0", "acc": "#fff4d0", "el": "holy",
+		"shot": "boss", "rate": 1.15, "dmg": 30.0, "kit": ["laser", "spiral", "runes", "meteors", "homing3"], "minF": 1, "fly": false, "elder": false, "voice": "wisp"}   # (chimes, deep ones)
+
+
 ## you pull the Last Light: it is yours, for now
 func pull() -> void:
 	var A := poi("anelse")
@@ -682,12 +690,10 @@ func pull() -> void:
 	g.shake(1.0); Sfx.play("magic")
 	g.say("You pull out the Last Light! Anelse wakes. Defeat her or the blade returns to her hands.", Color("#ffcf9a"))
 	var f0: int = g.floor_n; g.floor_n = maxi(110, Wild.level_at(A.x, A.z) + 8)
-	var m := {"no": 7590, "name": "Anelse, Angel of the Last Light", "body": "demon", "boss": true, "s": 5.0, "hp": 8000.0, "c": "#fff4d0", "acc": "#fff4d0", "el": "holy",
-		"shot": "boss", "rate": 1.15, "dmg": 30.0, "kit": ["laser", "spiral", "runes", "meteors", "homing3"], "minF": 1, "fly": false, "elder": false}
-	var e = g.spawn(m, A.x + 0.5, A.z + 0.5)
+	var e = g.spawn(anelse_def(), A.x + 0.5, A.z + 0.5)
 	g.floor_n = f0
 	e.set_meta("ranel", true); e.set_meta("lv", 110); e.aggro = true
-	boss_floor(e, 90.0)
+	g.strikes.ask(e); boss_floor(e, 90.0)
 	g.guard = e; g.boss_fight = true
 	an = {"e": e, "t": 600.0}
 	g.fx_ring(Vector3(A.x + 0.5, 0.2, A.z + 0.5), 6.0, Color("#fff4d0"))

@@ -13,6 +13,41 @@ func frames(n: int) -> void:
 	for i in n: await get_tree().process_frame
 
 
+func called() -> int: return g.enemies.filter(func(q): return is_instance_valid(q) and q.has_meta("rgodM")).size()
+
+
+## you stand by its nest and it rises
+func fight_at(id: String):
+	var N := Wyrm.poi("gnest", id)
+	g.player.x = N.x + 0.5; g.player.z = N.z + 40.0
+	g.wyrm.start_fight(id)
+	g.strikes.ask(g.wyrm.fight.e)
+	return g.wyrm.fight.e
+
+
+## every dragon, god and Anelse fights by its own real attacks (data/foes), standing on its feet, and bites forward
+func attacks(ge) -> void:
+	var p = g.player; var none: Array = []; var k := {}
+	for t in Wyrm.RWY:
+		for age in 3:
+			var d = g.spawn(Wyrm.def(t, age), p.x + 30.0, p.z)
+			g.strikes.ask(d)
+			if d.sk_on != 1 or d.fly: none.append(d.m.name)
+			elif t == "fire": k[age] = float(Strikes.find(d.sk_row, "bite").reach)
+			g.enemies.erase(d); d.queue_free()
+	check(none.is_empty(), "all twelve kinds of dragon, at every age, fight by real attacks, on their feet %s" % [none if not none.is_empty() else ""])
+	check(k[0] < k[1] and k[1] < k[2], "the older the dragon, the further it bites (%.1f, %.1f, %.1f m)" % [k[0], k[1], k[2]])
+	for m in Wyrm.RGOD.keys().map(func(id): return g.wyrm._god_def(id)) + [Wyrm.anelse_def()]:
+		var b = g.spawn(m, p.x + 60.0, p.z)
+		g.strikes.ask(b)
+		check(b.sk_on == 1 and not b.fly and b.sk_row.attacks.size() >= 14 and b.sk_row.has("phase"), "%s fights by attacks of its own (%d)" % [m.name, b.sk_row.get("attacks", []).size()])
+		g.enemies.erase(b); b.queue_free()
+	var a: Animation = ge.look.anim.get_animation("attack_bite"); var far := -9.0
+	for t in a.get_track_count():
+		if a.track_get_type(t) == Animation.TYPE_POSITION_3D and str(a.track_get_path(t)).ends_with(":root"): far = a.position_track_interpolate(t, 0.55).z
+	check(far > 1.0, "a God Dragon's body goes with its bite, not back from it (%.1f)" % far)
+
+
 func _ready() -> void:
 	g = get_parent()
 	await get_tree().process_frame
@@ -137,10 +172,24 @@ func _ready() -> void:
 	W.start_fight("wealth")
 	var ge = W.fight.e
 	check(ge.m.name.begins_with("Aurumvex") and not ge.dormant and g.guard == ge, "fight Aurumvex")
+	attacks(ge)
 	ge.hp = 0.0; g.kill(ge)
 	check(int(W.G().wealth.dead) == 1 and g.pickups.any(func(q): return q.kind == "item" and q.it.get("name", "") == "Aurumvex's Fang"), "she falls, and her fang is yours")
 	for i in 3: W.tick(0.05)
 	check(not W.gods.has("wealth"), "she never rises again")
+	# what the others do besides their attacks
+	fight_at("ruler")
+	for i in 3: W.fight.sp = 0.0; W._fight_tick(0.01)
+	check(called() == 2, "Regnathar has two of his dragons at his side however often he calls (%d)" % called())
+	var one = g.enemies.filter(func(q): return q.has_meta("rgodM"))[0]
+	g.enemies.erase(one); one.queue_free(); W.fight.sp = 0.0; W._fight_tick(0.01)
+	check(called() == 1, "one falls: no other comes while its brother still flies")
+	p.z += 400.0; W._fight_tick(0.01)
+	check(W.fight.is_empty() and called() == 0, "walk away and they are gone with him")
+	var sp = fight_at("space"); var at := Vector2(sp.x, sp.z)
+	W.fight.sp = 0.0; W._fight_tick(0.01)
+	check(Vector2(sp.x, sp.z) == at, "Astraveth only folds the distance as an attack of its own, never in the middle of one")
+	p.z += 400.0; W._fight_tick(0.01)
 	# the page, the map, the save
 	W.god_page = "time"; g.stations.open("rgod"); await frames(2); g.stations.close()
 	g.worldmap.open(); await frames(2); g.worldmap.close()

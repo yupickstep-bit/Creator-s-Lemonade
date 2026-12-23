@@ -157,7 +157,7 @@ func _build(m: Dictionary) -> bool:
 	if wisp == null:
 		anim = model.find_child("AnimationPlayer", true, false)
 		fights = FolkClips.attach_fight(anim, id)   # the fighting moves ("fight/..."), for bodies on the people skeleton
-		_set_loops()
+		_set_loops(); _bite_forward()
 	# size: max(height, width) (or the length for long, low bodies) = s * k, like the old sprite
 	var sz := box.size
 	box_h = sz.y
@@ -219,6 +219,21 @@ func _set_loops() -> void:
 			if str(cn) == "" or not anim.has_animation(str(cn)): continue
 			var a := anim.get_animation(str(cn))
 			if a.loop_mode != Animation.LOOP_LINEAR: a.loop_mode = Animation.LOOP_LINEAR
+
+
+## the pack's dragons were made to draw BACK in the moment they bite (their root goes against the way they look: 1.6 m for a God Dragon), so the jaws
+## snapped shut far from what the bite hits: turned round they go to it. (The clips belong to the file, shared by all who wear it: done once.)
+func _bite_forward() -> void:
+	if anim == null or C.get("rig", "") != "dragon": return
+	for cn in anim.get_animation_list():
+		if not str(cn).begins_with("attack"): continue
+		var a := anim.get_animation(cn)
+		for t in a.get_track_count():
+			if a.track_get_type(t) != Animation.TYPE_POSITION_3D or not str(a.track_get_path(t)).ends_with(":root") or a.track_is_compressed(t): continue
+			var back := false
+			for i in a.track_get_key_count(t): back = back or (a.track_get_key_value(t, i) as Vector3).z < -0.1
+			if back:
+				for i in a.track_get_key_count(t): a.track_set_key_value(t, i, (a.track_get_key_value(t, i) as Vector3) * Vector3(1, 1, -1))
 
 
 ## the model's bounds at rest, from its meshes (local transforms only: it isn't in the tree yet)
@@ -344,7 +359,7 @@ func strike(slot: String, raise: float, hit: float, T: float, act: float, rec: f
 	if not _has(cn): return
 	var ap := wisp.anim if wisp else anim
 	var again: bool = ap != null and ap.current_animation == cn
-	_play(cn, bl("strike_in", 0.12))
+	_play(cn, bl("strike_in", 0.12) * clampf(foot / 3.0, 1.0, 3.0))   # (a giant takes longer to come into a pose)
 	if again or from > 0.0: ap.seek(from)
 	cur = "attack"; once_t = 0.0; sk_on = true
 	var ln := ap.get_animation(cn).length if ap and ap.has_animation(cn) else 0.8

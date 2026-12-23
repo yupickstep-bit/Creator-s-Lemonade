@@ -6,7 +6,8 @@ class_name Strikes
 ## it just used being less likely. The attack draws back and is held, turning with you; its line is set lock_s before the
 ## blow; it steps or leaps in; it hurts you only during its active moment, once; then it stands open: your chance. A
 ## combination goes on only while you are in reach. Between attacks it circles, steps in, backs off or stands (pace).
-## Your blows drain a hidden bar (struck): empty, it staggers.
+## Your blows drain a hidden bar (struck): empty, it staggers. A giant's row may rear it up as it draws back and lean it into
+## the blow ("rear", "tip": degrees), or turn its back on you so that its tail comes round ("tail": true).
 ##
 ## Numbers for all: data/foes/_shared.json "tune". What a monster knows and wants (noticing, losing you, answering what
 ## it sees you do) is scripts/foe_mind.gd. The state lives on the Enemy (sk_*). Enemy.tick asks turn() when its clock
@@ -80,7 +81,7 @@ static func at_level(C, lv: float, def := 1.0) -> float:
 
 
 ## one monster's file; "like" copies another's under its own keys; "on": false = not ready yet, the old way
-static func file_of(key: String) -> String: return key.replace(":", "_").replace(" ", "_").to_lower()
+static func file_of(key: String) -> String: return key.replace(":", "_").replace(" ", "_").replace(",", "").to_lower()
 static func table(key: String) -> Dictionary:
 	if not _tables.has(key):
 		var r := _read(DIR + file_of(key) + ".json")
@@ -147,8 +148,8 @@ func _find(e) -> Dictionary:
 	if not _found.has(key):
 		_found[key] = {}
 		var L: Array = [id, "gm_" + id.get_slice("_", id.get_slice_count("_") - 1) if id.begins_with("gm_") else "", b + "." + e.gear, b]
-		if big:   # its own by name, then by the model it wears, then by its body (a floor's lord is its body's ordinary one, grown)
-			L = ["name_" + str(e.m.get("name", "")), "big_" + id, "big_" + b] + (L if e.m.get("guardian", false) else [])
+		if big:   # its own by name, then by the model it wears (or that family of models: w_), then by its body (a floor's lord is its body's ordinary one, grown)
+			L = ["name_" + str(e.m.get("name", "")), "big_" + id, "big_" + id.get_slice("_", 0), "big_" + b] + (L if e.m.get("guardian", false) else [])
 		for k in L:
 			if str(k) == "" or ":" in str(k): continue   # ("people:knight" is a look, not a file)
 			var r := table(str(k))
@@ -438,6 +439,11 @@ func tick_e(e, dt: float, d: float, ux: float, uz: float) -> void:
 
 ## off the ground: small bodies leap at your chest, where you can see them
 func _rise(e, q: Dictionary, lt: float) -> void:
+	if q.has("rear") or q.has("tip"):   # a giant rears up as it draws back (degrees), its hind feet where they stand, and leans down into its blow: its jaws come to where you are
+		var w: float = e.sk_t - e.sk_T; var come := smoothstep(-lt, 0.0, w)
+		var up := sin(deg_to_rad(float(q.get("rear", 0.0)))) * smoothstep(0.0, e.sk_T * 0.6, e.sk_t) * (1.0 - come)
+		e.pitch = deg_to_rad(float(q.get("tip", 0.0))) * come * (1.0 - smoothstep(0.0, 0.7, w - e.sk_act)) - asin(up)
+		e.bob = up * e.cr / 3.0
 	var h := float(q.get("rise", 0.0))
 	if h <= 0.0 or e.sk_ph < 2: return
 	if e.look: h = minf(h, maxf(0.1, g.dun.ceil_at(e.x, e.z) - e.look.half_h * 2.0 - 0.3))   # a big one has no room to leap high under a roof (it stretches, too)
@@ -453,6 +459,7 @@ func _set_line(e, q: Dictionary, lock: float, lt: float) -> void:
 	e.sk_ph = 2
 	var fw := Vector2(sin(e.yaw), cos(e.yaw))
 	e.sk_dir = fw
+	if q.get("tail", false): e.sk_dir = -fw; return   # behind it: only where its tail is
 	if float(q.get("arc", 50.0)) >= 180.0: return   # a blow all round it has no line
 	var to := Vector2(p.x, p.z) + pv * lock * StrikeKinds.num(q, "lead", num("lead", 0.6)) - Vector2(e.x, e.z)
 	var L := to.length()

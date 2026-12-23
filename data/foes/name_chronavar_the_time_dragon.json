@@ -1,0 +1,17 @@
+{
+	"_doc": "Chronavar: a God Dragon (big_w_god.json) and a clock. It ticks: ring, ring, ring, and each must be jumped. A hand of light goes round; the second you just stood in is struck; it stands where it will be in a moment. Whatever of it touches you makes you slow. At half its health both hands go round at once.",
+	"like": "big_w_god",
+	"look": "w_god_time",
+	"dmg_k": 0.32,
+	"without": ["quake"],
+	"with": [
+		{"name": "breath", "slow": 1.6},
+		{"name": "ticks", "use": ["delayed", "around"], "kind": "ring", "range": [0, 8.0], "angle": 180, "windup": 1.2, "active": 0.1, "recovery": 1.4, "damage": 0.8, "poise": 45, "cooldown": 10.0, "weight": 1.0, "armor": true, "clip": "attack_claw_swipe", "raise": 0.3, "hit": 0.53, "R": 13.0, "v": 7.5, "n": 3, "gap": 0.85, "slow": 1.2, "rear": 19, "tip": 5, "lunge_t": 0.3, "cue": "cue_stone_step", "snd": "rune_burst"},
+		{"name": "hand", "use": ["ranged", "delayed"], "kind": "beam", "range": [1.0, 9.4], "angle": 55, "windup": 1.35, "active": 1.7, "recovery": 1.5, "damage": 1.3, "poise": 40, "cooldown": 9.0, "weight": 1.0, "armor": true, "clip": "attack_breath", "raise": 0.35, "hit": 0.5, "len": 17.0, "wide": 0.5, "sweep": 150, "slow": 1.5, "cue": "beam_charge", "snd": "beam"},
+		{"name": "seconds", "use": ["ranged", "delayed"], "kind": "spikes", "range": [1.5, 9.4], "angle": 180, "windup": 1.0, "active": 0.1, "recovery": 1.2, "damage": 1.0, "poise": 45, "cooldown": 8.0, "weight": 1.0, "clip": "attack_roar", "raise": 0.2, "hit": 0.5, "pat": "under", "drop": "light", "n": 5, "gap": 0.6, "R": 1.4, "fuse": 0.9, "cue": "cue_cast", "snd": "holy_cast"},
+		{"name": "a_moment_on", "use": ["gap"], "kind": "blink", "range": [3.0, 9.4], "angle": 180, "windup": 0.65, "active": 0.1, "recovery": 0.9, "damage": 0, "poise": 0, "cooldown": 9.0, "weight": 1.1, "next": [["the_hour", 1.0]], "clip": "attack_roar", "raise": 0.2, "hit": 0.5, "far": 3.6, "behind": 0.6, "cue": "cue_gap"},
+		{"name": "the_hour", "kind": "pound", "range": [0, 8.0], "angle": 180, "windup": 1.1, "active": 0.15, "recovery": 1.6, "damage": 1.6, "poise": 100, "cooldown": 0, "weight": 0, "armor": true, "clip": "attack_claw_swipe", "raise": 0.3, "hit": 0.53, "ahead": 7.6, "R": 3.2, "look": "holy", "slow": 1.2, "rear": 19, "tip": 6, "lunge_t": 0.3, "cue": "cue_beast_heavy", "snd": "holy_hit"},
+		{"name": "both_hands", "use": ["delayed", "around"], "kind": "beam", "range": [0, 9.4], "angle": 180, "windup": 1.45, "active": 2.6, "recovery": 1.8, "damage": 1.3, "poise": 40, "cooldown": 13.0, "weight": 1.0, "phase": 2, "armor": true, "clip": "attack_breath", "raise": 0.35, "hit": 0.5, "len": 15.0, "wide": 0.5, "sweep": 330, "slow": 1.5, "cue": "beam_charge", "snd": "beam"},
+		{"name": "storm", "gap": 0.42, "fuse": 0.85, "slow": 1.2, "snd": "holy_cast"}
+	]
+}

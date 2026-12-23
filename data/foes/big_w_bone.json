@@ -1,0 +1,9 @@
+{
+	"_doc": "The Bone Dragon: a Wyrmreach dragon (big_w.json) long dead. Ribs come up out of the ground all round you, one after another.",
+	"like": "big_w",
+	"look": "w_bone",
+	"with": [
+		{"name": "ribs", "use": ["ranged", "delayed"], "kind": "spikes", "range": [1.2, 7.0], "angle": 90, "windup": 0.95, "active": 0.1, "recovery": 1.15, "damage": 1.1, "poise": 45, "cooldown": 7.0, "weight": 1.0, "clip": "attack_roar", "raise": 0.2, "hit": 0.5, "pat": "under", "n": 4, "gap": 0.42, "R": 0.62, "fuse": 0.75, "model": "spike_bone", "look": "soul", "cue": "cue_bone_heavy", "snd": "spike"}
+	],
+	"lord": {"hp_k": [[1, 0.8], [3, 1.8], [5, 2.2], [10, 6.5], [20, 6.5], [40, 8.5], [80, 7.0]], "dmg_k": 0.9, "poise": 70, "pause": [0.6, 1.8], "with": []}
+}

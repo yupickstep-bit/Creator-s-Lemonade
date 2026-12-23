@@ -1,0 +1,9 @@
+{
+	"_doc": "The Crystal Dragon: a Wyrmreach dragon (big_w.json) that shakes splinters of light out of its wings, five at a time and spread wide: stand between them.",
+	"like": "big_w",
+	"look": "w_crystal",
+	"with": [
+		{"name": "splinters", "use": ["ranged"], "kind": "shot", "range": [1.6, 7.6], "angle": 45, "windup": 0.8, "active": 0.1, "recovery": 0.95, "damage": 0.7, "poise": 20, "cooldown": 4.5, "weight": 1.1, "clip": "attack_wing_buffet", "raise": 0.4, "hit": 0.66, "bolt": "holy", "n": 5, "fan": 62, "v": 11.0, "size": 0.9, "cue": "cue_cast", "snd": "holy_cast"}
+	],
+	"lord": {"hp_k": [[1, 0.8], [3, 1.8], [5, 2.2], [10, 6.5], [20, 6.5], [40, 8.5], [80, 7.0]], "dmg_k": 0.9, "poise": 70, "pause": [0.6, 1.8], "with": []}
+}

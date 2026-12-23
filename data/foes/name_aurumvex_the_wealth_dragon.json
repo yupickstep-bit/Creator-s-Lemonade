@@ -1,0 +1,17 @@
+{
+	"_doc": "Aurumvex: a God Dragon (big_w_god.json) whose gold is molten. It spits it in heaps that lie where they fall, and it drips from wherever its weight comes down: the longer you take, the less ground is left to you. At half its health the breath does not end, and all of its hoard comes down.",
+	"like": "big_w_god",
+	"look": "w_god_wealth",
+	"dmg_k": 0.175,
+	"without": ["storm"],
+	"with": [
+		{"name": "crush", "look": "fire", "land": {"what": "pool", "R": 2.6, "life": 5.0, "damage": 0.1, "look": "fire"}},
+		{"name": "from_above", "look": "fire", "land": {"what": "pool", "R": 3.0, "life": 6.0, "damage": 0.1, "look": "fire"}},
+		{"name": "breath", "active": 2.4, "snd": "fire_breath"},
+		{"name": "gold", "use": ["ranged"], "kind": "lob", "range": [3.0, 9.4], "angle": 50, "windup": 1.0, "active": 0.1, "recovery": 1.1, "damage": 0.9, "poise": 40, "cooldown": 5.0, "weight": 1.2, "clip": "attack_roar", "raise": 0.2, "hit": 0.5, "bolt": "fire", "n": 4, "gap": 0.18, "spread": 3.6, "size": 1.9, "R": 1.6, "land": {"what": "pool", "R": 1.5, "life": 5.0, "damage": 0.1, "look": "fire"}, "cue": "cue_beast_heavy", "snd": "fire_cast"},
+		{"name": "coins", "use": ["ranged", "quick"], "kind": "shot", "range": [2.0, 9.4], "angle": 45, "windup": 0.85, "active": 0.1, "recovery": 0.9, "damage": 0.65, "poise": 25, "cooldown": 4.5, "weight": 1.0, "clip": "attack_breath", "raise": 0.35, "hit": 0.5, "bolt": "fire", "n": 3, "gap": 0.22, "v": 12.0, "size": 1.6, "rad": 0.5, "cue": "cue_cast", "snd": "fire_cast"},
+		{"name": "rain_of_gold", "use": ["ranged", "delayed"], "kind": "spikes", "range": [1.0, 9.4], "angle": 180, "windup": 1.05, "active": 0.1, "recovery": 1.2, "damage": 1.0, "poise": 45, "cooldown": 10.0, "weight": 0.9, "clip": "attack_roar", "raise": 0.2, "hit": 0.5, "pat": "under", "drop": "meteor", "n": 4, "gap": 0.55, "R": 1.5, "fuse": 1.0, "cue": "cue_cast", "snd": "fire_cast"},
+		{"name": "smelter", "use": ["ranged", "delayed"], "kind": "breath", "range": [0.5, 9.4], "angle": 60, "windup": 1.2, "active": 3.4, "recovery": 1.8, "damage": 0.75, "poise": 15, "cooldown": 13.0, "weight": 1.0, "phase": 2, "armor": true, "clip": "breath_ground", "raise": 0.35, "hit": 0.5, "reach": 11.0, "arc": 20, "turn": 24, "rear": 10, "lunge_t": 0.4, "look": "fire", "cue": "phase_roar", "cue_vol": -8, "snd": "fire_breath"},
+		{"name": "the_hoard", "use": ["ranged", "delayed"], "kind": "lob", "range": [0, 9.4], "angle": 180, "windup": 1.3, "active": 0.1, "recovery": 1.6, "damage": 0.9, "poise": 40, "cooldown": 13.0, "weight": 1.0, "phase": 2, "armor": true, "clip": "enrage", "raise": 0.2, "hit": 0.5, "bolt": "fire", "n": 9, "gap": 0.14, "spread": 7.0, "size": 1.9, "R": 1.6, "land": {"what": "pool", "R": 1.5, "life": 6.0, "damage": 0.1, "look": "fire"}, "cue": "phase_roar", "cue_vol": -8, "snd": "fire_cast"}
+	]
+}

@@ -1,0 +1,10 @@
+{
+	"_doc": "The Sun Dragon: a Wyrmreach dragon (big_w.json) with one long look of light: a thread follows you, holds still, then burns.",
+	"like": "big_w",
+	"look": "w_sun",
+	"with": [
+		{"name": "ray", "use": ["delayed", "ranged"], "kind": "beam", "range": [1.6, 7.0], "angle": 35, "windup": 1.05, "active": 0.2, "recovery": 1.2, "damage": 1.4, "poise": 40, "cooldown": 7.0, "weight": 0.9, "armor": true, "clip": "breath_ground", "raise": 0.35, "hit": 0.5, "len": 8.0, "wide": 0.28, "cue": "beam_charge", "snd": "beam"},
+		{"name": "sky", "drop": "light"}
+	],
+	"lord": {"hp_k": [[1, 0.8], [3, 1.8], [5, 2.2], [10, 6.5], [20, 6.5], [40, 8.5], [80, 7.0]], "dmg_k": 0.9, "poise": 70, "pause": [0.6, 1.8], "with": []}
+}

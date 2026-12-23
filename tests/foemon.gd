@@ -1,8 +1,8 @@
 extends RefCounted
 ## A monster by a short name, for the tests and tools about their attacks (striketest, foeduel, foeshots):
 ##   body | body.gear (goblin.archer) | gm_<theme>_<kind> | name:<part of a boss's name> | master:<gate theme id> |
-##   titan:<its id> | lair:<goblin, orc, dragon or devil>,
-##   then +elder, +elite, +lord (a floor's lord on that body), +<element>.
+##   titan:<its id> | lair:<goblin, orc, dragon or devil> | god:<space, time, wealth or ruler> | anelse | wyrm:<kind of dragon>,
+##   then +elder, +elite, +lord (a floor's lord on that body), +<element>, +young (a dragon; else it is grown).
 static func spec(s: String) -> Dictionary:
 	var L := s.split("+", false); var o := {"id": L[0], "gear": "", "elder": false, "elite": false, "lord": false, "el": ""}
 	for i in range(1, L.size()):
@@ -25,6 +25,9 @@ static func mon(g, s: String, floor_n := 3) -> Dictionary:
 		return {}
 	if o.id.begins_with("master:"): return g.gates.boss_def(o.id.substr(7))
 	if o.id.begins_with("lair:"): return RealmWorld.lair_def(o.id.substr(5))
+	if o.id.begins_with("god:"): return g.wyrm._god_def(o.id.substr(4))
+	if o.id.begins_with("wyrm:"): return Wyrm.def(o.id.substr(5), 2 if o.elder else (0 if o.el == "young" else 1))
+	if o.id == "anelse": return Wyrm.anelse_def()
 	if o.id.begins_with("titan:"):
 		for T in Realms.TITANS: if str(T.id) == o.id.substr(6): return RealmWorld.titan_def(T)
 		return {}
@@ -42,10 +45,17 @@ static func mon(g, s: String, floor_n := 3) -> Dictionary:
 
 ## set down at a spot, awake or not; ready to fight by its table
 static func put(g, s: String, x: float, z: float, floor_n := 3):
+	if s == "": return null   # (a table only others build on)
 	var o := spec(s); var m := mon(g, s, floor_n)
 	if m.is_empty(): return null
 	if o.id.begins_with("name:"): m.dmg *= DB.boss_k("dmg_k", maxi(0, (floor_n - 5) / 10), 2.4); m.s = float((DB.mt("named_boss", {}) as Dictionary).get("s", 3.2))
 	if o.id.begins_with("titan:") or o.id.begins_with("lair:"): return giant(g, m, x, z, floor_n)
+	if o.id.begins_with("god:") or o.id == "anelse":   # as Wyrm.start_fight and Wyrm.pull set them down
+		var own: Array = [110, 90.0] if o.id == "anelse" else [118, 120.0]
+		var f0: int = g.floor_n; g.floor_n = own[0]
+		var b = g.spawn(m, x, z); g.floor_n = f0
+		b.x = x; b.z = z; b.set_meta("lv", own[0]); g.strikes.ask(b); g.wyrm.boss_floor(b, own[1])
+		return b
 	var e = g.spawn(m, x, z)
 	e.x = x; e.z = z
 	if o.id.begins_with("name:"):   # as the Depths set it down
@@ -77,12 +87,16 @@ static func who(g, file: String) -> String:
 	if file.begins_with("name_"):
 		for T in Realms.TITANS: if Strikes.file_of("name_" + str(T.name)) == file: return "titan:" + str(T.id)
 		for k in ["goblin", "orc", "dragon", "devil"]: if Strikes.file_of("name_" + str(RealmWorld.lair_def(k).name)) == file: return "lair:" + k
+		for k in Wyrm.RGOD: if Strikes.file_of("name_" + str(g.wyrm._god_def(k).name)) == file: return "god:" + str(k)
+		if Strikes.file_of("name_" + str(Wyrm.anelse_def().name)) == file: return "anelse"
 		for m in DB.BOSSES: if Strikes.file_of("name_" + str(m.name)) == file: return "name:" + str(m.name)
 		return ""
 	if not file.begins_with("big_"):
 		for m in DB.MONS: if bool(m.get("elder", false)) and EnemyLook.resolve(m) == file and str(m.body) != file: return str(m.body) + "+elder"   # a model only the old ones wear
 		return file
 	var id := file.substr(4)
+	if id == "w": return "wyrm:fire"
+	if id.begins_with("w_") and Wyrm.RWY.has(id.substr(2)): return "wyrm:" + id.substr(2)
 	for m in DB.BOSSES: if str(m.body) == id: return "name:" + str(m.name)
 	for T in g.gates.TH.get("themes", []): if EnemyLook.resolve(g.gates.boss_def(str(T.id))) == id: return "master:" + str(T.id)
 	return ""

@@ -383,6 +383,7 @@ func face_dir(px: float, pz: float) -> float:
 	if chargeT > 0.0: return atan2(cdx, cdz)
 	if leapT > 0.0: return atan2(ldx, ldz)
 	if rollT > 0.0: return atan2(rdx, rdz)
+	if sk_ph > 0 and sk.get("tail", false): return yaw if sk_ph > 1 else atan2(x - px, z - pz)   # it turns its back on you: the tail comes round
 	if sk_ph >= 2: return atan2(sk_dir.x, sk_dir.y)   # its attack's line is set
 	if sk_ph == 1 and str(sk.get("kind", "")) == "pound" and sk_at.distance_to(Vector2(x, z)) > 0.1: return atan2(sk_at.x - x, sk_at.y - z)   # it looks where it will strike
 	if sk_on == 1 and (not aggro or lost_t > 0.3): return gaze   # calm, or looking for you
@@ -484,7 +485,8 @@ func tick(dt: float, g) -> void:
 	var x_was := x; var z_was := z
 	var dx: float = p.x - x; var dz: float = p.z - z
 	var d := maxf(0.001, sqrt(dx * dx + dz * dz))
-	var sees: bool = d < 11.0 and g.dun.los(x, z, p.x, p.z)
+	var wide := maxf(0.0, cr - 2.5) * 2.0   # (measured from its middle: a God Dragon's skin is 4.5 m from there)
+	var sees: bool = d < 11.0 + wide and g.dun.los(x, z, p.x, p.z)
 	if dormant:
 		# (a lord in its hall wakes when you step inside, Extras.doors_tick, or shoot it: not when it sees you out in the passage, or its doors slam before you are in)
 		var hall: bool = self == g.guard and g.extras.boss_room != null and g.extras.colo == null
@@ -595,7 +597,7 @@ func tick(dt: float, g) -> void:
 	# attacking
 	var s_mul: float = 1.0 - 0.12 * stk.slow.n if stk.has("slow") else 1.0
 	if aq_on: pass   # in the water it attacks from its own states (_aqua: a breach's bite, a surfaced shot)
-	elif sees and d < 10.0 and not under and stunT <= 0.0 and not held and not M.get("noShoot", false) and not M.get("noAct", false) and retreat_t <= 0.0:
+	elif sees and d < 10.0 + wide and not under and stunT <= 0.0 and not held and not M.get("noShoot", false) and not M.get("noAct", false) and retreat_t <= 0.0:
 		cd -= dt * (0.5 if slow > 0.0 else 1.0) * M.rate * s_mul
 		if tell > 0.0:   # the warning runs out: the attack lands
 			tell -= dt
@@ -631,7 +633,7 @@ func _settle(dt: float, g, t: float, x_was: float, z_was: float) -> void:
 var _cam_t0 := -1.0
 func _cam_fade(g) -> void:
 	if look == null or look.meshes.is_empty() or g.player.cam == null: return
-	var r := maxf(cr, foot) + CombatFeel.num("cam_fade.pad", 0.25)
+	var r := minf(maxf(cr, foot), cr + 1.9) + CombatFeel.num("cam_fade.pad", 0.25)   # (foot counts wings and tail: a giant would be a ghost before it reaches you)
 	var cam: Camera3D = get_viewport().get_camera_3d() if get_viewport() != null else null   # first or third person
 	var cp: Vector3 = cam.global_position if cam != null else g.player.cam.global_position
 	var top := float(m.get("s", 1.0))
@@ -943,7 +945,7 @@ func _blink(g, r0: float, r1: float) -> bool:
 
 ## its voice (SoundBank, data/sound_tune.json): a cry when it sees you, chatter now and then, a shout as it attacks
 func voice(cat: String) -> void:
-	var b := str(m.get("body", ""))
+	var b := str(m.get("voice", m.get("body", "")))
 	if not SoundBank.has("mon", b + "_" + cat): return
 	var vol := float(SoundBank.tune("mon.vol." + cat, -8.0)) + (3.0 if m.get("boss", false) else 0.0)
 	var s := float(m.get("s", 1.0))

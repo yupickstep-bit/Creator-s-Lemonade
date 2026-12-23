@@ -80,7 +80,7 @@
 		"spikes": {"pat": "line", "n": 5, "step": 1.05, "gap": 0.09, "R": 0.6, "fuse": 0.7, "fan": 30, "tall": 1.1, "each": 2, "you": 0, "over": 0.35, "lock": 0.45, "gather": 0.5},
 		"blink": {"far": 1.5, "behind": 0.6, "gather": 0.4}
 	},
-	"skip_meta": ["aq", "wgt", "goals", "orrB", "colo", "ranel"],
+	"skip_meta": ["aq", "wgt", "goals", "orrB", "colo"],
 	"_skip_meta": "scripted monsters that keep the old way",
 	"stay_meta": ["giant", "warK", "styDuel", "spduel", "gbreak", "dvRit", "cocoon", "void", "bounty", "coin", "hunt"],
 	"own_hp_meta": ["dvboss", "giant"],

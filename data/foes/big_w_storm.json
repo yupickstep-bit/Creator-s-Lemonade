@@ -1,0 +1,10 @@
+{
+	"_doc": "The Storm Dragon: a Wyrmreach dragon (big_w.json) that calls lightning down on the spot you stand on. Keep walking.",
+	"like": "big_w",
+	"look": "w_storm",
+	"with": [
+		{"name": "bolts", "use": ["ranged", "delayed"], "kind": "spikes", "range": [1.2, 7.2], "angle": 90, "windup": 0.9, "active": 0.1, "recovery": 1.1, "damage": 1.0, "poise": 40, "cooldown": 6.5, "weight": 1.0, "clip": "attack_roar", "raise": 0.2, "hit": 0.5, "pat": "under", "drop": "light", "n": 3, "gap": 0.5, "R": 0.62, "fuse": 0.8, "cue": "cue_cast", "snd": "zap"},
+		{"name": "sky", "drop": "light", "n": 6, "gap": 0.42}
+	],
+	"lord": {"hp_k": [[1, 0.8], [3, 1.8], [5, 2.2], [10, 6.5], [20, 6.5], [40, 8.5], [80, 7.0]], "dmg_k": 0.9, "poise": 70, "pause": [0.6, 1.8], "with": []}
+}
