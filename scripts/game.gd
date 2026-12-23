@@ -843,17 +843,23 @@ func start_floor() -> void:
 	var pool: Array = DB.MONS.filter(func(m): return not m.boss and m.minF <= floor_n)
 	var fresh: Array = pool.filter(func(m): return m.minF >= floor_n - 5)
 	var bodies: Array = B.get("bodies", [])
-	var n := mini(30, 5 + roundi(floor_n * 3.5))
+	var CW: Dictionary = DB.mt("crowd", {}); var n := roundi(Strikes.at_level(CW.n, floor_n))
+	var elders := roundi(Strikes.at_level(CW.elders, floor_n))
 	for k in n:
 		var src: Array = fresh if (randf() < 0.7 and not fresh.is_empty()) else pool
 		if not bodies.is_empty() and randf() < 0.5:
 			var themed := src.filter(func(m): return m.body in bodies)
 			if not themed.is_empty(): src = themed
-		var c: Vector2 = dun.random_cell(fight.pick_random())
+		var who: Dictionary = src.pick_random()
+		if who.get("elder", false):
+			elders -= 1
+			if elders < 0: who = pool.filter(func(o): return not o.get("elder", false)).pick_random()
+		var c: Vector2 = dun.random_cell(fight[k % fight.size()])
 		for tries in 12:
 			if Vector2(c.x - player.x, c.y - player.z).length() >= clear_r: break
 			c = dun.random_cell(fight.pick_random())
-		myth.alpha(spawn(src.pick_random(), c.x, c.y))
+		var e = myth.alpha(spawn(who, c.x, c.y))
+		e.worth = maxf(1.0, minf(30.0, 5 + roundi(floor_n * 3.5)) / n)
 	# the guardian waits in its hall; every 5th floor it's one of the 8 named bosses and the stairs stay sealed
 	var named: bool = floor_n % 5 == 0
 	var gm: Dictionary
@@ -1698,10 +1704,10 @@ func kill(e: Enemy) -> void:
 	if player.A.has("swift"): player.swift_t = 2.0
 	# EXP: stronger monsters give much more, bosses ten times, elders three (rXpKill)
 	Wands.mat_drop(self, e)
-	var xp := Skills.xp_for(self, e) * (0.3 if e.minion else 1.0)
+	var xp := Skills.xp_for(self, e) * (0.3 if e.minion else e.worth)
 	Skills.give_xp(self, xp)
 	xp_up(roundi(xp))
-	var v := (3.0 + floor_n * 2.0) * (8.0 if boss else (2.0 if elder else (0.3 if e.minion else 1.0))) * myth.coin_mul()
+	var v := (3.0 + floor_n * 2.0) * (8.0 if boss else (2.0 if elder else (0.3 if e.minion else 1.0))) * e.worth * myth.coin_mul()
 	drop_coins(v, e.x, e.z)
 	var gate_mon: bool = in_cave and cave.has("gate")   # inside a gate the loot comes from the gate's own tables (Gates.on_kill)
 	if not e.minion and not gate_mon: _stash(e, luck)
@@ -1727,7 +1733,7 @@ func kill(e: Enemy) -> void:
 	if e.has_meta("gbreak"): gates.break_kill(e)
 	if e.has_meta("titan") or e.has_meta("lairboss"): realm_world.giant_down(e)
 	if e.has_meta("cocoon") or e.has_meta("levi") or e.has_meta("void"): shattered.on_death(e)
-	if randf() < (1.0 if boss else (0.04 if e.minion else (0.25 if elder else 0.08))):
+	if randf() < (1.0 if boss else (0.04 if e.minion else (0.25 if elder else 0.08))) * e.worth:
 		add_pickup("heart", e.x + 0.3, e.z - 0.2, {})
 	if gate_mon:
 		pass
@@ -1741,13 +1747,13 @@ func kill(e: Enemy) -> void:
 			add_pickup("item", e.x - 0.6, e.z + 0.4, {"it": DB.make_gem(DB.roll_rar(luck, floor_n, 1))})
 			if floor_n % 5 == 0: add_pickup("item", e.x + 0.6, e.z + 0.4, {"it": DB.make_gem(DB.roll_rar(luck, floor_n, 2))})
 	else:
-		var ch := (0.01 if e.minion else (0.1 if elder else 0.03)) + luck * 0.02
+		var ch := ((0.01 if e.minion else (0.1 if elder else 0.03)) + luck * 0.02) * e.worth
 		if e.m.has("gear_w") and randf() < ch * 0.5:
 			add_pickup("item", e.x, e.z, {"it": DB.gear_drop(e.m, luck, floor_n)})
 			say(e.m.name + " dropped some of its gear!", Color("#cfc0a0"), true)
-		if floor_n > 5 and not e.minion and randf() < (0.08 if elder else 0.015):
+		if floor_n > 5 and not e.minion and randf() < (0.08 if elder else 0.015) * e.worth:
 			add_pickup("item", e.x + 0.25, e.z - 0.25, {"it": DB.make_gem(DB.roll_rar(luck, floor_n))})
-		if elder and randf() < 0.2: add_chest(e.x, e.z, 0)
+		if elder and randf() < 0.2 * e.worth: add_chest(e.x, e.z, 0)
 	if e == guard:
 		guard = null; boss_fight = false
 		extras.lock_boss_doors(false)
@@ -1779,8 +1785,8 @@ func _stash(e: Enemy, luck: float) -> void:
 	var S: Dictionary = DB.mt("stash", {})
 	if S.is_empty() or not (str(e.m.get("body", "")) in (S.get("bodies", []) as Array)): return
 	var lv: int = maxi(1, int(e.get_meta("lv", floor_n)))
-	drop_coins(float(S.get("coins", 8.0)) + float(S.get("per_lv", 3.0)) * lv, e.x, e.z)
-	if randf() < float(S.get("item_ch", 0.1)):
+	drop_coins((float(S.get("coins", 8.0)) + float(S.get("per_lv", 3.0)) * lv) * e.worth, e.x, e.z)
+	if randf() < float(S.get("item_ch", 0.1)) * e.worth:
 		add_pickup("item", e.x + 0.35, e.z + 0.2, {"it": DB.make_item(DB.roll_rar(luck, lv), lv)})
 	pop_text(e, str(S.get("text", "STASH!")), Color("#ffd34d"))
 

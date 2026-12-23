@@ -242,7 +242,7 @@ func base_dmg() -> float:
 
 func on_kill(e) -> void:
 	if e == null or e.minion or e.ai == "spawner": return
-	var lvf := 1.0 + minf(150.0, float(g.floor_n if not g.in_wild else Wild.level_at(e.x, e.z))) * 0.04
+	var lvf: float = (1.0 + minf(150.0, float(g.floor_n if not g.in_wild else Wild.level_at(e.x, e.z))) * 0.04) * e.worth
 	var bg := big(e); var boss: bool = e.m.get("boss", false)
 	var un: bool = e.get_meta("spun", false); var fist: bool = e.get_meta("spfist", false)
 	add("kill"); if bg: add("big")

@@ -188,7 +188,7 @@ func lv_of(e) -> float:
 	return minf(float(Skills.mon_level(g, e)), maxf(1.0, float(Skills.sk(g).L) / num("lv_k", 1.5)))
 
 
-## how hard a blow is: its own damage, times the attack's, times what its level needs. Your armour is weighed against that level
+## how hard a blow is: its own damage, times the attack's, times what its level needs. Your armour and health are weighed against that level
 ## too (Player.hurt_by's 100 / (100 + armour) lets next to nothing past from floor 20 on), a void blow meets half of it, and no
 ## blow takes more of your health than most_hit
 func blow(e, q: Dictionary) -> float:
@@ -196,11 +196,31 @@ func blow(e, q: Dictionary) -> float:
 	var lv := lv_of(e)
 	var def := float(p.st.get("def", 0.0))
 	var is_void: bool = e.el_now() == "void"
-	var past: float = 100.0 / (100.0 + def * ((g.gates.void_def() if g.gates else 0.0) if is_void else 1.0))   # what hurt_by will let past
+	var past := _past(e.el_now())
 	var K := 100.0 * (1.0 + num("armour_lv", 0.12) * (lv - 1.0))
 	var dmg: float = e.dmg * float(q.get("damage", 1.0)) * at_level(e.sk_row.get("dmg_k", 1.0), lv, 1.0) * at_level(e.sk_row.get("hit_k", val("hit_k")), lv) * float(e.M.get("out", 1.0)) * (num("crowd.dmg_k", 1.0) if in_crowd(e) else 1.0)
 	dmg *= K / (K + def * (num("void_def", 0.5) if is_void else 1.0)) / past
-	return minf(dmg, at_level(e.sk_row.get("most_hit", val("most_hit")), lv, 0.4) * p.max_hp / past)
+	dmg *= pow(p.max_hp / at_level(val("body"), lv), at_level(val("body_k"), lv))   # much health helps half as much as it says, little hurts half as much
+	return minf(dmg, most(e))
+
+
+## the most of your health one blow of it may take (most_hit), as Player.hurt_by wants it: before your armour
+func most(e) -> float:
+	return at_level(e.sk_row.get("most_hit", val("most_hit")), lv_of(e), 0.4) * g.player.max_hp / _past(e.el_now())
+
+
+## the share of a blow Player.hurt_by will let past your armour: armour is weighed in blow, so every blow is divided by it
+func _past(el: String) -> float:
+	return 100.0 / (100.0 + float(g.player.st.get("def", 0.0)) * ((g.gates.void_def() if g.gates else 0.0) if el == "void" else 1.0))
+
+
+## how much health one monster's next blow may take: whatever landed within tune.half's seconds counts against its share
+## (a volley, or two blows of a combination, landed whole one after the other). The first is never cut
+func _room(src) -> float:
+	var H: Array = val("half"); var sum := 0.0
+	src.took = src.took.filter(func(o): return g.time - o[0] < float(H[0]))
+	for o in src.took: sum += o[1]
+	return INF if sum <= 0.0 else maxf(0.0, float(H[1]) * g.player.max_hp - sum)
 
 
 ## once a frame before the monsters think (world time)
@@ -510,7 +530,9 @@ func land(src, dmg: float, el: String, q: Dictionary, way: Vector2) -> void:
 	if g.powers.safe(): return   # a ghost, or in the middle of a dash or a leap (or it struck your copy): it neither hurts, shoves nor slows you
 	var p = g.player; var po := float(q.get("poise", 30.0))
 	_count("hit", q)
-	p.hurt_by(dmg, el, src)
+	var hp0: float = p.hp
+	p.hurt_by(dmg if src == null else minf(dmg, _room(src) / _past(el)), el, src)
+	if src != null: src.took.append([g.time, hp0 - p.hp])
 	p.jolt(way * float(q.get("push", num("push", 0.45) * po / 100.0)), po)
 	if q.has("slow"): p.slow_t = maxf(p.slow_t, float(q.slow)); p.slow0 = p.slow_t
 	p.inv = maxf(p.inv, num("p_inv", 0.3))

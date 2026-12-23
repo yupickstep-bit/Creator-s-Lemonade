@@ -973,7 +973,7 @@ func _wagon_step(w: Dictionary, dt: float) -> void:
 		w.ambd = true
 		var lv := Wild.level_at(w.x, w.z); var bk := Wild.land_at(w.x, w.z)
 		var mon := randf() < 0.35
-		var nn := 4 + randi() % 4
+		var nn := 3 + randi() % 2 if lv < 8 else 4 + randi() % 4   # (4 to 7 of them, all at once, were the end of whoever came by at level 4 to 7)
 		for i in nn:
 			var q := Vector2.INF
 			for t in 24:   # round the wagon; those you would see appear come running from further off (Game.out_of_sight), or if that is no place for them (a town) from where you aren't looking

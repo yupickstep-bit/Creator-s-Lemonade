@@ -134,6 +134,8 @@ var sp_t := 0.5
 var kids := 0
 var near := 0.3        # how close its middle may come to yours: its own radius, and your horse's body while you ride
 var vol_t := -9.0      # when a shot of its last volley first hit you (Game.volley_k)
+var worth := 1.0      # how many of its kind it stands for: what it gives when it falls (Game.start_floor, Game.kill)
+var took: Array = []   # [when, how much health] of its last blows on you (Strikes._room)
 var portal: MeshInstance3D
 var spawned_by = null      # weakref to the spawner that let this one out
 # smart fighting (scripts/tactics.gd, data/tactics.json; nothing saved)
@@ -585,7 +587,7 @@ func tick(dt: float, g) -> void:
 				{"flame": true, "l": 0.6, "el": "fire", "tx": "flame", "sz": 1.1, "dm": 0.3})
 	# touching you hurts for the close-in fighters that have no blows of their own
 	if sk_on != 1 and ai in ["hop", "swoop", "chase", "juke", "scurry", "skitter", "phase", "charger"] and not under and not aq_on and d < near + 0.45 and p.inv <= 0.0 and not busy and not held and not M.get("noAct", false) and not no_token and dodge_t <= 0.0:
-		p.hurt_by(dmg * touch_k * M.out, el_now(), self); p.inv = float((DB.mt("touch", {}) as Dictionary).get("every", 0.9))
+		p.hurt_by(minf(dmg * touch_k * M.out, INF if m.get("boss", false) or g.strikes == null else g.strikes.most(self)), el_now(), self); p.inv = float((DB.mt("touch", {}) as Dictionary).get("every", 0.9))
 		if ai == "swoop": back = 0.9
 		else: kb += Vector2(-ux, -uz) * 0.8 * CombatFeel.num("react.knock.decay", 9.0)   # a shove back, carried by the knockback
 	# keep a body's width from you

@@ -117,7 +117,7 @@ func _ready() -> void:
 	seed(7)
 	var only := OS.get_environment("KN_ONLY")   # names, or "" for all
 	for nm in ROWS: if only == "" or nm in only.split(","): each(nm)
-	into_a_wall(); called(); blinked(); lying(); orphans(); jumped(); follow_up()
+	into_a_wall(); called(); blinked(); lying(); orphans(); jumped(); follow_up(); held()
 	print("STRIKEKINDSTEST %s (%d failed)" % ["OK" if fails == 0 else "FAILED", fails])
 	get_tree().quit(1 if fails > 0 else 0)
 
@@ -246,3 +246,13 @@ func follow_up() -> void:
 	var e = foe(q.merged({"far": 6.0})); e.sk_row = {"attacks": [q, cut], "turn": 3.5}
 	var R := run(e, q, 3.0)
 	check(R.at.size() == 1 and R.at[0] > 1.0, "out of a blink it cuts (%s)" % [R.at])
+
+
+## three great shots a third of a second apart: whatever one monster lands within tune.half's time takes no more than its share
+func held() -> void:
+	clear_foes(); p.max_hp = 1000.0; p.hp = 1000.0
+	var q := row("volley").merged({"gap": 0.32}, true); var e = foe(q); e.dmg = 1e6
+	var hp: Array = []; var most := 0.0
+	run(e, q, 4.0, func(_t, _e): hp.append(p.hp))
+	for i in hp.size(): most = maxf(most, hp[i] - hp[mini(i + int(0.5 / DT) - 1, hp.size() - 1)])
+	check(most > 250.0 and most <= 401.0, "a volley of great shots takes %.0f of 1000 within half a second, never more than two fifths" % most)

@@ -64,6 +64,7 @@ func _ready() -> void:
 	var p = g.player
 	_table()
 	await _floors()
+	await _crowds()
 	await _rush()
 	await _hall(p)
 	await _waking(p)
@@ -100,6 +101,18 @@ func _floors() -> void:
 	var steps: Array = []
 	for q in [[1, 2], [2, 3], [3, 4], [4, 6], [6, 7], [7, 8], [8, 9]]: steps.append(snappedf(pow(dm[q[1]] / dm[q[0]], 1.0 / (q[1] - q[0])), 0.01))
 	check(steps.all(func(s): return s > 1.05 and s < 1.33) and steps.slice(3).all(func(s): return s < 1.25), "the lords' blows grow evenly over the first floors, with no step after the fourth: times %s a floor" % str(steps))
+
+
+## who lives on a floor: about as many to a room as can take turns with you, few of them Elders, and all of them together worth
+## as much as the crowd that stood there before (floor 18 threw up to 14 into one room, seven in ten of them Elders)
+func _crowds() -> void:
+	for q in [[3, 1], [7, 1], [17, 1], [18, 1], [18, 2], [18, 3]]:   # floor, seed (none of them a Mob Rush)
+		var f: int = q[0]; g.floor_n = f; seed(q[1]); g.start_floor(); await frames(1)
+		var L: Array = g.enemies.filter(func(e): return e.worth > 1.0)
+		var most := 0; var eld: int = L.filter(func(e): return e.m.get("elder", false)).size()
+		for R in g.dun.rooms: most = maxi(most, L.filter(func(e): return Rect2(R.x, R.z, R.w, R.h).has_point(Vector2(e.x, e.z))).size())
+		var sum: float = L.reduce(func(s, e): return s + e.worth, 0.0)
+		check(L.size() >= 12 and L.size() <= 15 and most <= 5 and eld <= 3 and absf(sum - minf(30.0, 5 + roundi(f * 3.5))) < 0.1, "floor %d: %d monsters, at most %d in a room, %d Elders, worth %.1f" % [f, L.size(), most, eld, sum])
 
 
 ## a Mob Rush's champion is one of the eight named bosses, drawn by lot: its health goes by the floor, not by the draw

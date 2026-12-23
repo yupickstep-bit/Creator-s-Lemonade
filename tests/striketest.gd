@@ -149,7 +149,31 @@ func numbers() -> void:
 	check(bare > 5.0 and clad < bare * 0.6 and clad > bare * 0.3, "armour halves a swipe, it doesn't swallow it (%.1f, in armour %.1f of 100)" % [bare, clad])
 	e.dmg = 1e6; p.st.def = 0.0
 	check(is_equal_approx(got.call("heavy"), 100.0 * Strikes.at_level(Strikes.val("most_hit"), 1.0)), "no blow takes more than its share of your health (%.0f of 100)" % got.call("heavy"))
-	p.st.def = def0; e.dmg = dmg0
+	e.dmg = dmg0
+	# floor 1 stays kind; from floor 2 on a plain goblin's cut is felt. [floor, level, health, armour] of the middling one of 20
+	# simulated players there (23 Dec 2026)
+	var K := Skills.sk(g); var L0 = K.L; var F0: int = g.floor_n; var share: Array = []
+	for q in [[1, 2, 127.0, 5.0], [2, 4, 141.0, 9.0], [3, 5, 156.0, 18.0], [4, 6, 187.0, 49.0], [5, 8, 215.0, 70.0]]:
+		clear_foes()
+		g.floor_n = q[0]; K.L = q[1]; p.max_hp = q[2]; p.st.def = q[3]
+		var gob = Foe.put(g, "goblin.sword", p.x + 4.0, p.z, q[0])
+		share.append(snappedf(g.strikes.blow(gob, {"damage": 1.0}) * 100.0 / (100.0 + p.st.def) / p.max_hp, 0.001))
+	check(share[0] < 0.09 and share.slice(1).all(func(s): return s > 0.1 and s < 0.17), "a goblin's cut takes a tenth to a sixth of your health on floors 2 to 5, less on floor 1 (%s)" % [share])
+	# a breastplate that doubles your health halves no blow: it takes seven tenths of the share
+	g.floor_n = 3; K.L = 5; p.st.def = 0.0; clear_foes()
+	var cut = Foe.put(g, "goblin.sword", p.x + 4.0, p.z, 3)
+	p.max_hp = 130.0; var thin: float = g.strikes.blow(cut, {"damage": 1.0}) / p.max_hp
+	p.max_hp = 260.0; var thick: float = g.strikes.blow(cut, {"damage": 1.0}) / p.max_hp
+	check(absf(thick / thin - sqrt(0.5)) < 0.01 and thin < 0.19, "twice the health: %.1f %% of it a blow for %.1f %%" % [thick * 100.0, thin * 100.0])
+	K.L = L0; g.floor_n = F0; p.st.def = def0
+	# nor does the touch of one that fights the old way (the raiders of a wagon took 44 % at once)
+	clear_foes()
+	var raider = foe(0.6); raider.sk_on = 0; raider.ai = "chase"; raider.dmg = 1e6
+	p.hp = p.max_hp; p.inv = 0.0
+	raider.tick(1.0 / 60.0, g)
+	check(p.hp < p.max_hp and p.hp > p.max_hp * 0.7, "a raider's touch neither (%.0f of %.0f left)" % [p.hp, p.max_hp])
+	p.hp = p.max_hp
+	clear_foes()
 
 
 # ---------------------------------------------------------------- the choice
@@ -212,7 +236,7 @@ func landing() -> void:
 		if R.at.is_empty(): continue
 		var after: float = R.at[0] - B[1]
 		check(after > B[2] - 0.03 and after < B[2] + B[3] + 0.05, "... only in its active moment: %.2f s after it began (%.2f to %.2f)" % [after, B[2], B[2] + B[3]])
-		var want: float = e.dmg * float(q.damage) * Strikes.at_level(Strikes.val("hit_k"), g.strikes.lv_of(e))
+		var want: float = e.dmg * float(q.damage) * Strikes.at_level(Strikes.val("hit_k"), g.strikes.lv_of(e)) * sqrt(p.max_hp / 120.0)   # (weighed against a million health here)
 		check(R.lost > 0.0 and R.lost <= want * 1.35, "... for about what the table says (%.1f of %.1f before armour)" % [R.lost, want])
 		check(R.near >= e.near + 0.3, "... and it never stood inside you (%.2f m)" % R.near)
 	# half a second of active time still hurts once

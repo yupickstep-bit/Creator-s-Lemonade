@@ -157,10 +157,10 @@ func collect() -> Dictionary:
 
 func on_kill(e) -> void:
 	if e.minion or e.ai == "spawner": return
-	count("kills")
+	count("kills", roundi(e.worth))
 	if e.has_meta("titan"): count("titan")
 	if e.m.get("boss", false) and not g.in_wild and not g.in_town: count("boss")
-	if e.m.get("elder", false): count("elder")
+	if e.m.get("elder", false): count("elder", roundi(e.worth))
 
 
 func on_floor(f: int, best: int) -> void:

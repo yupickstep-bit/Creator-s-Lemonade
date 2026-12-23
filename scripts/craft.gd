@@ -164,7 +164,7 @@ func on_kill(e) -> void:
 	var luck: float = g.player.st.get("luck", 0.0)
 	var n := 0
 	if boss: n = 2 + randi() % 2
-	elif randf() < (0.15 if e.m.get("elder", false) else 0.05) * (1.0 + luck * 0.3) * (1.8 if g.in_cave else 1.0): n = 1
+	elif randf() < (0.15 if e.m.get("elder", false) else 0.05) * e.worth * (1.0 + luck * 0.3) * (1.8 if g.in_cave else 1.0): n = 1
 	for k in n:
 		var m := roll_mat(lv + (10.0 if boss else 0.0), bk)
 		if add_mat(m.id) > 0: g.got(m.n, Color(DB.RC[mini(m.rar, 9)]))

@@ -42,6 +42,11 @@ func _ready() -> void:
 	await frames(2)
 	check(float(Skills.sk(g).xp) > x0 and absf(fx - 6.0 * pow(4.0, 1.25)) < 0.5, "a kill gives EXP (%.1f on floor 3)" % fx)
 	check(not g.xp_fl.is_empty(), "and a +EXP number floats up")
+	g.xp_fl.clear()
+	foe = g.spawn(m, p.x + 30, p.z); foe.worth = 2.0; foe.hp = 0.0
+	await frames(2)
+	check(not g.xp_fl.is_empty() and absi(int(g.xp_fl[-1].n) - roundi(fx * 2.0)) <= 1, "one that stands for two gives twice as much")
+	K = Skills.sk(g); K.L = 1; K.xp = 0; K.pts = 0   # (that was a level: back to the first)
 	var bm: Dictionary = DB.MONS.filter(func(x): return x.get("boss", false))[0]
 	var bf = g.spawn(bm, p.x + 30, p.z + 3)
 	check(absf(Skills.xp_for(g, bf) - 10.0 * fx) < 0.5, "bosses give ten times as much")

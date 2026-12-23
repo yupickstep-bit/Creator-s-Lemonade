@@ -219,7 +219,7 @@ static func my_wands(p) -> Array:
 
 ## wand-wood and spell cores drop from monsters everywhere, 5% of kills, better from stronger ones (rWandMatDrop)
 static func mat_drop(g, e) -> void:
-	if e == null or e.minion or randf() > 0.05: return
+	if e == null or e.minion or randf() > 0.05 * e.worth: return
 	var lv := Skills.mon_level(g, e)
 	var t := clampi(floori(lv / 16.0) + (1 if randf() < 0.25 else 0) - (1 if randf() < 0.25 else 0), 0, 7)
 	var id := "arcana.%s.%d" % ["wwood" if randf() < 0.65 else "wcore", t]

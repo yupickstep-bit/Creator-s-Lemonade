@@ -139,6 +139,8 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
 - The Depths' bosses (owner, 23 Dec 2026, `--bosstest`): a floor's boss has the health `_tune.boss_hp` (monsters.json,
   `DB.boss_hp`) gives its kind there, whichever of the named ones stands on it; the bosses' own `hp` only counts outside. A Mob Rush's champion
   has 1.6 times its floor's lord.
+  How many monsters live on a floor, and how few of them Elders: `_tune.crowd`, dealt round the rooms by turns. Each is `worth` so many of the
+  crowd that stood there before (`Enemy.worth`): its EXP, coins, what may fall and the Depths' contracts count it so many times.
   A lord sleeps until you step into its hall (`Extras.doors_tick`) or shoot it; then the doors shut, but still let you in from outside.
   Floor 20 (`final_floor`) is the end of the story: its Colossus brings the ending and Endless mode (`prog.endless`); the
   floors below are Endless. The Colossus wakes further as you fight it (`_tune.colossus`: stages 1-5 on floor 10, 6-10 on
@@ -262,7 +264,8 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   An attack is a row of data: `range` (its skin to your middle), `angle`, `windup`, `active`, `recovery`, `damage`, `poise`, `cooldown`,
   `weight`, `phase`, `next` (its combination), `use` (quick, delayed, gap, ranged, around), clip, cue, its step (`lunge`, `end`). It
   draws back and hangs there, turning with you; its line is set `lock_s` before the blow; it touches you once, only in its active moment,
-  never through a wall; `most` strike at once and their blows come `gap` apart; between them it circles, steps in, backs off or stands (`pace`).
+  never through a wall; `most` strike at once and their blows come `gap` apart, and what one of them lands within half a second (a volley) takes
+  two fifths of your health at most (`half`, `Strikes._room`); between them it circles, steps in, backs off or stands (`pace`).
   Your blows drain a hidden bar (`struck`): empty, it staggers 2.5 s and takes x1.3. The mind: a sight cone, your noise, being hit; it
   loses you after 6 s out of its sight or away from its home, walks back and heals; it answers what it saw (a drink, many rolls, your
   place at its back, blow after blow), .2-.35 s later. Whatever hides you goes into `FoeMind.hidden()`. Its blows weigh your armour against its level
