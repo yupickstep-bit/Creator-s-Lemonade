@@ -100,6 +100,14 @@ func _ready() -> void:
 		if g.dun.collide(dq.x, dq.y, 0.25) or blocked(RM.door as Vector2, dq): bad.append(str(RM.id))
 	check(bad.is_empty(), "every front door has 2.2 m of open ground before it, no blank wall (P1#15; %s)" % [bad])
 	bad = []
+	# nothing is offered through a wall: the Housing Office stands 1.9 m from the south-west corner of Rosa's tavern
+	var through: Array = []
+	for RT in T.rooms:
+		for c in [Vector2(0.5, 0.5), Vector2(0.5, RT.r.size.y - 0.5), Vector2(RT.r.size.x - 0.5, 0.5), RT.r.size - Vector2(0.5, 0.5)]:
+			p.x = RT.r.position.x + c.x; p.z = RT.r.position.y + c.y
+			var ns = T.near_station()
+			if ns != null and T.room_at(ns.x, ns.z) != str(RT.id): through.append("%s: %s" % [RT.id, ns.n])
+	check(through.is_empty(), "no prompt comes through a room's wall %s" % str(through.slice(0, 4)))
 	for s in T.stations:   # near enough to use it (Town.near_station: 2.2 m), nothing between
 		if s.key == "gate": continue
 		var ok_s := false
