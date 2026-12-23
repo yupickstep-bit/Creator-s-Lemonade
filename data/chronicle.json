@@ -178,12 +178,12 @@
 			"k": "best",
 			"n": 50,
 			"fame": 10,
-			"t": "You cleared the fiftieth floor, halfway to the bottom of the world.",
+			"t": "You cleared the fiftieth floor, and the stairs still went down.",
 			"r": [
 				"Fifty floors. Fifty! My grandmother says nobody's been that deep since the Old Kings."
 			],
 			"g": [
-				"Halfway to the bottom, they say. Is it true it gets warmer?"
+				"They say there is no bottom. Is it true it gets warmer?"
 			]
 		},
 		{
@@ -985,7 +985,7 @@
 			"p": [
 				"This chapter is the newest in the book, and the archivists of the Old Kings' Hall add to it in pencil. It is the year since the ground opened under Aldmoor, and it has been the strangest year anyone alive remembers.",
 				"The Wanderers walk in wider circles than the pilgrims have ever measured. The tides keep time, but the archivists say they keep it nervously. Out in the wild lands the old Titans have woken in their lairs, and gates stand open in the grass and the snow: doors into places that should not be there, each marked by the Adventurers' Guild with a rank from the gentle to the terrible, each with a master at its heart that must be killed before the door will close. A gate left too long breaks, and what is inside comes out.",
-				"The Adventurers' Hall has never had so many names on its board, or so many crossed off. The noble houses are restless, as they always are when a king grows old. The Stair-Keep's warden keeps her book. In the plaza, people have started to talk about the one knight who came back up the stair, and to wonder what that knight will do next.",
+				"The Adventurers' Hall has never had so many names on its board, or so many crossed off. The noble houses are restless, as they always are when a king grows old. The Stair-Keep's warden keeps his book. In the plaza, people have started to talk about the one knight who came back up the stair, and to wonder what that knight will do next.",
 				"From here the Chronicle is written in a second hand as well as the first. Turn to your own Chronicle to read it."
 			]
 		},
@@ -1050,7 +1050,7 @@
 			"p": [
 				"There is a book in Aldmoor that is blank for everyone but one reader. It turns up on pillows and in market baskets, and nobody remembers bringing it. Malrec Voss, who has studied forbidden records for thirty years, says it was written by people who made themselves be forgotten, and that it has seven sealed sections that open when its reader learns what each one wants them to learn.",
 				"The Pale Broker, who buys what cannot be sold, is mentioned in it, unflatteringly. He knows who wrote it, and sells the knowledge for a memory: one good day, gone as if it never happened. He says he is in the same trade as the authors. He collects what the world forgets.",
-				"What the seals hold is the strangest record in the six kingdoms. A map of the Depths with a hundred and one floors, the second seal found \"under the feet of the city\". A page that says the Void is not an element but the place where forgotten things go, and that the Voidbringers of the Shattered Plains are leftovers, not invaders. A page about the thing at the bottom of the Depths that says it is awake, and has always been awake, and watches through the bottomless pits. Those who have stood at the edge of a pit on the twentieth floor say it spoke two words: \"Not yet.\"",
+				"What the seals hold is the strangest record in the six kingdoms. A map of the Depths with twenty-one floors, the second seal found \"under the feet of the city\". A page that says the Void is not an element but the place where forgotten things go, and that the Voidbringers of the Shattered Plains are leftovers, not invaders. A page about the thing at the bottom of the Depths that says it is awake, and has always been awake, and watches through the bottomless pits. Those who have stood at the edge of a pit on the twentieth floor say it spoke two words: \"Not yet.\"",
 				"The fifth seal holds half a sentence in a hand that is not the authors': \"When the eleventh returns, I will\". The seventh is a guard, left in the Unwritten Expanse where the Gods stopped making. Behind it are the pages cut out of every copy of this Chronicle: the quarrel of the Gods, the death of Harishmal, and what the ten did afterwards, written by the people who watched it happen."
 			]
 		},

@@ -8,6 +8,7 @@ extends Node
 ## what is not in this game (any more), and the files where it may be named: only a tale there, or an old save's words
 const GONE := {"Armor Sack": ["saves.gd"], "Site of Grace": [], "Sites of Grace": [], "fountain": [], "fuse weapons": [], "dungeon portals by": [], "Hallowed Lands": [], "Frostlands": [],
 	"Brother Anselm": [], "Martha": [], "Old Tomas": [], "Oakmere": [], "Briarholt": [], "Rimeford": [], "Ashpit": [], "Dawnmere": [], "Saltwind": [],
+	"hundred floors": ["chronicle.json"], "hundredth floor": ["chronicle.json"], "hundred and one floors": [],   # the story ends on floor 20; the deed of clearing floor 100 stays
 	"Wizard Tower": ["story.json", "chronicle.json", "vast.json"], "Dungeon Gate": ["vast.json"]}
 const ART := ["looks.json", "creatures.json", "items_catalog.json", "weapon_parts.json"]   # art catalogues: nobody reads their names
 var g
