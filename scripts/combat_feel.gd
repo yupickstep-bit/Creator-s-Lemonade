@@ -626,8 +626,9 @@ func draw_hud(c: Control, V: Vector2, ctr: Vector2) -> void:
 
 
 ## the screen's edges in a colour, the middle left clear. way: the clear middle moves off that way, so that side is the strongest
-func edges(c: Control, V: Vector2, col: Color, way := Vector2.ZERO) -> void:
-	c.draw_texture_rect(_edge_tex, Rect2(V * (Vector2(-0.225, -0.225) - way), V * 1.45), false, col)
+func edges(c: Control, V: Vector2, col: Color, way := Vector2.ZERO, from := Vector2.ZERO) -> void:
+	var T := _edge_tex.get_size() / 1.45   # (a piece of it: drawn whole it lay over the other player's half too)
+	c.draw_texture_rect_region(_edge_tex, Rect2(from, V), Rect2((Vector2(0.225, 0.225) + way) * T, T), col)
 
 
 ## a small word about you, beside the crosshair for a moment (Game.say_p); the same one again only stays longer
