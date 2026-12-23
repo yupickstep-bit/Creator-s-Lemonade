@@ -130,6 +130,7 @@ func _ready() -> void:
 	var mb: Vector2 = g.hud.msg_box(Vh)
 	check(mb.x + mb.y / 2.0 + UIKit.n("pad", "plate_x", 14) <= tb.position.x and mb.x - mb.y / 2.0 >= 0.0, "the middle lines stay left of the quest tracker (%d..%d, tracker from %d)" % [int(mb.x - mb.y / 2.0), int(mb.x + mb.y / 2.0), int(tb.position.x)])
 	g.story.box = Rect2()
+	await cards()
 	# the talk intro fits its page: grows for a long one, shrinks for a short one, never leaves the screen
 	var tu = g.talk_ui
 	if tu.has_method("pages"):
@@ -157,6 +158,79 @@ func _ready() -> void:
 	UIKit.debug = false
 	print("UIFITTEST %s (%d failed)" % ["OK" if fails == 0 else "FAILED", fails])
 	get_tree().quit()
+
+
+## the HUD again, noting where every line of text lands
+class Noted extends "res://scripts/hud.gd":
+	var said: Array = []   # [the line, its box]
+
+	func _draw() -> void:
+		said = []
+		super()
+
+	func _txt(p: Vector2, s: String, size: int, c: Color, align := HORIZONTAL_ALIGNMENT_LEFT, _w := -1.0) -> void:
+		var tw := UIKit.measure(s, size)
+		if tw <= (_w if _w > 0.0 else (self.size.x - 40.0 if _w == 0.0 and align == HORIZONTAL_ALIGNMENT_CENTER else INF)):   # not one it breaks up: those come back line by line
+			var f := UIFont.at(size)
+			said.append([s, Rect2(p.x - tw * {HORIZONTAL_ALIGNMENT_CENTER: 0.5, HORIZONTAL_ALIGNMENT_RIGHT: 1.0}.get(align, 0.0), p.y - f.get_ascent(size) * 0.8, tw, f.get_ascent(size) * 0.8 + f.get_descent(size) * 0.5)])
+		super(p, s, size, c, align, _w)
+
+
+## the cards in the middle of the screen: you died (with the longest place names), a Hardcore character is gone, you fell, click to
+## play. All of it is there, on the page, clear of the quest list, the minimap, the tip, the hotbar and of every other line
+func cards() -> void:
+	var H := Noted.new(); H.g = g; H.set_anchors_preset(Control.PRESET_FULL_RECT)
+	g.hud.get_parent().add_child(H); g.hud.visible = false
+	var by_w := func(a, b): return UIKit.measure(a, 40) > UIKit.measure(b, 40)
+	var th: Array = g.gates.TH.themes.map(func(t): return str(t.name)); th.sort_custom(by_w)
+	var ru: Array = Structs.list.map(func(t): return str(t.name)); ru.sort_custom(by_w)
+	var gate := "in a Rank E gate (%s × %s)" % [th[0], th[1]]
+	var sack := "Left where you fell: 37 items, 1234 materials, 12345678 coins.\nGet back within 10 minutes to recover it all. You wake in Aldmoor."
+	var kept := "You keep your 12345678 coins. Left where you fell: 37 items, 1234 materials.\nGet back within 10 minutes to recover it all. You wake in Aldmoor."
+	var was: String = Chars.me().name; var scale0 = Settings.val("uiScale")
+	Chars.me().name = "Wilhelmina Marrowhammer".left(22); Chars.me().diedWhere = gate
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	g.enter_town(false); g.story.qt = true
+	var st: Array = g.town.stations.filter(func(q): return q.key == "shop")   # somebody's prompt in the middle too
+	if not st.is_empty(): g.player.x = st[0].x; g.player.z = st[0].z
+	for VS in [Vector2i(1024, 640), Vector2i(1280, 800), Vector2i(1920, 1080)]:
+		for k in [1.0, 1.25]:
+			Settings.S.uiScale = k; get_window().size = VS
+			await frames(4)
+			for c in [["on floor 3", "You died on floor 3", kept], ["in a ruin", "You died in " + ru[0], sack], ["in a gate", "You died " + gate, sack], ["Hardcore", "%s has fallen" % Chars.me().name, "Died " + gate], ["fell", "You fell on floor %d" % g.floor_n, "Your Vault is safe"], ["click", "Creator's Lemonade", "Click to play · Q to save"]]:
+				g.over = c[0] in ["Hardcore", "fell"]; g.hard_fallen = c[0] == "Hardcore"
+				g.death_msg = [c[1], c[2]]; g.death_t = 0.0 if g.over or c[0] == "click" else 4.0
+				g.hints.cur = "skills"; g.hints.t = 1.0
+				for i in 4: g.say("A notice at the side that takes up all the room that it is given, number %d" % i, Color.WHITE, true)
+				await frames(2)
+				var V: Vector2 = H.size; var bad: Array = []
+				var from: int = -1   # the card is drawn last of all
+				for i in H.said.size():
+					if from < 0 and str(c[1]).begins_with(str(H.said[i][0])) and str(H.said[i][0]).length() > 7: from = i
+				var mine: Array = H.said.slice(from) if from >= 0 else []
+				var all := " ".join(mine.map(func(l): return l[0])).replace("\n", " ")
+				for part in [c[1], str(c[2]).replace("\n", " ")]:
+					if not all.contains(part): bad.append("not there: '%s'" % part)
+				var clear := {"the hotbar": Rect2(V.x / 2.0 - 220.0, V.y - 58.0, 440.0, 58.0)}
+				if not g.over:
+					if not g.story.box.has_area(): bad.append("(no quest list to keep clear of)")
+					clear.merge({"the quest list": g.story.box, "the minimap": Rect2(V.x - 206.0, 14.0, 206.0, 196.0)})
+					if c[0] != "click": clear["the tip"] = g.hints.plate_rect(V)   # (no tip while that one is up)
+				for i in mine.size():
+					var r: Rect2 = mine[i][1]
+					if not Rect2(Vector2(8, 8), V - Vector2(16, 16)).encloses(r): bad.append("off the page: '%s' %s" % [str(mine[i][0]).left(40), r])
+					for q in clear:
+						if (clear[q] as Rect2).intersects(r): bad.append("'%s' over %s" % [str(mine[i][0]).left(40), q])
+					for j in H.said.size():
+						if j >= from + i: break
+						if (H.said[j][1] as Rect2).grow(-1.0).intersects(r): bad.append("'%s' on '%s'" % [str(mine[i][0]).left(40), str(H.said[j][0]).left(40)])
+				check(bad.is_empty(), "the card %s at %d x %d, size of text %.2f (page %d x %d): readable, clear of everything%s" % [c[0], VS.x, VS.y, k, V.x, V.y, "" if bad.is_empty() else ": " + "; ".join(bad.slice(0, 4))])
+				if g.over and not mine.is_empty() and absf((mine[0][1] as Rect2).get_center().x - V.x / 2.0) > 1.0: check(false, "... and in the very middle")
+				if shoot: await _shot("card_%s_%d_%d" % [c[0].validate_filename().replace(" ", "_"), VS.x, k * 100])
+	g.over = false; g.hard_fallen = false; g.death_t = 0.0; g.hints.cur = ""
+	Chars.me().name = was; Chars.me().erase("diedWhere"); Settings.S.uiScale = scale0
+	H.queue_free(); g.hud.visible = true
+	get_window().size = Vector2i(1280, 800); await frames(3)
 
 
 ## every drawn menu

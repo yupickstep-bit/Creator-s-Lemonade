@@ -54,16 +54,7 @@ func seen(id: String) -> bool: return (S().seen as Dictionary).has(id)
 
 ## the tip's words, with {key:<action>} turned into the key you have bound for it
 func text(id: String) -> String:
-	var s: String = str((D.get("list", {}) as Dictionary).get(id, {}).get("t", ""))
-	var guard := 0
-	while s.contains("{key:") and guard < 12:
-		guard += 1
-		var a := s.find("{key:"); var b := s.find("}", a)
-		if b < 0: break
-		var act := s.substr(a + 5, b - a - 5)
-		var kn := OS.get_keycode_string(g.final.key_of(act) as Key) if g.final != null else act
-		s = s.substr(0, a) + kn + s.substr(b + 1)
-	return s
+	return g.final.keyed(str((D.get("list", {}) as Dictionary).get(id, {}).get("t", "")))
 
 
 ## something came up: show its tip if this character hasn't seen it
@@ -84,7 +75,7 @@ func playing() -> bool:
 	if g == null or g.in_title or g.over or g.player == null: return false
 	if g.talk_ui.visible or g.inv.visible or g.stations.visible or g.book.visible or g.worldmap.visible or g.settings_ui.busy(): return false
 	if g.transport != null and g.transport.busy(): return false
-	return DisplayServer.get_name() == "headless" or Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
+	return Player.mouse_on()
 
 
 func _process(dt: float) -> void:

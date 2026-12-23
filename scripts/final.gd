@@ -11,7 +11,7 @@ class_name Final
 
 const TIPS := ["Most of the lakes on the Grassy Plains are the footprints of the Wanderers.", "The Old Kings' Hall in Aldmoor keeps a room for every giant. Find one and its veil comes off.",
 	"On some nights a piece of the starry sky detaches itself and swims.", "Sailors measure the open sea in shadows. A shadow's length is most of a day.",
-	"Alpha monsters have red eyes and hit like a cart of stones. Their loot is worth it.", "Every tree and rock in the wilds can be gathered. Press B to build.",
+	"Alpha monsters have red eyes and hit like a cart of stones. Their loot is worth it.", "Every tree and rock in the wilds can be gathered. Press {key:build} to build.",
 	"The Coin Cave opens every half hour at the Stair-Keep.", "Far to the east, past the dragons, statues stand that you can see from a day away.",
 	"A Strider has never once been seen to notice a person.", "Sleep in your own bed and you wake up Well Rested.", "Every fifth floor of the Depths, a named boss waits.",
 	"The Wand Shop sells gems that gather stone and wood at range."]
@@ -64,7 +64,7 @@ func _ready() -> void:
 func load_show(txt := "Waking the kingdom…") -> void:
 	if "--selftest" in OS.get_cmdline_user_args(): return
 	load_on = true; load_t = 0.0; _tip_t = 0.0; lay.visible = true
-	what.text = txt; tip.text = TIPS.pick_random(); bar.size.x = 24.0
+	what.text = txt; tip.text = keyed(TIPS.pick_random()); bar.size.x = 24.0
 
 
 func load_hide() -> void:
@@ -74,7 +74,7 @@ func load_hide() -> void:
 func _load_tick(dt: float) -> void:
 	if not load_on: return
 	load_t += dt; _tip_t += dt
-	if _tip_t > 5.0: _tip_t = 0.0; tip.text = TIPS.pick_random()
+	if _tip_t > 5.0: _tip_t = 0.0; tip.text = keyed(TIPS.pick_random())
 	var frac := 1.0
 	if g.in_wild and g.wild:
 		var want := (Wild.RADIUS * 2 + 1) * (Wild.RADIUS * 2 + 1)
@@ -107,7 +107,24 @@ func default_of(id: String) -> int:
 	return 0
 
 
-func key_of(id: String) -> int: return int(map.get(id, default_of(id)))
+## the key an action is on; 0 when another action took its key and it has no other
+func key_of(id: String) -> int:
+	if map.has(id): return int(map[id])
+	return 0 if map.values().has(default_of(id)) else default_of(id)
+
+
+## that key's name for a text or a button, never a blank
+func key_name(id: String) -> String:
+	var s := OS.get_keycode_string(key_of(id) as Key)
+	return s if s != "" else "(no key)"
+
+
+## s with every {key:<action>} turned into the name of that action's key
+func keyed(s: String) -> String:
+	for part in s.split("{key:").slice(1):
+		var id := part.get_slice("}", 0)
+		s = s.replace("{key:%s}" % id, key_name(id))
+	return s
 
 
 func bind(id: String, key: int) -> void:
@@ -141,8 +158,8 @@ func _input(e: InputEvent) -> void:
 		_pend[pk] = int(_pend[pk]) - 1
 		return
 	if waiting != "":
-		if e.pressed and not e.echo:
-			if e.physical_keycode != KEY_ESCAPE: bind(waiting, e.physical_keycode); bmsg = "%s is now on %s." % [label_of(waiting), OS.get_keycode_string(e.physical_keycode)]
+		if e.pressed and not e.echo and not e.physical_keycode in [KEY_NONE, KEY_UNKNOWN]:   # a key the system can't tell from others: it goes on waiting
+			if e.physical_keycode != KEY_ESCAPE: bind(waiting, e.physical_keycode); bmsg = "%s is now on %s." % [label_of(waiting), key_name(waiting)]
 			waiting = ""
 		get_viewport().set_input_as_handled(); return
 	if map.is_empty(): return
@@ -249,7 +266,7 @@ func draw(s0, R: Rect2, x: float, y: float) -> void:
 		for i in ACTIONS.size():
 			var A: Array = ACTIONS[i]
 			var r := Rect2(x + (i % 3) * 360, y + (i / 3) * 34, 350, 30)
-			var lab: String = "%s: %s" % [A[1], "press a key…" if waiting == A[0] else OS.get_keycode_string(key_of(A[0]))]
+			var lab: String = "%s: %s" % [A[1], "press a key…" if waiting == A[0] else key_name(A[0])]
 			s0._btn(r, lab, "fnkey", A[0], true, map.has(A[0]) or waiting == A[0])
 		y += ceili(ACTIONS.size() / 3.0) * 34 + 14
 		s0._btn(Rect2(x, y, 220, 28), "Reset all keys", "fnreset")

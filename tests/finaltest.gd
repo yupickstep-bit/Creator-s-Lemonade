@@ -47,6 +47,14 @@ func _ready() -> void:
 	check(F.key_of("journal") == KEY_F9 and F.key_of("map") == KEY_M, "a key belongs to one action")
 	F.load_keys()
 	check(F.key_of("journal") == KEY_F9, "your keys are kept")
+	F.reset_keys(); F.bind("inv", KEY_J)
+	check(F.key_of("journal") == 0 and F.key_name("journal") == "(no key)" and F.key_name("inv") == "J" and F.keyed("Press {key:inv}, not {key:journal}.") == "Press J, not (no key).", "the inventory takes the journal's J: every text says the journal has no key")
+	F.waiting = "journal"
+	for k in [KEY_NONE, KEY_UNKNOWN, KEY_J]:
+		var en := InputEventKey.new(); en.physical_keycode = k; en.pressed = true
+		F._input(en)
+		if k != KEY_J: check(F.waiting == "journal" and F.key_name("journal") == "(no key)", "a key with no name is not taken: it goes on waiting")
+	check(F.waiting == "" and F.key_name("journal") == "J" and F.key_name("inv") == "E" and F.bmsg.ends_with("on J."), "J given back: the inventory is on E again (%s)" % F.bmsg)
 	F.bind("map", KEY_F8)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	var e8 := InputEventKey.new(); e8.physical_keycode = KEY_F8; e8.keycode = KEY_F8; e8.pressed = true

@@ -93,9 +93,13 @@ func _draw() -> void:
 	if g.split and g.split.on: c.x = V.x / 4.0   # split screen: Player 1 has the left half
 	if g.feel: g.feel.draw_hud(self, V, c)   # slow motion, low health, where blows came from
 	var near = g.near_pick
-	if Settings.val("crosshair"): _cross(c)
+	# a card is up where the crosshair and the prompts are (you died, or the run is over), or the "Click to play" one, down to the tips
+	var dead: bool = g.over or (g.death_t > 0.0 and g.death_msg.size() == 2)
+	var click: bool = not dead and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and not g.inv.visible and not g.stations.visible and not g.elev_ui.visible and not g.craft.visible and not g.forge_ui.visible and not g.realm_ui.visible and not g.book.visible and not g.net_ui.busy() and not g.settings_ui.busy() and not g.worldmap.visible and not g.talk_ui.visible
+	if Settings.val("crosshair") and not dead: _cross(c)
 	var st = g.town.near_station() if g.in_town else null
-	if g.spec and g.spec.near_station() != null and st == null:
+	if dead: pass
+	elif g.spec and g.spec.near_station() != null and st == null:
 		_ptxt(c + Vector2(0, 48), "[G] " + g.spec.near_station().n, 18, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
 	elif g.in_wild and Vector2(g.player.x - g.wild.gate.x, g.player.z - g.wild.gate.y).length() < 2.4:
 		_ptxt(c + Vector2(0, 48), "[G] enter Aldmoor", 18, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
@@ -156,7 +160,7 @@ func _draw() -> void:
 		var tk = Talk.st(g).track
 		_txt(sp, "▼ %s · %d m" % [g.people.name_of(tk).split(" ")[-1], roundi(Vector2(tp.x - g.player.x, tp.z - g.player.z).length())], 13, Color("#ffcf6a"), HORIZONTAL_ALIGNMENT_CENTER, 0)
 	# someone you could talk to
-	if not g.talk_ui.visible and not g.transport.busy():
+	if not dead and not g.talk_ui.visible and not g.transport.busy():
 		var tt = g.talk_target()
 		if tt != null: _txt(c + Vector2(0, 74), "[T] talk to " + str(tt.name), 15, Color("#e8d8b8"), HORIZONTAL_ALIGNMENT_CENTER, 0)
 	# health
@@ -257,14 +261,13 @@ func _draw() -> void:
 	if g.gates and g.gates.banner_t > 0.0 and not g.gates.banner_art:
 		var bc: Color = g.gates.banner_c; bc.a = clampf(g.gates.banner_t, 0.0, 1.0)
 		_txt(Vector2(V.x / 2, V.y * 0.32), g.gates.banner, 44, bc, HORIZONTAL_ALIGNMENT_CENTER, 0)
-	_msgs(V)
-	_feed(V)
+	if not click and not g.over: _msgs(V); _feed(V)
 	if g.in_wild and g.realm_world.army_left > 0:
 		_txt(Vector2(V.x / 2, 118), ("The horde: %d left" if g.realm_world.fight.get("kind", "") == "titan" else "Goblins left: %d") % g.realm_world.army_left, 20, Color("#ffb070"), HORIZONTAL_ALIGNMENT_CENTER, 0)
 	if g.in_wild and g.gates and not g.gates.brk_near.is_empty():
 		var bq: Dictionary = g.gates.brk_near
 		_txt(Vector2(V.x / 2, 118 if g.realm_world.army_left <= 0 else 142), "Rank %s gate break: %d left" % [bq.rank, int(bq.get("brk_left", 0))], 20, Color("#ff6a5a"), HORIZONTAL_ALIGNMENT_CENTER, 0)
-	if g.get("hints") != null: g.hints.draw(self, V)   # a tip for new players (scripts/hints.gd)
+	if g.get("hints") != null and not click and not g.over: g.hints.draw(self, V)   # a tip for new players (scripts/hints.gd)
 	_gear_row(V, p)
 	if g.show_char: _char_panel(V, p)
 	if p.sink > 0.05: draw_rect(Rect2(Vector2.ZERO, V), Color(0.2, 0.45, 0.8, 0.22 * minf(1.0, p.sink / maxf(0.05, p.sink_to(g)))))
@@ -274,29 +277,41 @@ func _draw() -> void:
 	# the minimap is drawn on its own layer (mini_ci, _draw_mini)
 	# fps
 	if Settings.val("fps"): _txt(Vector2(V.x - 90, V.y - 80), "%d fps" % Engine.get_frames_per_second(), 14, Color(1, 1, 1, 0.5))
-	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and not g.over and not g.inv.visible and not g.stations.visible and not g.elev_ui.visible and not g.craft.visible and not g.forge_ui.visible and not g.realm_ui.visible and not g.book.visible and not g.net_ui.busy() and not g.settings_ui.busy() and not g.worldmap.visible and not g.talk_ui.visible:
-		draw_rect(Rect2(Vector2.ZERO, V), Color(0, 0, 0, 0.45))
-		_txt(Vector2(V.x / 2, V.y / 2 - 40), "Creator's Lemonade", 44, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
-		_txt(Vector2(V.x / 2, V.y / 2 + 4), "Click to play · Q to save and go to the title", 24, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 0)
-		# in lines that fit, and below the [G] and [T] prompts of whatever you stand at (it ran off the screen and over them)
-		var ky := V.y / 2 + 116
-		for ln in UIKit.wrap_lines("WASD move · mouse look · Left click attack · Right click other hand · Space jump · Ctrl sprint · Shift roll · Right click heavy attack (two-handed) · E inventory · G talk/use · wheel or 1–9 hotbar · Tab swap hands · C character · J journal · N multiplayer · Y chat · Esc pause".replace(" ", "\u00a0").replace("·\u00a0", "· "), minf(860.0, V.x - 80.0), 15):   # a key stays with what it does
-			_txt(Vector2(V.x / 2, ky), ln, 15, Color("#c9c4d4"), HORIZONTAL_ALIGNMENT_CENTER, 0); ky += 21
-	if g.death_t > 0.0 and g.death_msg.size() == 2:
+	if dead and not g.over:
 		var a: float = clamp(g.death_t, 0.0, 1.0)
 		draw_rect(Rect2(Vector2.ZERO, V), Color(0.12, 0, 0, 0.55 * a))
-		_txt(Vector2(V.x / 2, V.y / 2 - 30), g.death_msg[0], 40, Color(1, 0.42, 0.35, a), HORIZONTAL_ALIGNMENT_CENTER, 0)
-		_txt(Vector2(V.x / 2, V.y / 2 + 12), g.death_msg[1], 17, Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_CENTER, 0)
+		_card(V, V.y / 2 - 30, [[g.death_msg[0], 40, 26, Color(1, 0.42, 0.35, a)], [g.death_msg[1], 17, 17, Color(1, 1, 1, a)]])
+	elif click:
+		draw_rect(Rect2(Vector2.ZERO, V), Color(0, 0, 0, 0.45))
+		_card(V, V.y / 2 - 40, [["Creator's Lemonade", 44, 26, Color("#f6cf4e")], ["Click to play · Q to save and go to the title", 24, 17, Color.WHITE]])
+		# in lines that fit, and below the [G] and [T] prompts of whatever you stand at (it ran off the screen and over them)
+		_card(V, V.y / 2 + 116, [[g.final.keyed("{key:fwd} {key:left} {key:back} {key:right} move · mouse look · Left click attack · Right click other hand · {key:jump} jump · {key:sprint} sprint · Shift roll · Right click heavy attack (two-handed) · {key:inv} inventory · {key:use} talk/use · wheel or 1–9 hotbar · Tab swap hands · {key:char} character · {key:journal} journal · {key:net} multiplayer · {key:chat} chat · Esc pause").replace(" ", "\u00a0").replace("·\u00a0", "· "), 15, 15, Color("#c9c4d4")]])   # a key stays with what it does
 	if g.over and g.hard_fallen:
 		var ch := Chars.me()
 		draw_rect(Rect2(Vector2.ZERO, V), Color(0.12, 0.02, 0.02, 0.92))
-		_txt(Vector2(V.x / 2, V.y / 2 - 40), "%s has fallen" % ch.name, 44, Color("#ff6a5a"), HORIZONTAL_ALIGNMENT_CENTER, 0)
-		_txt(Vector2(V.x / 2, V.y / 2 + 4), "Died %s, aged %d, at level %d." % [ch.get("diedWhere", ""), floori(float(ch.age)), int(Skills.sk(g).L)], 19, Color("#bfae94"), HORIZONTAL_ALIGNMENT_CENTER, 0)
-		_txt(Vector2(V.x / 2, V.y / 2 + 32), "Hardcore characters do not come back. Lefisha will remember them. · Press Enter for the title screen", 17, Color("#bfae94"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+		_card(V, V.y / 2 - 40, [["%s has fallen" % ch.name, 44, 26, Color("#ff6a5a")], ["Died %s, aged %d, at level %d." % [ch.get("diedWhere", ""), floori(float(ch.age)), int(Skills.sk(g).L)], 19, 19, Color("#bfae94")],
+			["Hardcore characters do not come back. Lefisha will remember them. · Press Enter for the title screen", 17, 17, Color("#bfae94")]])
 	elif g.over:
 		draw_rect(Rect2(Vector2.ZERO, V), Color(0.1, 0, 0, 0.6))
-		_txt(Vector2(V.x / 2, V.y / 2 - 20), "You fell on floor %d" % g.floor_n, 40, Color("#ff6a5a"), HORIZONTAL_ALIGNMENT_CENTER, 0)
-		_txt(Vector2(V.x / 2, V.y / 2 + 24), "%d kill%s · %d coins · Your Vault is safe · Press Enter for the title screen" % [p.kills, "" if p.kills == 1 else "s", p.coins], 20, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 0)
+		_card(V, V.y / 2 - 20, [["You fell on floor %d" % g.floor_n, 40, 26, Color("#ff6a5a")], ["%d kill%s · %d coins · Your Vault is safe · Press Enter for the title screen" % [p.kills, "" if p.kills == 1 else "s", p.coins], 20, 17, Color.WHITE]])
+
+
+## a card in the middle of the screen (you died, click to play): rows of [text, size, smallest size, colour], the first line's
+## baseline at y. A row too long for the room shrinks to its smallest size, then goes into lines; the next row starts below
+## them. Clear of the quest list and the minimap like the centre lines, but as near the middle as they leave room for (when
+## the run is over there is no list, and the page is dark).
+func _card(V: Vector2, y: float, rows: Array) -> void:
+	var box := msg_box(V) if not g.over else Vector2(V.x / 2.0, V.x - 60.0)
+	var L: Array = []; var w := 0.0; var last := 0
+	for r in rows:
+		var z := UIKit.fit_size(r[0], box.y, r[1], r[2])
+		y += last * 0.5
+		for ln in UIKit.wrap_lines(r[0], box.y, z):
+			if not L.is_empty(): y += z + UIKit.n("font", "line_gap", 5)
+			L.append([y, ln, z, r[3]]); w = maxf(w, UIKit.measure(ln, z))
+		last = z
+	var cx := minf(V.x / 2.0, box.x + (box.y - w) / 2.0)
+	for l in L: _txt(Vector2(cx, l[0]), l[1], l[2], l[3], HORIZONTAL_ALIGNMENT_CENTER)
 
 
 ## where the centre lines go: [x of their middle, widest text]. Clear of the quest tracker's column and of the minimap;
@@ -452,7 +467,7 @@ func _gear_row(V: Vector2, p) -> void:
 		draw_rect(r, _rc(it.rar), false, 1.5)
 		var B: Dictionary = DB.IT.ARMS if it.cat == "arm" else DB.IT.TRKS
 		_txt(r.position + Vector2(13, 18), String(B[it.bases[0]].n).substr(0, 2), 12, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
-	_txt(Vector2(x0, V.y - 128), "%s inventory  ·  %s character  ·  pack %d/%d" % [OS.get_keycode_string(g.final.key_of("inv") as Key), OS.get_keycode_string(g.final.key_of("char") as Key), p.bag.size(), p.BAGMAX], 12, Color(1, 1, 1, 0.45))
+	_txt(Vector2(x0, V.y - 128), g.final.keyed("{key:inv} inventory  ·  {key:char} character") + "  ·  pack %d/%d" % [p.bag.size(), p.BAGMAX], 12, Color(1, 1, 1, 0.45))
 
 
 func _char_panel(V: Vector2, p) -> void:

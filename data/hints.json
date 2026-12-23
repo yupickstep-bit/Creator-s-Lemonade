@@ -21,7 +21,7 @@
 		"level": {"t": "Level up! Open your bag ({key:inv}) and pick Level Up to spend your skill points."},
 		"skills": {"t": "Press {key:skills} for the skill traditions. Learned skills go on {key:skill1} to {key:skill4}."},
 		"lemon": {"t": "You carry lemonade from the Gilded Lemon. Press {key:lemon} to drink a bottle: it heals and blesses you for a while."},
-		"ride": {"t": "A wild mount. Walk up and press {key:use} to leap on, then keep your balance with A and D until it trusts you. {key:mount} calls your mount."},
+		"ride": {"t": "A wild mount. Walk up and press {key:use} to leap on, then keep your balance with {key:left} and {key:right} until it trusts you. {key:mount} calls your mount."},
 		"gate": {"t": "A gate: a tear into a dungeon. Its rank (E weakest, S strongest) says how hard it is. Press {key:use} at it to look inside."},
 		"swim": {"t": "You are swimming. Look down and swim to dive, look up to rise. Watch your breath under water."}
 	}
