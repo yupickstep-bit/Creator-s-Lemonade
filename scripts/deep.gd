@@ -47,21 +47,17 @@ func make_pit(force := false) -> void:
 func dress_pit() -> void:
 	if sl == null: return
 	var G := Node3D.new(); G.position = Vector3(sl.x, 0, sl.z); g.dun.add_child(G)
-	var wall := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = sl.R - 0.3; cm.bottom_radius = sl.R - 0.3; cm.height = 30.0; cm.radial_segments = 28; cm.cap_top = false; cm.cap_bottom = false; cm.flip_faces = true
-	wall.mesh = cm; var wm := StandardMaterial3D.new(); wm.albedo_color = Color("#2a2420"); wall.material_override = wm; wall.position.y = -15.0; G.add_child(wall)
+	var wall := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = sl.R - 0.3; cm.bottom_radius = sl.R - 0.3; cm.height = 30.0; cm.radial_segments = 48; cm.cap_top = false; cm.cap_bottom = false; cm.flip_faces = true
+	wall.mesh = cm; wall.material_override = MegaArt.mat("stone", 0.5, Color("#5a5048")); wall.position.y = -15.0; G.add_child(wall)
 	var floor_m := MeshInstance3D.new(); var fm := PlaneMesh.new(); fm.size = Vector2(sl.R * 2.4, sl.R * 2.4); floor_m.mesh = fm
 	var bm := StandardMaterial3D.new(); bm.albedo_color = Color("#020104"); floor_m.material_override = bm; floor_m.position.y = -29.0; G.add_child(floor_m)
-	var rim := MeshInstance3D.new(); var tm := TorusMesh.new(); tm.inner_radius = sl.R - 0.32; tm.outer_radius = sl.R + 0.6; tm.rings = 28; rim.mesh = tm; rim.scale = Vector3(1, 0.15, 1)
-	var rm := StandardMaterial3D.new(); rm.albedo_color = Color("#3a322a"); rim.material_override = rm; rim.position.y = 0.02; G.add_child(rim)
+	# the kerb: wide enough to cover the square corners of the floor round it
+	var rim := MeshInstance3D.new(); var tm := TorusMesh.new(); tm.inner_radius = sl.R - 0.32; tm.outer_radius = sl.R + 0.6; tm.rings = 48; rim.mesh = tm; rim.scale = Vector3(1, 0.3, 1)
+	rim.material_override = MegaArt.mat("stone", 0.8, Color("#8a7a68")); G.add_child(rim)
 	# the face, far down, looking up
 	var face := Node3D.new(); face.position.y = -26.0; G.add_child(face)
-	var sk := StandardMaterial3D.new(); sk.albedo_color = Color("#9a7ab8"); sk.emission_enabled = true; sk.emission = Color("#5a4070"); sk.emission_energy_multiplier = 1.4
-	var head := MeshInstance3D.new(); var hs := SphereMesh.new(); hs.radius = 2.0; hs.height = 2.4; head.mesh = hs; head.material_override = sk; face.add_child(head)
-	var em := StandardMaterial3D.new(); em.albedo_color = Color("#fff0c0"); em.emission_enabled = true; em.emission = Color("#ffd890"); em.emission_energy_multiplier = 2.5; em.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	var lids: Array = []
-	for s in [-1.0, 1.0]:
-		var eye := MeshInstance3D.new(); var es := SphereMesh.new(); es.radius = 0.28; es.height = 0.4; eye.mesh = es; eye.material_override = em; eye.position = Vector3(s * 0.7, 1.05, -0.4); face.add_child(eye)
-		var lid := MeshInstance3D.new(); var ls := SphereMesh.new(); ls.radius = 0.34; ls.height = 0.5; lid.mesh = ls; lid.material_override = sk; lid.position = eye.position + Vector3(0, 0.08, 0); face.add_child(lid); lids.append(lid)
+	var head: Node3D = g.vast.model("sleeper", false); head.scale = Vector3.ONE * 1.35; head.rotation.x = -PI / 2.0; face.add_child(head)
+	var lids: Array = head.get_meta("lids")
 	var glow := OmniLight3D.new(); glow.light_color = Color("#d8b0ff"); glow.light_energy = 1.6; glow.omni_range = 6.0; glow.position = Vector3(0, 2.2, 0); face.add_child(glow)
 	sl.node = G; sl.face = face; sl.lids = lids
 	# nothing waits inside the pit itself
@@ -105,7 +101,7 @@ func _sleeper_tick(dt: float) -> void:
 	sl.face.position.y = -26.0 + float(sl.rise) * 23.2
 	var want := 1.0 if d < float(sl.R) + 1.6 else 0.0
 	sl.lid = float(sl.lid) + (want - float(sl.lid)) * minf(1.0, dt * 1.3)
-	for L in sl.lids: L.position.y = 1.13 + float(sl.lid) * 0.42
+	for L in sl.lids: L.rotation.x = -float(sl.lid) * 1.25
 	if d < 10.0:
 		_wh -= dt
 		if _wh <= 0.0: _wh = 6.0 + randf() * 6.0; Sfx.play("rumble", -22.0, 0.5)

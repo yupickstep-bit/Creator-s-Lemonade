@@ -628,7 +628,10 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   stops you. A giant's push ends in `Vast._off_wall`. `Game._clear` empties `Structs.inside`, so what a ruin holds goes
   however you leave it (death too); the Sanctum's statues belong to its floor (`g.dun`). Bounties and bandit camps stand on
   `Lemonade.open_near`. The Sleeper has one pit a floor (`Deep.make_pit`, never in the lord's hall); it is also the one
-  that counts as one of the Vast. The plain wand and the iron bow's limbs are wood.
+  that counts as one of the Vast. The plain wand and the iron bow's limbs are wood. No snow on `Wild.HOT` lands' hills; the
+  ground beside a town's paving is one mid tone (lighter was white at noon). Rain and snow close the sky fully, and a
+  raindrop fills its quad (`weather_mat` streak). Lumeth's glow follows its painted hide, each part in its own colour.
+  The Sleeper's pit wears the pack's stone and the carved face (`Vast.model("sleeper")`), looking up.
 - The land is made off the main thread: `Wild.stream(sync)` builds its pieces on every worker at once, `Wild.warm` (Town's
   gate tick, within 40 m of the West Gate) builds what lies outside before you step out, and code that looks far ahead asks
   `Wild.has_ground` first (null now, ask again) instead of `tile()`/`is_wall()`, which make a missing chunk on the spot

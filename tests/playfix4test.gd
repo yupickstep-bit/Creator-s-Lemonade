@@ -62,6 +62,21 @@ func _ready() -> void:
 		if out: off += 1
 	check(landed >= 5 and rooted == 0, "down on the mountainside you can walk (%d cliffs climbed, %d ended on top, %d rooted)" % [tried, landed, rooted])
 	check(off >= landed - 1, "and walk off it onto open ground (%d of %d)" % [off, landed])
+	# ---- snow on the cold mountains, none on the desert's
+	var snow := {}
+	for who in [["desert", "sandhaven"], ["frost", "frosthelm"]]:
+		var K: Dictionary = Realms.K[who[1]]; var top := Vector2.ZERO; var hi := 0.0
+		for i in 400:
+			if hi > 13.0: break
+			var q := Vector2(float(K.x) - 300.0 + i % 20 * 30.0, float(K.z) - 300.0 + i / 20 * 30.0)
+			if Wild.land_at(q.x, q.y) != who[0]: continue
+			W.get_data(floori(q.x) / Wild.CH, floori(q.y) / Wild.CH)
+			if W.height(q.x, q.y) > hi: hi = W.height(q.x, q.y); top = q
+		W._build_job(floori(top.x) / Wild.CH, floori(top.y) / Wild.CH, W.epoch)
+		W.mtx.lock(); var made: Dictionary = W.done_q.pop_back()[2]; W.mtx.unlock()
+		snow[who[0]] = [hi, 0.0]
+		for uv: Vector2 in made.lg[Wild.LANDK.find(who[0])][2]: snow[who[0]][1] = maxf(snow[who[0]][1], uv.x)
+	check(snow.desert[0] > 12.0 and snow.desert[1] == 0.0 and snow.frost[0] > 12.0 and snow.frost[1] > 0.5, "snow on the frost's mountains, none on the desert's (height and snow: %s)" % snow)
 	# ---- but never into a tree, a rock or a wall from open ground
 	var into := 0; var seen := 0
 	for k in 20000:
@@ -140,5 +155,9 @@ func _ready() -> void:
 	var va: Dictionary = g.pickups.filter(func(q): return q.kind == "vault")[0]
 	var face: Vector3 = va.node.global_transform.basis.z.normalized()
 	check(face.dot(Vector3(p.x - va.x, 0, p.z - va.z).normalized()) > 0.95, "the Vault on floor 1 has its door towards where you come in")
+	# ---- rain and snow come out of a closed sky
+	g.enter_wild(); await frames(2)
+	g.sky.force_wx = "rain"; g.sky.wx_k = 1.0; g.sky.tick(0.01)
+	check(float(g.sky.sky_mat.get_shader_parameter("cloud")) >= 1.2, "no blue holes in a rain sky (%.2f)" % float(g.sky.sky_mat.get_shader_parameter("cloud")))
 	print("PLAYFIX4TEST %s (%d failed)" % ["OK" if fails == 0 else "FAILED", fails])
 	get_tree().quit(0 if fails == 0 else 1)

@@ -55,6 +55,7 @@ const T_HWALL := 21        # a house wall
 const T_HFLOOR := 22       # a house floor
 const CD := 6.0            # how deep the Shattered Plains' chasms are
 const SPCB := 15           # chasm cell size, in 4×4 blocks
+const HOT := ["hell", "desert", "wyrm", "ashen"]   # no snow on these lands' mountains
 const SOLID := [T_TREE, T_ROCK, T_CLIFF, T_LAVA, T_KING, T_WALL, T_DWALL, T_HOUSE, T_RUIN, T_MOUND, T_HWALL]
 
 const WBIO := {
@@ -987,7 +988,7 @@ func _build_job(ci: int, cj: int, ep: int) -> void:
 		for j in CH + 1:
 			for i in CH + 1:
 				RM[j * (CH + 1) + i] = clampf((_lat_at(D.lm, LN, i, j) - 1.2) / 2.5, 0.0, 1.0)
-				SM[j * (CH + 1) + i] = clampf((H[j * (CH + 1) + i] - 10.0) / 2.0, 0.0, 1.0) if RM[j * (CH + 1) + i] > 0.0 else 0.0
+				SM[j * (CH + 1) + i] = clampf((H[j * (CH + 1) + i] - 10.0) / 2.0, 0.0, 1.0) if RM[j * (CH + 1) + i] > 0.0 and not LANDK[D.land[mini(j, CH - 1) / GB * NBc + mini(i, CH - 1) / GB]] in HOT else 0.0
 	for z in CH:
 		for x in CH:
 			var t: int = D.tiles[z * CH + x]
@@ -1087,7 +1088,7 @@ func _build_job(ci: int, cj: int, ep: int) -> void:
 				T_FLOWER: col = Color(B.grass[int(h * 4.0) % 4]).lerp(Color(B.flower[int(h * 4.0)]), 0.3)   # a hint of flowers in the grass
 				T_CLIFF: col = Color(B.cliff)
 				T_KING: col = Color("#8a8478")
-				T_PLAZA, T_HOUSE, T_WALL: col = Color(B.path).lightened(0.35).lerp(Color("#c8bca8"), 0.5) if h < 0.5 else Color(B.path).lightened(0.3).lerp(Color("#b8ae9c"), 0.5)
+				T_PLAZA, T_HOUSE, T_WALL: col = Color(B.path).lerp(Color("#8a8070"), 0.6)   # beside the paving: any lighter and it was white at noon
 				T_DFLOOR, T_DWALL: col = Color("#3e363c") if h < 0.5 else Color("#342e34")
 				T_BRIDGE: col = Color("#8a6a40") if (wx + wz) % 2 else Color("#7a5a36")
 				T_HFLOOR, T_HWALL: col = Color("#8a6440") if (wx + wz) % 2 else Color("#7a5836")
@@ -1102,7 +1103,7 @@ func _build_job(ci: int, cj: int, ep: int) -> void:
 			if mt > 1.2 and t != T_WATER and t != T_LAVA:
 				var hh: float = (a + b + c + d) / 4.0
 				col = col.lerp(Color(B.cliff).lerp(Color(B.rock), h), clamp((mt - 1.2) / 2.5, 0.0, 1.0))
-				if hh > 10.0: col = col.lerp(Color("#f4f6fa"), clamp((hh - 10.0) / 2.0, 0.0, 1.0))
+				if hh > 10.0 and not bk in HOT: col = col.lerp(Color("#f4f6fa"), clamp((hh - 10.0) / 2.0, 0.0, 1.0))
 			col = (col * (0.95 + h * 0.1)).srgb_to_linear(); col.a = 1.0
 			if lbr:   # the lake bed under a road bridge, then the deck on its own corners above the water
 				var bcol := (Color(B.path).darkened(0.25) * (0.95 + h * 0.1)).srgb_to_linear(); bcol.a = 1.0

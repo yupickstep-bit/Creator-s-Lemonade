@@ -457,7 +457,7 @@ func model(id: String, haze := true) -> Node3D:
 ## the new carved and painted models (MegaArt, data/mega.json); null keeps the old block build above
 const MEGA_OF := {"walkers": "walker", "ribs": "ribs", "sword": "sword", "face": "face", "sleeper": "face", "whale": "whale", "deep": "whale"}
 const MEGA_LOOK := {"face": {"glow": "#ffcf40"}, "sleeper": {"stone": "#b49ad0", "moss": "#8a7aa0", "glow": "#e0a0ff"}, "walkers": {"glow": "#ffb060"},
-	"sword": {"glow": "#bfeaff"}, "whale": {"hide": "#4a6ab8", "belly": "#8a9ac8", "e": "#2a4a9a"}, "deep": {"hide": "#1a2838", "belly": "#2a3440"}}
+	"sword": {"glow": "#bfeaff"}, "whale": {"hide": "#4a6ab8", "belly": "#8a9ac8", "e": 0.55}, "deep": {"hide": "#1a2838", "belly": "#2a3440"}}
 func _mega(id: String, haze: bool) -> Node3D:
 	if not MEGA_OF.has(id): return null
 	var n := MegaArt.scene(MEGA_OF[id])
@@ -469,7 +469,9 @@ func _mega(id: String, haze: bool) -> Node3D:
 		if L.has(slot):
 			if slot == "glow": m.albedo_color = Color(L[slot]); m.emission = Color(L[slot])
 			else: m.albedo_color = Color(L[slot])
-		if slot == "hide" and L.has("e"): m.emission_enabled = true; m.emission = Color(L.e); m.emission_energy_multiplier = 0.5
+		if slot in ["hide", "belly"] and L.has("e"):   # its glow follows the painted hide, the belly paler: an even one hid every shade, a flat blue cut-out in the night sky
+			m.emission_enabled = true; m.emission = Color(L[slot]); m.emission_energy_multiplier = float(L.e)
+			m.emission_texture = m.albedo_texture; m.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
 		m.vertex_color_use_as_albedo = slot in ["stone", "moss"]   # the Wanderer's stains and shade (mega_models.py stain); white where a model has none
 		if haze: m.disable_fog = true; _mats.append([m, m.albedo_color])
 		over[slot] = m

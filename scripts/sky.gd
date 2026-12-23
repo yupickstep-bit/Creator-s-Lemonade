@@ -227,6 +227,7 @@ func tick(dt: float) -> void:
 		g._view_fog()
 		return
 	rain.emitting = (weather == "rain" and wx_k > 0.15) or storm_k > 0.9
+	if rain.emitting: ((rain.mesh as PrimitiveMesh).material as StandardMaterial3D).albedo_color = Color(Color(0.7, 0.8, 1.0) * lerpf(0.3, 1.0, day), 0.55)   # they are unlit: bright lines by night
 	snow.emitting = weather == "snow" and wx_k > 0.15
 	ash.emitting = weather == "ash" and wx_k > 0.15
 	dust.emitting = weather == "dust" and wx_k > 0.15
@@ -275,7 +276,7 @@ func tick(dt: float) -> void:
 	sky_mat.set_shader_parameter("day", day)
 	sky_mat.set_shader_parameter("tw", tw)
 	sky_mat.set_shader_parameter("tod", tod)
-	sky_mat.set_shader_parameter("cloud", 0.35 + wx_k * (0.7 if weather in ["rain", "snow"] else 0.45))   # no holes of bright blue while it rains or snows
+	sky_mat.set_shader_parameter("cloud", 0.35 + wx_k * (0.9 if weather in ["rain", "snow"] else 0.45))   # no holes of bright blue while it rains or snows
 	sky_mat.set_shader_parameter("dark", dark - flash * 0.5)
 	var fl := fog.srgb_to_linear()   # as the engine does with the fog itself: raw, the sky's edge was far brighter than the haze before it, a white band by day and by night
 	sky_mat.set_shader_parameter("fogc", Vector3(fl.r, fl.g, fl.b))

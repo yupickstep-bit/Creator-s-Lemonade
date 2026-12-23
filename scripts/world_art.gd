@@ -339,6 +339,7 @@ static func weather_mat(kind: String, col: Color, streak := false, glow := false
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y if streak else BaseMaterial3D.BILLBOARD_ENABLED
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	if streak: m.uv1_scale.x = 0.125; m.uv1_offset.x = 0.4375   # the drop is the middle 16 of the picture's 128 columns: all of it on a 5 cm quad left a 3 mm line, too thin to see
 	if glow:
 		m.emission_enabled = true; m.emission = Color(col.r, col.g, col.b); m.emission_energy_multiplier = 3.0
 	_mats[key] = m

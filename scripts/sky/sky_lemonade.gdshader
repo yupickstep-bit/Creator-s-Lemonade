@@ -76,7 +76,7 @@ void sky() {
 		vec3 cc = mix(cloud_night, cloud_day, day);
 		cc = mix(cc, dusk_horizon * 1.1, tw * 0.5);
 		cc += sc * pow(max(sd, 0.0), 8.0) * 0.4 * day;           // silver lining toward the sun
-		cc *= 1.0 - dark * 0.55;
+		cc *= 1.0 - dark * (0.7 - 0.3 * c);   // a covered sky keeps its heavier and lighter parts
 		col = mix(col, cc, cov * 0.92);
 	}
 	col *= 1.0 - dark * 0.45;
