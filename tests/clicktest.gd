@@ -165,7 +165,8 @@ func _ready() -> void:
 	check(foe.hp < h, "and Player 2's trigger swings Player 2's sword (%.0f)" % (h - foe.hp))
 	S.leave(""); await frames(2)
 	# ---- nothing you did so far is a feat (owner, 23 Dec 2026: a new character earned "Hoarder" at once)
-	check(g.time - born > 30.0 and g.quests.ach().size() == feats, "%d seconds into a new life no achievement was unlocked (%s)" % [g.time - born, g.quests.ach().keys()])
+	while g.time - born < 30.0: await frames(1)
+	check(g.quests.ach().size() == feats, "%d seconds into a new life no achievement was unlocked (%s)" % [g.time - born, g.quests.ach().keys()])
 	# ---- dead: your weapon is in the sack, so your fists swing
 	foe = null
 	p.hp = 0.0; await frames(4)
