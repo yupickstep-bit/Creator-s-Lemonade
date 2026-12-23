@@ -69,17 +69,21 @@ func _pack(r: int, id: String, T: float, n: int) -> float:
 	var L := [t.foe(4.0, 1.2), t.foe(6.0, -2.0)]
 	t.P.use(0); t.step(t.DT)
 	t.check(A.mine.size() == n, "    %d of them come" % A.mine.size())
-	var wall := false; var fooled := 0; var bites := 0; var between := 0
+	var wall := false; var fooled := 0; var bites := 0; var between := 0; var blows := []; var was := []
+	for a in A.mine: blows.append(0); was.append(0.0)
 	for e in L: e.aggro = true
 	for i in ceili((T + 1.5) / 0.1):
 		t.step(0.1)
 		for a in A.mine:
 			wall = wall or t.g.dun.is_wall(a.x, a.z)
+			if a.act > was[a.i]: blows[a.i] += 1
+			was[a.i] = a.act
 			if id != "wolf_pack" or a.act <= 0.0 or a.foe == null: continue
 			var F := Vector2(a.foe.x, a.foe.z); bites += 1
 			if absf((Vector2(t.p.x, t.p.z) - F).angle_to(Vector2(a.x, a.z) - F)) < 0.6: between += 1
 		if L.any(func(e): return A.fools(e)): fooled += 1
 	t.check(not wall, "    never in a wall")
+	t.check(blows.min() > T / (6.0 if id == "stone_sentinels" else 2.5), "    each of them strikes, and goes on: %s blows" % [blows])
 	t.check(A.mine.is_empty() and not t.P.on.has(id), "    and they leave when their time is over")
 	if id == "stone_sentinels": t.check(fooled > 20, "    foes near them turn to them (%.1f s)" % (fooled * 0.1))
 	else:

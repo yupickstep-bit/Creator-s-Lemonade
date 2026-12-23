@@ -14,10 +14,15 @@ uniform sampler2D coat : source_color, repeat_enable, filter_linear_mipmap;   //
 uniform sampler2D hairs : repeat_enable, filter_linear_mipmap;                // ... and the lie of its hair (a normal map)
 uniform float fur = 0.0;                                        // how much of them shows in it
 instance uniform float there = 1.0;                             // 0 gone .. 1 here: it comes and goes like smoke
+instance uniform int under = 0;                                 // skin: what of it lies under clothes (character.gdshader's tuck_mask, and hide_mask nine bits up)
 varying vec3 at;
 varying float high;
+varying flat int worn_over;                                     // 1: not drawn at all
 
 void vertex() {
+	int zone = int(round(1.0 - UV2.y)) / 10;
+	worn_over = under > 0 ? (under >> (zone + 9)) & 1 : 0;
+	if (under > 0 && ((under >> zone) & 1) == 1) { VERTEX -= NORMAL * 0.008; }   // (drawn in a little: no skin through the cloth)
 	float n = textureLod(flow, vec2(VERTEX.x + VERTEX.z, VERTEX.y * 0.7 - TIME * 0.24), 2.0).r - 0.45;
 	VERTEX += NORMAL * (wide + n * stir * (1.0 + 4.0 * (1.0 - there)));
 	VERTEX.y += wide * (1.0 + 4.0 * n);   // (the haze climbs)

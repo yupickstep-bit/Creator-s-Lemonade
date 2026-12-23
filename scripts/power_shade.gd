@@ -45,6 +45,8 @@ static func mat(of: String, sh: Shader = SHADE, bare := false) -> ShaderMaterial
 		for p in ["rim", "hide", "thin", "stir", "day", "veins", "feet"]:
 			var v = C.get(p)
 			if v is Array: v = Vector3(v[0], v[1], v[2]) if v.size() > 2 else Vector2(v[0], v[1])
+			if bare and p == "rim": v *= 0.6   # (a blade or a fist is nearly all edge: less light on it, and more solid)
+			elif bare and p == "hide": v.y = maxf(v.y, v.x * 0.75)
 			if v != null: m.set_shader_parameter(p, v)
 		if sh == SHADE and C.has("coat") and AttackFx.tier() > 0:
 			for q in [["coat", "_albedo.png"], ["hairs", "_normal.png"]]: m.set_shader_parameter(q[0], load("res://assets/models/" + str(C.coat) + q[1]))
@@ -66,6 +68,8 @@ static func daylight(k: float) -> void:
 static func paint(n: Node, of := "smoke") -> Array:
 	var L := n.find_children("*", "MeshInstance3D", true, false)
 	for m: MeshInstance3D in L:
+		var was := m.material_override as ShaderMaterial; var tuck = was.get_shader_parameter("tuck_mask") if was != null else null
+		if tuck != null: m.set_instance_shader_parameter("under", int(tuck) | int(was.get_shader_parameter("hide_mask")) << 9)   # skin stays under what is worn over it
 		m.material_override = mat(of, SHADE, m.skin == null); m.material_overlay = null; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return L
 

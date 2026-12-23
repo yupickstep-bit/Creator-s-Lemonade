@@ -4,6 +4,7 @@ render_mode blend_premul_alpha, depth_draw_always, cull_back, unshaded, shadows_
 #include "res://scripts/fx/shade.gdshaderinc"
 
 void fragment() {
+	if (worn_over == 1) { discard; }
 	vec3 out_n = normalize(NORMAL); float light = 1.0;
 	if (fur > 0.0) {
 		vec2 h = (texture(hairs, UV).rg * 2.0 - 1.0) * fur * 1.2;
@@ -16,6 +17,6 @@ void fragment() {
 	float a = mix(hide.x, hide.y, smoothstep(thin.x, thin.y, f + (n - 0.5) * 0.9)) * here(n, -VERTEX.z);
 	float w = smoothstep(0.35, 0.8, f) * smoothstep(1.05, 0.85, f + n * 0.12) * (0.3 + 1.4 * n);
 	float l = legs(n);
-	ALBEDO = (core * lit * light * (1.0 + day * up) * a + rim * (w + veins * smoothstep(0.52, 0.8, n) * (1.0 - f)) * smoothstep(0.0, 0.12, a)) * l;
+	ALBEDO = (core * lit * light * (1.0 + day * up) * a + rim * mix(1.0, lit, 0.3) * (w + veins * smoothstep(0.52, 0.8, n) * (1.0 - f)) * smoothstep(0.0, 0.12, a)) * l;
 	ALPHA = a * l;
 }

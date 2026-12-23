@@ -52,7 +52,7 @@ class Ally extends RefCounted:
 	var stuck := 0.0
 	var ang := 0.0             # a wolf: which way round its foe
 	var blows: Array = []      # a shadow: blows of yours it has yet to make, [when, heavy, left hand, how long]
-	var from := Vector2.ZERO   # ... where it set out from, when its blow lands, how long it stays with that foe
+	var from := Vector2.ZERO   # ... where it set out from, when its blow lands, how long it stays with that foe (a sentinel: where it waits out of your view, and until when)
 	var land := -9.0
 	var stay := -9.0
 	var held := {}             # a sentinel: the foes that have turned to it, instance id -> until when
@@ -200,7 +200,9 @@ func _flank(a: Ally, gap: float, short := 0.0):
 	var u := a.spot - _you(); var d := u.length()
 	u = u / d if d > 0.01 else _fwd()
 	var s := Vector2(-u.y, u.x) * a.side * (a.cr + gap); var back := u * minf(short, d - (a.cr + gap) * 1.5)   # (with a foe close to you further behind it: there you still see it)
-	for out: Vector2 in [s - back, -s - back, u * (a.cr + gap)]:
+	var L := [s - back, -s - back, u * (a.cr + gap)]
+	if a.who == "sentinel": for k in [0.7, -0.7]: L.insert(1, s * 0.7 + u * (a.cr + gap) * k)   # (too slow to go round it: rather askew on its own side)
+	for out: Vector2 in L:
 		var at := _reach(a.spot, a.spot + out)
 		if at.distance_to(a.spot) > out.length() * 0.8: return at
 	return null
@@ -270,7 +272,7 @@ func _bite(one: Array, a: Ally) -> void:
 ## up out of the ground at your side
 func _rise(a: Ally) -> void:
 	_set_down(a, _by_you(a.side * float(D().sentinel.side), float(D().sentinel.front)))
-	a.age = 0.0; a.yaw = g.player.yaw + PI; a.act = 0.0; a.cd = float(D().sentinel.rise); a.held.clear()
+	a.age = 0.0; a.yaw = g.player.yaw + PI; a.act = 0.0; a.cd = float(D().sentinel.rise); a.stay = -9.0; a.held.clear()
 	_pose(a, "guard", 0.0); _dust(a)
 
 
@@ -289,17 +291,18 @@ func _sentinel(a: Ally, dt: float) -> void:
 		return
 	if F != Vector2.INF:
 		var at_it: bool = here.distance_to(F) <= a.foe.cr + float(C.reach) + 0.25
-		if at_it and (a.cd < 0.6 or not _before_you(here)):   # (between two blows it steps out of your view)
+		if at_it and a.cd > 0.6 and P.clock >= a.stay and _before_you(here):   # until its next blow it steps out of your view, if there is room
+			var rt := Vector2(-_fwd().y, _fwd().x); var s := (here - _you()).dot(rt)
+			a.from = _reach(here, here + rt * (signf(s) if absf(s) > 0.15 else a.side) * 1.1)
+			if a.from.distance_to(here) > 0.5: a.stay = P.clock + a.cd - 0.6
+		if P.clock < a.stay: a.spot = a.from
+		elif at_it:
 			a.v = Vector2.ZERO; _turn(a, F - here, 6.0, dt)
 			if a.cd <= 0.0: _strike(a)
 			else: _pose(a, "guard")
 			return
-		var f = _flank(a, float(C.reach)); a.spot = f if f != null else F
+		else: var f = _flank(a, float(C.reach)); a.spot = f if f != null else F
 	else: a.spot = _by_you(a.side * float(C.side), 0.3)
-	if _before_you(here):   # aside first, if there is room
-		var rt := Vector2(-_fwd().y, _fwd().x); var s := (here - _you()).dot(rt)
-		var out := _reach(here, here + rt * (signf(s) if absf(s) > 0.15 else a.side) * 1.1)
-		if out.distance_to(here) > 0.5: a.spot = out
 	if here.distance_to(a.spot) > (0.2 if a.v != Vector2.ZERO else 0.7):
 		_go(a, a.spot, float(C.v), dt); _turn(a, a.v, 5.0, dt); _pose(a, "walk")
 		a.walked += a.v.length() * dt
@@ -307,7 +310,7 @@ func _sentinel(a: Ally, dt: float) -> void:
 			a.walked = 0.0
 			P.moves.kit().sound("cue_stone_step", Vector3(a.x, 0.1, a.z), -11.0, 0.9)
 			P.moves.kit().play("puff", Vector3(a.x, 0.0, a.z), {"look": "stone", "k": 0.4})
-	else: a.v = Vector2.ZERO; _pose(a, "guard"); _turn(a, _fwd(), 3.0, dt)
+	else: a.v = Vector2.ZERO; _pose(a, "guard"); _turn(a, F - here if F != Vector2.INF else _fwd(), 3.0, dt)
 	if _lost(a, float(C.lost)): _dust(a); _rise(a)
 
 
@@ -573,6 +576,7 @@ func _try_on(n: Node3D, who: String) -> void:
 	if n is PowerShade: n.show_k(0.004)
 	elif who == "wolf": PowerShade.fade(n.get_meta("bits"), 0.004)
 	_pool[who].append(n); _warm.append([n, 3])
+	kit.warm(C.origin - C.basis.z * 0.9)   # (what every effect is drawn with, cracks in the ground and struck air too: once)
 	for u: Array in FX[who]:
 		var rows: Array = AttackFx.D().plays.get(":".join(u), AttackFx.D().plays[u[0]]).L
 		for i in rows.size(): if int(rows[i].get("q", 0)) <= AttackFx.tier(): kit._go(u[0], i, rows[i], u[1], C.origin - C.basis.z * 0.9, 0.004, null)
