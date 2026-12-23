@@ -14,10 +14,10 @@ const NSLOT := 5
 const COPIES := ["", ".tmp", ".bak"]
 
 
-static func _read(path: String, def):
+static func _read(path: String, def, raw := false):   # raw: its text as it stands in the file
 	for c in COPIES:
 		var j := JSON.new()
-		if FileAccess.file_exists(path + c) and j.parse(FileAccess.get_file_as_string(path + c)) == OK and j.data != null: return j.data
+		if FileAccess.file_exists(path + c) and j.parse(FileAccess.get_file_as_string(path + c), raw) == OK and j.data != null: return j.get_parsed_text() if raw else j.data
 	return def
 
 

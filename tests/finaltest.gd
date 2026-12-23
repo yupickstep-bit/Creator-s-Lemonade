@@ -88,6 +88,16 @@ func _ready() -> void:
 		check(got.all(func(v): return v is Dictionary), "%s broken or gone: the copy before it loads" % path.get_file())
 	for i in 3: g.save_now()
 	check(Saves.load_meta().codex.size() == g.codex.size(), "the list of creatures you know doesn't grow at every save")
+	# a backup made while a file is broken takes the copy the game goes by; one made before it did still brings back the rest
+	var whole := {}
+	for path in ["user://meta.json", Chars.PATH]: whole[path] = FileAccess.get_file_as_string(path); _raw(path, whole[path].left(9))
+	var bak := F.backup(5); var bk: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(F.backup_dir() + "/" + bak))
+	for path in whole: _raw(path, whole[path])
+	check(bk.files.values().all(func(v): return JSON.parse_string(v) is Dictionary), "a backup takes the copy that reads, not the broken file (%s)" % [bk.files.keys()])
+	bk.files["meta.json"] = "{"; bk.files["chars.json"] = ""; _raw(F.backup_dir() + "/" + bak, JSON.stringify(bk))
+	p.coins = 7; g.save_now()
+	check(F.restore(bak, 5) and int(Saves.load_run(5).coins) != 7, "a backup with two files that can't be read brings back all the others")
+	DirAccess.remove_absolute(F.backup_dir() + "/" + bak)
 	# the reach arc
 	p.coins = 0
 	await frames(2)

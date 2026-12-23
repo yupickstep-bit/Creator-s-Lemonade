@@ -218,7 +218,9 @@ func world_files(n: int) -> Array:
 func backup(n: int) -> String:
 	DirAccess.make_dir_recursive_absolute(backup_dir())
 	var files := {}
-	for f in world_files(n): files[f] = FileAccess.get_file_as_string("user://" + f)
+	for f in world_files(n):
+		var s: String = Saves._read("user://" + f, "", true)   # the copy the game goes by: the file itself may be broken
+		if s != "": files[f] = s
 	if files.is_empty(): return ""
 	var stamp := Time.get_datetime_string_from_system().replace(":", "-").replace("T", "_")
 	var name := "world%d_%s.json" % [n, stamp]
@@ -247,10 +249,13 @@ func restore(name: String, n := -1) -> bool:
 	if not (d is Dictionary) or not (d.get("files") is Dictionary): return false
 	var from: int = int(d.slot); if n < 0: n = from
 	var who = JSON.parse_string(str(d.files.get("chars.json", "{}")))   # (an older backup has no list: its numbers are this computer's)
+	if not (who is Dictionary): who = {}
 	var L: Array = who.get("list", []).filter(func(c): return ["slot", "prog"].any(func(k): return d.files.has("%s_%d%s.json" % [k, from, Chars.sfx(int(c.id))])))
 	var num = Chars.take_in(L)
 	if num == null: bmsg = "Not restored: its characters don't fit beside yours (five at most). Delete one on the title screen."; return false
 	for f in d.files:
+		var m = JSON.parse_string(str(d.files[f]))
+		if m == null: continue   # (a file that was broken when an older backup was made: the others still come back)
 		var part := str(f).trim_suffix(".json").split("_")   # slot_2_c3: what, which world, whose
 		match part[0]:
 			"world": Saves.put(Saves.world_path(n), str(d.files[f]))
@@ -259,7 +264,6 @@ func restore(name: String, n := -1) -> bool:
 				var to := int(num.get(id, id))
 				if to > 0: Saves.put(Saves.run_path(n, to) if part[0] == "slot" else Saves.prog_path(n, to), str(d.files[f]))
 			"meta":   # the creatures you know add up; the life totals are whichever have seen more
-				var m = JSON.parse_string(str(d.files[f]))
 				for no in m.get("codex", []): g.codex[int(no)] = true
 				if int(m.get("life", {}).get("kills", 0)) > int(g.life.get("kills", 0)): g.life = m.life
 	if not num.is_empty() and not Chars.cur in num.values():
