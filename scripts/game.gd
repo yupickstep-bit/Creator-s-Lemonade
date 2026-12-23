@@ -1080,7 +1080,7 @@ func die() -> void:
 		prog.best = max(int(prog.get("best", 0)), floor_n)   # only a real Depths floor counts (not a land's or a gate's level)
 		stock = []   # the merchant restocks, as when you walk back up: a plain weapon waits, for yours is down there
 	var G: Dictionary = graves.make(where, keep)
-	if powers: powers.on_die()
+	powers.on_die()
 	player.hp = player.max_hp; player.burn = 0.0; player.pT = 0.0; player.pd = 0.0; player.slow_t = 0.0
 	player.inv = 2.0; player.phx = false; player.dash_t = -1.0
 	player.stam = player.stam_max(); player.mana = player.mana_max(); player.exh = false

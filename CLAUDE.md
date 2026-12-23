@@ -708,6 +708,17 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   (`Transport.on_track`). `PropKit.baked_mesh` bakes in where the model's mesh stands (the track lay 4 cm low and 0.8 m along without it).
 - `mega_models.py` must export materials ("EXPORT"): without slot names every giant fell back to plain stone (`--megatest`
   checks the names).
+- Powers (owner, 23 Dec 2026; their request word for word, what was decided and how it is built: `docs/Powers_Spec.md`): 71 powers, each a row of
+  `data/powers.json` (all numbers; `_tune.cap` holds the whole multiplier at x40), bought with Power EXP (all EXP also goes into that purse: `Skills.give_xp` ->
+  `Powers.earn`) or earned in 22 missions (`data/power_missions.json`), five ranks, four worn at a time (hold Left Alt and 1-4, action `power`; slots change only
+  when nothing is after you), 17 fusions that switch on by themselves. `scripts/powers.gd` (`Powers`, `g.powers`, save key `prog.powers`, per character) adds up what is
+  worn and answers the game's questions at every blow, wound, kill and step; `power_moves.gd` is what using one does; `power_allies.gd` the shadows, wolves and
+  sentinels; `power_looks.gd` glowing fists and what surrounds you; `power_missions.gd`; `powers_ui.gd` the page (a tab beside F9's Skills, a button by Level Up)
+  and the HUD's four slots; icons `assets/ui/powers/` from `tools/art_kit/scripts/power_icons.py`. A new power is a row made of the words listed at the head of
+  `powers.gd` and `power_moves.gd`, never code of its own. Whatever a blow sets off besides (lightning, doubles, thorns, shadows, wolves) is struck with
+  `Game.hit(..., no_chain = true)`, or it would set itself off for ever. All health you get back goes through `Player.mend`. Separate from the traditions (`spec.gd`,
+  F5-F8), whose fist bonus `Spec.base_dmg` already holds: never count it again. A test with frozen frames must turn the player's node itself (aiming follows the
+  camera). `--powerstest` (`PW=each,fusions` runs only those parts).
 - Not built (owner to decide): a separate Hunter rank,
   a Gate Forge recipe, the spec's six more themes (need art), monsters from breaks attacking towns.
 
@@ -758,7 +769,7 @@ to `Folk.make`). The old box body is the fallback. Close-up pictures: `tests/fol
 | Player, movement, camera | `player.gd`, `move.gd`, `thirdp.gd`, `pad.gd` |
 | Items, inventory, gear, wands | `data.gd`, `inventory.gd`, `item_draw.gd`, `figure.gd`, `wands.gd`, `blades.gd` |
 | Crafting, forge, base building | `craft.gd`, `forge.gd`, `forge_ui.gd`, `base.gd` |
-| Skills, levels, specializations | `skills.gd`, `spec.gd` |
+| Skills, levels, specializations, powers | `skills.gd`, `spec.gd`, `powers.gd`, `power_*.gd`, `powers_ui.gd` |
 | Aldmoor (start town) & stations | `town.gd`, `aldmoor.gd`, `stations.gd`, `people.gd`, `folk.gd` |
 | Talking to NPCs (no AI, rule-based) | `talk.gd`, `talk_ui.gd` |
 | Open world, roads, kingdoms, places | `wild.gd`, `world2.gd`, `roads.gd`, `realms.gd`, `realm_world.gd`, `realm_ui.gd`, `lands.gd`, `places.gd`, `structs.gd`, `expeditions.gd`, `worldmap.gd`, `transport.gd` |
