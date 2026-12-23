@@ -401,14 +401,20 @@ func behind(e) -> bool:
 	return v.length() > 0.01 and v.normalized().dot(Vector2(sin(e.yaw), cos(e.yaw))) < -0.35
 
 
-func ignite(e, dmg: float, T := 3.0) -> void: e.bd = (e.bd * maxf(0.0, e.burn) + dmg) / T; e.burn = T   # (on top of what burns already)
-func poison(e, dmg: float, T := 4.0) -> void: e.pd = (e.pd * maxf(0.0, e.pT) + dmg) / T; e.pT = T
+func ignite(e, dmg: float, T := 3.0) -> void: e.set_meta("pw_hit", true); e.bd = (e.bd * maxf(0.0, e.burn) + dmg) / T; e.burn = T   # (on top of what burns already)
+func poison(e, dmg: float, T := 4.0) -> void: e.set_meta("pw_hit", true); e.pd = (e.pd * maxf(0.0, e.pT) + dmg) / T; e.pT = T
 func chill(e, T: float) -> void: e.slow = maxf(e.slow, T)
 func freeze(e, T: float) -> void:
 	chill(e, T + 1.0)
 	if boss(e): return
 	if e.frzT <= 0.0: g.pop_text(e, "FROZEN", Color("#bfeaff"))
 	e.frzT = maxf(e.frzT, T)
+
+
+## you had a hand in it: your blow, your spark or your fire (not only a guard, a pet or another monster)
+func yours(e) -> bool: return e.has_meta("pw_hit") or e.has_meta("pw_by")
+## what your last blow on it was struck with ({}: none of yours)
+func by(e) -> Dictionary: return e.get_meta("pw_by", {})
 
 
 # ---------------------------------------------------------------- your blows (Game.hit)
@@ -510,6 +516,7 @@ func _spent(id: String) -> bool: return next.any(func(n): return n.id == id and 
 ## Game.hit: how hard this blow lands
 func mul(e, d: float, w: Dictionary, no_chain: bool) -> float:
 	if kind(w, no_chain) == 0: return d
+	e.set_meta("pw_by", w)
 	if _fx.is_empty() and next.is_empty(): _d0 = d; return d
 	var fist: bool = w.get("fist", false) or w.get("spfist", false)
 	var m1 := _spend()
@@ -617,6 +624,7 @@ func spark(e, d: float, el := "") -> void:
 	if not alive(e): return
 	var it := HITS
 	if el != "": it = HITS.duplicate(); it.elems = [el]
+	e.set_meta("pw_hit", true)
 	g.hit(e, d, it, true)
 
 
@@ -634,7 +642,7 @@ func burst(x: float, z: float, r: float, k: float, lk: String, _from = null) -> 
 # ---------------------------------------------------------------- a foe falls (Game.kill)
 
 func on_kill(e) -> void:
-	if e.ai == "spawner": return
+	if e.ai == "spawner" or not yours(e): return
 	kills += 1
 	if mis: mis.on_kill(e)
 	if blinked != null and blinked.get_ref() == e and clock - blink_hit < 0.6 and fused("headhunter"): cd.erase("blink_strike"); g.say_p("READY", Color("#a88aff"))
