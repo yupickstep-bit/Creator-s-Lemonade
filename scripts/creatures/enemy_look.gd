@@ -36,6 +36,7 @@ var anim: AnimationPlayer
 var wisp: Wisp
 var meshes: Array = []       # every GeometryInstance3D, for the flash overlay
 var yaw_off := 0.0
+var _aim := 0.0              # turned this far while a clip strikes off to one side (a bow is drawn side-on)
 var cur := ""                # the clip slot playing now
 var once_t := 0.0            # time left on a one-shot clip (attack, hit)
 var fights := false          # its body has the fighting moves ("fight/...": data/fight_clips.json)
@@ -408,7 +409,8 @@ func _process(dt: float) -> void:
 		return
 	if en == null: return
 	dt *= time_k * pace
-	rotation.y = en.yaw + yaw_off
+	_aim = move_toward(_aim, deg_to_rad(float(C.get("aim", {}).get(anim.current_animation, 0.0))) if anim else 0.0, dt * 4.0)
+	rotation.y = en.yaw + yaw_off - _aim
 	# leaning back from a blow (combat feel)
 	if en.tilt > 0.0: en.tilt = move_toward(en.tilt, 0.0, dt * CombatFeel.num("react.tilt.back", 1.6))
 	rotation.x = -en.tilt + en.pitch   # and a swimmer's nose up out of the water, down as it dives

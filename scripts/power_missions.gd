@@ -436,9 +436,9 @@ func _arm(w: Node3D, long := 0.0) -> void:
 	var at := BoneAttachment3D.new(); at.name = "gear"; at.bone_name = "hand.L" if bow else "hand.R"; S.add_child(at); at.add_child(w)
 	var b := ItemArt.bounds(w)
 	w.scale = Vector3.ONE * long / maxf(0.01, maxf(b.size.x, maxf(b.size.y, b.size.z))) / MonsterGear._sk_units(S, look)
-	if bow:   # across its palm, the string toward the arm
-		var r := S.get_bone_rest(S.find_bone("fingers.L"))
-		w.position = Vector3(0, r.origin.length() * float(MonsterGear.data().fist.at[1]), 0); w.rotation = Vector3(0.0, atan2(-r.basis.y.z, r.basis.y.x) - PI / 2.0, PI / 2.0)
+	if bow:   # in its palm, upright when it is drawn, the string toward the arm
+		var a: Array = D._tune.fight.bow
+		w.position = Vector3(0, S.get_bone_rest(S.find_bone("fingers.L")).origin.length() * float(MonsterGear.data().fist.at[1]), 0); w.rotation_degrees = Vector3(a[0], a[1], a[2])
 		return
 	var f := MonsterGear.Fist.new(); f.name = "fist"; f.set_up(S, w, {"grip": 0.0}, look); S.add_child(f)
 

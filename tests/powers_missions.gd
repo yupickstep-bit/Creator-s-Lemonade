@@ -585,12 +585,12 @@ func shadow() -> void:
 	for q in [["Rusty Longbow", "shade_bow"], ["Simple Wand", "shade_cast"]]:
 		anew(); p.x = at.x; p.z = at.y; p.hot[0] = DB.make_weapon(DB.weapon_by_name(q[0]), 1, 0); p.sync_hands(); p.recompute()
 		g.sky.tod = 0.7; M.begin("shadow_twin"); await run_for(5.0, func(): return M.fight.get("ph", "") == "on")
-		var far := false
+		var far := false; var side := [0.0]
 		for i in 12:
 			p.hp = p.max_hp; p.x = at.x; p.z = at.y
-			await run_for(1.0, func(): return p.hp < p.max_hp)
+			await run_for(1.0, func(): side[0] = maxf(side[0], M.foe.look._aim); return p.hp < p.max_hp)
 			if p.hp < p.max_hp and Vector2(M.foe.x, M.foe.z).distance_to(at) > 3.0: far = true; break
-		check(M.foe.gear == q[1] and far, "with a %s in your hand it strikes you from afar" % q[0])
+		check(M.foe.gear == q[1] and far and (side[0] > 0.5) == (q[1] == "shade_bow"), "with a %s in your hand it strikes you from afar%s" % [q[0], ", side-on, the bow toward you" if side[0] > 0.5 else ""])
 		M._gone()
 	g.wild_spawn_t = 0.0; hall()
 
