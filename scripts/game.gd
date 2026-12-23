@@ -838,15 +838,14 @@ func _unhandled_input(e: InputEvent) -> void:
 		return
 	if e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_I and not over:
 		inv.open(); return
-	if e is InputEventMouseButton and e.pressed and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+	if e is InputEventMouseButton and e.pressed and Player.mouse_on() and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 		_hot_pick(player.hsel + (1 if e.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1)); return
-	if e is InputEventMouseButton and e.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and not over:
+	if e is InputEventMouseButton and e.pressed: player.tap[e.button_index] = Engine.get_process_frames()
+	if e is InputEventMouseButton and e.pressed and not Player.mouse_on() and not over:
 		save_now()
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 		get_viewport().set_input_as_handled()
 		return
-	if e is InputEventMouseButton and e.pressed and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		pass
 	if e is InputEventKey and e.pressed and not e.echo:
 		match e.physical_keycode:
 			KEY_ESCAPE: settings_ui.open_pause()

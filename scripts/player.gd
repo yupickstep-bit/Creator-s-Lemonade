@@ -79,6 +79,7 @@ var _lfist = null
 var rdy := [0.0, 0.0]     # how long each hand's weapon has been ready (a clean strike times its click to this)
 var clean_buf := 0.0      # a fresh click a moment before the weapon is ready still counts as on time
 var _lmb0 := false
+var tap := {}             # a mouse button -> the frame it was last pressed in (Game._unhandled_input)
 var _pad0 := false
 var bobt := 0.0
 var hurt := 0.0
@@ -208,19 +209,14 @@ func tick(dt: float, g) -> void:
 		wcd[i] -= dt
 		if wcd[i] <= 0.0: rdy[i] += dt
 	# a fresh click (not a held button) starts a clean-strike window (combat feel: timing over holding)
-	var lmb := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+	var lmb := mouse_down(MOUSE_BUTTON_LEFT)
 	if (lmb and not _lmb0) or (pad_fire and not _pad0):
 		var early := CombatFeel.num("stamina.early", 0.12)
 		clean_buf = early + CombatFeel.num("stamina.clean_window", 0.2) if wcd[cur] <= early else 0.0
 	_lmb0 = lmb; _pad0 = pad_fire
 	clean_buf -= dt
-	if pad_fire: try_fire(g, cur)
-	if pad_alt and weapons.size() > 1: try_fire(g, 1 - cur)
-	elif pad_alt and two_handed(): try_fire(g, 0, true)
-	elif pad_alt and left_free(): try_fire(g, 1)   # the empty left hand punches
-	if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
-		try_fire(g, cur)
-	if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
+	if lmb or pad_fire: try_fire(g, cur)
+	if pad_alt or mouse_down(MOUSE_BUTTON_RIGHT):
 		if weapons.size() > 1: try_fire(g, 1 - cur)
 		elif two_handed(): try_fire(g, 0, true)   # a two-handed weapon's right button: the heavy attack
 		elif left_free(): try_fire(g, 1)   # an empty left hand: the right button throws a left punch
@@ -266,6 +262,16 @@ func sink_to(g) -> float:
 	var under := 0.0
 	if _wet_feet(g): under = Wild.wt("surface_y", -0.08) - Wild.foot(x, z)
 	return maxf(0.0, EYE - _stat("swim_eye", 0.45) - under)
+
+
+## the game holds the mouse, so its buttons swing (a run without a window can't hold it: the tests press them there too)
+static func mouse_on() -> bool:
+	return Input.mouse_mode == Input.MOUSE_MODE_CAPTURED or DisplayServer.get_name() == "headless"
+
+
+## a mouse button is down, or was: a quick click can be over within one frame, and it was lost
+func mouse_down(b: MouseButton) -> bool:
+	return mouse_on() and (Input.is_mouse_button_pressed(b) or int(tap.get(b, -1)) == Engine.get_process_frames())
 
 
 func try_fire(g, i: int, heavy := false) -> void:
@@ -508,7 +514,9 @@ func two_handed() -> bool:
 func sync_hands() -> void:
 	var r = right()
 	var l = lhand if not two_handed() else null    # the off hand rests while you hold a two-handed weapon
-	var old = weapons[cur] if cur < weapons.size() else null
+	# the main weapon stays main only if Tab chose it between two: scrolling over an empty slot and back left the left
+	# button on the left hand's weapon
+	var old = weapons[cur] if weapons.size() > 1 and cur < weapons.size() else null
 	weapons = []
 	if r != null: weapons.append(r)
 	if l != null: weapons.append(l)
