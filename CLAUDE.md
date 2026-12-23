@@ -253,11 +253,13 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
 - Monsters with real attacks (owner, 23 Dec 2026: "readable but dangerous, patient, and punishing when the player gets greedy"):
   a monster with a table in `data/foes/` has attacks (`scripts/strikes.gd` `Strikes`, `g.strikes`) and a mind
   (`scripts/foe_mind.gd` `FoeMind`, `g.mind`); one without fights as before (touch, kit). A table is found by the model it wears, then
-  `gm_<kind>`, body.gear, body; a boss's (`"big": true`) by `name_<its name>`, `big_<model>`, `big_<body>`. Every ordinary body, gate monster,
-  named boss, gate master, Titan and lair boss has one. A floor lord needs none: `lord_of` grows its body's own table by its size and lays
+  `gm_<kind>`, body.gear, body; a boss's (`"big": true`) by `name_<its name>`, `big_<model>` (or that model's family: `big_w` = every
+  dragon of the Wyrmreach, a kind's own rows in `big_w_<kind>`), `big_<body>`. Everything that fights has one: ordinary body, gate monster,
+  boss, master, Titan, dragon, God Dragon, Anelse, Leviathan, Burrower. A floor lord needs none: `lord_of` grows its body's own table by its size and lays
   `tune.lord.table` over it (a named boss made from an ordinary body asks for the same with `"grown": "<body>"`).
   A Titan's horde and the goblins' hundred (metas `horde`, `army`) strike by turns and softer (`tune.crowd`).
-  The old way still: the Colossus, Anelse, the four god dragons, whatever swims.
+  The old way still: the Colossus and whatever swims. `--striketest` asks everything the game sets down and names whoever has no attacks
+  without a reason in its list (`NONE`).
   Numbers for all: `_shared.json` `tune` (`on: false` = everyone the old way). A table may be `like` another (its own keys laid over that
   one's; write your own `look`), with rows more (`with`) or fewer (`without`). `hp_k` and `dmg_k` ([[level, times]]) are how long it lives and how
   hard it hits there; a minion and the metas `own_hp_meta` keep the health they were given.
@@ -269,7 +271,8 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   Your blows drain a hidden bar (`struck`): empty, it staggers 2.5 s and takes x1.3. The mind: a sight cone, your noise, being hit; it
   loses you after 6 s out of its sight or away from its home, walks back and heals; it answers what it saw (a drink, many rolls, your
   place at its back, blow after blow), .2-.35 s later. Whatever hides you goes into `FoeMind.hidden()`. Its blows weigh your armour against its level
-  (`Strikes.blow`), read at yours / `lv_k` at most. Metas `skip_meta` keep the old way, `stay_meta` never lose you. `EnemyLook.strike` fits a clip to
+  (`Strikes.blow`), read at yours / `lv_k` at most. Metas `skip_meta` keep the old way, `stay_meta` never lose you. A giant's row may rear it up
+  and lean it into the blow (`rear`, `tip`: degrees) or strike behind it (`tail: true`); a monster's `voice` = whose sounds it makes. `EnemyLook.strike` fits a clip to
   the attack: `fight/` moves (`data/fight_clips.json`) carry `raise`/`hit`/`open`, other clips take them from the row (`from`: taken up from that second).
   Those 31 moves are for bodies on the people skeleton only (no `gm_*`, `boss_*`, `gb_*`), written as poses in `tools/anim_kit/fight_clips.py <folder>` and baked, one library a body, into
   `assets/anims/fight` by `godot --headless --path . --script tools/anim_kit/fight_libs.gd -- <folder>`: run both after a change. They are made for a weapon that stands 60 degrees out of the
@@ -279,7 +282,7 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   can be stepped out of or jumped, none goes through a wall, and a stagger takes back whatever it had begun. `--strikekindstest`.
   While something is after you (`FoeMind.fight_t`) wounds close by themselves at `you.regen_k` of the usual speed, and the life your blows
   bring back comes to `you.steal_s` of your full health a second at most (`sip`, asked by `Player.mend`; Lifedrinker adds its own share).
-  In a test `tests/foemon.gd` makes any of them by a short name (`goblin.archer`, `gm_rime_hound+elite`, `name:Bloodhorn`, `master:riftbreach`, `rat+lord`).
+  In a test `tests/foemon.gd` makes any of them by a short name (`goblin.archer`, `gm_rime_hound+elite`, `name:Bloodhorn`, `master:riftbreach`, `rat+lord`, `god:time`, `wyrm:ice+elder`, `anelse`).
   A potion takes `you.drink_s`, the flask in your left hand: a roll or a solid blow breaks it off and you keep it. A roll with nothing held goes
   back. Admin menu: "Show what monsters think". `--striketest` (it also walks every table: whole rows, no distance where nothing fits).
 - Enemies and walls (owner, task 43): every enemy mover uses `Enemy.wall_r()` (movement radius: the model's footprint
