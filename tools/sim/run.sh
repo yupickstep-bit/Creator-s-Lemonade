@@ -16,7 +16,11 @@ R=("$@"); [ "$1" = all ] && R=($(grep -oP '^\t"\K[a-z0-9_]+(?=": \{"words")' tes
 G=${GODOT:-/opt/godot/run/godot}; [ -x "$G" ] || G=godot
 [ "$REAL" = 0 ] && REAL=$(python3 -c "print(int(12 + $MIN * (1.5 + 0.35 * min($AT, ${#R[@]}))))")
 mkdir -p "$OUT/user" && OUT=$(realpath "$OUT") || exit 1
-free_mb() { awk '/^MemAvailable/{print int($2/1024)}' /proc/meminfo; }
+free_mb() {   # what the machine has left, or the group these games run in (a container) if that is less
+	local a d; a=$(awk '/^MemAvailable/{print int($2/1024)}' /proc/meminfo); d=/sys/fs/cgroup/memory$(grep -oP ':memory:\K.*' /proc/self/cgroup)
+	[ -r "$d/memory.limit_in_bytes" ] && a=$(awk -v a="$a" -v l="$(cat "$d/memory.limit_in_bytes")" '/^total_rss /{f = int((l - $2) / 1048576); print (f < a ? f : a)}' "$d/memory.stat")
+	echo "$a"
+}
 was=$(cat /sys/kernel/mm/ksm/run 2>/dev/null); PRE=()
 if [ $KSM = 1 ] && [ -w /sys/kernel/mm/ksm/run ]; then
 	echo 1000 > /sys/kernel/mm/ksm/pages_to_scan; echo 1 > /sys/kernel/mm/ksm/run
