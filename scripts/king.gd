@@ -201,12 +201,17 @@ func _build_near() -> Node3D:
 			if p.hollow: rm.cull_mode = BaseMaterial3D.CULL_DISABLED
 			mi.material_override = rm; mi.position = Vector3(p.x + 0.5, gy.call(p.x, p.z) - 4.0 + p.h / 2.0, p.z + 0.5); n.add_child(mi)
 		if p.hollow:
-			var ex: float = p.x + 0.5 + sin(p.ea) * (p.r + 0.6); var ez: float = p.z + 0.5 + cos(p.ea) * (p.r + 0.6)
-			var mouth := _bx(n, Vector3(2.4, 5.5, 0.1), Vector3(ex, gy.call(ex, ez) + 2.5, ez), _mat(Color("#050302"), 0.0, false), Vector3(0, p.ea, 0))
+			# the way in: a dark gash in the shell itself (it stood behind it, and only its top showed), framed by torn rock
+			var cw := TAU / 14.0; var fa: float = (floorf(p.ea / cw) + 0.5) * cw; var lean: float = (p.r * 1.12 - 6.0) / p.h * cos(cw / 2.0)   # the cone's side it lies on, and how that leans in
+			var rr: float = (p.r * 1.12 * cos(cw / 2.0) - lean * 6.4) / cos(p.ea - fa)
+			var ex: float = p.x + 0.5 + sin(p.ea) * rr; var ez: float = p.z + 0.5 + cos(p.ea) * rr
+			var rock: Material = MegaArt.mat("sand", 0.4, Color("#c89a78")) if MegaArt.on() else HouseKit.mat("lands/frozen_rock", Color(1.35, 0.94, 0.67))
+			var mouth := _bx(n, Vector3(2.4, 5.5, 0.5), Vector3(ex, gy.call(ex, ez) + 2.4, ez), _mat(Color("#050302"), 0.0, false), Vector3(-atan(lean), fa, 0))
 			var ring := [Vector2(1.8, -2.2), Vector2(1.75, -0.9), Vector2(1.8, 0.5), Vector2(1.65, 1.8), Vector2(1.1, 2.9), Vector2(0, 3.2), Vector2(-1.2, 2.8), Vector2(-1.7, 1.7), Vector2(-1.75, 0.3), Vector2(-1.8, -1.1), Vector2(-1.75, -2.3)]
-			for i in ring.size():   # torn rock round the way in
-				var bo := MeshInstance3D.new(); bo.mesh = WorldArt.base_mesh("boulder_a"); bo.material_override = HouseKit.mat("lands/frozen_rock", Color(1.35, 0.94, 0.67))
+			for i in ring.size():
+				var bo := MeshInstance3D.new(); bo.mesh = WorldArt.base_mesh("boulder_a"); bo.material_override = rock
 				bo.position = Vector3(ring[i].x, ring[i].y, 0); bo.rotation = Vector3(i * 1.7, i * 2.3, 0); bo.scale = Vector3.ONE * (0.42 + (i % 3) * 0.08); mouth.add_child(bo)
+			_walls(n, p, gy, rock)
 			var L := Node3D.new(); L.name = "lamp"; L.position = Vector3(p.x + 0.5, gy.call(p.x, p.z), p.z + 0.5); n.add_child(L)
 			var ped := MeshInstance3D.new(); var pc := CylinderMesh.new(); pc.top_radius = 0.45; pc.bottom_radius = 0.6; pc.height = 0.9; ped.mesh = pc; ped.material_override = HouseKit.mat("world/quarry_rock", Color(1.0, 0.86, 0.74)); ped.position.y = 0.45; L.add_child(ped)
 			# the lamp: a foot, a belly, a lid with its knob, a spout and a ring to hold it by
@@ -223,6 +228,25 @@ func _build_near() -> Node3D:
 				gold.append({"k": "ingots" if i % 5 == 4 else ("coffer_open" if i % 7 == 3 else "coins"), "size": Vector3(0.9, 0.3, 0.7), "xf": Transform3D(Basis(Vector3.UP, i * 1.9).scaled(Vector3.ONE * (0.75 + (i % 3) * 0.2)), Vector3(cos(a3) * r2, -HomeKit.FLOOR, sin(a3) * r2))})
 			Interiors.furniture(L, gold)
 	return n
+
+
+## stalagmites wherever solid ground meets the way in and the chamber (you walked into walls that could not be seen)
+func _walls(n: Node3D, p: Dictionary, gy: Callable, rock: Material) -> void:
+	var X := [[], []]; var rg := RandomNumberGenerator.new(); rg.seed = int(p.sd); var R := ceili(p.r)
+	for dz in range(-R, R + 1):
+		for dx in range(-R, R + 1):
+			var q := Vector2i(int(p.x) + dx, int(p.z) + dz)
+			if g.wild.tile(q.x, q.y) != Wild.T_CLIFF: continue
+			var open := Vector2.ZERO; var touch := false
+			for s: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				if g.wild.tile(q.x + s.x, q.y + s.y) in [Wild.T_PATH, Wild.T_PLAZA]: open += Vector2(s); touch = true
+			if not touch: continue
+			var at := Vector2(q) + Vector2(0.5, 0.5) - open.normalized() * 0.4; var k: int = (X[0].size() + X[1].size()) % 2; var t := rg.randf()
+			X[k].append(Transform3D(Basis(Vector3.UP, t * TAU).scaled(Vector3(2.5, 2.1 + t * 1.2, 2.5) if k == 0 else Vector3(2.0, 1.9 + t, 2.0)), Vector3(at.x, gy.call(at.x, at.y), at.y)))
+	for k in 2:
+		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = GateScape.land_mesh(["stalagmite_a", "stalagmite_b"][k]); mm.instance_count = X[k].size()
+		for i in X[k].size(): mm.set_instance_transform(i, X[k][i])
+		var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.material_override = rock; n.add_child(mi)
 
 
 # ---------------------------------------------------------------- every frame

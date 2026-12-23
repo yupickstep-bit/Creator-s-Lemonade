@@ -615,10 +615,8 @@ func _sites(p) -> void:
 		var n := Node3D.new(); add_child(n); n.position = Vector3(Hm.x, Wild.gy(Hm.x + 66, Hm.z), Hm.z); camp_n = n
 		var cv := Art.cloth("linen", Color("#c8bca0")); var wd := HouseKit.mat("world/old_timber", Color(0.95, 0.85, 0.72)); var fl := Art.cloth("linen", Color("#b04a3a"))
 		var OC: Dictionary = (Interiors.data().get("camps", {}) as Dictionary).get("orrin", {})
-		var dark := _m("#1a1410"); var roll: Material = Art.cloth("burlap", Color("#6a4a3a"))
-		for q: Array in OC.get("tents", []):   # solid now, each with its flap open on a bedroll toward the fire
-			var tn := MeshInstance3D.new(); tn.mesh = C(3.2, 0, 3.6, 6); tn.material_override = cv; tn.position = Vector3(float(q[0]), 1.8, float(q[1])); n.add_child(tn)
-			Shattered.tent_flap(n, Vector3(float(q[0]), 0.0, float(q[1])), 3.2, 3.6, 6, 0.0, (Vector2(68, 4) - Vector2(float(q[0]), float(q[1]))).normalized(), dark, roll)
+		for q: Array in OC.get("tents", []):   # solid, each open toward the fire
+			Shattered.draw_tent(n, Vector3(float(q[0]), 0.0, float(q[1])), 3.2, 3.6, 6, 0.0, Vector2(68, 4) - Vector2(float(q[0]), float(q[1])), cv)
 		if not camp_plan.is_empty():   # Halewyn's tent: an open-fronted pavilion you walk into
 			var H := Shattered.draw_pavilion(n, camp_plan, n.position.y, cv, false, fl)
 			Interiors.add("c:halewyn", H)
@@ -626,7 +624,7 @@ func _sites(p) -> void:
 		var lt := OmniLight3D.new(); lt.light_color = Color("#ff9a30"); lt.light_energy = 1.4; lt.omni_range = 8.0; lt.position = Vector3(68, 1, 4); n.add_child(lt)
 		for i in 5:
 			HouseKit._box(n, Vector3(0.1, 2.4, 0.1), Vector3(58 + i * 4, 1.2, -30), wd)
-			var fg := MeshInstance3D.new(); fg.mesh = B(0.9, 0.5, 0.05); fg.material_override = fl; fg.position = Vector3(58.5 + i * 4, 2.1, -30); n.add_child(fg)
+			var fg := MeshInstance3D.new(); fg.mesh = Pavilion.flag(0.9, 0.5); fg.material_override = fl; fg.position = Vector3(58.04 + i * 4, 2.36, -30); n.add_child(fg)
 	elif camp_n != null and Vector2(Hm.x - p.x, Hm.z - p.z).length() > 320.0: camp_n.queue_free(); camp_n = null; Interiors.drop("c:halewyn")
 	# doors into the dungeons
 	for key in OD:
@@ -638,7 +636,7 @@ func _sites(p) -> void:
 			var sur := HouseKit.mat("world/town_stone", Color(1.3, 1.27, 1.2))   # its stone surround; the sign stands on the lintel
 			for sx in [-0.86, 0.86]: HouseKit._box(n2, Vector3(0.36, 2.9, 0.74), Vector3(sx, 0.75, 0), sur)
 			HouseKit._box(n2, Vector3(2.5, 0.27, 0.86), Vector3(0, 2.295, 0), sur)
-			var lm := MeshInstance3D.new(); lm.mesh = Sp(0.16, 6); var lmm := StandardMaterial3D.new(); lmm.albedo_color = Color("#ffc060"); lmm.emission_enabled = true; lmm.emission = Color("#ffa030"); lm.material_override = lmm; lm.position = Vector3(1.1, 2, 0); n2.add_child(lm)
+			HouseKit._box(n2, Vector3(0.05, 0.05, 0.24), Vector3(0.86, 2.18, 0.46), HouseKit.mat("world/iron", Color(0.34, 0.32, 0.3))); HouseKit.lantern(n2, Vector3(0.86, 1.95, 0.54))
 			Signs.board(n2, OD[key].lab, Vector3(0, 2.62, 0), 0.0, Color("#ffe0a0"), 2.4, 0.42)   # over the door
 			doors[key] = {"node": n2, "x": at.x, "z": at.y}
 		elif doors.has(key) and d > 260.0: doors[key].node.queue_free(); doors.erase(key)

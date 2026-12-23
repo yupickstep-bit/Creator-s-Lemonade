@@ -12,7 +12,7 @@ const OVER := 0.3       # how far the roof stands out past the walls
 const FOLD := 0.62      # a fold's width
 const ROPE := 1.25      # how far out the pegs are
 
-static var _made := {}  # shape -> {cloth, trim, wood, rope: ArrayMesh}
+static var _made := {}  # shape -> {cloth, trim, wood, rope: ArrayMesh} (a flag: its mesh)
 
 
 ## the parts of the pavilion of a plan, as meshes in the frame above; burnt: what a fire leaves of it
@@ -91,6 +91,45 @@ static func meshes(P: Dictionary, burnt := false) -> Dictionary:
 	return out
 
 
+## a small tent on a foot of n sides (r to its corners, h high): the cloth hangs between its ridges, and the front side (+z)
+## is split and rolled back to either hand. Same foot as the plain cone it replaced, so what is solid stays solid.
+static func tent(n: int, r: float, h: float) -> Dictionary:
+	var key := ["tent", n, r, h]
+	if _made.has(key): return _made[key]
+	var M := {}
+	for k: String in ["cloth", "wood", "rope"]:
+		var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); M[k] = st
+	var sd := TAU / n; var cut := minf(0.3, 0.62 / (2.0 * r * sin(sd / 2.0)))   # half the mouth, as a share of its side
+	var gap := func(t: float) -> float: return cut * clampf((t - 0.24) / 0.76, 0.0, 1.0)
+	var on := func(i: int, s: float, t0: float) -> Vector3:   # on side i: s along it, t0 down it
+		var t := lerpf(0.03, 1.0, t0); var a := (i - 0.5) * sd
+		var q := Vector3(sin(a), 0, cos(a)).lerp(Vector3(sin(a + sd), 0, cos(a + sd)), s) * r * (t - 0.07 * sin(PI * t))
+		q -= Vector3(sin(i * sd), 0, cos(i * sd)) * r * (0.07 * sin(PI * t) * sin(PI * s) + 0.012 * t * sin(s * 31.0))
+		return q + Vector3(0, h * (1.0 - t) - 0.12 * t0 * t0, 0)
+	for i in range(1, n): _sheet(M.cloth, func(s: float, t: float) -> Vector3: return on.call(i, s, t), 12, 10)
+	for e: float in [-1.0, 1.0]:
+		_sheet(M.cloth, func(s: float, t: float) -> Vector3: return on.call(0, 0.5 + e * lerpf(0.5, float(gap.call(t)), s), t), 6, 12)
+		for k in range(3, 12): _rod(M.cloth, on.call(0, 0.5 + e * float(gap.call(k / 12.0)), k / 12.0), on.call(0, 0.5 + e * float(gap.call((k + 1) / 12.0)), (k + 1) / 12.0), 0.03 + 0.0025 * k)   # the flap, rolled up
+	for i in n:   # a rope and two pegs at every ridge
+		var peg: Vector3 = (on.call(i, 0.0, 1.0) as Vector3) * Vector3(1.32, 0, 1.32)
+		_rod(M.rope, on.call(i, 0.0, 0.5), peg + Vector3(0, 0.1, 0), 0.011)
+		for q: Vector3 in [peg, on.call(i, 0.0, 1.0) as Vector3]: _rod(M.wood, Vector3(q.x, -0.2, q.z), Vector3(q.x * 1.05, 0.13, q.z * 1.05), 0.025)
+	_rod(M.wood, Vector3(0, -0.1, 0), Vector3(0, h + 0.2, 0), 0.04); _knob(M.wood, Vector3(0, h + 0.22, 0), 0.06)
+	_made[key] = {}
+	for k: String in M: _made[key][k] = (M[k] as SurfaceTool).commit()
+	return _made[key]
+
+
+## a camp's flag, w wide and h high, blowing along +x from its pole
+static func flag(w: float, h: float) -> ArrayMesh:
+	var key := ["flag", w, h]
+	if not _made.has(key):
+		var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		_sheet(st, func(s: float, t: float) -> Vector3: return Vector3(w * s * (1.0 - 0.16 * (1.0 - absf(2.0 * t - 1.0)) * s), -h * t - 0.1 * h * s, 0.1 * w * s * sin(s * 7.0 + t)), 14, 6)
+		_made[key] = st.commit()
+	return _made[key]
+
+
 ## a sheet of cloth, seen from both sides: at(s, t) for s and t in 0..1, ns by nt cells
 static func _sheet(st: SurfaceTool, at: Callable, ns: int, nt: int) -> void:
 	var V: PackedVector3Array = []; var W := ns + 1
@@ -102,11 +141,14 @@ static func _sheet(st: SurfaceTool, at: Callable, ns: int, nt: int) -> void:
 			var a := V[i * W + mini(j + 1, ns)] - V[i * W + maxi(j - 1, 0)]
 			var b := V[mini(i + 1, nt) * W + j] - V[maxi(i - 1, 0) * W + j]
 			N.append(b.cross(a).normalized())
+	var sh := SurfaceTool.new(); sh.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in nt:
 		for j in ns:
 			var a := i * W + j
-			for q: int in [a, a + 1, a + W, a + 1, a + W + 1, a + W]: _v(st, V[q] + N[q] * 0.006, N[q], q, W)
-			for q: int in [a, a + W, a + 1, a + 1, a + W, a + W + 1]: _v(st, V[q] - N[q] * 0.006, -N[q], q, W)
+			for q: int in [a, a + 1, a + W, a + 1, a + W + 1, a + W]: _v(sh, V[q] + N[q] * 0.006, N[q], q, W)
+			for q: int in [a, a + W, a + 1, a + 1, a + W, a + W + 1]: _v(sh, V[q] - N[q] * 0.006, -N[q], q, W)
+	sh.index()   # indexed like the poles' meshes: a surface that mixes the two loses whatever has no index
+	st.append_from(sh.commit(), 0, Transform3D())
 
 
 static func _v(st: SurfaceTool, p: Vector3, n: Vector3, q: int, w: int) -> void:

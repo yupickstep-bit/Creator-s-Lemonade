@@ -39,6 +39,23 @@ func _ready() -> void:
 	check(g.vast.lore_ok(g.vast.D.RLORE.filter(func(c): return c.id == "king2")[0]), "and he called you servant: now the Chronicle opens his chapter (it said so before he ever spoke)")
 	Kg.tick(0.05)
 	check(Kg.near_n != null, "his chains and the pillars they hang from")
+	# the hollow mountain's way in lies on the mountain's own face, and rocks stand where its solid ground begins
+	var gash: MeshInstance3D = null; var shell: MeshInstance3D = null; var rocks := 0; var astray := 0
+	for m: MeshInstance3D in Kg.near_n.find_children("*", "MeshInstance3D", true, false):
+		if m.mesh is BoxMesh and (m.mesh as BoxMesh).size.y == 5.5: gash = m
+		if m.mesh is CylinderMesh and (m.mesh as CylinderMesh).height == H.h: shell = m
+	var tri := shell.mesh.generate_triangle_mesh(); var off := 0.0
+	for c: Vector2 in [Vector2(-1.2, -2.0), Vector2(1.2, -2.0), Vector2(-1.2, 2.7), Vector2(1.2, 2.7)]:
+		var a := gash.global_transform * Vector3(c.x, c.y, 5.0); var b := gash.global_transform * Vector3(c.x, c.y, 0.0)
+		var hit: Dictionary = tri.intersect_ray(shell.global_transform.affine_inverse() * a, shell.global_basis.inverse() * (b - a).normalized())
+		off = maxf(off, 99.0 if hit.is_empty() else (shell.global_transform * (hit.position as Vector3)).distance_to(b))
+	check(off < 0.2, "the hollow mountain's way in lies on its face (%.2f m off at most)" % off)
+	for mm: MultiMeshInstance3D in Kg.near_n.find_children("*", "MultiMeshInstance3D", true, false):
+		if not mm.multimesh.mesh in [GateScape.land_mesh("stalagmite_a"), GateScape.land_mesh("stalagmite_b")]: continue
+		rocks += mm.multimesh.instance_count
+		for i in mm.multimesh.instance_count:
+			var o := mm.multimesh.get_instance_transform(i).origin; astray += int(not g.wild.is_wall(o.x, o.z))
+	check(rocks > 80 and astray == 0, "rocks line its tunnel and its chamber, none in your way (%d, %d astray)" % [rocks, astray])
 	var gaps := 0; var flat := 0; var ends := 0
 	for i in Kg.links.size() - 1:
 		var q0 := Kg.links[i]; var q1 := Kg.links[i + 1]; var dd := q0.origin.distance_to(q1.origin)

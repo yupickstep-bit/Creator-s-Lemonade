@@ -460,23 +460,23 @@ func vmesh(kind: String) -> Node3D:
 			_box(n, Vector3(0.9, 0.5, 1.3), Vector3(0, 0.55, 0), Color("#6a5a4a")); _box(n, Vector3(0.8, 0.08, 1.2), Vector3(0, 0.82, 0), Color("#2a2420"))
 			for s in [-1.0, 1.0]: wheel.call(s * 0.45, 0.45, 0.2); wheel.call(s * 0.45, -0.45, 0.2)
 		"gondola":
-			_box(n, Vector3(1.2, 0.9, 1.6), Vector3(0, -0.3, 0), Color("#8a6444")); _box(n, Vector3(1.3, 0.08, 1.7), Vector3(0, 0.2, 0), Color("#4a3a26"))
-			_box(n, Vector3(0.06, 1.6, 0.06), Vector3(0, 1.0, 0), Color("#2a2420"))
+			_box(n, Vector3(1.2, 0.07, 1.6), Vector3(0, -0.72, 0), Color("#6a5034"))   # an open basket of boards on two iron arms
+			for s: float in [-1.0, 1.0]:
+				_box(n, Vector3(0.05, 0.86, 1.6), Vector3(s * 0.6, -0.28, 0), Color("#8a6444")); _box(n, Vector3(1.2, 0.86, 0.05), Vector3(0, -0.28, s * 0.8), Color("#8a6444"))
+				_box(n, Vector3(0.1, 0.07, 1.72), Vector3(s * 0.6, 0.18, 0), Color("#4a3a26")); _box(n, Vector3(1.12, 0.07, 0.1), Vector3(0, 0.18, s * 0.8), Color("#4a3a26"))
+				for z: float in [-0.8, 0.8]: _box(n, Vector3(0.11, 1.0, 0.11), Vector3(s * 0.6, -0.27, z), Color("#4a3a26"))
+				var arm := _box(n, Vector3(0.045, 1.5, 0.045), Vector3(s * 0.35, 0.93, 0), Color("#2a2420")); arm.rotation.z = s * 0.36
+			_box(n, Vector3(0.3, 0.07, 0.08), Vector3(0, 1.64, 0), Color("#2a2420")); _box(n, Vector3(0.05, 0.22, 0.22), Vector3(0, 1.76, 0), Color("#2a2420"))
 		_:
-			var big := kind == "cog"; var w2 := 1.6 if big else (1.1 if kind == "sail" else 0.8); var l := 5.0 if big else (3.4 if kind == "sail" else 2.4)
-			# the hull: the lower half of a stretched sphere, open at the top, with a thwart across it
-			var hull := MeshInstance3D.new(); var hs := SphereMesh.new(); hs.radius = 1.0; hs.height = 1.0; hs.is_hemisphere = true; hs.radial_segments = 14; hs.rings = 5
-			hull.mesh = hs; var hm := _m(Color("#7a5434")).duplicate(); hm.cull_mode = BaseMaterial3D.CULL_DISABLED; hull.material_override = hm
-			hull.rotation.x = PI; hull.scale = Vector3(w2, 0.6, l / 2.0); hull.position.y = 0.38; n.add_child(hull)
-			_box(n, Vector3(w2 * 1.5, 0.06, 0.3), Vector3(0, 0.36, 0), Color("#9a7a54"))
-			if kind != "row":
-				_box(n, Vector3(0.08, 3.4 if big else 2.4, 0.08), Vector3(0, 1.7 if big else 1.4, 0.2), Color("#4a3a26"))
-				var sm := _m(Color("#ece2cc")).duplicate(); sm.cull_mode = BaseMaterial3D.CULL_DISABLED
-				var sl := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(2.0 if big else 1.4, 2.2 if big else 1.6); pm.orientation = PlaneMesh.FACE_Z
-				sl.mesh = pm; sl.material_override = sm; sl.position = Vector3(0, 2.0 if big else 1.6, 0.26); n.add_child(sl)
-			else:
-				for sd in [-1.0, 1.0]:
-					var o := _box(n, Vector3(0.05, 0.05, 1.4), Vector3(sd * 0.9, 0.42, 0), Color("#8a6a44")); o.rotation.y = sd * 0.5
+			var mats := {"hull": _m(Color("#7a5434")), "floor": _m(Color("#9a7a54")), "wood": HouseKit.mat("nature/bark_oak", Color(1.1, 0.9, 0.7)), "sail": _m(Color("#ece2cc")), "trim": Art.cloth("linen", Color("#a03a32")), "rope": Art.cloth("burlap", Color("#a08a5a"))}
+			var M := Boats.meshes(kind)
+			for k: String in M:
+				var mi := MeshInstance3D.new(); mi.mesh = M[k]; mi.material_override = mats[k]; n.add_child(mi)
+			if kind == "row":   # its oars, which dip as you row (_boat_tick)
+				var oars: Array = []
+				for sx: float in [-1.0, 1.0]:
+					var o := MeshInstance3D.new(); o.mesh = Boats.oar(sx); o.material_override = mats.floor; o.position = Vector3(sx * Boats.HULL.row[1], Boats.HULL.row[2] + 0.1, 0.32); o.rotation.z = -sx * 0.24; n.add_child(o); oars.append(o)
+				n.set_meta("oars", oars)
 	n.set_meta("wheels", wheels)
 	return n
 
@@ -1071,6 +1071,8 @@ func _boat_tick(dt: float) -> void:
 	p.jy = 0.06; p.vy = 0.0
 	B.node.position = Vector3(p.x, -0.12 + sin(g.time * 1.6) * 0.04 + Wild.wave_y(p.x, p.z), p.z)   # rides the swell
 	B.node.rotation = Vector3(0, p.yaw + PI, sin(g.time * 1.1) * 0.03)
+	B.oar = fmod(float(B.get("oar", 0.0)) + B.sp * dt * 0.8, TAU)
+	for o: Node3D in B.node.get_meta("oars", []): o.rotation = Vector3(0, 0.42 * sin(B.oar), -0.24 - 0.13 * cos(B.oar)) * signf(o.position.x)
 	B.d += absf(B.sp) * dt
 	if B.d > 40.0: B.d = 0.0; g.life.sailm = int(g.life.get("sailm", 0)) + 40
 

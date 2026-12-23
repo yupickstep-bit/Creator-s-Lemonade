@@ -549,7 +549,7 @@ static func lemon_mesh(r: float) -> MeshInstance3D:
 	A[Mesh.ARRAY_VERTEX] = P
 	var am := ArrayMesh.new(); am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, A)
 	var st := SurfaceTool.new(); st.create_from(am, 0); st.generate_normals()
-	var mi := MeshInstance3D.new(); mi.mesh = st.commit(); mi.rotation.x = PI / 2.0
+	var mi := MeshInstance3D.new(); mi.mesh = st.commit(); mi.rotation.z = PI / 2.0 - 0.3
 	mi.material_override = HouseKit.mat("people/leather", Color(1.17, 1.12, 0.29))
 	return mi
 

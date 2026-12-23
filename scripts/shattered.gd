@@ -210,23 +210,17 @@ static func draw_pavilion(par: Node3D, P: Dictionary, y0: float, cloth: Material
 	return Interiors.record(P, root, y0)
 
 
-## a tent's flap pinned open on the side toward `inward`, with a bedroll lying in its mouth. at: the tent's foot (world);
-## r, h, segs, rot: its cone (CylinderMesh bottom radius, height, sides, turn)
-static func tent_flap(par: Node3D, at: Vector3, r: float, h: float, segs: int, rot: float, inward: Vector2, dark: Material, roll: Material) -> void:
-	var best := -INF; var wd := Vector3.ZERO
-	for q in segs:
-		var la := (q + 0.5) * TAU / segs
-		var dv := Vector3(sin(la), 0, cos(la)).rotated(Vector3.UP, rot)
-		var dd := dv.x * inward.x + dv.z * inward.y
-		if dd > best: best = dd; wd = dv
-	var ap := r * cos(PI / segs)
-	var tilt := atan2(ap, h)
-	var fh := minf(1.3, h * 0.5)
-	var f := MeshInstance3D.new(); var fm := BoxMesh.new(); fm.size = Vector3(minf(0.9, ap * 0.9), fh, 0.03); f.mesh = fm; f.material_override = dark
-	f.position = at + wd * (ap * (1.0 - fh / 2.0 / h) + 0.04) + Vector3(0, fh / 2.0, 0)
-	f.rotation = Vector3(-tilt, atan2(wd.x, wd.z), 0.0); par.add_child(f)
-	var b := MeshInstance3D.new(); var bb := BoxMesh.new(); bb.size = Vector3(0.7, 0.1, 1.2); b.mesh = bb; b.material_override = roll
-	b.position = at + wd * (ap * 0.75) + Vector3(0, 0.05, 0); b.rotation.y = atan2(wd.x, wd.z); par.add_child(b)
+## a small tent on the foot of a cone (corners r out, h high, segs sides, turned rot), open on the side nearest `inward`,
+## with a bedroll lying in it. at: the tent's foot in par's frame
+static func draw_tent(par: Node3D, at: Vector3, r: float, h: float, segs: int, rot: float, inward: Vector2, cloth: Material) -> void:
+	var sd := TAU / segs
+	var n := Node3D.new(); n.position = at; n.rotation.y = rot + (roundf((atan2(inward.x, inward.y) - rot) / sd - 0.5) + 0.5) * sd; par.add_child(n)
+	var M := Pavilion.tent(segs, r, h)
+	var mats := {"cloth": cloth, "wood": HouseKit.mat("nature/bark_oak", Color(1.25, 1.05, 0.85)), "rope": Art.cloth("burlap", Color("#a08a5a"))}
+	for k: String in M:
+		var mi := MeshInstance3D.new(); mi.mesh = M[k]; mi.material_override = mats[k]; n.add_child(mi)
+	var ln := minf(1.7, r * cos(PI / segs) * 1.7)
+	Interiors.furniture(n, [{"k": "bedroll", "size": Vector3(0.75, 0.12, ln), "xf": Transform3D(Basis(), Vector3(0.05, -HomeKit.FLOOR, 0))}])
 
 
 ## tents, banners and a fire in the prince's colours (campDecor)
@@ -235,12 +229,9 @@ func build(C: Dictionary) -> void:
 	if float(camp_state(C.id).get("fall", 0.0)) > 0.0 and g.world2: g.world2.camp_fallen_build(C, n); return   # fallen to the Voidbringers (Part 49)
 	var col := Color(C.c)
 	var tent: Material = Art.cloth("burlap", col.darkened(0.3)); var pale: Material = Art.cloth("linen", col.lerp(Color("#8a8070"), 0.5)); var wood: Material = HouseKit.mat("ladder", Color("#8a7a68"))
-	var dark := _m(Color("#1a1410")); var roll: Material = Art.cloth("burlap", Color("#6a4a3a"))
-	for k in tents():
-		var q := tent_at(k); var a := q.y
-		var cn := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = 0.0; cm.bottom_radius = 1.5; cm.height = 2.4; cm.radial_segments = 4
-		cn.mesh = cm; cn.material_override = tent if k % 3 else pale; cn.position = Vector3(q.x, 1.2, q.z); cn.rotation.y = a; n.add_child(cn)
-		tent_flap(n, Vector3(q.x, 0.0, q.z), 1.5, 2.4, 4, a, -Vector2(q.x, q.z).normalized(), dark, roll)   # solid: its flap open on a bedroll
+	for k in tents():   # solid, each open toward the fire
+		var q := tent_at(k)
+		draw_tent(n, Vector3(q.x, 0.0, q.z), 1.5, 2.4, 4, q.y, -Vector2(q.x, q.z).normalized(), tent if k % 3 else pale)
 	# the prince's great tent: an open-fronted pavilion you walk into (package D)
 	var P: Dictionary = plans.get("c:" + str(C.id), {})
 	if not P.is_empty():
@@ -248,7 +239,7 @@ func build(C: Dictionary) -> void:
 		Interiors.add("c:" + str(C.id), H)
 	for pp in [Vector2(-4, -4), Vector2(4, -4), Vector2(-4, 4), Vector2(4, 4), Vector2(0, 18), Vector2(0, -18), Vector2(18, 0), Vector2(-18, 0)]:
 		HouseKit._box(n, Vector3(0.18, 4.2, 0.18), Vector3(pp.x, 2.1, pp.y), wood)
-		var fl := MeshInstance3D.new(); var fb := BoxMesh.new(); fb.size = Vector3(1.4, 0.9, 0.04); fl.mesh = fb; fl.material_override = tent; fl.position = Vector3(pp.x + 0.72, 3.6, pp.y); n.add_child(fl)
+		var fl := MeshInstance3D.new(); fl.mesh = Pavilion.flag(1.4, 0.9); fl.material_override = tent; fl.position = Vector3(pp.x + 0.08, 4.1, pp.y); n.add_child(fl)
 	var fire := OmniLight3D.new(); fire.light_color = Color("#ff9a30"); fire.light_energy = 1.6; fire.omni_range = 9.0; fire.position = Vector3(0, 1.0, 2); n.add_child(fire)
 	Interiors.furniture(n, [{"k": "campfire", "size": Vector3(1.29, 0.59, 1.27), "xf": Transform3D(Basis(), Vector3(0, -HomeKit.FLOOR, 2))}])
 	Signs.posted(n, "Warcamp of " + C.name, Vector3(0, 0, 23.0), 0.0, col.lightened(0.3), 4.4)

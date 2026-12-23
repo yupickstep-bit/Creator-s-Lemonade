@@ -159,6 +159,9 @@ func _ready() -> void:
 		await frames(2)
 		g.stations.act("trnboat", "row")
 		check(T.boat != null and T.boat.k == "row", "buying a rowboat (600 coins)")
+		var low := 9.0; var eye := Player._stat("boat_eye", 1.15) + 0.18
+		for k: String in Boats.HULL: low = minf(low, Boats.meshes(k).sail.get_aabb().position.y if k != "row" else 9.0)
+		check(low > eye, "a boat's sail hangs over your head, the water ahead in view (%.2f m over the seat's eye)" % (low - eye))
 		g.stations.act("trnlaunch", null)
 		check(not TR.boat.is_empty() and g.wild.in_water(p.x, p.z), "casting off onto the water")
 		await frames(3)

@@ -277,9 +277,7 @@ func camp_floor(p: Dictionary) -> void:
 	var r0: Dictionary = rest[0]
 	var x: float = r0.cx + 0.5; var z: float = r0.cz + 0.5
 	var n := Node3D.new(); n.position = Vector3(x, 0, z); S().add_child(n)
-	var tent := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = 0.0; cm.bottom_radius = 1.1; cm.height = 1.5; cm.radial_segments = 4; tent.mesh = cm
-	tent.material_override = Art.cloth("burlap", Color("#a08c64")); tent.position.y = 0.75; tent.rotation.y = 1.0; n.add_child(tent)
-	Shattered.tent_flap(n, Vector3.ZERO, 1.1, 1.5, 4, 1.0, Vector2(0.4, 0.9), HouseKit.mat("world/old_timber", Color(0.16, 0.14, 0.12)), Art.cloth("burlap", Color("#6a4a3a")))
+	Shattered.draw_tent(n, Vector3.ZERO, 1.1, 1.5, 4, 1.0, Vector2(0.4, 0.9), Art.cloth("burlap", Color("#a08c64")))
 	Interiors.furniture(n, [{"k": "crates", "size": Vector3(0.6, 0.8, 0.36), "xf": Transform3D(Basis(Vector3.UP, 0.4).scaled(Vector3(1, 0.62, 1)), Vector3(0.95, -HomeKit.FLOOR, 0.35))}])
 	for q in [[Vector3(0.3, 0.05, 0.22), 0.0, Art.cloth("leather", Color("#5a3222"))], [Vector3(0.27, 0.035, 0.195), 0.035, Art.cloth("linen", Color("#e8dcc0"))]]:   # the journal, open on it
 		HouseKit._box(n, q[0], Vector3(0.95, 0.46 + q[1], 0.35), q[2], 0.4)

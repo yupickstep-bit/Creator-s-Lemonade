@@ -504,7 +504,9 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   it first opens, with her seated between the two panels; pink day in her Lounge. `HouseKit.craft_table` is the Crafting
   Table everywhere. `stone_kit.glb` (`stone_props.py`): the ruins' inscriptions, puzzle stones, bells and murals (`Structs._piece`)
   and a camp's fire. Your base: stations are furniture merged to one mesh (`Base.KITS`, boxes on Low), gathered things lie there as
-  what they are (`DROPM`). Boats and arches name their stuff by colour (`Transport.STUFF`). A long box in planks, dark planks or old
+  what they are (`DROPM`). Arches name their stuff by colour (`Transport.STUFF`). Boats (`Boats.meshes`: planked hull, oars that dip, a sail above your eye), small tents and flags
+  (`Pavilion.tent`/`flag`, `Shattered.draw_tent`) are parametric sheets and rods (`Pavilion._sheet`/`_rod`; keep a SurfaceTool all
+  indexed: `append_from` drops what was added without an index). The hollow mountain's way in lies on its shell, rocks line its tunnel (`King._walls`). A long box in planks, dark planks or old
   timber goes through `HouseKit._box` (or `HouseKit.stand(mi)`): the grain runs along it, else a post is a stack of blocks. A heap
   or bank is a ball through `WorldArt.rumple`.
 - Road towns, market rows and claimable homes walk-in (task 59, package C; numbers and sets in `data/homes_roads.json`):
@@ -535,7 +537,7 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   `RealmWorld.safe` reaches z0 + 58. Big round corner towers are back (owner: `kingdoms.towers` r 2.4, h 9.5,
   `RealmWorld.tower_at`/`tower_cells`: every tile round each one's foot is solid T_HOUSE except the wall's own). Camps: each
   Shattered warcamp's great tent is an open-fronted pavilion (`Shattered.lay_camp`/`lay_pavilion`/`draw_pavilion`, cloth, poles and ropes from `scripts/pavilion.gd`, map table,
-  cot; burnt to low walls in a fallen camp) and its small tents are solid with a flap open on a bedroll (`tent_flap`; ten: the two the pavilion stands on are left out, `Shattered.tents`); at the
+  cot; burnt to low walls in a fallen camp) and its small tents are solid, each open toward the fire on a bedroll (`draw_tent`; ten: the two the pavilion stands on are left out, `Shattered.tents`); at the
   Measurers' camp Halewyn's tent is a pavilion and the other three are solid (`Orrin.lay_camp`). New furniture kinds
   (throne, brazier, longtable, carpet, banner, loom, rack, sacks, quern, maptable, bedroll) are drawn by `Interiors.parts`.
   `--kingdomhomestest`; pictures `--kingdomhomeshots`.

@@ -263,6 +263,8 @@ func _ready() -> void:
 			var tp := Vector2(float(CP.x) + 0.5 + q.x, float(CP.z) + 0.5 + q.z)
 			if (PV.rect as Rect2).grow(1.5).has_point(tp): tclear = false
 	check(TL.size() == 10 and tsolid == TL.size() and tclear, "its ten small tents are solid and none stands in the pavilion (%d of %d)" % [tsolid, TL.size()])
+	var TM: TriangleMesh = (Pavilion.tent(4, 1.5, 2.4).cloth as ArrayMesh).generate_triangle_mesh(); var way := func(d: Vector3) -> bool: return TM.intersect_ray(Vector3(0, 0.5, 0), d).is_empty()
+	check(way.call(Vector3.BACK) and not way.call(Vector3.FORWARD) and not way.call(Vector3.LEFT) and not way.call(Vector3.RIGHT), "each stands open at its front, with cloth on the other sides")
 	if not PV.is_empty():   # P2#16: the soldiers guarding it stand clear of the pavilion's cloth and the tents
 		var gin: Array = []
 		for k in 10:
