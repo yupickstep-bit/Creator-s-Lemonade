@@ -60,7 +60,10 @@ func _ready() -> void:
 	g.enter_wild(); await frames(3)
 	var dw := Structs.world_of(P, Structs.door_at(P))
 	p.x = dw.x; p.z = dw.y + 1.0
-	S.stream_t = 0.0; await frames(3)
+	S.stream_t = 0.0
+	for i in 30:   # (one big thing a frame: Game.turn)
+		await frames(1)
+		if S.built.has(P.id): break
 	check(S.built.has(P.id) and not g.wild.is_wall(dw.x, dw.y), "The Lost Observatory stands on its peak, its door open")
 	check(S.lore(P)[0].contains("star-readers"), "its own legend")
 	var BPf = Forge.bp("astrolabe")

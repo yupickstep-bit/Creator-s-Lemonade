@@ -125,7 +125,9 @@ func _ready() -> void:
 	check(Aldmoor.in_ward(g, p.x, p.z), "outside the gate: the Outer Ward")
 	var LA := Aldmoor.low_at(g)
 	p.x = LA.x - 25.0; p.z = LA.y
-	await frames(3)
+	for i in 30:   # (one big thing a frame: Game.turn)
+		await frames(1)
+		if not g.low.is_empty(): break
 	check(not g.low.is_empty() and g.low.houses.size() == 10 and g.low.folk.size() == 10, "Lower Aldmoor along the west road: ten walk-in houses and ten people (%d, %d)" % [g.low.get("houses", []).size(), g.low.get("folk", []).size()])
 	# every house (package B): its floor stamped over the trees, thin walls that stop you and monsters from both sides,
 	# and a doorway you (and a monster of the grid's size) walk in through

@@ -76,7 +76,9 @@ func _ready() -> void:
 	g.enter_wild(Vector2(fw.x + 6, fw.z + 6)); await frames(3)
 	check(g.prog.forgeSites.has("grove"), "walking up to the Heartwood Forge finds it")
 	p.x = fw.x + 0.5; p.z = fw.z + 2.4
-	await frames(2)
+	for i in 30:   # (one big thing a frame: Game.turn)
+		await frames(1)
+		if g.places.built.has("f:grove"): break
 	var ps = g.places.near_station()
 	check(ps != null and ps.key == "rforge", "and you can use it (%s)" % (ps.n if ps else "none"))
 	g.interact(); await frames(1)

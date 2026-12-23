@@ -644,6 +644,7 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   on a worker. A 780 m ride: 22 frames over 100 ms before, none after.
 - One big thing a frame: whatever builds a village, giant, ruin, gate or halt in its tick asks `Game.turn()` last, just before
   building (false: ask again next frame; asked and then nothing built starves the rest, give it back with `turns += 1`).
+  A test that goes somewhere waits until the place is built (up to 30 frames), never a fixed 2 or 3.
   `Game.veil_on()` is the short dark on stepping outside or through a gate, held (1 s at most) while something still waits
   its turn. A gate's layout, vault, rock and roof are arithmetic (`GateVault.make`, `RockFace.make`, `make_roof`: no nodes,
   no game state) done on a worker from 14 m off (`Gates.get_ready`, `spawn.ready_within`; `enter` waits if it isn't done).
