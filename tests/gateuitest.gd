@@ -59,6 +59,10 @@ func _ready() -> void:
 	check(txt.contains("Coins +") and int(Q.stats.coins) > 0 and txt.contains("Sovereign Gate Heart ×") and txt.contains("Riftshard ×"), "the coins, EXP and materials it paid")
 	check(txt.contains("First Rank S clear") and txt.contains("First time through The Riftbreach"), "and the first clears")
 	check(GT.phase_marks().is_empty(), "no marks once the master is gone")
+	g.hints.cur = "gate"; g.hints.t = 0.0
+	check(not g.hints.playing() and not g.hints.plate_rect(g.hud.size).has_area(), "a tip waits while the clear screen is up: it lay across its last line")
+	var card := GT.card_t; GT.card_t = 0.0
+	check(g.hints.plate_rect(g.hud.size).has_area(), "and stands there once it is gone"); GT.card_t = card; g.hints.cur = ""
 	var want_pts := roundi(int(GT.rank_info("S").guild_pts) * float(GT.R.guild.first_pair_mul))
 	check(int(g.quests.gd().pts) - pts0 == want_pts and txt.contains("Guild points +%d" % want_pts), "a first Rank S Riftbreach pays %d Guild points" % want_pts)
 	check(g.quests.rank() > rank0, "and your Hunter rank rises: %s to %s" % [Quests.GR[rank0], Quests.GR[g.quests.rank()]])

@@ -1000,7 +1000,7 @@ func at_exit() -> void:
 	if inside.red and inside.state != "cleared":
 		if _exit_cd <= 0.0:
 			_exit_cd = 3.0
-			g.say("The red gate won't let you through. Its master must fall first.", Color("#ff6a5a"))
+			g.say_now("The red gate won't let you through. Its master must fall first.", Color("#ff6a5a"))
 		return
 	leave()
 
@@ -1079,9 +1079,9 @@ func on_kill(e) -> void:
 		g.quests.add_pts(gpts, "Rank %s gate cleared" % inside.rank)
 		if inside.first.theme: F.theme.append(inside.theme)
 		if inside.first.get("theme2", false): F.theme.append(str(inside.theme2))
-		if inside.first.rank: g.say("First Rank %s gate cleared: a bonus." % inside.rank, Color("#f6cf4e"))
-		if inside.first.theme: g.say("First time through %s: a bonus." % theme_info(inside.theme).get("name", "this place"), Color("#f6cf4e"))
-		if inside.first.get("theme2", false): g.say("First time through %s: a bonus." % theme_info(str(inside.theme2)).get("name", "this place"), Color("#f6cf4e"))
+		if inside.first.rank: g.say("First Rank %s gate cleared: a bonus." % inside.rank, Color("#f6cf4e"), true)
+		if inside.first.theme: g.say("First time through %s: a bonus." % theme_info(inside.theme).get("name", "this place"), Color("#f6cf4e"), true)
+		if inside.first.get("theme2", false): g.say("First time through %s: a bonus." % theme_info(str(inside.theme2)).get("name", "this place"), Color("#f6cf4e"), true)
 		_pay(roll_clear(inside), e.x, e.z, "clear")   # paid here and now, so walking out past the hoard can't lose it
 		g.quests.life_add("gates")
 		if inside.rank == RANKS.back(): g.quests.life_set("gateS", 1)
@@ -1251,7 +1251,7 @@ func _pay(B: Dictionary, x: float, z: float, src := "", q: Dictionary = {}) -> v
 		var m: Dictionary = g.craft.MATI[id]
 		var got: int = g.craft.add_mat(id, int(B.mats[id]))
 		if got > 0:
-			g.say("Material: %s%s" % [m.n, (" × %d" % got) if got > 1 else ""], Color(DB.RC[mini(int(m.rar), 9)]))
+			g.got(m.n, Color(DB.RC[mini(int(m.rar), 9)]), got)
 			if not T.is_empty(): T.mats[id] = int(T.mats.get(id, 0)) + got
 	var k := 0
 	for rar in B.gear:

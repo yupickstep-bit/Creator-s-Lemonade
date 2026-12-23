@@ -175,7 +175,7 @@ func lock_boss_doors(on: bool) -> void:
 	var n := 0
 	for d in g.dun.doors:
 		if d.room == boss_room: d.lock = on; n += 1
-	if on and n > 0: g.say("The doors slam shut!", Color("#ff6a5a"))
+	if on and n > 0: g.say_now("The doors slam shut!", Color("#ff6a5a"))
 
 
 # ---------------------------------------------------------------- spawners and the swarm room
@@ -221,9 +221,9 @@ func spawner_hit(e) -> void:
 		e.sp_disabled = true; e.dormant = true; e.portal_off()
 		g.drop_coins(25.0 + g.floor_n * 7.0, e.x, e.z)
 		var left: int = g.enemies.filter(func(o): return o.ai == "spawner" and not o.sp_disabled).size()
-		g.say("Spawner disabled! %d to go." % left if left > 0 else "All spawners are down. The swarm stops.", Color("#c46bff"))
+		g.say_now("Spawner disabled! %d to go." % left if left > 0 else "All spawners are down. The swarm stops.", Color("#c46bff"))
 	else:
-		g.say("Spawner cracked! One more hit shuts it down.", Color("#c46bff"))
+		g.say_now("Spawner cracked! One more hit shuts it down.", Color("#c46bff"))
 
 
 # ---------------------------------------------------------------- the elevator
@@ -283,7 +283,7 @@ func rush_floor() -> void:
 	rush = {"wave": 0, "queue": 0, "t": 4.0, "boss": false, "done": false}
 	g.stairs_sealed = true
 	g.shake(0.5)
-	g.say("A MOB RUSH! This arena is sealed. Survive 3 waves and their champion.", Color("#ff6a5a"))
+	g.say_now("A MOB RUSH! This arena is sealed. Survive 3 waves and their champion.", Color("#ff6a5a"))
 
 
 func _rush_cell(min_d: float) -> Vector2:
@@ -308,7 +308,7 @@ func rush_tick(dt: float) -> void:
 		if g.guard == null or not is_instance_valid(g.guard) or g.guard.hp <= 0.0:
 			R.done = true; g.boss_fight = false; g.stairs_sealed = false
 			for k in 3: g.add_chest(20.5 + k * 2, 25.2, 1)
-			g.say("You survived the Mob Rush! Treasure appears and the stairs open.", Color("#f6cf4e")); g.shake(0.4)
+			g.say_now("You survived the Mob Rush! Treasure appears and the stairs open.", Color("#f6cf4e")); g.shake(0.4)
 			g.quests.life_add("rushes")
 		return
 	if alive == 0 and R.queue == 0:
@@ -316,7 +316,7 @@ func rush_tick(dt: float) -> void:
 		if R.t <= 0.0:
 			if R.wave < 3:
 				R.wave += 1; R.queue = RUSHW[R.wave - 1]; R.t = 3.0
-				g.say("Wave %d of 3: %d foes!" % [R.wave, RUSHW[R.wave - 1]], Color("#ff9a5a")); g.shake(0.3)
+				g.say_now("Wave %d of 3: %d foes!" % [R.wave, RUSHW[R.wave - 1]], Color("#ff9a5a")); g.shake(0.3)
 			else:
 				R.boss = true
 				var b: Dictionary = DB.BOSSES.pick_random().duplicate()
@@ -325,7 +325,7 @@ func rush_tick(dt: float) -> void:
 				var e2 = g.spawn(b, c2.x, c2.y); e2.aggro = true
 				e2.hp = DB.boss_hp("lord", g.floor_n) * 1.6; e2.max_hp = e2.hp   # by the floor, whichever of the eight comes
 				g.guard = e2; g.boss_fight = true
-				g.say(b.name + " enters the arena!", Color("#ff6a5a")); g.shake(0.5)
+				g.say_now(b.name + " enters the arena!", Color("#ff6a5a")); g.shake(0.5)
 
 
 # ---------------------------------------------------------------- THE COLOSSUS: every 10th floor, waking further as you fight it
@@ -797,7 +797,7 @@ func colo_tick(dt: float) -> void:
 	if C.st == "sleep":
 		if p.z < 31.0 or d2 < 12.0:
 			C.st = "wake"; C.T = 0.0; g.boss_fight = true; e.dormant = false; e.aggro = true; g.shake(0.9)
-			g.say(e.m.name + " wakes!" + (" It has %d powers now." % t if t > 1 else ""), Color("#ff6a5a"))
+			g.say_now(e.m.name + " wakes!" + (" It has %d powers now." % t if t > 1 else ""), Color("#ff6a5a"))
 			g.play_music("calm")
 			g.later(3.2, func(): if colo != null and not colo.dead and colo.t == t: g.say("New power: %s. %s" % COLO_POW[t - 1], Color("#ffb070")))
 	elif C.st == "wake":
@@ -919,4 +919,4 @@ func _colo_die() -> void:
 	for k in 2: g.add_chest(ep.x + (1.6 if k else -1.6), ep.y + 1.5, k)
 	if colo_tier() >= 5: g.add_chest(ep.x, ep.y + 3.0, 1)
 	g.stairs_sealed = false
-	g.say("%s crumbles! The stairs are open." % e.m.name, Color("#f6cf4e"))
+	g.say_now("%s crumbles! The stairs are open." % e.m.name, Color("#f6cf4e"))

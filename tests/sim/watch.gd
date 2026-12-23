@@ -76,7 +76,7 @@ func _turns() -> void:
 		if m.get("feed", false): continue
 		var s := str(m.t); there[s] = true
 		var t: float = _queue.get_or_add(s, b.now)
-		if t < 0.0 or float(m.life) > float(m.get("s", 5.0)): continue
+		if t < 0.0 or there.size() > 3: continue
 		if b.now - t > 4.0: b.note("late", s, {"secs": snappedf(b.now - t, 0.1)})
 		_queue[s] = -1.0
 	for s in _queue.keys():

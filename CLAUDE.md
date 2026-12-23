@@ -178,6 +178,10 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   The HUD and the moment of a level-up are checked as well (`level_ups()`), the cards in the middle of the screen (`hud._card`: you died, you fell,
   click to play; `cards()`) and the character page, which is drawn smaller to fit, hides the quest list and closes with Esc (`char_page()`).
   `UIKit.measure` gives a text's width as drawn, `UIFont.px` is the one rounding rule.
+  What the game says to you: `Game.say` writes in the middle, where the first three lines stand and the rest wait behind them (a waiting line's
+  time doesn't run); `say_now` is for what can't wait (a lord wakes or falls, the answer to a key) and stands first at once; `got` puts loot on the
+  list at the side and counts the same thing up ("Pebble × 3"); `say(..., true)` is a notice there. Whatever stands over the hotbar goes up by
+  `hud._up` while a wand's spells lie there. `busy_hud()` in `--uifittest` draws the play screen at its fullest.
 - Size of menus and text: everything 2D is laid out for a 1280x800 screen and `Settings.fit_ui` (each frame, from
   `SettingsUI`) grows it with the window through `content_scale_factor`, times the player's `uiScale` setting (Settings >
   "Size of menus and text"). So the screen a menu sees (`get_viewport_rect`) is at least 1024x640, never the window's

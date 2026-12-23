@@ -105,12 +105,26 @@ func _ready() -> void:
 	H.cur = ""; H.want("talk")
 	check(H.queue.is_empty(), "a tip never comes twice")
 	# while a menu is open it waits
-	H.want("bag")
+	H.want("ride")
 	g.inv.open()
 	for i in 30: H._process(0.1)
-	check(H.cur != "bag" and H.queue.has("bag"), "a tip waits while a menu is open")
+	check(H.cur != "ride" and H.queue.has("ride"), "a tip waits while a menu is open")
 	g.inv.close()
-	check(shows(H, "bag"), "and shows once it closes")
+	check(shows(H, "ride"), "and shows once it closes")
+	# you opened the page by yourself: the tip about it has nothing left to tell you, whether it waits, shows or has yet to come
+	for q in [["bag", func(): g.inv.open()], ["shop", func(): g.stations.open("shop")], ["level", func(): g.stations.open("grace")], ["skills", func(): g.stations.open("skills")]]:
+		for how in ["waits", "is up", "has yet to come"]:
+			(H.S().seen as Dictionary).erase(q[0]); H.cur = ""; H.queue = []
+			if how == "waits": H.want(q[0])
+			elif how == "is up": H.cur = q[0]; H.t = 0.0
+			q[1].call(); await frames(2); g.inv.close(); g.stations.close()
+			H.want(q[0])
+			if H.cur == q[0] or H.queue.has(q[0]): bad.append("%s, when it %s" % [q[0], how])
+	check(bad.is_empty(), "no tip about the bag, a shop, your level or your skills once you have had that page open %s" % str(bad))
+	for id in ["ride", "bag", "shop", "level", "skills"]: (H.S().seen as Dictionary).erase(id)
+	H.cur = ""; H.queue = []
+	# building, the piece in your hands is named where a tip stands: it moves up
+	var y0 := H.top_y(g.hud.size); g.base.on = true; check(H.top_y(g.hud.size) < y0 - 60.0, "a tip stands above the plate that names what you build"); g.base.on = false
 	# in the wild: the map, a foe, a blow, swimming
 	g.enter_wild()
 	await frames(4)

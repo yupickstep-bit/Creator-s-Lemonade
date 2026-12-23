@@ -148,7 +148,7 @@ static func give_xp(g, n: float) -> int:
 		var p = g.player
 		p.recompute()
 		p.mend(p.max_hp * 0.25); p.stam = p.stam_max(); p.mana = p.mana_max()
-		g.say("Level %d! +%d skill points. Open your inventory ({key:inv}) and pick Level Up to spend them." % [K.L, up * PTS], Color("#9aff7a"))
+		g.say("Level %d! +%d skill points." % [K.L, up * PTS], Color("#9aff7a"))   # where you spend them: the tip "level", and the level line over your health
 		Sfx.play("stairs", -6.0, 1.5)
 		g.fx_ring(Vector3(p.x, 0.05, p.z), 1.8, Color("#7de07d"))
 	return up
@@ -217,4 +217,4 @@ static func mag_grow(g, cost: float) -> void:
 	c.mp = mp + cost / 100.0 / (1.0 + mp / 40.0)
 	Chars.dirty = true
 	if floori((mag_pow(g) - 1.0) / 0.05 + 1e-6) > floori((before - 1.0) / 0.05 + 1e-6):
-		g.say("Your magic grows: power ×%.2f. Every spell you cast makes it stronger." % mag_pow(g), Color("#7ab4ff"))
+		g.say("Your magic grows: power ×%.2f. Every spell you cast makes it stronger." % mag_pow(g), Color("#7ab4ff"), true)

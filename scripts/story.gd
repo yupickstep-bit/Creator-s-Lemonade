@@ -197,6 +197,10 @@ func who_plain(key: String) -> String:
 	return WHO.get(key, "someone")
 
 
+## a story person's name with what they are: "Rowan, the wandering naturalist", but "Marshal Edda Kray of the Tenfold Pact"
+static func titled(N: Dictionary) -> String: return str(N.n) + (" " if str(N.t).begins_with("of ") else ", ") + str(N.t)
+
+
 ## the same with the land, for those who find you out in one
 func who_where(key: String) -> String:
 	var l := str((D.STYN.get(key, {}).get("spot", {}) as Dictionary).get("land", ""))
@@ -246,7 +250,7 @@ func intercept(st: Dictionary, other: Callable) -> bool:
 
 
 func _open(key: String, lines: Array, opts: Array) -> void:
-	dlg = {"key": key, "who": who_plain(key) + ((" " + D.STYN[key].t) if D.STYN.has(key) else ""), "lines": lines, "opts": opts}
+	dlg = {"key": key, "who": titled(D.STYN[key]) if D.STYN.has(key) else who_plain(key), "lines": lines, "opts": opts}
 	g.stations.open("story")
 
 
@@ -505,7 +509,7 @@ func _people() -> void:
 			var kind: String = str(N.folk).split("~")[0]
 			var f := Folk.make({"noble": "noble", "guard": "guard", "sage": "robe", "trader": "merchant", "bard": "villager", "monk": "robe"}.get(kind, "villager"), "", "", 1.0, hash(id), id)
 			f.position = Vector3(at.x, 0, at.y); f.player_ref = g.player; g.town.add_child(f)
-			g.town.stations.append({"key": "sty:" + id, "n": N.n + " " + N.t, "x": at.x, "z": at.y + 0.9, "node": f})
+			g.town.stations.append({"key": "sty:" + id, "n": titled(N), "x": at.x, "z": at.y + 0.9, "node": f})
 	elif g.in_wild and not g.in_cave:
 		come_t -= 1.0
 		if come_t > 0.0 or not g.can_meet(): return

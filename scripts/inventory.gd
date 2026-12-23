@@ -323,7 +323,7 @@ func _draw() -> void:
 	if p.lhand == null and p.shield() != null:
 		ItemDraw.slot(self, p.shield(), lr); _txt(Vector2(x0 + 99, hy + 84), "Shield", 11, Color("#a8a2b4"), true)
 	else:
-		_slot("lh", 0, lr, "left"); _txt(Vector2(x0 + 99, hy + 84), "Left", 11, Color("#a8a2b4"), true)
+		_slot("lh", 0, lr, "" if p.two_handed() else "left"); _txt(Vector2(x0 + 99, hy + 84), "Left", 11, Color("#a8a2b4"), true)
 	if p.two_handed(): draw_rect(lr, Color(0, 0, 0, 0.6)); _txt(lr.get_center() + Vector2(0, 4), "both hands", 10, Color("#ffcf8a"), true)
 	if p.fists(): _txt(Vector2(x0 + 140, hy + 44), "Bare hands: you punch.", 13, Color("#c9c4d4"))
 	# the hotbar

@@ -809,9 +809,9 @@ func hud_draw(h, V: Vector2) -> void:
 		h._txt(Vector2(V.x / 2.0, by + 34), Final.keys("Keep the needle in the green with {key:lean}"), 12, Color("#c8bca8"), HORIZONTAL_ALIGNMENT_CENTER, 0)
 		return
 	var line := "Riding %s  ·  %d%% speed  ·  %s to get down" % [ride.c.name, roundi(spd() * 100.0), Final.key_name("mount")]
-	h._txt(Vector2(V.x / 2.0, V.y - 140), line, 14, Color("#ffe8c0"), HORIZONTAL_ALIGNMENT_CENTER, 0)
-	if flyer():
-		var ww := 200.0; var x2 := V.x / 2.0 - ww / 2.0; var y2 := V.y - 132.0
+	h._txt(Vector2(V.x / 2.0, V.y - (164.0 if flyer() else 140.0)), line, 14, Color("#ffe8c0"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+	if flyer():   # (all of it above the chosen slot's name and the EXP that floats up)
+		var ww := 200.0; var x2 := V.x / 2.0 - ww / 2.0; var y2 := V.y - 156.0
 		h.draw_rect(Rect2(x2, y2, ww, 6), Color(0, 0, 0, 0.6))
 		h.draw_rect(Rect2(x2 + 1, y2 + 1, (ww - 2) * wing / wing_max(), 4), Color("#bfe8ff") if wing > 3.0 else Color("#ff9a7a"))
 		h._txt(Vector2(V.x / 2.0, y2 + 20), "Endurance %d%%  ·  %d m up  ·  %s" % [roundi(wing / maxf(0.01, wing_max()) * 100.0), roundi(g.player.jy), wind_name()], 11, Color("#bfe8ff"), HORIZONTAL_ALIGNMENT_CENTER, 0)

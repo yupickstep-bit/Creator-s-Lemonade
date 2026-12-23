@@ -303,12 +303,12 @@ func try_fire(g, i: int, heavy := false) -> void:
 		if Skills.magic(pat):
 			var c := Skills.mana_cost(g, pat)
 			if mana < c:
-				if tired_t <= 0.0: tired_t = 2.0; g.say("Not enough mana.", Color("#7ab4ff")); Sfx.play("hurt", -20.0, 1.6)
+				if tired_t <= 0.0: tired_t = 2.0; g.say_now("Not enough mana.", Color("#7ab4ff")); Sfx.play("hurt", -20.0, 1.6)
 				return
 			mana -= c; Skills.mag_grow(g, c)
 		elif not (w.get("fist", false) and g.powers and g.powers.flag("nostam")):   # (Thousand Hands never tire)
 			if exh:
-				if tired_t <= 0.0: tired_t = 2.0; g.say("You are out of breath!", Color("#c8e04a"))
+				if tired_t <= 0.0: tired_t = 2.0; g.say_now("You are out of breath!", Color("#c8e04a"))
 				return
 			paid = 4.0 if w.get("fist", false) else Skills.stam_cost(pat, heavy)
 			# combat feel: a clean strike (clicked as the weapon came ready, not held) costs less and bites
@@ -415,7 +415,7 @@ func try_dash() -> void:
 	var agi := Skills.skill(g_ref, "agi") if g_ref else 0
 	var need := 18.0 * (1.0 - agi * 0.002)
 	if g_ref and (exh or stam < need):
-		if tired_t <= 0.0: tired_t = 1.5; g_ref.say("Too tired to roll!", Color("#c8e04a"))
+		if tired_t <= 0.0: tired_t = 1.5; g_ref.say_now("Too tired to roll!", Color("#c8e04a"))
 		return
 	var f := (1.0 if key(KEY_W) else 0.0) - (1.0 if key(KEY_S) else 0.0) + pad_move.x
 	var sd := (1.0 if key(KEY_D) else 0.0) - (1.0 if key(KEY_A) else 0.0) + pad_move.y
@@ -671,7 +671,7 @@ func wear(it: Dictionary) -> bool:
 	var s := DB.wr_slot(it)
 	if s == "": return false
 	if s == "off" and two_handed():
-		if g_ref: g_ref.say("%s needs both hands. Put it away to hold a shield." % DB.full_name(right()), Color("#ff9a7a"))
+		if g_ref: g_ref.say_now("%s needs both hands. Put it away to hold a shield." % DB.full_name(right()), Color("#ff9a7a"))
 		return false
 	var W := worn()
 	var out = null
@@ -953,8 +953,8 @@ func ab_tick(dt: float, g) -> void:
 ## H: a Healing Potion. Drinking takes a moment (data/foes/_shared.json "you"): you walk slowly and can't strike, and a
 ## monster that sees it may come at you; a roll or a solid blow breaks it off before it is swallowed (you keep it)
 func drink_potion(g) -> void:
-	if potions <= 0: g.say("No potions left. Buy them from the merchant in Aldmoor.", Color("#ff9a7a")); return
-	if hp >= max_hp: g.say("You are already at full health."); return
+	if potions <= 0: g.say_now("No potions left. Buy them from the merchant in Aldmoor.", Color("#ff9a7a")); return
+	if hp >= max_hp: g.say_now("You are already at full health."); return
 	if pot_cd > 0.0 or drink_t > 0.0: return
 	drink_t = Strikes.num("you.drink_s", 0.75); sipped = false
 	Sfx.play("potion", -8.0, 0.9)
@@ -969,7 +969,7 @@ func _swallow(g) -> void:
 	var hp0 := hp
 	mend(heal); burn = 0.0; pT = 0.0
 	if g.spec: g.spec.on_potion(hp0)   # the Forbidden Alchemist
-	g.say("Glug! +%d HP" % roundi(heal), Color("#ff9a9a")); Sfx.play("coin", -6.0, 0.5)
+	g.say_now("Glug! +%d HP" % roundi(heal), Color("#ff9a9a")); Sfx.play("coin", -6.0, 0.5)
 
 
 ## how far the flask is up at your lips, 0..1 (the hands on screen)
@@ -984,4 +984,4 @@ func jolt(push: Vector2, po: float) -> void:
 	if g_ref.myth.creative() or g_ref.mounts.riding() or g_ref.transport.busy(): return
 	shove = push * SHOVE
 	if drink_t > 0.0 and not sipped and po >= Strikes.num("you.spill", 25.0):
-		drink_t = 0.0; g_ref.say("The blow knocks the potion from your lips.", Color("#ff9a7a"))
+		drink_t = 0.0; g_ref.say_now("The blow knocks the potion from your lips.", Color("#ff9a7a"))

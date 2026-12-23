@@ -254,7 +254,6 @@ func new_game(n: int) -> void:
 	stock = []
 	_retired_dungeons()
 	enter_town(false)
-	say("Welcome to Aldmoor. The Stair-Keep leads down into the Depths.", Color("#f6cf4e"))
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
@@ -670,23 +669,44 @@ func new_run(_begin := true) -> void:
 func first_steps() -> void:
 	if not in_town or town.inside != "": enter_town(false)
 	town.stand_in_keep()
-	say("Your quest begins. Press {key:chronicle} at any time to read the Chronicle of Forgeborn.", Color("#f6cf4e"))
 	say("You stand in the great hall of Castle Aldmoor. Go out through its doors: the King holds court in the plaza.", Color("#f6cf4e"))
+	say("Your quest begins. Press {key:chronicle} at any time to read the Chronicle of Forgeborn.", Color("#f6cf4e"))
 
 
-## a line for the player. Centre lines (danger, what matters now) stand at most three at a time: a new one waits
-## until the third before it has gone (its life counts the wait; the HUD shows a line only in its last `s` seconds),
-## and a line already up or waiting is not said twice. feed: a notice (journal, Chronicle, achievement, EXP, a new
-## creature) for the small list at the side (hud.gd _feed).
-func say(t: String, col: Color = Color("#f3e6c8"), feed: bool = false) -> void:
+## a line for the player. The first three centre lines (danger, what matters now) stand; the rest wait behind them, their time
+## not yet running (_msg_tick), and a line already up or waiting is not said twice. feed: a notice (journal, Chronicle,
+## achievement, EXP, a new creature, loot) for the small list at the side (hud.gd _feed). now: see say_now
+func say(t: String, col: Color = Color("#f3e6c8"), feed: bool = false, now: bool = false) -> void:
 	t = Final.keys(t)   # {key:...}: what you press for it, by its name now
 	if msgs.any(func(m): return str(m.t) == t): return
 	feed = feed or t.begins_with("New creature:")   # the codex says it without the flag
 	var mine: Array = msgs.filter(func(m): return bool(m.get("feed", false)) == feed)
-	var wait := maxf(0.0, float(mine[-3].life)) if not feed and mine.size() >= 3 else 0.0
-	var s := 6.0 if feed else (3.5 if wait > 0.0 else 5.0)   # a backlog moves on faster
-	msgs.append({"t": t, "c": col, "life": wait + s, "s": s, "feed": feed})
-	if mine.size() >= (4 if feed else 6): msgs.erase(mine[0])
+	var s := 6.0 if feed else (3.5 if mine.size() >= 3 else 5.0)   # a backlog moves on faster
+	if mine.size() >= (8 if feed else 6):   # too many: the one that has stood the longest goes, never one that still waits before one you have read
+		msgs.erase(mine.reduce(func(a, b): return b if b.s - b.life >= a.s - a.life else a))
+	msgs.insert(msgs.filter(func(m): return m.get("now", false)).size() if now else msgs.size(), {"t": t, "c": col, "life": s, "s": s, "feed": feed, "now": now})
+
+
+## a line that can't wait: a lord wakes or falls, the doors slam, the answer to a key you just pressed. It stands first, at once
+func say_now(t: String, col: Color = Color("#f3e6c8")) -> void: say(t, col, false, true)
+
+
+## something you got, on the list at the side. The same again counts up on the line it already has ("Pebble × 3")
+func got(n: String, col: Color, k := 1) -> void:
+	for m in msgs:
+		if m.get("got", "") == n:
+			m.k += k; m.t = "%s × %d" % [n, m.k]; m.life = m.s - 0.25; return   # its time begins again, without fading in
+	say(n if k == 1 else "%s × %d" % [n, k], col, true)
+	msgs[-1].merge({"got": n, "k": k})
+
+
+## the clock of the lines: a centre line's time runs only while it is one of the first three
+func _msg_tick(dt: float) -> void:
+	var up := 0
+	for m in msgs:
+		if m.get("feed", false): m.life -= dt
+		elif up < 3: up += 1; m.life -= dt
+	msgs = msgs.filter(func(m): return m.life > 0.0)
 
 
 func _clear() -> void:
@@ -907,7 +927,7 @@ func on_boss_wake(e: Enemy) -> void:
 	if e == guard:
 		boss_fight = true
 		extras.lock_boss_doors(true)
-		say(e.m.name + " awakens!", Color("#ff6a5a"))
+		say_now(e.m.name + " awakens!", Color("#ff6a5a"))
 		play_music("calm")
 
 
@@ -1044,8 +1064,7 @@ func _frame(dt: float) -> void:
 	soundtrack.tick(dt)
 	figure.tick(dt, inv.visible)
 	_view_fog()
-	for m in msgs: m.life -= dt
-	msgs = msgs.filter(func(m): return m.life > 0.0)
+	_msg_tick(dt)
 	_tick_fx(dt)
 	_flicker()
 	view_model.visible = not in_title and not tp.on
@@ -1144,7 +1163,7 @@ func _frame(dt: float) -> void:
 		return
 	if int(player.x) == dun.stairs.cx and int(player.z) == dun.stairs.cz:
 		if stairs_sealed:
-			if not msgs.any(func(m): return m.t.begins_with("Sealed")): say("Sealed. The stairs open when the boss falls.", Color("#ff9a7a"))
+			if not msgs.any(func(m): return m.t.begins_with("Sealed")): say_now("Sealed. The stairs open when the boss falls.", Color("#ff9a7a"))
 		else:
 			Sfx.play("stairs"); floor_n += 1; start_floor(); return
 	if player.hp <= 0.0 and player.A.has("phoenix") and not player.phx:
@@ -1697,17 +1716,17 @@ func kill(e: Enemy) -> void:
 		var ch := (0.01 if e.minion else (0.1 if elder else 0.03)) + luck * 0.02
 		if e.m.has("gear_w") and randf() < ch * 0.5:
 			add_pickup("item", e.x, e.z, {"it": DB.gear_drop(e.m, luck, floor_n)})
-			say(e.m.name + " dropped some of its gear!", Color("#cfc0a0"))
+			say(e.m.name + " dropped some of its gear!", Color("#cfc0a0"), true)
 		if floor_n > 5 and not e.minion and randf() < (0.08 if elder else 0.015):
 			add_pickup("item", e.x + 0.25, e.z - 0.25, {"it": DB.make_gem(DB.roll_rar(luck, floor_n))})
 		if elder and randf() < 0.2: add_chest(e.x, e.z, 0)
 	if e == guard:
 		guard = null; boss_fight = false
 		extras.lock_boss_doors(false)
+		say_now(e.m.name + " has fallen!", Color("#ffdf6b"))
 		if stairs_sealed:
 			stairs_sealed = false
-			say("The stairs are open!", Color("#9fe4ff"))
-		say(e.m.name + " has fallen!", Color("#ffdf6b"))
+			say_now("The stairs are open!", Color("#9fe4ff"))
 		if in_depths(): deep.on_cleared(floor_n)
 		if floor_n % 5 == 0 and e.m.has("body") and DB.BOSS_DEFS.any(func(b): return b.body == e.m.body):
 			var T: Dictionary = prog.get("trophies", {})
@@ -2286,7 +2305,7 @@ func _tick_eshots(dt0: float) -> void:
 			else: player.hurt_by(q.d * volley_k(q.src), q.el, q.src)
 			if powers.safe(): pass   # (a web doesn't hold a ghost)
 			elif q.get("web", false):
-				if player.slow_t <= 0.0: say("Webbed!", Color("#e8e2cf"))   # once, not again while you are still stuck
+				if player.slow_t <= 0.0: say_now("Webbed!", Color("#e8e2cf"))   # once, not again while you are still stuck
 				player.slow_t = max(player.slow_t, 2.5); player.slow0 = player.slow_t
 			if q.has("slowP") and not powers.safe(): player.slow_t = max(player.slow_t, q.slowP); player.slow0 = player.slow_t
 		if q.l <= 0.0 or q.age > 10.0:
@@ -2507,7 +2526,7 @@ func _tick_pickups(dt: float) -> void:
 						if hk >= 0: player.hot[hk] = p.it; player.sync_hands()
 						else: player.bag.append(p.it)
 						p.node.queue_free(); pickups.erase(p)
-						say("Picked up " + DB.full_name(p.it) + ".", Color(DB.RC[mini(p.it.rar, DB.RC.size() - 1)]))
+						got(DB.full_name(p.it), Color(DB.RC[mini(p.it.rar, DB.RC.size() - 1)]))
 						Sfx.play("coin", -8.0, 1.3)
 			"vault", "elevator", "dforge":
 				if d < best + (0.5 if p.kind == "elevator" else 0.0): best = d; near_pick = p

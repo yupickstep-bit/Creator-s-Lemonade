@@ -167,12 +167,12 @@ func on_kill(e) -> void:
 	elif randf() < (0.15 if e.m.get("elder", false) else 0.05) * (1.0 + luck * 0.3) * (1.8 if g.in_cave else 1.0): n = 1
 	for k in n:
 		var m := roll_mat(lv + (10.0 if boss else 0.0), bk)
-		if add_mat(m.id) > 0: g.say("Material: " + m.n, Color(DB.RC[mini(m.rar, 9)]))
+		if add_mat(m.id) > 0: g.got(m.n, Color(DB.RC[mini(m.rar, 9)]))
 	if boss and randf() < 0.35:
 		var tro: Array = MATS.filter(func(m): return m.b == bk and m.line == "trophy" and m.t <= mini(4, ((f % 10) / 2) if not g.in_wild else int(lv - WBASE[bk].lv) / 4))
 		if not tro.is_empty():
 			var t: Dictionary = tro.pick_random()
-			if add_mat(t.id) > 0: g.say("Trophy material: " + t.n, Color(DB.RC[mini(t.rar, 9)]))
+			if add_mat(t.id) > 0: g.got(t.n, Color(DB.RC[mini(t.rar, 9)]))
 
 
 func on_chest(tier: int) -> void:
@@ -180,7 +180,7 @@ func on_chest(tier: int) -> void:
 	var bk := depth_land(f)
 	for k in 1 + tier + (randi() % 2):
 		var m := roll_mat(WBASE[bk].lv + (f % 10) * 3 + tier * 8, bk)
-		if add_mat(m.id) > 0: g.say("Material: " + m.n, Color(DB.RC[mini(m.rar, 9)]))
+		if add_mat(m.id) > 0: g.got(m.n, Color(DB.RC[mini(m.rar, 9)]))
 
 
 # ---------------------------------------------------------------- crafting (port of craftNew, mixMat, partCraft, craftEval, craftDo)

@@ -145,18 +145,18 @@ static func cast(g, slot: int) -> bool:
 	var p = g.player
 	var H := held(p)
 	if H.is_empty(): return false
-	if g.powers.flag("ghost"): g.say("A ghost can't cast.", Color("#c890ff")); return true
+	if g.powers.flag("ghost"): g.say_now("A ghost can't cast.", Color("#c890ff")); return true
 	var w: Dictionary = H.w
 	var S: Array = w.get("sock", [])
 	if slot >= S.size():
-		g.say("Slot %d of your wand has no gem." % (slot + 1), Color("#c890ff")); return true
+		g.say_now("Slot %d of your wand has no gem." % (slot + 1), Color("#c890ff")); return true
 	var gem: Dictionary = S[slot]
 	var sp := spell_of(gem)
 	if cd_left(w, slot) > 0.0: return true
 	var cost := mana_cost(g, gem)
-	if sp[1] == "gather" and gem.sk == "earthshape" and int(gem.rar) < 3: g.say("Earthshaper needs an Epic or rarer gem.", Color("#c890ff")); return true
+	if sp[1] == "gather" and gem.sk == "earthshape" and int(gem.rar) < 3: g.say_now("Earthshaper needs an Epic or rarer gem.", Color("#c890ff")); return true
 	if p.mana < cost:
-		if p.tired_t <= 0.0: p.tired_t = 1.5; g.say("Not enough mana for %s." % sp[0], Color("#7ab4ff")); Sfx.play("hurt", -20.0, 1.6)
+		if p.tired_t <= 0.0: p.tired_t = 1.5; g.say_now("Not enough mana for %s." % sp[0], Color("#7ab4ff")); Sfx.play("hurt", -20.0, 1.6)
 		return true
 	p.mana -= cost
 	Skills.mag_grow(g, cost)
@@ -220,7 +220,7 @@ static func mat_drop(g, e) -> void:
 	var t := clampi(floori(lv / 16.0) + (1 if randf() < 0.25 else 0) - (1 if randf() < 0.25 else 0), 0, 7)
 	var id := "arcana.%s.%d" % ["wwood" if randf() < 0.65 else "wcore", t]
 	if g.craft.add_mat(id) > 0:
-		g.say("Found %s (%s)" % [g.craft.MATI[id].n, DB.RN[t]], Color(g.craft.MATI[id].c))
+		g.got("%s (%s)" % [g.craft.MATI[id].n, DB.RN[t]], Color(g.craft.MATI[id].c))
 
 
 ## old saves: gems come out of weapons into the pack and are renamed as gemstones

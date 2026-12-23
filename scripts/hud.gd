@@ -10,7 +10,9 @@ var _M: CanvasItem = self   # where the minimap's marks are drawn
 var mini_end := 0.0   # how far down its frame reaches (0: no minimap); the quest list starts below it
 var _top := 0.0             # the left column's drop during a boss fight (the boss's bar takes the top)
 var _fx_y := 0.0            # the top of the bottom-left stack (level line, the Vast's badges): effect badges sit above it
-var _gy := 118.0            # where your lost belongings' lines start (under the left column)
+var _gy := 118.0            # where your lost belongings' lines start (under the left column); once drawn, where they end (0: there are none)
+var click := false          # the "Click to play" card is up
+var _up := 0.0              # how far a wand's spell bar lifts whatever else stands over the hotbar (names, the saddle's lines, tips)
 
 
 func _ready() -> void:
@@ -56,9 +58,10 @@ func _pw() -> float:
 	return minf(self.size.x - 60.0, UIKit.n("pad", "hud_w", 820))
 
 
-## the place name at the top left: shrunk, then cut, so it ends before the minimap
+## the place name at the top left: shrunk, then cut, so it ends before the minimap; in a boss fight, when it stands lower,
+## before the name of the foe you look at (_target)
 func _title(s: String, c: Color) -> void:
-	_line(Vector2(24, 36 + _top), s, size.x - 24.0 - 230.0, 22, c, 15)
+	_line(Vector2(24, 36 + _top), s, size.x - 254.0 if _top == 0.0 else size.x / 2.0 - 174.0, 22, c, 15)
 
 
 ## one line in a set width: shrunk, then cut
@@ -97,11 +100,12 @@ func _draw() -> void:
 	if p.pT > 0.0: draw_rect(Rect2(Vector2.ZERO, V), Color(0.4, 0.9, 0.2, 0.07))
 	# crosshair
 	var c := V / 2.0
+	_up = 0.0 if Wands.held(p).is_empty() else 58.0
 	if g.feel: g.feel.draw_hud(self, V, c)   # slow motion, low health, where blows came from
 	var near = g.near_pick
 	# a card is up where the crosshair and the prompts are (you died, or the run is over), or the "Click to play" one, down to the tips
 	var dead: bool = g.over or (g.death_t > 0.0 and g.death_msg.size() == 2)
-	var click: bool = not dead and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and not g.inv.visible and not g.stations.visible and not g.elev_ui.visible and not g.craft.visible and not g.forge_ui.visible and not g.realm_ui.visible and not g.book.visible and not g.net_ui.busy() and not g.settings_ui.busy() and not g.worldmap.visible and not g.talk_ui.visible
+	click = not dead and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and not g.inv.visible and not g.stations.visible and not g.elev_ui.visible and not g.craft.visible and not g.forge_ui.visible and not g.realm_ui.visible and not g.book.visible and not g.net_ui.busy() and not g.settings_ui.busy() and not g.worldmap.visible and not g.talk_ui.visible
 	if Settings.val("crosshair") and not dead: _cross(c)
 	var st = g.town.near_station() if g.in_town else null
 	var ask := ""; var ask_c := Color("#f6cf4e"); var ask_sub: Array = []   # what the use key does here, its colour, a small line under it
@@ -156,22 +160,23 @@ func _draw() -> void:
 	elif near != null:
 		var what: String = {"chest": "open the chest", "vault": "open the Vault", "elevator": "ride the elevator", "dforge": "forge at the Ancient Dwarven Forge", "ore": "mine the seam of " + str(near.get("n", "ore"))}.get(near.kind, "")
 		ask = what
-	if ask != "": _ptxt(c + Vector2(0, 48), "[%s] %s" % [Final.key_name("use"), ask], 18, ask_c, HORIZONTAL_ALIGNMENT_CENTER, 0)
-	if not ask_sub.is_empty(): _txt(c + Vector2(0, 68), ask_sub[0], 13, ask_sub[1], HORIZONTAL_ALIGNMENT_CENTER, 0)
+	var low := c.y + 74.0   # the next line, below the prompt's plate
+	if ask != "": low = c.y + 38.0 + _ptxt(c + Vector2(0, 48), "[%s] %s" % [Final.key_name("use"), ask], 18, ask_c, HORIZONTAL_ALIGNMENT_CENTER, 0)
+	if not ask_sub.is_empty(): _txt(Vector2(c.x, low), ask_sub[0], 13, ask_sub[1], HORIZONTAL_ALIGNMENT_CENTER, 0); low += 20.0
 	# someone you're looking for
 	var tp = g.people.track_pos() if g.people else null
 	if tp != null:
 		var cam: Camera3D = g.split.cam1 if g.split.on else g.player.cam
 		var sp := cam.unproject_position(tp) * V / cam.get_viewport().get_visible_rect().size
 		var behind := cam.is_position_behind(tp)
-		if behind: sp = Vector2(V.x - sp.x, V.y - 30)
-		sp = Vector2(clampf(sp.x, 30, V.x - 30), clampf(sp.y, 40, V.y - 30))
-		var tk = Talk.st(g).track
-		_txt(sp, "▼ %s · %d m" % [g.people.name_of(tk).split(" ")[-1], roundi(Vector2(tp.x - g.player.x, tp.z - g.player.z).length())], 13, Color("#ffcf6a"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+		if behind: sp = Vector2(V.x - sp.x, V.y)
+		var ts := "▼ %s · %d m" % [g.people.name_of(Talk.st(g).track).split(" ")[-1], roundi(Vector2(tp.x - g.player.x, tp.z - g.player.z).length())]
+		var hw := UIKit.measure(ts, 13) / 2.0 + 12.0
+		_txt(Vector2(clampf(sp.x, hw, V.x - hw), clampf(sp.y, 40, V.y - 200.0 - _up)), ts, 13, Color("#ffcf6a"), HORIZONTAL_ALIGNMENT_CENTER, 0)   # whole, and above your bars and the tips
 	# someone you could talk to
 	if not dead and not g.talk_ui.visible and not g.transport.busy():
 		var tt = g.talk_target()
-		if tt != null: _txt(c + Vector2(0, 74), "[%s] talk to %s%s" % [Final.key_name("talk"), tt.name, "  (knows of a power)" if g.powers.mis and g.powers.mis.knows(tt.key) else ""], 15, Color("#e8d8b8"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+		if tt != null: _txt(Vector2(c.x, low), "[%s] talk to %s%s" % [Final.key_name("talk"), tt.name, "  (knows of a power)" if g.powers.mis and g.powers.mis.knows(tt.key) else ""], 15, Color("#e8d8b8"), HORIZONTAL_ALIGNMENT_CENTER, 0)
 	# health
 	var hb := Rect2(24, V.y - 54, minf(300.0, V.x / 2.0 - 256.0), 22)   # on a narrow page it ends before the hotbar
 	UIKit.card(self, hb, Color(0, 0, 0, 0.6))
@@ -338,18 +343,18 @@ func msg_box(V: Vector2) -> Vector2:
 	return Vector2(minf(V.x / 2.0, right - pad - w / 2.0), w)
 
 
-## the centre lines (Game.say): at most three stand, each shown in the last `s` seconds of its life (the life before
-## that is its wait in the queue), fading in and out; never down onto the tip plate
+## the centre lines (Game.say): the first three stand (the rest wait their turn), fading in and out; never down onto the tip plate
 func _msgs(V: Vector2) -> void:
 	var box := msg_box(V)
 	var tip: Rect2 = g.hints.plate_rect(V) if g.get("hints") != null else Rect2()
 	var bottom: float = tip.position.y - 16.0 if tip.has_area() else V.y - 150.0   # above the tip's plate
 	if g.death_t > 0.0: bottom = V.y / 2.0 - 62.0   # above the "You died" card
-	var y := 160.0; var n := 0
+	var y := maxf(160.0, _gy + 18.0); var n := 0   # below the lines about your lost belongings
 	y = maxf(y, g.powers.ui._low)   # below the powers' banner while one is up
 	for m in g.msgs:
 		var s: float = float(m.get("s", 5.0))
-		if bool(m.get("feed", false)) or float(m.life) > s or n >= 3: continue
+		if bool(m.get("feed", false)): continue
+		if n >= 3: break
 		var L := UIKit.wrap_lines(str(m.t), box.y, 18) if UIKit.measure(str(m.t), 18) > box.y else PackedStringArray([str(m.t)])
 		if n > 0 and y + L.size() * 23.0 > bottom: break
 		var col: Color = m.c; col.a = clampf(minf(float(m.life), (s - float(m.life)) * 4.0), 0.0, 1.0)
@@ -357,7 +362,7 @@ func _msgs(V: Vector2) -> void:
 		n += 1
 
 
-## the side feed: notices (journal, Chronicle, achievements, EXP, new creatures) in small lines at the right, above
+## the side feed: notices (journal, Chronicle, achievements, EXP, new creatures) and what you pick up, in small lines at the right, above
 ## your gear, newest at the bottom; the oldest give way when the quest tracker leaves no room
 func _feed(V: Vector2) -> void:
 	var L: Array = g.msgs.filter(func(m): return bool(m.get("feed", false)))
@@ -468,25 +473,31 @@ func _rc(r: int) -> Color:
 	return Color(DB.RC[mini(r, DB.RC.size() - 1)])
 
 
-## your armor and trinkets as small coloured tiles above the weapon cards
+## your armor and trinkets as small coloured tiles above the weapon cards: slimmer before the skill bar (Spec.hud), and on a narrow page
+## out at the edge, clear of the hotbar's names and a wand's spells (with the skill bar there is no room left)
 func _gear_row(V: Vector2, p) -> void:
 	var slots: Array = p.gear_list().slice(0, 12)
-	var x0 := V.x - 424.0
+	var narrow := V.x < 1204.0; var bar: bool = g.spec != null and g.spec.bar()
+	if narrow and bar: return
+	var x0 := V.x - (312.0 if narrow else 424.0); var d := minf(30.0, 210.0 / maxi(1, slots.size())) if bar else 30.0
 	for i in slots.size():
 		var it = slots[i]
-		var r := Rect2(x0 + i * 30, V.y - 118, 26, 26)
+		var r := Rect2(x0 + i * d, V.y - 118, d - 4.0, 26)
 		UIKit.well(self, r, 0.8)
 		if it == null:
 			draw_rect(r, Color(1, 1, 1, 0.12), false, 1.0); continue
 		draw_rect(r.grow(-3), _rc(it.rar).darkened(0.35))
 		draw_rect(r, _rc(it.rar), false, 1.5)
 		var B: Dictionary = DB.IT.ARMS if it.cat == "arm" else DB.IT.TRKS
-		_txt(r.position + Vector2(13, 18), String(B[it.bases[0]].n).substr(0, 2), 12, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
-	_txt(Vector2(x0, V.y - 128), "%s inventory  ·  %s character  ·  pack %d/%d" % [Final.key_name("inv"), Final.key_name("char"), p.bag.size(), p.BAGMAX], 12, Color(1, 1, 1, 0.45))
+		_txt(r.position + Vector2(r.size.x / 2.0, 18), String(B[it.bases[0]].n).substr(0, 2), 12, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
+	if not click: _txt(Vector2(x0, V.y - 128), "%s inventory  ·  %s character  ·  pack %d/%d" % [Final.key_name("inv"), Final.key_name("char"), p.bag.size(), p.BAGMAX], 12, Color(1, 1, 1, 0.45))
 
 
 func _char_panel(V: Vector2, p) -> void:
-	var R := Rect2(V.x / 2 - 430, 90, 860, V.y - 196)   # down to the bars
+	var right := V.x / 2.0 + 430.0
+	if mini_end > 0.0: right = minf(right, V.x - 232.0)   # beside the minimap, not over it
+	var left := maxf(12.0, right - 860.0)
+	var R := Rect2(left, 90, right - left, V.y - 196)   # down to the bars
 	UIKit.panel(self, R)
 	_txt(Vector2(R.position.x + 20, R.end.y - 16), "%s or Esc closes" % Final.key_name("char"), 12, Color("#8a8494"))
 	UIKit.shrink_begin(self, R)   # on a small page, or with large letters, a full set of gear ran out below it
@@ -603,26 +614,29 @@ func _hotbar(V: Vector2, p) -> void:
 		ItemDraw.slot(self, p.hot[i], r, i == p.hsel)
 		_txt(r.position + Vector2(3, 11), str(i + 1), 10, Color("#9a8468"))
 	# the chosen slot's name, for a moment after you pick it
-	if g.hot_name_t > 0.0:
+	var nw := 0.0
+	if g.hot_name_t > 0.0 and not click:
 		g.hot_name_t -= get_process_delta_time()
 		var it = p.hot[p.hsel]
 		var t: String = DB.full_name(it) if it != null else "Empty hand"
 		if it != null and DB.is_two(it): t += "  (two-handed)"
 		var c: Color = _rc(it.rar) if it != null else Color("#9a8468")
 		c.a = clamp(g.hot_name_t * 2.0, 0.0, 1.0)
-		_txt(Vector2(V.x / 2.0, y0 - 62), t, 17, c, HORIZONTAL_ALIGNMENT_CENTER, 0)
-	_bars(x0, y0, w, p)
+		_txt(Vector2(V.x / 2.0, y0 - 62 - _up), t, 17, c, HORIZONTAL_ALIGNMENT_CENTER, 0); nw = UIKit.measure(t, 17)
+	_bars(x0, y0, w, p, nw)
+	if click: return   # that card's own words lie over the hotbar
 	if p.mv:
 		var ml: String = p.mv.hud_line()
-		if ml != "": _txt(Vector2(V.x / 2.0, y0 - 118), ml, 14, Color("#e8f6ff"), HORIZONTAL_ALIGNMENT_CENTER, 0)
-	g.mounts.hud_draw(self, V)
+		if ml != "": _txt(Vector2(V.x / 2.0, y0 - 118 - _up), ml, 14, Color("#e8f6ff"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+	g.mounts.hud_draw(self, V - Vector2(0, _up))
 	var tl: String = g.transport.hud_line()
-	if tl != "": _txt(Vector2(V.x / 2.0, V.y - 140), tl, 15, Color("#ffe8c0"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+	if tl != "": _txt(Vector2(V.x / 2.0, V.y - 140 - _up), tl, 15, Color("#ffe8c0"), HORIZONTAL_ALIGNMENT_CENTER, 0)
 	_spell_bar(V, y0, p)
 
 
-## stamina and mana over the hotbar, EXP under them with your level and magic power (rBarsTick, #67's magic tag)
-func _bars(x0: float, y0: float, w: float, p) -> void:
+## stamina and mana over the hotbar, EXP under them with your level and magic power (rBarsTick, #67's magic tag). nw: how wide the
+## chosen slot's name over them is just now
+func _bars(x0: float, y0: float, w: float, p, nw: float) -> void:
 	var bw := w / 2.0 - 4.0
 	var sr := Rect2(x0, y0 - 30, bw, 10)
 	var mr := Rect2(x0 + bw + 8, y0 - 30, bw, 10)
@@ -644,9 +658,10 @@ func _bars(x0: float, y0: float, w: float, p) -> void:
 	var z := UIKit.fit_size(lt + mt, x0 - 42.0, 14)   # both beside the hotbar, however narrow the page
 	_txt(Vector2(24, Vy - 62), lt, z, Color("#7de07d"))
 	_txt(Vector2(34 + UIKit.measure(lt, z), Vy - 62), mt, z, Color("#7ab4ff"))
-	for f in g.xp_fl:
+	for f in ([] if click else g.xp_fl):
 		var a: float = clamp(1.6 - f.t, 0.0, 1.0)
-		_txt(Vector2(x0 + w * 0.5, y0 - 50 - f.t * 19), "+%d EXP" % f.n, 14, Color(0.49, 0.88, 0.49, a), HORIZONTAL_ALIGNMENT_CENTER, 0)
+		var xt := "+%d EXP" % f.n
+		_txt(Vector2(x0 + w * 0.5 + ((nw + UIKit.measure(xt, 14)) / 2.0 + 14.0 if nw > 0.0 else 0.0), y0 - 50 - _up - f.t * 12), xt, 14, Color(0.49, 0.88, 0.49, a), HORIZONTAL_ALIGNMENT_CENTER, 0)   # beside that name
 
 
 ## your lost belongings: how long they have and which way they lie
@@ -665,6 +680,7 @@ func _graves(V: Vector2) -> void:
 			draw_line(cc + d, cc + d * 0.2 + d.orthogonal() * 0.6, c, 2.0)
 			draw_line(cc + d, cc + d * 0.2 - d.orthogonal() * 0.6, c, 2.0)
 		y += 20
+	_gy = y if not L.is_empty() else 0.0
 
 
 ## the spell bar: shows above the hotbar while you hold a wand (rSpellBar)

@@ -153,9 +153,14 @@ func _ready() -> void:
 	check(none == 0, "and every layout of that floor has one (%d without)" % none)
 	var sx: float = Dp.sl.x; var sz: float = Dp.sl.z
 	check(g.dun.is_wall(sx, sz) and not g.enemies.any(func(e): return Vector2(e.x - sx, e.z - sz).length() < 2.4), "you can't walk into it, and nothing waits in it")
+	for d in [g.vast.st().found, g.vast.armed, g.vast.cd]: d.erase("sleeper")
+	p.x = sx + 8.0; p.z = sz
+	for i in 40: Dp._sleeper_tick(0.2)
+	check(not g.vast.found("sleeper"), "eight metres off, or behind a wall, you have not stood before it yet")
 	p.x = sx + 3.2; p.z = sz
 	for i in 40: Dp._sleeper_tick(0.2)
 	check(float(Dp.sl.rise) > 0.5 and float(Dp.sl.lid) > 0.4, "the face rises and its eyes open")
+	check(g.vast.found("sleeper"), "now you have: at the edge, looking down at one of the Vast")
 	var ns = Dp.near_station()
 	check(ns != null and ns.key == "sleeper", "lean over the pit (G)")
 	var hp0: float = p.hp

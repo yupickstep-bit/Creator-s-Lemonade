@@ -133,7 +133,7 @@ func xp(k: String, n: float, quiet := false) -> void:
 	if up > 0 and not quiet:
 		var A: Dictionary = D.RSPEC[k]
 		var now: Array = SK.values().filter(func(s): return s.sp == k and s.lv == int(x.L)).map(func(s): return s.n)
-		g.say("%s %s: level %d.%s Press {key:skills} for Skills." % [A.ic, A.xpn, int(x.L), (" New to learn: " + ", ".join(now) + ".") if not now.is_empty() else ""], Color(A.c), true)   # in the side feed: the first step outside put four lines across the view
+		g.say("%s %s: level %d.%s" % [A.ic, A.xpn, int(x.L), " New to learn: %s ({key:skills})" % ", ".join(now) if not now.is_empty() else ""], Color(A.c), true)   # in the side feed: the first step outside put four lines across the view
 		Sfx.play("level", -8.0)
 
 
@@ -205,7 +205,7 @@ func on_hit(e, d: float, w: Dictionary) -> float:
 		combo.t = clock
 		d *= (1.0 + P("fist")) * (1.0 + P("combo") * int(combo.n))
 		add("ufist"); xp("empty", 2.0, true)
-		if not _told: _told = true; g.say("You fight with your bare hands.", Color("#ffd9a0"))
+		if not _told and fist_on(): _told = true; g.say("You fight with your bare hands.", Color("#ffd9a0"))
 	if dual(): xp("twin", 0.4, true)
 	if g.player.hvy_t > 0.0: xp("colo", 0.4, true)
 	return d
@@ -217,7 +217,7 @@ func on_hurt(dmg: float, src) -> float:
 		var m: float = float(ct.m) * (1.0 + P("ctr")); ct = null
 		src.set_meta("pw_hit", true); g.hit(src, base_dmg() * m, _fist_it())   # (what falls to it is your kill: Powers.yours)
 		g.fx_ring(Vector3(g.player.x, Wild.gy(g.player.x, g.player.z) + 0.1, g.player.z), 1.4, Color("#ffe8a0"))
-		g.say("Countered!", Color("#ffe8a0"))
+		g.say_now("Countered!", Color("#ffe8a0"))
 		return -1.0
 	var dg := P("dodge")
 	if dg > 0.0 and randf() < minf(0.4, dg): g.say_p("dodge", Color("#cfe6ff")); return -1.0
@@ -283,7 +283,7 @@ func on_forge(n: float) -> void: xp("artif", maxf(1.0, n * 0.6 * (1.0 + P("smith
 ## the Oath: your weapons won't answer until the trials are done (magic still works)
 func oath_blocks(w: Dictionary) -> bool:
 	if int(S().oath) == 0 or w.get("fist", false) or Skills.magic(str(w.get("pat", ""))) or w.get("pat", "") == "orbit": return false
-	if oath_msg < clock: oath_msg = clock + 3.0; g.say("The Oath: your weapon will not answer. Put it away and fight with your hands.", Color("#ffd9a0"))
+	if oath_msg < clock: oath_msg = clock + 3.0; g.say_now("The Oath: your weapon will not answer. Put it away and fight with your hands.", Color("#ffd9a0"))
 	return true
 
 
@@ -291,15 +291,15 @@ func oath_blocks(w: Dictionary) -> bool:
 
 func cast(i: int) -> void:
 	var id = S().eq[i]
-	if id == null: g.say("No skill in slot %d. Press {key:skills} for Skills to equip one." % (i + 1), Color("#cbb898")); return
+	if id == null: g.say_now("No skill in slot %d. Press {key:skills} for Skills to equip one." % (i + 1), Color("#cbb898")); return
 	var s = SK.get(id)
 	if s == null or not S().l.has(id): return
-	if g.powers and g.powers.flag("ghost"): g.say("A ghost can't strike.", Color("#cbb898")); return
-	if float(cd.get(id, 0.0)) > 0.0: g.say("%s is ready in %d s." % [s.n, ceili(cd[id])], Color("#cbb898")); Sfx.play("hurt", -22.0, 1.6); return
+	if g.powers and g.powers.flag("ghost"): g.say_now("A ghost can't strike.", Color("#cbb898")); return
+	if float(cd.get(id, 0.0)) > 0.0: g.say_now("%s is ready in %d s." % [s.n, ceili(cd[id])], Color("#cbb898")); Sfx.play("hurt", -22.0, 1.6); return
 	var p = g.player
 	var stc: float = float(s.st)
 	if stc > 0.0 and not (g.myth and g.myth.creative()):
-		if p.exh or p.stam < stc: g.say("Not enough stamina for %s." % s.n, Color("#c8e04a")); return
+		if p.exh or p.stam < stc: g.say_now("Not enough stamina for %s." % s.n, Color("#c8e04a")); return
 		p.st_use(stc)
 	var ok := true
 	for part in s.parts:
@@ -861,15 +861,20 @@ func act(s0, a: String, arg) -> void:
 		"spab": abandon()
 
 
+## have you a skill at the ready? (the bar is there then)
+func bar() -> bool:
+	return S().eq.any(func(x): return x != null)
+
+
 ## the skill bar beside the hotbar (rspHud)
 func hud(c: Control, V: Vector2) -> void:
 	var eq: Array = S().eq
-	if not eq.any(func(x): return x != null): return
+	if not bar(): return
 	var f := UIFont.body()
 	for i in 4:
 		var r := Rect2(V.x - 4 * 50 - 12 + i * 50, V.y - 128, 46, 46)
 		var id = eq[i]; var s = SK.get(id) if id != null else null
-		c.draw_rect(r, Color(0.08, 0.05, 0.04, 0.85)); c.draw_rect(r, Color(D.RSPEC[s.sp].c) if s != null else Color("#3a3028"), false, 2.0)
+		UIKit.card(c, r, Color(0.08, 0.05, 0.04, 0.85)); c.draw_rect(r, Color(D.RSPEC[s.sp].c) if s != null else Color("#3a3028"), false, 2.0)
 		c.draw_string(f, r.position + Vector2(3, 12), Final.key_name("skill%d" % (i + 1)), HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#cbb898"))
 		if s != null:
 			c.draw_string(f, r.position + Vector2(4, 32), str(s.n).substr(0, 7), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("#ffe8b0"))

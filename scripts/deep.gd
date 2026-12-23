@@ -97,8 +97,7 @@ func lean() -> void:
 func _sleeper_tick(dt: float) -> void:
 	if sl == null or not sl.has("face") or not is_instance_valid(sl.node): return
 	var d := Vector2(g.player.x - sl.x, g.player.z - sl.z).length()
-	if d < 14.0: g.vast.find("sleeper")   # it is one of the eight Vast (scripts/vast.gd)
-	if d < float(sl.R) + 1.4 and float(sl.lid) > 0.4: g.vast.zone("sleeper")
+	if d < float(sl.R) + 1.4 and float(sl.lid) > 0.4: g.vast.zone("sleeper")   # one of the eight Vast (scripts/vast.gd), found once you stand at the edge and it looks back
 	sl.rise = float(sl.rise) + ((1.0 if d < 9.0 else 0.0) - float(sl.rise)) * minf(1.0, dt * 0.25)
 	sl.face.position.y = -26.0 + float(sl.rise) * 23.2
 	var want := 1.0 if d < float(sl.R) + 1.6 else 0.0

@@ -1117,13 +1117,14 @@ func draw_hud(h, V: Vector2) -> void:
 		h.draw_arc(c, 26, 0, TAU, 40, Color(0, 0, 0, 0.5), 7.0)
 		if float(ring.f) > 0.0: h.draw_arc(c, 26, -PI / 2, -PI / 2 + TAU * float(ring.f), 40, Color("#f6cf4e"), 5.0)
 		h._txt(c + Vector2(0, 54), str(ring.txt), 14, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 0)
-	if on:
+	if on and not h.click:   # (that card's own words lie there)
 		var D: Array = PIECE[pick]
 		var t1 := "%s%s · %s" % ["" if D[1] == "s" else TIERN[tier] + " ", D[0], cost_txt(cost(pick, tier, at.x, at.y)) if at.x >= 0 else ""]
-		UIKit.panel(h, Rect2(c.x - 330, V.y - 170, 660, 62), "plate", false, float(UIKit.C().get("plate_alpha", 0.85)))   # the game's smoky plate (task #30)
-		h._txt(Vector2(c.x, V.y - 150), t1, 15, Color("#ffcf6a"), HORIZONTAL_ALIGNMENT_CENTER, 0)
-		h._txt(Vector2(c.x, V.y - 132), why if why != "" else "Click to place", 14, Color("#ff8a7a") if why != "" else Color("#8aff9a"), HORIZONTAL_ALIGNMENT_CENTER, 0)
-		h._txt(Vector2(c.x, V.y - 114), Final.keys(HELP), 11, Color("#a8b8d0"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+		var y: float = V.y - 32.0 - h._up   # above the chosen slot's name, the EXP that floats up and, on a narrow page, your gear
+		UIKit.panel(h, Rect2(c.x - 330, y - 170, 660, 62), "plate", false, float(UIKit.C().get("plate_alpha", 0.85)))   # the game's smoky plate (task #30)
+		h._txt(Vector2(c.x, y - 150), t1, 15, Color("#ffcf6a"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+		h._txt(Vector2(c.x, y - 132), why if why != "" else "Click to place", 14, Color("#ff8a7a") if why != "" else Color("#8aff9a"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+		h._txt(Vector2(c.x, y - 114), Final.keys(HELP), 11, Color("#a8b8d0"), HORIZONTAL_ALIGNMENT_CENTER, 0)
 	# the tool belt beside the hotbar
 	var b := B(); var ks: Array = ["hatchet", "pick", "sickle", "shovel"].filter(func(k): return b.t.has(k))
 	var x0: float = minf(V.x / 2.0 + 438.0, V.x - 4.0 - ks.size() * 47.0); var y0 := V.y - 52.0

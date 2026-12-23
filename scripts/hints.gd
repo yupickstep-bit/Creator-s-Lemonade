@@ -2,10 +2,10 @@ class_name Hints
 extends Node
 ## Hints for new players (owner, 21 Dec 2026): a one-line tip the first time each thing comes up (a foe, a blow,
 ## the bag, a level, shops, talking, the map, mounts, skills, lemonade, gates, swimming). Each shows once per
-## character: what was shown is kept in prog.hints.seen (new key, additive; prog is saved per character). Tips wait
-## while a menu is open and queue one at a time; the setting "hints" turns them off. Text and numbers: data/hints.json.
-## The HUD draws the current tip (draw). A character from before this, loaded at "seasoned_level" or more, starts
-## with every tip seen.
+## character: what was shown is kept in prog.hints.seen (new key, additive; prog is saved per character); a tip about a
+## page you have found by yourself counts as shown. Tips wait while a menu is open and queue one at a time; the setting
+## "hints" turns them off. Text and numbers: data/hints.json. The HUD draws the current tip (draw). A character from
+## before this, loaded at "seasoned_level" or more, starts with every tip seen.
 
 var g
 var D: Dictionary = {}
@@ -74,8 +74,21 @@ func reset() -> void:
 func playing() -> bool:
 	if g == null or g.in_title or g.over or g.player == null: return false
 	if g.talk_ui.visible or g.inv.visible or g.stations.visible or g.book.visible or g.worldmap.visible or g.settings_ui.busy(): return false
-	if g.transport != null and g.transport.busy(): return false
+	if (g.transport != null and g.transport.busy()) or _card(): return false
 	return Player.mouse_on()
+
+
+## a gate's clear screen is up, where the tips stand: they wait
+func _card() -> bool: return g.gates != null and g.gates.card_t > 0.0
+
+
+## the page a tip tells you to open is open: it has nothing left to say
+func _found() -> void:
+	var id := "bag" if g.inv.visible else ""
+	if g.stations.visible: id = "shop" if g.stations.mode in D.get("shop_keys", []) else str({"grace": "level", "skills": "skills"}.get(g.stations.mode, ""))
+	if id == "": return
+	S().seen[id] = true; queue.erase(id)
+	if cur == id: cur = ""; gap = num("gap_s", 1.2)
 
 
 func _process(dt: float) -> void:
@@ -83,6 +96,7 @@ func _process(dt: float) -> void:
 	if not is_same(g.prog, _prog): _prog = g.prog; reset()   # a new game or a load brings this character's prog
 	if not on():
 		cur = ""; queue = []; return
+	_found()
 	if not playing(): return
 	play_t += dt
 	_poll -= dt
@@ -150,16 +164,24 @@ func look() -> void:
 ## the tip's (last) baseline: low in the middle, lifted over the lines drawn there while you ride, tame, travel or climb
 func top_y(V: Vector2) -> float:
 	var busy: bool = (g.mounts != null and g.mounts.riding()) or (g.transport != null and g.transport.hud_line() != "") \
-		or (g.player != null and g.player.mv != null and g.player.mv.hud_line() != "")
-	return V.y - (236.0 if busy else 150.0)
+		or (g.player != null and g.player.mv != null and g.player.mv.hud_line() != "") or (g.base != null and g.base.on)
+	return V.y - (236.0 if busy else 150.0) - g.hud._up
 
 
 const SIZE := 17
 
 
+## [the middle of its plate, the widest its text may be]: the middle of the page, or the centre lines' own column (Hud.msg_box) where a
+## long quest list on a small page comes down this far
+func _col(V: Vector2) -> Vector2:
+	var w := minf(V.x - 80.0, 760.0); var q: Rect2 = g.story.box if g.story != null else Rect2()
+	if q.has_area() and q.position.x < (V.x + w) / 2.0 + 20.0 and q.end.y > top_y(V) - 60.0: return g.hud.msg_box(V)
+	return Vector2(V.x / 2.0, w)
+
+
 func _lines(V: Vector2) -> PackedStringArray:
 	var s := "Tip: " + text(cur)
-	var mw := minf(V.x - 80.0, 760.0)
+	var mw := _col(V).y
 	return UIKit.wrap_lines(s, mw, SIZE) if UIKit.measure(s, SIZE) > mw else PackedStringArray([s])
 
 
@@ -169,21 +191,21 @@ func _y(V: Vector2, L: PackedStringArray) -> float:
 
 ## where the tip's plate stands now, or an empty rect: the HUD keeps its lines and notices clear of it
 func plate_rect(V: Vector2) -> Rect2:
-	if cur == "" or not on(): return Rect2()
+	if cur == "" or not on() or _card(): return Rect2()
 	var L := _lines(V)
-	return UIKit.plate_rect(V.x / 2.0, _y(V, L), L, SIZE)
+	return UIKit.plate_rect(_col(V).x, _y(V, L), L, SIZE)
 
 
 ## the tip on screen, low in the middle on a wood plate (called from the HUD's _draw)
 func draw(ci: CanvasItem, V: Vector2) -> void:
-	if cur == "" or not on(): return
+	if cur == "" or not on() or _card(): return
 	var fd := num("fade_s", 0.6)
 	var a := clampf(minf(t / fd, (num("show_s", 7.5) - t) / fd), 0.0, 1.0)
 	var size := SIZE
 	var L := _lines(V)
-	var y := _y(V, L)
-	UIKit.plate(ci, V.x / 2.0, y, L, size, a)
+	var x := _col(V).x; var y := _y(V, L)
+	UIKit.plate(ci, x, y, L, size, a)
 	for ln in L:
 		var w := UIKit.measure(ln, size)
-		UIFont.text(ci, Vector2(V.x / 2.0 - w / 2.0, y), ln, size, Color(1.0, 0.89, 0.62, a))
+		UIFont.text(ci, Vector2(x - w / 2.0, y), ln, size, Color(1.0, 0.89, 0.62, a))
 		y += size + UIKit.n("font", "line_gap", 5)

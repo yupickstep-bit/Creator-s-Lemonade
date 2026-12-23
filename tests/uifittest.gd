@@ -87,6 +87,7 @@ func _ready() -> void:
 		check(Vector2i(g.stations.size) == VS, "the menus really are drawn at %s (got %s)" % [str(VS), str(g.stations.size)])
 		await menus()
 	await level_ups("new")
+	await busy_hud()
 	# and again for someone who has played for months
 	old_hand()
 	for VS in sizes:
@@ -95,6 +96,7 @@ func _ready() -> void:
 		tag = "_full" if VS.x == 1280 else "_full_small"
 		await menus()
 	await level_ups("old")
+	await busy_hud()
 	get_window().size = Vector2i(1280, 800); await frames(3)
 	# the HUD: a long message and the paused screen's controls help
 	g.say("A very long message to see that the HUD wraps it and puts a smoky plate behind it, rather than letting it run off the edge of a small screen.", Color("#ffcf8a"))
@@ -111,21 +113,28 @@ func _ready() -> void:
 	if shoot: await _shot("hud_msg")
 	# the centre lines (playtest: four or five stacked mid-screen): three at most, the rest wait their turn, a line
 	# already up is not said again, and notices (journal, Chronicle, achievements) go to the small feed at the side
-	g.msgs.clear()
+	g.msgs.clear(); g.set_process(false); g.net_ui.open_ = true   # (the test turns their clock)
 	for i in 6: g.say("Line %d of a crowd of messages." % i)
 	g.say("Line 0 of a crowd of messages.")
 	g.say("Journal: Lands — The Grassy Plains", Color("#e8d8a0"), true)
 	g.say("New creature: Giant Rat (#3)")
-	var up := func(): return g.msgs.filter(func(m): return not m.get("feed", false) and float(m.life) <= float(m.get("s", 5.0)))
-	check(up.call().size() == 3 and g.msgs.filter(func(m): return not m.get("feed", false)).size() == 6, "six lines at once: three stand, three wait their turn, and the repeat was dropped (%d up)" % up.call().size())
-	check(g.msgs.filter(func(m): return m.get("feed", false)).size() == 2, "a journal notice and a new creature go to the side feed, not the middle")
-	var most := 0; var last_up := false
-	for k in 160:   # the game's clock on them (Game._process: life -= dt)
-		for m in g.msgs: m.life -= 0.1
-		g.msgs = g.msgs.filter(func(m): return m.life > 0.0)
-		most = maxi(most, up.call().size())
-		if up.call().any(func(m): return str(m.t).begins_with("Line 5")): last_up = true
-	check(most <= 3 and last_up and g.msgs.is_empty(), "never more than three at a time, and the last waiting line still has its turn")
+	var said: Array = await hud_says(); var mid := func(L: Array) -> Array: return L.filter(func(s): return s.begins_with("Line ")).map(func(s): return int(s.substr(5, 1)))
+	check(mid.call(said) == [0, 1, 2] and g.msgs.size() == 8, "six lines at once: three stand, three wait their turn, and the repeat was dropped (%s up)" % str(mid.call(said)))
+	check(g.msgs.filter(func(m): return m.get("feed", false)).size() == 2 and "Journal: Lands — The Grassy Plains" in said, "a journal notice and a new creature go to the side feed, not the middle")
+	g._msg_tick(0.5); g.say_now("The doors slam shut!"); said = await hud_says()
+	check("The doors slam shut!" in said and mid.call(said).size() == 2 and g.msgs.filter(func(m): return not m.feed)[0].t == "The doors slam shut!" and mid.call(g.msgs.map(func(m): return m.t)).slice(-3) == [3, 4, 5], "what can't wait stands first, at once, however many lines wait, and none of those that wait is lost (%s below it)" % str(mid.call(said)))
+	var most := 0; var had := {}
+	for k in 24:
+		said = await hud_says(); most = maxi(most, mid.call(said).size())
+		for i in mid.call(said): had[i] = int(had.get(i, 0)) + 1
+		g._msg_tick(1.0)
+	check(most <= 3 and had.size() == 5 and had.values().min() >= 3 and g.msgs.is_empty(), "never more than three at a time, and each waiting line still has its three seconds and more (%s)" % str(had))
+	# what you pick up goes to the side, the same things on one line
+	for i in 3: g.got("Pebble", Color.WHITE)
+	for i in 2: g.got("Iron Ore", Color.WHITE, 2)
+	g.got("Iron Sword", Color.WHITE); g._msg_tick(0.5); said = await hud_says()
+	check("Pebble × 3" in said and "Iron Ore × 4" in said and "Iron Sword" in said and g.msgs.size() == 3 and g.msgs.all(func(m): return m.feed), "loot stands at the side, the same things joined (%s)" % str(g.msgs.map(func(m): return m.t)))
+	g.msgs.clear(); g.set_process(true); g.net_ui.open_ = false
 	# keep clear of the quest tracker and the minimap
 	var tb := Rect2(Vh.x - 376.0, 188.0, 360.0, 300.0)
 	g.story.box = tb
@@ -161,6 +170,83 @@ func _ready() -> void:
 	UIKit.debug = false
 	print("UIFITTEST %s (%d failed)" % ["OK" if fails == 0 else "FAILED", fails])
 	get_tree().quit()
+
+
+## the words on the play screen as it is now
+func hud_says() -> Array:
+	var id: int = g.hud.get_instance_id(); var watch := func() -> void: UIKit._seen[id] = []
+	g.hud.draw.connect(watch); await frames(2); g.hud.draw.disconnect(watch)
+	var L: Array = UIKit._seen[id].filter(func(e): return e.what == "text").map(func(e): return str(e.s))
+	UIKit._seen.erase(id)
+	return L
+
+
+## the play screen at its fullest (the simulated players, 23 Dec 2026): a wand with a full row of spells and its name just come up, the
+## EXP of a kill, a tip and long lines at once, on foot, in the saddle, taming and building; what you can do where you stand,
+## with someone to talk to; the person you look for, behind you; five sacks left where you fell; every piece of gear on and four skills
+## at the ready; a boss fight behind a gate, with your eye on another of its monsters
+func busy_hud() -> void:
+	var hud = g.hud; var p = g.player; var id: int = hud.get_instance_id(); var GT: Gates = g.gates
+	var hot0: Array = p.hot.duplicate(); var in0: bool = g.in_town; var graves0: Array = g.graves.list(); var sack0: Array = p.sack.duplicate()
+	var eq: Array = g.spec.S().eq; var eq0 := eq.duplicate()
+	for i in 4: eq[i] = Spec.SK.keys()[i]
+	p.sack.assign(range(10).map(func(i): return {"it": DB.make_item(5, 100, "arm" if i < 5 else "trk"), "x": 0, "y": 0}))
+	g.prog.graves = range(Graves.MAX).map(func(i): return {"id": "t%d" % i, "t": Graves.now(), "fr": "X", "fl": 99, "x": 0.0, "z": 0.0, "items": [], "mats": {}, "coins": 1, "where": "in a Rank E gate (The Bone Ossuary)", "slots": {}})
+	var watch := func() -> void: UIKit._seen[id] = []; UIKit._clip[id] = Rect2(Vector2.ZERO, hud.size)
+	hud.draw.connect(watch)
+	var W := Wands.make_wand(7, 100); W.sock = []
+	var spells: Array = Wands.RGEM.keys(); spells.sort_custom(func(a, b): return UIKit.measure(Wands.spell_of(Wands.make_gem(a, 7))[0], 10) > UIKit.measure(Wands.spell_of(Wands.make_gem(b, 7))[0], 10))
+	while W.sock.size() < Wands.slots(W): W.sock.append(Wands.make_gem(spells[W.sock.size() % spells.size()], 7))
+	var wide: String = g.hints.D.order[0]   # the tip with the most to say
+	for t in g.hints.D.order:
+		if UIKit.measure(g.hints.text(t), 17) > UIKit.measure(g.hints.text(wide), 17): wide = t
+	var Sps: Array = Mounts.SP.keys(); Sps.sort_custom(func(a, b): return UIKit.measure(Mounts.SP[a].n, 14) > UIKit.measure(Mounts.SP[b].n, 14))
+	var flies: String = Sps.filter(func(s): return Mounts.SP[s].ab in ["fly", "fire"])[0]
+	for VS in [Vector2i(1024, 640), Vector2i(1280, 800), Vector2i(1920, 1080)]:
+		get_window().size = VS; g.net_ui.open_ = true
+		var nm := "_%dx%d" % [VS.x, VS.y]
+		# in town: the Royal Steward before you, and somebody you look for at your back
+		if not g.in_town: g.enter_town(false)
+		g.stations.close(); var st: Array = g.town.stations.filter(func(q): return q.key == "person" and q.has("talk"))
+		p.x = st[0].x; p.z = st[0].z; p.hsel = 0; p.hot[0] = W; p.sync_hands()
+		Talk.st(g).track = "folk:" + People.FOLK[0].fid; await frames(4)
+		var tp = g.people.track_pos()
+		if tp != null: p.yaw = atan2(tp.x - p.x, tp.z - p.z); await frames(3)   # (the camera looks along -z)
+		g.set_process(false)
+		check(g.town.near_station() != null and g.talk_target() != null and tp != null and p.cam.is_position_behind(tp), "somebody to speak to, and the one you look for behind you" + nm)
+		g.hot_name_t = 1.0; g.xp_fl = [{"n": 61728394, "t": 0.0}]; g.hints.cur = wide; g.hints.t = 0.0
+		g.msgs.clear()
+		for i in 3: g.say("A line in the middle of the screen, long enough to need all of the room that it is given there, number %d" % i)
+		for i in 8: g.got(DB.full_name(W) + " %d" % i, Color.WHITE)
+		g._msg_tick(0.5)
+		await look("busy_town" + nm, hud)
+		Talk.st(g).track = null
+		# out in the wild: the same wand on foot, riding, flying, taming and building, as the EXP floats up
+		g.enter_wild(); g.set_process(true); p.x = g.wild.gate.x - 40.0; p.z = g.wild.gate.y; await frames(6); g.set_process(false)
+		for how in ["foot", "ride", "fly", "tame", "build"]:
+			var c := Mounts.roll(flies if how == "fly" else Sps[0])
+			g.mounts.ride = {} if how in ["foot", "build"] else {"w": {"c": c, "mine": false}, "c": c, "tame": how == "tame", "b": 0.0, "v": 0.0, "trust": 0.5, "t": 0.0, "sp": 0.0, "lx": p.x, "lz": p.z, "br": 0.0, "bt": 0.0}
+			g.base.on = how == "build"
+			for t in [0.0, 0.8, 1.5]:
+				g.hot_name_t = 1.0; g.xp_fl = [{"n": 61728394, "t": t}]; g.hints.cur = wide; g.hints.t = 0.0
+				await look("busy_%s_%d%s" % [how, t * 10, nm], hud)
+			if how == "build": g.net_ui.open_ = false; await look("busy_build_click" + nm, hud); g.net_ui.open_ = true   # its help lies where the piece you build is named
+		g.mounts.ride = {}; g.base.on = false
+		# an animal to tame, with its name and how rare it is
+		g.mounts.near_w = {"c": Mounts.roll(Sps[0])}; await look("busy_animal" + nm, hud); g.mounts.near_w = null
+		# behind a gate: its master awake, and you look at one of the others
+		g.set_process(true); GT.enter(GT.debug_spawn("S", "drowned_crypt", {"red": true, "double": false, "mismatch": true})); await frames(3)
+		GT.debug_to_boss(); await frames(2)
+		var boss = GT.masters()[0]; boss.dormant = false; boss.aggro = true; await frames(2)
+		g.set_process(false); g.guard = boss; g.boss_fight = true
+		var E: Array = g.enemies.filter(func(e): return e != boss); E.sort_custom(func(a, b): return str(a.m.name).length() > str(b.m.name).length())
+		g.look_t = E[0]; await look("busy_boss" + nm, hud); g.look_t = null
+		g.set_process(true); g.boss_fight = false; g.guard = null; GT.leave(); await frames(3)
+	hud.draw.disconnect(watch); UIKit._seen.erase(id); UIKit._clip.erase(id)
+	g.msgs.clear(); g.xp_fl.clear(); g.hints.cur = ""; g.net_ui.open_ = false; g.hot_name_t = 0.0
+	p.sack.assign(sack0); eq.assign(eq0); p.hot.assign(hot0); p.sync_hands(); g.prog.graves = graves0
+	if in0: g.enter_town(false)
+	get_window().size = Vector2i(1280, 800); await frames(3)
 
 
 ## the HUD again, noting where every line of text lands
@@ -267,6 +353,7 @@ func char_page() -> void:
 			Settings.S.uiScale = k; get_window().size = VS
 			g.net_ui.open_ = true; await frames(4); g.msgs.clear()
 			await look("character_%d_%d" % [VS.x, k * 100], hud)
+			check(hud.mini_end > 0.0 and not _panel_rect(hud).grow(UIKit.n("pad", "frame_out", 8)).intersects(Rect2(hud.size.x - 214.0, 10.0, 204.0, 204.0)), "... beside the minimap, not over it")
 			check(not g.story.box.has_area(), "... and the quest list is away while it is up")
 			g.net_ui.open_ = false
 	hud.draw.disconnect(watch)
@@ -278,7 +365,8 @@ func char_page() -> void:
 ## every drawn menu
 func menus() -> void:
 	g.lounge.open(); await look("creator" + tag, g.lounge)
-	check(g.lounge.size.y - 34.0 - UIFont.at(18).get_ascent(18) * 0.8 > 40.0 + g.lounge._panel_h() + UIKit.n("pad", "frame_out", 8), "Lefisha speaks below the panels, not on their frame")
+	var she: Array = UIKit._seen[g.lounge.get_instance_id()].filter(func(e): return str(e.s).begins_with("Lefisha: "))
+	check(she.size() == 1 and she[0].r.position.y > 40.0 + g.lounge._panel_h() + 2.0 * UIKit.n("pad", "frame_out", 8) and she[0].r.end.y < g.lounge.size.y - 8.0, "Lefisha speaks below the panels, clear of their frame, on the screen (%s)" % str(she.map(func(e): return e.r)))
 	var low := 0.0
 	for b in g.lounge.buttons: low = maxf(low, b.rect.end.y)
 	check(low * g.lounge.scale.y < get_viewport().get_visible_rect().size.y, "the creator's last button is on the screen (%d)%s" % [int(low * g.lounge.scale.y), tag])
@@ -609,6 +697,11 @@ func more_menus() -> void:
 	for id in Wyrm.RGOD:
 		g.wyrm.open_god(id); await look("dragon_" + id + tag, S); S.close()
 	g.myth.set_creative(true); S.open("creative"); await look("creative" + tag, S); S.close(); g.myth.set_creative(false)
+	# the bag with a two-handed weapon in hand
+	var hot = g.player.hot[g.player.hsel]
+	g.player.hot[g.player.hsel] = DB.make_weapon(DB.WEAPONS.filter(func(w): return w.get("two", false))[0], 1, 0); g.player.sync_hands()
+	g.inv.open(); g.inv.mouse_filter = Control.MOUSE_FILTER_IGNORE; await look("bag_two_handed" + tag, g.inv); g.inv.close()
+	g.player.hot[g.player.hsel] = hot; g.player.sync_hands()
 	# every blade's story, the longest first to break
 	g.blades.load_data()
 	for id in g.blades.D:

@@ -58,9 +58,12 @@ func _ready() -> void:
 	# passives in your stats
 	Sp.S().l["o_breath"] = 1; Sp.pas = null; p.recompute()
 	check(p.stam_max() >= 120.0, "Deep Breath: +20 stamina")
-	# the Empty Hand: punching found it
+	# the Empty Hand: punching found it. Your bare left hand beside a sword in the right is not "with your bare hands"
+	Sp._told = false; p.lhand = null; p.hot[p.hsel] = DB.make_weapon(DB.weapon_by_name("Iron Sword"), 1, 0); p.sync_hands(); p.recompute()
+	Sp.on_hit(e, 1.0, {"fist": true}); check(not Sp._told, "a left jab beside your sword: nothing about bare hands")
 	p.hot[p.hsel] = null; p.sync_hands(); p.recompute()
 	check(Sp.fist_on(), "bare hands")
+	Sp.on_hit(e, 1.0, {"fist": true}); check(Sp._told, "now it says so")
 	for i in 130:
 		var e2 = g.spawn(com, p.x + 1.5, p.z); e2.hp = 1.0
 		g.hit(e2, 10.0, p.weapons[0])

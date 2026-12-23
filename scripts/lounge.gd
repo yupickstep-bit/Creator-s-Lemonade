@@ -199,7 +199,7 @@ func _draw() -> void:
 	# Lefisha speaks
 	UIKit.untrack(self)   # on the backdrop, below the panels
 	var li := mini(LINES.size() - 1, int(t / 6.0))
-	_txt(Vector2(P.end.x + (V.x - P.end.x) / 2.0, V.y - 34), "Lefisha: " + LINES[li], 18, Color("#ffd8ee"), true)
+	_txt(Vector2(P.end.x + (V.x - P.end.x) / 2.0, V.y - 24), "Lefisha: " + LINES[li], 18, Color("#ffd8ee"), true)
 
 
 ## both panels are as tall as the longer one's rows

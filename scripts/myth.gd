@@ -101,7 +101,7 @@ func aqua_spawn(k: String, x: float, z: float, lv: int):
 	e.set_meta("aq", k); e.set_meta("wild", true); e.set_meta("lv", lv); e.aggro = true
 	if k == "kraken":
 		g.guard = e; g.boss_fight = true; e.set_meta("krak", true)
-		g.say("Something enormous stirs beneath you. THE DEEP KRAKEN rises!", Color("#7ad8ff")); g.shake(0.6); Sfx.play("rumble", 0.0)
+		g.say_now("Something enormous stirs beneath you. THE DEEP KRAKEN rises!", Color("#7ad8ff")); g.shake(0.6); Sfx.play("rumble", 0.0)
 	return e
 
 
@@ -402,7 +402,7 @@ func on_kill(e) -> void:
 		var lv: float = float(e.get_meta("lv", g.floor_n)); var bk: String = Wild.land_at(e.x, e.z) if g.in_wild else "plains"
 		for i in (2 if randf() < 0.5 else 1):
 			var m: Dictionary = g.craft.roll_mat(lv, bk if g.craft.WBASE.has(bk) else "plains")
-			if g.craft.add_mat(m.id) > 0: g.say("The Alpha drops %s." % m.n, Color(m.get("c", "#ffd860")))
+			if g.craft.add_mat(m.id) > 0: g.got(m.n, Color(m.get("c", "#ffd860")))
 		g.life.alphas = int(g.life.get("alphas", 0)) + 1
 	if e.has_meta("krak"):
 		if g.guard == e: g.guard = null
