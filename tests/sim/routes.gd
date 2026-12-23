@@ -345,8 +345,14 @@ func route_war(b) -> void:
 		var q := _nearest(b, L, been, INF)
 		if q.is_empty(): b.note("milestone", "seen the whole war once"); been = {}; await b.explore(60.0); continue
 		been[q.id] = true
+		if b.dist(q.x, q.z) > 400.0:   # the strongholds lie some ten minutes' walk apart
+			if q.has("hold"): _up_there(b, q.hold); await b.wait(2.0)
+			else: b.g.enter_wild(Vector2(q.x, q.z) + Vector2.from_angle(b.rng.randf() * TAU) * 60.0); await b.wait(2.0)
 		if not await _walk_to(b, q.n, q.x, q.z, 12.0 if q.has("hold") else 5.0): continue
-		if q.has("hold"): await _hold(b, q.hold); continue
+		if q.has("hold"):
+			await _hold(b, q.hold)
+			if b.rng.randf() < 0.4: await _chasm(b)
+			continue
 		b.note("milestone", "at %s, with %d soldiers near" % [q.n, b.g.yorn.troops.units.size()])
 		await b.clear(26.0); await b.loot(12.0); await b.explore(15.0)
 
@@ -356,6 +362,23 @@ func _up_there(b, id: String) -> void:
 	var G := YornHolds.gates(id); var at := YornWar.at(id)
 	b.g.enter_wild(at if G.is_empty() else (G[0] as Vector2) + ((G[0] as Vector2) - at).normalized() * 6.0)
 	b.note("milestone", "at the gate of %s" % YornWar.hold_name(id))
+
+
+## down the nearest ladder, a look round at the bottom, and up the next one
+func _chasm(b) -> void:
+	for way in ["down", "up"]:
+		var best := Vector3.INF; var px := floori(b.p.x); var pz := floori(b.p.z)
+		for dz in range(-40, 41):
+			for dx in range(-40, 41):
+				var d: Vector2i = b.g.wild.ladder_at(px + dx, pz + dz)
+				if d == Vector2i.ZERO: continue
+				var q := Vector2(px + dx + 0.5, pz + dz + 0.5) + (Vector2(d) if way == "down" else Vector2.ZERO); var far: float = b.dist(q.x, q.y)
+				if far < best.z: best = Vector3(q.x, q.y, far)
+		if best.z == INF: b.note("no_way", "no ladder %s within 40 paces" % way); return
+		if not await b.go(best.x, best.y, 0.9): b.note("no_way", "could not get to the ladder %s, %d paces off: %s" % [way, int(best.z), b.why]); return
+		await b.use(); await b.wait(1.0)
+		b.note("milestone", "climbed %s, with %d soldiers and %d monsters about" % [way, b.g.yorn.troops.units.size(), b.g.enemies.size()])
+		if way == "down": await b.clear(14.0); await b.explore(20.0)
 
 
 ## a stronghold: whose it is, everything and everybody in it that can be used or spoken with
