@@ -102,6 +102,7 @@ func _ready() -> void:
 		check(Vector2(s.x, s.z).distance_to(a) < 50.0 and Wild.sp_f(int(s.x) >> 2, int(s.z) >> 2) == 0 and not g.wild.is_wall(s.x, s.z), "near you, on firm ground")
 		p.x = s.x + 1.0; p.z = s.z; await frames(2)
 		check(is_same(y.near_station(), s), "you can use it")
+		Wild.deep = true; check(y.near_station() == null and y.talk_rows().is_empty(), "but not through the rock, from the chasm floor below"); Wild.deep = false
 		var tt: Dictionary = g.talk_target()
 		check(tt.get("name", "") == YornWar.D().finds.trader, "and talk (%s)" % tt.get("name", ""))
 		check(y.use() and g.craft.visible and g.craft.mode == "trade", "the use key opens the material trade")

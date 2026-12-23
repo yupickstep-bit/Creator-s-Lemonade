@@ -101,6 +101,7 @@ func drop(own: Object, camp := "") -> void:
 
 func near_station():
 	var best = null; var bd := INF
+	if Wild.deep: return null   # they are up there, over your head
 	for s in stations:
 		var d := Vector2(s.x - g.player.x, s.z - g.player.z).length()
 		if d < float(s.get("r", 2.4)) and d < bd: bd = d; best = s
@@ -115,7 +116,7 @@ func use() -> bool:
 
 
 func talk_rows() -> Array:
-	return stations.filter(func(s): return s.has("talk")).map(func(s): return {"x": s.x, "z": s.z, "key": s.talk.key, "name": s.talk.name, "extra": s.talk.get("extra", {})})
+	return [] if Wild.deep else stations.filter(func(s): return s.has("talk")).map(func(s): return {"x": s.x, "z": s.z, "key": s.talk.key, "name": s.talk.name, "extra": s.talk.get("extra", {})})
 
 
 # ---------------------------------------------------------------- who died
