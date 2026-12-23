@@ -133,7 +133,8 @@ func equip(root: Node3D, slot: String, item_id: String) -> void:
 		var world := (m[0] as String).begins_with("world/")
 		sets.append(m[0]); metals.append(1.0 if world else 0.0)
 		tints.append(m[1])
-	var mat := _material({"mode": 2, "sets": sets, "tints": tints, "metals": metals, "wear": 0.35})
+	var D: Dictionary = it.get("details", {})
+	var mat := _material({"mode": 2, "sets": sets, "tints": tints, "metals": metals, "wear": 0.35, "skirt_y": float(D.get("len", 0.86)) - 0.004 if D.has("faulds") else 0.0})
 	var skel := _skeleton(root)
 	if it.slot == "shield":
 		var b := BoneAttachment3D.new(); b.name = "slot_shield"; b.bone_name = "forearm.L"
@@ -273,7 +274,7 @@ func _attach(root: Node3D, skel: Skeleton3D, file: String, mat: Material) -> Nod
 func _default_set(part: String) -> String:
 	if part.begins_with("hair") or part.begins_with("beard") or part == "moustache": return "people/hair"
 	if part in ["boots", "shoes", "gloves", "bracers", "belt", "jerkin"]: return "people/leather"
-	if part == "loincloth": return "people/burlap"
+	if part.begins_with("loincloth"): return "people/burlap"
 	return "people/linen"
 
 func _material(o: Dictionary) -> ShaderMaterial:
@@ -308,6 +309,7 @@ func _material(o: Dictionary) -> ShaderMaterial:
 		m.set_shader_parameter("tuck_mask", int(o.get("tuck", 0)))
 		m.set_shader_parameter("hide_mask", int(o.get("hide", 0)))
 	m.set_shader_parameter("wear", o.get("wear", 0.3))
+	m.set_shader_parameter("skirt_y", o.get("skirt_y", 0.0))
 	_cache_put(key, m)
 	return m
 

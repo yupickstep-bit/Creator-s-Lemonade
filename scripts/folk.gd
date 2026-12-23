@@ -19,6 +19,8 @@ const OUTFITS := {
 	"archer": {"shirt": "#3a6ad0", "pants": "#2a2a30", "hat": "hood", "bow": true},
 }
 const SKINS := ["#f0c8a0", "#d8a878", "#b07850", "#8a5a38", "#f4d4b8"]
+const RAG := "#726a5c"    # what you wear with nothing on: undyed sackcloth, greyer than any skin (the old brown was three of the eight skins' own colour)
+const ROPE := "#a9987a"
 const BODY := "res://assets/models/people/body_male.glb"
 const HELD := "res://assets/models/items/held/%s.glb"
 const ANIM_LOD := preload("res://scripts/quality/distance_anim_lod.gd")
@@ -774,8 +776,13 @@ func _dressed_look(look: Dictionary, seed: int) -> Dictionary:
 			L.parts.append({"part": "shirt", "tint": _q(Color(T[1]).darkened(0.4))})
 			if not L.armour.has("chest"): L.armour.chest = {"robe": "robe", "mail": "chain", "jerkin": "leather", "cuirass": "plate"}.get(str(T[0]), "plate")
 	if not G.is_empty() and not L.armour.has("legs"): L.armour.legs = {"cloth": "paddedhose", "leather": "leathbreech", "mail": "chausses", "plate": "cuisses"}.get(str(G[0]), "paddedhose")
-	if not L.armour.has("legs"): L.parts.append({"part": "loincloth", "tint": "#6a5a44"})   # with nothing on: a loincloth
-	if L.sex == "f" and T.is_empty() and not L.armour.has("chest"): L.parts.append({"part": "tunic_sleeveless", "tint": "#6a5a44"})   # and, on a woman, a rough sleeveless shift
+	# with nothing on: a rough loincloth hung from a rope belt, or on a woman a rough sleeveless shift with the rope round it
+	# (with trousers a short shirt tucked into them: the shift's skirt came out through plate). Under armour worn without
+	# trousers the close-fitting loincloth goes instead: the hung one stands out through a cuirass.
+	var bare: bool = T.is_empty() and not L.armour.has("chest"); var legs: bool = L.armour.has("legs"); var man: bool = L.sex == "m"
+	if not legs: L.parts.append({"part": "loincloth_rough" if bare and man else "loincloth", "tint": RAG})
+	if bare and not man: L.parts.append({"part": "shirt_short" if legs else "tunic_sleeveless", "tint": RAG})
+	if bare and not legs and not look.get("belt", false): L.parts.append({"part": "rope_belt", "tint": ROPE, "set": "people/burlap"})
 	if not F.is_empty() and not L.armour.has("feet"): L.armour.feet = {"sandal": "sandals", "plate": "ironboots"}.get(str(F[0]), "boots")
 	if not S.is_empty() and not L.armour.has("shield"): L.armour.shield = "kshield" if S[0] == "shield" else "ironbuckler"
 	if look.get("cloak", false): L.parts.append({"part": "cloak", "tint": "#2e2a24"})

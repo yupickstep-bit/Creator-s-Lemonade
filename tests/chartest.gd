@@ -87,6 +87,39 @@ func _ready() -> void:
 	check(not L.look.beard, "the beard stays off")
 	var FL: Dictionary = Folk.new()._dressed_look(L.look, 1)
 	check(FL.sex == "f" and FL.parts.any(func(q): return q.part == "tunic_sleeveless") and not FL.parts.any(func(q): return str(q.part).begins_with("beard")), "she starts in a rough shift")
+	# with nothing on you must look dressed at a glance (owner: "the loincloth doesn't show, so your character looks naked"): cloth
+	# that hangs, a rope belt round it, and none of it the colour of anybody's skin (the old brown was that of three of the eight)
+	var far := func(a: String, b: String) -> float: var x := Color(a); var y := Color(b); return Vector3(x.r - y.r, x.g - y.g, x.b - y.b).length()
+	for sx: String in ["m", "f"]:
+		var NL: Dictionary = Folk.new()._dressed_look({"sex": sx}, 1)
+		var part := func(id: String) -> Dictionary:
+			for q in NL.parts: if q.part == id: return q
+			return {}
+		var rag: Dictionary = part.call("loincloth_rough" if sx == "m" else "tunic_sleeveless"); var rope: Dictionary = part.call("rope_belt")
+		check(not rag.is_empty() and not rope.is_empty(), "%s with nothing on wears a rough %s and a rope belt" % (["he", "loincloth"] if sx == "m" else ["she", "shift"]))
+		if rag.is_empty() or rope.is_empty(): continue
+		var near := 9.0
+		for q in NL.parts:
+			if q.part in ["loincloth", "loincloth_rough", "tunic_sleeveless"]:
+				for k in Chars.SKINS: near = minf(near, far.call(q.tint, k))
+		check(near >= 0.16 and far.call(rag.tint, rope.tint) >= 0.16, "the cloth is no skin's colour and the rope stands out on it (%.2f, %.2f)" % [near, far.call(rag.tint, rope.tint)])
+		var who: Node3D = PeopleKit.build_look(NL); var low := 9.0; var ring := Vector3.ZERO
+		for q: MeshInstance3D in who.find_children("*", "MeshInstance3D", true, false):
+			if q.name.begins_with("loincloth_rough") or q.name.begins_with("tunic_sleeveless"): low = minf(low, q.mesh.get_aabb().position.y)
+			if q.name.begins_with("rope_belt"): ring = q.mesh.get_aabb().size
+		check(low < 0.67 and ring.x > 0.3 and ring.z > 0.2, "the cloth hangs down the thighs and the rope goes all the way round (hem at %.2f m, rope %.2f x %.2f m)" % [low, ring.x, ring.z])
+		who.free()
+	var names := func(l: Dictionary) -> Array: return (Folk.new()._dressed_look(l, 1).parts as Array).map(func(q): return str(q.part))
+	for sx: String in ["m", "f"]:
+		var lo: Array = names.call({"sex": sx, "arm": {"legs": "leathbreech"}}); var ch: Array = names.call({"sex": sx, "arm": {"chest": "leather"}})
+		check(not lo.any(func(q): return q.begins_with("loincloth") or q == "rope_belt" or q == "tunic_sleeveless") and lo.has("shirt_short") == (sx == "f"), "%s: trousers take the loincloth's place%s" % [sx, "" if sx == "m" else ", and the shift is a shirt tucked into them"])
+		check(ch.has("loincloth") and not ch.has("loincloth_rough") and not ch.has("rope_belt"), "%s: under a cuirass the close-fitting one goes, with no rope to stick through it" % sx)
+	# a plate's skirt of rings lies inside the seat behind, so it is drawn in front only: the loincloth or leg plates came through it
+	for q in [["plate", 0.896], ["aegis", 0.856], ["leather", 0.0], ["bone", 0.0]]:
+		var on: Node3D = PeopleKit.build_look({"sex": "m", "armour": {"chest": q[0]}, "parts": []})
+		var m: MeshInstance3D = on.find_child("slot_chest", true, false).find_children("*", "MeshInstance3D", true, false)[0]
+		check(is_equal_approx(float((m.material_override as ShaderMaterial).get_shader_parameter("skirt_y")), q[1]), "%s: its skirt of plates starts at %.3f m" % q)
+		on.free()
 	await frames(3)
 	check(L.body != null and is_instance_valid(L.body), "your new self is rebuilt in the light")
 	L.act("sex", "m"); L.act("beard", null)

@@ -44,6 +44,7 @@ uniform float subsurface : hint_range(0.0, 1.0) = 0.35;
 // skin only: body zones under clothes. bit n = zone n (0 head, 1 torso, 2 upper arms, 3 forearms, 4 hands, 5 hips, 6 thighs, 7 shins, 8 feet)
 uniform int tuck_mask = 0;   // pulled 8 mm in, so skin never pokes through what is worn over it
 uniform int hide_mask = 0;   // not drawn at all (legs under long robes and dresses, where walking would push them through)
+uniform float skirt_y = 0.0;  // armour: the height its skirt of plates starts at (0: none). The rings were modelled inside the seat, so what is worn under them came through in patches: they are drawn in front only, from where they are no wider than the hips, or they stood out beside them from behind
 
 varying vec3 rpos;     // rest-pose position
 varying vec3 rnrm;
@@ -59,6 +60,7 @@ void vertex() {
 	int code = int(round(1.0 - UV2.y));
 	int r = code % 10;
 	zone = code / 10;
+	if (zone > 4 && abs(UV.x) > 0.3) { zone = 4; }   // a hanging hand is at hip height, and the man's fingers carry the hips' code: a loincloth pulled them in to sticks
 	part = vec4(float(r == 1), float(r == 4), float(r == 5), float(r == 6));
 	rnrm = NORMAL;      // good enough for the triplanar weights (rest-ish orientation)
 	if (mode == 0 && ((tuck_mask >> zone) & 1) == 1) { VERTEX -= NORMAL * 0.008; }
@@ -91,6 +93,8 @@ void fragment() {
 		if (!low_quality) { nm = tri(normal_a, metres_a, w, rpos).rgb; orm = tri(orm_a, metres_a, w, rpos).rgb; }
 		SSS_STRENGTH = subsurface;
 	} else {
+		float below = skirt_y - 1.0 + rpos.y;
+		if (skirt_y > 0.0 && below > 0.0 && rpos.z < min(below * 4.0, 0.09)) { discard; }
 		vec3 k = mode == 2 ? COLOR.rgb : vec3(1.0, 0.0, 0.0);
 		k /= max(k.r + k.g + k.b, 0.001);
 		vec3 a = tri(albedo_a, metres_a, w, rpos).rgb * gain_a * tint_a;
