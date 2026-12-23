@@ -114,6 +114,16 @@ func _ready() -> void:
 		var lo: Array = names.call({"sex": sx, "arm": {"legs": "leathbreech"}}); var ch: Array = names.call({"sex": sx, "arm": {"chest": "leather"}})
 		check(not lo.any(func(q): return q.begins_with("loincloth") or q == "rope_belt" or q == "tunic_sleeveless") and lo.has("shirt_short") == (sx == "f"), "%s: trousers take the loincloth's place%s" % [sx, "" if sx == "m" else ", and the shift is a shirt tucked into them"])
 		check(ch.has("loincloth") and not ch.has("loincloth_rough") and not ch.has("rope_belt"), "%s: under a cuirass the close-fitting one goes, with no rope to stick through it" % sx)
+	# a coat follows the body in between the legs, where the loincloth hangs straight: it stood out through the front of the long
+	# ones, so under a coat it starts at the coat's hem
+	for q in [["shadow", "m", 0.798], ["thornhide", "f", 0.818], ["plate", "m", 999.0], ["chain", "f", 999.0]]:
+		var NL: Dictionary = Folk.new()._dressed_look({"sex": q[1]}, 1); NL.armour = {"chest": q[0]}
+		NL.parts = [{"part": "loincloth", "tint": Folk.RAG}]
+		var on: Node3D = PeopleKit.build_look(NL); var top = null
+		for m: MeshInstance3D in on.find_children("*", "MeshInstance3D", true, false):
+			if m.name.begins_with("loincloth"): top = (m.material_override as ShaderMaterial).get_shader_parameter("top_y")
+		check(top != null and is_equal_approx(float(top), q[2]), "under %s the loincloth shows %s (%s)" % [q[0], "whole" if q[2] > 2.0 else "from %.3f m down" % q[2], top])
+		on.free()
 	# a plate's skirt of rings lies inside the seat behind, so it is drawn in front only: the loincloth or leg plates came through it
 	for q in [["plate", 0.896], ["aegis", 0.856], ["leather", 0.0], ["bone", 0.0]]:
 		var on: Node3D = PeopleKit.build_look({"sex": "m", "armour": {"chest": q[0]}, "parts": []})

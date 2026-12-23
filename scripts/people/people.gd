@@ -73,7 +73,10 @@ func build_look(L: Dictionary) -> Node3D:
 		var file := "people/parts/%s_%s.glb" % [p.part, sexname]
 		if not ResourceLoader.exists(MODELS + file):
 			continue
-		_attach(root, skel, MODELS + file, _material({"mode": 1, "sets": [p.get("set", _default_set(p.part))], "tints": [p.get("tint", "#6a5a48")], "wear": L.get("wear", 0.3)}))
+		var o := {"mode": 1, "sets": [p.get("set", _default_set(p.part))], "tints": [p.get("tint", "#6a5a48")], "wear": L.get("wear", 0.3)}
+		var over: Dictionary = armour.get(str((L.get("armour", {}) as Dictionary).get("chest", "")), {})
+		if p.part == "loincloth" and over.get("style", "") in ["jerkin", "garb"]: o.top_y = float(over.details.get("len", 0.86)) - 0.002   # from the coat's hem down
+		_attach(root, skel, MODELS + file, _material(o))
 	# armour worn on the body
 	for slot in L.get("armour", {}):
 		equip(root, slot, L.armour[slot])
@@ -310,6 +313,7 @@ func _material(o: Dictionary) -> ShaderMaterial:
 		m.set_shader_parameter("hide_mask", int(o.get("hide", 0)))
 	m.set_shader_parameter("wear", o.get("wear", 0.3))
 	m.set_shader_parameter("skirt_y", o.get("skirt_y", 0.0))
+	m.set_shader_parameter("top_y", o.get("top_y", 999.0))
 	_cache_put(key, m)
 	return m
 

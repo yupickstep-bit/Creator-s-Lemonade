@@ -45,6 +45,7 @@ uniform float subsurface : hint_range(0.0, 1.0) = 0.35;
 uniform int tuck_mask = 0;   // pulled 8 mm in, so skin never pokes through what is worn over it
 uniform int hide_mask = 0;   // not drawn at all (legs under long robes and dresses, where walking would push them through)
 uniform float skirt_y = 0.0;  // armour: the height its skirt of plates starts at (0: none). The rings were modelled inside the seat, so what is worn under them came through in patches: they are drawn in front only, from where they are no wider than the hips, or they stood out beside them from behind
+uniform float top_y = 999.0;  // a loincloth under a coat: drawn from this height down, the coat's hem. A coat follows the body in between the legs, where the cloth hangs straight: it stood out through the coat's front
 
 varying vec3 rpos;     // rest-pose position
 varying vec3 rnrm;
@@ -94,7 +95,7 @@ void fragment() {
 		SSS_STRENGTH = subsurface;
 	} else {
 		float below = skirt_y - 1.0 + rpos.y;
-		if (skirt_y > 0.0 && below > 0.0 && rpos.z < min(below * 4.0, 0.09)) { discard; }
+		if (1.0 - rpos.y > top_y || (skirt_y > 0.0 && below > 0.0 && rpos.z < min(below * 4.0, 0.09))) { discard; }
 		vec3 k = mode == 2 ? COLOR.rgb : vec3(1.0, 0.0, 0.0);
 		k /= max(k.r + k.g + k.b, 0.001);
 		vec3 a = tri(albedo_a, metres_a, w, rpos).rgb * gain_a * tint_a;
