@@ -47,5 +47,5 @@ void fragment() {
 	ALPHA = clamp(m.r * on * cover + line * edge * 0.2 + shade * smoothstep(1.0, 0.2, r) * (0.25 + 0.75 * show * show) * cover, 0.0, 1.0);
 	ALBEDO = body * m.g * m.r * on * cover * 1.6;
 	EMISSION = ramp(clamp(h, 0.0, 1.1)) + ramp(clamp(light * 0.62, 0.0, 0.8));
-	ROUGHNESS = 0.9;
+	ROUGHNESS = 0.9; SPECULAR = 0.0;
 }

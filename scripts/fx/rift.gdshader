@@ -36,5 +36,5 @@ void fragment() {
 	ALPHA = al;
 	ALBEDO = body * lip * 1.5 * open * on * cover;
 	EMISSION = ramp(clamp(glowing, 0.0, 1.05)) * on * cover * ends;
-	ROUGHNESS = 0.95;
+	ROUGHNESS = 0.95; SPECULAR = 0.0;
 }

@@ -50,7 +50,7 @@ void fragment() {
 	ALPHA = max(cov, h * 0.2);
 	ALBEDO = body * cov * shade;
 	EMISSION = ramp(h);
-	ROUGHNESS = 1.0;
+	ROUGHNESS = 1.0; SPECULAR = 0.0;
 }
 
 void light() {

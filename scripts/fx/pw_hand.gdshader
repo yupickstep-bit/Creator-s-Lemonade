@@ -67,11 +67,11 @@ void fragment() {
 	}
 	if (kind == 7) {                     // smoke: the hand itself is no more than that
 		float f = texture(flow, u * vec2(7.0, 4.0) - vec2((cloud - 0.5) * 0.4, TIME * 0.5)).r;
-		cov = (0.6 + 0.3 * smoothstep(0.35, 0.75, f)) * a; skin = body * (0.55 + 0.9 * smoothstep(0.3, 0.8, f * 0.6 + cloud * 0.4) + 0.6 * rim); h = (0.05 + 0.4 * rim) * a;
+		cov = (0.6 + 0.3 * smoothstep(0.35, 0.75, f)) * a; skin = body * (0.55 + 0.9 * smoothstep(0.3, 0.8, f * 0.6 + cloud * 0.4)); h = 0.06 * a;   // (no rim: through a hand you can see through, every finger's would show)
 	}
 	if (ghost > 0.0) { float lit = clamp(dot(n, vec3(0.32, 0.78, 0.54)), 0.0, 1.0); h = ghost * (0.16 + 0.3 * lit * lit + 0.5 * rim + 0.2 * smoothstep(0.4, 0.8, cloud)); cov = ghost * (0.4 + 0.4 * rim); }
 	ALPHA = clamp(cov * k, 0.0, 1.0);
-	ALBEDO = skin * cov * k; ROUGHNESS = 1.0; shine *= k;
+	ALBEDO = skin * cov * k; ROUGHNESS = 1.0; SPECULAR = 0.0; shine *= k;
 	EMISSION = ramp(clamp(h, 0.0, 1.15)) * k;
 }
 

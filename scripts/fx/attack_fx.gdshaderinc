@@ -43,5 +43,5 @@ void fragment() {
 	ALBEDO = body * COLOR.rgb * t.g * a * cover;
 	EMISSION = ramp(t.b) * a;
 	ALPHA = t.r * a * cover;
-	ROUGHNESS = 1.0;
+	ROUGHNESS = 1.0; SPECULAR = 0.0;   // (by day the sky shone on the whole square of it)
 }
