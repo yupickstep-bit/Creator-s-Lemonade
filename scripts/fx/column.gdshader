@@ -38,7 +38,8 @@ void fragment() {
 		h *= (1.0 - v_t) * (0.6 + 0.6 * hash1(beat + 3.3));
 		cov = clamp(h, 0.0, 1.0) * 0.3;
 	}
-	h *= COLOR.a; cov *= COLOR.a;
+	float near = mix(0.12, 1.0, smoothstep(0.3, 1.8, -VERTEX.z));   // you stand in it: never a wall of light on your eye
+	h *= COLOR.a * near; cov *= COLOR.a * near;
 	ALPHA = clamp(cov, 0.0, 1.0);
 	ALBEDO = ramp(clamp(h, 0.0, 1.15));
 }
