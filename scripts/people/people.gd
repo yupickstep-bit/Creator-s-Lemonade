@@ -31,6 +31,7 @@ func _ready() -> void:
 	armour = JSON.parse_string(FileAccess.open("res://data/armour_items.json", FileAccess.READ).get_as_text())
 	cover = JSON.parse_string(FileAccess.open("res://data/part_cover.json", FileAccess.READ).get_as_text())
 	Quality.changed.connect(func(_l): _mat_cache.clear())
+	FolkClips.fight_ahead()
 
 ## a model, kept once read: when nobody in sight wore a thing it was let go, and the next person in it was read from disk
 ## again (a new village's ten people: 100 ms, 20 kept)

@@ -1,0 +1,165 @@
+{
+ "_doc": "How two-legged monsters fight: made by tools/anim_kit/fight_clips.py (edit that, not this); read by FolkClips.fight_def. Per clip: len (s), loop, raise (s: the drawn-back pose the game holds as the warning), hit (s: the blow lands), open (s: the recovery pose that may be held, the player's opening), off (s: the feet leave the ground), stop (planted), v (m/s of a 1.8 m man the steps were made for). bodies: which library in assets/anims/fight a monster plays.",
+ "bodies": {
+  "goblin": "goblin",
+  "imp": "imp",
+  "kobold": "kobold",
+  "gnome": "gnome",
+  "golem": "golem",
+  "minotaur": "minotaur",
+  "orc": "orc",
+  "troll": "troll",
+  "ogre": "ogre",
+  "demon": "demon",
+  "skeleton": "skeleton",
+  "people": "man",
+  "lich": "man"
+ },
+ "clips": {
+  "guard": {
+   "len": 2.0,
+   "loop": true,
+   "note": "on guard: knees bent, weapon ready, the left hand up"
+  },
+  "guard_shield": {
+   "len": 2.0,
+   "loop": true,
+   "note": "on guard behind a shield on the left arm"
+  },
+  "step_f": {
+   "len": 0.62,
+   "loop": true,
+   "note": "a guarded step in, the left foot always leading",
+   "v": 0.979
+  },
+  "step_b": {
+   "len": 0.62,
+   "loop": true,
+   "note": "a guarded step back, eyes on the foe",
+   "v": 0.922
+  },
+  "step_l": {
+   "len": 0.6,
+   "loop": true,
+   "note": "circling to its left, always facing",
+   "v": 0.893
+  },
+  "step_r": {
+   "len": 0.6,
+   "loop": true,
+   "note": "circling to its right, always facing",
+   "v": 0.893
+  },
+  "stalk": {
+   "len": 1.3,
+   "loop": true,
+   "note": "a slow, low, heavy walk forward: patrolling, closing in",
+   "v": 0.744
+  },
+  "swipe_r": {
+   "len": 1.3,
+   "loop": false,
+   "note": "a quick cut from its right to its left",
+   "raise": 0.34,
+   "hit": 0.5,
+   "open": 0.9,
+   "stop": true
+  },
+  "swipe_l": {
+   "len": 1.25,
+   "loop": false,
+   "note": "the backhand that follows on from swipe_r",
+   "raise": 0.34,
+   "hit": 0.5,
+   "open": 0.88,
+   "stop": true
+  },
+  "stab": {
+   "len": 1.25,
+   "loop": false,
+   "note": "a straight thrust from the shoulder",
+   "raise": 0.34,
+   "hit": 0.48,
+   "open": 0.86,
+   "stop": true
+  },
+  "chop": {
+   "len": 1.15,
+   "loop": false,
+   "note": "a short downward blow",
+   "raise": 0.3,
+   "hit": 0.44,
+   "open": 0.8,
+   "stop": true
+  },
+  "heavy_over": {
+   "len": 1.9,
+   "loop": false,
+   "note": "both hands high over the head, then the whole body comes down with the blow",
+   "raise": 0.52,
+   "hit": 0.69,
+   "open": 1.1,
+   "stop": true
+  },
+  "lunge": {
+   "len": 1.7,
+   "loop": false,
+   "note": "coils low and back, then a long thrusting step",
+   "raise": 0.42,
+   "hit": 0.61,
+   "open": 1.05,
+   "stop": true
+  },
+  "spin": {
+   "len": 1.85,
+   "loop": false,
+   "note": "winds up tight against the turn, then a full turn with the weapon out",
+   "raise": 0.4,
+   "hit": 0.56,
+   "open": 1.2,
+   "stop": true
+  },
+  "back_swing": {
+   "len": 1.55,
+   "loop": false,
+   "note": "a look over its right shoulder, then a backhand behind itself",
+   "raise": 0.36,
+   "hit": 0.54,
+   "open": 0.96,
+   "stop": true
+  },
+  "shove": {
+   "len": 1.15,
+   "loop": false,
+   "note": "a push with the shield, forearm or shoulder at close range",
+   "raise": 0.3,
+   "hit": 0.44,
+   "open": 0.78,
+   "stop": true
+  },
+  "stagger": {
+   "len": 2.5,
+   "loop": false,
+   "note": "knocked off balance, down on one knee, head hanging; up in the last .4 s",
+   "stop": true
+  },
+  "roar": {
+   "len": 1.35,
+   "loop": false,
+   "note": "a battle cry: chest out, arms wide, head thrown back",
+   "stop": true
+  },
+  "notice": {
+   "len": 0.8,
+   "loop": false,
+   "note": "snaps upright and stares, then drops into its guard",
+   "stop": true
+  },
+  "look": {
+   "len": 3.0,
+   "loop": true,
+   "note": "looking about, uneasy, the weapon half ready",
+   "stop": true
+  }
+ }
+}

@@ -8,9 +8,14 @@ extends RefCounted
 ## pose = local rest * (R^-1 * q * R), R its global rest rotation. The hips' move m (metres, same axes) is
 ## local rest origin + parent's global rest^-1 * m. Keys play with cubic interpolation (loops wrap).
 ## One library per skeleton (the man's and the woman's differ), cached; every AnimationPlayer of that body shares it.
+## The two-legged monsters' fighting clips are a second library, "fight" (attach_fight, fight_def): made the same way by
+## tools/anim_kit/fight_clips.py, but baked ahead, one file a body, since a fight is no place for a hitch.
 
 const LIB := "folk"
+const FIGHT := "fight"
+const FIGHTS := "res://assets/anims/fight/%s.res"
 static var _D := {}
+static var _F := {}
 static var _libs := {}
 
 
@@ -24,6 +29,38 @@ static func data() -> Dictionary:
 
 static func clip_def(name: String) -> Dictionary:
 	return data().get("clips", {}).get(name.trim_prefix(LIB + "/"), {})
+
+
+## data/fight_clips.json: "clips" by name, "bodies" (monster -> whose clips it plays)
+static func fight_data() -> Dictionary:
+	if _F.is_empty():
+		var f := FileAccess.open("res://data/fight_clips.json", FileAccess.READ)
+		var d = JSON.parse_string(f.get_as_text()) if f != null else null
+		_F = d if d is Dictionary else {"clips": {}, "bodies": {}}
+	return _F
+
+
+## what is known of a fighting clip: len, loop, raise, hit, open, stop, v (see the file's _doc); {} if there is none
+static func fight_def(name: String) -> Dictionary:
+	return fight_data().clips.get(name.trim_prefix(FIGHT + "/"), {})
+
+
+## read every body's fighting clips on a worker as the game starts (5 ms each: too long for the frame a monster appears in)
+static func fight_ahead() -> void:
+	for b in fight_data().bodies.values(): ResourceLoader.load_threaded_request(FIGHTS % b)
+
+
+## give a monster the "fight" library: id as EnemyLook knows it ("goblin", "people:knight"). False (and nothing done) for a
+## body that isn't on the people skeleton. Before anything plays, like attach().
+static func attach_fight(anim: AnimationPlayer, id: String) -> bool:
+	var body := str(fight_data().bodies.get(id.get_slice(":", 0), ""))
+	if anim == null or body == "": return false
+	if anim.has_animation_library(FIGHT): return true
+	var at: String = FIGHTS % body
+	if not _libs.has(body): _libs[body] = load(at) if ResourceLoader.load_threaded_get_status(at) == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE else ResourceLoader.load_threaded_get(at)
+	if _libs[body] == null: return false
+	anim.add_animation_library(FIGHT, _libs[body])
+	return true
 
 
 ## a Blender-axis quaternion [x, y, z, w] in Godot's axes
@@ -50,8 +87,8 @@ static func attach(anim: AnimationPlayer, sk: Skeleton3D, key: String) -> bool:
 	return true
 
 
-## the library for one skeleton (its rest pose), tracks at "<pre>:<bone>"
-static func build(sk: Skeleton3D, pre: String) -> AnimationLibrary:
+## the library for one skeleton (its rest pose), tracks at "<pre>:<bone>"; C: the clips (none = the townsfolk's)
+static func build(sk: Skeleton3D, pre: String, C := {}) -> AnimationLibrary:
 	var lib := AnimationLibrary.new()
 	var n := sk.get_bone_count()
 	var R: Array[Quaternion] = []; var LR: Array[Quaternion] = []
@@ -62,7 +99,7 @@ static func build(sk: Skeleton3D, pre: String) -> AnimationLibrary:
 	var hp_par := sk.get_bone_parent(hips) if hips >= 0 else -1
 	var hp_inv := sk.get_bone_global_rest(hp_par).basis.get_rotation_quaternion().inverse() if hp_par >= 0 else Quaternion.IDENTITY
 	var hp_rest := sk.get_bone_rest(hips).origin if hips >= 0 else Vector3.ZERO
-	var C: Dictionary = data().get("clips", {})
+	if C.is_empty(): C = data().get("clips", {})
 	for name in C:
 		var c: Dictionary = C[name]
 		var a := Animation.new()

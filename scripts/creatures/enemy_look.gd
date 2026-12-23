@@ -147,6 +147,7 @@ func _build(m: Dictionary) -> bool:
 	add_child(model)
 	if wisp == null:
 		anim = model.find_child("AnimationPlayer", true, false)
+		FolkClips.attach_fight(anim, id)   # the fighting moves ("fight/..."), for bodies on the people skeleton
 		_set_loops()
 	# size: max(height, width) (or the length for long, low bodies) = s * k, like the old sprite
 	var sz := box.size
@@ -171,7 +172,7 @@ func _build(m: Dictionary) -> bool:
 		position.y = -(box.position.y + sz.y * 0.5) * sc
 		aq_c = true
 	else:
-		position.y = -s * 0.5
+		position.y = -s * 0.5 - (box.position.y * sc if C.get("rig", "") == "people" else 0.0)   # some of these were modelled off the ground: soles on it
 	# Low quality: small monsters cast no shadow; bosses and big ones still do
 	if Quality.level == Quality.Level.LOW and s < 2.0:
 		for g in model.find_children("*", "GeometryInstance3D", true, false): (g as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
