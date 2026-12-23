@@ -510,7 +510,8 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   anyone near, dressing by distance and the tier cap every 0.5 s, `g.room`, `Sky.under_roof`, riders turned back at
   doorways), and `resident`/`night_spot`/`home_time`/`route`/`street_path`/`walk`/`talkers` (Game.talk_target; waking
   someone in bed gets `Talk.woke`'s greeting). `wall_t` defaults to 1.0 everywhere, so nothing changes until an area opts in.
-  `enter_wild` frees you from a wall (`free_spot`, 4 m). `--interiorstest`; pictures `--interiorshots`. `night_spot`
+  `enter_wild` frees you from a wall (`free_spot`, 4 m). Riding never puts you in or through a wall: `Mounts._spot` (calling it, getting down,
+  being thrown) and `near_w`; `--mounttest`. `--interiorstest`; pictures `--interiorshots`. `night_spot`
   names the clip (see People at home).
   Indoors the town behind the walls isn't drawn: `HouseKit._occluder` leaves a hidden sheet in every open house's walls
   (group `walls_hide`, open at the doorway and windows: a new opening must be told to it), and `Interiors._came_in` shows

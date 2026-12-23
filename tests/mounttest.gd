@@ -20,8 +20,9 @@ func open_spot(p) -> bool:
 			var x: float = p.x + cos(a / 16.0 * TAU) * r; var z: float = p.z + sin(a / 16.0 * TAU) * r
 			var ok := true
 			for t in range(-6, 15):
+				if g.wild.collide(x, z - t, 1.0): ok = false; break   # (circles, not points: a house's wall is thinner than a metre)
 				for dx in [-1.0, 0.0, 1.0]:
-					if g.wild.is_wall(x + dx, z - t) or g.wild.in_water(x + dx, z - t): ok = false; break
+					if g.wild.in_water(x + dx, z - t): ok = false; break
 				if not ok: break
 			if ok:
 				p.x = x; p.z = z; p.yaw = 0.0; p.pitch = 0.0; return true
@@ -201,6 +202,31 @@ func _ready() -> void:
 	await frames(2)
 	check(not g.tp.on and p.cam.position == Vector3.ZERO and not g.tp.body.visible, "F3 again: first person")
 	if was: g.tp.toggle()
+	# a house's wall behind you or beside you: neither V nor getting down puts you in it or on its far side
+	check(open_spot(p), "open ground for a wall")
+	var x0: float = p.x; var z0: float = p.z
+	var walls: Dictionary = Interiors.wild
+	for d in [0.6, 1.5]:
+		p.x = x0; p.z = z0; p.yaw = 0.0
+		var own: Dictionary = walls.duplicate(true)
+		Interiors.add_box(own, Wild.WSIZE, Interiors.box_of(Vector2(x0, z0 + d), 3.0, 0.15))
+		Interiors.add_box(own, Wild.WSIZE, Interiors.box_of(Vector2(x0 + d * 0.8, z0), 0.15, 3.0))
+		Interiors.wild = own
+		M.call_mount()
+		check(M.riding() and p.z < z0 + d and not g.wild.collide(p.x, p.z, p.RADIUS), "a wall %.1f m behind you: your mount comes to your side of it" % d)
+		p.x = x0; p.z = z0
+		M.dismount(true)
+		check(p.x < x0 + d * 0.8 and not g.wild.collide(p.x, p.z, p.RADIUS), "a wall %.1f m beside you: you get down on your side of it" % (d * 0.8))
+	p.x = x0; p.z = z0; p.yaw = 0.0
+	var far: Dictionary = M.spawn_near("horse", 1.6)
+	Interiors.wild = walls.duplicate(true)
+	Interiors.add_box(Interiors.wild, Wild.WSIZE, Interiors.box_of(Vector2(x0, z0 - 0.8), 3.0, 0.15))
+	await frames(1)
+	check(M.near_w != far, "a wild horse on the far side of a wall: no leaping onto it")
+	Interiors.wild = walls
+	await frames(1)
+	check(M.near_w == far, "without the wall you can")
+	M._remove(far)
 	# the stable page and its buttons
 	g.stations.open("stable"); g.stations.tab = "beast"
 	await frames(2)

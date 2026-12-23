@@ -412,7 +412,7 @@ func tick(dt: float) -> void:
 		R.root.position = Vector3(w.x, Wild.gy(w.x, w.z), w.z)
 		R.root.rotation.y = lerp_angle(R.root.rotation.y, w.yaw, min(1.0, dt * 4.0))
 		anim(R, dt, sp, "walk" if sp > 0.0 else ("graze" if w.mode == "graze" else "idle"), t + float(R.ph))
-		if ride.is_empty() and d < nd and not w.mine: nd = d; near_w = w
+		if ride.is_empty() and d < nd and not w.mine and not g.dun.seg_wall(p.x, p.z, w.x, w.z): nd = d; near_w = w
 	_ride_tick(dt)
 
 
@@ -448,6 +448,13 @@ func riding() -> bool: return not ride.is_empty()
 func taming() -> bool: return not ride.is_empty() and ride.tame
 
 
+## the spot (dx, dz) from you, or your own when a wall is in the way (a house's is thinner than a step, and you'd be stuck in it)
+func _spot(dx: float, dz: float) -> Vector2:
+	var p = g.player
+	if g.dun.seg_wall(p.x, p.z, p.x + dx, p.z + dz) or g.dun.collide(p.x + dx, p.z + dz, p.RADIUS): return Vector2(p.x, p.z)
+	return Vector2(p.x + dx, p.z + dz)
+
+
 func mount(w: Dictionary, tame: bool) -> void:
 	if not ride.is_empty(): return
 	if not g.in_wild: g.say("You can only ride out in the world."); return
@@ -475,8 +482,8 @@ func dismount(quiet := false) -> void:
 		_remove(w)
 		if not quiet: g.say("%s trots home to the stable. Press {key:mount} to call it again." % w.c.name)
 	else: w.flee = 5.0
-	p.x += cos(p.yaw) * 0.9; p.z -= sin(p.yaw) * 0.9
-	if g.dun.is_wall(p.x, p.z): p.x = w.x; p.z = w.z
+	var at := _spot(cos(p.yaw) * 0.9, -sin(p.yaw) * 0.9)
+	p.x = at.x; p.z = at.y
 
 
 func tame_done() -> void:
@@ -500,8 +507,8 @@ func throw_off() -> void:
 	ride = {}
 	p.hp -= p.max_hp * 0.06; g.shake(0.8); p.hurt = 0.4
 	Sfx.play("roar", -8.0)
-	p.x += cos(p.yaw) * 1.4; p.z -= sin(p.yaw) * 1.4
-	if g.dun.is_wall(p.x, p.z): p.x = w.x; p.z = w.z
+	var at := _spot(cos(p.yaw) * 1.4, -sin(p.yaw) * 1.4)
+	p.x = at.x; p.z = at.y
 	w.flee = 6.0
 	g.say("The %s throws you off! It runs, but it will calm down. Try again." % SP[w.c.sp].n, Color("#ff9a7a"))
 
@@ -526,7 +533,8 @@ func call_mount() -> void:
 		C.act = grownup.id; a = find_owned(C.act)
 	if not open_here(): g.say("Call your mount out in the open world."); return
 	var p = g.player
-	var w := add(a.c, p.x + sin(p.yaw) * 1.5, p.z + cos(p.yaw) * 1.5, true)
+	var at := _spot(sin(p.yaw) * 1.5, cos(p.yaw) * 1.5)
+	var w := add(a.c, at.x, at.y, true)
 	w.R.root.rotation.y = p.yaw + PI
 	Sfx.play("dash", -12.0, 0.6)
 	g.dust(w.x, w.z, 10)
