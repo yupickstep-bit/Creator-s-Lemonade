@@ -183,7 +183,7 @@ func _input(e: InputEvent) -> void:
 				bmsg = "%s is now on %s%s." % [label_of(waiting), OS.get_keycode_string(pk as Key), ", and %s on %s" % [label_of(other), OS.get_keycode_string(key_of(other) as Key)] if other != "" else ""]
 			waiting = ""
 		get_viewport().set_input_as_handled(); return
-	if map.is_empty(): return
+	if map.is_empty() or (pk == KEY_ALT and e.location == KEY_LOCATION_RIGHT): return   # (Right Alt calls the blade wherever the powers' key went)
 	var to := key_to(e.physical_keycode)
 	if to < 0: return
 	get_viewport().set_input_as_handled()
