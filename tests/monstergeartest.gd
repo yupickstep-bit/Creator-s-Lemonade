@@ -114,6 +114,22 @@ func _ready() -> void:
 	check(ways.idle.y > 0.3 and ways.idle.z > 0.4, "a knight's sword stands up and forward while he waits %s" % ways.idle)
 	check(ways.attack_stab.z > 0.85, "its point leads in a thrust %s" % ways.attack_stab)
 	check(ways.attack_heavy.z < -0.2, "it tips back over his head before the heavy blow %s" % ways.attack_heavy)
+	# the troll's club hung 20 cm into the floor, and no picture showed it
+	var low: Array = []
+	for b in ["goblin", "orc", "troll", "tyrant", "minotaur", "gnome", "imp", "cultist", "knight", "dknight"]:
+		var L := EnemyLook.make({"body": b, "s": 1.8, "c": "#5a4a3a"}, null)
+		var stand := Node3D.new(); stand.position.y = 100.9; g.add_child(stand); stand.add_child(L)   # its feet at 100
+		var wpn := MonsterGear.hold(L.model, b, "sword" if b == "goblin" else "", L.box_h)
+		await frames(3)
+		for c in [["idle", 2.4], ["walk", 0.8], ["block", 0.3], ["attack_heavy", 0.9]]:
+			L.anim.play(c[0], 0.0); L.anim.seek(c[1], true)
+			await frames(2)
+			var y := 9.0
+			for mi in wpn.find_children("*", "MeshInstance3D", true, false):
+				for q in 8: y = minf(y, (mi.global_transform * mi.get_aabb().get_endpoint(q)).y - 100.0)
+			if y < -0.03: low.append("%s %s %.2f" % [b, c[0], y])
+		stand.queue_free()
+	check(low.is_empty(), "nobody's weapon goes through the floor as they stand, walk, wind up or recover %s" % [low])
 	# shots are real things
 	clear_foes()
 	var sk = foe("skull", 5.0)
