@@ -175,6 +175,7 @@ var sk_cds := {}          # when it may use an attack again (by name, game time)
 var sk_took := 0          # your blows on it since it last began one
 var sk_side := 0.0        # which way the last of them swept (CombatFeel.swing_dir): the way it is knocked
 var sk_rest := 0.0        # it has just struck: the others' turn (tactics)
+var sk_run := false       # it runs, flies or digs through its attack (strike_kinds.gd): your body doesn't stop it
 var sk_pace := false      # it is pacing before you this frame (it keeps facing you)
 var fw := ""              # how: circle, in, off, hold
 var bph := 1              # a boss's phase
@@ -584,7 +585,7 @@ func tick(dt: float, g) -> void:
 	# keep a body's width from you
 	var gap: float = 0.4 + near
 	var nd := Vector2(p.x - x, p.z - z).length()
-	if nd < gap and chargeT <= 0.0 and rollT <= 0.0:
+	if nd < gap and chargeT <= 0.0 and rollT <= 0.0 and not sk_run:
 		var nx: float = (p.x - x) / maxf(nd, 0.001); var nz: float = (p.z - z) / maxf(nd, 0.001)
 		g.dun.move(self, -nx * (gap - nd), -nz * (gap - nd), wr)
 	# attacking
@@ -647,7 +648,9 @@ func el_now() -> String:
 
 func _move(dt: float, g, d: float, ux: float, uz: float, sp: float, t: float) -> void:
 	var mx := 0.0; var mz := 0.0
-	match ai:
+	var way := ai
+	if sk_on == 1 and ai in ["burrow", "brute", "blink"]: way = "chase"   # its attacks are in its table: not the ones built into these walks
+	match way:
 		"hop":
 			var hop: float = fmod(t * 1.3 + ph, 1.0)
 			if hop < 0.5 and d > near + 0.25:
@@ -674,7 +677,7 @@ func _move(dt: float, g, d: float, ux: float, uz: float, sp: float, t: float) ->
 			if ai == "creep" and d < want: f = 0.0
 			mx = (ux * f - uz * side * 0.5) * sp; mz = (uz * f + ux * side * 0.5) * sp
 			if t_move <= 0.0: t_move = 2.0 + randf() * 2.0; side = -side
-			if ai == "kite" and d < 2.2 and t_move < 1.5: _blink(g, 4.0, 7.0); t_move = 3.0
+			if ai == "kite" and sk_on != 1 and d < 2.2 and t_move < 1.5: _blink(g, 4.0, 7.0); t_move = 3.0
 		"skitter", "scurry", "juke":
 			if t_move <= 0.0: t_move = 0.35 + randf() * 0.3; side = -side
 			var zf := DB.mv("zig_fwd", 1.2); var zs := DB.mv("zig_side", 0.8)

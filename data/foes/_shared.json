@@ -54,6 +54,22 @@
 		"phase": {"_": "a boss at half its health: a short beat, new attacks (phase 2), longer combinations, shorter pauses", "at": 0.5, "time": 1.6, "combo_k": 1.35, "pause_k": 0.6},
 		"you": {"_": "a potion takes drink_s, the health comes at heal_at; a blow of 'spill' poise knocks it from your lips (you keep it)", "drink_s": 0.75, "heal_at": 0.45, "drink_mv": 0.5, "spill": 25}
 	},
+	"kinds": {
+		"_": "attacks that are more than a blow at arm's length (scripts/strike_kinds.gd says what each does): what a row with this 'kind' leaves out. v metres a second, R metres round, over: how high off the ground you are safe from it, lock: how long before the blow its line is set, gather: how long before it you see it gather, lead: how much of your walk it aims ahead",
+		"shot": {"n": 1, "gap": 0.0, "fan": 0, "v": 9.0, "size": 1.0, "rad": 0.4, "life": 4.0, "home": 0.0, "lead": 0.5, "gather": 0.6},
+		"lob": {"n": 1, "gap": 0.0, "v": 7.0, "air": 0.75, "R": 1.0, "len": 11.0, "spread": 1.6, "size": 1.0, "rad": 0.45, "lead": 0.5, "over": 0.35, "gather": 0.6},
+		"charge": {"v": 9.0, "len": 9.0, "past": 2.5, "reach": 0.55, "wall": 1.4, "lock": 0.3, "gather": 0.0},
+		"dive": {"v": 9.0, "len": 9.0, "past": 2.5, "reach": 0.55, "wall": 0.0, "up": 1.1, "lock": 0.25, "gather": 0.0},
+		"burrow": {"down": 0.45, "v": 5.0, "most": 1.8, "lock": 0.55, "R": 1.3, "over": 0.35, "gather": 0.0},
+		"zone": {"what": "pool", "R": 1.0, "life": 4.0, "ahead": 0.0, "you": 0, "lock": 0.7, "slow": 1.2, "gather": 0.6},
+		"beam": {"len": 13.0, "wide": 0.45, "sweep": 0, "lead": 0.0, "lock": 0.35, "active": 0.15, "gather": 0.9},
+		"breath": {"reach": 6.0, "arc": 24, "turn": 35, "every": 0.4, "again": 0.45, "active": 1.4, "lock": 0.3, "gather": 0.7},
+		"call": {"n": 2, "far": 1.6, "ground": 1, "climb": 1.0, "gather": 0.8},
+		"wave": {"v": 8.0, "len": 9.0, "wide": 1.1, "over": 0.35, "lock": 0.35, "gather": 0.5},
+		"ring": {"v": 7.0, "R": 6.0, "n": 1, "gap": 0.6, "over": 0.35, "gather": 0.0},
+		"spikes": {"pat": "line", "n": 5, "step": 1.05, "gap": 0.09, "R": 0.6, "fuse": 0.7, "fan": 30, "tall": 1.1, "each": 2, "you": 0, "over": 0.35, "lock": 0.45, "gather": 0.5},
+		"blink": {"far": 1.5, "behind": 0.6, "gather": 0.4}
+	},
 	"skip_meta": ["aq", "wgt", "goals", "gboss", "giant", "orrB", "colo"],
 	"_skip_meta": "scripted monsters that keep the old way",
 	"stay_meta": ["warK", "styDuel", "spduel", "gbreak", "dvRit", "cocoon", "void", "bounty", "coin", "hunt"],

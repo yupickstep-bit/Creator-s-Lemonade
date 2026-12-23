@@ -22,8 +22,13 @@ var g
 var pv := Vector2.ZERO     # how you move over the ground, smoothed (m/s): a blow leads you
 var stat := {"begun": 0, "hit": 0, "miss": 0, "dodge": 0, "cut": 0, "broken": 0}   # counted for the tests and the tuning
 var force := ""            # tests: the name of the only attack to use
+var kinds: StrikeKinds     # shots, charges, breath: whatever is more than a blow at arm's length
 var _lp := Vector2.INF
 var _ask_t := 0.0
+
+
+func _ready() -> void:
+	kinds = StrikeKinds.new(); kinds.g = g; kinds.S = self; add_child(kinds)
 
 
 # ---------------------------------------------------------------- the data
@@ -151,6 +156,7 @@ func blow(e, q: Dictionary) -> float:
 
 ## once a frame before the monsters think (world time)
 func tick(dt: float) -> void:
+	kinds.tick(dt)
 	var p = g.player
 	var at := Vector2(p.x, p.z)
 	if dt > 0.0:
@@ -185,13 +191,18 @@ static func off_nose(e, ux: float, uz: float) -> float:
 	return absf(rad_to_deg(wrapf(atan2(ux, uz) - e.yaw, -PI, PI)))
 
 
+## is it in the middle of an attack, by its table or the old way?
+static func busy(o) -> bool:
+	return o.sk_ph in [1, 2] or o.tell > 0.0 or o.bq > 0 or o.wind > 0.0 or o.hold_t > 0.0 or o.lungeW > 0.0 or o.leapT > 0.0 or o.chW > 0.0 or o.chargeT > 0.0 or o.rollW > 0.0 or o.rollT > 0.0 or o.flameT > 0.0 or o.wst == "rise"
+
+
 ## may it begin an attack now? Only so many strike at once, and never one from outside your view while another is at you
 func my_turn(e) -> bool:
 	if e.no_token: return false
 	var n := 0; var elite: bool = e.has_meta("elite")
 	for o in g.enemies:
 		if o == e or not is_instance_valid(o) or not o.aggro: continue
-		if o.sk_ph in [1, 2] or o.tell > 0.0 or o.chargeT > 0.0 or o.leapT > 0.0:
+		if busy(o):
 			n += 1
 			if o.has_meta("elite"): elite = true
 	if n >= int(num("most_elite", 1.0) if elite else at_level(val("most"), lv_of(e), 2.0)): return false
@@ -267,8 +278,8 @@ static func clip_of(q: Dictionary) -> Array:
 
 ## it begins attack q: the blow lands 'windup' seconds from now
 func begin(e, q: Dictionary, combo := false) -> bool:
-	var seen := in_view(e)
-	var T := float(q.get("windup", 0.5)) + (0.0 if seen or combo else num("behind_wait", 0.3))
+	var seen := in_view(e); var sp := kinds.span(e, q)
+	var T := sp.x + (0.0 if seen or combo else num("behind_wait", 0.3))
 	# two monsters never strike you in the same breath
 	var gap := at_level(val("gap"), lv_of(e), 0.4)
 	var T0 := T
@@ -278,7 +289,8 @@ func begin(e, q: Dictionary, combo := false) -> bool:
 				var L: float = (o.sk_T - o.sk_t) / maxf(0.1, o.sk_v)
 				if absf(T - L) < gap: T = L + gap + 0.001
 	if T > T0 + num("gap_most", 0.7): return false
-	var act := float(q.get("active", 0.12)); var rec := float(q.get("recovery", 0.6))
+	var act := sp.y; var rec := float(q.get("recovery", 0.6))
+	kinds.stop(e)   # (what the one before it left)
 	e.sk = q; e.sk_ph = 1; e.sk_t = 0.0; e.sk_T = T; e.sk_act = act; e.sk_end = T + act + rec
 	e.sk_go = 0.0; e.sk_snd = false; e.sk_let = false; e.sk_spent = false; e.sk_went = false
 	e.sk_dir = Vector2(sin(e.yaw), cos(e.yaw))
@@ -311,6 +323,7 @@ func _say(e, snd: String, vol: float) -> void:
 ## the attack is over, or lost (cut: staggered, frozen, out of sight)
 func stop(e, cut := true) -> void:
 	if e.sk_ph <= 0: return
+	kinds.stop(e)
 	if cut:
 		if e.sk_ph < 3: stat.cut += 1; e.cancel_n += 1; e.cd = maxf(minf(e.cd, 2.0), 0.5)
 	e.sk_ph = 0; e.sk = {}; e.sk_t = 0.0
@@ -322,11 +335,11 @@ func tick_e(e, dt: float, d: float, ux: float, uz: float) -> void:
 	e.sk_v = num("slow_k", 0.7) if e.slow > 0.0 else 1.0   # chilled: its blows come slower
 	e.sk_t += dt * e.sk_v
 	var lt := float(q.get("lunge_t", 0.2))
-	var lock := maxf(num("lock_s", 0.2), lt)
+	var lock := maxf(StrikeKinds.lock(q), lt); var other := StrikeKinds.mine(q)
 	if e.sk_ph == 1:
 		if e.sk_t < e.sk_T - lock:   # it comes with you while it draws back
 			var c: float = d - e.near - float(q.get("creep_to", num("creep_to", 1.2)))
-			if c > 0.0 and not str(q.get("kind", "")) in ["pound", "cast", "none"]:
+			if c > 0.0 and (not q.has("kind") or q.has("creep")):
 				var v: float = e.spd * float(q.get("creep", num("creep", 0.6))) * e.sk_v * float(e.M.get("mv", 1.0))
 				var st := minf(c, v * dt)
 				g.dun.move(e, ux * st, uz * st, e.wall_r())
@@ -342,7 +355,7 @@ func tick_e(e, dt: float, d: float, ux: float, uz: float) -> void:
 			g.dun.move(e, e.sk_dir.x * st, e.sk_dir.y * st, e.wall_r())
 		if e.sk_t >= e.sk_T:   # the active moment
 			if not e.sk_let: e.sk_let = true; _let_go(e, q)
-			if not e.sk_spent: _touch(e, q)
+			if not e.sk_spent and not other: _touch(e, q)
 			if e.sk_t >= e.sk_T + e.sk_act:
 				if not e.sk_spent: stat.miss += 1
 				e.sk_ph = 3; e.sk_rest = num("rest_s", 1.0)   # the others' turn (tactics)
@@ -355,6 +368,7 @@ func tick_e(e, dt: float, d: float, ux: float, uz: float) -> void:
 		if bk > 0.0 and after < 0.45: g.dun.move(e, -e.sk_dir.x * bk / 0.35 * dt, -e.sk_dir.y * bk / 0.35 * dt, e.wall_r())   # it springs away again
 		if e.sk_t >= e.sk_end: stop(e, false)
 	_rise(e, q, lt)
+	if other and e.sk_ph > 0: kinds.frame(e, q, dt)
 
 
 ## off the ground: small bodies leap at your chest, where you can see them
@@ -372,7 +386,7 @@ func _set_line(e, q: Dictionary, lock: float, lt: float) -> void:
 	var fw := Vector2(sin(e.yaw), cos(e.yaw))
 	e.sk_dir = fw
 	if float(q.get("arc", 50.0)) >= 180.0: return   # a blow all round it has no line
-	var to := Vector2(p.x, p.z) + pv * lock * float(q.get("lead", num("lead", 0.6))) - Vector2(e.x, e.z)
+	var to := Vector2(p.x, p.z) + pv * lock * StrikeKinds.num(q, "lead", num("lead", 0.6)) - Vector2(e.x, e.z)
 	var L := to.length()
 	var off := deg_to_rad(num("snap_deg", 35.0))
 	if L > 0.05: e.sk_dir = fw.rotated(clampf(fw.angle_to(to), -off, off))   # never further round than its body can follow
@@ -387,6 +401,7 @@ func _let_go(e, q: Dictionary) -> void:
 		"cast": e.sk_spent = true; g.attack(e, str(q.do))
 		"none": e.sk_spent = true
 		"pound": g.fx_ring(Vector3(e.sk_at.x, 0.05, e.sk_at.y), float(q.R), Color("#d9b38c")); g.shake(0.35)
+		_: if StrikeKinds.mine(q): kinds.let_go(e, q)
 
 
 ## every frame of the active moment, until it has found you: does it touch you?
@@ -402,11 +417,17 @@ func _touch(e, q: Dictionary) -> void:
 	if not g.dun.los(e.x, e.z, p.x, p.z): return   # never through a wall
 	if g.feel and g.feel.dodged(e): e.sk_spent = true; stat.dodge += 1; return   # (asked once: it also makes the perfect dodge)
 	if p.inv > 0.0: return
-	e.sk_spent = true; stat.hit += 1
-	var way: Vector2 = to.normalized() if pound and d > 0.05 else e.sk_dir
-	var po := float(q.get("poise", 30.0))
-	p.hurt_by(blow(e, q), e.el_now(), e)
+	e.sk_spent = true
+	land(e, blow(e, q), e.el_now(), q, to.normalized() if pound and d > 0.05 else e.sk_dir)
+
+
+## it has found you: it hurts, it shoves you, and for a breath nothing else can. src: null when its monster has died since
+func land(src, dmg: float, el: String, q: Dictionary, way: Vector2) -> void:
+	var p = g.player; var po := float(q.get("poise", 30.0))
+	stat.hit += 1
+	p.hurt_by(dmg, el, src)
 	p.jolt(way * float(q.get("push", num("push", 0.45) * po / 100.0)), po)
+	if q.has("slow"): p.slow_t = maxf(p.slow_t, float(q.slow)); p.slow0 = p.slow_t
 	p.inv = maxf(p.inv, num("p_inv", 0.3))
 
 
@@ -420,7 +441,7 @@ func _go_on(e, q: Dictionary, s: float, ang: float) -> bool:
 		if o.is_empty() or (n.size() > 2 and int(n[2]) > e.bph): continue
 		if s > float(o.range[1]) + num("slack", 0.3): continue
 		reach = true
-		if randf() < float(n[1]) * (num("phase.combo_k", 1.35) if e.bph > 1 else 1.0): return begin(e, o, true)
+		if randf() < float(n[1]) * (num("phase.combo_k", 1.35) if e.bph > 1 else 1.0): return begin(e, o, str(q.get("kind", "")) != "blink")   # (out of a blink it comes like a new attack: later when it stands behind you)
 	if reach or randf() >= num("chase_gap", 0.3): return false
 	var c := choose(e, s, ang, ["gap"])
 	return not c.is_empty() and begin(e, c, true)

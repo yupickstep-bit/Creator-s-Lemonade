@@ -274,6 +274,10 @@ func _show() -> void:
 		var half := PI if pound else deg_to_rad(float(e.sk.get("arc", 50.0)))
 		var R: float = float(e.sk.R) if pound else e.near + float(e.sk.get("reach", 1.0))
 		var way: Vector2 = e.sk_dir if e.sk_ph > 1 else Vector2(sin(e.yaw), cos(e.yaw))
+		var L := 0.0; var w := 0.0   # (a strip: a charge, a beam, a front)
+		if StrikeKinds.mine(e.sk):
+			var G: Dictionary = g.strikes.kinds.ground(e)
+			c = G.c; way = G.way; half = G.get("half", PI); R = G.get("R", 0.0); L = G.get("L", 0.0); w = G.get("w", 0.0)
 		(fan.material_override as StandardMaterial3D).albedo_color = [Color.WHITE, Color(1.0, 0.8, 0.1, 0.35), Color(1.0, 0.1, 0.05, 0.6 if e.sk_t >= e.sk_T else 0.4), Color(0.2, 0.9, 0.3, 0.3)][e.sk_ph]
 		var im: ImmediateMesh = fan.mesh; im.clear_surfaces(); im.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
 		for i in 24:
@@ -281,5 +285,7 @@ func _show() -> void:
 			for k in 2:
 				var v := way.rotated(lerpf(-half, half, (i + k) / 24.0)) * R
 				im.surface_add_vertex(Vector3(v.x, 0.0, v.y))
+		var s := Vector2(-way.y, way.x) * w; var f := way * L
+		for v: Vector2 in [s, -s, f - s, s, f - s, f + s]: im.surface_add_vertex(Vector3(v.x, 0.0, v.y))
 		im.surface_end()
 		fan.position = Vector3(c.x, y + 0.06, c.y)

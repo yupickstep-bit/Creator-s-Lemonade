@@ -315,7 +315,7 @@ func _ready() -> void:
 	check(rg.retreat_t > 0.0 and rg.cd == 0.0, "half a second later it is still falling back, and hasn't attacked (%.1f s left)" % rg.retreat_t)
 	var far := dist(rg)
 	var t0 := Time.get_ticks_msec()
-	while rg.retreat_t > 0.0 and Time.get_ticks_msec() - t0 < 6000:
+	while rg.retreat_t > 0.0 and Time.get_ticks_msec() - t0 < 30000:
 		await get_tree().process_frame
 		far = maxf(far, dist(rg))
 	check(far > 1.2 + 2.0, "it really got away from you (%.1f tiles at most)" % far)

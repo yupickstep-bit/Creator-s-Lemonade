@@ -446,7 +446,7 @@ func _process(dt: float) -> void:
 		cur = ""
 	var slot := "idle"
 	if en.dormant: slot = "sleep" if C.has("sleep") else "idle"
-	elif en.chargeT > 0.0 or en.rollT > 0.0 or en.leapT > 0.0: slot = "run"
+	elif en.chargeT > 0.0 or en.rollT > 0.0 or en.leapT > 0.0 or en.sk_run: slot = "run"
 	elif en.wind > 0.0 or en.chW > 0.0 or en.rollW > 0.0 or en.lungeW > 0.0 or en.hold_t > 0.0: slot = "windup" if C.has("windup") else "idle"
 	elif _walk_t > 0.0:
 		var mid := sqrt(float(C.get("walk_v", Mo.get("walk_v", 2.0))) * float(C.get("run_v", Mo.get("run_v", 3.6)))) * _clip_s

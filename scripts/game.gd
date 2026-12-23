@@ -621,6 +621,7 @@ func _clear() -> void:
 	guard = null; boss_fight = false
 	if tactics: tactics.reset()
 	if kit: kit.clear()
+	if strikes: strikes.kinds.clear()
 	if graves: graves.reset_view()
 	death_t = 0.0
 
@@ -1731,6 +1732,7 @@ func e_proj(e: Enemy, pos: Vector3, vel: Vector3, o: Dictionary = {}):
 	if o.get("cloud", false): mesh = MonsterGear.spore_cloud(1.0, c)
 	elif tx != "": mesh = MonsterGear.shot("boulder" if tx == "rock" and float(o.get("sz", 1.0)) >= 2.0 else tx, 1.0)
 	if o.has("wave"): mesh = MonsterGear.wave(c, o.wh)
+	if o.has("node"): mesh = o.node   # made ready by the attack-effects kit (strike_kinds.gd)
 	if mesh == null:
 		mesh = MonsterGear.glow("flame" if tx in ["flame", "ember"] else "orb", c)
 	mesh.scale = Vector3.ONE * sz
@@ -1784,6 +1786,12 @@ func enemy_ring_shot(e: Enemy, a: float, spd: float) -> void:
 ## a danger zone on the ground: a telegraphed blast, a lingering pool, a mine or a laser line (hz)
 func hz(o: Dictionary) -> bool:
 	if hazards.size() > 70: return false
+	if o.has("mark"):   # a mark of the attack-effects kit, with whatever lies on it (strike_kinds.gd)
+		var mk: MeshInstance3D = kit.mark(str(o.mark), o.x, o.z, o.R, str(o.lk)); AttackFx.show_k(mk, 1.0)
+		var th: Node3D = kit.thing(str(o.get("thing", "")), str(o.lk))
+		if th != null: th.scale = Vector3.ONE * 0.5 / AttackFx._long(str(o.thing), th); mk.add_child(th)
+		hazards.append({"t0": 1.0, "t": 1.0, "kind": "", "mesh": mk, "tk": 0.0}.merged(o, true))
+		return true
 	var c := Color(o.get("c", "#ff3a2a"))
 	var mi := MeshInstance3D.new()
 	var mat := _fade_mat(c); mat.albedo_color.a = 0.15
@@ -1823,16 +1831,18 @@ func fissure(e: Enemy, a: float, n: int) -> void:
 		hz({"x": x, "z": z, "R": 0.6, "t": 0.45 + i * 0.08, "dmg": e.dmg * 1.3, "el": e.m.el, "src": e, "ground": true, "c": "#d9b38c"})
 
 
-func summon(e: Enemy, body: String, n: int) -> void:
+func summon(e: Enemy, body: String, n: int, far := 0.8, tries := 0) -> Array:
+	var L: Array = []
 	var pool := DB.MONS.filter(func(m): return m.body == body and not m.boss and not m.elder)
 	if pool.is_empty(): pool = [DB.MONS[0]]
-	for k in n:
-		if enemies.size() >= 60 or e.kids >= int((DB.mt("summons", {}) as Dictionary).get("max", 6)): break
+	for k in maxi(n, tries):
+		if L.size() >= n or enemies.size() >= 60 or e.kids >= int((DB.mt("summons", {}) as Dictionary).get("max", 6)): break
 		var a := randf() * TAU
-		var x := e.x + cos(a) * (e.cr + 0.8); var z := e.z + sin(a) * (e.cr + 0.8)
+		var x := e.x + cos(a) * (e.cr + far); var z := e.z + sin(a) * (e.cr + far)
 		if not dun.is_wall(x, z) and dun.los(e.x, e.z, x, z) and not dun.collide(x, z, 0.3):   # never beyond a wall
 			var s := spawn(_summon_look(pool.pick_random()), x, z); s.aggro = true; s.minion = true
-			s.spawned_by = weakref(e); e.kids += 1
+			s.spawned_by = weakref(e); e.kids += 1; L.append(s)
+	return L
 
 
 ## behind a gate, what a caller raises looks and is named like the rest of that gate's monsters
@@ -2076,6 +2086,7 @@ func goblin_cut(e: Enemy) -> void:
 
 ## a projectile's ending: pools, explosions, shards and embers (epEnd)
 func _ep_end(q: Dictionary) -> void:
+	if q.has("sk"): strikes.kinds.shot_ends(q); return
 	var e = q.src
 	if not is_instance_valid(e): return
 	var land: String = q.get("land", "")
@@ -2159,6 +2170,7 @@ func _tick_eshots(dt: float) -> void:
 			elif player.defl > 0.0 and randf() < player.defl and player.dash_t <= -0.1:
 				say_p("deflected", Color("#cfe6ff")); Sfx.play("hit", -8.0, 1.6)
 				if q.src != null and is_instance_valid(q.src) and q.src is Enemy: hit(q.src, q.d * player.dfb * 3.0, ABIT, true)
+			elif q.has("sk"): strikes.kinds.shot_hits(q)
 			else: player.hurt_by(q.d * volley_k(q.src), q.el, q.src)
 			if q.get("web", false):
 				if player.slow_t <= 0.0: say("Webbed!", Color("#e8e2cf"))   # once, not again while you are still stuck
@@ -2174,25 +2186,31 @@ func _tick_hazards(dt: float) -> void:
 	var p = player
 	for h in hazards.duplicate():
 		var keep := false
-		var mat: StandardMaterial3D = h.mesh.material_override
+		var mat := h.mesh.material_override as StandardMaterial3D   # (null: a mark of the kit)
 		if h.kind == "pool":
 			h.life -= dt; h.tk -= dt
-			mat.albedo_color.a = 0.6 * min(1.0, h.life / 0.5)
-			if h.tk <= 0.0 and Vector2(p.x - h.x, p.z - h.z).length() < h.R and p.jy < 0.25:
-				h.tk = 0.5; p.hurt_by(h.dmg, h.el, h.get("src"))
+			if mat: mat.albedo_color.a = 0.6 * min(1.0, h.life / 0.5)
+			if h.tk <= 0.0 and Vector2(p.x - h.x, p.z - h.z).length() < h.R and (p.jy < 0.25 or h.has("tall")):
+				h.tk = 0.5
+				if h.has("slow"): p.slow_t = maxf(p.slow_t, h.slow); p.slow0 = p.slow_t
+				if h.dmg > 0.0: p.hurt_by(h.dmg, h.el, h.get("src"))
 			keep = h.life > 0.0
 		elif h.kind == "mine":
 			h.life -= dt; h.arm = h.get("arm", 0.6) - dt
-			mat.albedo_color.a = 0.35 + 0.3 * sin(time * 8.0)
+			if mat: mat.albedo_color.a = 0.35 + 0.3 * sin(time * 8.0)
+			else: AttackFx.show_k(h.mesh, 0.35 + 0.3 * sin(time * 8.0))
 			if h.arm <= 0.0 and Vector2(p.x - h.x, p.z - h.z).length() < 1.0:
-				h.kind = "blast"; h.t = 0.35; h.t0 = 0.35; h.R = 1.6; h.mesh.scale = Vector3(1.6, 1, 1.6)
+				h.kind = "blast"; h.t = 0.35; h.t0 = 0.35; h.R = 1.6
+				if mat: h.mesh.scale = Vector3(1.6, 1, 1.6)
+				else: h.mesh.queue_free(); h.mesh = kit.mark("scorch", h.x, h.z, h.R, h.lk); kit.sound("mine_click", Vector3(h.x, 0.2, h.z))
 				if is_instance_valid(h.src): h.src.mines = maxi(0, h.src.mines - 1)
 			keep = h.life > 0.0 or h.kind == "blast"
 		else:
 			h.t -= dt
 			var k = 1.0 - maxf(0.0, h.t) / h.t0
 			var wfl := CombatFeel.num("warn_disc.flicker", 0.25)   # calmer than it was (combat_feel.json warn_disc)
-			mat.albedo_color.a = (0.3 if h.kind == "beam" else CombatFeel.num("warn_disc.base", 0.12)) + CombatFeel.num("warn_disc.peak", 0.5) * k * (1.0 - wfl + wfl * sin(time * CombatFeel.num("warn_disc.hz", 22.0)))
+			if mat == null: AttackFx.show_k(h.mesh, k)
+			else: mat.albedo_color.a = (0.3 if h.kind == "beam" else CombatFeel.num("warn_disc.base", 0.12)) + CombatFeel.num("warn_disc.peak", 0.5) * k * (1.0 - wfl + wfl * sin(time * CombatFeel.num("warn_disc.hz", 22.0)))
 			if h.has("gm"): h.gm.scale = Vector3(maxf(0.02, k), 1.0, maxf(0.02, k))   # the mark fills from the middle
 			if h.t > 0.0:
 				keep = true
@@ -2208,7 +2226,8 @@ func _tick_hazards(dt: float) -> void:
 			else:
 				if Vector2(p.x - h.x, p.z - h.z).length() < h.R + 0.2 and not (h.get("ground", false) and p.jy > 0.35):
 					if not (feel and feel.dodged(h.get("src"))): p.hurt_by(h.dmg, h.el, h.get("src"))
-				fx_ring(Vector3(h.x, 0.06, h.z), h.R, Color(h.c))
+				if h.has("mark"): kit.play("blast", Vector3(h.x, 0.1, h.z), {"look": h.lk, "k": h.R * 0.7})
+				else: fx_ring(Vector3(h.x, 0.06, h.z), h.R, Color(h.c))
 				if h.has("slam"):
 					shake(0.5)
 					if feel: feel.play_at("hit_stone", Vector3(h.x, 0.5, h.z), -4.0, 0.6)
@@ -2220,7 +2239,9 @@ func _tick_hazards(dt: float) -> void:
 						var a := float(i) / rocks * TAU
 						e_proj(h.src, Vector3(h.x, Player.EYE - 0.3, h.z), Vector3(cos(a) * 4.0, 0, sin(a) * 4.0), {"tx": "rock", "sz": 0.8, "dm": 0.7})
 		if not keep:
-			h.mesh.queue_free(); hazards.erase(h)
+			if h.has("mark"): kit.landed(h.mesh, h.kind == "blast")
+			else: h.mesh.queue_free()
+			hazards.erase(h)
 
 
 func _tick_timers(dt: float) -> void:

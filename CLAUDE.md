@@ -242,6 +242,9 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   place at its back, blow after blow), .2-.35 s later. Whatever hides you goes into `FoeMind.hidden()`. Its blows weigh your armour against its level
   (`Strikes.blow`), read at yours / `lv_k` at most. Metas `skip_meta` keep the old way, `stay_meta` never lose you. `EnemyLook.strike` fits a clip to
   the attack: `fight/` moves (`data/fight_clips.json`) carry `raise`/`hit`/`open`, other clips take them from the row.
+  More than a blow at arm's length is a row's `kind` (`scripts/strike_kinds.gd` `StrikeKinds`: its header says what each does; what a row
+  leaves out stands in `_shared.json` `kinds`): shot, lob, charge, dive, burrow, zone, beam, breath, call, wave, ring, spikes, blink. Each
+  can be stepped out of or jumped, none goes through a wall, and a stagger takes back whatever it had begun. `--strikekindstest`.
   A potion takes `you.drink_s`, the flask in your left hand: a roll or a solid blow breaks it off and you keep it. A roll with nothing held goes
   back. Admin menu: "Show what monsters think". `--striketest` (it also walks every table: whole rows, no distance where nothing fits).
 - Enemies and walls (owner, task 43): every enemy mover uses `Enemy.wall_r()` (movement radius: the model's footprint
