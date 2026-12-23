@@ -42,7 +42,7 @@ Every life starts in a loincloth, with an Iron Sword and 5,000 coins (`data/star
 ## Mounts and pets
 - **Wild creatures** roam the lands: horses in herds, and rarer ones in the right lands: Moonhorn Stags, Dune Striders, Frost Wolves, Kelpies by the water, Shadow Panthers at night, Unicorns, Pegasi, Griffins, Frost Drakes and Ember Dragons.
 - **Taming:** walk up to one and press **G** to leap on. It bucks: keep the needle in the green with **A** and **D** until it trusts you. Lose your balance and it throws you off. The Taming skill makes it easier.
-- **Stables:** the **Stablemaster** by Aldmoor's West Gate builds a Horse Stable (5,000 coins) and a Beast Stable (15,000), 10 creatures each. Pick which one you ride there; **V** calls it out in the world.
+- **Stables:** the **Stablemaster** by Aldmoor's West Gate builds a Horse Stable (3,000 coins) and a Beast Stable (15,000), 10 creatures each. Pick which one you ride there; **V** calls it out in the world.
 - **Riding** is fast, and each creature has its own speed, jump and gift: moonlit speed, sand running, galloping through water, a shadow cloak, a healing horn, pack hunting, flight (hold **Space** to climb on wing endurance, which grows with the Flying mastery), and frost or fire breath with every attack. Riding your own grows your bond, up to 12% more speed.
 - **Pets:** adopt a Wisp, Wolf or Bat from the Stablemaster. It follows you, fights beside you (never in Aldmoor) and levels up as you win, up to level 20.
 - **Four flying families:** the Roc (huge, tireless, slow to turn, climbs highest), the Skyreaver (quick and nimble), the Moonwing (only out at night) and the Aetherwing (hangs in the air in a halo). Flying mounts climb on endurance and turn at their own rate; wind pushes them, and thermals (faint columns of warm air) lift them and your glider.
@@ -72,7 +72,7 @@ Every life starts in a loincloth, with an Iron Sword and 5,000 coins (`data/star
 - **Crowds** fill the towns and kingdoms by day and go home at night.
 - **Trade wagons** travel the roads with two guards. Some are ambushed by bandits or monsters: drive them off and the merchants pay you. A lost wagon sours the two kingdoms on each other.
 - **War fronts:** when two kingdoms go to war, their armies meet halfway between them. Come close and you fight for your pledged kingdom (or the one Aldmoor likes better); every foe you fell counts.
-- **Riftstorms:** every so often the sky blackens in the east. You have about half a minute to reach shelter (a town, a kingdom, a warcamp, a house or a cave) before the storm hits, pushes you west and wears you down.
+- **Riftstorms:** every so often the sky blackens in the east. You have about half a minute to reach shelter (a town, a kingdom, a warcamp, a house or a cave) before the storm hits, pushes you west and wears you down, to a tenth of your health at worst.
 
 ## Ruins, towers and stranger things
 - Out in the lands stand **126 places**: ancient ruins (temples, libraries, palaces, empty villages, old markets, fortresses), towers (wizards' spires, watchtowers, observatories, beacons, clock towers, prisons, lighthouses), underground ways (crypts, mines, sealed vaults, crystal hollows, laboratories), natural wonders (a great hollow tree, crystal spires, stone arches, fossil beds, floating isles), military camps, forts and posts, farms, lodges and hermitages, and a few rare discoveries: a broken colossus, a giant's grave, a fallen star, a forgotten throne, a silent engine and a sealed door.

@@ -1196,7 +1196,8 @@ func _storm(dt: float) -> void:
 		st_d -= dt
 		if st_d <= 0.0:
 			st_d = 1.6
-			p.hp -= p.max_hp * 0.025; g.feel.on_hurt(p.max_hp * 0.025)
+			var lost := minf(p.max_hp * 0.025, p.hp - p.max_hp * 0.1)   # it wears you down to a tenth and never strikes you down itself: far out no shelter is near enough
+			if lost > 0.0: p.hp -= lost; g.feel.on_hurt(lost)
 			if g.time - st_tip > 12.0: st_tip = g.time; g.say("The storm batters you! Get to shelter.", Color("#ff9a7a"))
 	if storm.t <= 0.0: storm_end()
 

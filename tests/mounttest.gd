@@ -56,7 +56,7 @@ func _ready() -> void:
 	# the stables
 	p.coins = 100000
 	check(M.build_stable("beast") == "Build the Horse Stable first.", "the Beast Stable needs the Horse Stable first")
-	check(M.build_stable("horse").begins_with("The Horse Stable") and p.coins == 95000, "the Stablemaster builds a Horse Stable (5000 coins)")
+	check(M.build_stable("horse").begins_with("The Horse Stable") and p.coins == 97000, "the Stablemaster builds a Horse Stable (3000 coins: a beginner keeps enough for potions)")
 	var st_ok := false
 	for s in g.town.stations: if s.key == "stable": st_ok = true
 	check(st_ok, "the Stablemaster stands in Aldmoor")

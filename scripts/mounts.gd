@@ -50,7 +50,7 @@ const SH := {
 	"aether": {"by": 1.3, "bl": 0.95, "br": 0.36, "leg": 1.0, "neck": 0.85, "na": 0.7, "head": 0.34, "tail": "tuft", "ears": true, "scale": 0.56, "hover": true},
 }
 const RAR_C := ["#c8c8c8", "#5fd35f", "#4aa3ff", "#c46bff", "#ffb347", "#ff5a5a", "#ff7ad8", "#ffe14a"]
-const STAB := {"horse": {"n": "Horse Stable", "p": 5000, "d": "Horses, stags and striders."}, "beast": {"n": "Beast Stable", "p": 15000, "d": "Anything at all: unicorns, griffins, wolves, dragons."}}
+const STAB := {"horse": {"n": "Horse Stable", "p": 3000, "d": "Horses, stags and striders."}, "beast": {"n": "Beast Stable", "p": 15000, "d": "Anything at all: unicorns, griffins, wolves, dragons."}}
 const CAP := 10
 
 var g

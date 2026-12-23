@@ -178,6 +178,12 @@ func _ready() -> void:
 	var x1: float = p.x
 	await frames(5)
 	check(p.hp < p.max_hp and p.x < x1, "it batters you and pushes you west")
+	p.hp = p.max_hp * 0.11; RD.st_d = 0.0
+	await frames(2)
+	var low: float = p.hp / p.max_hp; RD.st_d = 0.0
+	await frames(2)
+	check(low < 0.105 and p.hp >= p.max_hp * 0.1, "it wears you down to a tenth and never kills by itself (%.3f, then %.3f)" % [low, p.hp / p.max_hp])
+	p.hp = p.max_hp
 	var SK = g.sky; var was: Array = [SK.tod, SK.wx_k, SK.storm_k]; var suns: Array = []
 	for k in [0.0, 1.0]: SK.tod = 0.25; SK.wx_k = 0.0; SK.flash = 0.0; SK.storm_k = k; SK.tick(0.0); suns.append(SK.sun.light_energy)
 	check(suns[1] < suns[0] * 0.35, "noon goes dark under it (%.2f, else %.2f)" % [suns[1], suns[0]])

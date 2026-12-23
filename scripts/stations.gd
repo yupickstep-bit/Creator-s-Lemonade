@@ -12,6 +12,7 @@ var font: Font
 var mode := ""
 var respec_sure := false
 var tears_sure := false
+var ring_sure := ""   # a wedding ring takes two clicks: it costs a beginner's whole purse
 var buttons: Array = []
 var hover := -1
 var win := Rect2()   # the window as it is drawn now (UIKit.fit_rect)
@@ -39,7 +40,7 @@ func _ready() -> void:
 
 
 func open(m: String) -> void:
-	mode = m; fit_y = -1.0; sel = null; msg = ""; tab = "wands" if m == "wands" else ("sbuy" if m in ["wsmith", "armorer"] else ("horse" if m == "stable" else "buy")); tears_sure = false; respec_sure = false
+	mode = m; fit_y = -1.0; sel = null; msg = ""; tab = "wands" if m == "wands" else ("sbuy" if m in ["wsmith", "armorer"] else ("horse" if m == "stable" else "buy")); tears_sure = false; respec_sure = false; ring_sure = ""
 	visible = true; mouse_filter = Control.MOUSE_FILTER_STOP
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
@@ -557,8 +558,9 @@ func act(a: String, arg) -> void:
 	if a.begins_with("w2"): g.world2.act(self, a, arg); return
 	if a.begins_with("dv"): g.div.act(self, a, arg); return
 	match a:
-		"pring": say(g.people.buy_ring(false)); return
-		"pstar": say(g.people.buy_ring(true)); return
+		"pring", "pstar":
+			if ring_sure != a: ring_sure = a; return
+			ring_sure = ""; say(g.people.buy_ring(a == "pstar")); return
 		"pwed":
 			var k = g.people.engaged_key()
 			if k != null: close(); g.people.wedding(k)
@@ -1274,9 +1276,9 @@ func _draw_people(R: Rect2, x: float, y: float) -> void:
 	var rx := R.end.x - 24 - 540
 	if two: rx = x + 10; y += 36
 	_txt(Vector2(rx, y + 23), "Rings: %d" % int(S5.rings), 13, Color.WHITE)
-	_btn(Rect2(rx + 66, y + 5, 170, 26), "Buy a ring (%s)" % "5,000", "pring", null, p.coins >= People.RING)
+	_btn(Rect2(rx + 66, y + 5, 170, 26), "Click again to buy" if ring_sure == "pring" else "Buy a ring (5,000)", "pring", null, p.coins >= People.RING)
 	_txt(Vector2(rx + 246, y + 23), "Starlight: %d" % int(S5.star), 13, Color.WHITE)
-	_btn(Rect2(rx + 336, y + 5, 200, 26), "Ring of Starlight (150,000)", "pstar", null, p.coins >= People.STAR)
+	_btn(Rect2(rx + 336, y + 5, 200, 26), "Click again to buy" if ring_sure == "pstar" else "Ring of Starlight (150,000)", "pstar", null, p.coins >= People.STAR)
 	y += 46
 	# everyone you've met
 	var met: Array = []

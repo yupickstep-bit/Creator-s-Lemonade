@@ -96,7 +96,10 @@ func _ready() -> void:
 	r = Talk.reply(g, iso, "will you marry me?")
 	check(M.st == "dating" and r.text.length() > 3, "no ring, no wedding: \"%s\"" % r.text)
 	p.coins = 200000
-	check(PE.buy_ring(false).begins_with("You bought") and Talk.st(g).rings == 1, "a wedding ring (5,000)")
+	g.stations.open("people"); g.stations.act("pring", null)
+	check(p.coins == 200000 and Talk.st(g).rings == 0, "one click on a wedding ring only asks")
+	g.stations.act("pring", null); g.stations.close()
+	check(p.coins == 195000 and Talk.st(g).rings == 1, "the second click buys it (5,000)")
 	M.a = 80.0; M.r = 75.0
 	r = Talk.reply(g, iso, "will you marry me?")
 	check(M.st == "engaged" and r.eng and Talk.st(g).rings == 0, "engaged! \"%s\"" % r.text)
