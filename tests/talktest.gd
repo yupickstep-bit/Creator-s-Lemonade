@@ -1,7 +1,15 @@
 extends Node
 ## talking to anyone: personalities, reading what you type, replies in their own style, memory of you,
 ## rudeness and apologies, topics and true facts, rumours, favours and gifts, the chat window, and first-time
-## introductions. Run: -- --talktest
+## introductions. And the words themselves (owner's list, 23 Dec 2026): no text names a thing that was taken out of the
+## game, what the words say about where things are is so on the map, and a new character who does what the first
+## words say gets there on foot. Run: -- --talktest
+
+## what is not in this game (any more), and the files where it may be named: only a tale there, or an old save's words
+const GONE := {"Armor Sack": ["saves.gd"], "Site of Grace": [], "Sites of Grace": [], "fountain": [], "fuse weapons": [], "dungeon portals by": [], "Hallowed Lands": [], "Frostlands": [],
+	"Brother Anselm": [], "Martha": [], "Old Tomas": [], "Oakmere": [], "Briarholt": [], "Rimeford": [], "Ashpit": [], "Dawnmere": [], "Saltwind": [],
+	"Wizard Tower": ["story.json", "chronicle.json", "vast.json"], "Dungeon Gate": ["vast.json"]}
+const ART := ["looks.json", "creatures.json", "items_catalog.json", "weapon_parts.json"]   # art catalogues: nobody reads their names
 var g
 var fails = 0
 
@@ -12,6 +20,142 @@ func check(ok: bool, what: String) -> void:
 
 func frames(n: int) -> void:
 	for i in n: await get_tree().process_frame
+
+
+## every sentence the game can show: the strings with a space in them, of the data files and the scripts (no comments)
+func sentences() -> Dictionary:
+	var rx := RegEx.create_from_string("\"([^\"\\\\]*(?:\\\\.[^\"\\\\]*)*)\"|'(?:[^'\\\\]|\\\\.)*'|#.*")
+	var out := {}
+	var dirs: Array = ["res://data", "res://scripts"]
+	for d in DirAccess.get_directories_at("res://scripts"): dirs.append("res://scripts/" + d)
+	for d: String in dirs:
+		for f in DirAccess.get_files_at(d):
+			if not f.get_extension() in ["json", "gd"] or f in ART: continue
+			var L: Array = []
+			for m in rx.search_all(FileAccess.get_file_as_string(d + "/" + f)):
+				if " " in m.get_string(1): L.append(m.get_string(1))
+			out[f] = out.get(f, []) + L   # scripts/people.gd and scripts/people/people.gd share a name
+	return out
+
+
+func spot(key: String) -> Vector2:
+	for s in g.town.stations: if s.key == key: return Vector2(s.x, s.z)
+	return Vector2.INF
+
+
+## the middle of a land, from the world plan
+func land(id: String) -> Vector2:
+	var s := Vector2.ZERO; var n := 0
+	for x in range(100, 8500, 200):
+		for z in range(100, 8500, 200):
+			if Wild.land_at(x, z) == id: s += Vector2(x, z); n += 1
+	return s / maxi(n, 1)
+
+
+## which way b lies from a, and the land you come to walking that way out of the middle of a land
+func way(a: Vector2, b: Vector2) -> String: return Transport.dir_name(b.x - a.x, b.y - a.y)
+func beyond(id: String, d: Vector2) -> String:
+	var q := land(id)
+	while Wild.land_at(q.x, q.y) == id: q += d * 50.0
+	return Wild.land_at(q.x, q.y)
+
+
+func at(place: String) -> Vector2:
+	var P: Dictionary = g.lemon.place(place)
+	return Vector2(P.x, P.z) if not P.is_empty() else Vector2.INF
+
+
+func words() -> void:
+	var T := sentences()
+	for w: String in GONE:
+		var bad: Array = []
+		for f in T: if not f in GONE[w]: bad.append_array(T[f].filter(func(s): return w in s).map(func(s): return "%s: %s" % [f, s.left(90)]))
+		if w in Talk.PLACES: bad.append("talk.gd PLACES")
+		check(bad.is_empty(), "no text names \"%s\" %s" % [w, "" if bad.is_empty() else str(bad)])
+	# where the words say things are: [the words as they stand in the game, whether it is so]
+	Realms.ensure(); Wyrm.ensure()
+	var home := Vector2(Wild.KX + 40, Wild.KZ + 40)
+	var on := func(key: String, side: String) -> bool: var q := spot(key); return AldmoorMap.district(q.x, q.y) == "the Plaza" and side in way(Vector2(40.5, 39.5), q)
+	var ward := func(q: Vector2) -> String: return AldmoorMap.district(q.x, q.y)
+	var ch: Array = AldmoorMap.HOMES.chapel.r; var en: Array = AldmoorMap.SHOPS.enchant.r; var tv: Array = AldmoorMap.HOMES.tavern.r
+	var poi := func(k: String) -> Vector2: var o: Dictionary = Wyrm.pois.filter(func(q): return q.k == k)[0]; return Vector2(o.x, o.z)
+	var col: Dictionary = Structs.list.filter(func(q): return "Broken Colossus" in q.name)[0]
+	var all := ""
+	for f in T: all += "\n".join(T[f]) + "\n"
+	for S: Array in [
+		["The Stair-Keep on the south side of the plaza has the stairs down", on.call("stairs", "south")],
+		["King Aldric holds court on his dais in the plaza, before the castle wall", ward.call(spot("king")) == "the Plaza" and absf(spot("king").x - AldmoorMap.CURTAIN_X) < 7.0],
+		["There is a shrine to Lefisha in the plaza now", ward.call(spot("shrine")) == "the Plaza"],
+		["eleven marks cut into the stones of the plaza, beside Lefisha's shrine", ward.call(spot("dv:marks")) == "the Plaza" and spot("dv:marks").distance_to(spot("shrine")) < 4.0],
+		["at the Crafting Table in the plaza", ward.call(spot("craft")) == "the Plaza"],
+		["The chapel is north of the plaza, just behind the Enchanter's house", ch[1] + ch[3] <= en[1] and en[1] - ch[1] - ch[3] < 4 and ch[0] < en[0] + en[2] and en[0] < ch[0] + ch[2]],
+		["The tavern is in the south-west corner of town", tv[0] < 20 and tv[1] > 50],
+		["at his shop on the north side of the plaza", on.call("shop", "north")], ["at her house on the north side of the plaza", on.call("enchant", "north")],
+		["Orsolya's Wand Shop is on the road in from the West Gate", ward.call(spot("wshop")) == "the Gate Ward" and absf(spot("wshop").y - AldmoorMap.SPOT.gate.y) < 9.0],
+		["in Aldmoor's Market Row and in each kingdom", ward.call(spot("guild")) == "Market Row"],
+		["sent Holt south-west with two hundred of us", way(home, land("ashen")) == "south-west"],
+		["the ground moved in the south-west. Three towns stood there", way(home, land("ashen")) == "south-west"],
+		["The Drowned Kingdom, far to the south, past Ashenfall", beyond("ashen", Vector2.DOWN) == "drowned"],
+		["East of the Celestial Heights the land goes dark and red", beyond("divine", Vector2.RIGHT) == "wyrm"],
+		["The far north-east, past the Celestial Heights", way(home, poi.call("anelse")) == "north-east"],
+		["a cathedral that rings every hour, east of the storms", beyond("thunder", Vector2.RIGHT) == "hour"],
+		["in the north of what is now the Sunscorch Desert", poi.call("vking").y < land("desert").y],
+		["South. Always south. Toward the Broken Colossus", way(land("forest"), Vector2(col.x, col.z)).begins_with("south")],
+		["the old stones far south-east of the town", way(at("town:Snowvale"), at("ruin:frostr0")) == "south-east"],
+		["in the old stones' well, north past Halo's Rest", way(at("town:Halo's Rest"), at("ruin:diviner0")) == "north"],
+		["at the old stones south of Aldmoor", way(home, at("ruin:plainsr0")) == "south"],
+		["The old stones out that way, past Millbrook", way(home, at("town:Millbrook")) == "west" and way(home, at("ruin:plainsr1")) == "west"],
+		["Somebody took them east a long time ago", way(home, at("king:sandhaven")) == "east"],
+	]:
+		check(S[0] in all and S[1], "\"%s\"%s%s" % [S[0], "" if S[1] else ": not so on the map", "" if S[0] in all else ": not in the game's words"])
+	var far: Dictionary = Wyrm.RGQ.space[6]   # nothing points the way there, so the words must do
+	check("north-west edge of the world" in str(far.d) and float(far.x) < 500.0 and float(far.z) < 500.0, "the Space Dragon's north-west edge of the world is its north-west corner (%d, %d)" % [far.x, far.z])
+	for id in Story.D.STYN:
+		var s: Dictionary = Story.D.STYN[id].spot
+		if s.has("town"): check(AldmoorMap.PEOPLE.has(s.town), "%s waits at a spot that is there (%s)" % [Story.D.STYN[id].n, s.town])
+	var old: Dictionary = g.myth.make_special("magnet"); old.desc = "Pulls coins to you. Works in your Armor Sack."
+	check(Saves.fix_item(old).desc == "Pulls coins to you. Works while you wear it.", "a trinket from an old save says so in today's words")
+	# the creator tells what you start with, as data/start.json has it
+	var W: String = load("res://scripts/lounge.gd").start_words()
+	check(str(Forge.start_str("weapon")) in W and str(g.start_coins()) in W and not "bare fists" in W, "the creator: \"%s\"" % W)
+	check(UIFont.at(12).get_string_size(W, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x <= 392.0, "and it fits its panel")
+
+
+## on foot to a keeper of Aldmoor and G: the townsfolk's way through the streets, on the game's own collision
+func walk_to(key: String) -> bool:
+	var p = g.player
+	for q: Vector2 in g.people._way(Vector2(p.x, p.z), spot(key)):
+		for i in 1500:
+			var d := q - Vector2(p.x, p.z)
+			if d.length() < 0.1: break
+			p.yaw = atan2(-d.x, -d.y)
+			d = d.limit_length(0.08)
+			g.dun.move(p, d.x, d.y, p.RADIUS); g.town.tick(0.05)
+	var st = g.town.near_station()
+	print("  at (%.1f, %.1f), looking for %s at %s: %s" % [p.x, p.z, key, spot(key), "nothing" if st == null else st.key])
+	if st == null or st.key != key: return false
+	g.interact()
+	return true
+
+
+## the first hour, doing just what the words say: the first lines, the quest list, the King, a shop, the Stair-Keep
+func first_hour() -> void:
+	g.new_game(5)
+	g.msgs.clear()
+	g.first_steps()   # as the title screen does
+	await frames(3)
+	check(g.msgs.any(func(m): return "Go out through its doors: the King holds court in the plaza" in m.t), "the first words: go out of the hall, the King holds court in the plaza")
+	var first: Array = g.story.lines()[0]
+	check("King Aldric holds court in the plaza" in str(first[1]), "the quest list says the same (%s: %s)" % [first[0], first[1]])
+	check(walk_to("king") and g.stations.mode == "story" and "through the Stair-Keep" in str(g.story.dlg.lines), "on foot from the castle hall to the King, who sends you down through the Stair-Keep")
+	g.stations.act("syopt", 0); g.stations.close()
+	check(g.msgs.any(func(m): return "the way down is in the Stair-Keep" in m.t), "and the errand says where the way down is")
+	check(walk_to("shop") and g.stations.visible and g.stations.mode == "shop", "on foot to the Merchant, whose shop opens")
+	g.stations.close()
+	check(walk_to("stairs") and g.stations.visible and g.stations.mode == "stairs", "on foot to the Stair-Keep, whose stairs open")
+	g.stations.act("descend", 1)
+	await frames(2)
+	check(not g.in_town and g.floor_n == 1, "and down to floor 1")
 
 
 func _ready() -> void:
@@ -25,8 +169,8 @@ func _ready() -> void:
 	g.prog.erase("rel"); g.prog.erase("intro")
 	Talk.setup()
 	check(Talk.D.T5TOP.size() > 30 and Talk.D.SYM.size() > 200 and Talk.RX.intents.size() > 30, "the phrase banks, topics and patterns load (%d phrases, %d topics, %d patterns)" % [Talk.D.SYM.size(), Talk.D.T5TOP.size(), Talk.RX.intents.size()])
-	var mar = Talk.persona("n:Martha the Baker", "Martha the Baker")
-	check(mar.sty == "folksy" and mar.job == "the baker" and mar.first == "Martha" and "food" in mar.likes, "Martha the Baker is folksy and loves food")
+	var dag = Talk.persona("n:Dagrun Ironfoot", "Dagrun Ironfoot")
+	check(dag.sty == "gruff" and dag.job == "a dwarf adventurer" and dag.first == "Dagrun" and "weapon" in dag.likes, "Dagrun Ironfoot is gruff and loves a good weapon")
 	var a1 = Talk.persona("test:x1", "Edda Vane"); Talk.CACHE.erase("test:x1")
 	var a2 = Talk.persona("test:x1", "Edda Vane")
 	check(a1.food == a2.food and a1.sty == a2.sty and a1.likes == a2.likes, "a stranger's personality is always the same (%s, loves %s)" % [a2.sty, ", ".join(a2.likes)])
@@ -114,10 +258,13 @@ func _ready() -> void:
 	await frames(1)
 	check(not g.talk_ui.visible and g.stations.visible, "after that, it opens straight away")
 	g.stations.close()
+	words()
 	# it saves
 	g.save_now()
 	var prg := Saves.load_prog(5)
 	check(prg.get("rel", {}).get("r", {}).has("n:the Merchant") and prg.rel.pf.get("name", "") == "Arlo" and prg.get("intro", {}).has("shop"), "everyone's memory of you saves with your character")
+	g.talk_ui.no_intros = true
+	await first_hour()
 	Saves.delete_slot(5)
 	print("TALKTEST ", "OK" if fails == 0 else "FAILED", " (%d failed)" % fails)
 	get_tree().quit()

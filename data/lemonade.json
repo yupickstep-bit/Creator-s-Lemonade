@@ -483,7 +483,7 @@
 			"id": "rimeford",
 			"n": "The Knight Who Did Not Come Home",
 			"src": "a widow in black, every Tuesday",
-			"info": "Ser Aldo rode north to Rimeford the summer before the ground opened, and never came home. The Frosthelm road-wardens say he asked the way to the old stones past the town.",
+			"info": "Ser Aldo rode north to Snowvale the summer before the ground opened, and never came home. The Frosthelm road-wardens say he asked the way to the old stones far south-east of the town.",
 			"goal": {
 				"t": "visit",
 				"night": true
@@ -579,7 +579,7 @@
 			"id": "brightwater",
 			"n": "The Drowned Coin",
 			"src": "a Lumenspire money-changer",
-			"info": "Every coin of Lumenspire's mint has a twin, struck the same morning. One twin was thrown in the old stones' well past Brightwater, and the rest of the mint has been unlucky since.",
+			"info": "Every coin of Lumenspire's mint has a twin, struck the same morning. One twin was thrown in the old stones' well, north past Halo's Rest, and the rest of the mint has been unlucky since.",
 			"goal": {
 				"t": "visit"
 			},
@@ -650,7 +650,7 @@
 			"need": {
 				"best": 12
 			},
-			"done": "The Sultana's trees are cuttings from Aldmoor's. Somebody took them south a long time ago. Tansy is furious, and then proud."
+			"done": "The Sultana's trees are cuttings from Aldmoor's. Somebody took them east a long time ago. Tansy is furious, and then proud."
 		},
 		{
 			"id": "saltwind",
@@ -689,7 +689,7 @@
 			"id": "tollman",
 			"n": "The False Tollman",
 			"src": "a carter with a bruised eye",
-			"info": "Someone has set up a toll at the old stones nearest Aldmoor and charges carters a silver apiece. The King charges no toll on that road.",
+			"info": "Someone has set up a toll at the old stones south of Aldmoor and charges carters a silver apiece. The King charges no toll on that road.",
 			"goal": {
 				"t": "hunt",
 				"nm": "the False Tollman",
@@ -722,7 +722,7 @@
 	"creator": {
 		"id": "creator",
 		"n": "The Creator's Last Page",
-		"info": "The ledger's last page is torn out. Tansy says the Creator wrote the whole recipe on it, and the town's oldest drunk remembers the Creator walking west with it the year the first wall stood. The old stones nearest the gate keep something that hums at night.",
+		"info": "The ledger's last page is torn out. Tansy says the Creator wrote the whole recipe on it, and the town's oldest drunk remembers the Creator walking west with it the year the first wall stood. The old stones out that way, past Millbrook, keep something that hums at night.",
 		"steps": [
 			{
 				"t": "hunt",

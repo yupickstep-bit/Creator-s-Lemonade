@@ -21,6 +21,7 @@ var age := 18
 var pts := {}
 var hard := false
 var msg := ""
+var begins := ""               # what you start with, in words
 var name_box: LineEdit
 var vp: SubViewport
 var stage3d: Node3D
@@ -57,7 +58,7 @@ func open(done := Callable()) -> void:
 	on_done = done
 	look = {"skin": Chars.SKINS[3], "hair": Chars.HAIRS[1], "build": "average", "beard": false, "hairOn": true, "sex": "m", "hstyle": "hair_short", "bstyle": "beard_short", "shape": {}}
 	drag = ""
-	age = 18; pts = {}; hard = false; msg = ""; t = 0.0
+	age = 18; pts = {}; hard = false; msg = ""; t = 0.0; begins = start_words()
 	name_box.text = ""
 	visible = true; mouse_filter = Control.MOUSE_FILTER_STOP
 	if vp == null: _build_hall()   # the first time only, not at every start of the game
@@ -66,6 +67,13 @@ func open(done := Callable()) -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	body_key = ""
 	name_box.grab_focus()
+
+
+## what every new character has, as data/start.json gives it
+static func start_words() -> String:
+	var w := str(Forge.start_str("weapon"))
+	if w == "": return "Every life begins with nothing: a loincloth and bare fists."
+	return "Every life begins with little: a loincloth, one %s and %d coins." % [w, int(Forge.start_num("coins", 0))]
 
 
 func close(made: bool) -> void:
@@ -143,7 +151,7 @@ func _draw() -> void:
 	var desc := "A teen: young, with everything ahead." if age < 18 else ("A young adult in your prime." if age < 30 else ("A grown adult." if age < 60 else "An elder: lots of points, but age slows you a little."))
 	_txt(Vector2(x, y + 28), desc, 12, Color("#c9b8a0"))
 	_txt(Vector2(x, y + 44), "%d skill points (3 a year to 24, then 1 a year to 60)" % P0, 12, Color("#c9b8a0"))
-	_txt(Vector2(x, y + 62), "Every life begins with nothing: a loincloth and bare fists.", 12, Color("#a8a2b4"))
+	_txt(Vector2(x, y + 62), begins, 12, Color("#a8a2b4"))
 	y += 86
 	_txt(Vector2(x, y), "Build", 14, Color("#efe6d6"))
 	bx = x + 56

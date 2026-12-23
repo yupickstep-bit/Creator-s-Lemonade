@@ -12,7 +12,7 @@ class_name Talk
 
 const STN := {"married": "Married", "engaged": "Engaged", "dating": "Courting", "ex": "Former partner", "family": "Family", "rival": "Rival", "cold": "Cold",
 	"stranger": "Stranger", "best friend": "Best friend", "close friend": "Close friend", "good friend": "Good friend", "friend": "Friend", "acquaintance": "Acquaintance"}
-const PLACES := ["fountain", "market", "chapel", "tavern", "castle", "Wizard Tower", "Stair-Keep", "Adventurers' Guild", "Treasury", "well"]
+const PLACES := ["market", "chapel", "tavern", "castle", "Wand Shop", "Stair-Keep", "Adventurers' Guild", "Treasury", "well"]
 ## who stands at each station in Aldmoor and the realms
 const KIND := {"shop": "the Merchant", "gamble": "the Gambler", "enchant": "the Enchanter", "bank": "the Royal Steward", "king": "King Aldric", "guild": "the Guild Master",
 	"mtrade": "the Material Trader", "wshop": "Orsolya the Wandwright", "wsmith": "Hagen Ironhand", "armorer": "Osric Mailwright", "brandt": "Master Brandt",
@@ -363,7 +363,7 @@ static func tip(g) -> String:
 		"If you die, your pack stays where you fell. Get back to it within ten minutes or it's gone.", "Press M for the map of the lands. Coach posts stand outside every realm.",
 		"Press J to read your journal.", "Make friends. People in Aldmoor remember how you treat them, and friends help friends.",
 		"Talk to people about what they love. Everyone has something they could talk about all day.", "Bring people things they need. Ask if they need help, and remember what they say.",
-		"Get a wand. Gems teach spells now, and a wand casts them with the number keys. Orsolya's Wand Shop is in the plaza.",
+		"Get a wand. Gems teach spells now, and a wand casts them with the number keys. Orsolya's Wand Shop is on the road in from the West Gate.",
 		"The Stablemaster by the West Gate builds stables. Out in the wild, a horse is yours if you can stay on it."])
 	return p(L)
 

@@ -17,7 +17,7 @@ WASD to move, mouse to look, **Left click** to attack, **Right click** to use yo
 A controller works too: the left stick moves, the right stick looks, RT attacks, LT uses your other hand, A jumps, B rolls (or goes back in menus), X drinks a potion, Y takes or talks, LB swaps hands, RB opens the map, Back opens the inventory, and Start pauses.
 
 ## Gear
-Every life starts in a loincloth with bare fists, as in the original. You punch until you find or buy a weapon.
+Every life starts in a loincloth, with an Iron Sword and 5,000 coins (`data/start.json`). With no weapon in your hand you punch.
 - **Worn gear:** a helmet, chestpiece, leg armour, boots, two rings, three trinkets, and a shield in your left hand. The inventory shows a picture of you in what you wear.
 - **The hotbar:** 9 slots. Your right hand holds whatever weapon is in the chosen slot, and your left hand holds a second weapon or a shield.
 - **Two-handed weapons** (Greatsword, Warmaul, Halberd and others) hit hard but take both hands.
@@ -60,7 +60,7 @@ Every life starts in a loincloth with bare fists, as in the original. You punch 
 
 ## Aldmoor
 - Five districts: **Market Row** along the north wall, **the Gate Ward** by the West Gate, **the Plaza**, **Castle Square** and **the South Ward**. The top-left of the screen says where you are.
-- Doors with their names over them lead **inside Castle Aldmoor** (the Great Hall and its court) and the **Adventurers' Hall** (six adventurers with tips, and the guild board). **G** at a door goes in; **G** at the way out comes back.
+- **Castle Aldmoor** (the Great Hall and its court) and the **Adventurers' Hall** (six adventurers with tips, and the guild board) are real buildings, like every house in town: walk in and out through their doors.
 - **The Royal Housing Office** in the South Ward: build a Cottage (1,500, in Timber, Stone, Elven or Dwarven style) or buy a Townhouse (4,000), then grow it into a Manor and a Great Keep. Furnish it: chests that open your Vault, your own forge, a garden that gives materials every 20 minutes, a fireplace, and things to look at.
 - **Your house** is where you wake after a fall. Sleep in your bed to wake **Well Rested** (+8% damage and +2 regen for 20 minutes; at night you sleep till morning). Sitting by your fire adds +2 regen.
 - Outside the West Gate is the **Outer Ward**, where monsters don't come, and **Lower Aldmoor** along the road west, with Old Maren of the Gatehouse Rest, Corwen the carter and Sister Pell.
@@ -92,7 +92,7 @@ Every life starts in a loincloth with bare fists, as in the original. You punch 
 - **Writings:** every inscription, book and journal you read is kept in the journal's Writings tab. The journal also has tabs for expeditions and for the realms, legendary places and designs you've found.
 
 ## The Vast
-- The giants of the first age still walk the world. **Orm, Hesk and Vael**, the Wanderers, are walking mountains on slow circles (they keep walking while the game is closed: you'll feel their footfalls from far off). **The Bones of Kaul-Vorath** lie east of Aldmoor and whisper when you walk inside the ribs; **Oathcleaver**, a sword the size of a tower, stands in the Frostlands; **Ommorak**, a face in the hill of the Forest, opens its eyes when you stand before it. **Lumeth** swims across the night sky, **Thalassor**'s shadow passes under you when you swim the open sea, **the Rift-Eye** waits in the Shattered Plains' chasms, and on some dungeon floors from 3 down there is a pit, and something at the bottom looks up.
+- The giants of the first age still walk the world. **Orm, Hesk and Vael**, the Wanderers, are walking mountains on slow circles (they keep walking while the game is closed: you'll feel their footfalls from far off). **The Bones of Kaul-Vorath** lie east of Aldmoor and whisper when you walk inside the ribs; **Oathcleaver**, a sword the size of a tower, stands in the Frostreach; **Ommorak**, a face in the hill of the Forest, opens its eyes when you stand before it. **Lumeth** swims across the night sky, **Thalassor**'s shadow passes under you when you swim the open sea, **the Rift-Eye** waits in the Shattered Plains' chasms, and on some dungeon floors from 3 down there is a pit, and something at the bottom looks up.
 - Standing before one changes you for a while, for good or ill: low gravity, a blessing that heals, +50% damage, sight that reaches farther, or blindness, a shockwave, the dead rising out of the grass. The effects show under your health with the seconds left.
 - People remember them: Old Brannoch and Pilgrim Ysolde in Aldmoor, and a hermit at each of the still giants. Each giant has a **book**; its pages fill as you find it and stand before it. The **Journal of the Vast** is a tab in the Discovery Journal (K), and the map marks the giants you've found.
 - **The Old Kings' Hall**, through the door in Aldmoor's north wall by Market Row, keeps a room for each of the Vast. Find a giant and its statue is unveiled and its Old King's chest opens. Find all eight and the treasury opens: 10,000 coins and Orrin's Unworn Crown.
@@ -123,13 +123,13 @@ Every life starts in a loincloth with bare fists, as in the original. You punch 
 - **Anelse Blades** (82 of them) drop very rarely, and only once you have reached floor 10 of the Depths: Fallen ones from bosses, chests and the far wilds; Waking ones from bosses in the far wilds; whole ones from the Wyrmreach's dragons; the Blade Above All from the Void Lord on the Shattered Plains. A Fallen blade takes ten heartbeats to summon (five once you have bonded with it for five minutes). A Waking blade comes at once, lets you fly for 15 seconds, and its mote talks to you, remembers what you've fought together and swears vows with you (+8% damage each). A whole one gives two Graces that run on Riftlight (a potion fills it). Any of them can sever a foe's soul outright. **Right Alt** opens its story.
 - **The Sleeper Below**: on some floors from Floor 3 there's a pit with a stone face. Press G at its rim to lean over: the dream may heal you and show you the floor, or it stirs and wakes everything.
 - **Satan** waits behind a red door at the Stair-Keep: take one of three contracts, fulfil it, get a piece of Infernal gear. Each one is harder.
-- In a new world, **Aldmoor's gates** stay shut until you have cleared Floor 10.
+- **Aldmoor's West Gate** is open from the first day: go down into the Depths or out into the world, as you like.
 
 ## More to find
 - Some ruins, towers and crypts hide a secret room behind a cracked wall (G breaks it).
 - Golden sky rings hang over the lands: fly through all six on a winged mount within 90 seconds.
 - Every house in the five kingdoms can be entered, and someone lives in each.
-- The menus use the original's deep-blue theme (Settings: turn it off for the classic colours). Options → Your art lets you use your own pictures for the Depths' walls, creatures and weapons.
+- The menus and the HUD are warm wood and gold (Settings: a deep-blue theme instead). Options → Your art lets you use your own pictures for the Depths' walls, creatures and weapons.
 - The Forge shows a turning model of what you're making, coloured by the materials you picked.
 
 ## Two players
@@ -176,7 +176,7 @@ Every life starts in a loincloth with bare fists, as in the original. You punch 
 
 ## Getting about
 - **Coach posts** stand outside every realm (Aldmoor's is by the West Gate). The coachmaster takes you by road to any post you've found; press **G** to get down early. Buy **your own wagon** (2,500 coins) for no fares, better axles and a bigger bed, and carry **cargo** between posts for pay.
-- **Portals:** a carved waystone at every post, dungeon portals by the great dungeons, ancient arches in the wilds and hidden one-way arches. Wake one once for a fee and it joins your **Portal Directory**. Set your own **portal stone** anywhere from the Movement page (1,500 coins).
+- **Portals:** a carved waystone at every post, ancient arches in the wilds and hidden one-way arches. Wake one once for a fee and it joins your **Portal Directory**. Set your own **portal stone** anywhere from the Movement page (1,500 coins).
 - **Boats:** landings on lake shores sell a rowboat, sailing boat or cog. **W** rows and the mouse steers; run onto a shore or press **G** to step out, and the boat waits there. **Ferries** run between landings you've visited across the same water (free if you own a cog).
 - **Cable lifts** carry you high over the broken and frozen lands, and the **Old Line**'s minecarts roll between halts all over the world.
 - **Trading caravans** wander the roads and sell traversal gear wherever you meet them.
@@ -192,7 +192,7 @@ Every life starts in a loincloth with bare fists, as in the original. You punch 
 ## Wands and spells
 - **Gemstones** (Ruby, Sapphire, Topaz, Emerald and eight more) each teach one spell. Common and Uncommon gems teach the first, Rare and Epic the second, and Legendary or rarer the strongest. Gems no longer go into weapons.
 - **Wands** come in eight woods, Willow to Worldtree, with 1 to 5 gem slots. **Hold a wand and press 1–5** to cast its spells with mana. A bar over the hotbar shows each spell and its cooldown.
-- **Orsolya's Wand Shop** in Aldmoor's plaza sells wands and gems (up to Epic). Its **magic anvil** sets gems into wands or takes them out, and crafts wands from 3 wand-wood and 1 spell core of the same rarity. Both drop from monsters everywhere.
+- **Orsolya's Wand Shop**, on the road in from Aldmoor's West Gate, sells wands and gems (up to Epic). Its **magic anvil** sets gems into wands or takes them out, and crafts wands from 3 wand-wood and 1 spell core of the same rarity. Both drop from monsters everywhere.
 - Older saves: gems that were in weapons come out into your pack.
 
 ## The Forge
@@ -221,7 +221,7 @@ Press **M** for the whole world: every land, kingdom, Titan, lair, warcamp, cave
 Leave Aldmoor by the West Gate. The world around it streams in as you walk: the Grassy Plains first, then the Whispering Forest to the west, Frostreach to the north, the Burning Wastes to the south, and lands beyond. Monsters there are as strong as the land's level. Walk into a lake to swim. Days pass (8 minutes each), the weather changes with the land, and rabbits, deer, birds and fish live out there. The gate's door takes you home (press E).
 
 ## Kingdoms
-Roads lead from Aldmoor's West Gate to five kingdoms, one in each land. Speak with a ruler (or King Aldric in Aldmoor's plaza) to pledge your sword, donate, take royal tasks and follow the realm's affairs. Each kingdom has a dungeon out past its walls, and its master waits in the deepest hall.
+Roads lead from Aldmoor's West Gate to five kingdoms, one in each land. Speak with a ruler (or King Aldric in Aldmoor's plaza) to pledge your sword, donate, take royal tasks and follow the realm's affairs.
 
 ## Titans and great bosses
 Eighteen Titans wait in arenas of standing stones across the lands. Come close and one wakes with its horde, roaring every few seconds to heal them. Beat it for rare loot (it returns an hour later). Near Aldmoor, roads lead to the Goblin Warcamp (100 goblins and their king), Uzgar's Stockade, the Dragon's Crags and the Devil's Pit.
@@ -233,7 +233,7 @@ Far to the south-east, chasms split the land into plateaus joined by bridges. Te
 Every land has caves (walk into the tunnel to go in, and take the stairs back out), ancient ruins whose chests are watched by guardians, and houses you can claim. A claimed house's chest opens your Vault, and its bed lets you sleep till morning.
 
 ## Guild, journal, achievements and bestiary
-Guild Masters in Aldmoor's plaza and in every kingdom have a quest board: slay, hunt, gather, bounties, bandit camps, bosses and Leviathans, for coins, guild points and items. Ranks run F to S, and each rank makes you stronger and richer. Press J for your journal, achievements and the bestiary.
+Guild Masters in Aldmoor's Market Row and in every kingdom have a quest board: slay, hunt, gather, bounties, bandit camps, bosses and Leviathans, for coins, guild points and items. Ranks run F to S, and each rank makes you stronger and richer. Press J for your journal, achievements and the bestiary.
 
 ## Multiplayer
 Press **N** in game. One player chooses **Host a game**. The others type the host's address (for example `192.168.1.20`, or `192.168.1.20:47800`) and press **Join**.
@@ -243,13 +243,13 @@ Press **N** in game. One player chooses **Host a game**. The others type the hos
 - Each player fights their own monsters. You see each other in Aldmoor and the wild lands, and "Go to" in the menu takes you to a friend.
 
 ## Crafting
-Materials drop from monsters, bosses and chests in the Depths and go into your Pouch (see it in the inventory). At the Crafting Table in Aldmoor, forge a Head, Guard, Grip and Charms from them (mix up to 3 per part and draw each part), then assemble a weapon and share out its stat points. Press **Guide** at the table for every material. Raise Smithing on the Level Up page to work rarer materials.
+Materials drop from monsters, bosses and chests in the Depths and go into your Pouch (see it in the inventory). At the Crafting Table in Aldmoor, press **Old Crafting Table** and forge a Head, Guard, Grip and Charms from them (mix up to 3 per part and draw each part), then assemble a weapon and share out its stat points. Press **Guide** at the table for every material. Raise Smithing on the Level Up page to work rarer materials.
 
 ## Aldmoor
-New games start in Aldmoor. Walk up to a keeper and press **E**: the Merchant, Enchanter, Gambler, Royal Treasury, Hall of Trophies, the Vault, the Crafting Table, the Material Trader, and the Stair-Keep down into the Depths. The elevator in the Depths can take you back up.
+New games start in Aldmoor. Walk up to a keeper and press **G**: the Merchant, Enchanter, Gambler, Royal Treasury, Hall of Trophies, the Vault, the Crafting Table, the Material Trader, and the Stair-Keep down into the Depths. The elevator in the Depths can take you back up.
 
 ## Saves
-The game saves to 5 slots on its own: when you change floors, every minute, when you close your inventory, and when you quit. Press **Esc**, then **Save & quit to title**, to save and go back to the title screen. Dying ends the run, but your Vault and best floor stay.
+The game saves to 5 slots on its own: when you change floors, every minute, when you close your inventory, and when you quit. Press **Esc**, then **Save & quit to title**, to save and go back to the title screen. If you die you wake in Aldmoor (see **Death** above).
 
 Save files are in `%APPDATA%\Godot\app_userdata\Creator's Lemonade` on Windows.
 

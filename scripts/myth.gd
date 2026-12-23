@@ -25,9 +25,9 @@ const MYTHS := {"prism": ["Prismpaw", "Main hand only. Each swing cuts in front 
 const SPECIAL := {"meteor": ["Meteor Gauntlet", "Main hand only. Click to call a burning meteor down on the spot you look at, up to 25 tiles away: 3× your best weapon's damage in a wide circle, and it burns. 1.2 second recharge."],
 	"storm": ["Stormcaller Staff", "Main hand only. Click to throw lightning at the foe you aim at; it leaps from foe to foe, up to 8 of them, each hit for 1.6× your best weapon's damage. 0.7 second recharge."],
 	"hole": ["Black Hole Orb", "Main hand only. Click to throw a black hole up to 14 tiles. For 2 seconds it drags every foe nearby into it, then collapses for 5× your best weapon's damage. 5 second recharge."],
-	"magnet": ["Treasure Magnet", "Pulls potions, hearts, coins and dropped gear to you from up to 14 tiles away. Works in your Armor Sack."],
-	"lantern": ["Lantern of Truth", "Shows the whole dungeon floor on your map. Works in your Armor Sack."],
-	"cloak": ["Shadow Cloak", "Stand still and don't attack for a moment and you vanish: foes lose sight of you. Works in your Armor Sack."]}
+	"magnet": ["Treasure Magnet", "Pulls potions, hearts, coins and dropped gear to you from up to 14 tiles away. Works while you wear it."],
+	"lantern": ["Lantern of Truth", "Shows the whole dungeon floor on your map. Works while you wear it."],
+	"cloak": ["Shadow Cloak", "Stand still and don't attack for a moment and you vanish: foes lose sight of you. Works while you wear it."]}
 const CAVE_WAVES := [16, 22, 28]
 const CAVE_REFRESH := 1800.0
 

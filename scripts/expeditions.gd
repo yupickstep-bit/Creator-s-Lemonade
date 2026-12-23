@@ -30,7 +30,7 @@ const STORY := [
 	["Past the edge of the map", "\"The fog over the western sea has lifted, and there is land behind it. Go and stand on it. Thunderreach, the sailors call the northern part.\"", 300],
 	["The Lost Observatory", "\"The star-readers had an observatory somewhere in Thunderreach. If anyone charted those lands, it was them. Find it.\"", 500],
 	["What the stars said", "\"Read whatever they left behind. Inscriptions, logbooks, anything.\"", 400],
-	["The ringing in the Hour", "\"Their charts mention a cathedral that rings every hour, south of the storms, in a place where time is broken. Go and listen to it.\"", 800],
+	["The ringing in the Hour", "\"Their charts mention a cathedral that rings every hour, east of the storms, in a place where time is broken. Go and listen to it.\"", 800],
 	["The star that fell", "\"They also drew a star falling into a blank place, far to the south. I didn't believe it. Prove me wrong.\"", 1200],
 	["Under the mountain", "\"There is a mountain in Thunderreach that is hollow, and people lived in it once. Go down as far as you dare, into the Hollow Below.\"", 1500],
 	["The grave of a giant", "\"One of the Vast lies buried on a battlefield in the south. If the legends are right, its tomb is the size of a town.\"", 2000],

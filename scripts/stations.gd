@@ -302,7 +302,7 @@ func _picker(R: Rect2, title: String, filter := "") -> void:
 		if e.src != "bag": draw_rect(Rect2(r.position, Vector2(6, 6)), Color("#9fe4ff") if e.src == "hand" else Color("#7de07d"))
 		buttons.append({"rect": r, "act": "sel", "arg": {"src": e.src, "i": e.i}, "on": true})
 	if L.is_empty(): _txt(Vector2(x0, y0 + 30), "Nothing here.", 14, Color("#8a8494"))
-	_txt(Vector2(x0, y0 + 20 + maxi(1, int(ceil(L.size() / 10.0))) * (cs + 4) + 14), "blue corner: in your hands · green: in your Armor Sack", 11, Color("#8a8494"))   # under the row, or under "Nothing here."
+	_txt(Vector2(x0, y0 + 20 + maxi(1, int(ceil(L.size() / 10.0))) * (cs + 4) + 14), "blue corner: in your hands · green: worn or in your hotbar", 11, Color("#8a8494"))   # under the row, or under "Nothing here."
 
 
 func _desc(it: Dictionary, x: float, y: float) -> float:

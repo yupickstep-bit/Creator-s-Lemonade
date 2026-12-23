@@ -166,6 +166,7 @@ static func fix_item(it) -> Variant:
 		_:
 			return null
 	for k in OLD_NAMES: it.name = str(it.name).replace(k, OLD_NAMES[k])
+	if it.has("desc"): it.desc = str(it.desc).replace("in your Armor Sack", "while you wear it")   # a saved trinket's old words
 	return it
 
 

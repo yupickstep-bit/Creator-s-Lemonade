@@ -1375,7 +1375,7 @@ func draw(st, R: Rect2, x: float, y: float) -> void:
 				st._btn(Rect2(x + W - 110, y, 110, 26), "Next", "trnppage", 1, pg < pages - 1)
 				st._txt(Vector2(x + 126, y + 18), "Page %d of %d  ·  %d portals woken" % [pg + 1, pages, L.size()], 14, Color("#c8bca8"))
 				y += 32
-			if L.is_empty(): y = st._wrap(Vector2(x, y + 10), "No other portal is awake yet. Waystones stand by coach posts, dungeon portals by the great dungeons, and ancient ones out in the wilds.", 14, Color("#a8a2b4"), W)
+			if L.is_empty(): y = st._wrap(Vector2(x, y + 10), "No other portal is awake yet. Waystones stand by coach posts, and ancient portals out in the wilds.", 14, Color("#a8a2b4"), W)
 			y += 12
 			st._txt(Vector2(x, y + 14), ("Your portal stone stands %d paces %s. Move it from the Movement page." % [roundi(Vector2(T.own.x - Q.x, T.own.z - Q.z).length()), dir_name(T.own.x - Q.x, T.own.z - Q.z)]) if T.own != null else "You can set one portal stone of your own anywhere in the open world, from the Movement page (1500 coins).", 13, Color("#c8bca8"))
 		"dock":

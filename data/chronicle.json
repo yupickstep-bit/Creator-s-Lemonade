@@ -266,7 +266,7 @@
 			"k": "land:wyrm",
 			"n": 1,
 			"fame": 5,
-			"t": "You went north into the Wyrmreach, where the map-makers of Lumenspire stopped drawing.",
+			"t": "You went into the Wyrmreach, where the map-makers of Lumenspire stopped drawing.",
 			"r": [
 				"$pname went into the Wyrmreach and came back. Nobody comes back from the Wyrmreach."
 			],
@@ -712,7 +712,7 @@
 			"k": "lore:eleven_s",
 			"n": 1,
 			"fame": 6,
-			"t": "You touched the eleven marks under the chapel and went down into the Sanctum of Eleven."
+			"t": "You touched the eleven marks in the plaza and went down into the Sanctum of Eleven."
 		},
 		{
 			"id": "dv_return",
@@ -969,7 +969,7 @@
 		"dragon": "An old dragon hunter wanted to know why, before he died.",
 		"forbidden": "A blank book found you. It was not blank for you.",
 		"legacy": "An old recordkeeper found a family history nearly lost, and thought you should see it.",
-		"immortal": "A woman by the fountain called you by a name you had not been given yet.",
+		"immortal": "A woman by the well called you by a name you had not been given yet.",
 		"beast": "A creature that should have attacked you followed you instead.",
 		"fallen": "There is a gap on the wall of honours in the castle, where a name was chiselled off.",
 		"origin": "Every story you finished was a piece of one older story."
@@ -1002,9 +1002,9 @@
 			"lock": "Finish the storyline \"The Greatest Adventurer in the Vast\".",
 			"p": [
 				"The wall of the Adventurers' Hall keeps the names of the great ones, and for sixty years the highest name on it was Halden Farwalker's. He mapped more of the six kingdoms than all the Guild's surveyors together, and he is the reason the Guild has seven ranks: he said that six was not enough to tell the good from the great.",
-				"His last expedition went east past the old sea to the Drowned Kingdom, where the towers of a sunken court still stand up out of the water at low tide. His journal ends with a map and one line: \"Do not wake what sleeps under the tide.\" He saw Thalassor circling the drowned towers, as it has circled them since the Drowned Court went under, and he turned back. He never went out again. The Hall marked his last expedition \"unfinished\", and left it so.",
+				"His last expedition went south past Ashenfall to the Drowned Kingdom, where the towers of a sunken court still stand up out of the water at low tide. His journal ends with a map and one line: \"Do not wake what sleeps under the tide.\" He saw Thalassor circling the drowned towers, as it has circled them since the Drowned Court went under, and he turned back. He never went out again. The Hall marked his last expedition \"unfinished\", and left it so.",
 				"Some in the Hall believe the Drowned Court was the court of Maren the Drowned, the second of the Old Kings, who rowed out alone to speak with the deep and came back with webbed fingers. The archivists will not write it down. But they note that Maren's shell says the tide is the Undertow breathing, and that Farwalker's map puts the drowned towers exactly where the tides are strongest.",
-				"Six years before the ground opened, three parties of the Guild went out and did not come home: one in the Whispering Forest, one in the Frostreach, one on the Shattered Plains. One man of the forest party, Pell Odran, lived, and hid, and let the families believe all were dead. When Farwalker's granddaughter Nessa came to the Hall with his journal, it was the knight from the Stair-Keep who went east with her."
+				"Six years before the ground opened, three parties of the Guild went out and did not come home: one in the Whispering Forest, one in the Frostreach, one on the Shattered Plains. One man of the forest party, Pell Odran, lived, and hid, and let the families believe all were dead. When Farwalker's granddaughter Nessa came to the Hall with his journal, it was the knight from the Stair-Keep who went south with her."
 			]
 		},
 		{
@@ -1087,9 +1087,9 @@
 			"t": "XXXII. The Ashen Oath",
 			"lock": "Finish the storyline \"The Knight Who Lost Everything\".",
 			"p": [
-				"Forty years ago, under King Aldwin the Elder, miners of the crown were digging in the east for House Hesk's iron, under three towns that are not on any map now. They broke into something. The ground under the houses began to move like something breathing. Aldwin sent Ser Maren Holt, the best knight Aldmoor ever had, with two hundred soldiers.",
+				"Forty years ago, under King Aldwin the Elder, miners of the crown were digging in the south-west for House Hesk's iron, under three towns that are not on any map now. They broke into something. The ground under the houses began to move like something breathing. Aldwin sent Ser Maren Holt, the best knight Aldmoor ever had, with two hundred soldiers.",
 				"Holt told the towns to run, and they ran, and behind them Holt had the towns set alight with the thing still under them. A soldier named Dovrin lit the first fire on Holt's order, and wrote, years later, that he would do it again. Nine hundred people lived in the three towns. Not all of them ran fast enough. Before the fire Holt made the survivors swear, children and all, never to say what they had seen, so that nobody would ever dig there again. That is the Ashen Oath.",
-				"Aldwin used their silence. The court tried Holt for burning the towns and named the knight a traitor, and the trial buried the mine with the truth; House Hesk kept its iron. Holt never said a word in defence, because the oath was Holt's own. After the trial Holt walked east with no name and no sword. Garran Vale, who carried Holt's shield, drank to the name for forty years. Old Brenna, who lost two brothers, spat at it. Sister Tessel, who was seven, became the shrine-keeper of Ashenfall, and has never decided whether to forgive.",
+				"Aldwin used their silence. The court tried Holt for burning the towns and named the knight a traitor, and the trial buried the mine with the truth; House Hesk kept its iron. Holt never said a word in defence, because the oath was Holt's own. After the trial Holt walked back south-west with no name and no sword. Garran Vale, who carried Holt's shield, drank to the name for forty years. Old Brenna, who lost two brothers, spat at it. Sister Tessel, who was seven, became the shrine-keeper of Ashenfall, and has never decided whether to forgive.",
 				"Holt only put the thing to sleep. Forty years later, in the year the ground opened under Aldmoor, the ash grew warm again where the mine had been. The shrine-keeper says it breathed the way the floors of the Depths breathe. King Aldric, Aldwin's grandson, was never told."
 			]
 		},

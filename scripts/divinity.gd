@@ -213,11 +213,11 @@ func enter_root() -> void:
 	g.cave.dv = true
 
 
-## leaving a divine realm by its stairs: you come back up into the chapel yard
+## leaving a divine realm by its stairs: you come back up beside the marks in the plaza
 func came_back() -> void:
 	for s in g.town.stations:
 		if s.key == "dv:marks": g.player.x = s.x + 1.6; g.player.z = s.z
-	g.say("You climb back up into the chapel yard of Aldmoor.", Color("#e8dcc0"))
+	g.say("You climb back up among the eleven marks, in Aldmoor's plaza.", Color("#e8dcc0"))
 
 
 # ---------------------------------------------------------------- what each divine floor holds (dvFloor)

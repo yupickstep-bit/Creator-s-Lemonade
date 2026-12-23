@@ -25,7 +25,7 @@ const RGQ := {
 	"space": [{"k": "walk", "n": 3000, "d": "Walk 3,000 tiles of the Wyrmreach, so the distances learn your feet."}, {"k": "kill", "f": "w_shadow", "n": 12, "d": "Slay 12 Shadow Dragons. They eat my starlight."},
 		{"k": "giant", "id": "eye", "d": "Find the Rift-Eye of the Shattered Plains and look into it."}, {"k": "mats", "n": 8, "r": 5, "d": "Bring me 8 materials of rarity Legendary or better."},
 		{"k": "kill", "f": "night", "n": 30, "d": "Slay 30 monsters under the night sky."}, {"k": "visit", "x": 8250, "z": 260, "r": 160, "d": "Stand at the north-east edge of the world."},
-		{"k": "visit", "x": 4420, "z": 260, "r": 160, "d": "Stand at the north-west edge of the world."}, {"k": "ride", "n": 2000, "d": "Fly 2,000 tiles on a winged mount."},
+		{"k": "visit", "x": 260, "z": 260, "r": 160, "d": "Stand at the north-west edge of the world."}, {"k": "ride", "n": 2000, "d": "Fly 2,000 tiles on a winged mount."},
 		{"k": "titan", "id": "wraith", "d": "Defeat Nyx the Starless, who tries to put out the stars."}, {"k": "kill", "f": "wyrm", "n": 40, "d": "Slay 40 dragons of the Wyrmreach."}],
 	"time": [{"k": "floor", "n": 40, "d": "Clear floor 40 of the Forgeborn Depths."}, {"k": "titan", "id": "clock", "d": "Defeat the Chronomancer, my foolish student."},
 		{"k": "night", "n": 240, "d": "Keep watch for four minutes of a Wyrmreach night."}, {"k": "kill", "f": "w_bone", "n": 25, "d": "Slay 25 Bone Dragons. They should not be alive. Fix that."},

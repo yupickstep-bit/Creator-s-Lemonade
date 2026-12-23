@@ -494,7 +494,7 @@ const NOSAY := {"greed": ["\"All of it. Unlimited. Forever.\" I have heard that 
 	"more": ["Wishing for wishes. Every master tries it in the first hour. No. But wishes do come back, if you are patient: one every few days."],
 	"king": ["Vaseshamel asked never to end. I cannot unmake a wish; I can only regret one. Do not ask me again... unless you can think of a kinder way to ask."],
 	"blade": ["Those blades answer to an angel, not to a lamp. Go and ask her yourself. Bring bandages."],
-	"gods": ["I am a spark off an anvil. The Gods' gifts are theirs to give. I do know where they keep the door, though. Under a chapel, I hear."],
+	"gods": ["I am a spark off an anvil. The Gods' gifts are theirs to give. I do know where they keep the door, though. Under the plaza of Aldmoor, I hear."],
 	"will": ["No. I will move mountains, but I will not move a heart. Someone died to keep that rule, and I liked him. Bring them flowers instead."],
 	"dead": ["The dead belong to Othryx and Lefisha, and neither takes orders from a lamp. I am sorry. Truly."],
 	"harm": ["I grant wishes. I do not do murders. Ask for something for yourself."],

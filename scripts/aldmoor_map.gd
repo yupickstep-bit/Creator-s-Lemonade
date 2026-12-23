@@ -103,7 +103,7 @@ const LAMPS := [Vector2(6.6, 38.3), Vector2(17.0, 38.3), Vector2(28.4, 38.3), Ve
 ## side of the West Gate, not in its way (P3#20: Corwin stood in the passage)
 const PEOPLE := {"fountain": Vector2(30.2, 60.5), "market": Vector2(20.5, 6.5), "castle": Vector2(58.5, 40.5), "smithy": Vector2(11.5, 38.9),
 	"chapel": Vector2(35.5, 44.4), "tavern": Vector2(13.0, 54.5), "tower": Vector2(45.5, 30.9), "hall": Vector2(22.5, 19.9), "gate": Vector2(6.5, 44.0),
-	"store": Vector2(34.5, 30.9), "wand": Vector2(22.5, 42.1), "trader": Vector2(38.5, 6.6)}
+	"store": Vector2(34.5, 30.9), "wand": Vector2(22.5, 42.1), "trader": Vector2(38.5, 6.6), "office": Vector2(11.5, 61.0)}
 ## the town's animals' haunts (World2.animals_spawn): open street, 2 m clear of every house (P1#14: three stood on a
 ## house wall or by the tavern's door, and the goats and deer wandered indoors)
 const ANIMALS := [Vector2(24.5, 8.5), Vector2(45.5, 47.5), Vector2(60.5, 43.5), Vector2(25.5, 40.5), Vector2(52.5, 57.0), Vector2(70.5, 40.5)]

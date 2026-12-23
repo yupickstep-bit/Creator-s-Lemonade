@@ -104,7 +104,7 @@ func _draw_guild(x: float, y: float, R: Rect2) -> void:
 	for i in G.q.size(): y = _qrow(G.q[i], i, "a", x, y, R)
 	y += 10
 	if not at_guild:
-		_txt(Vector2(x, y + 14), "The quest board is at every Guild Master: in Aldmoor's plaza and in each kingdom.", 13, Color("#a8a2b4")); return
+		_txt(Vector2(x, y + 14), "The quest board is at every Guild Master: in Aldmoor's Market Row and in each kingdom.", 13, Color("#a8a2b4")); return
 	_txt(Vector2(x, y + 14), "Quest board · new quests every 15 minutes", 17, Color("#f6cf4e"))
 	_btn(Rect2(x + 420, y - 4, 220, 26), "Refresh now (%d coins)" % Q.refresh_cost(), "refresh", null, g.player.coins >= Q.refresh_cost())
 	_btn(Rect2(x + 650, y - 4, 200, 26), "Hire a companion", "hire", null, true, true)

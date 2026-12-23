@@ -22,7 +22,6 @@ const INTRO := {
 	"stable": ["Wenna the Stablemaster", ["\"Every rider needs a stable.\"", "I build stables for the creatures you tame out in the world. Walk up to one, leap on, and stay on.", "I keep the breeding pen as well, and I have a few pets looking for a home."]],
 	"trophies": ["The Keeper of Trophies", ["\"Every boss leaves something behind.\"", "Bring me what you take from the great beasts, and it hangs here for good."]],
 	"shrine": ["The Shrine of Lefisha", ["People leave coins and flowers here. Lefisha is the goddess of souls.", "Take the vow of her Church, and you may pray here once a day for each of twelve blessings. Which ones she answers depends on your Faith.", "Press T here to talk to her. She listens."]],
-	"grace": ["A Site of Grace", ["A quiet light where you can rest.", "Spend your skill points here, see your character, and buy the Tears of Immortality."]],
 }
 
 var g

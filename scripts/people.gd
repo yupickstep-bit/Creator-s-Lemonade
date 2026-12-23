@@ -31,8 +31,8 @@ const FOLK := [
 ## where the townsfolk go (AldmoorMap.PEOPLE: outside the shops, in the plaza, inside Rosa's tavern)
 const SPOT := AldmoorMap.PEOPLE
 const SPOTN := {"fountain": "by the well", "market": "at the market", "castle": "by the castle", "smithy": "at the smithy", "chapel": "at Lefisha's shrine",
-	"tavern": "at Rosa's tavern", "tower": "by the Enchanter's", "hall": "by the Adventurers' Guild", "gate": "by the West Gate", "store": "at the storeroom",
-	"wand": "by the Wand Shop", "trader": "by the material trader", "home": "at home", "patrol": "walking the walls"}
+	"tavern": "at Rosa's tavern", "tower": "by the Enchanter's", "hall": "by the Adventurers' Guild", "gate": "by the West Gate", "store": "by the Merchant's shop",
+	"wand": "by the Wand Shop", "trader": "by the material trader", "office": "by the Housing Office", "home": "at home", "patrol": "walking the walls"}
 ## goals that last: what each person is working towards (RGOALT)
 const GOALS := {
 	"jory": [{"k": "travel", "days": 2, "away": [7, 23], "txt": "travelling to play in another kingdom", "why": "A minstrel who stays in one town runs out of songs."}],
@@ -428,8 +428,8 @@ func _overheard(dt: float) -> void:
 ## where someone is right now, in words (rFolkWhere)
 func where(key: String) -> String:
 	if key == "n:Lefisha": return "at her shrine in the plaza, or in her lounge above the world"
-	if not key.begins_with("folk:"): return {"n:King Aldric": "on his dais in the plaza", "n:the Merchant": "at his shop on the north row", "n:the Gambler": "at the gambling house",
-		"n:the Enchanter": "at her house on the north row", "n:the Royal Steward": "in the Royal Treasury", "n:the Guild Master": "at the Adventurers' Guild"}.get(key, "around town")
+	if not key.begins_with("folk:"): return {"n:King Aldric": "on his dais in the plaza", "n:the Merchant": "at his shop on the north side of the plaza", "n:the Gambler": "at the gambling house",
+		"n:the Enchanter": "at her house on the north side of the plaza", "n:the Royal Steward": "in the Royal Treasury", "n:the Guild Master": "at the Adventurers' Guild"}.get(key, "around town")
 	var fid := key.substr(5)
 	for f in list:
 		if f.fid == fid:
@@ -616,7 +616,7 @@ func wedding(key: String) -> String:
 		vows = ["Lefisha takes your hands. Light pours from her fingers into yours.", "\"I have watched a thousand thousand souls. You are the one I chose to keep.\"",
 			"\"From this day, my lounge is your home, and my light goes with you into the Depths.\"", "You are married to Lefisha, goddess of souls."]
 	else:
-		vows = ["Brother Anselm raises his hands over the two of you at Lefisha's shrine.", "\"Before Lefisha and all of Aldmoor, do you take one another, in light and in dark?\"",
+		vows = ["Sister Maelis raises her hands over the two of you at Lefisha's shrine.", "\"Before Lefisha and all of Aldmoor, do you take one another, in light and in dark?\"",
 			"%s: \"%s\"" % [nm, Talk.p(["I do. I always will.", "I do. Gods, I do.", "Yes. Yes, I do.", "I do, and I would again."])], "You: \"I do.\"", "You are married to %s. The whole town cheers." % nm]
 	g.life.weddings = int(g.life.get("weddings", 0)) + 1
 	g.player.recompute()
