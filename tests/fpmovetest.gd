@@ -159,6 +159,15 @@ func _ready() -> void:
 		for sd in ["R", "L"]:
 			if not ResourceLoader.exists(FPArms.HANDS[k][sd]): hm.append(FPArms.HANDS[k][sd])
 	check(hm.is_empty(), "the modelled hands (fist, open, bow-string pinch, both sides) are in the project %s" % [hm])
+	# skin under clothes is drawn 8 mm further in, zone by zone (data/part_cover.json): hands that carried the zone of the
+	# torso or the hips fell to splinters in a shift or a loincloth, in both views
+	var A := []; A.resize(Mesh.ARRAY_MAX); A[Mesh.ARRAY_VERTEX] = PackedVector3Array([Vector3.ZERO, Vector3.RIGHT, Vector3.UP])
+	var hand := MeshInstance3D.new(); hand.mesh = ArrayMesh.new(); (hand.mesh as ArrayMesh).add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, A)
+	FPArms._fit_mesh(hand, 1.0, Color.WHITE)
+	var zone := int(round(1.0 - (hand.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2] as PackedVector2Array)[0].y)) / 10
+	var over: Array = PeopleKit.cover.clothes.keys().filter(func(k): return int(PeopleKit.cover.clothes[k].get("tuck", 0)) >> zone & 1)
+	hand.free()
+	check(zone == 4 and over == ["gloves"], "nothing but gloves pulls the skin of the modelled hands in (zone %d, %s)" % [zone, over])
 	check(FPArms.D().get("grip_in_hand") is Array and FPArms.D().get("hand_fix", {}).has("R") and FPArms.D().get("hand_fix", {}).has("L"), "the grip's place in the fist and the hand's turn are set (data/fp_arms.json)")
 	check(g.fp_moves != null, "the view model plays the moves")
 	# the weapon in your other hand swings the LEFT arm (it used to swing the right one), and a bare left punch is

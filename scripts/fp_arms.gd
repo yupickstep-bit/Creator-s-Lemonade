@@ -27,6 +27,7 @@ const HANDS := {"fist": FIST, "open": {"R": "res://assets/models/fp/open_R.glb",
 	"pinch": {"R": "res://assets/models/fp/pinch_R.glb", "L": "res://assets/models/fp/pinch_L.glb"},
 	"punch": {"R": "res://assets/models/fp/punch_R.glb", "L": "res://assets/models/fp/punch_L.glb"}}
 const FIST_KNUCKLE := 0.088   # the fist model's wrist-to-knuckle length (tools/art_kit/scripts/fp_fist.py)
+const HAND := -39.0   # "bare skin on a hand" as the people shader reads it from UV2.y (1 - code 40). Not read off the body's own hand: a woman's thumb carries the torso's code, and whatever she wore there pulled every finger in to splinters
 
 var body: Node3D = null
 var skel: Skeleton3D = null
@@ -160,14 +161,13 @@ static func hand_material(root: Node3D, sk: Skeleton3D) -> Array:
 			var nmm := str(m.name).to_lower()
 			var r := 2 if ("glove" in nmm or "gauntlet" in nmm) else (1 if "body" in nmm else 0)
 			if r <= rank: continue
-			var u2 = A[Mesh.ARRAY_TEX_UV2]; var cc = A[Mesh.ARRAY_COLOR]
-			var reg: float = (u2 as PackedVector2Array)[hv].y if u2 is PackedVector2Array and hv < (u2 as PackedVector2Array).size() else 0.0
+			var cc = A[Mesh.ARRAY_COLOR]
 			var col: Color = (cc as PackedColorArray)[hv] if cc is PackedColorArray and hv < (cc as PackedColorArray).size() else Color.WHITE
 			rank = r
-			best = [m.name, m.material_override if m.material_override != null else src.surface_get_material(s), reg, col, huv]
+			best = [m.name, m.material_override if m.material_override != null else src.surface_get_material(s), col, huv]
 	if best.is_empty(): return [null, []]
 	var mat: Material = best[1]
-	if mat is BaseMaterial3D: mat = _flat_of(mat as BaseMaterial3D, best[4])
+	if mat is BaseMaterial3D: mat = _flat_of(mat as BaseMaterial3D, best[3])
 	return [mat, best]
 
 
@@ -256,7 +256,7 @@ func _add_fists() -> void:
 				if m.material_override != null: best[1] = m.material_override
 	hand_mat = best[1] if not best.is_empty() else null
 	if OS.get_environment("FP_LOG") != "" and not best.is_empty(): print("fp_arms: fist wears %s from '%s' (%s)" % [hand_mat.get_class() if hand_mat else "nothing", best[0], "the hand's own material" if not (hand_mat is BaseMaterial3D) else "a flat copy"])
-	if hand_mat is BaseMaterial3D: hand_mat = _flat_of(hand_mat as BaseMaterial3D, best[4])
+	if hand_mat is BaseMaterial3D: hand_mat = _flat_of(hand_mat as BaseMaterial3D, best[3])
 	add_hands(rig, hand_mat, best)
 	fists = {}
 	for s in ["R", "L"]:
@@ -319,7 +319,7 @@ static func rig_of(sk: Skeleton3D) -> Dictionary:
 
 ## put the three modelled hands on each side of a rig, under a node that follows the hand (not a BoneAttachment: the
 ## rig's own hand is shrunk away under them, and the models must not shrink with it). fit is a hand surface's
-## [name, material, region, colour, uvs] for the people shader, or [] for a plain material
+## [name, material, colour, uvs] for the people shader, or [] for a plain material
 static func add_hands(R: Dictionary, mat: Material, fit: Array) -> void:
 	var sk: Skeleton3D = R.skel
 	for s in ["R", "L"]:
@@ -333,7 +333,7 @@ static func add_hands(R: Dictionary, mat: Material, fit: Array) -> void:
 			var f: Node3D = ps.instantiate()
 			f.scale = Vector3.ONE * float(R.msc[s])
 			for fm in f.find_children("*", "MeshInstance3D", true, false):
-				if not fit.is_empty(): _fit_mesh(fm as MeshInstance3D, f.scale.x, float(fit[2]), fit[3])
+				if not fit.is_empty(): _fit_mesh(fm as MeshInstance3D, f.scale.x, fit[2])
 				(fm as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				(fm as MeshInstance3D).custom_aabb = AABB(Vector3(-4, -4, -4), Vector3(8, 8, 8))
 				if mat != null: (fm as MeshInstance3D).material_override = mat
@@ -533,7 +533,7 @@ static func _flat_of(m: BaseMaterial3D, uvs: PackedVector2Array) -> Material:
 
 ## give the fist what the people shader reads: rest position in UV (x, y) and UV2.x (z), the hand's region in UV2.y,
 ## its tint in COLOR (scripts/people/character.gdshader)
-static func _fit_mesh(mi: MeshInstance3D, sc: float, reg: float, col: Color) -> void:
+static func _fit_mesh(mi: MeshInstance3D, sc: float, col: Color) -> void:
 	var src := mi.mesh as ArrayMesh
 	if src == null: return
 	var out := ArrayMesh.new()
@@ -545,7 +545,7 @@ static func _fit_mesh(mi: MeshInstance3D, sc: float, reg: float, col: Color) -> 
 		var C0 = A[Mesh.ARRAY_COLOR]
 		var has_c: bool = C0 is PackedColorArray and (C0 as PackedColorArray).size() == V.size()
 		for i in V.size():
-			var r := V[i] * sc; U.append(Vector2(r.x, r.y)); U2.append(Vector2(r.z, reg))
+			var r := V[i] * sc; U.append(Vector2(r.x, r.y)); U2.append(Vector2(r.z, HAND))
 			var k: float = (C0 as PackedColorArray)[i].r if has_c else 1.0
 			C.append(Color(col.r * k, col.g * k, col.b * k, col.a))
 		A[Mesh.ARRAY_TEX_UV] = U; A[Mesh.ARRAY_TEX_UV2] = U2; A[Mesh.ARRAY_COLOR] = C
@@ -602,13 +602,11 @@ func _arms_only(m: MeshInstance3D):
 				nh += 1; hv = v
 				if UVA is PackedVector2Array and v < (UVA as PackedVector2Array).size() and nh % 3 == 0 and huv.size() < 96: huv.append(UVA[v])
 		if nh > 20 and src.surface_get_material(s) != null:
-			# the people shader reads rest positions from UV/UV2, its region from UV2.y and a tint from COLOR:
-			# keep a hand vertex's region and colour for the fist
-			var u2 = A[Mesh.ARRAY_TEX_UV2]; var cc = A[Mesh.ARRAY_COLOR]
-			var reg: float = (u2 as PackedVector2Array)[hv].y if u2 is PackedVector2Array and hv < (u2 as PackedVector2Array).size() else 0.0
+			# the people shader reads rest positions from UV/UV2 and a tint from COLOR: keep a hand vertex's colour for the fist
+			var cc = A[Mesh.ARRAY_COLOR]
 			var col: Color = (cc as PackedColorArray)[hv] if cc is PackedColorArray and hv < (cc as PackedColorArray).size() else Color.WHITE
 			if not _hand_mats.has(ck): _hand_mats[ck] = []
-			_hand_mats[ck].append([m.name, src.surface_get_material(s), reg, col, huv])
+			_hand_mats[ck].append([m.name, src.surface_get_material(s), col, huv])
 		var I = A[Mesh.ARRAY_INDEX]
 		if not (I is PackedInt32Array) or (I as PackedInt32Array).is_empty():
 			I = PackedInt32Array(); for v in nv: I.append(v)

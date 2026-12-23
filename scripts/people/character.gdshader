@@ -60,7 +60,7 @@ void vertex() {
 	int code = int(round(1.0 - UV2.y));
 	int r = code % 10;
 	zone = code / 10;
-	if (zone > 4 && abs(UV.x) > 0.3) { zone = 4; }   // a hanging hand is at hip height, and the man's fingers carry the hips' code: a loincloth pulled them in to sticks
+	if (abs(UV.x) > 0.3 && zone != 2 && zone != 3) { zone = 4; }   // past the arm it is the hand: hanging at hip height, his fingers carry the hips' code and her thumbs the torso's, so a loincloth or a shift pulled them in to sticks
 	part = vec4(float(r == 1), float(r == 4), float(r == 5), float(r == 6));
 	rnrm = NORMAL;      // good enough for the triplanar weights (rest-ish orientation)
 	if (mode == 0 && ((tuck_mask >> zone) & 1) == 1) { VERTEX -= NORMAL * 0.008; }
