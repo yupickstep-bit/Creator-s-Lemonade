@@ -465,7 +465,7 @@ func wave(w: Dictionary) -> void:
 			m.set_shader_parameter("power", smoothstep(1.0, T / (T + 0.35), k)))
 		_snd(["blast_big", -9, 0.6])
 	elif not w.has("spikes"):
-		kit().air(_true(a + f * 0.9 + Vector3(0, 1.0, 0)), 1.2, 0.3, {"face": f, "v": 14.0})
+		kit().air(_true(a + f * 0.9 + Vector3(0, 1.0, 0)), 1.2, 0.3, {"face": f, "v": 14.0, "power": 0.5})
 		if _low(): return
 		var c := kit().rift(a.x + f.x * 0.7, a.z + f.z * 0.7, a.x + f.x * len, a.z + f.z * len, 0.9 if float(w.w) < 2.0 else 2.2, "gold")
 		_bit(c, T, func(k): AttackFx.show_k(c, k), func(): kit().landed(c))
@@ -738,8 +738,8 @@ func _put(id: String) -> void:
 			var x := _sheet(q, s.m); x.extra_cull_margin = 16000.0; s.m.render_priority = -128; n.add_child(x)
 		"storm_cloud":
 			n.position += _cloud_at(); s.next = 0.0
-			for l in [{"s": "smoke", "n": 16, "life": [1.2, 2.2], "size": [0.55, 1.0], "v": [0.02, 0.12], "dir": "ball", "grow": "puff", "spin": true, "cover": 0.95, "fade": [0.25, 0.4], "body": [0.2, 0.215, 0.27], "go": true},
-					{"s": "smoke", "n": 9, "life": [0.9, 1.6], "size": [0.35, 0.6], "v": [0.02, 0.1], "dir": "ball", "grow": "puff", "spin": true, "cover": 0.8, "fade": [0.25, 0.4], "body": [0.6, 0.65, 0.8], "go": true, "q": 1}]:
+			for l in [{"s": "smoke", "n": 22, "life": [1.2, 2.2], "size": [0.55, 1.0], "v": [0.02, 0.12], "dir": "ball", "grow": "puff", "spin": true, "cover": 0.95, "fade": [0.25, 0.4], "body": [0.16, 0.19, 0.3], "go": true},
+					{"s": "smoke", "n": 9, "life": [0.9, 1.6], "size": [0.35, 0.6], "v": [0.02, 0.1], "dir": "ball", "grow": "puff", "spin": true, "cover": 0.8, "fade": [0.25, 0.4], "body": [0.32, 0.38, 0.56], "go": true, "q": 1}]:
 				if int(l.get("q", 0)) > AttackFx.tier(): continue
 				var p := _emit(l, "storm", n); p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX; p.emission_box_extents = Vector3(0.62, 0.1, 0.62) if not l.has("q") else Vector3(0.4, 0.08, 0.4); p.preprocess = 1.0
 				if l.has("q"): p.position.y = 0.16
@@ -870,9 +870,10 @@ func _blades(s: Dictionary) -> void:
 	for f in Powers.R.blade_storm.fx: if f.k == "pulse": s.R = float(f.r) - s.long   # (their tips cut just as far as it hits)
 	for i in [4, 7, 9, 11][AttackFx.tier()]:
 		var x := one if i == 0 else one.duplicate(); s.n.add_child(x); s.L.append(x); s.r.append(1.0)
-		if _low(): continue
+		if _low() or s.bare: continue
 		var t := BladeTrail.new(); t.top_level = true; t.smooth = true; s.n.add_child(t); s.tr.append(t)
-		if s.bare: t.col = Color(1.0, 0.3, 0.05)
+	if s.bare and not _low():   # (embers stay in the air behind them: a ribbon looked like a stick the fist sits on)
+		s.em = _emit({"s": "spark", "n": 110, "life": [0.25, 0.7], "size": [0.008, 0.02], "v": [0.1, 0.8], "dir": "ball", "g": -1.5, "len": 3.0, "go": true}, "fire", s.n, false); s.em.emission_shape = CPUParticles3D.EMISSION_SHAPE_POINTS
 	kit().follow(s.n, "pw_whirl", "stone", 1.0)
 
 
@@ -884,19 +885,18 @@ func _skin_of(lk: String, power := 0.6) -> ShaderMaterial:
 ## round and round at the reach they cut to, drawn in before a wall, below the middle of your sight
 func _spin(s: Dictionary, dt: float) -> void:
 	s.a = float(s.a) - dt * TAU / 1.15
-	var c: Vector3 = _true(_me() + Vector3(0, g.player.jy, 0))
+	var c: Vector3 = _true(_me() + Vector3(0, g.player.jy, 0)); var A := PackedVector3Array()
 	for i: int in s.L.size():
 		var a: float = s.a + i * TAU / s.L.size(); var v := Vector3(cos(a), 0, sin(a)); var r: float = s.R
 		while r > 0.9 and g.dun.is_wall(c.x + v.x * r, c.z + v.z * r): r -= 0.3
 		s.r[i] = minf(r, move_toward(float(s.r[i]), r * s.k, dt * 6.0))
 		var x: Node3D = s.L[i]; var on := Vector3(sin(a), 0, -cos(a)); var at := c + v * float(s.r[i]) + Vector3(0, 0.78 + 0.16 * sin(a * 2.0 + i), 0)
 		var B := _punch_way(on + v * 0.35, "R", (v * 3.0 + Vector3.DOWN).normalized()) if s.bare else AttackFx._along((v + on * 0.35 + Vector3(0, 0.12, 0)).normalized())
-		x.global_transform = Transform3D(B.scaled(x.scale), at); x.visible = s.k > 0.05
+		x.global_transform = Transform3D(B.scaled(x.scale), at); x.visible = s.k > 0.05; A.append(at - c - on * 0.15)
 		if s.tr.is_empty(): continue
-		var e := Vector3.UP if s.bare else x.global_basis.y.normalized()
-		if s.bare: s.tr[i].push(at - e * 0.09, at + e * 0.05, 0.6 * s.k)   # (a line of embers, no curtain)
-		else: s.tr[i].push(at + e * s.long * 0.7, at + e * s.long, 0.6 * s.k)   # (their tips' way, no fan)
-		s.tr[i].tick(dt)
+		var e := x.global_basis.y.normalized()
+		s.tr[i].push(at + e * s.long * 0.7, at + e * s.long, 0.6 * s.k); s.tr[i].tick(dt)   # (their tips' way, no fan)
+	if s.has("em"): s.em.emission_points = A; s.em.emitting = s.go; s.em.seed = randi()
 
 
 # ---------------------------------------------------------------- a giant
