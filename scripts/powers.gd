@@ -549,6 +549,7 @@ func thirst() -> float: return steal(stat("ls"))
 ## Game.hit, at its end: your blow landed for d. What it sets off
 func after_hit(e, d: float, w: Dictionary) -> void:
 	var k := kind(w, false)
+	if k > 0 and allies: allies.echo(e, _d0)
 	if k == 0 or _fx.is_empty(): return
 	var d0 := _d0
 	var punch: bool = w.get("fist", false); var fist: bool = punch or w.get("spfist", false)
@@ -567,7 +568,6 @@ func after_hit(e, d: float, w: Dictionary) -> void:
 	if fist and e.burn > 0.0 and slowed(e) and fused("fire_and_ice") and clock >= float(e.get_meta("fai", -9.0)):
 		e.set_meta("fai", clock + float(FU.fire_and_ice.every))
 		burst(e.x, e.z, float(FU.fire_and_ice.r), float(FU.fire_and_ice.x), "fire", e)
-	if k == 1 and allies: allies.echo(e, d0)
 
 
 ## the second fist lands (the foe is handed over in an Array: it may be gone by now)

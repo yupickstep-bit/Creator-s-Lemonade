@@ -782,6 +782,12 @@
    ],
    "scale": 0.55
   },
+  "power:wolf": {
+   "models": [
+    "wolf"
+   ],
+   "scale": 0.45
+  },
   "pet:wolf": {
    "models": [
     "pet_wolf"

@@ -78,9 +78,12 @@ func _setup(body: Folk) -> void:
 	if bix.has("chest"): chest_rest = sk.get_bone_global_rest(bix.chest)
 	# the modelled hands, in what your hands wear (not headless: there is no mesh data to read the material from)
 	if DisplayServer.get_name() != "headless":
-		var hm := FPArms.hand_material(body.model, sk)
+		var hm := _hand_look(body, sk)
 		FPArms.add_hands(R, hm[0], hm[1])
 		hands_ok = true
+
+
+func _hand_look(body: Folk, sk: Skeleton3D) -> Array: return FPArms.hand_material(body.model, sk)
 
 
 ## where the view model's grip lands on this body, in skeleton space at rest (before the chest's own movement)
