@@ -150,12 +150,9 @@ func _ready() -> void:
 		if g.tp.on != on: g.tp.toggle()
 		await frames(3)
 		p.swing = 0.25
-		var t0 := Time.get_ticks_usec()
-		var el := 0.0
-		while p.swing > 0.05:
-			await get_tree().process_frame
-			el += get_process_delta_time()
-		rate[on] = (0.25 - p.swing) / maxf(0.0001, el)
+		var t0: float = g.time   # (the game's own clock: it cuts a slow frame short, a busy machine's doesn't)
+		while p.swing > 0.05: await get_tree().process_frame
+		rate[on] = (0.25 - p.swing) / maxf(0.0001, g.time - t0)
 		p.swing = 0.0
 	print("  swing runs down at %.3f/s (third person) and %.3f/s (first person)" % [rate[true], rate[false]])
 	check(absf(rate[true] - rate[false]) < 0.15 * rate[false], "the swing's timing is the same in both views")
