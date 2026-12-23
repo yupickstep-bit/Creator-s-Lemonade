@@ -90,7 +90,7 @@ const KWORKS := {"guild": [13, 27, 7, 5, "e"], "mtrade": [25, 25, 7, 5, "w"]}   
 const T_MOUND := 20
 const T_HWALL := 21
 const T_HFLOOR := 22
-const HOMEN := {"plains": "Meadowbrook Cottage", "forest": "Fernhollow Lodge", "frost": "Snowpine Cabin", "hell": "Emberhold", "divine": "Sunspire Retreat", "desert": "Oasis House"}   # the ten warcamps of the Yornlands: {id, name, c, x, z, g: "m" or "f"}
+const HOMEN := {"plains": "Meadowbrook Cottage", "forest": "Fernhollow Lodge", "frost": "Snowpine Cabin", "hell": "Emberhold", "divine": "Sunspire Retreat", "desert": "Oasis House"}   # the ten old camps of the Yornlands, its strongholds now (names and owners: YornWar): {id, name, c, x, z, g: "m" or "f"}
 const PRINCES := [["vos", "Warlord Aldren Vos", "#3a6ad0"], ["thal", "Warlord Corvane Thal", "#c83a3a"], ["dane", "Warlord Merrick Dane", "#3aa85a"],
 	["gath", "Warlord Sorell Gath", "#e0a020"], ["kord", "Warlord Vashen Kord", "#8a3ac8"], ["reyne", "Warlord Torvald Reyne", "#e07a20"],
 	["calloway", "Warlord Isra Calloway", "#20b0b8", "f"], ["hale", "Warlord Brannoc Hale", "#8a5a3a"], ["venn", "Warlord Lysa Venn", "#e05aa0", "f"], ["moor", "Warlord Garrick Moor", "#d8d8e0"]]
@@ -442,7 +442,7 @@ static func _giants() -> void:
 				if x * x + z * z <= 36: _op(T.x + x, T.z + z, T_PLAZA)
 
 
-## the ten warlords' camps in the Yornlands: a plateau with a palisade, and bridges out in four directions (spPlan)
+## the ten strongholds in the Yornlands: a plateau with a palisade, and bridges out in four directions (spPlan)
 static func _camps() -> void:
 	var SPX0 := LOFS + 2 * WB; var SPZ0 := LOFS + 2 * WB; var WN0 := 8448
 	var sp: Array = []

@@ -243,7 +243,7 @@ func _ready() -> void:
 					if g.wild.tile(floori(q.x), floori(q.y)) in [Wild.T_TREE, Wild.T_ROCK]: blocked_ways.append("%s %s" % [KK.id, ov])
 	check(blocked_ways.is_empty(), "no tree or rock stands in the way out of any kingdom gate (%s)" % [blocked_ways.slice(0, 6)])
 	# ---------------------------------------------------------------- camps
-	var CP: Dictionary = Realms.camps[0]
+	var CP: Dictionary = Realms.camps[1]   # an outpost (0 is a capital)
 	var PV: Dictionary = Shattered.plans.get("c:" + str(CP.id), {})
 	check(not PV.is_empty(), "%s's warcamp has its pavilion" % CP.name)
 	if not PV.is_empty():

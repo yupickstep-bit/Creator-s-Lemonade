@@ -3,8 +3,7 @@ class_name World2
 ## Part 49: the world and its towns, finishing what was left (ports of rme* (the map you uncover, waypoints and their
 ## beams), gFar* (the far view), rwx* (seeded rain that people react to), ww* (danger warnings, the signpost at the
 ## gate, land danger on the big map, the roads out of Aldmoor), SWING/addGate (Aldmoor's west gate swings open),
-## fdFauna for the town (hens, cats, dogs, goats, pigs, sheep, a cow and a horse in Aldmoor), campFallTick/
-## campOccupy/campRetakeCheck (warcamps that fall to the Chasmborn and can be won back) and compD/compTick
+## fdFauna for the town (hens, cats, dogs, goats, pigs, sheep, a cow and a horse in Aldmoor) and compD/compTick
 ## (a guild member who travels with you)).
 
 const FOG_C := 32
@@ -32,7 +31,7 @@ var far_boxes: MultiMeshInstance3D = null
 var far_mat: ShaderMaterial = null
 var tree_mat: ShaderMaterial = null
 var far_c = null
-# rain, warnings, the sign, the gate, animals, camps, companions
+# rain, warnings, the sign, the gate, animals, companions
 var rain_k := 0.0
 var no_wx := false             # tests and pictures can hold the weather still
 var warned := {}
@@ -42,7 +41,6 @@ var gate_open := 0.0
 var animals: Array = []
 var amesh := {}
 var amat: StandardMaterial3D
-var camp_ra := {}
 var comp = null              # the ally dictionary in roads.allies
 var comp_t := 0.0
 var cler_t := 0.0
@@ -613,71 +611,6 @@ func animals_tick(dt: float) -> void:
 			a.node.get_child(0).rotation.x = (sin(a.ph * 0.8) * 0.2 + 0.15) if a.k in ["hen", "goat", "sheep", "cow", "horse", "pig"] else 0.0   # grazing, pecking
 
 
-# ================================================================ warcamps that can fall (campFallTick, campOccupy, campRetakeCheck)
-
-func camp_tick(dt: float) -> void:
-	var S = g.shattered
-	if S == null: return
-	for C in Realms.camps:
-		var st: Dictionary = S.camp_state(C.id)
-		if float(st.get("fall", 0.0)) > 0.0:
-			if Time.get_unix_time_from_system() - float(st.fall) > 1500.0 and not g.enemies.any(func(e): return e.get_meta("occ", "") == C.id and e.hp > 0.0):
-				st.fall = 0.0; st.g = 40; S.unbuild(C.id)
-				if Vector2(g.player.x - C.x, g.player.z - C.z).length() < 400.0: g.say("%s's soldiers have retaken their warcamp." % C.name, Color(C.c).lightened(0.3))
-			continue
-		if S.built.has(C.id): continue   # you're there: the raids are the ones you can see
-		camp_ra[C.id] = float(camp_ra.get(C.id, 240.0 + randf() * 120.0)) - dt
-		if float(camp_ra[C.id]) > 0.0: continue
-		camp_ra[C.id] = 240.0 + randf() * 120.0
-		var storm: bool = g.roads.storm.get("ph", "none") != "none"
-		var stren := (40.0 + randf() * 100.0) * (1.7 if storm else 1.0)
-		if float(st.g) < stren:
-			st.fall = Time.get_unix_time_from_system(); st.g = 0
-			if g.in_wild: g.say("Word comes: %s's camp has fallen to the Chasmborn!" % C.name, Color("#ff7a5a"))
-		else: st.g = maxi(0, int(st.g) - roundi(stren * 0.6))
-
-
-## a fallen camp is ash and Chasmborn when you get there (campRuin, campOccupy); shattered.build calls this
-func camp_fallen_build(C: Dictionary, n: Node3D) -> void:
-	var ash := HouseKit.mat("world/old_timber", Color(0.34, 0.31, 0.29)); var bl := Art.cloth("burlap", Color("#2c2622"))   # charred poles, scorched cloth
-	var cm := CylinderMesh.new(); cm.top_radius = 0.25; cm.bottom_radius = 1.6; cm.height = 0.8; cm.radial_segments = 28; cm.rings = 7
-	var heap := WorldArt.rumple(cm, 0.75, 0.55)   # a tent's cloth, down in a heap over its poles
-	for k in Shattered.tents():
-		var q := Shattered.tent_at(k)
-		var cn := MeshInstance3D.new(); cn.mesh = heap; cn.material_override = bl; cn.position = Vector3(q.x, 0.32, q.z); cn.rotation.y = q.y + k * 1.9; n.add_child(cn)
-		for i in 3: HouseKit._box(cn, Vector3(0.08, 1.9, 0.08), Vector3(cos(i * 2.1), 0.2, sin(i * 2.1)) * 0.55, ash).rotation = Vector3(0.5 + i * 0.25, i * 2.1, 0.4)
-	var P: Dictionary = Shattered.plans.get("c:" + str(C.id), {})   # the pavilion burnt down to its low cloth walls (still in the way)
-	if not P.is_empty(): Shattered.draw_pavilion(n, P, 0.0, bl, true)
-	for q in [Vector2(-4, -4), Vector2(4, -4), Vector2(-4, 4), Vector2(4, 4)]:
-		HouseKit._box(n, Vector3(0.18, 2.2, 0.18), Vector3(q.x, 1.1, q.y), ash).rotation.z = 0.3
-	Signs.posted(n, "The fallen warcamp of " + str(C.name).trim_prefix("Warlord "), Vector3(0, 0, 23.0), 0.0, Color("#ff7a5a"), 4.4)
-	if g.enemies.any(func(e): return e.get_meta("occ", "") == C.id): return
-	var lv: int = Wild.level_at(C.x, C.z) + 4
-	for i in 10:
-		var q = g.shattered.spot(C.x + 0.5, C.z + 0.5, 2.0, 14.0, true)
-		if q != null:
-			var e = g.shattered.vb_spawn(["soldier", "soldier", "caller", "brute", "wraith", "crawler"].pick_random(), q.x, q.y, lv)
-			if e != null: e.set_meta("occ", C.id)
-	var q2 = g.shattered.spot(C.x + 0.5, C.z + 0.5, 1.0, 6.0, true)
-	if q2 != null:
-		var L = g.shattered.vb_spawn("lord", q2.x, q2.y, lv + 2)
-		if L != null: L.set_meta("occ", C.id)
-	g.say("%s's camp is in the hands of the Chasmborn. Clear them out to win it back!" % C.name, Color("#ff7a5a"))
-
-
-func on_kill(e) -> void:
-	if not e.has_meta("occ"): return
-	var id: String = e.get_meta("occ")
-	if g.enemies.any(func(o): return o != e and o.get_meta("occ", "") == id and o.hp > 0.0): return
-	var S = g.shattered; var st: Dictionary = S.camp_state(id)
-	if float(st.get("fall", 0.0)) <= 0.0: return
-	st.fall = 0.0; st.g = 80
-	var C: Dictionary = S.camp_of(id)
-	S.pr_add(id, 40)
-	g.say("You drive the Chasmborn out. %s's banner flies over the camp again." % C.get("name", "The warlord"), Color("#ffd84a")); Sfx.play("level", -4.0)
-	S.unbuild(id)
-
-
 # ================================================================ a guild member who travels with you (GMEM, compD, compTick)
 
 const GMFIRST := ["Lyra", "Bram", "Kestrel", "Odo", "Mirabel", "Tavish", "Sera", "Garrick", "Wren", "Ilse", "Corin", "Nadia", "Fenn", "Rosalind", "Hugo", "Elspeth", "Dax", "Marigold", "Torvin", "Yuna", "Bastien", "Pip", "Greta", "Soren", "Isolde", "Jory", "Tamsin", "Rook", "Vesna", "Ambrose"]
@@ -823,7 +756,6 @@ func tick(dt: float) -> void:
 	if g.in_wild and not (sign != null and is_instance_valid(sign)) and g.turn(): sign_build()
 	gate_tick(dt)
 	animals_tick(dt)
-	camp_tick(dt)
 	comp_tick(dt)
 
 

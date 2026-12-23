@@ -97,6 +97,7 @@ func _ready() -> void:
 	realm_world = RealmWorld.new(); realm_world.g = self; add_child(realm_world)
 	gates = Gates.new(); gates.g = self; add_child(gates)
 	shattered = Shattered.new(); shattered.g = self; add_child(shattered)
+	yorn = Yornlands.new(); yorn.g = self; add_child(yorn)   # the two crowns' war over the Yornlands (scripts/yorn/yornlands.gd)
 	places = Places.new(); places.g = self; add_child(places)
 	vast = Vast.new(); vast.g = self; add_child(vast)   # the giants of the first age (Part 39)
 	wyrm = Wyrm.new(); wyrm.g = self; add_child(wyrm)   # the Wyrmreach: dragons, Anelse, the God Dragons (Part 40)
@@ -115,7 +116,7 @@ func _ready() -> void:
 	spec = Spec.new(); spec.g = self; add_child(spec)   # the 13 specialization traditions (Part 48)
 	powers = Powers.new(); powers.g = self; add_child(powers)   # the 71 powers (scripts/powers.gd)
 	split = Split.new(); split.g = self; add_child(split)   # two players on one screen (Part 50)
-	world2 = World2.new(); world2.g = self; add_child(world2)   # the map you uncover, the far view, rain, the signpost, the gate, animals, camps, companions (Part 49)
+	world2 = World2.new(); world2.g = self; add_child(world2)   # the map you uncover, the far view, rain, the signpost, the gate, animals, companions (Part 49)
    # the Sleeper Below, Satan, the gates of Aldmoor (Part 47)   # the loading screen, key rebinding, save backups, the reach arc (Part 46)   # alpha and water monsters, Mythical items, the Coin Cave (Part 45)
 	story.add_ach()   # the storylines' achievements, now that the achievements page exists
 	div.add_lore()   # the Divinity's chapters and journal pages
@@ -459,6 +460,7 @@ var mind: FoeMind            # what they notice, remember and want (scripts/foe_
 var kit: AttackFx            # their attacks' effects: bursts, bolts, breath, marks, beams (scripts/attack_fx.gd)
 var feel: CombatFeel         # hit-stop, kicks, knockback, hit sounds, warnings, the perfect dodge (scripts/combat_feel.gd)
 var shattered: Shattered
+var yorn: Yornlands
 var places: Places
 var vast: Vast
 var wyrm: Wyrm
@@ -524,7 +526,7 @@ func leave_wild() -> void:
 	structs.clear()
 	realm_world.clear()
 	gates.clear()
-	shattered.clear()
+	yorn.clear()
 	places.clear()
 	Wild.deep = false
 	sky.indoor = false
@@ -578,10 +580,6 @@ func wild_tick(dt: float) -> void:
 		var pool: Array = DB.MONS.filter(func(m): return not m.get("boss", false) and int(m.get("minF", 1)) <= max(1, lv) and m.body in B.bodies and not (m.get("el", "") in B.noel) and StartArea.pool_ok(m, x, z))
 		if pool.is_empty(): pool = DB.MONS.filter(func(m): return not m.get("boss", false) and int(m.get("minF", 1)) <= 1 and StartArea.pool_ok(m, x, z))
 		if pool.is_empty(): continue
-		if bk == "shattered" and randf() < 0.3:
-			var ve = shattered.vb_spawn(["soldier", "crawler", "wraith", "skull", "caller"].pick_random(), x, z, lv)
-			ve.set_meta("wild", true)
-			break
 		var wm = Wyrm.wild_mon(lv) if bk == "wyrm" else null   # dragons fill the Wyrmreach
 		var f0 := floor_n; floor_n = lv
 		var e := spawn(wm if wm != null else pool.pick_random(), x, z)
@@ -1114,12 +1112,12 @@ func _frame(dt: float) -> void:
 	quests.tick(dt)
 	gates.banner_t -= dt; gates.card_t -= dt   # the gates' banner and clear screen fade wherever you are
 	if in_wild:
-		wild_tick(dt); realm_world.tick(dt); gates.tick(dt); shattered.tick(dt); places.tick(dt)
+		wild_tick(dt); realm_world.tick(dt); gates.tick(dt); shattered.tick(dt); yorn.tick(dt); places.tick(dt)
 		if not in_wild: return
 		if not Wild.deep: fauna.tick(dt)
 		sky.indoor = realm_world.in_dun != "" or Wild.deep or king.fog_cap() > 0.0   # the hollow mountain is dark inside
 	realm_t -= dt
-	if realm_t <= 0.0: realm_t = 5.0; Realms.tick(self)
+	if realm_t <= 0.0: realm_t = 5.0; Realms.tick(self); yorn.clock()
 	dip_t -= dt
 	if dip_t <= 0.0: dip_t = 45.0; Realms.dip_tick(self)
 	if in_town or in_wild: sky.tick(dt)
@@ -1702,6 +1700,7 @@ func hit(e: Enemy, d: float, w: Dictionary, no_chain := false) -> void:
 func kill(e: Enemy) -> void:
 	if extras.colo_holds(e): return   # the Colossus still has further to wake
 	if powers.mis and powers.mis.yields(e): return   # who fights you for a power does not die of it
+	if yorn.yields(e): return   # nor does the one Great Beast that can be tamed
 	enemies.erase(e)
 	player.kills += 1
 	pets.on_kill()
@@ -1740,13 +1739,13 @@ func kill(e: Enemy) -> void:
 	deep.on_kill(e)
 	spec.on_kill(e)
 	powers.on_kill(e)
-	world2.on_kill(e)
 	quests.on_kill(e)
 	if in_cave and e == guard: quests.life_add("caves")   # a gate's master counts too (owner's answer 7)
 	if in_cave and cave.has("gate"): gates.on_kill(e)
 	if e.has_meta("gbreak"): gates.break_kill(e)
 	if e.has_meta("titan") or e.has_meta("lairboss"): realm_world.giant_down(e)
-	if e.has_meta("cocoon") or e.has_meta("levi") or e.has_meta("void"): shattered.on_death(e)
+	if e.has_meta("levi") or e.has_meta("void"): shattered.on_death(e)
+	yorn.on_kill(e)
 	if randf() < (1.0 if boss else (0.04 if e.minion else (0.25 if elder else 0.08))) * e.worth:
 		add_pickup("heart", e.x + 0.3, e.z - 0.2, {})
 	if gate_mon:
@@ -2679,8 +2678,7 @@ func _interact_rest() -> void:
 		if hs != null: places.use(hs); return
 		var lad = shattered.near_ladder()
 		if lad != null: shattered.climb(lad); return
-		var ps = shattered.near_station()
-		if ps != null: shattered.talk(ps); return
+		if yorn.use(): return
 		var rs = realm_world.near_station()
 		if rs != null:
 			if rs.key == "ruler": realm_ui.open(rs.realm)
@@ -3313,10 +3311,7 @@ func talk_target():
 				"ruler": L.append({"x": s.x, "z": s.z, "key": "n:" + str(s.n), "name": str(s.n), "extra": {"job": "the ruler of " + rn, "who": {"sty": "courtly", "like": ["king", "war"], "noRom": true, "tr": {"proud": 0.8, "formal": 0.9}}}})
 				"guild": L.append({"x": s.x, "z": s.z, "key": "guild:" + s.realm, "name": "the Guild Master of " + rn, "extra": {"job": "the Guild Master of " + rn}})
 				"mtrade": L.append({"x": s.x, "z": s.z, "key": "mtrade:" + s.realm, "name": "the Material Trader of " + rn, "extra": {"job": "a material trader"}})
-		for s in shattered.stations:
-			if s.key == "prince":
-				var C: Dictionary = shattered.camp_of(s.camp)
-				L.append({"x": s.x, "z": s.z, "key": Shattered.talk_key(C), "name": str(s.n), "extra": {"job": "a warlord of the Yornlands", "g": C.g, "who": {"sty": "courtly", "noRom": true}}})
+		L.append_array(yorn.talk_rows())
 		for s in roads.stations:
 			L.append({"x": s.x, "z": s.z, "key": "shop:" + s.shop.id, "name": ("the innkeeper of " + s.n) if s.key == "inn" else ("the " + s.n), "extra": {"job": "the innkeeper at " + s.n if s.key == "inn" else "a shopkeeper, the " + s.n}})
 		for sp in transport.spots:

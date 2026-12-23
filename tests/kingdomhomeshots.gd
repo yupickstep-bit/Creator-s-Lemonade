@@ -60,9 +60,9 @@ func _ready() -> void:
 		_look(p, Vector2(x0 + 9.0, z0 + 8.0), Vector2(x0 + 0.5, z0 + 0.5), 0.12)
 		await _wait(60)
 		_shot("kingdom_tower")
-	# a Shattered warcamp's pavilion
+	# an outpost's pavilion in the Yornlands
 	if _want("camp_pavilion"):
-		var C: Dictionary = Realms.camps[0]
+		var C: Dictionary = Realms.camps[1]
 		var PV: Dictionary = Shattered.plans["c:" + str(C.id)]
 		var at: Vector2 = (PV.out as Vector2) + (PV.nv as Vector2) * 4.5 + (PV.u as Vector2) * 2.5
 		p.x = at.x; p.z = at.y

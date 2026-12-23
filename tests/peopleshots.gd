@@ -95,7 +95,7 @@ func _ready() -> void:
 		await _shot_at(c, c + Vector2(-6, 4), -0.05, "market_row", 40)
 		await _shot_at(c, c + Vector2(6, 4), -0.05, "market_row_e", 20)
 	if _want("camp"):
-		var C: Dictionary = Realms.camps[0]
+		var C: Dictionary = Realms.camps[1]
 		var PV: Dictionary = Shattered.plans["c:" + str(C.id)]
 		await _go((PV.out as Vector2).x, (PV.out as Vector2).y, 11.0)
 		var at: Vector2 = (PV.out as Vector2) + (PV.nv as Vector2) * 4.5 + (PV.u as Vector2) * 3.0

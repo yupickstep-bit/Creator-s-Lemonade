@@ -40,7 +40,7 @@ var hot: Array = []                     # clickable homes: {rect, home}
 var hover = null
 var msg := ""
 var msg_t := 0.0
-const KEY_N := 11                       # rows in the key (_legend)
+const KEY_N := 14                       # rows in the key (_legend)
 const WORLD := Vector2(Wild.ORR_X0 + Wild.ORR_S, Wild.LOFS * 2 + Wild.WB * 4)   # every land lies in this, in tiles
 const HELP := "Drag to look around · scroll to zoom · {key:click} your house to go home · {key:rclick} to place or remove a waypoint (up to 8) · {key:map} or {key:esc} closes"
 
@@ -478,8 +478,7 @@ func _draw() -> void:
 			if not _sym(Vector2(c.x, c.z), "cave", 16, Color("#a89a86")): _dot(Vector2(c.x, c.z), 2.5, Color("#6a645c"))
 		for r in Realms.ruins:
 			if not _sym(Vector2(r.x, r.z), "ruin", 16): _dot(Vector2(r.x, r.z), 2.5, Color("#b8b0a0"))
-	for C in Realms.camps:
-		if not _sym(Vector2(C.x, C.z), "warcamp", 16 if not big else 24, Color("#e0b060")): _dot(Vector2(C.x, C.z), 4.0, Color("#d0a050"))
+	g.yorn.map_marks(self)   # the strongholds in their owner's colour, cocoons, the Great Beast
 	var RD: Dictionary = g.prog.get("rstD", {}) if g.prog is Dictionary else {}
 	for id in RD:
 		var sp = Structs.by.get(id)
@@ -625,7 +624,7 @@ func _frame(V: Vector2) -> void:
 ## the key: an inked parchment panel that uses the map's own symbols
 func _legend() -> void:
 	var items := [["kingdom", "#f6cf4e", "Kingdoms"], ["town", "#f0d690", "Towns"], ["titan", "#ffa060", "Titans"], ["lair", "#e07060", "Great lairs"],
-		["warcamp", "#e0b060", "Warcamps"], ["gate", "#4aa8ff", "Gates (rank letter)"], ["break", "", "Gate breaks"], ["waystone", "#8ad8f0", "Waystones"],
+		["warcamp", YornWar.kd("varrowmark").ink, "Varrowmark"], ["warcamp", YornWar.kd("saelith").ink, "Saelith"], ["dot", "#ff9ad0", "Cocoons"], ["dot", "#ff9a3a", "Great Beast"], ["gate", "#4aa8ff", "Gates (rank letter)"], ["break", "", "Gate breaks"], ["waystone", "#8ad8f0", "Waystones"],
 		["quest", "#ffffff", "Bounties"], ["home_own", "#ffd75a", "Your houses"], ["dot", "#9ae8ff", "Friends"]]
 	var KP: Dictionary = Atlas.C().get("key", {})
 	var x0 := float(KP.get("x", 52)); var y0 := float(KP.get("y", 120)); var w := float(KP.get("w", 190)); var row := float(KP.get("row", 22))

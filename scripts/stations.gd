@@ -246,6 +246,7 @@ func _draw() -> void:
 		"hire": g.world2.draw_hire(self, L, x, y)
 		"storylines": g.story.draw_page(self, L, x, y)
 		"kingdom": g.story.draw_kd(self, L, x, y)
+		"yruler": g.yorn.court.draw(self, L, x, y)
 		"dvaltar": g.div.draw(self, L, x, y)
 		"dreamask": _draw_dreamask(L, x, y)
 		"cart": _draw_cart(L, x, y)
@@ -557,6 +558,7 @@ func act(a: String, arg) -> void:
 	if a.begins_with("po"): g.powers.ui.act(self, a, arg); return
 	if a.begins_with("w2"): g.world2.act(self, a, arg); return
 	if a.begins_with("dv"): g.div.act(self, a, arg); return
+	if a.begins_with("yo"): g.yorn.court.act(self, a, arg); return
 	match a:
 		"pring", "pstar":
 			if ring_sure != a: ring_sure = a; return

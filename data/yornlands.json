@@ -49,7 +49,7 @@
 	"claim": 4, "roll": [0.5, 1.5], "won_slow": 0.5, "won_days": 10, "near_beast": 0.3, "prize": 20, "away": [70, 620], "clear": 60
 },
 "beast": {"roam": 40, "safe_days": 3, "hunt": 0.02, "hunt_str": 15, "gone_days": 21, "near": 200, "coins": 6000, "standing": 10, "piece": 0.3,
-	"blades": [["honor", 0.04], ["living", 0.12], ["dead", 0.35]], "subdue": 0.12},
+	"blades": [["honor", 0.04], ["living", 0.12], ["dead", 0.35]], "heal": 0.02, "subdue": 0.12},
 "beasts": {
 	"thornmaw": {"n": "Thornmaw", "w": 30, "s": 7.5, "hp": 14000, "dmg": 32, "el": "poison", "speed": 1.7, "ways": "home", "c": "#6a7a3a"},
 	"glasswing": {"n": "Glasswing", "w": 22, "s": 6.5, "hp": 11000, "dmg": 30, "el": "frost", "speed": 3.4, "ways": "restless", "c": "#9fd8ff"},
@@ -95,5 +95,38 @@
 	"swore": ["{p} swore to {a}."],
 	"left": ["{p} rides for nobody now. {a} took the name off the roll."],
 	"kneel": ["The ten houses have knelt to two crowns: four to the Queen of Varrowmark, six to the High King of Saelith. The war is the same war."]
+},
+"near": {
+	"_": "what you see of it near you. build, gone: a stronghold stands from this close, until this far. r, cap_r: how far an outpost and a capital reach. worn: from this much damage it looks it. news_s: between two lines of news. raid*: beasts out of the chasms",
+	"build": 160, "gone": 220, "worn": 0.5, "r": 25, "cap_r": 46, "news_s": 7, "head_s": 300,
+	"raid": [55, 100], "raid_n": [6, 10], "raid_near": 90, "raid_far": 170, "raid_bodies": ["golem", "spider", "worm", "beetle", "skull", "eye"]
+},
+"finds": {
+	"_": "what the war leaves near you, for so many seconds; waking: how often the old blade still has something in it. rubble: [piece, its size x y z, where x z, turned]",
+	"away": [14, 45], "secs": 300, "waking": 0.15, "trader": "Dessa Rook",
+	"rubble": [["rubble", 1.45, 0.7, 1.0, -0.7, -0.3, 0.4], ["rubble_small", 1.0, 0.45, 0.85, 0.5, -0.9, 1.9], ["rubble_small", 1.0, 0.45, 0.85, -0.2, 0.7, 3.6], ["rubble", 1.45, 0.7, 1.0, 1.9, 0.1, 5.1]]
+},
+"fight": {
+	"_": "the six Great Beasts as monsters (YornBeasts.mon): s = how wide for walls and blows, drawn = how many times that wide it is drawn (looks only), no = the first of their numbers",
+	"no": 6201, "s": 6.0,
+	"mons": {
+		"thornmaw": {"body": "troll", "gmodel": "gb_thornmaw", "drawn": 1.25},
+		"glasswing": {"body": "dragon", "gmodel": "gb_glasswing", "drawn": 1.08, "fly": true},
+		"matriarch": {"body": "spiderq", "gmodel": "gb_hollow_matriarch", "drawn": 1.17},
+		"riftcaller": {"body": "lich", "gmodel": "gb_riftcaller", "drawn": 1.08, "fly": true},
+		"strider": {"body": "minotaur", "gmodel": "gb_ashen_strider", "drawn": 1.58},
+		"duskmane": {"body": "minotaur", "gmodel": "gb_duskmane", "drawn": 1.0}}
+},
+"city": {
+	"_": "Varrowhold and Lanmere Court (yorn_city.gd)"
+},
+"troops": {
+	"_": "the two crowns' soldiers near you (yorn_troops.gd)"
+},
+"loot": {
+	"_": "what the cocoons and the Great Beasts leave (yorn_beasts.gd)"
+},
+"court": {
+	"_": "the rulers, their nobles and the captains (yorn_court.gd)"
 }
 }

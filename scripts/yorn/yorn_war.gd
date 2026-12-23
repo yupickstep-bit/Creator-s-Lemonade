@@ -7,14 +7,14 @@ extends RefCounted
 ## only through the functions below.
 ##   Y = {v, t0, last, n (steps so far), cid, sworn, task, st {kingdom: standing}, slain {beast: n}, tamed {beast: 1}, news [[step, text]],
 ##        k {kingdom: {str, sup, until, won [steps]}}, o {hold: {own ("" = nobody), gar, dmg 0..1, until, ch (times it changed hands)}},
-##        c [{id, k, x, z, at, len, cl {kingdom: claim}}], b null or {id, x, z, hx, hz, tx, tz, at}}
+##        c [{id, k, x, z, at, len, cl {kingdom: claim}}], b null or {id, x, z, hx, hz, tx, tz, at, hp (0..1, once you hurt it)}}
 
 const DATA := "res://data/yornlands.json"
 const KS: Array[String] = ["varrowmark", "saelith"]
 const V := 1
 
 static var _D := {}
-static var live: Array = []        # strongholds and cocoons near you ("vos", "c:3"): what happens there happens before your eyes, not in here
+static var live: Array = []        # the strongholds near you: what happens there happens before your eyes, not in here
 static var beast_live := false     # the Great Beast walks as a real monster near you
 static var here := Vector2.INF     # where you stand in the Yornlands (INF: you're not there)
 static var shout: Array = []       # news nobody has told you yet
@@ -369,6 +369,7 @@ static func _beast(Y: Dictionary) -> void:
 	if Y.b == null: return
 	var B: Dictionary = D().beast; var b: Dictionary = Y.b; var age: int = int(Y.n) - int(b.at)
 	if beast_live: return   # it walks by itself, near you
+	if b.has("hp"): b.hp = minf(1.0, float(b.hp) + float(B.heal))   # what you did to it closes slowly
 	var p := Vector2(float(b.x), float(b.z)); var to := Vector2(float(b.tx), float(b.tz)); var far := float(B.roam) * float(beast_d(b.id).speed)
 	if p.distance_to(to) <= far: b.x = to.x; b.z = to.y; beast_goal(Y)
 	else: p += (to - p).normalized() * far; b.x = p.x; b.z = p.y

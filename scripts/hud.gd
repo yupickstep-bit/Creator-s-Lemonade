@@ -144,8 +144,8 @@ func _draw() -> void:
 		ask = g.places.prompt(g.places.near_station())
 	elif g.in_wild and g.shattered.near_ladder() != null:
 		ask = "climb " + ("down into the chasm" if g.shattered.near_ladder().down else "up the ladder")
-	elif g.in_wild and g.shattered.near_station() != null:
-		ask = "speak with " + g.shattered.near_station().n
+	elif g.in_wild and g.yorn.near_station() != null:
+		ask = g.yorn.near_station().ask
 	elif g.in_wild and g.realm_world.near_station() != null:
 		var rs = g.realm_world.near_station()
 		ask = ("speak with " if rs.key == "ruler" else "") + rs.n
@@ -207,6 +207,7 @@ func _draw() -> void:
 	elif g.in_wild:
 		var where: String = Wild.WNAME[Wild.land_at(p.x, p.z)]
 		var safe := true   # inside a town's walls no creature comes: no danger shown
+		var hold: Array = g.yorn.place()
 		if g.realm_world.in_dun != "" and Realms.USE_LEGACY_DUNGEONS: where = Realms.K[g.realm_world.in_dun].dun.n; safe = false
 		elif g.realm_world.in_realm != "":
 			where = "Kingdom of " + Realms.K[g.realm_world.in_realm].name
@@ -216,6 +217,7 @@ func _draw() -> void:
 		elif g.roads.town_at(p.x, p.z, 24.0) != null: where = g.roads.town_at(p.x, p.z, 24.0).name
 		elif not g.low.is_empty() and Vector2(p.x - Aldmoor.low_at(g).x + 30.0, p.z - Aldmoor.low_at(g).y).length() < 32.0: where = "Lower Aldmoor"
 		elif Aldmoor.in_ward(g, p.x, p.z): where = "Aldmoor · Outer Ward"
+		elif not hold.is_empty(): where = hold[0]; safe = hold[1]
 		else: safe = false
 		var ruin: Dictionary = g.structs.here(p.x, p.z) if not safe and g.structs else {}   # on a ruin's ground: how dangerous it is inside
 		if not ruin.is_empty(): where = str(ruin.name)
@@ -580,6 +582,9 @@ func _wild_map(V: Vector2) -> void:
 				else:
 					_M.draw_circle(o + qp, 7.0, Color(0.35, 0, 0, 0.8)); _M.draw_arc(o + qp, 6.5, 0, TAU, 16, Color("#ff3a3a"), 2.0)
 					_mtxt(o + qp + Vector2(0, 4), "!", 11, Color("#ffd0c0"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+	for m in g.yorn.mini_marks():   # the Yornlands: soldiers in their crown's colour, cocoons, the Great Beast
+		var mp: Vector2 = (m[0] - c0) * s
+		if mp.x > 0 and mp.y > 0 and mp.x < ms and mp.y < ms: _M.draw_circle(o + mp, float(m[2]) + 1.0, Color(Atlas.col("ink"), 0.8)); _M.draw_circle(o + mp, m[2], m[1])
 	var gp: Vector2 = (g.wild.gate - c0) * s
 	if gp.x > 0 and gp.y > 0 and gp.x < ms and gp.y < ms:   # Aldmoor's gate
 		if not Atlas.draw_sym(_M, "kingdom", o + gp, 16, Color("#f6cf4e")): _M.draw_rect(Rect2(o + gp - Vector2(3, 3), Vector2(6, 6)), Color("#f6cf4e"))

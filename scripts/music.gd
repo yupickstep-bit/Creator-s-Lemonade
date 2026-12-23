@@ -145,7 +145,7 @@ func natural() -> String:
 		if p.swim: return "sea"
 		var b := Wild.land_at(p.x, p.z)
 		if b == "sea": return "sea"
-		if b == "shattered" and g.shattered.in_sp: return "camp" if g.shattered._near_camp(p.x, p.z, 20.0) != null else "shattered"
+		if b == "shattered" and g.shattered.in_sp: return "camp" if YornHolds.at(p.x, p.z) != "" else "shattered"
 		if night() and b in ["plains", "forest", "frost", "desert"]: return "night"
 		return b if TRK.has(b) else "plains"
 	return "dun3" if g.floor_n > 40 else ("dun2" if g.floor_n > 15 else "dun1")

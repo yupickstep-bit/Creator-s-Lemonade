@@ -2,7 +2,7 @@ extends Node
 ## Orrin's Silence and The Ninth Name (Part 43): the four grounds, the wonders (drawn far off, solid near),
 ## the footprints, the Measurers, the three dungeons, the Burrower Queen, the Warden and the Ninth, all three
 ## endings, Orrel's errands, Stonebacks and Burrowers; and the other quest rows done with it:
-## escort quests, your standing with a warlord, the storylines' achievements, story pages and Endless mode. Run: -- --orrintest
+## escort quests, the storylines' achievements, story pages and Endless mode. Run: -- --orrintest
 var g
 var fails = 0
 
@@ -196,21 +196,6 @@ func _ready() -> void:
 	g.quests.gd().q.append(eq)
 	g.quests.event("escort")
 	check(int(eq.have) == 1, "a saved wagon counts")
-	# your standing with a warlord
-	var camp: Dictionary = Realms.camps[0]
-	var sh = g.shattered
-	c0 = p.coins
-	sh.pr_add(camp.id, 80)
-	check(sh.pr_tier(camp.id) == 2 and p.coins == c0 + 500, "a warlord's Friend (+500 coins)")
-	sh.pr_add(camp.id, 300)
-	check(sh.pr_tier(camp.id) == 4 and g.pickups.any(func(q): return q.kind == "item" and str(q.it.get("name", "")).ends_with("'s Wardplate")), "his Sworn Shield: a suit of Wardplate")
-	g.prog.prep[camp.id] = 30
-	sh.talk({"camp": camp.id})
-	check(sh.pr_task(camp.id).has("n"), "the warlord's errand")
-	sh.pr_task(camp.id).have = sh.pr_task(camp.id).n
-	c0 = p.coins
-	sh.talk({"camp": camp.id})
-	check(p.coins > c0 and sh.prep(camp.id) >= 45, "he pays for it and remembers")
 	# the storylines' achievements, story pages, Endless mode
 	check(g.quests.ACH.any(func(a): return a[0] == "sty_ruler_s") and g.quests.ACH.any(func(a): return a[0] == "stydone7") and g.quests.ACH.filter(func(a): return str(a[0]).begins_with("sty_")).size() == 50, "five achievements per storyline on the achievements page")
 	g.quests.life_add("sty_dragon_s"); g.quests._ach_tick()
@@ -232,10 +217,10 @@ func _ready() -> void:
 	g.worldmap.open(); await frames(2); g.worldmap.close()
 	g.save_now()
 	var prg := Saves.load_prog(5)
-	check(prg.get("orr", {}).get("q", {}).get("end", "") != "" and prg.get("prep", {}).has(camp.id), "it all saves")
-	check("orr" in Chars.WORLD_KEYS and "prep" in Chars.WORLD_KEYS, "Orrin's Silence and the warlords belong to the world")
-	g.prog.erase("orr"); g.prog.erase("prep")
-	check(O.goal() == "" and int(O.O().q.i) == 0 and sh.prep(camp.id) == 0, "an old save without them still loads")
+	check(prg.get("orr", {}).get("q", {}).get("end", "") != "", "it all saves")
+	check("orr" in Chars.WORLD_KEYS, "Orrin's Silence belongs to the world")
+	g.prog.erase("orr")
+	check(O.goal() == "" and int(O.O().q.i) == 0, "an old save without it still loads")
 	Saves.delete_slot(5)
 	print("ORRINTEST ", "OK" if fails == 0 else "FAILED", " (%d failed)" % fails)
 	get_tree().quit()

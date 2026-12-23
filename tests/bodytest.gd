@@ -96,15 +96,11 @@ func _ready() -> void:
 	p.swing = 0.075   # half way through the blow (its first frame starts from the guard, so the hand never jumps)
 	g._update_view_model(0.016)
 	check(g.vm_parts.rh.rotation.distance_to(r0) > 0.3, "the hand swings with the attack")
-	# kingdoms and camps use bodies too
+	# kingdoms use bodies too
 	g.enter_wild()
 	var k: Dictionary = Realms.K.thornwood
 	p.x = k.x + 0.5; p.z = k.z + 5.5
 	for i in 30: await get_tree().process_frame
 	check(g.realm_world.guards.all(func(q): return q.node is Folk and q.node.model != null), "the kingdom's people have bodies (%d)" % g.realm_world.guards.size())
-	var C: Dictionary = Realms.camps[0]
-	p.x = C.x + 0.5; p.z = C.z + 12.5
-	for i in 30: await get_tree().process_frame
-	check(g.shattered.allies.size() > 0 and g.shattered.allies.all(func(a): return a.node is Folk and a.node.model != null), "the warlords' soldiers too")
 	print("BODYTEST ", "OK" if fails == 0 else "FAILED", " (%d failed)" % fails)
 	get_tree().quit()

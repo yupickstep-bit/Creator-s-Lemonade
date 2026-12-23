@@ -143,7 +143,7 @@ func tables() -> void:
 ## if it isn't a monster of the lists in it, and give that a table in data/foes
 const PLACES := """divinity:_boss divinity:_rit_tick enemy:_spawner_tick extras:add_spawner extras:colo_floor extras:rush_tick game:enter_cave game:start_floor game:summon game:wild_tick
 	gates:_adds gates:_break_spawn gates:_mon lemonade:_hunt myth:aqua_spawn myth:cave_tick myth:creative_act orrin:_burrow orrin:boss places:_ruin_start power_missions:_raise
-	quests:_bounties realm_world:_wspawn realm_world:dun_start roads:_mon roads:bandit roads:soldier shattered:cocoon_spawn shattered:levi_spawn shattered:tick shattered:vb_spawn
+	quests:_bounties realm_world:_wspawn realm_world:dun_start roads:_mon roads:bandit roads:soldier shattered:levi_spawn shattered:native shattered:vb_spawn
 	spec:start story:_duel structs:_floor structs:_realm_floor vast:_rise_bones wyrm:_fight_tick wyrm:_gods_tick wyrm:pull wyrm:start_fight"""
 ## who has no table of attacks, and why
 const NONE := {"spawner": "a portal in a wall: it only lets others out", "cocoon": "it lies there until it hatches", "colo": "the Colossus: a controller of its own moves it and strikes (extras.gd)",

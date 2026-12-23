@@ -1136,8 +1136,7 @@ func shelter() -> bool:
 	for id in Realms.K:
 		var K: Dictionary = Realms.K[id]
 		if not K.get("home", false) and absf(p.x - K.x) < 23.0 and absf(p.z - K.z) < 23.0: return true
-	for C in Realms.camps:
-		if Vector2(C.x - p.x, C.z - p.z).length() < 22.0: return true
+	if YornHolds.at(p.x, p.z) != "": return true
 	if town_at(p.x, p.z, 14.0) != null: return true   # under a town's eaves
 	return false
 
@@ -1146,7 +1145,7 @@ func storm_start(now: bool) -> void:
 	storm.ph = "storm" if now else "warn"; storm.t = 70.0 if now else 35.0
 	if now: g.say("The riftstorm hits!", Color("#a8bcd8"))
 	else:
-		g.say("The sky blackens in the east. A RIFTSTORM is coming! Get to shelter: a house, a town, a warcamp, a kingdom, or a cave.", Color("#a8bcd8"))
+		g.say("The sky blackens in the east. A RIFTSTORM is coming! Get to shelter: a house, a town, a stronghold, a kingdom, or a cave.", Color("#a8bcd8"))
 		Sfx.play("hurt", -2.0, 0.3)
 
 

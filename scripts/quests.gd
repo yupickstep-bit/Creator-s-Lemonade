@@ -288,7 +288,9 @@ func _jr_tick() -> void:
 	for e in g.enemies:
 		if e.has_meta("levi"): jr_add("sp_levi")
 		elif e.has_meta("void"): jr_add("sp_void")
-	if not g.shattered.cocoons.is_empty(): jr_add("sp_coc")
+	if g.yorn.in_land: jr_add("sp_war")
+	if not g.yorn.beasts.cocoons.is_empty(): jr_add("sp_coc")
+	if g.yorn.beasts.beast != null: jr_add("sp_beasts")
 	if g.sky.weather == "rain" and g.sky.wx_k > 0.8: jr_add("storm")
 
 

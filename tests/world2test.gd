@@ -1,6 +1,6 @@
 extends Node
 ## Part 49: the map you uncover and waypoints, the far view, seeded rain that people react to, danger warnings, the
-## signpost, Aldmoor's swinging gate, animals in town, warcamps that fall and are won back, a hired companion,
+## signpost, Aldmoor's swinging gate, animals in town, a hired companion,
 ## and the gates standing open from the start.
 ## Run: -- --world2test
 var g
@@ -130,22 +130,7 @@ func _ready() -> void:
 			if g.town.room_at(q.x, q.y) != "" or g.dun.is_wall(q.x, q.y): return true
 		return false)
 	check(indoors.is_empty() and hb.is_empty(), "no animal stands in a house or a wall, and every haunt is open street 2 m round (P1#14; %s %s)" % [indoors, hb])
-	# a warcamp falls
 	g.enter_wild(); await frames(3)
-	var C: Dictionary = Realms.camps[0]
-	var st: Dictionary = g.shattered.camp_state(C.id)
-	st.g = 0; W.camp_ra[C.id] = 0.0
-	if g.shattered.built.has(C.id): g.shattered.unbuild(C.id)
-	W.camp_tick(0.1)
-	check(float(st.get("fall", 0.0)) > 0.0, "a raid you weren't there to stop: the warcamp falls")
-	p.x = C.x + 30.0; p.z = C.z
-	g.wild.stream(p.x, p.z, true); await frames(3)
-	g.shattered.build(C)
-	var occ: Array = g.enemies.filter(func(e): return e.get_meta("occ", "") == C.id)
-	check(occ.size() >= 3, "%d Chasmborn hold it" % occ.size())
-	var pr0: int = g.shattered.prep(C.id)
-	for e in occ: e.hp = 0.0; g.kill(e)
-	check(float(st.get("fall", 0.0)) <= 0.0 and g.shattered.prep(C.id) > pr0, "you win it back: the warlord remembers")
 	# a companion from the guild
 	p.coins = 100000
 	var m: Dictionary = World2.members()[0]

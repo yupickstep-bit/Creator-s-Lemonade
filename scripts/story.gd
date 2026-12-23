@@ -656,6 +656,7 @@ func lines() -> Array:
 		A.append([D.ALL[id].ic + " " + step.t, prog_text(id) if int(q.q) == 1 else (("Return to " if int(q.q) == 2 else "Talk to ") + who_where(step.at)), Color(D.ALL[id].c)])
 	var el := errand_line()
 	if not el.is_empty(): A.push_front(el)
+	A.append_array(g.yorn.court.tracker())   # what a crown of the Yornlands asked of you
 	for id in s.s:   # a rumour you have heard: who to find (it used to be a five-second line and then nothing)
 		if int(s.s[id].st) == 1 and D.ALL.has(id): A.append(["❔ Lead: " + who_plain(lead_who(id)), rumour(id), Color("#cbb898")])
 	if g.spec: A = g.spec.tracker() + A   # the traditions' questlines (Part 48)

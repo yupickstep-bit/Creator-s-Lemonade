@@ -351,7 +351,7 @@ func _find(what: String):
 	if low == "down" and g.dun.stairs.has("cx"): return {"x": g.dun.stairs.cx + 0.5, "z": g.dun.stairs.cz + 0.5, "r": 0.4}
 	if low == "goal": return _goal()
 	var hits: Array = []
-	for own in ([g.town] if g.in_town else ([g.structs, g.roads, g.realm_world, g.places, g.shattered] if g.in_wild else [])):
+	for own in ([g.town] if g.in_town else ([g.structs, g.roads, g.realm_world, g.places, g.yorn] if g.in_wild else [])):
 		hits.append_array(own.stations.filter(func(s): return str(s.key) == what or str(s.get("n", "")).to_lower() == low))
 	if not hits.is_empty():   # (several towns have an inn: the nearest)
 		var s: Dictionary = hits.reduce(func(a, b): return a if dist(a.x, a.z) <= dist(b.x, b.z) else b)

@@ -164,7 +164,7 @@ func _build(m: Dictionary) -> bool:
 	box_h = sz.y
 	var ref := maxf(sz.y, sz.x)
 	if C.get("fit", "") == "len": ref = maxf(ref, sz.z * float(C.get("kl", 1.0)))
-	var sc := s * float(C.get("k", 1.0)) / maxf(0.05, ref)
+	var sc := s * float(C.get("k", 1.0)) * float(m.get("drawn", 1.0)) / maxf(0.05, ref)   # (drawn: this one monster looks so much bigger than it counts: a Great Beast)
 	scale = Vector3.ONE * sc
 	half_h = sz.y * 0.5 * sc
 	foot = maxf(maxf(absf(box.position.x), absf(box.end.x)), maxf(absf(box.position.z), absf(box.end.z))) * sc

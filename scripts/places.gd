@@ -221,11 +221,8 @@ func decor(h: Dictionary) -> void:
 		mi.scale = Vector3.ONE * k
 		mi.position = Vector3(8.5, 1.0 - Dd.lo.y * k, 3.6 + i * 0.66)
 		D.add_child(mi)
-	# your highprince's banner
-	for C in Realms.camps:
-		if g.shattered and g.shattered.pr_tier(C.id) >= 4:
-			Interiors.furniture(D, [{"k": "banner", "size": Vector3(1.24, 1.76, 0.1), "xf": Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3(1.06, -0.35, 5.0))}], {"wool": Color(str(C.c))})
-			break
+	# the banner of the crown you are sworn to
+	if str(YornWar.of(g).sworn) != "": YornHolds.banner(D, YornWar.of(g).sworn, Vector3(1.14, 1.95, 5.0), PI / 2.0, 1.7)
 	# the garden outside the east wall: dug earth in a timber edge, its plants tall when they are ripe
 	_box(D, Vector3(2.2, 0.15, 3.0), Vector3(11.4, 0.08, 5.0), HouseKit.mat("world/dirt", Color(1.15, 1.0, 0.86)))
 	for s in [-1.0, 1.0]:

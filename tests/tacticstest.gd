@@ -439,15 +439,6 @@ func _ready() -> void:
 	check(al.hp <= ah, "and doesn't heal")
 	for a in [al, bw]:
 		a.node.queue_free(); RD.allies.erase(a)
-	# the warlords' soldiers use the same picks
-	var SH = g.shattered
-	if SH:
-		var sq := {"node": Node3D.new(), "x": p.x - 2.0, "z": p.z + 2.0, "hp": 100.0, "bow": false, "cd": 99.0, "home": Vector2(p.x + 1.5, p.z), "squad": true}
-		add_child(sq.node)
-		SH.allies.append(sq)
-		for i in 60: SH._allies(1.0 / 30.0)
-		check(not T.in_aim(Vector2(sq.x, sq.z)), "a squad soldier with nothing to fight keeps out of your swing")
-		sq.node.queue_free(); SH.allies.erase(sq)
 	clear_foes(); await frames(1)
 
 	# 8. the off switch: a goblin's path is exactly as without the layer

@@ -805,12 +805,15 @@ func time_things() -> float: return tn("time_foe", 0.05) if _fl.has("timebreak")
 func time_big() -> float: return tn("time_boss", 0.5) if _fl.has("timebreak") else 1.0
 
 
-## Game._frame: a foe's turn. While it is fooled by the copy you left, that is where you are
+## Game._frame: a foe's turn. While it is fooled by the copy you left, or fights a crown's soldier, that is where you are
 func tick_foe(e, dt: float) -> void:
 	var k := time_k(e)
 	if e.look: e.look.pace = k
-	if allies == null or not allies.fools(e): e.tick(dt * k, g); return
-	var p = g.player; var x: float = p.x; var z: float = p.z; var c: Vector2 = allies.copy_at()
+	var c := Vector2.INF
+	if allies != null and allies.fools(e): c = allies.copy_at()
+	elif g.yorn.in_land: c = g.yorn.troops.mark(e)
+	if c == Vector2.INF: e.tick(dt * k, g); return
+	var p = g.player; var x: float = p.x; var z: float = p.z
 	p.x = c.x; p.z = c.y; decoy = true
 	e.tick(dt * k, g)
 	p.x = x; p.z = z; decoy = false

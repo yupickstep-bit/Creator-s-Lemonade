@@ -534,6 +534,7 @@ func _touch(e, q: Dictionary) -> void:
 
 ## it has found you: it hurts, it shoves you, and for a breath nothing else can. src: null when its monster has died since
 func land(src, dmg: float, el: String, q: Dictionary, way: Vector2) -> void:
+	if src != null and g.yorn.in_land and g.yorn.troops.struck(src, q): return   # a soldier stood in your place
 	if g.powers.safe(): return   # a ghost, or in the middle of a dash or a leap (or it struck your copy): it neither hurts, shoves nor slows you
 	var p = g.player; var po := float(q.get("poise", 30.0))
 	_count("hit", q)
