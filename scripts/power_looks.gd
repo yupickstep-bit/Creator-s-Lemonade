@@ -621,8 +621,9 @@ var _mouth := RefCounted.new()   # whose breath it is (AttackFx keeps one for ea
 func breathe(from: Vector3, A: Vector3, far: float, wide: float) -> void:
 	var dragon := wide <= 0.0
 	kit().breath(_mouth, from + A * 0.3, A, "dragon" if dragon else "roar", 1.25 if dragon else 1.0 + wide, far)
-	var jet = kit()._breath.get(_mouth.get_instance_id(), {}).get("s")
-	if jet != null: jet.visible = g.tp.on   # (looked at along its own length it is a smear)
+	var B: Dictionary = kit()._breath.get(_mouth.get_instance_id(), {})
+	if B.has("s"): B.s.visible = g.tp.on   # (looked at along its own length it is a smear)
+	for x in B.get("L", []): x.n.basis *= Basis(Vector3.UP, PI / 2.0); x.n.flatness = 0.6   # wide but not high: a low ceiling cuts fire off in a line
 	if not dragon: return
 	if not _on.has("_lance"):
 		var b := kit().beam(from, from + A * far, "dragon", 0.42); b.reparent(_box); (b.material_override as ShaderMaterial).set_shader_parameter("fire", 1.0)
