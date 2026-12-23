@@ -433,6 +433,7 @@ func rain_line(sty: String) -> String:
 ## plans follow the weather and danger: rain sends people under a roof; monsters in town send them home
 func plan_hook(f: Dictionary, p: Dictionary) -> Dictionary:
 	if raining() and not p.get("k", "") in ["home", "away", "goal"]:
+		if f.d.work == "tavern": return {"k": "work", "at": "tavern"}   # Rosa has a roof, and guests coming
 		var R := RandomNumberGenerator.new(); R.seed = Talk.h32(f.fid + ":rain")
 		return {"k": "shelter", "at": ["tavern", "chapel", "tavern", "castle"][R.randi() % 4]}
 	return p

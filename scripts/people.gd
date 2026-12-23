@@ -146,7 +146,7 @@ func home_of(fid: String) -> Dictionary:
 ## put someone straight where their plan has them (when the town is built): in bed, out of town, or at their spot
 func settle(f: Dictionary) -> void:
 	var p: Dictionary = f.plan
-	f.path = []
+	f.path = []; f.seat = _place(f)
 	if f.asleep: _wake(f)
 	if p.k == "away":
 		var gq: Vector2 = SPOT.gate
@@ -157,11 +157,23 @@ func settle(f: Dictionary) -> void:
 		f.x = b.x; f.z = b.y
 		if bed_time(hour()): _sleep(f)
 	else:
-		var at: Vector2 = SPOT.get(p.get("at", ""), SPOT.fountain)
+		var at: Vector2 = f.seat.at
 		f.x = at.x + randf_range(-1.5, 1.5); f.z = at.y + randf_range(-1.5, 1.5)
 		if not _open(f.x, f.z) or _bld_at(Vector2(f.x, f.z)) != _bld_at(at): f.x = at.x; f.z = at.y
 		_show(f, true)
 	if not f.asleep: f.node.position = Vector3(f.x, 0, f.z)
+
+
+## their own place at the spot they are off to. In Rosa's tavern she stands behind the bar and everybody else has a seat to
+## themselves: a whole evening's company stood in one another on one point, and nobody could talk to her
+func _place(f: Dictionary) -> Dictionary:
+	var at: Vector2 = SPOT.get(f.plan.get("at", ""), SPOT.fountain)
+	var B := _bld_at(at)
+	if B.is_empty(): return {"at": at}
+	if f.d.work == f.plan.at: return B.work[0]
+	for s: Dictionary in B.seats:
+		if not list.any(func(o): return not is_same(o, f) and is_same(o.get("seat"), s)): return s
+	return {"at": at}
 
 
 ## is it time to be asleep? (homes.json schedule: bed .. wake)
@@ -307,7 +319,7 @@ func tick(dt: float) -> void:
 		if f.hr != H:
 			f.hr = H
 			var np := plan(f, d, hr)
-			if np.k != f.plan.get("k") or np.get("at") != f.plan.get("at") or np.get("with") != f.plan.get("with"): f.plan = np; f.path = []
+			if np.k != f.plan.get("k") or np.get("at") != f.plan.get("at") or np.get("with") != f.plan.get("with"): f.plan = np; f.path = []; f.seat = _place(f)
 		if f.get("hold", false): continue
 		var pl: Dictionary = f.plan
 		var homing: bool = pl.k == "home" and not (f.home as Dictionary).is_empty()
@@ -320,7 +332,7 @@ func tick(dt: float) -> void:
 			goal = Vector2(w[0].x + 0.9, w[0].z) if not w.is_empty() else SPOT.fountain
 		elif homing: goal = f.home.bed.at
 		elif pl.k in ["home", "away"]: goal = SPOT.gate
-		else: goal = SPOT.get(pl.at, SPOT.fountain)
+		else: goal = f.seat.at
 		if pl.k == "away" and not f.vis: continue
 		if pl.k != "away" and not f.vis:   # back into town through the West Gate
 			var gq: Vector2 = SPOT.gate
@@ -335,6 +347,9 @@ func tick(dt: float) -> void:
 			elif pl.k in ["home", "away"]:
 				if dg < 1.2: _show(f, false)
 				else: f.path = _way(Vector2(f.x, f.z), goal)
+			elif f.seat.has("ry") and dg < 0.05:   # there: behind the bar, or seated at the table
+				if f.seat.has("face"): f.node.home_pose("sit_eat" if pl.k in ["lunch", "evening"] else "sit_chair")
+				f.node.rotation.y = f.seat.ry
 			elif dg < 1.6:
 				f.idle -= dt
 				if f.idle <= 0.0:
@@ -346,6 +361,7 @@ func tick(dt: float) -> void:
 			elif dg >= 0.4:
 				f.path = _way(Vector2(f.x, f.z), goal)
 		if not f.path.is_empty():
+			if f.node.rest != "": f.node.home_pose("")
 			var t: Vector2 = f.path[0]
 			var dx: float = t.x - f.x; var dz: float = t.y - f.z; var dd := Vector2(dx, dz).length()
 			var st: float = f.spd * dt

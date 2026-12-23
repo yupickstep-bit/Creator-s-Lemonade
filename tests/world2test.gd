@@ -115,7 +115,8 @@ func _ready() -> void:
 	check(W.raining() and g.sky.weather == "rain", "it rains in Aldmoor (hour %.1f day %d want %s k %.2f)" % [g.people.hour(), g.people.day(), W.rain_want(), W.rain_k])
 	var f: Dictionary = g.people.list[0]
 	var sp: Dictionary = g.people.plan(f, d, g.people.hour())
-	check(sp.k in ["shelter", "home", "away", "goal"], "people go under a roof (%s)" % sp.k)
+	var ro: Dictionary = g.people.list.filter(func(o): return o.fid == "rosa")[0]
+	check(sp.k in ["shelter", "home", "away", "goal"] and g.people.plan(ro, d, 12.5).at == "tavern", "people go under a roof (%s), and Rosa stays under hers" % sp.k)
 	check(W.rain_line("plain") != "", "and talk about it")
 	# animals in town
 	check(W.animals.size() >= 10, "%d animals in Aldmoor" % W.animals.size())

@@ -184,6 +184,16 @@ func _ready() -> void:
 		if Vector2(f.x - spot.x, f.z - spot.y).length() < 2.8: at_work.append(f.fid)   # they idle about up to 2.6 m from it
 		else: off.append("%s (%.1f, %.1f) for %s" % [f.fid, f.x, f.z, pl.at])
 	check(still.is_empty() and off.is_empty() and at_work.size() >= 6, "at 09:00 everyone is up and at work (%d at work; still abed: %s; not there: %s)" % [at_work.size(), still, off])
+	# ---- the tavern of an evening: Rosa behind her bar, every guest on a seat of their own (they all stood in one another,
+	# and you could only ever speak to the first of them)
+	var inn: Array = PE.list.filter(func(f): return "tavern" in f.d.eve)
+	for f in inn: f.plan = {"k": "evening", "at": "tavern"}; PE.settle(f)
+	PE.tick(0.1)
+	var mute: Array = inn.filter(func(f): p.x = f.x; p.z = f.z; return g.talk_target().get("folk") != f or (f.fid != "rosa" and not f.node.rest.begins_with("sit"))).map(func(f): return f.fid)
+	var ro: Dictionary = inn.filter(func(f): return f.fid == "rosa")[0]
+	p.x = ro.x; p.z = ro.z + 0.5
+	while g.dun.collide(p.x, p.z, p.RADIUS): p.z += 0.05   # up against the bar, across from her
+	check(inn.size() >= 8 and mute.is_empty() and p.z - ro.z < 1.8 and g.talk_target().get("folk") == ro, "in the evening the %d at Rosa's each have their own place, and you can speak to her over the bar (not so: %s; %.2f m)" % [inn.size(), mute, p.z - ro.z])
 	# ---- walking out of the keep keeps the same people (nothing rebuilt)
 	var nodes0: Array = PE.list.map(func(f): return f.node)
 	var st0: int = T.stations.size()
