@@ -435,7 +435,6 @@ func try_dash() -> void:
 	Sfx.play("dash")
 
 
-## enemy damage reaches you (port of hurtP's core: dash dodge, Sap, elements, holy healing)
 ## health back. What goes past full is lost, unless a power keeps it (Overheal). stolen: your blow took it out of a foe
 func mend(n: float, stolen := false) -> void:
 	if stolen and g_ref and g_ref.mind: n = g_ref.mind.sip(n)
@@ -444,6 +443,7 @@ func mend(n: float, stolen := false) -> void:
 	if past > 0.0 and g_ref and g_ref.powers: g_ref.powers.spill(past, stolen)
 
 
+## enemy damage reaches you (port of hurtP's core: dash dodge, Sap, elements, holy healing)
 func hurt_by(dmg: float, el: String, src = null) -> void:
 	if g_ref and g_ref.myth and g_ref.myth.creative(): return   # Creative mode: you can't be hurt
 	if g_ref and g_ref.powers and g_ref.powers.safe(): return   # a ghost, or in the middle of a dash or a leap

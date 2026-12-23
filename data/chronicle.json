@@ -111,7 +111,7 @@
 			"k": "best",
 			"n": 1,
 			"fame": 2,
-			"t": "You left the first floor of the Depths behind you, where most new knights turn back.",
+			"t": "You got the better of the first floor of the Depths, where most new knights turn back.",
 			"r": [
 				"Someone went back down into the Depths and came up again. Can you believe it?"
 			],
@@ -162,7 +162,7 @@
 			"k": "best",
 			"n": 25,
 			"fame": 4,
-			"t": "You went below the twenty-fifth floor, past where the Old Kings' books say the Sleeper's dream turns."
+			"t": "You cleared the twenty-fifth floor, where the Old Kings' books say the Sleeper's dream turns."
 		},
 		{
 			"id": "best30",
