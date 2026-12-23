@@ -229,6 +229,7 @@ func to_title() -> void:
 		for m in DB.MONS + DB.BOSSES:
 			var k: String = m.body + ("_crown" if (m.get("elder", false) or m.get("boss", false)) else "")
 			if not seen.has(k) and EnemyLook.resolve(m) == "": seen[k] = true; prebuild.append([k, m])
+	if fx_kept == null: _keep_fx()
 	new_run(false)
 	for e in enemies: e.dormant = true
 	title.open()
@@ -335,7 +336,35 @@ func reload_meta() -> void:
 	if life.is_empty(): life = {"kills": 0, "maxFloor": 0, "deaths": 0, "runs": 0}
 
 
+## one hidden example of each effect you meet early, made behind the title, one a frame, and never freed: the engine builds a
+## look the first time something wears it and throws it away with the last thing that did, so the first cut, chest and level
+## held the picture up, and so did the ring and dust of every heavy blow. (Hidden is enough, but it must be on something.)
+var fx_kept: Node3D = null
+var _fx_left: Array = []   # Callables, each makes one
+
+
+func _keep_fx() -> void:
+	fx_kept = Node3D.new(); fx_kept.visible = false; fx_kept.process_mode = Node.PROCESS_MODE_DISABLED; add_child(fx_kept)
+	var wear := func(mesh: Mesh, m: Material) -> Node3D:
+		var mi := MeshInstance3D.new(); mi.mesh = mesh; mi.material_override = m; return mi
+	_fx_left = [func(): return wear.call(TorusMesh.new(), _fade_mat(Color.WHITE)), func(): return wear.call(SphereMesh.new(), _dust_mat()),
+		func(): return wear.call(_strip(Vector3.ZERO, Vector3.RIGHT), _fade_mat(Color.WHITE)), func(): return _num_label("0123456789", Color.WHITE),
+		func(): feel._make_sparks(); return Node3D.new(), func(): return MonsterGear.glow("orb", Color.WHITE), func(): return MonsterGear.wave(Color.WHITE, Vector2.ONE), MonsterGear.pool_fire]
+	for k in ["anelse:a0", "forge:archstaff", "forge:astrolabe", "gear:b_marsh"]: _fx_left.append(WeaponBuilder.build_item.bind(k))   # glass, runes, gems and painted plate between them
+	_fx_left.append(func():
+		var t := BladeTrail.new()   # (the reach arc wears the same)
+		for i in 2: t.push(Vector3(i, 0, 0), Vector3(i, 1, 0), 1.0)
+		t.tick(0.0); return t)
+	_fx_left.append(func():
+		var w := Wisp.make("wisp"); fx_kept.add_child(w)
+		var m := ShaderMaterial.new(); m.shader = EnemyLook.OVERLAY_SHADER   # and the flash of a body that is hit
+		for mi in w.find_children("*", "MeshInstance3D", true, false): mi.material_overlay = m
+		return Node3D.new())
+	if _heart_scene() != null: _fx_left.append(_heart_scene().instantiate)
+
+
 func _prebuild_step() -> void:
+	if not _fx_left.is_empty(): fx_kept.add_child(_fx_left.pop_front().call())
 	var t0 := Time.get_ticks_msec()
 	while not prebuild.is_empty() and Time.get_ticks_msec() - t0 < 12:
 		var job: Array = prebuild.pop_front()
@@ -526,18 +555,18 @@ func wild_tick(dt: float) -> void:
 		player.swim = wet and (dp >= Wild.wt("swim_on", 0.42) or (player.swim and dp >= Wild.wt("swim_off", 0.36)))
 		player.wading = wet and not player.swim
 		player.wade = clampf(dp / Wild.wt("swim_on", 0.42), 0.0, 1.0) if player.wading else 0.0
+	var WT: Dictionary = DB.mt("wild", {})
 	for e in enemies.duplicate():
-		if e.has_meta("wild") and Vector2(e.x - player.x, e.z - player.z).length() > 52.0:
+		if e.has_meta("wild") and Vector2(e.x - player.x, e.z - player.z).length() > float(WT.get("gone", 80.0)):
 			enemies.erase(e); e.queue_free()
 	wild_spawn_t -= dt
 	if wild_spawn_t > 0.0 or realm_world.safe(player.x, player.z) or Wild.deep or Aldmoor.in_ward(self, player.x, player.z): return
 	wild_spawn_t = 0.6
 	if Vector2(player.x - wild.gate.x, player.z - wild.gate.y).length() < 30.0: return
-	if enemies.filter(func(e): return e.has_meta("wild")).size() >= 16: return
+	if enemies.filter(func(e): return e.has_meta("wild")).size() >= int(WT.get("most", 20)): return
 	for t in 12:
-		var a := randf() * TAU; var r := 22.0 + randf() * 12.0
-		var x = player.x + cos(a) * r; var z = player.z + sin(a) * r
-		if wild.is_wall(x, z) or wild.in_water(x, z) or Vector2(x - wild.gate.x, z - wild.gate.y).length() < 25.0 or realm_world.safe(x, z) or SafeZone.near(self, x, z): continue   # (no monster appears by a settlement: scripts/safe_zone.gd)
+		var q := unseen(WT.get("near", [22.0, 34.0])); var x := q.x; var z := q.y
+		if not wild.has_ground(x, z, x, z) or wild.is_wall(x, z) or wild.in_water(x, z) or Vector2(x - wild.gate.x, z - wild.gate.y).length() < 25.0 or realm_world.safe(x, z) or SafeZone.near(self, x, z): continue   # (no monster appears by a settlement: scripts/safe_zone.gd)
 		var lv := Wild.level_at(x, z); var bk := Wild.land_at(x, z)
 		var B: Dictionary = Wild.WBIO[bk if bk != "sea" else "plains"]
 		var pool: Array = DB.MONS.filter(func(m): return not m.get("boss", false) and int(m.get("minF", 1)) <= max(1, lv) and m.body in B.bodies and not (m.get("el", "") in B.noel) and StartArea.pool_ok(m, x, z))
@@ -555,6 +584,37 @@ func wild_tick(dt: float) -> void:
 		floor_n = f0
 		e.set_meta("wild", true); e.set_meta("lv", lv)
 		break
+
+
+## is (x, z) on the screen, or just past its edge?
+func in_view(x: float, z: float) -> bool:
+	var c := get_viewport().get_camera_3d()
+	if c == null: return false
+	var f := -c.global_basis.z; var sz := get_viewport().get_visible_rect().size
+	return absf(Vector2(f.x, f.z).angle_to(Vector2(x - c.global_position.x, z - c.global_position.z))) < atan(tan(deg_to_rad(c.fov) / 2.0) * sz.x / sz.y) + 0.15
+
+
+## a spot about you for a monster or an animal to come in at, where you won't see it appear: `near` metres off, but out at
+## `far` if you are looking that way (monsters.json _tune.wild)
+func unseen(near: Array) -> Vector2:
+	var u := Vector2.from_angle(randf() * TAU); var at := Vector2(player.x, player.z)
+	var q := at + u * randf_range(near[0], near[1])
+	if not in_view(q.x, q.y): return q
+	var far: Array = (DB.mt("wild", {}) as Dictionary).get("far", [58.0, 70.0])
+	return at + u * randf_range(far[0], far[1])
+
+
+## may someone walk up to you now? Not while you travel, tame, or ride faster than a walk
+func can_meet() -> bool: return not transport.busy() and (not mounts.riding() or (not mounts.taming() and mounts.ride.sp < 3.0))
+
+
+## open ground r metres behind you, out of sight: someone who comes looking for you walks up there
+func behind(r: float) -> Vector2:
+	var at := Vector2(player.x, player.z); var b := Vector2(sin(player.yaw), cos(player.yaw))
+	for k in 21:   # straight behind, then further round either way; if all of that is walled off, closer in
+		var q := at + b.rotated(ceili(k % 7 / 2.0) * (0.3 if k % 2 else -0.3)) * r * (1.0 - 0.3 * (k / 7))
+		if not in_view(q.x, q.y) and dun.los(at.x, at.y, q.x, q.y) and not dun.is_wall(q.x, q.y) and not (in_wild and wild.in_water(q.x, q.y)): return q
+	return at + b
 
 
 func save_now() -> void:
@@ -963,7 +1023,7 @@ func _frame(dt: float) -> void:
 	_tick_fx(dt)
 	_flicker()
 	view_model.visible = not in_title and not tp.on
-	if in_title or not prebuild.is_empty(): _prebuild_step()
+	if in_title or not prebuild.is_empty() or not _fx_left.is_empty(): _prebuild_step()
 	if in_title:
 		player.yaw += dt * 0.12; player.pitch = 0.0
 		player.position = Vector3(player.x, Player.EYE, player.z); player.rotation = Vector3(0, player.yaw, 0)
@@ -1046,6 +1106,9 @@ func _frame(dt: float) -> void:
 	if look_t != null and not is_instance_valid(look_t): look_t = null
 	reveal_t -= dt
 	if reveal_t <= 0.0 and not in_wild: reveal_t = 0.2; _reveal()
+	# what lies outside is made ready while you are in here (stepping out stopped the game for a second or two); the Coin
+	# Cave, a dream and the divine realms let you out in Aldmoor
+	if in_cave and not (cave.has("coin") or cave.get("bed", false) or cave.get("dv", false)): wild.warm(Vector2(cave.x + 0.5, cave.z + 7.5))
 	# stairs
 	if in_cave and cave.has("gate"): gates.inside_tick(dt)
 	if not in_cave and not gates.inside.is_empty(): gates._left_behind()   # died or went home from inside a gate
@@ -1687,15 +1750,18 @@ func heavy_fx(w: Dictionary) -> void:
 
 
 ## puffs of dust (rDust)
+func _dust_mat() -> StandardMaterial3D:
+	var m := _fade_mat(Color(0.8, 0.73, 0.6, 0.55)); m.cull_mode = BaseMaterial3D.CULL_BACK
+	return m
+
+
 func dust(x: float, z: float, n: int) -> void:
 	for i in n:
 		var a := randf() * TAU; var r := randf() * 0.5
 		var m := MeshInstance3D.new()
 		var sm := SphereMesh.new(); sm.radius = 0.12; sm.height = 0.24; sm.radial_segments = 6; sm.rings = 4
 		m.mesh = sm
-		var mat := StandardMaterial3D.new(); mat.albedo_color = Color(0.8, 0.73, 0.6, 0.55)
-		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		m.material_override = mat
+		var mat := _dust_mat(); m.material_override = mat
 		m.position = Vector3(x + cos(a) * r, 0.12 + Wild.gy(x, z), z + sin(a) * r)
 		add_child(m)
 		var tw := create_tween().set_parallel()
@@ -2576,15 +2642,19 @@ func fx_punch(a: float, R: float, side: float, e: Enemy = null) -> void:
 
 func fx_line(a: Vector3, b: Vector3, c: Color) -> void:
 	a.y += Wild.gy(a.x, a.z); b.y += Wild.gy(b.x, b.z)
+	var mi := MeshInstance3D.new(); mi.mesh = _strip(a, b); mi.material_override = _fade_mat(c)
+	add_child(mi)
+	fx.append({"node": mi, "t": 0.0, "T": 0.15, "kind": "fade"})
+
+
+func _strip(a: Vector3, b: Vector3) -> ImmediateMesh:
 	var im := ImmediateMesh.new()
 	var side := (b - a).cross(Vector3.UP).normalized() * 0.04
 	im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
 	im.surface_add_vertex(a - side); im.surface_add_vertex(a + side)
 	im.surface_add_vertex(b - side); im.surface_add_vertex(b + side)
 	im.surface_end()
-	var mi := MeshInstance3D.new(); mi.mesh = im; mi.material_override = _fade_mat(c)
-	add_child(mi)
-	fx.append({"node": mi, "t": 0.0, "T": 0.15, "kind": "fade"})
+	return im
 
 
 func pop_num(at: Vector3, txt: String, c: Color, sz := 1.0) -> void:
@@ -2592,10 +2662,15 @@ func pop_num(at: Vector3, txt: String, c: Color, sz := 1.0) -> void:
 	# about the same size, drift and scatter on the screen near or far (it was tiny at 5 m, and flew off beside a close foe)
 	var far := num_far(at)
 	var nk := clampf(far / CombatFeel.num("numbers.ref", 3.5), 0.35, 2.0)
-	var l := Label3D.new(); l.text = txt; l.modulate = c; l.outline_size = 10
-	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED; l.pixel_size = 0.0035 * clampf(far / CombatFeel.num("numbers.size_ref", 1.9), 0.75, 3.0); l.font_size = int(28.0 * sz); l.fixed_size = false; l.no_depth_test = true
+	var l := _num_label(txt, c); l.pixel_size = 0.0035 * clampf(far / CombatFeel.num("numbers.size_ref", 1.9), 0.75, 3.0); l.font_size = int(28.0 * sz)
 	l.position = at + Vector3(randf_range(-0.15, 0.15) * nk, Wild.gy(at.x, at.z), randf_range(-0.15, 0.15) * nk); add_child(l)
 	fx.append({"node": l, "t": 0.0, "T": 0.6, "kind": "num", "v": 0.8 * nk})
+
+
+func _num_label(txt: String, c: Color) -> Label3D:
+	var l := Label3D.new(); l.text = txt; l.modulate = c; l.outline_size = 10; l.font_size = 28
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED; l.fixed_size = false; l.no_depth_test = true
+	return l
 
 
 ## how far the camera is from a spot (y without the ground's height)

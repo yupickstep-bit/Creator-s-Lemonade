@@ -27,6 +27,8 @@ var st_t := -1.0         # time until the next highstorm (counts down out in the
 var st_d := 0.0
 var st_tip := -99.0
 var wall: MeshInstance3D  # the storm wall you see coming
+var wall_k := 0.0         # how much of it shows
+var bolt := Vector3.ZERO  # the lightning in it: along, up, how bright
 var _hm := {}
 
 const SHOPK := {"trink": {"n": "Trinketsmith", "folk": "merchant", "c": "#c9a24a"}, "alch": {"n": "Alchemist", "folk": "robe", "c": "#7ad05a"},
@@ -1140,8 +1142,6 @@ func storm_end() -> void:
 	if storm.ph == "none": return
 	storm.ph = "none"; st_t = 600.0 + randf() * 420.0
 	g.say("The riftstorm passes. The air crackles, washed clean.", Color("#a8d8ff"))
-	g.sky.storm_k = 0.0
-	if wall: wall.visible = false
 
 
 func storm_hud() -> String:
@@ -1155,26 +1155,27 @@ func _storm(dt: float) -> void:
 	var outw: bool = g.in_wild and not g.in_cave
 	if wall == null:
 		wall = MeshInstance3D.new(); var q := QuadMesh.new(); q.size = Vector2(900, 110); wall.mesh = q
-		var m := StandardMaterial3D.new(); m.albedo_color = Color(0.165, 0.15, 0.19, 0.88); m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.cull_mode = BaseMaterial3D.CULL_DISABLED; m.disable_fog = true
-		wall.material_override = m; wall.rotation.y = PI / 2.0; wall.visible = false; add_child(wall)
+		var m := ShaderMaterial.new(); m.shader = load("res://scripts/sky/storm_wall.gdshader"); m.set_shader_parameter("clouds_tex", WorldArt.tex("res://assets/textures/sky/clouds.png"))
+		wall.material_override = m; wall.rotation.y = PI / 2.0; wall.visible = false; wall.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(wall)
+	var p = g.player
+	# the sky closes in and the wall comes and goes over a few seconds, never from one frame to the next
+	var k := maxf(0.0, storm.t / 35.0) if storm.ph == "warn" else 0.0
+	g.sky.storm_k = move_toward(g.sky.storm_k, 0.0 if storm.ph == "none" or not outw else ((1.0 - k) * 0.5 if storm.ph == "warn" else 1.0), dt / 4.0)
+	wall_k = move_toward(wall_k, 1.0 if storm.ph == "warn" else 0.0, dt / 2.0) if outw else 0.0
+	wall.visible = wall_k > 0.0
+	if wall.visible:
+		wall.position = Vector3(p.x + 12.0 + k * 220.0, 30.0, p.z)
+		bolt.z = maxf(0.0, bolt.z - dt * 2.5)
+		if randf() < dt * 0.5: bolt = Vector3(p.z + randf_range(-140.0, 140.0), randf_range(12.0, 55.0), 1.0)
+		for u in [["day", g.sky.day], ["show", wall_k], ["bolt", bolt]]: wall.material_override.set_shader_parameter(u[0], u[1])
 	if storm.ph == "none":
 		if g.in_wild: st_t -= dt
 		if st_t <= 0.0: storm_start(false)
-		wall.visible = false; g.sky.storm_k = 0.0
 		return
 	storm.t -= dt
-	var p = g.player
 	if storm.ph == "warn":
-		var k := maxf(0.0, storm.t / 35.0)
-		wall.visible = outw
-		wall.position = Vector3(p.x + 12.0 + k * 220.0, 30.0, p.z)
-		wall.material_override.albedo_color.a = 0.55 + 0.35 * (1.0 - k)
-		g.sky.storm_k = (1.0 - k) * 0.5
 		if storm.t <= 0.0: storm_start(true)
 		return
-	wall.visible = false
-	g.sky.storm_k = 1.0 if outw else 0.0
 	if randf() < dt * 0.25: g.sky.flash = 1.0; g.later(0.3 + randf() * 0.9, func(): Sfx.play("hit", 0.0, 0.25))
 	if outw and not shelter():
 		# the storm pushes you west and batters you

@@ -52,6 +52,16 @@ func _arms() -> void:
 	check(max_reach <= FPArms.num("reach_max", 0.975) + 0.005 and max_elbow < 170.0, "an arm never locks out straight, however far the grip (stretched %.3f of its length at most, elbow %.0f degrees)" % [max_reach, max_elbow])
 	check(FPArms.follow(R, "R", S, S + Vector3(0, 0, Lr * 0.5)).length() < 0.0001 and FPArms.follow(R, "R", S, S + Vector3(0, 0, Lr * 1.3)).length() > Lr * 0.2, "a far grip takes the shoulder with it; a near one leaves it be")
 	check(is_equal_approx(FPArms.soft_reach(0.5), 0.5) and FPArms.soft_reach(3.0) <= FPArms.num("reach_max", 0.975), "the reach is as asked when near and eased at its end")
+	# a bare hand's end draws in at the joint and the body's own wrist fills it; a glove keeps its cuff (bare hands looked like rubber gloves)
+	var ends: Array = []
+	for nm in ["body_male", "leather_gloves"]:
+		FPArms.add_hands(R, null, [nm, null, Color.WHITE]); FPArms.show_hand(R, "R", 1.0, "fist")
+		var A: Array = (R.models.R.fist.find_children("*", "MeshInstance3D", true, false)[0].mesh as ArrayMesh).surface_get_arrays(0)
+		var lo := 0.0; var wide := 0.0
+		for v in A[Mesh.ARRAY_VERTEX]:
+			if v.y < 0.0: lo = minf(lo, v.y); wide = maxf(wide, absf(v.z))
+		ends.append([lo, wide, sk.get_bone_pose_scale(ha)])
+	check(ends[0][0] > ends[1][0] * 0.6 and ends[0][1] < ends[1][1] and ends[0][2].z > 0.5 and ends[1][2].z < 0.3, "a bare hand is rounded off at the wrist, a glove keeps its cuff (%s)" % [ends])
 	b.queue_free()
 
 

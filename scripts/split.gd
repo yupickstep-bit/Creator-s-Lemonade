@@ -36,6 +36,7 @@ func _process(dt: float) -> void:
 		return
 	_watch_pads(dt)
 	if not on: return
+	_fit()
 	_follow_cam1()
 	if not g.paused(): step(dt)
 	_cam2()
@@ -89,7 +90,7 @@ func join(d: int) -> void:
 	hud = Control.new(); hud.set_anchors_preset(Control.PRESET_FULL_RECT); hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var hl := CanvasLayer.new(); hl.layer = 4; add_child(hl); hl.add_child(hud)
 	hud.draw.connect(_draw_hud)
-	g.hud.anchor_right = 0.5   # Player 1's messages, bars and map stay in their half
+	_fit()
 	where = _place()
 	Sfx.play("level", -6.0)
 	g.say("Player 2 joined! Left stick moves, right stick looks, RT swings, A jumps, X drinks a potion, Start leaves.", Color("#7fc8ff"))
@@ -99,7 +100,7 @@ func leave(msg := "Player 2 left.") -> void:
 	if not on: return
 	on = false
 	get_viewport().disable_3d = false
-	g.hud.anchor_right = 1.0
+	g.hud.scale = Vector2.ONE; g.hud.anchor_right = 1.0; g.hud.anchor_bottom = 1.0
 	if g.fp_arms: g.fp_arms.relayer(0)
 	for n in [layer, body, hud.get_parent() if hud else null]:
 		if n != null and is_instance_valid(n): n.queue_free()
@@ -110,6 +111,16 @@ func leave(msg := "Player 2 left.") -> void:
 func _set_layer(n: Node, L: int) -> void:
 	if n is VisualInstance3D: n.layers = L
 	for c in n.get_children(): _set_layer(c, L)
+
+
+## both views at the screen's own pixels, however big the page is drawn, and Player 1's messages, bars and map in the left
+## half, small enough that a page 1024 wide fits there (they lay on each other)
+func _fit() -> void:
+	var f := get_window().content_scale_factor
+	for c: SubViewportContainer in layer.get_children():
+		c.scale = Vector2.ONE / f; c.anchor_right = c.anchor_left + 0.5 * f; c.anchor_bottom = f
+	var k := minf(1.0, get_viewport().get_visible_rect().size.x / 2048.0)
+	g.hud.scale = Vector2(k, k); g.hud.anchor_right = 0.5 / k; g.hud.anchor_bottom = 1.0 / k
 
 
 func _follow_cam1() -> void:

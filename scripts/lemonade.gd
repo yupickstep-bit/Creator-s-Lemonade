@@ -286,7 +286,7 @@ func buy_info(id: String) -> String:
 	if id != "creator": S().credit = 0
 	S().m[id] = {"st": "on", "have": 0, "step": 0, "day": _day()}
 	Sfx.play("coin", -10.0)
-	return "Wren leans in and tells you about %s. (U shows it on your quest tracker.)" % m.n
+	return "Wren leans in and tells you about %s. ({key:quests} shows it on your quest tracker.)" % m.n
 
 
 func drop(id: String) -> String:

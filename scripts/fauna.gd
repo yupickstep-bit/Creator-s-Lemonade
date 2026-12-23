@@ -2,9 +2,9 @@ class_name Fauna
 extends Node3D
 ## Harmless wildlife in the wild lands (in the spirit of the JS fdFauna*): rabbits that hop and bolt,
 ## deer that graze and run, birds that circle overhead and scatter, fish that jump in lakes.
-## A handful at a time around you, like the JS cap; they come and go as you walk. They can't be hurt and don't hurt you.
+## A handful at a time around you, like the JS cap; they come and go as you walk, where you aren't looking (Game.unseen).
+## They can't be hurt and don't hurt you.
 
-const CAP := 8
 const KINDS := {
 	"plains": [["rabbit", 3], ["deer", 2], ["bird", 3], ["fish", 2]],
 	"forest": [["deer", 3], ["rabbit", 2], ["bird", 3], ["fish", 1]],
@@ -100,16 +100,17 @@ func tick(dt: float) -> void:
 	var p = g.player
 	var W = g.wild
 	# leave far ones, bring new ones
+	var T: Dictionary = DB.mt("wild", {})
 	for a in L.duplicate():
-		if Vector2(a.x - p.x, a.z - p.z).length() > 45.0: a.node.queue_free(); L.erase(a)
+		if Vector2(a.x - p.x, a.z - p.z).length() > float(T.get("gone", 80.0)): a.node.queue_free(); L.erase(a)
 	spawn_t -= dt
-	if spawn_t <= 0.0 and L.size() < CAP:
+	if spawn_t <= 0.0 and L.size() < int(T.get("beasts_most", 10)):
 		spawn_t = 1.0
 		var bk := Wild.land_at(p.x, p.z)
 		var k := _pick(KINDS.get(bk, KINDS.plains))
 		for t in 10:
-			var ang := randf() * TAU; var r := 14.0 + randf() * 16.0
-			var x = p.x + cos(ang) * r; var z = p.z + sin(ang) * r
+			var q: Vector2 = g.unseen(T.get("beasts_near", [14.0, 30.0])); var x := q.x; var z := q.y
+			if not W.has_ground(x, z, x, z): continue
 			if k == "fish":
 				if W.in_water(x, z): _add(k, x, z); break
 			elif k in ["bird", "vulture", "dove"] or _free(x, z):

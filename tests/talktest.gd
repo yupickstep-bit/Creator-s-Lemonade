@@ -11,6 +11,8 @@ const GONE := {"Armor Sack": ["saves.gd"], "Site of Grace": [], "Sites of Grace"
 	"hundred floors": ["chronicle.json"], "hundredth floor": ["chronicle.json"], "hundred and one floors": [],   # the story ends on floor 20; the deed of clearing floor 100 stays
 	"Wizard Tower": ["story.json", "chronicle.json", "vast.json"], "Dungeon Gate": ["vast.json"]}
 const ART := ["looks.json", "creatures.json", "items_catalog.json", "weapon_parts.json"]   # art catalogues: nobody reads their names
+## a key that can be moved, called by the letter it starts on ("press G", "(U)", "V calls your mount"). A text writes {key:<name>}
+const LETTER := "\\b(?:[Pp]ress|[Hh]old|[Tt]ap) (?:[B-HJ-PR-Z]|F[5-9]|F10|Ctrl|Space)\\b(?!')|(?<![\\w{'’.:/+-])(?:[B-HJ-PR-Z]|F[5-9]|F10|Ctrl) (?:to|at|by|opens|closes|shows|hides|calls|talks|drinks|drops|rows|works)\\b|\\((?:[^()]*[ ,:])?(?:[B-HJ-PR-Z]|F[5-9]|F10|F%d|Ctrl)\\)"
 var g
 var fails = 0
 
@@ -73,6 +75,9 @@ func words() -> void:
 		for f in T: if not f in GONE[w]: bad.append_array(T[f].filter(func(s): return w in s).map(func(s): return "%s: %s" % [f, s.left(90)]))
 		if w in Talk.PLACES: bad.append("talk.gd PLACES")
 		check(bad.is_empty(), "no text names \"%s\" %s" % [w, "" if bad.is_empty() else str(bad)])
+	var kx := RegEx.create_from_string(LETTER); var named: Array = []
+	for f in T: named.append_array(T[f].filter(func(s): return kx.search(s) != null and not ("stick" in s or s.begins_with("A picks up") or s.begins_with("shader_type"))).map(func(s): return "%s: %s" % [f, s.left(90)]))   # (two are the controller's, one is a drawing program)
+	check(kx.search("Call it (V)") != null and kx.search("press G to sit") != null and named.is_empty(), "no text calls a key you can move by its first letter %s" % ["" if named.is_empty() else str(named)])
 	# where the words say things are: [the words as they stand in the game, whether it is so]
 	Realms.ensure(); Wyrm.ensure()
 	var home := Vector2(Wild.KX + 40, Wild.KZ + 40)

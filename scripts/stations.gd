@@ -276,6 +276,7 @@ func head_end() -> float:
 func title(R: Rect2, x: float, y: float, s: String, size: int, c: Color, about := "", az := 13, ac := Color("#a8a2b4")) -> float:
 	_txt(Vector2(x, y), s, size, c)
 	if about == "": return y
+	about = Final.keys(about)   # (measured as it will be read)
 	var ax := x + UIKit.measure(s, size) + 16.0
 	if ax + UIKit.measure(about, az) <= head_end(): _txt(Vector2(ax, y), about, az, ac); return y
 	return _wrap(Vector2(x, y + 22), about, az, ac, R.size.x - 48.0) - az - 5.0
@@ -327,7 +328,7 @@ func _desc(it: Dictionary, x: float, y: float) -> float:
 		for k in it.s: bits.append(("%+d%% " % roundi(float(it.s[k]) * 100) if k in Player.PCT else "%+.*f " % [1 if k == "regen" else 0, float(it.s[k])]) + Player.STAT_NAMES[k])
 		_txt(Vector2(x, y), ", ".join(bits), 13, Color("#c9c4d4")); y += 18
 	elif it.cat == "potion":
-		_txt(Vector2(x, y), "Heals 40% of your max HP (H to drink)", 13, Color("#c9c4d4")); y += 18
+		_txt(Vector2(x, y), "Heals 40% of your max HP ({key:potion} to drink)", 13, Color("#c9c4d4")); y += 18
 	return y
 
 
@@ -1038,7 +1039,7 @@ func _stable_act(a: String, arg: String) -> void:
 
 func _draw_stable(R: Rect2, x: float, y: float) -> void:
 	var M = g.mounts; var C: Dictionary = M.rhc()
-	y = title(R, x, y, "The Stablemaster (Wenna)", 26, Color("#ffcf9a"), "Tame creatures out in the world by riding them; keep them here. V calls your mount.") + 30
+	y = title(R, x, y, "The Stablemaster (Wenna)", 26, Color("#ffcf9a"), "Tame creatures out in the world by riding them; keep them here. {key:mount} calls your mount.") + 30
 	var tx := x
 	for t in [["horse", "Horse Stable"], ["beast", "Beast Stable"], ["pen", "Breeding pen"], ["pets", "Pets"]]:
 		var bw := font.get_string_size(t[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 24
@@ -1251,7 +1252,7 @@ func M_caravan() -> bool: return g.player.mv != null and g.player.mv.caravan_sho
 
 func _draw_people(R: Rect2, x: float, y: float) -> void:
 	var S5 := Talk.st(g); var PE = g.people; var p = g.player
-	y = title(R, x, y, "People", 26, Color("#ffcf9a"), "Everyone you have talked to, and how they feel about you. T talks to whoever is near; type whatever you like. Romance is only for adults.", 12) + 22
+	y = title(R, x, y, "People", 26, Color("#ffcf9a"), "Everyone you have talked to, and how they feel about you. {key:talk} talks to whoever is near; type whatever you like. Romance is only for adults.", 12) + 22
 	# married, courting, rings
 	var lk = PE.lover_key()
 	var two: bool = R.size.x < 1200.0 and (lk != null or S5.get("wed") != null)   # no room for the rings beside your sweetheart: they go under

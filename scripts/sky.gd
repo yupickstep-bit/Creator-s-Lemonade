@@ -20,7 +20,7 @@ var force_wx := ""         # the admin menu holds the weather here ("" = it chan
 var wx_k := 0.0            # how strong the weather is right now (eases in and out)
 var wx_t := 60.0           # time until the weather may change
 var rain: CPUParticles3D
-var snow: CPUParticles3D
+var snow: MultiMeshInstance3D
 var ash: CPUParticles3D
 var dust: CPUParticles3D
 var embers: CPUParticles3D   # glowing embers with the ash (the pack's ember sprite)
@@ -118,7 +118,7 @@ void sky() {
 	sun = DirectionalLight3D.new(); sun.shadow_enabled = true; sun.directional_shadow_max_distance = SUN_FAR; add_child(sun)
 	moon = DirectionalLight3D.new(); moon.light_color = Color("#9ab0ff"); moon.light_energy = 0.18; add_child(moon)
 	rain = _particles(Color(0.7, 0.8, 1.0, 0.55), Vector3(0.02, 0.5, 0.02), Vector3(0, -22, 0), 900, 1.1, "rain")
-	snow = _particles(Color(1, 1, 1, 0.9), Vector3(0.07, 0.07, 0.07), Vector3(0.4, -1.6, 0.2), 700, 7.0, "snow")
+	snow = _snow(2400)
 	ash = _particles(Color(0.42, 0.4, 0.38, 0.85), Vector3(0.06, 0.06, 0.06), Vector3(0.3, -0.6, 0.1), 300, 6.0, "ash")
 	embers = _particles(Color(1.0, 0.5, 0.15, 1.0), Vector3(0.05, 0.05, 0.05), Vector3(0.3, 0.8, 0.1), 60, 6.0, "ember")
 	dust = _particles(Color(0.85, 0.7, 0.5, 0.3), Vector3(0.6, 0.6, 0.6), Vector3(4.0, 0.2, 1.0), 120, 4.0, "dust")
@@ -151,6 +151,19 @@ func _particles(c: Color, sz: Vector3, grav: Vector3, n: int, life: float, sprit
 	return p
 
 
+## falling snow: flakes in a box of air that goes with you (scripts/sky/snow.gdshader)
+func _snow(n: int) -> MultiMeshInstance3D:
+	var q := QuadMesh.new(); q.size = Vector2(0.1, 0.1)
+	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = q
+	mm.instance_count = maxi(60, int(n * float(Quality.p("particle_amount"))))
+	var rng := RandomNumberGenerator.new(); rng.seed = 7   # its own dice: the shared ones build the dungeons
+	for i in mm.instance_count: mm.set_instance_transform(i, Transform3D(Basis(), Vector3(rng.randf(), rng.randf(), rng.randf()) * 22.0))
+	var m := ShaderMaterial.new(); m.shader = load("res://scripts/sky/snow.gdshader"); m.set_shader_parameter("tex", WorldArt.tex("res://assets/textures/weather/snow.png"))
+	var s := MultiMeshInstance3D.new(); s.multimesh = mm; s.material_override = m; s.extra_cull_margin = 16384.0; s.visible = false
+	s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(s)
+	return s
+
+
 ## turn the open sky on (town or wild) or off (the Depths)
 func enable(v: bool) -> void:
 	on = v
@@ -168,7 +181,8 @@ func enable(v: bool) -> void:
 		env.background_mode = Environment.BG_COLOR
 		env.fog_sky_affect = 1.0
 		env.fog_aerial_perspective = 0.0
-		for p in [rain, snow, ash, dust, embers]: p.emitting = false
+		for p in [rain, ash, dust, embers]: p.emitting = false
+		snow.visible = false
 		if leaves: leaves.emitting = false
 		weather = "clear"; wx_k = 0.0
 
@@ -216,10 +230,11 @@ func tick(dt: float) -> void:
 	if force_wx != "": weather = force_wx
 	var want := 0.0 if weather == "clear" else 1.0
 	wx_k = move_toward(wx_k, want, dt * 0.15)
-	var dark := wx_k * (0.6 if weather == "rain" else (0.35 if weather == "snow" else (0.3 if weather == "ash" else 0.15)))
+	var dark := wx_k * (0.6 if weather == "rain" else (0.55 if weather == "snow" else (0.3 if weather == "ash" else 0.15)))
 	dark = maxf(dark, storm_k * 0.85)
 	if indoor:
-		for q2 in [rain, snow, ash, dust, embers]: q2.emitting = false
+		for q2 in [rain, ash, dust, embers]: q2.emitting = false
+		snow.visible = false
 		if leaves: leaves.emitting = false
 		sun.light_energy = 0.05; moon.light_energy = 0.0; sun.shadow_enabled = false
 		g.env.fog_light_color = Color("#0c0a0e"); g.env.fog_depth_end = 24.0
@@ -228,13 +243,14 @@ func tick(dt: float) -> void:
 		return
 	rain.emitting = (weather == "rain" and wx_k > 0.15) or storm_k > 0.9
 	if rain.emitting: ((rain.mesh as PrimitiveMesh).material as StandardMaterial3D).albedo_color = Color(Color(0.7, 0.8, 1.0) * lerpf(0.3, 1.0, day), 0.55)   # they are unlit: bright lines by night
-	snow.emitting = weather == "snow" and wx_k > 0.15
+	snow.visible = weather == "snow" and wx_k > 0.15 and not under_roof
+	if snow.visible: snow.material_override.set_shader_parameter("col", Color(Color.WHITE * lerpf(0.3, 1.0, day), minf(0.95, wx_k * 1.5)))   # (as bright by night they read as stars)
 	ash.emitting = weather == "ash" and wx_k > 0.15
 	dust.emitting = weather == "dust" and wx_k > 0.15
 	embers.emitting = ash.emitting
 	if under_roof:
-		for q3 in [rain, snow, ash, dust, embers]: q3.emitting = false
-	for q in [rain, snow, ash, dust]: q.position = Vector3(p.x, p.position.y + 9.0, p.z)
+		for q3 in [rain, ash, dust, embers]: q3.emitting = false
+	for q in [rain, ash, dust]: q.position = Vector3(p.x, p.position.y + 9.0, p.z)
 	ash.position.y = p.position.y + 6.0
 	embers.position = Vector3(p.x, p.position.y - 2.0, p.z)
 	if leaves:
@@ -276,7 +292,7 @@ func tick(dt: float) -> void:
 	sky_mat.set_shader_parameter("day", day)
 	sky_mat.set_shader_parameter("tw", tw)
 	sky_mat.set_shader_parameter("tod", tod)
-	sky_mat.set_shader_parameter("cloud", 0.35 + wx_k * (0.9 if weather in ["rain", "snow"] else 0.45))   # no holes of bright blue while it rains or snows
+	sky_mat.set_shader_parameter("cloud", 0.35 + maxf(wx_k * (0.9 if weather in ["rain", "snow"] else 0.45), storm_k * 0.9))   # no holes of bright blue while it rains, snows or storms
 	sky_mat.set_shader_parameter("dark", dark - flash * 0.5)
 	var fl := fog.srgb_to_linear()   # as the engine does with the fog itself: raw, the sky's edge was far brighter than the haze before it, a white band by day and by night
 	sky_mat.set_shader_parameter("fogc", Vector3(fl.r, fl.g, fl.b))

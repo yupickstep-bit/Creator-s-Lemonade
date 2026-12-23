@@ -110,6 +110,18 @@ func _ready() -> void:
 	var kinds := {}
 	for a in g.fauna.L: kinds[a.k] = true
 	check(kinds.keys().all(func(k): return k in ["rabbit", "deer", "bird", "fish"]), "plains wildlife: %s" % [kinds.keys()])
+	# whatever comes, comes where you aren't looking (things used to appear 14 to 34 m before your eyes), or far out
+	var came := 0; var popped := 0; var ahead := 0
+	for i in 150:
+		g.fauna.clear(); g.fauna.spawn_t = 0.0; g.fauna.tick(0.001)
+		for e in g.enemies.duplicate(): g.enemies.erase(e); e.queue_free()
+		g.wild_spawn_t = 0.0; g.wild_tick(0.001)
+		for q in g.fauna.L + g.enemies:
+			came += 1
+			if not p.cam.is_position_in_frustum(Vector3(q.x, p.cam.global_position.y, q.z)): continue
+			if Vector2(q.x - p.x, q.z - p.z).length() < 50.0: popped += 1
+			else: ahead += 1
+	check(came > 150 and ahead > 0 and popped == 0, "%d monsters and animals came: none before your eyes, %d far out ahead (%d popped up)" % [came, ahead, popped])
 	var tufts := 0
 	for k in W.built:
 		for c in W.built[k].get_children():

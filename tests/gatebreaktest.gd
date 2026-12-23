@@ -43,7 +43,7 @@ func _ready() -> void:
 	BK.defend.on = false   # the first breaks stand by Aldmoor's West Gate: no militia there until the town part below
 	var none := {"red": false, "double": false, "mismatch": false}
 	var Q := GT.debug_spawn("D", "rootwarren", none)
-	await frames(3)
+	for i in 30: if not GT.built.has(Q.id): await frames(1)   # it waits for its turn (Game.turn)
 	check(GT.built.has(Q.id), "a rank D gate stands open")
 	var f0: int = g.floor_n
 	GT.S().t = float(Q.t1) + 1.0

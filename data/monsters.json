@@ -894,6 +894,7 @@
   "arrive": {"_": "on floors 1 to 'floors' no monster starts within 'clear' metres of where you come in (now and then one saw you as you stepped out of the lift)", "floors": 2, "clear": 12.0},
   "summons": {"_": "how many of its own summons one monster may have alive at once", "max": 6},
   "mines": {"_": "a gnome's mines lie at least 'gap' metres apart (they stand still to lay them, so all of them went off under one step: up to 96 of 130 health)", "gap": 2.0},
+  "wild": {"_": "out in the wild monsters come in 'near' metres off where you aren't looking, but out at 'far' where you would see them appear (one popped up 14 to 34 m before your eyes every few seconds), and are taken away past 'gone'; 'most' about you at once. Animals the same way: beasts_near, beasts_most", "near": [22, 34], "far": [58, 70], "gone": 80, "most": 20, "beasts_near": [14, 30], "beasts_most": 10},
   "stash": {"bodies": ["gnome"], "coins": 8.0, "per_lv": 3.0, "item_ch": 0.1, "text": "STASH!"}
  }
 }

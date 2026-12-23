@@ -15,6 +15,7 @@ var duel = null
 var dlg := {}                 # the conversation open: {key, who, lines, opts: [[label, Callable]]}
 var sel := ""                 # the storyline picked on the Storylines page
 var npcs := {}                # story person id -> {node, x, z}
+var come_t := 0.0             # seconds until someone may come looking for you again
 var qt := true                # the quest tracker is shown (U)
 var _last_p := Vector2.INF
 var _tames := -1
@@ -194,6 +195,12 @@ func at_list(key: String) -> Array:
 func who_plain(key: String) -> String:
 	if D.STYN.has(key): return D.STYN[key].n
 	return WHO.get(key, "someone")
+
+
+## the same with the land, for those who find you out in one
+func who_where(key: String) -> String:
+	var l := str((D.STYN.get(key, {}).get("spot", {}) as Dictionary).get("land", ""))
+	return who_plain(key) + (" · " + Wild.WNAME[l] if l != "" else "")
 
 
 ## who a rumour sends you to: the town person its words name (the Royal Steward asking after you), until they have
@@ -478,8 +485,10 @@ func wanted() -> Dictionary:
 func _people() -> void:
 	var W := wanted()
 	for k in npcs.keys():
-		if not W.has(k) or not is_instance_valid(npcs[k].node): if is_instance_valid(npcs[k].node): npcs[k].node.queue_free()
-		if not W.has(k) or not is_instance_valid(npcs[k].get("node")): npcs.erase(k)
+		var o: Dictionary = npcs[k]; var ok: bool = is_instance_valid(o.node)
+		if ok and W.has(k) and Vector2(o.x - g.player.x, o.z - g.player.z).length() < 160.0: continue   # left far behind, they come and find you again
+		if ok: o.node.queue_free()
+		npcs.erase(k)
 	if g.in_town and g.town.inside == "":
 		for id in W:
 			var N: Dictionary = D.STYN[id]
@@ -498,15 +507,18 @@ func _people() -> void:
 			f.position = Vector3(at.x, 0, at.y); f.player_ref = g.player; g.town.add_child(f)
 			g.town.stations.append({"key": "sty:" + id, "n": N.n + " " + N.t, "x": at.x, "z": at.y + 0.9, "node": f})
 	elif g.in_wild and not g.in_cave:
+		come_t -= 1.0
+		if come_t > 0.0 or not g.can_meet(): return
 		for id in W:
 			var N: Dictionary = D.STYN[id]
-			if N.spot.has("town") or npcs.has(id): continue
+			if N.spot.has("town") or npcs.has(id) or int(S().s[W[id]].q) == 1: continue   # (1: you are about their errand)
 			if N.spot.has("land") and Wild.land_at(g.player.x, g.player.z) == N.spot.land:
 				var p = g.player
-				var x: float = p.x - sin(p.yaw) * 4.0; var z: float = p.z - cos(p.yaw) * 4.0
+				var at: Vector2 = g.behind(4.0); var x := at.x; var z := at.y   # (they used to appear before your eyes)
 				var f2 := Folk.make("noble" if str(N.folk).begins_with("noble") else ("robe" if str(N.folk).begins_with("monk") else "guard"), "", "", 1.0, hash(id), id)
 				f2.position = Vector3(x, Wild.gy(x, z), z); f2.player_ref = p; add_child(f2)
-				npcs[id] = {"node": f2, "x": x, "z": z}
+				npcs[id] = {"node": f2, "x": x, "z": z}; come_t = 120.0
+				g.say("%s comes up behind you and wants a word." % N.n, Color(D.ALL[W[id]].c)); f2.say("greet")
 
 
 func near_station():
@@ -609,7 +621,7 @@ func _kd_tick() -> void:
 		var e: Array = KEV[abs(hash("kev%d" % day)) % KEV.size()]; K.ev = {"t": e[0], "o": e[1]}
 	(K.log as Array).push_front("Day %d: +%d to the treasury, +%d coins to you." % [day, inc, stip])
 	if K.log.size() > 6: K.log.resize(6)
-	g.say("%s report: +%d coins for you.%s" % ["Kingdom" if kd_crown() else "Granary Ward", stip, " A matter needs your decision (O → Kingdom)." if K.ev != null else ""], Color("#ffd860"))
+	g.say("%s report: +%d coins for you.%s" % ["Kingdom" if kd_crown() else "Granary Ward", stip, " A matter needs your decision ({key:stories} → Kingdom)." if K.ev != null else ""], Color("#ffd860"))
 
 
 # ---------------------------------------------------------------- the quest tracker (U)
@@ -636,7 +648,7 @@ func lines() -> Array:
 		var q: Dictionary = s.s[id]
 		if int(q.st) != 2 or not D.ALL.has(id): continue
 		var step = cur(id); if step == null: continue
-		A.append([D.ALL[id].ic + " " + step.t, prog_text(id) if int(q.q) == 1 else (("Return to " if int(q.q) == 2 else "Talk to ") + who_plain(step.at)), Color(D.ALL[id].c)])
+		A.append([D.ALL[id].ic + " " + step.t, prog_text(id) if int(q.q) == 1 else (("Return to " if int(q.q) == 2 else "Talk to ") + who_where(step.at)), Color(D.ALL[id].c)])
 	var el := errand_line()
 	if not el.is_empty(): A.push_front(el)
 	for id in s.s:   # a rumour you have heard: who to find (it used to be a five-second line and then nothing)
@@ -651,7 +663,7 @@ func draw_tracker(h, V: Vector2) -> void:
 	if not qt or g.over: return
 	var L := lines()
 	if L.is_empty(): return
-	var y := 200.0
+	var y := maxf(200.0, h.mini_end + 13.0)
 	box = Rect2(V.x - 16.0, y - 12.0, 0.0, 8.0 + L.size() * 42.0 + 12.0)
 	var head := "QUESTS (%s)" % Final.key_name("quests")
 	h._txt(Vector2(V.x - 24 - UIKit.measure(head, 11), y), head, 11, Color("#9a8468"))
@@ -671,7 +683,7 @@ func draw_tracker(h, V: Vector2) -> void:
 
 func toggle_qt() -> void:
 	qt = not qt
-	g.say("Quest tracker on (U hides it)." if qt else "Quest tracker off (U shows it).", Color("#c9c4d4"))
+	g.say("Quest tracker on ({key:quests} hides it)." if qt else "Quest tracker off ({key:quests} shows it).", Color("#c9c4d4"))
 
 
 # ---------------------------------------------------------------- the pages: a conversation, the Storylines page, the Kingdom page
@@ -727,7 +739,7 @@ func draw_page(s0, R: Rect2, x: float, y: float) -> void:
 		var step: Dictionary = D2.st[mini(int(q2.i), D2.st.size() - 1)]
 		s0._txt(Vector2(bx, y2 + 14), "Chapter %d of %d: %s" % [int(step.ch) + 1, D2.ch.size(), D2.ch[int(step.ch)]], 16, Color("#efe6d6"))
 		s0._txt(Vector2(bx, y2 + 32), step.t, 15, Color("#ffe8b0"))
-		s0._txt(Vector2(bx, y2 + 50), prog_text(sel) if int(q2.q) == 1 else (("Return to " if int(q2.q) == 2 else "Talk to ") + who_plain(step.at)), 13, Color("#a89a86"))
+		s0._txt(Vector2(bx, y2 + 50), prog_text(sel) if int(q2.q) == 1 else (("Return to " if int(q2.q) == 2 else "Talk to ") + who_where(step.at)), 13, Color("#a89a86"))
 		y2 += 62
 	var chs := ""
 	for i in D2.ch.size(): chs += ("%d. %s   " % [i + 1, D2.ch[i]])

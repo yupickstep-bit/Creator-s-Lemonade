@@ -248,7 +248,7 @@ func forge_part() -> void:
 	if ms.is_empty(): return
 	for m in ms:
 		if g.player.mats.get(m.id, 0) < 1: say("You have no %s left." % m.n); return
-		if m.rar > sm_max(): say("You need Smithing level %d to work %s materials. Raise Smithing on the Level Up page (inventory, E)." % [SMREQ[m.rar], DB.RN[m.rar]]); return
+		if m.rar > sm_max(): say("You need Smithing level %d to work %s materials. Raise Smithing on the Level Up page (inventory, {key:inv})." % [SMREQ[m.rar], DB.RN[m.rar]]); return
 	var M := mix_mat(ms)
 	var cost := 0
 	for m in ms: cost += part_cost(m)
@@ -354,7 +354,7 @@ func craft_do() -> void:
 
 
 func say(t: String, c := Color("#ffcf8a")) -> void:
-	msg = t; msg_c = c
+	msg = Final.keys(t); msg_c = c
 
 
 # ---------------------------------------------------------------- the screen
@@ -571,7 +571,7 @@ func _draw_part(R: Rect2, x: float, y: float) -> void:
 	if mine.is_empty(): _txt(Vector2(x + 140, yy + 10), "none yet", 13, Color("#8a8494"))
 	# the drawing
 	var gy := R.position.y + 100
-	_txt(Vector2(gx, gy - 8), "Draw the %s (click to paint, right-click to erase)" % PARTK[k].n.to_lower(), 12, Color("#c9c4d4"))
+	_txt(Vector2(gx, gy - 8), Final.keys("Draw the %s ({key:click} to paint, {key:rclick} to erase)" % PARTK[k].n.to_lower()), 12, Color("#c9c4d4"))
 	var cell := 20.0
 	UIKit.card(self, Rect2(gx, gy, cell * 16, cell * 16), Color(0.06, 0.05, 0.08))
 	# the other parts faintly behind

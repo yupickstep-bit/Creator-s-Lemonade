@@ -236,30 +236,48 @@ func far_build() -> void:
 	_far_boxes()
 
 
-## castles, kingdoms and towns as plain blocks you can see from far away (gFarBoxes)
+## the kingdoms and road towns seen from far off (gFarBoxes): each real building as a plain shape in its own place, size and
+## colours (data/arch.json `far`), a little smaller, so it lies hidden inside the real one once that is built near you. They
+## were blocks with bright lids. Aldmoor isn't here: Wild._build_castle always stands out there
 func _far_boxes() -> void:
-	var T: Array = []
-	var put := func(x: float, y: float, z: float, w: float, h: float, d: float, c: String) -> void:
-		if y == 0.0: y = -1.0; h += 1.0   # down into the far land, which lies a little lower
-		T.append([Transform3D(Basis.from_scale(Vector3(w, h, d)), Vector3(x, y + h / 2.0, z)), Color(c)])
-	var castle := func(cx: float, cz: float, s: float, wall: String, roof: String) -> void:
-		var h := s / 2.0
-		for q in [[cx, cz - h, s, 1.4], [cx, cz + h, s, 1.4], [cx - h, cz, 1.4, s], [cx + h, cz, 1.4, s]]: put.call(q[0], 0.0, q[1], q[2], 4.5, q[3], wall)
-		for sx in [-1, 1]:
-			for sz in [-1, 1]: put.call(cx + sx * h, 0.0, cz + sz * h, 3.4, 9.0, 3.4, wall); put.call(cx + sx * h, 9.0, cz + sz * h, 3.8, 2.6, 3.8, roof)
-		put.call(cx, 0.0, cz - h * 0.35, 10.0, 13.0, 8.0, wall); put.call(cx, 13.0, cz - h * 0.35, 10.6, 4.0, 8.6, roof)
-	castle.call(Wild.KX + 40.0, Wild.KZ + 40.0, 78.0, "#e0dad0", "#3a4a6a")
+	var S := {}   # shape -> [[its place and size, its colour]]
+	var put := func(shape: String, at: Vector3, size: Vector3, c: String, ry := 0.0) -> void:
+		if not S.has(shape): S[shape] = []
+		S[shape].append([Transform3D(Basis(Vector3.UP, ry) * Basis.from_scale(size), at), Color(c).srgb_to_linear()])
+	var box := func(x: float, z: float, w: float, h: float, d: float, c: String) -> void: put.call("box", Vector3(x, h / 2.0 - 1.0, z), Vector3(w, h + 2.0, d), c)   # (down into the far land, which lies a little lower)
+	var house := func(P: Dictionary, st: Dictionary, wall: String, o := {}) -> void:   # as HouseKit builds it
+		var r: Rect2 = P.rect; var c := r.get_center(); var q: Vector2 = r.position - P.pivot
+		var long := maxf(r.size.x, r.size.y); var short := minf(r.size.x, r.size.y)
+		var RL := ArchKit.roofline(q.x, q.y, r.size.x, r.size.y, o.get("h", 3.0), clampf(short * 0.34, 1.3, 2.4), o, st); var up: float = o.get("rise", RL.rise)
+		box.call(c.x, c.y, r.size.x - 0.3, RL.h, r.size.y - 0.3, wall)
+		put.call("roof", Vector3(c.x, RL.h + up / 2.0 - 0.1, c.y), Vector3(short, up - 0.1, long), st.far.roof, PI / 2.0 if r.size.x >= r.size.y else 0.0)
+	var cap := func(x: float, y: float, z: float, k: float, st: Dictionary, ry := 0.0) -> void:
+		if st.cap != "battlement": put.call("cap_" + st.cap, Vector3(x, y, z), Vector3.ONE * k, st.far.cap, ry)
 	for id in Realms.K:
-		var k: Dictionary = Realms.K[id]
-		castle.call(float(k.x), float(k.z), 46.0, "#9a9286", {"thornwood": "#3a6a2a", "frosthelm": "#6a90b8", "cindergate": "#8a2a1a", "lumenspire": "#d8c890", "sandhaven": "#c08a40"}.get(id, "#5a4a3a"))
-	for t in Realms.towns:
-		for i in 5:
-			var a: float = i * 1.26 + fmod(float(t.x), 7.0); var r := 7.0 + i * 2.0
-			put.call(t.x + cos(a) * r, 0.0, t.z + sin(a) * r, 4.0, 2.8, 4.0, "#c8b8a0"); put.call(t.x + cos(a) * r, 2.8, t.z + sin(a) * r, 4.4, 1.5, 4.4, "#8a3a2a")
-	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.mesh = BoxMesh.new(); mm.instance_count = T.size()
-	for i in T.size(): mm.set_instance_transform(i, T[i][0]); mm.set_instance_color(i, T[i][1].srgb_to_linear())
-	far_boxes = MultiMeshInstance3D.new(); far_boxes.multimesh = mm; far_boxes.material_override = tree_mat; far_boxes.extra_cull_margin = 16384.0
-	far_boxes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; far_root.add_child(far_boxes)
+		var K: Dictionary = Realms.K[id]; var st := ArchKit.style(id); var F: Dictionary = st.far
+		if K.get("home", false): continue
+		for P in Roads.plans.get("m:" + id, []): house.call(P, st, F.shop)
+		var L: Array = RealmWorld.plans.get(id, [])
+		for i in L.size(): house.call(L[i], st, F.house if i > 0 else F.stone, {} if i > 0 else {"h": 4.2, "rise": 2.8, "stone": true})
+		var x0: float = K.x0; var z0: float = K.z0
+		for e in [0.5, 43.5]:   # the town wall, open at its four gates
+			for h in [[x0, K.x - 1.0], [K.x + 2.0, x0 + 44.0]]: box.call((h[0] + h[1]) / 2.0, z0 + e, h[1] - h[0], 4.0, 1.0, F.wall)
+			for h in [[z0, K.z - 1.0], [K.z + 2.0, z0 + 44.0]]: box.call(x0 + e, (h[0] + h[1]) / 2.0, 1.0, 4.0, h[1] - h[0], F.wall)
+		var r := RealmWorld.tower_r() * 0.91; var th := RealmWorld.tower_h()   # (Low's real towers have eight sides)
+		for t: Vector2 in RealmWorld.tower_at(K): put.call("drum", Vector3(t.x, th / 2.0 - 1.0, t.y), Vector3(r, th + 2.0, r), F.stone); cap.call(t.x, th, t.y, r * 1.05, st)
+		for x in [K.x - 7.5, K.x + 7.5]: box.call(x, z0 + 7.5, 2.8, 7.5, 2.8, F.stone); cap.call(x, 7.5, z0 + 7.5, 1.4 * (1.42 if st.cap == "pyramid" else 1.05), st, PI / 4.0)
+	for T in Realms.towns:
+		var st := ArchKit.style(str(T.k))
+		for P in Roads.plans.get(T.id, []): house.call(P, st, st.far.shop)
+	var drum := CylinderMesh.new(); drum.top_radius = 1.0; drum.bottom_radius = 1.08; drum.height = 1.0; drum.radial_segments = 12; drum.rings = 1
+	for shape: String in S:
+		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true
+		mm.mesh = {"box": BoxMesh.new(), "roof": PrismMesh.new(), "drum": drum}.get(shape) if not shape.begins_with("cap_") else ArchKit.raw_mesh(shape)
+		mm.instance_count = S[shape].size()
+		for i in mm.instance_count: mm.set_instance_transform(i, S[shape][i][0]); mm.set_instance_color(i, S[shape][i][1])
+		var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.material_override = tree_mat; mi.extra_cull_margin = 16384.0
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; far_root.add_child(mi)
+		if shape == "box": far_boxes = mi
 
 
 ## the ring of tree clumps around you, rebuilt in steps as you walk (gFarRing)

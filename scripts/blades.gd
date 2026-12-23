@@ -385,7 +385,7 @@ func draw(s0, R: Rect2, x: float, y: float) -> void:
 	var rows: Array = []
 	match d.k:
 		"dead": rows = ["Summon: ten heartbeats, about %d s" % (4 if float(it.get("bond", 0.0)) >= 300.0 else 8), "Bond: " + ("complete (+10% damage)" if float(it.get("bond", 0.0)) >= 300.0 else "%d%%" % floori(float(it.get("bond", 0.0)) / 3.0)), "Training: " + ("trained" if int(it.get("trn", 0)) >= 300 else "%d%% (untrained swings sometimes glance off)" % floori(int(it.get("trn", 0)) / 3.0)), "No flight. Cuts only what it reaches."]
-		"living": rows = ["Mote: %s, of the %s" % [d.spren, d.order], "Vows sworn: %d of 5%s" % [int(it.get("ideal", 1)), (" · next Vow: " + NEXT[int(it.get("ideal", 1)) + 1]) if int(it.get("ideal", 1)) < 5 else ""], "Morphs between blade, spear and hammer · Bladewind · Living Wardplate from level 15", "Flight: %d s (hold Space)" % roundi(fly() if it == main() else 15.0)]
+		"living": rows = ["Mote: %s, of the %s" % [d.spren, d.order], "Vows sworn: %d of 5%s" % [int(it.get("ideal", 1)), (" · next Vow: " + NEXT[int(it.get("ideal", 1)) + 1]) if int(it.get("ideal", 1)) < 5 else ""], "Morphs between blade, spear and hammer · Bladewind · Living Wardplate from level 15", "Flight: %d s (hold {key:jump})" % roundi(fly() if it == main() else 15.0)]
 		"honor": rows = ["Graces: " + ", ".join((d.s as Array).map(func(q): return "%s (%s)" % SURGE[q])), "Riftlight drains while foes are on you; kills refill it, potions fill it", "Flight: 30 s · Bladewind"]
 		_: rows = ["All ten Graces, endless Riftlight", "Flight: 60 s · Bladewind"]
 	rows.append("Soulsever: %d%% chance to fell a non-boss foe outright, 10%% to paralyze" % roundi(float(k.exe) * 100.0))

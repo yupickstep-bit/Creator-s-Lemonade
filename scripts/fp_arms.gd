@@ -322,6 +322,7 @@ static func rig_of(sk: Skeleton3D) -> Dictionary:
 ## [name, material, colour, uvs] for the people shader, or [] for a plain material
 static func add_hands(R: Dictionary, mat: Material, fit: Array) -> void:
 	var sk: Skeleton3D = R.skel
+	R.bare = not fit.is_empty() and not ("glove" in str(fit[0]).to_lower() or "gauntlet" in str(fit[0]).to_lower())
 	for s in ["R", "L"]:
 		var root := Node3D.new(); root.name = "hand_" + s
 		sk.add_child(root)
@@ -333,7 +334,7 @@ static func add_hands(R: Dictionary, mat: Material, fit: Array) -> void:
 			var f: Node3D = ps.instantiate()
 			f.scale = Vector3.ONE * float(R.msc[s])
 			for fm in f.find_children("*", "MeshInstance3D", true, false):
-				if not fit.is_empty(): _fit_mesh(fm as MeshInstance3D, f.scale.x, fit[2])
+				if not fit.is_empty(): _fit_mesh(fm as MeshInstance3D, f.scale.x, fit[2], R.bare)
 				(fm as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				(fm as MeshInstance3D).custom_aabb = AABB(Vector3(-4, -4, -4), Vector3(8, 8, 8))
 				if mat != null: (fm as MeshInstance3D).material_override = mat
@@ -383,7 +384,7 @@ static func show_hand(R: Dictionary, s: String, cl: float, shape: String) -> voi
 	R.shape[s] = shape
 	# the rig's own hand and fingers shrink away inside the model (a claw otherwise)
 	var sk: Skeleton3D = R.skel
-	var hs := Vector3.ONE * num("rig_hand", 0.2)
+	var hs := vec("wrist_fill", Vector3(0.5, 0.2, 0.75)) if R.get("bare", false) else Vector3.ONE * num("rig_hand", 0.2)
 	sk.set_bone_pose_scale(R.bi["hand." + s], hs)
 	sk.set_bone_pose_scale(R.bi["fingers." + s], Vector3.ONE * 0.05); sk.set_bone_pose_scale(R.bi["thumb." + s], Vector3.ONE * 0.05)
 
@@ -532,8 +533,10 @@ static func _flat_of(m: BaseMaterial3D, uvs: PackedVector2Array) -> Material:
 
 
 ## give the fist what the people shader reads: rest position in UV (x, y) and UV2.x (z), the hand's region in UV2.y,
-## its tint in COLOR (scripts/people/character.gdshader)
-static func _fit_mesh(mi: MeshInstance3D, sc: float, col: Color) -> void:
+## its tint in COLOR (scripts/people/character.gdshader). A bare hand is rounded off at the joint, and the body's own wrist
+## fills it (wrist_fill): as modelled it runs back over the forearm, wider than it, which is right for a glove's cuff but
+## made bare hands look like rubber gloves (tried in every bend and shape: data fp_arms.json wrist_round)
+static func _fit_mesh(mi: MeshInstance3D, sc: float, col: Color, bare := false) -> void:
 	var src := mi.mesh as ArrayMesh
 	if src == null: return
 	var out := ArrayMesh.new()
@@ -544,6 +547,12 @@ static func _fit_mesh(mi: MeshInstance3D, sc: float, col: Color) -> void:
 		# the model's own vertex colour darkens the creases between the fingers (the skin tone is multiplied by it)
 		var C0 = A[Mesh.ARRAY_COLOR]
 		var has_c: bool = C0 is PackedColorArray and (C0 as PackedColorArray).size() == V.size()
+		if bare:
+			var w := vec("wrist_round", Vector3(0.7, 0.4, 0.62))
+			for i in V.size():
+				var t := smoothstep(0.012, -0.026, V[i].y)
+				V[i] = Vector3(V[i].x * lerpf(1.0, w.x, t), V[i].y * (w.y if V[i].y < 0.0 else 1.0), V[i].z * lerpf(1.0, w.z, t))
+			A[Mesh.ARRAY_VERTEX] = V
 		for i in V.size():
 			var r := V[i] * sc; U.append(Vector2(r.x, r.y)); U2.append(Vector2(r.z, HAND))
 			var k: float = (C0 as PackedColorArray)[i].r if has_c else 1.0

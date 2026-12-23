@@ -19,7 +19,7 @@ const AQK := {"shark": {"n": "Reef Shark", "base": "spider", "ai": ["chase", 3.3
 	"serpent": {"n": "Sea Serpent", "base": "imp", "ai": ["skirmish", 2.4], "h": 4.2, "d": 1.6, "s": 2.1, "elder": true},
 	"kraken": {"n": "The Deep Kraken", "base": "golem", "ai": ["brute", 1.2], "h": 11.0, "d": 2.2, "s": 3.1, "elder": true}}
 const MYTHS := {"prism": ["Prismpaw", "Main hand only. Each swing cuts in front of you and hurls three star-cats that bounce off walls up to five times, pierce through foes and leave a rainbow trail."],
-	"sky": ["Zephyr Treads", "Hold Space to fly up for up to 8 seconds. Every second on the ground gives a second back. Every second in the air makes you 25% faster (up to +200%) until you land."],
+	"sky": ["Zephyr Treads", "Hold jump to fly up for up to 8 seconds. Every second on the ground gives a second back. Every second in the air makes you 25% faster (up to +200%) until you land."],
 	"rift": ["Riftcaller Wand", "Main hand only. Click to teleport to the spot you are looking at, up to 10 tiles away. 0.5 second recharge."]}
 ## the Special items, from the Creative page (SPIT, MYTH.meteor/storm/hole/magnet/lantern/cloak)
 const SPECIAL := {"meteor": ["Meteor Gauntlet", "Main hand only. Click to call a burning meteor down on the spot you look at, up to 25 tiles away: 3× your best weapon's damage in a wide circle, and it burns. 1.2 second recharge."],
@@ -506,7 +506,7 @@ func leave_cave() -> void:
 
 func draw_hud(h, V: Vector2) -> void:
 	if in_cave() and not cave.is_empty():
-		var t := "COIN CAVE · wave %d of 3 · %d left" % [int(cave.wave), int(cave.left)] if cave.state == "active" else "COIN CAVE CLEARED · G by the light to go back up"
+		var t := "COIN CAVE · wave %d of 3 · %d left" % [int(cave.wave), int(cave.left)] if cave.state == "active" else Final.keys("COIN CAVE CLEARED · {key:use} by the light to go back up")
 		h.draw_rect(Rect2(V.x / 2 - 260, 96, 520, 34), Color(0, 0, 0, 0.55))
 		h._txt(Vector2(V.x / 2, 119), t, 18, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
 	if g.blades and g.blades.main() != null: h._txt(Vector2(24, 122), g.blades.hud_txt(), 14, Color(Blades.K[g.blades.kind()].c))
@@ -522,7 +522,7 @@ func creative() -> bool: return g.prog.get("creative", false) == true
 
 func set_creative(v: bool) -> void:
 	g.prog.creative = v
-	g.say("Creative mode ON: you can't be hurt. F10 opens the Creative page." if v else "Creative mode OFF.", Color("#7de07d"))
+	g.say("Creative mode ON: you can't be hurt. {key:creative} opens the Creative page." if v else "Creative mode OFF.", Color("#7de07d"))
 
 
 var crar := 5

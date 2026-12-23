@@ -55,6 +55,9 @@ func _ready() -> void:
 	A.run("gate", "C"); check(A.note.text.begins_with("Gates open"), "no gates in town")
 	A.run("go_wild"); for i in 5: await get_tree().process_frame
 	check(g.in_wild, "travel: outside Aldmoor's gate")
+	A.run("weather", "snow"); g.sky.wx_k = 1.0; g.sky.tick(0.1)
+	check(g.sky.snow.visible and g.sky.snow.multimesh.instance_count >= 60, "and it snows all round you (%d flakes)" % g.sky.snow.multimesh.instance_count)
+	A.run("weather", ""); g.sky.tick(0.1); check(not g.sky.snow.visible, "till it stops")
 	var before: int = g.gates.open_gates().size()
 	A.run("gate", "E"); check(g.gates.open_gates().size() == before + 1, "an E gate opens beside you")
 	A.run("gate_break"); check(g.gates.S().list.any(func(q): return q.state == "broken"), "the nearest gate breaks")

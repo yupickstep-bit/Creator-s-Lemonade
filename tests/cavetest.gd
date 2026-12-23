@@ -31,9 +31,14 @@ func _ready() -> void:
 	check(g.floor_n == g.cave.lv, "at the land's level (%d)" % g.floor_n)
 	g.save_now()
 	check(Saves.load_run(5).get("wild", false), "a save in a cave puts you at its mouth")
+	var t0 := Time.get_ticks_msec()
+	var ready := func() -> int: return W.done_q.filter(func(r: Array) -> bool: return r[3] == W.epoch).size()   # (a piece begun before you went in doesn't count)
+	while ready.call() < 49 and Time.get_ticks_msec() - t0 < 60000: await get_tree().process_frame
+	check(ready.call() >= 49, "the land outside is made ready while you are inside (%d pieces)" % ready.call())
 	p.x = g.dun.stairs.cx + 0.5; p.z = g.dun.stairs.cz + 0.5
 	for i in 3: await get_tree().process_frame
 	check(g.in_wild and not g.in_cave and Vector2(p.x - c.x, p.z - c.z).length() < 10.0, "the way out leads back to the cave mouth")
+	check(Vector2(p.x - c.x - 0.5, p.z - c.z - 7.5).length() < 1.0 and W.built.size() >= 49, "and it stands there at once (%d pieces)" % W.built.size())
 	# a ruin
 	var r: Dictionary = Realms.ruins.filter(func(q): return q.bk == "plains")[0]
 	check(W.tile(r.x, r.z) == Wild.T_PLAZA, "a ruin's stone floor")

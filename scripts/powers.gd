@@ -286,7 +286,7 @@ func on_die() -> void:
 func use(i: int) -> bool:
 	_fresh()
 	var id = S().eq[i]
-	if id == null: g.say("No power in slot %d. Press F9 and pick Powers to equip one." % (i + 1), Color("#cbb898")); return false
+	if id == null: g.say("No power in slot %d. Press {key:skills} and pick Powers to equip one." % (i + 1), Color("#cbb898")); return false
 	if R[id].ty != "a": g.say("%s works by itself." % R[id].n, Color("#cbb898")); return false
 	if float(cd.get(id, 0.0)) > 0.0: g.say("%s is ready in %d s." % [R[id].n, ceili(cd[id])], Color("#cbb898")); Sfx.play("hurt", -22.0, 1.6); return false
 	if g.over or (g.transport != null and g.transport.busy()): return false

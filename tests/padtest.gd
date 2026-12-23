@@ -214,7 +214,9 @@ func split_part() -> void:
 	S.fake = {"mx": 0.0, "mz": 0.0, "lx": 0.0, "ly": 0.0, "atk": false, "jump": false, "pot": false, "start": true}
 	S.join(-1); await frames(3)
 	check(S.on, "the Start that joins Player 2 isn't also the one that leaves")
-	check(is_equal_approx(g.hud.size.x, get_viewport().get_visible_rect().size.x / 2.0), "Player 1's messages, bars and map keep to the left half")
+	var half := get_viewport().get_visible_rect().size.x / 2.0
+	check(is_equal_approx(g.hud.size.x * g.hud.scale.x, half) and g.hud.size.x > 1023.0, "Player 1's messages, bars and map keep to the left half, with room for all of them (%s x %.2f)" % [g.hud.size, g.hud.scale.x])
+	check((S.cam1.get_viewport() as SubViewport).size == get_window().size / Vector2i(2, 1), "each half is drawn at the screen's own pixels")
 	var L: Array = S.body.find_children("*", "VisualInstance3D", true, false)
 	check(L.size() > 0 and L.all(func(n): return n.layers & S.cam2.cull_mask == 0 and n.layers & S.cam1.cull_mask != 0), "Player 2's body is drawn for Player 1 only (%d pieces)" % L.size())
 	check(S.body.global_basis.z.normalized().dot(-S.cam2.global_basis.z) > 0.9, "and faces where Player 2 looks")
@@ -226,4 +228,4 @@ func split_part() -> void:
 	await tap(JOY_BUTTON_START)
 	check(not is_equal_approx(S.p2.yaw, y0), "and goes on after")
 	S.leave(); await frames(2)
-	check(is_equal_approx(g.hud.size.x, get_viewport().get_visible_rect().size.x), "one player again: the whole screen")
+	check(g.hud.size.is_equal_approx(get_viewport().get_visible_rect().size) and g.hud.scale == Vector2.ONE, "one player again: the whole screen")

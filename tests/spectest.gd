@@ -70,7 +70,10 @@ func _ready() -> void:
 	Sp.intro_t = 0.0
 	g.enter_wild(); await frames(4)
 	Sp._people(); await frames(1)
-	if Sp.npcs.has("saro"): p.x = Sp.npcs.saro.x + 1.0; p.z = Sp.npcs.saro.z
+	if Sp.npcs.has("saro"):
+		var sa: Dictionary = Sp.npcs.saro
+		check(Vector2(sa.x - p.x, sa.z - p.z).length() < 6.0 and not p.cam.is_position_in_frustum(Vector3(sa.x, p.cam.global_position.y, sa.z)), "he walks up behind you, not out of thin air")
+		p.x = sa.x + 1.0; p.z = sa.z
 	var ns = Sp.near_station()
 	check(Sp.npcs.has("saro") and ns != null and ns.key == "saro", "Old Saro comes to find you")
 	Sp.talk("saro"); await frames(1)

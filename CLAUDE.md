@@ -719,10 +719,18 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   `Final.restore` finds or adds its characters (`Chars.take_in`). `--finaltest`, `--chartest`.
   Keys: a text that names a key writes `{key:<name>}` (`Final.NAMES`) and goes through `Final.keys` (`Game.say`, the hints and the
   stations' pages do it already; one word: `Final.key_name`). It shows the player's own key, or the pad's button while a pad is in use
-  (`Pad.using`). A key that is taken changes places with the other action (`Final.bind`). Controller (`scripts/pad.gd`): in play each
+  (`Pad.using`); `--talktest` fails on a key called by its letter. A key that is taken changes places with the other action (`Final.bind`). Controller (`scripts/pad.gd`): in play each
   button does what `PLAY` says; on a page the left stick moves the pointer, A clicks, B is Esc, the D-pad picks, the right stick
   scrolls. The key events it makes carry the meta `pad`, its mouse events the device `Pad.MINE`. `Game.paused()` is the one list of
-  pages that stop the game. In split screen player 1's HUD keeps to its own half. `--padtest`.
+  pages that stop the game. In split screen player 1's HUD keeps to its own half, drawn smaller (`Split._fit`). `--padtest`.
+  Out in the wild nothing appears before your eyes: monsters and animals come in at `Game.unseen` (near you behind your back, far out
+  where you look; numbers `monsters.json` `_tune.wild`), and someone who comes to speak with you walks up from `Game.behind`, only when
+  `can_meet`. While you are in a cave, gate or ruin `Wild.warm` makes the land outside ready. `--wildtest`, `--storytest`, `--spectest`, `--cavetest`.
+  Kingdoms and towns far off are their real buildings as plain shapes (`World2._far_boxes`, from the same plans; colours in `arch.json`
+  `far`: change them with the textures); Aldmoor's outside (`Wild._build_castle`) has the town's own towers and keep. Snow is one box of
+  flakes that goes with your eye (`sky/snow.gdshader`), the riftstorm's front `sky/storm_wall.gdshader`. A bare hand is rounded off at the
+  joint and the body's own wrist fills it (`FPArms._fit_mesh`, `fp_arms.json` `wrist_round`, `wrist_fill`; gloves keep their cuff). `Game._keep_fx` keeps one hidden example of each effect you meet early, made behind the title:
+  the engine drops a look with the last thing that wears it and builds it again at the next blow. A new effect many fights use goes in its list.
 - The land is made off the main thread: `Wild.stream(sync)` builds its pieces on every worker at once, `Wild.warm` (Town's
   gate tick, within 40 m of the West Gate) builds what lies outside before you step out, and code that looks far ahead asks
   `Wild.has_ground` first (null now, ask again) instead of `tile()`/`is_wall()`, which make a missing chunk on the spot

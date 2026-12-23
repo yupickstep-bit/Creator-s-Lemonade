@@ -7,6 +7,7 @@ var font: Font
 var fps_t := 0.0
 var mini_ci: Control   # the minimap's own layer: a parchment picture, so the deep-blue theme leaves it alone (task #50)
 var _M: CanvasItem = self   # where the minimap's marks are drawn
+var mini_end := 0.0   # how far down its frame reaches (0: no minimap); the quest list starts below it
 var _top := 0.0             # the left column's drop during a boss fight (the boss's bar takes the top)
 var _fx_y := 0.0            # the top of the bottom-left stack (level line, the Vast's badges): effect badges sit above it
 var _gy := 118.0            # where your lost belongings' lines start (under the left column)
@@ -28,6 +29,7 @@ func _process(_dt: float) -> void:
 
 
 func _draw_mini() -> void:
+	mini_end = 0.0
 	if g == null or g.player == null or g.in_title or not Settings.val("minimap"): return
 	_M = mini_ci
 	_minimap(mini_ci.size)
@@ -159,8 +161,8 @@ func _draw() -> void:
 	# someone you're looking for
 	var tp = g.people.track_pos() if g.people else null
 	if tp != null:
-		var cam: Camera3D = g.player.cam
-		var sp := cam.unproject_position(tp)
+		var cam: Camera3D = g.split.cam1 if g.split.on else g.player.cam
+		var sp := cam.unproject_position(tp) * V / cam.get_viewport().get_visible_rect().size
 		var behind := cam.is_position_behind(tp)
 		if behind: sp = Vector2(V.x - sp.x, V.y - 30)
 		sp = Vector2(clampf(sp.x, 30, V.x - 30), clampf(sp.y, 40, V.y - 30))
@@ -399,7 +401,7 @@ func _minimap(V: Vector2) -> void:
 	var pp: Vector2 = o + Vector2(g.player.x, g.player.z) * s
 	var fwd := Vector2(-sin(g.player.yaw), -cos(g.player.yaw))
 	_mini_you(pp, fwd)
-	Atlas.mini_frame(_M, Rect2(o, Vector2(ms, ms)))
+	mini_end = Atlas.mini_frame(_M, Rect2(o, Vector2(ms, ms))).end.y
 
 
 ## you on the minimap: a light arrow with an ink edge and a red seal (the world map's mark)
@@ -567,7 +569,7 @@ func _wild_map(V: Vector2) -> void:
 	var pp: Vector2 = o + (Vector2(g.player.x, g.player.z) - c0) * s
 	var fwd := Vector2(-sin(g.player.yaw), -cos(g.player.yaw))
 	_mini_you(pp, fwd)
-	Atlas.mini_frame(_M, Rect2(o, Vector2(ms, ms)))
+	mini_end = Atlas.mini_frame(_M, Rect2(o, Vector2(ms, ms))).end.y
 
 
 func _cross(c: Vector2) -> void:

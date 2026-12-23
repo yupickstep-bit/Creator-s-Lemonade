@@ -191,6 +191,22 @@ func _ready() -> void:
 	g._station_go(station("sty:" + pid)); await frames(1)
 	check(g.stations.mode == "story" and St.dlg.who.begins_with(Story.D.STYN[pid].n), "and talks to you")
 	g.stations.close()
+	# out in the land they walk up behind you (they used to appear 4 m before your eyes), and find you again if you leave them
+	St.S().s["conqueror"] = {"st": 2, "i": 0, "q": 0}
+	g.enter_wild(); await frames(2)
+	for t in 4000:
+		var q := Vector2(randf(), randf()) * Wild.WSIZE
+		if Wild.land_at(q.x, q.y) == "shattered" and Wild.land_at(q.x + 300.0, q.y) == "shattered" and not g.wild.is_wall(q.x, q.y): p.x = q.x; p.z = q.y; break
+	await frames(3)
+	var home := Vector2(p.x, p.z)
+	var there := func() -> bool:
+		St.come_t = 0.0; St._people()
+		var m: Dictionary = St.npcs.get("marshal", {})
+		return not m.is_empty() and Vector2(m.x - p.x, m.z - p.z).length() < 6.0 and not p.cam.is_position_in_frustum(Vector3(m.x, p.cam.global_position.y, m.z))
+	check(there.call(), "Marshal Edda Kray walks up behind you on the Shattered Plains")
+	check(St.lines().any(func(l): return str(l[1]) == "Talk to Marshal Edda Kray · The Shattered Plains"), "and the quest list says in which land")
+	p.x = home.x + 300.0; await frames(3)
+	check(there.call(), "and finds you again when you have left her behind")
 	# the thirteenth story
 	for id in Story.D.STYD: St.S().s[id] = {"st": 3, "i": 99, "q": 0, "end": Story.D.STYD[id].ends.keys()[0]}
 	St.hint_t = 0.0; St.t = 0.0; St.tick(0.01)

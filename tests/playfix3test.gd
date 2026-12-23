@@ -53,6 +53,9 @@ func _ready() -> void:
 	g = get_parent()
 	await frames(1)
 	check(g.prebuild.all(func(j): return EnemyLook.resolve(j[1]) == ""), "the title screen builds old monster shapes only for bodies without a model (%d)" % g.prebuild.size())
+	await frames(20)
+	var kept: int = g.fx_kept.get_child_count()
+	check(g._fx_left.is_empty() and kept >= 14 and not g.fx_kept.is_visible_in_tree() and g.feel._sparks.size() == 8, "and keeps one hidden example of each early effect, so none is built in a fight (%d)" % kept)
 	# ---- text is measured once
 	for s in ["The gates of Aldmoor stay shut.", "+12 EXP"]:
 		for z in [13, 24]: check(is_equal_approx(UIKit.measure(s, z), UIFont.at(z).get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, z).x) and UIKit._wide.values().any(func(W): return W.has(s)), "'%s' at %d is as wide as the font says, and remembered" % [s, z])
@@ -107,8 +110,8 @@ func _ready() -> void:
 	g.enter_town(false); p.x = g.town.gate_at.x + 20.0; p.z = g.town.gate_at.y
 	g.prog.gates = 1; await frames(3)
 	check(g.wild.jobs.size() >= 1 and g.wild.built.is_empty(), "twenty paces from the gate the land outside is already being built")
-	for i in 1500:
-		if g.wild.done_q.size() >= 49: break
+	for i in 9000:
+		if g.wild.done_q.filter(func(r: Array) -> bool: return r[3] == g.wild.epoch).size() >= 49: break
 		await frames(1); p.x = g.town.gate_at.x + 20.0; p.z = g.town.gate_at.y
 	g.enter_wild()
 	check(g.wild.built.size() == 49, "and all of it stands as you step out (%d of 49 pieces)" % g.wild.built.size())
@@ -179,5 +182,6 @@ func _ready() -> void:
 	Aldmoor.rh(g).tier = 2; g.enter_town(false); g.save_now()
 	g.to_title(); g.continue_game(5); await frames(2)
 	check(g.in_town and g.town.room_at(p.x, p.z) == "house", "a save made with a house of your own wakes you in it")
+	check(g.fx_kept.get_child_count() == kept, "the examples are still there after all that")
 	print("PLAYFIX3TEST %s (%d failed)" % ["OK" if fails == 0 else "FAILED", fails])
 	get_tree().quit(0 if fails == 0 else 1)

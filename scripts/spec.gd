@@ -598,16 +598,10 @@ func _people() -> void:
 		var N: Dictionary = D.RSPN[id]
 		var at = null
 		if N.spot is String:
-			if intro_t > 0.0: continue
-			var f := _fwd()
-			for R in [3.2, 2.2, 4.5, 1.6]:
-				for k in 12:
-					var a := atan2(f.y, f.x) + (1.0 if k % 2 else -1.0) * ceili(k / 2.0) * 0.5
-					var q := Vector2(p.x + cos(a) * R, p.z + sin(a) * R)
-					if not _wall(q.x, q.y): at = q; break
-				if at != null: break
-			if at == null: at = Vector2(p.x + f.x * 2.0, p.z + f.y * 2.0)
-			if not S().met.has(id): g.say("A stranger approaches: %s wants a word. Press {key:use}." % N.n, Color(D.RSPEC[N.sp].c))
+			if intro_t > 0.0 or not g.can_meet(): continue
+			at = g.behind(3.2); intro_t = 60.0   # (they used to appear before your eyes)
+			if not S().met.has(id): g.say("A stranger comes up behind you: %s wants a word. Press {key:use}." % N.n, Color(D.RSPEC[N.sp].c))
+			elif int(S().q[W[id]].st) != 1: g.say("%s comes up behind you and wants a word." % N.n, Color(D.RSPEC[N.sp].c))
 		elif g.in_wild:
 			var sp = spot(id)
 			if sp != null and Vector2(sp.x - p.x, sp.y - p.z).length() < 150.0: at = sp
@@ -765,7 +759,7 @@ func learn(id: String) -> bool:
 	var msg := "You learn %s." % s.n
 	if s.ty == "a":
 		var i: int = st.eq.find(null)
-		if i >= 0: st.eq[i] = id; msg = "You learn %s. It goes in slot %d (F%d)." % [s.n, i + 1, i + 5]
+		if i >= 0: st.eq[i] = id; msg = "You learn %s. It goes in slot %d ({key:skill%d})." % [s.n, i + 1, i + 1]
 	g.say(msg, Color(D.RSPEC[s.sp].c))
 	return true
 
@@ -787,7 +781,7 @@ func draw(s0, R: Rect2, x: float, y: float) -> void:
 	y += 16
 	for i in 4:
 		var id = st.eq[i]; var s = SK.get(id) if id != null else null
-		s0._btn(Rect2(x + i * 232, y, 226, 30), ("F%d · %s" % [i + 5, s.n]) if s != null else ("F%d · empty slot" % (i + 5)), "spuneq", i, s != null, s != null)
+		s0._btn(Rect2(x + i * 232, y, 226, 30), "%s · %s" % [Final.key_name("skill%d" % (i + 1)), s.n if s != null else "empty slot"], "spuneq", i, s != null, s != null)
 	y += 54
 	var col0 := y
 	for k in vis:
@@ -850,7 +844,7 @@ func draw(s0, R: Rect2, x: float, y: float) -> void:
 	if S2 == "avail": s0._btn(Rect2(bx, ty, 120, 26), "Learn", "splearn", Ps.id, true, true); bx += 126
 	if S2 in ["learned", "eq"] and Ps.ty == "a":
 		for i in 4:
-			s0._btn(Rect2(bx, ty, 110, 26), "Slot %d (F%d)" % [i + 1, i + 5], "speq", "%s:%d" % [Ps.id, i], st.eq[i] != Ps.id); bx += 114
+			s0._btn(Rect2(bx, ty, 110, 26), "Slot %d (%s)" % [i + 1, Final.key_name("skill%d" % (i + 1))], "speq", "%s:%d" % [Ps.id, i], st.eq[i] != Ps.id); bx += 114
 
 
 func act(s0, a: String, arg) -> void:

@@ -392,17 +392,18 @@ static func mini(wild, px: float, pz: float, dt: float) -> ImageTexture:
 
 
 ## the minimap's frame (brass and leather) around a rect, with a compass at its top-left corner
-static func mini_frame(ci: CanvasItem, r: Rect2) -> void:
+static func mini_frame(ci: CanvasItem, r: Rect2) -> Rect2:   # (the frame's own edge)
 	var M: Dictionary = C().get("mini", {})
 	var m := int(M.get("frame_margin", 22)); var pad := float(M.get("pad", 10))
 	var sb := box("minimap_frame.png", m)
 	var outer := r.grow(pad)
 	if sb == null:
-		ci.draw_rect(outer, Color(0, 0, 0, 0.55)); return
+		ci.draw_rect(outer, Color(0, 0, 0, 0.55)); return outer
 	sb.draw_center = false
 	ci.draw_style_box(sb, outer)
 	var cp := tex("compass.png")
 	if cp: ci.draw_texture_rect(cp, Rect2(outer.position - Vector2(8, 8), Vector2(34, 34)), false)
+	return outer
 
 
 

@@ -1312,7 +1312,7 @@ func mine(p: Dictionary) -> void:
 	var b: Dictionary = g.base.B()
 	var tool = b.t.get("pick")
 	if tool == null:
-		g.say("You need a Pickaxe to work the seam. (Build page: B)", Color("#ff9a7a")); return
+		g.say("You need a Pickaxe to work the seam. (Build page: {key:build})", Color("#ff9a7a")); return
 	var need := int(LD.get("by_rank", {}).get(inside.rank, {}).get("pick", 0))
 	if int(tool.l) < need:
 		g.say("This seam needs a %s Pickaxe or better." % Base.BTIER[mini(need, Base.BTIER.size() - 1)], Color("#ff9a7a")); return

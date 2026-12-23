@@ -1033,8 +1033,8 @@ func cam_h() -> float:
 
 
 func hud_line() -> String:
-	if not ride.is_empty(): return ("To " + str(ride.name) + "  ·  " if ride.has("name") else "") + "%d paces" % roundi(ride.left) + ("  ·  G to get down" if ride.get("hop", false) else "")
-	if not boat.is_empty(): return BOAT[boat.k].n + "  ·  W to row, steer with the mouse  ·  G to step ashore"
+	if not ride.is_empty(): return ("To " + str(ride.name) + "  ·  " if ride.has("name") else "") + "%d paces" % roundi(ride.left) + (Final.keys("  ·  {key:use} to get down") if ride.get("hop", false) else "")
+	if not boat.is_empty(): return BOAT[boat.k].n + Final.keys("  ·  {key:row} to row, steer with {key:look}  ·  {key:use} to step ashore")
 	return ""
 
 

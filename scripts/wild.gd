@@ -1471,8 +1471,14 @@ func _build_castle() -> void:
 		add.call(Vector3(4.4, H + 3.0, 4.4), Vector3(KX + 1.5, (H + 3.0) / 2, tz), wm)
 		var ban: Material = Art.cloth("linen", Color("#8a2a26"))   # worn cloth, not a flat red slab
 		add.call(Vector3(0.1, 3.0, 1.6), Vector3(KX - 0.75, 5.0, tz), ban)
-	for c in [Vector2(KX, KZ), Vector2(KX + 80, KZ), Vector2(KX + 80, KZ + 80), Vector2(KX, KZ + 80)]:
-		add.call(Vector3(5, H + 4.0, 5), Vector3(c.x, (H + 4.0) / 2, c.y), wm)
+	# the round corner towers and the keep behind the walls, as they stand in the town (Town._keep)
+	var st := ArchKit.style("aldmoor"); var o := Vector3(KX, 0, KZ)
+	for c: Vector2 in AldmoorMap.tower_at(): ArchKit.tower(castle, o + Vector3(c.x, 0, c.y), AldmoorMap.TOWER_R, AldmoorMap.TOWER_H, st)
+	var K := Rect2(AldmoorMap.KEEP); var kh := AldmoorMap.KEEP_H; var ke := K.end
+	add.call(Vector3(K.size.x, kh, K.size.y), o + Vector3(K.get_center().x, kh / 2.0, K.get_center().y), Art.surface("castle", Color("#b8b0a0"), 0.4))
+	for x in range(int(K.position.x), int(ke.x), 2): add.call(Vector3(0.9, 0.8, 0.6), o + Vector3(x + 0.5, kh + 0.4, ke.y - 0.3), wm)
+	for z in range(int(K.position.y) + 1, int(ke.y) - 1, 2): add.call(Vector3(0.6, 0.8, 0.9), o + Vector3(K.position.x + 0.3, kh + 0.4, z + 0.5), wm)
+	for c in [Vector2(K.position.x + 1.6, K.position.y + 1.8), Vector2(K.position.x + 1.6, ke.y - 1.6), ke - Vector2(1.6, 1.6)]: ArchKit.tower(castle, o + Vector3(c.x, kh, c.y), 1.4, 4.2, st)
 	for tz2 in [KZ + 20.5, KZ + 24.5]:
 		var l := OmniLight3D.new(); l.light_color = Color("#ffc070"); l.light_energy = 1.0; l.omni_range = 6.0; l.position = Vector3(KX - 0.6, 3.2, tz2); castle.add_child(l)
 	Signs.board(castle, "Aldmoor", Vector3(KX - 0.57, 6.15, KZ + 22.5), -PI / 2.0, Color("#f6cf4e"), 2.4, 1.0)   # over the gate, between its towers

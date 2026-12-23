@@ -217,6 +217,7 @@ func cards() -> void:
 				var clear := {"the hotbar": Rect2(V.x / 2.0 - 220.0, V.y - 58.0, 440.0, 58.0)}
 				if not g.over:
 					if not g.story.box.has_area(): bad.append("(no quest list to keep clear of)")
+					if H.mini_end < 100.0 or g.story.box.position.y < H.mini_end: bad.append("the quest list lies on the minimap's frame (%.0f, %.0f)" % [g.story.box.position.y, H.mini_end])
 					clear.merge({"the quest list": g.story.box, "the minimap": Rect2(V.x - 206.0, 14.0, 206.0, 196.0)})
 					if c[0] != "click": clear["the tip"] = g.hints.plate_rect(V)   # (no tip while that one is up)
 				for i in mine.size():

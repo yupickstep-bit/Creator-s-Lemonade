@@ -101,7 +101,7 @@ func _ready() -> void:
 	check(Vector2(p.x - x0, p.z - z0).length() > 0.2, "a controller's stick walks you")
 	p.hp = p.max_hp * 0.5; var pots: int = p.potions
 	g.pad._press(KEY_H)
-	await frames(3)
+	for i in 120: if p.potions == pots: await frames(1)   # (drinking takes a moment)
 	check(p.potions == pots - 1, "controller buttons press the game's keys (X drinks a potion)")
 	# the soundtrack
 	check(Music.TRK.size() >= 35 and Music.has_track(str(Music.TRK.title[0])) and Music.TRKT.values().all(func(k): return Music.has_track(str(k))), "the soundtrack's files are all there (new soundtrack, titans included)")
@@ -156,7 +156,7 @@ func _ready() -> void:
 	p.hp = 0.0
 	await frames(3)
 	check(not g.over and g.in_town and p.hp == p.max_hp, "with Keep inventory on, dying wakes you in Aldmoor")
-	check(p.coins == coins and p.weapons[0].name == w0.name, "with everything you carried")
+	check(p.coins == coins and p.weapons[0].name == w0.name, "with everything you carried (%d of %d coins, %s)" % [p.coins, coins, p.weapons[0].name])
 	g.settings_ui.set_opt("keepInv", false)
 	# the world map
 	g.worldmap.prepare()

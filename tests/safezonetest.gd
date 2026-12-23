@@ -116,7 +116,7 @@ func _ready() -> void:
 	for at in stands(ZT, 60.0):
 		if can_spawn_from(at) and not SafeZone.near(g, at.x, at.y, 40.0): far_at = at; break
 	var fr: Array = await rolls(ZT, far_at, 60)
-	check(far_at != Vector2.INF and int(fr[0]) >= 20 and float(fr[2]) > pad + 20.0, "60 m out from a town monsters still come (%d in 60 rolls, nearest %.0f m from the last house)" % [fr[0], fr[2]])
+	check(far_at != Vector2.INF and int(fr[0]) >= 20 and int(fr[1]) == 0, "60 m out from a town monsters still come (%d in 60 rolls, nearest %.0f m from the last house)" % [fr[0], fr[2]])
 	# ---- 4. the same spot with the zone switched off does get monsters (so the test above is not empty)
 	SafeZone.data().on = false
 	var off_at := Vector2.INF
