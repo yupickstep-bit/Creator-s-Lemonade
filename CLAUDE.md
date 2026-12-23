@@ -25,11 +25,19 @@ Port history, part by part: `PORT_PLAN.md`. What's ported vs. missing: `FEATURE_
 - **Anelse Blades, never "Shardblades"** (owner, 22 Dec 2026): Fallen / Waking Anelse Blade on screen; the kind keys
   (`dead`, `living`, `honor`, `one`) and `sb` ids stay. None fall anywhere until floor 10 of the Depths is reached
   (`Blades.too_early`, `data/monsters.json` `_tune.blade_floor`).
-- **The blades' stories are the game's own** (owner, 23 Dec 2026): no name from the Stormlight books in them. (Still in the world:
-  Voidbringers, highprinces, heartgems, the Shattered Plains; they go with the Yornlands, Update_Spec section 4.) Motes (sparks from the fire Anelse forged in), their ten Choirs, vows, Graces, Riftlight, Wardplate, Riftstorms; the old words
+- **The game's stories are its own** (owner, 23 Dec 2026): no name from the Stormlight books in them. Motes (sparks from the fire Anelse forged in), their ten
+  Choirs, vows, Graces, Riftlight, Wardplate, Riftstorms; the old words
   (`spren`, `ideal`, `SURGE`, `highstorm`) live on only as keys. All 40 Fallen blades circle one mystery, the Day of Setting Down (RLORE
   chapter V): the motes all tired in one day, nobody remembers why, and no story may explain it. A story says of a sword
   only what its model shows (`design` in items_catalog.json lists rings, crowns and tassels that were never built). Old saves' gear is renamed in `Saves.OLD_NAMES`. `--deeptest`.
+  The Yornlands (were the Shattered Plains, key `shattered`; a yorn is an old wound that aches before bad weather): ten warlords, whose houses
+  began as shepherds, fight over yornhearts (key `gemheart`), because one keeps a camp warm for a year and only grass and scrub grow there; the
+  Tenfold Pact shared them out until a winter with nine. The storyline is "The War of Ten Banners". The Chasmborn (meta `void`) are what fell
+  into the chasms and was not looked for: leftovers, nobody's army; the Rift-Eye comes up in one of them. Older saves know the old names:
+  `Shattered.talk_key`, `Saves.OLD_NAMES` (whole names only: a player may have named a blade), `Saves.fix_words` (every key of the save that
+  keeps a sentence is in `load_prog`'s list; a new one belongs there). "Void Shard" is the Chasm Shard, because Riftshard is the Riftbreach's
+  stone. The two kingdoms, their strongholds and the Great Beasts (Update_Spec section 4) are still to be built; until then no text names
+  them. `--shatteredtest`, `--talktest`.
 - TUNE numbers in the spec are starting values: keep them in `data/*.json`, not in code.
 
 The full list of requested updates is `docs/Update_Spec.md`. Treat it as the roadmap, and check what the
@@ -257,7 +265,9 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   dragon of the Wyrmreach, a kind's own rows in `big_w_<kind>`), `big_<body>`. Everything that fights has one: ordinary body, gate monster,
   boss, master, Titan, dragon, God Dragon, Anelse, Leviathan, Burrower. A floor lord needs none: `lord_of` grows its body's own table by its size and lays
   `tune.lord.table` over it (a named boss made from an ordinary body asks for the same with `"grown": "<body>"`).
-  A Titan's horde and the goblins' hundred (metas `horde`, `army`) strike by turns and softer (`tune.crowd`).
+  A Titan's horde and the goblins' hundred (metas `horde`, `army`) strike by turns and softer (`tune.crowd`); so do raiders (`goals`) and
+  a wagon's ambushers (`wgt`): the next blow begins `band` seconds after the last. A script that leads a monster sets `Enemy.led` every frame, it
+  never moves it itself. `"forward": true` in a model's row (`enemy_models.json`) turns round attack clips that step back.
   The old way still: the Colossus and whatever swims. `--striketest` asks everything the game sets down and names whoever has no attacks
   without a reason in its list (`NONE`).
   Numbers for all: `_shared.json` `tune` (`on: false` = everyone the old way). A table may be `like` another (its own keys laid over that
@@ -331,7 +341,7 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   Aldmoor's walls, Lower Aldmoor + the West Gate, the five kingdom towns with their market rows, the road towns
   (`Realms.towns`), lived-in villages (`Structs.list`, cat `settle` with folk, not abandoned/burned) and coach posts. Not
   zones: war camps, forts, ruins, homes. `SafeZone.near(g, x, z)` is asked by the wild's spawner (`Game.wild_tick`),
-  water monsters (`Myth.aqua_spot`), wagon ambushes and war soldiers (`roads.gd`), the Shattered Plains' spots, the
+  water monsters (`Myth.aqua_spot`), wagon ambushes and war soldiers (`roads.gd`), the Yornlands' spots, the
   risen bones, new gates (`Gates.spot_ok`); `SafeZone.out` moves a bounty, bandit camp, Lemonade hunt or ruin guardian
   set down too near out past the edge. Exceptions on purpose: a broken gate's monsters (`Gates._break_spawn`), story and
   speciality duels fought where an NPC stands (`Story` styDuel, `spec.gd`), Divinity rituals, boss summons, creative
@@ -602,7 +612,7 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   inn) and three guards keep the hall. The ruler's dais is 2 m further out (`kingdoms.ruler`, north street from z0 + 15),
   `RealmWorld.safe` reaches z0 + 58. Big round corner towers are back (owner: `kingdoms.towers` r 2.4, h 9.5,
   `RealmWorld.tower_at`/`tower_cells`: every tile round each one's foot is solid T_HOUSE except the wall's own). Camps: each
-  Shattered warcamp's great tent is an open-fronted pavilion (`Shattered.lay_camp`/`lay_pavilion`/`draw_pavilion`, cloth, poles and ropes from `scripts/pavilion.gd`, map table,
+  warlord's great tent is an open-fronted pavilion (`Shattered.lay_camp`/`lay_pavilion`/`draw_pavilion`, cloth, poles and ropes from `scripts/pavilion.gd`, map table,
   cot; burnt to low walls in a fallen camp) and its small tents are solid, each open toward the fire on a bedroll (`draw_tent`; ten: the two the pavilion stands on are left out, `Shattered.tents`); at the
   Measurers' camp Halewyn's tent is a pavilion and the other three are solid (`Orrin.lay_camp`). New furniture kinds
   (throne, brazier, longtable, carpet, banner, loom, rack, sacks, quern, maptable, bedroll) are drawn by `Interiors.parts`.
