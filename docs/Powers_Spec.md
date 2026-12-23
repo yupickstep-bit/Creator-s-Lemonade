@@ -189,6 +189,32 @@ request left something open. Part 3 is how it is built.
   arrows and thrown weapons are.
 - **Slots change only when no foe within 30 m is after you.** Buying and ranking up is allowed any time.
 - **Player 2** (split screen) has no powers, nor any share of yours.
+- **Who starts each mission** (all of it is data: `data/power_missions.json`):
+
+  | Power | Who starts it | What to do |
+  |---|---|---|
+  | Thousand Hands | Read the notice in the castle's drill yard, Aldmoor | Defeat 40 foes with your bare hands. Then: Knock at the Hollow Post, at the west end of Lower Aldmoor, and beat Sergeant Ketteridge with your bare hands. |
+  | Stormheart | Old Harl, in the Adventurers' Hall, Aldmoor | Defeat 3 Alphas or bosses out in the rain. |
+  | Giant Form | The Guild Master, in the Guild office, Aldmoor | Beat the master of a Rank B gate or higher. |
+  | Shadow Twin | Read the carved stone in the Old Market of Gorvane, 370 paces south of Aldmoor | Go to the heart of any ruin at night, on foot, and beat your own shadow. |
+  | Time Break | The alchemist, in Greenhollow, 130 paces north-east of Aldmoor | Clear a Rank C gate or higher without dying or drinking a potion in it. |
+  | Worldpunch | Secret. A board under an empty hook in the trophies room, Aldmoor, gives only the hint | Kill the Colossus of floor 10 with nothing but your bare hands. |
+  | Limit Break | The Guild Master of Cindergate, far to the south | Raise 4 powers to rank 5. Then: Clear a Rank A gate or higher with 4 powers equipped. |
+  | Wolf Pack | Wenna the Stablemaster, in Aldmoor | Tame 5 creatures. |
+  | Dragon's Breath | The Hunter of Frosthelm, far to the north | Defeat 3 dragons. |
+  | Stone Sentinels | Ilsabet Marrow, in her map room, Aldmoor | Solve 3 of the mechanisms inside ruins. |
+  | Tidal Wave | The washerwoman, in Lower Aldmoor, outside the West Gate | Defeat 5 monsters of the ponds or the sea. |
+  | Moonlit Blood | Sister Pell, in the shrine house, Lower Aldmoor | Defeat 25 foes at night. |
+  | Mirror Skin | Osric Mailwright, at the Armorer's, Aldmoor | Make 25 perfect dodges: roll just before a blow lands. |
+  | Black Sun | The innkeeper of Ashford, 190 paces north of Aldmoor | Clear a red gate or a double dungeon. |
+  | Rider's Fury | The coachmaster, at Aldmoor's coach post, outside the West Gate | Defeat 15 foes while riding. |
+  | Golden Fist | The Royal Steward, in the Treasury, Aldmoor | Hold 100,000 coins at once. |
+  | Lemon Rush | Pip the pot-boy, in the Gilded Lemon, Aldmoor | Finish 5 of the Gilded Lemon's secret missions. |
+  | Blade Storm | Rosa, in her tavern, Aldmoor | Defeat 10 foes with each of 6 kinds of weapon. Bare hands and wands are kinds too. |
+  | Living Weapon | Master Brandt, at the Weaponsmith's, Aldmoor | Forge 10 pieces of gear. |
+  | Ghost Walk | The Stair-Keep's warden, in Aldmoor | Reach floor 15 of the Depths. |
+  | Titan's Heart | Read the notice at Redford Halt, on the Old Line just north of Aldmoor | Bring down a Titan. |
+  | Wild Card | Secret. The "House rule" board in the gambler's room, Aldmoor, gives only the hint | Own 30 powers. |
 
 After a hard review of the whole system (23 Dec 2026, `review` in the test):
 
