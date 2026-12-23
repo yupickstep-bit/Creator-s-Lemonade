@@ -764,7 +764,11 @@ func start_floor() -> void:
 		extras.rush_floor()
 		_floor_done(B); return
 	dun.WH = 4.2 if floor_n % 5 == 0 else 2.6
-	dun.generate()
+	var AR: Dictionary = DB.mt("arrive", {})
+	var clear_r: float = float(AR.get("clear", 0.0)) if floor_n <= int(AR.get("floors", 0)) else 0.0   # quiet ground where you come in, on the first floors
+	for t in 20:   # (nor is the lord's hall the next room there: on 1 floor in 5 its doors slammed behind you after a few steps)
+		dun.generate()
+		if clear_r <= 0.0 or not dun.rooms.any(func(r): return r.big and Vector2(r.cx - dun.rooms[0].cx, r.cz - dun.rooms[0].cz).length() < clear_r + 4.0): break
 	if randf() < 0.55: extras.add_secret()
 	dun.compute_doors()
 	if player.A.has("light"): dun.seen.fill(1)   # Lantern Light reveals the whole floor
@@ -785,8 +789,6 @@ func start_floor() -> void:
 	dun.build(B)
 	# a swarm room: spawners on its walls and a few fast monsters already out (port of the swarm room)
 	var swarm_r = fight[randi() % maxi(1, fight.size() - 1)] if fight.size() > 1 else null
-	var AR: Dictionary = DB.mt("arrive", {})
-	var clear_r: float = float(AR.get("clear", 0.0)) if floor_n <= int(AR.get("floors", 0)) else 0.0   # quiet ground where you come in, on the first floors
 	if swarm_r != null and dist0.call(swarm_r) < clear_r + 4.0: swarm_r = null
 	if swarm_r != null and not in_title:
 		fight.erase(swarm_r)

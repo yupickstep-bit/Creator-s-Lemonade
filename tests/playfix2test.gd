@@ -55,12 +55,14 @@ func _ready() -> void:
 	await frames(3)
 	var p = g.player
 	# ---- where you arrive, and your deepest floor as you play
-	var near := 0
-	for f in [1, 2, 1, 2]:
+	var near := 0; var hall := 99.0
+	for f in [1, 2, 1, 2, 1, 2, 1, 2]:
 		g.floor_n = f; g.leave_town(f) if g.in_town else g.start_floor()
 		await frames(1)
 		near += g.enemies.filter(func(e): return not e.dormant and Vector2(e.x - p.x, e.z - p.z).length() < 8.0).size()
+		hall = minf(hall, Vector2(g.guard.x - p.x, g.guard.z - p.z).length())
 	check(near == 0, "no monster starts beside you on floors 1-2 (%d)" % near)
+	check(hall > 15.0, "nor is the lord's hall the next room: two steps, and its doors slammed behind you (its middle %.0f m off at the nearest)" % hall)
 	g.floor_n = 6; g.start_floor(); await frames(2)
 	check(int(g.prog.get("best", 0)) == 6, "your deepest floor counts at once, not after a reload (%d)" % int(g.prog.get("best", 0)))
 	check(g.deep.cleared() == 5, "standing on floor 6 means five floors are behind you")
