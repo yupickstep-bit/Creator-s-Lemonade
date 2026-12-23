@@ -33,7 +33,9 @@ func _ready() -> void:
 	await frames(3)
 	var t0: Dictionary = T[0]
 	p.x = t0.x; p.z = t0.z + 3.0
+	var waited := 4
 	await frames(4)
+	while not RD.built.has(t0.id) and waited < 60: await frames(1); waited += 1   # heavy builds take turns, one a frame (Game.turn)
 	check(RD.built.has(t0.id) and RD.stations.filter(func(s): return s.town == t0.id).size() == 4, "coming near %s builds it: an inn and three shops" % t0.name)
 	# the well, a house, and the walk-in inn: its walls and counter solid, the floor by its door open (keepers work indoors)
 	# (walk-in houses with thin walls since task 59: the inn's back wall and home A's west wall solid, its doorway and floor open)
@@ -93,8 +95,12 @@ func _ready() -> void:
 	if w != null:
 		var x0: float = w.x; var z0: float = w.z
 		w.amb = false
-		for i in 30: RD._wagon_step(w, 0.1)
-		check(Vector2(w.x - x0, w.z - z0).length() > 1.0 and RD.is_road(w.x, w.z), "it rolls along the road")
+		var least := 1e9
+		for h in 12:   # whichever way it faces when it sets off
+			w.x = x0; w.z = z0; w.hd = h / 12.0 * TAU; w.vis.clear()
+			for i in 30: RD._wagon_step(w, 0.1)
+			least = minf(least, Vector2(w.x - x0, w.z - z0).length())
+		check(least > 1.0 and RD.is_road(w.x, w.z), "it rolls along the road (at least %.1f m in 3 s)" % least)
 		w.amb = true; w.ambd = false
 		p.x = w.x + 3.0; p.z = w.z
 		# by Lower Aldmoor nobody ambushes it (scripts/safe_zone.gd): the ambush waits for the open road

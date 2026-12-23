@@ -916,7 +916,7 @@ func drink_potion(g) -> void:
 	if potions <= 0: g.say("No potions left. Buy them from the merchant in Aldmoor.", Color("#ff9a7a")); return
 	if hp >= max_hp: g.say("You are already at full health."); return
 	if pot_cd > 0.0: return
-	if g.blades: g.blades.on_potion()   # a potion fills an Anelse Blade's Stormlight
+	if g.blades: g.blades.on_potion()   # a potion fills an Anelse Blade's Riftlight
 	potions -= 1; pot_cd = 1.0 * (1.0 - Skills.skill(g_ref, "dex") * 0.004)   # Dexterity: quicker hands
 	var heal := max_hp * 0.4
 	var hp0 := hp

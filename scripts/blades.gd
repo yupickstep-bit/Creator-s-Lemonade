@@ -1,23 +1,25 @@
 extends Node
 class_name Blades
-## Anelse Blades (the original's fan-made gear inspired by the Stormlight Archive): 40 Fallen (kind "dead"),
+## Anelse Blades (the original's fan-made gear inspired by the Stormlight Archive, told in this game's own words): 40 Fallen (kind "dead"),
 ## 24 Waking (kind "living"), 17 whole (kind "honor", 5 of them unique) and the Blade Above All (data/blades.json, from
 ## SBD_LIST). The kind keys are save data; the names are the owner's (docs/Update_Spec.md section 4).
 ## None fall before floor 10 of the Depths (too_early).
+## The old game's words live on only as keys: spren = a mote, order = its Choir, ideal = a vow, SURGE = the ten Graces.
 ## - dead blades: ten heartbeats to summon, a bond that grows in 5 minutes, untrained swings glance off
-## - living blades: a spren that talks, remembers your fights and swears Ideals (+8% damage, +3 s of flight each),
-##   becomes a blade, a thrown spear or a hammer, Living Plate, Bladewind
-## - Anelse Blades: two Surges each, Stormlight that drains while foes are on you, flight, Bladewind
-## - the Blade Above All: every Surge, endless light, a minute of flight
+## - living blades: a mote that talks, remembers your fights and swears vows (+8% damage, +3 s of flight each),
+##   becomes a blade, a thrown spear or a hammer, Living Wardplate, Bladewind
+## - Anelse Blades: two Graces each, Riftlight that drains while foes are on you, flight, Bladewind
+## - the Blade Above All: every Grace, endless light, a minute of flight
 ## - every blade: Soulsever (a chance to fell a non-boss outright) and paralysis; Right Alt reads its story
 
 const K := {"dead": {"n": "Fallen Anelse Blade", "rar": 4, "x": 2.2, "sum": 8.0, "fly": 0.0, "exe": 0.02, "c": "#c8d0dc"},
 	"living": {"n": "Waking Anelse Blade", "rar": 5, "x": 3.4, "sum": 0.0, "fly": 15.0, "exe": 0.03, "c": "#bfe8ff"},
 	"honor": {"n": "Anelse Blade", "rar": 7, "x": 5.5, "sum": 0.0, "fly": 30.0, "exe": 0.05, "c": "#fff3a0"},
 	"one": {"n": "The Blade Above All", "rar": 9, "x": 9.0, "sum": 0.0, "fly": 60.0, "exe": 0.08, "c": "#ff6af0"}}
-const SURGE := {"Adhesion": "roots foes in place", "Gravitation": "+20% speed", "Division": "sets foes ablaze, +15% area", "Abrasion": "+25% speed", "Progression": "+6 HP regen",
-	"Illumination": "dazes foes, +30% luck", "Transformation": "can turn foes to stone", "Transportation": "20% shorter cooldowns", "Cohesion": "+40 armor", "Tension": "+30 thorns, +15 armor"}
-const TALK := ["You're holding me a little too tight.", "Do you ever wonder what the highstorms are thinking?", "That last one almost had you. Almost.", "I like this place. It smells like rain.",
+const SURGE := {"Adhesion": ["Rootbind", "roots foes in place"], "Gravitation": ["Skyward", "+20% speed"], "Division": ["Cinderbreak", "sets foes ablaze, +15% area"],
+	"Abrasion": ["Glidestep", "+25% speed"], "Progression": ["Mending", "+6 HP regen"], "Illumination": ["Glare", "dazes foes, +30% luck"],
+	"Transformation": ["Stonecall", "can turn foes to stone"], "Transportation": ["Wayshift", "20% shorter cooldowns"], "Cohesion": ["Ironskin", "+40 armor"], "Tension": ["Thornweave", "+30 thorns, +15 armor"]}
+const TALK := ["You're holding me a little too tight.", "Do you ever wonder what the riftstorms are thinking?", "That last one almost had you. Almost.", "I like this place. It smells like rain.",
 	"Left. No, your other left.", "You fight better when you stop thinking so much.", "We should rest soon. You look terrible.", "I counted. That's more than yesterday.", "Promise me we won't run.",
 	"Every time you swing me, I remember why I chose you.", "Have you eaten today? Real food, I mean.", "I'm a spear now. Then a sword. Keep up."]
 const LOWHP := ["You're hurt! Drink something!", "Get back! Heal first!", "Don't you dare fall now!", "Please, a potion. Now."]
@@ -30,7 +32,7 @@ static var LIST: Array = []
 var g
 var sum := 0.0                  # summoning: seconds left
 var last := -1                  # the blade you held last
-var light := 100.0              # an Anelse Blade's Stormlight
+var light := 100.0              # an Anelse Blade's Riftlight
 var talk_t := 45.0
 var warn_t := 0.0
 var lore_it := {}               # the blade whose story is open
@@ -183,7 +185,7 @@ func fly() -> float:
 func summoning() -> bool: return sum > 0.0
 
 
-## the surges and Living Plate (sbStats)
+## the Graces and Living Wardplate (sbStats)
 func stats(t: Dictionary) -> void:
 	var w = main()
 	if w == null: return
@@ -202,7 +204,7 @@ func stats(t: Dictionary) -> void:
 	if "Division" in SG: t.area += 0.15
 
 
-## damage: untrained dead blades glance off; bonded ones hit harder; Ideals; a dormant blade (sbMul)
+## damage: untrained dead blades glance off; bonded ones hit harder; vows; a dormant blade (sbMul)
 func mul(it: Dictionary) -> float:
 	var d = D.get(it.get("sb", ""))
 	if d == null: return 1.0
@@ -217,7 +219,7 @@ func mul(it: Dictionary) -> float:
 	return m
 
 
-## Soulsever, paralysis and the Surges on a hit (sbHit)
+## Soulsever, paralysis and the Graces on a hit (sbHit)
 func on_hit(e, dmg: float, it: Dictionary) -> void:
 	var d = D.get(it.get("sb", ""))
 	if d == null or e.hp <= 0.0: return
@@ -251,7 +253,7 @@ func pattern(it: Dictionary) -> String:
 	return "hammer" if it.get("form", "") == "hammer" else "slash"
 
 
-## a living blade remembers what you did together and swears Ideals (sprenMem)
+## a living blade remembers what you did together and swears vows (sprenMem)
 func _remember(w: Dictionary, e) -> void:
 	if D[w.sb].k != "living": return
 	if not w.has("mem") or not (w.mem is Dictionary): w.mem = {"k": 0, "t": [], "lv": 0, "b": 0, "f": 0}
@@ -265,7 +267,7 @@ func _remember(w: Dictionary, e) -> void:
 	if I < 5 and need[I + 1]:
 		w.ideal = I + 1
 		Sfx.play("stairs")
-		g.say("%s glows brighter than you have ever seen. You swear the %s Ideal: +8%% damage%s, and 3 more seconds of flight." % [D[w.sb].spren, IDEALN[w.ideal], ", Living Plate at any level" if int(w.ideal) >= 4 else ""], Color("#bfe8ff"))
+		g.say("%s glows brighter than you have ever seen. You swear the %s Vow: +8%% damage%s, and 3 more seconds of flight." % [D[w.sb].spren, IDEALN[w.ideal], ", Living Wardplate at any level" if int(w.ideal) >= 4 else ""], Color("#bfe8ff"))
 
 
 func line(w: Dictionary) -> String:
@@ -275,7 +277,7 @@ func line(w: Dictionary) -> String:
 	if not (M.get("t", []) as Array).is_empty(): L.append("Remember when we brought down %s? I still dream about it." % (M.t as Array).pick_random())
 	if int(M.get("k", 0)) >= 50: L.append("%d foes, and I remember every one." % int(M.k))
 	if int(M.get("lv", 0)) > 0: L.append("A Leviathan. We killed a Leviathan. Say it out loud, it sounds even better.")
-	if int(w.get("ideal", 1)) >= 3: L.append("The %s Ideal. Do you feel how much stronger we are?" % IDEALN[int(w.get("ideal", 1))])
+	if int(w.get("ideal", 1)) >= 3: L.append("The %s Vow. Do you feel how much stronger we are?" % IDEALN[int(w.get("ideal", 1))])
 	return str(L.pick_random())
 
 
@@ -307,7 +309,7 @@ func tick(dt: float) -> void:
 		var busy: bool = g.enemies.any(func(e): return e.aggro and e.hp > 0.0 and not e.dormant and Vector2(e.x - g.player.x, e.z - g.player.z).length() < 15.0)
 		if busy:
 			var s0 := light; light = maxf(0.0, light - dt * 1.6)
-			if s0 > 0.0 and light <= 0.0: g.say("Your Stormlight is gone. The Surges fade until you kill something or drink a potion.", Color("#fff3a0")); g.player.recompute()
+			if s0 > 0.0 and light <= 0.0: g.say("Your Riftlight is gone. The Graces fade until you kill something or drink a potion.", Color("#fff3a0")); g.player.recompute()
 
 
 func on_potion() -> void: light = 100.0
@@ -373,19 +375,19 @@ func draw(s0, R: Rect2, x: float, y: float) -> void:
 	var tex: Texture2D = _art_tex
 	s0.draw_texture_rect(ItemArt.soft(tex), Rect2(x, y - 10, 96, 96), false)
 	s0._txt(Vector2(x + 110, y + 10), d.name, 24, Color(k.c))
-	s0._txt(Vector2(x + 110, y + 34), "%s · %s%s" % [k.n, DB.RN[mini(int(it.rar), DB.RN.size() - 1)], (" · spren of the " + d.order) if d.k == "living" else ((" · " + d.order) if d.k == "honor" else "")], 14, Color("#bfae94"))
+	s0._txt(Vector2(x + 110, y + 34), "%s · %s%s" % [k.n, DB.RN[mini(int(it.rar), DB.RN.size() - 1)], (" · a mote of the " + d.order) if d.k == "living" else ((" · " + d.order) if d.k == "honor" else "")], 14, Color("#bfae94"))
 	s0._txt(Vector2(x + 110, y + 54), "%s damage in this world" % str(roundi(float(it.dmg))), 14, Color("#bfae94"))
 	y += 100
 	y = s0._wrap(Vector2(x, y), str(d.lore), 14, Color("#efe6d6"), R.size.x - 60) + 8
 	for row in d.card:
-		s0._txt(Vector2(x, y + 14), str(row[0]), 13, Color("#bfae94")); s0._txt(Vector2(x + 300, y + 14), str(row[1]), 13, Color("#efe6d6")); y += 18
+		s0._txt(Vector2(x, y + 14), str(row[0]), 13, Color("#bfae94")); s0._txt(Vector2(x + 300, y + 14), str(roundi(row[1])) if row[1] is float else str(row[1]), 13, Color("#efe6d6")); y += 18
 	y += 8
 	var rows: Array = []
 	match d.k:
 		"dead": rows = ["Summon: ten heartbeats, about %d s" % (4 if float(it.get("bond", 0.0)) >= 300.0 else 8), "Bond: " + ("complete (+10% damage)" if float(it.get("bond", 0.0)) >= 300.0 else "%d%%" % floori(float(it.get("bond", 0.0)) / 3.0)), "Training: " + ("trained" if int(it.get("trn", 0)) >= 300 else "%d%% (untrained swings sometimes glance off)" % floori(int(it.get("trn", 0)) / 3.0)), "No flight. Cuts only what it reaches."]
-		"living": rows = ["Spren: %s, of the %s" % [d.spren, d.order], "Ideals sworn: %d of 5%s" % [int(it.get("ideal", 1)), (" · next Ideal: " + NEXT[int(it.get("ideal", 1)) + 1]) if int(it.get("ideal", 1)) < 5 else ""], "Morphs between blade, spear and hammer · Bladewind · Living Plate from level 15", "Flight: %d s (hold Space)" % roundi(fly() if it == main() else 15.0)]
-		"honor": rows = ["Surges: " + ", ".join((d.s as Array).map(func(q): return "%s (%s)" % [q, SURGE[q]])), "Stormlight drains while foes are on you; kills refill it, potions fill it", "Flight: 30 s · Bladewind"]
-		_: rows = ["All ten Surges, endless Stormlight", "Flight: 60 s · Bladewind"]
+		"living": rows = ["Mote: %s, of the %s" % [d.spren, d.order], "Vows sworn: %d of 5%s" % [int(it.get("ideal", 1)), (" · next Vow: " + NEXT[int(it.get("ideal", 1)) + 1]) if int(it.get("ideal", 1)) < 5 else ""], "Morphs between blade, spear and hammer · Bladewind · Living Wardplate from level 15", "Flight: %d s (hold Space)" % roundi(fly() if it == main() else 15.0)]
+		"honor": rows = ["Graces: " + ", ".join((d.s as Array).map(func(q): return "%s (%s)" % SURGE[q])), "Riftlight drains while foes are on you; kills refill it, potions fill it", "Flight: 30 s · Bladewind"]
+		_: rows = ["All ten Graces, endless Riftlight", "Flight: 60 s · Bladewind"]
 	rows.append("Soulsever: %d%% chance to fell a non-boss foe outright, 10%% to paralyze" % roundi(float(k.exe) * 100.0))
 	for r in rows: s0._txt(Vector2(x, y + 14), "• " + r, 13, Color("#8fe08f")); y += 18
 	s0._txt(Vector2(x, R.end.y - 16), "Fan-made gear inspired by Brandon Sanderson's Stormlight Archive; the stats and stories are made up for this game.", 11, Color("#8a7a66"))

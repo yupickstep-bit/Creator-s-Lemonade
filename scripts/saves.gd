@@ -115,6 +115,9 @@ static func describe(n: int) -> String:
 const PARTKINDS := ["head", "guard", "grip", "charm"]
 
 
+## names the game no longer uses, for gear already in a save (the ids are the same)
+const OLD_NAMES := {"Shardplate": "Wardplate", "Highstorm's End": "Galefall's End", "The Last Recreant": "The Last Oathbreaker"}
+
 static func fix_item(it) -> Variant:
 	if not (it is Dictionary) or not it.has("cat"): return null
 	it.rar = int(it.get("rar", 0))
@@ -153,6 +156,7 @@ static func fix_item(it) -> Variant:
 			it.name = Wands.gem_name(it)
 		_:
 			return null
+	for k in OLD_NAMES: it.name = str(it.name).replace(k, OLD_NAMES[k])
 	return it
 
 

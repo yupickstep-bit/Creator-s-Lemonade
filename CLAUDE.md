@@ -25,6 +25,11 @@ Port history, part by part: `PORT_PLAN.md`. What's ported vs. missing: `FEATURE_
 - **Anelse Blades, never "Shardblades"** (owner, 22 Dec 2026): Fallen / Waking Anelse Blade on screen; the kind keys
   (`dead`, `living`, `honor`, `one`) and `sb` ids stay. None fall anywhere until floor 10 of the Depths is reached
   (`Blades.too_early`, `data/monsters.json` `_tune.blade_floor`).
+- **The blades' stories are the game's own** (owner, 23 Dec 2026): no name from the Stormlight books in them. (Still in the world:
+  Voidbringers, highprinces, heartgems, the Shattered Plains; they go with the Yornlands, Update_Spec section 4.) Motes (sparks from the fire Anelse forged in), their ten Choirs, vows, Graces, Riftlight, Wardplate, Riftstorms; the old words
+  (`spren`, `ideal`, `SURGE`, `highstorm`) live on only as keys. All 40 Fallen blades circle one mystery, the Day of Setting Down (RLORE
+  chapter V): the motes all tired in one day, nobody remembers why, and no story may explain it. A story says of a sword
+  only what its model shows (`design` in items_catalog.json lists rings, crowns and tassels that were never built). Old saves' gear is renamed in `Saves.OLD_NAMES`. `--deeptest`.
 - TUNE numbers in the spec are starting values: keep them in `data/*.json`, not in code.
 
 The full list of requested updates is `docs/Update_Spec.md`. Treat it as the roadmap, and check what the

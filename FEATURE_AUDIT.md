@@ -110,8 +110,8 @@ kingdoms, Titans, the Shattered Plains, caves and ruins, guild quests, multiplay
 | Orsolya's Wand Shop and its magic anvil | Done | Part 24 (she doesn't talk yet; talking comes in Parts 32–33) |
 | Mythical items (Prismpaw, Zephyr Treads, Riftcaller Wand) | Done | Part 45: Prismpaw's bouncing star-cats, flight in the Treads (8 s, faster as you stay up), the Riftcaller's teleport; very rare drops from bosses and chests |
 | Special items (creative menu) | Done | Part 46: Meteor Gauntlet, Stormcaller Staff, Black Hole Orb, Treasure Magnet, Lantern of Truth, Shadow Cloak on the Creative page |
-| **Anelse Blades** (once called Shardblades): 40 Fallen, 24 Waking, 12 whole and one above them | Done | Part 47: all 82 (with 5 unique ones), from floor 10 of the Depths on. Fallen blades take ten heartbeats to summon and bond in five minutes; Waking ones have a spren who talks and remembers, Ideals, forms and Bladewind; whole ones have two Surges and Stormlight; the Blade Above All has them all. Soulsever, flight, drops by land and boss, and a story page (Right Alt) |
-| Spren that remember and swear Ideals | Done | Part 47: with the Waking Anelse Blades |
+| **Anelse Blades** (once called Shardblades): 40 Fallen, 24 Waking, 12 whole and one above them | Done | Part 47: all 82 (with 5 unique ones), from floor 10 of the Depths on. Fallen blades take ten heartbeats to summon and bond in five minutes; Waking ones have a mote who talks and remembers, vows, forms and Bladewind; whole ones have two Graces and Riftlight; the Blade Above All has them all. Soulsever, flight, drops by land and boss, and a story page (Right Alt) |
+| Motes that remember and swear vows | Done | Part 47: with the Waking Anelse Blades |
 | Draw a weapon's look (pixel grid to 3D model) | Partial | Port: drawing at the crafting table only |
 | Merchant, Enchanter, Gambler | Done | Part 9 |
 | Royal Treasury with interest, Hall of Trophies | Done | Part 9 |
@@ -166,7 +166,7 @@ kingdoms, Titans, the Shattered Plains, caves and ruins, guild quests, multiplay
 | Lefisha's Lounge (character creation) | Done | Part 25 |
 | **13 specialization traditions** (9 secret, 4 open), mastery, active skills, skill bar | Done | Part 48: all 134 skills. Each tradition has a mastery level to 40; passives always work; four active skills on F5–F8; the Skills page on F9. Secret traditions are found by how you play |
 | People of the traditions, and their quests | Done | Part 48: 14 people, 9 questlines with duels, choices and the Empty Hand Oath; milestones for the 4 open traditions |
-| Prince reputation tiers (Stranger to Sworn Shield) | Done | Part 43: five tiers per prince from Voidbringer kills and cocoons near his camp and his errands; 500 coins at Friend, two of his soldiers ride with you on the Plains at Ally, his Shardplate at Sworn Shield |
+| Prince reputation tiers (Stranger to Sworn Shield) | Done | Part 43: five tiers per prince from Voidbringer kills and cocoons near his camp and his errands; 500 coins at Friend, two of his soldiers ride with you on the Plains at Ally, his Wardplate at Sworn Shield |
 
 ## The world and its places
 
@@ -195,7 +195,7 @@ kingdoms, Titans, the Shattered Plains, caves and ruins, guild quests, multiplay
 | Discovery: unknown landmarks become named once explored | Done | Part 36: seen within 90 paces, named within 22, both shown on the map |
 | Discovery Journal | Done | Part 36: K. Filter by kind; where each place is, its condition, its history if you read it, floors explored, puzzle and guardian |
 | Restoration of places | Done | Part 38: watchtowers and posts (map the land around), observatories (map a whole land), bridges, machines (something rare every day), cold forges (a forge of your own, one in every land) and fallen settlements (trading posts), with the land's materials, coins and a day or two |
-| Highstorms: a wall of storm sweeps the lands, find shelter | Done | Part 35: a 35-second warning as the wall comes in from the east, then 70 seconds of storm that pushes you west and hurts you outside shelter (towns, kingdoms, warcamps, houses, caves). The original's Stormlight refill waits for the Shardblades (Part 45) |
+| Riftstorms: a wall of storm sweeps the lands, find shelter | Done | Part 35: a 35-second warning as the wall comes in from the east, then 70 seconds of storm that pushes you west and hurts you outside shelter (towns, kingdoms, warcamps, houses, caves). The original's Stormlight refill waits for the Shardblades (Part 45) |
 | Seeded rain that people react to | Done | Part 49: rain on about one day in four, at the same hours for everyone; Aldmoor's people go under a roof, talk about it and run home from monsters. (The port's day counter was fixed on the way: it had been mixed up with daylight) |
 | Wind | Done | Part 30: wind, thermals, storms; Part 51: the sky ring courses (six rings on a winged mount, 900 coins the first time, Skybound) |
 | Trade wagons on the roads | Done | Part 35: wagons between kingdoms that aren't at war, with two guards; save one for coins and the kingdom's thanks, lose it and the two kingdoms blame each other |
@@ -445,7 +445,7 @@ Each line is one part, about the size of the earlier ones. Earlier parts unblock
 44. ✅ Base building and gathering (done).
 45. ✅ Mythical items, alpha monsters, water monsters, the Coin Cave and Creative mode (done; Shardblades came in Part 47, the Special items in Part 46).
 46. ✅ Final pass (done): the loading screen, key rebinding, save backups, the reach arc and the Special items. The far view and a full side-by-side playthrough with the original are left, with the rows still marked Missing or Partial.
-47. ✅ The Depths and Shardblades (done): Satan's contracts, the Sleeper Below, the gates of Aldmoor, the floor picker, a sound for each attack, and all 82 Shardblades with their spren.
+47. ✅ The Depths and Anelse Blades (done): Satan's contracts, the Sleeper Below, the gates of Aldmoor, the floor picker, a sound for each attack, and all 82 Anelse Blades with their motes.
 48. ✅ Items and character (done): the 3×3 weapon grid, materials for 11 lands, the weapon rack, coin piles in the treasury, souls and classes, the 13 specialization traditions (the Empty Hand with them).
 49. ✅ The world and towns (done): the map you uncover and waypoints, the far view, seeded rain, warcamps that fall, signposts and danger warnings, the swinging gate, animals in Aldmoor, hired companions, and the gates open from the start as in the original.
 50. ✅ Look, interface and modes (done): split screen, the creative menu's pictures, the import of the original's forge, traditions and map, and the rows found already done. What is left, and why, is listed below.

@@ -11,7 +11,7 @@ extends Node3D
 ## - Trade wagons travel the roads between the kingdoms with two guards, and bandits (or monsters) ambush some.
 ##   Save one and its kingdom is grateful; lose it and the two kingdoms blame each other.
 ## - War fronts: when two kingdoms are at war their armies fight halfway between them, and you join a side.
-## - Highstorms: a wall of storm sweeps across the lands every so often. Get to shelter.
+## - Riftstorms (once highstorms, as the code still says): a wall of storm sweeps across the lands every so often. Get to shelter.
 
 var g
 var built := {}          # town id (or "m:" + kingdom) -> Node3D
@@ -39,7 +39,7 @@ const ELIX := [["dmg", "Elixir of Might", 0.15], ["spd", "Quicksilver Draught", 
 const PCT := ["dmg", "spd", "crit", "luck", "gold", "ls", "area", "cdr"]
 const INNA := ["Prancing", "Sleeping", "Golden", "Drunken", "Merry", "Rusty"]
 const INNB := ["Pony", "Dragon", "Goose", "Knight", "Barrel", "Lantern"]
-const GOSSIP := ["They say the Titans grow restless after a highstorm.", "A guild bounty hunter came through here last week. Never came back.",
+const GOSSIP := ["They say the Titans grow restless after a riftstorm.", "A guild bounty hunter came through here last week. Never came back.",
 	"Bandits on the roads again. Hire a guild sword if you travel.", "My cousin swears she saw an Anelse Blade in a dungeon chest.",
 	"There is a lamp out in the wilds that answers when you speak to it, they say."]
 
@@ -940,6 +940,8 @@ func _wagon_step(w: Dictionary, dt: float) -> void:
 			w.hd += clampf(da, -2.5 * dt, 2.5 * dt)
 			var nx2: float = w.x + cos(w.hd) * 1.5 * dt; var nz2: float = w.z + sin(w.hd) * 1.5 * dt
 			if is_road(nx2, nz2): w.x = nx2; w.z = nz2
+			elif is_road(nx2, w.z): w.x = nx2   # along the edge, where the way on cuts a corner of grass: it stood there for good
+			elif is_road(w.x, nz2): w.z = nz2
 			else: w.hd += dt * 2.0
 	w.node.position = Vector3(w.x, Wild.gy(w.x, w.z) + absf(sin(g.time * 6.0)) * 0.03, w.z)
 	w.node.rotation.y = -w.hd
@@ -1128,24 +1130,24 @@ func shelter() -> bool:
 
 func storm_start(now: bool) -> void:
 	storm.ph = "storm" if now else "warn"; storm.t = 70.0 if now else 35.0
-	if now: g.say("The highstorm hits!", Color("#a8bcd8"))
+	if now: g.say("The riftstorm hits!", Color("#a8bcd8"))
 	else:
-		g.say("The sky blackens in the east. A HIGHSTORM is coming! Get to shelter: a house, a town, a warcamp, a kingdom, or a cave.", Color("#a8bcd8"))
+		g.say("The sky blackens in the east. A RIFTSTORM is coming! Get to shelter: a house, a town, a warcamp, a kingdom, or a cave.", Color("#a8bcd8"))
 		Sfx.play("hurt", -2.0, 0.3)
 
 
 func storm_end() -> void:
 	if storm.ph == "none": return
 	storm.ph = "none"; st_t = 600.0 + randf() * 420.0
-	g.say("The highstorm passes. The air crackles, washed clean.", Color("#a8d8ff"))
+	g.say("The riftstorm passes. The air crackles, washed clean.", Color("#a8d8ff"))
 	g.sky.storm_k = 0.0
 	if wall: wall.visible = false
 
 
 func storm_hud() -> String:
 	if storm.ph == "none": return ""
-	if storm.ph == "warn": return "  ·  HIGHSTORM COMING"
-	return "  ·  highstorm (sheltered)" if shelter() else "  ·  HIGHSTORM: find shelter!"
+	if storm.ph == "warn": return "  ·  RIFTSTORM COMING"
+	return "  ·  riftstorm (sheltered)" if shelter() else "  ·  RIFTSTORM: find shelter!"
 
 
 func _storm(dt: float) -> void:

@@ -1,5 +1,5 @@
 extends Node
-## Part 47: Anelse Blades and spren, the Sleeper Below, Satan's contracts, the gates of Aldmoor, attack sounds.
+## Part 47: Anelse Blades and their motes, the Sleeper Below, Satan's contracts, the gates of Aldmoor, attack sounds.
 ## Run: -- --deeptest
 var g
 var fails = 0
@@ -40,6 +40,25 @@ func _ready() -> void:
 	var dead := B.make("d0")
 	check(dead.name == "Sorrowmourn" and dead.sb == "d0" and dead.pat == "slash" and int(dead.rar) == 4, "a Fallen Anelse Blade")
 	check(Blades.K.dead.n == "Fallen Anelse Blade" and Blades.K.living.n == "Waking Anelse Blade" and Blades.desc(dead).begins_with("Fallen Anelse Blade"), "the owner's names for them")
+	# the stories in the game's own words (owner, 23 Dec): motes, Choirs, Graces, Riftlight, Wardplate, riftstorms
+	var own := RegEx.create_from_string("(?i)windrunner|skybreaker|dustbringer|edgedancer|truthwatcher|lightweaver|elsecaller|willshaper|stoneward|bondsmith|recrean|shardplate|stormlight|highstorm|\\bspren\\b|vorin|cremling|lighteye|bridgeman|highlord|\\bsurges?\\b")
+	var said := {}
+	for d in Blades.LIST:
+		var t := "%s %s %s %s" % [d.name, d.order, d.lore, d.card]
+		check(own.search(t) == null, "%s borrows no name from a book" % d.id)
+		check(not said.has(d.lore), "%s has a story of its own" % d.id); said[d.lore] = 1
+		if d.k in ["dead", "living"]: check(str(d.order).begins_with("Choir of the ") and d.order in d.lore, "%s names its Choir" % d.id)
+	var quoted := RegEx.create_from_string("\"(?:[^\"\\\\]|\\\\.)*\"")
+	for f in ["res://scripts/roads.gd", "res://scripts/shattered.gd", "res://scripts/blades.gd", "res://data/journal.json"]:
+		for line in FileAccess.get_file_as_string(f).split("\n"):
+			if line.strip_edges().begins_with("#"): continue
+			for q in quoted.search_all(line):
+				var t := q.get_string().replace("Stormlight Archive", "")
+				if " " in t: check(own.search(t) == null, "%s: %s" % [f.get_file(), t.left(70)])
+	check(Blades.SURGE.size() == 10 and Blades.SURGE.Adhesion[0] == "Rootbind", "ten Graces")
+	var olds: Dictionary = B.make("d24"); olds.name = "Highstorm's End"
+	var plate := {"cat": "arm", "bases": [DB.IT.ARMS.keys()[0]], "name": "Vos's Shardplate", "s": {}}
+	check(Saves.fix_item(olds).name == "Galefall's End" and Saves.fix_item(plate).name == "Vos's Wardplate", "an old save's gear takes the new names")
 	for f in ["res://scripts/blades.gd", "res://scripts/roads.gd", "res://scripts/world2.gd", "res://data/journal.json"]:
 		check(not "shardblade" in FileAccess.get_file_as_string(f).to_lower(), "%s says Anelse Blade, not the old name" % f.get_file())
 	g.floor_n = 4; g.start_floor(); await frames(2)
@@ -72,8 +91,8 @@ func _ready() -> void:
 	var st0: float = p.st.get("def", 0.0)
 	for i in 100:
 		var e2 = g.spawn(com, p.x + 2, p.z); kill(e2)
-	check(int(living.get("ideal", 1)) == 2 and int(living.mem.k) >= 100, "a hundred foes together: the Second Ideal")
-	check(B.mul(living) > 1.0, "+8% damage per Ideal")
+	check(int(living.get("ideal", 1)) == 2 and int(living.mem.k) >= 100, "a hundred foes together: the Second Vow")
+	check(B.mul(living) > 1.0, "+8% damage per Vow")
 	var e3 = g.spawn(com, p.x + 8, p.z); e3.hp = 1e7
 	var ps1: int = g.pshots.size()
 	g.player_fire(living)
@@ -81,19 +100,19 @@ func _ready() -> void:
 	check(str(living.get("form", "")) == "spear", "far foes: it becomes a spear")
 	g.enemies.erase(e3); e3.queue_free()
 	B.talk_t = 0.0; B.tick(0.1)
-	check(true, "its spren talks")
+	check(true, "its mote talks")
 	var honor_d: Dictionary = Blades.LIST.filter(func(q): return q.k == "honor" and not q.get("uniq", false))[0]
 	var hb := B.make(honor_d.id)
 	hold(hb)
-	check(B.surges().size() == 2 and hb.lock, "an Anelse Blade: two Surges")
+	check(B.surges().size() == 2 and hb.lock, "an Anelse Blade: two Graces")
 	p.recompute()
 	B.light = 0.0
-	check(B.surges().is_empty(), "no Stormlight, no Surges")
+	check(B.surges().is_empty(), "no Riftlight, no Graces")
 	p.potions = 3; p.hp = p.max_hp * 0.5; p.pot_cd = 0.0; p.drink_potion(g)
-	check(B.light == 100.0, "a potion fills the Stormlight")
+	check(B.light == 100.0, "a potion fills the Riftlight")
 	var one := B.make("one")
 	hold(one)
-	check(B.surges().size() == 10 and B.fly() == 60.0 and int(one.rar) >= 8, "the Blade Above All: every Surge, a minute of flight")
+	check(B.surges().size() == 10 and B.fly() == 60.0 and int(one.rar) >= 8, "the Blade Above All: every Grace, a minute of flight")
 	# drops: none before floor 10 of the Depths (owner, 22 Dec 2026), from bosses or chests, in the Depths or out of them
 	var boss: Dictionary = DB.MONS.filter(func(m): return m.get("boss", false))[0]
 	var was := [g.floor_n, g.best_floor, g.in_cave]
@@ -126,6 +145,11 @@ func _ready() -> void:
 	while not Dp.sleeper_here(f0) and f0 < 200: f0 += 1
 	g.floor_n = f0; g.start_floor(); await frames(2)
 	check(Dp.sl != null and Dp.sl.has("face"), "floor %d: the Sleeper's pit" % f0)
+	var none := 0
+	for i in 12:   # whatever the floor's layout: 1 in 20 has no big room but the lord's
+		g.start_floor(); await frames(1)
+		if Dp.sl == null: none += 1
+	check(none == 0, "and every layout of that floor has one (%d without)" % none)
 	var sx: float = Dp.sl.x; var sz: float = Dp.sl.z
 	check(g.dun.is_wall(sx, sz) and not g.enemies.any(func(e): return Vector2(e.x - sx, e.z - sz).length() < 2.4), "you can't walk into it, and nothing waits in it")
 	p.x = sx + 3.2; p.z = sz

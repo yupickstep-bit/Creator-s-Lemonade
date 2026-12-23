@@ -203,7 +203,7 @@ func _ready() -> void:
 	sh.pr_add(camp.id, 80)
 	check(sh.pr_tier(camp.id) == 2 and p.coins == c0 + 500, "a prince's Friend (+500 coins)")
 	sh.pr_add(camp.id, 300)
-	check(sh.pr_tier(camp.id) == 4 and g.pickups.any(func(q): return q.kind == "item" and str(q.it.get("name", "")).ends_with("'s Shardplate")), "his Sworn Shield: a suit of Shardplate")
+	check(sh.pr_tier(camp.id) == 4 and g.pickups.any(func(q): return q.kind == "item" and str(q.it.get("name", "")).ends_with("'s Wardplate")), "his Sworn Shield: a suit of Wardplate")
 	g.prog.prep[camp.id] = 30
 	sh.talk({"camp": camp.id})
 	check(sh.pr_task(camp.id).has("n"), "the prince's errand")

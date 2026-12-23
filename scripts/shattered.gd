@@ -80,9 +80,9 @@ func pr_add(id: String, v: int) -> void:
 			var it: Dictionary = DB.make_gear("arm", 6, maxi(g.floor_n, 60))
 			for k in it.s: it.s[k] = float(it.s[k]) * 2.4
 			it.s.def = float(it.s.get("def", 0.0)) + 40.0; it.s.hp = float(it.s.get("hp", 0.0)) + 80.0
-			it.name = nm.split(" ")[-1] + "'s Shardplate"; it.lock = true; it.custom = "prince"
+			it.name = nm.split(" ")[-1] + "'s Wardplate"; it.lock = true; it.custom = "prince"
 			g.add_pickup("item", g.player.x, g.player.z + 0.6, {"it": it})
-			g.say(nm + " kneels and gives you a suit of Shardplate. You are his Sworn Shield.", Color("#f6cf4e"))
+			g.say(nm + " kneels and gives you a suit of Wardplate. You are his Sworn Shield.", Color("#f6cf4e"))
 
 
 ## the prince's errand: bring down Voidbringers near his camp (repeatable)

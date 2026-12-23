@@ -71,7 +71,7 @@ Every life starts in a loincloth with bare fists, as in the original. You punch 
 - **Crowds** fill the towns and kingdoms by day and go home at night.
 - **Trade wagons** travel the roads with two guards. Some are ambushed by bandits or monsters: drive them off and the merchants pay you. A lost wagon sours the two kingdoms on each other.
 - **War fronts:** when two kingdoms go to war, their armies meet halfway between them. Come close and you fight for your pledged kingdom (or the one Aldmoor likes better); every foe you fell counts.
-- **Highstorms:** every so often the sky blackens in the east. You have about half a minute to reach shelter (a town, a kingdom, a warcamp, a house or a cave) before the storm hits, pushes you west and wears you down.
+- **Riftstorms:** every so often the sky blackens in the east. You have about half a minute to reach shelter (a town, a kingdom, a warcamp, a house or a cave) before the storm hits, pushes you west and wears you down.
 
 ## Ruins, towers and stranger things
 - Out in the lands stand **126 places**: ancient ruins (temples, libraries, palaces, empty villages, old markets, fortresses), towers (wizards' spires, watchtowers, observatories, beacons, clock towers, prisons, lighthouses), underground ways (crypts, mines, sealed vaults, crystal hollows, laboratories), natural wonders (a great hollow tree, crystal spires, stone arches, fossil beds, floating isles), military camps, forts and posts, farms, lodges and hermitages, and a few rare discoveries: a broken colossus, a giant's grave, a fallen star, a forgotten throne, a silent engine and a sealed door.
@@ -105,7 +105,7 @@ Every life starts in a loincloth with bare fists, as in the original. You punch 
 - A new world starts in the great hall of Castle Aldmoor (the opening flight and the four intro pages were taken out on 20 Dec 2026; their story is in the Chronicle, L). When the Forgeborn falls on floor 100, the ending's pages play and Endless mode opens.
 - Every storyline has five achievements on the achievements page.
 - The guild board has **escort** quests: save trade wagons from ambushes on the roads.
-- On the Shattered Plains each prince remembers what you do near his camp: Stranger, Known, Friend (500 coins), Ally (two of his soldiers ride with you) and Sworn Shield (his Shardplate). Talk to him for an errand.
+- On the Shattered Plains each prince remembers what you do near his camp: Stranger, Known, Friend (500 coins), Ally (two of his soldiers ride with you) and Sworn Shield (his Wardplate). Talk to him for an errand.
 
 ## Options
 - The pause menu's **Controls & save backups** page: rebind any of 25 actions to any key (Reset all keys puts them back), back up a world (every character in it) to a file, restore one, or open the backups folder.
@@ -120,7 +120,7 @@ Every life starts in a loincloth with bare fists, as in the original. You punch 
 - **Creative mode**: F10. You can't be hurt; take coins, potions and any item, the Mythical items and six Special items (Meteor Gauntlet, Stormcaller Staff, Black Hole Orb, Treasure Magnet, Lantern of Truth, Shadow Cloak), spawn any monster, skip floors.
 
 ## Anelse Blades and the Depths
-- **Anelse Blades** (82 of them) drop very rarely, and only once you have reached floor 10 of the Depths: Fallen ones from bosses, chests and the far wilds; Waking ones from bosses in the far wilds; whole ones from the Wyrmreach's dragons; the Blade Above All from the Void Lord on the Shattered Plains. A Fallen blade takes ten heartbeats to summon (five once you have bonded with it for five minutes). A Waking blade comes at once, lets you fly for 15 seconds, and its spren talks to you, remembers what you've fought together and takes Ideals (+8% damage each). A whole one gives two Surges that run on Stormlight (a potion fills it). Any of them can sever a foe's soul outright. **Right Alt** opens its story.
+- **Anelse Blades** (82 of them) drop very rarely, and only once you have reached floor 10 of the Depths: Fallen ones from bosses, chests and the far wilds; Waking ones from bosses in the far wilds; whole ones from the Wyrmreach's dragons; the Blade Above All from the Void Lord on the Shattered Plains. A Fallen blade takes ten heartbeats to summon (five once you have bonded with it for five minutes). A Waking blade comes at once, lets you fly for 15 seconds, and its mote talks to you, remembers what you've fought together and swears vows with you (+8% damage each). A whole one gives two Graces that run on Riftlight (a potion fills it). Any of them can sever a foe's soul outright. **Right Alt** opens its story.
 - **The Sleeper Below**: on some floors from Floor 3 there's a pit with a stone face. Press G at its rim to lean over: the dream may heal you and show you the floor, or it stirs and wakes everything.
 - **Satan** waits behind a red door at the Stair-Keep: take one of three contracts, fulfil it, get a piece of Infernal gear. Each one is harder.
 - In a new world, **Aldmoor's gates** stay shut until you have cleared Floor 10.

@@ -33,10 +33,12 @@ func make_pit(force := false) -> void:
 	if g.in_cave or g.in_wild or g.in_town or (not force and not sleeper_here(g.floor_n)): return
 	var D = g.dun; var p = g.player
 	var r0: Dictionary = D.rooms[0]
-	var cand: Array = D.rooms.filter(func(r): return r != g.extras.boss_room and r.w >= 7 and r.h >= 7 and Vector2(r.cx - r0.cx, r.cz - r0.cz).length() > 6.0 and not (absf(D.stairs.cx - r.cx) < 4 and absf(D.stairs.cz - r.cz) < 4))
+	var fits := func(n: int) -> Array: return D.rooms.filter(func(r): return r != g.extras.boss_room and r.w >= n and r.h >= n and Vector2(r.cx - r0.cx, r.cz - r0.cz).length() > 6.0 and not (absf(D.stairs.cx - r.cx) < 4 and absf(D.stairs.cz - r.cz) < 4))
+	var RP := 2.4; var cand: Array = fits.call(7)
+	if cand.is_empty(): RP = 1.9; cand = fits.call(6)   # no big room but the lord's (1 floor in 20): a smaller pit, not none
 	if cand.is_empty(): return
 	var r: Dictionary = cand[(g.floor_n * 7 + g.slot) % cand.size()]
-	var cx: float = r.x + floori(r.w / 2.0) + 0.5; var cz: float = r.z + floori(r.h / 2.0) + 0.5; var RP := 2.4
+	var cx: float = r.x + floori(r.w / 2.0) + 0.5; var cz: float = r.z + floori(r.h / 2.0) + 0.5
 	for z in range(floori(cz - RP), floori(cz + RP) + 1):
 		for x in range(floori(cx - RP), floori(cx + RP) + 1):
 			if Vector2(x + 0.5 - cx, z + 0.5 - cz).length() < RP: D.map[z * D.N + x] = 2
@@ -55,7 +57,7 @@ func dress_pit() -> void:
 	var rim := MeshInstance3D.new(); var tm := TorusMesh.new(); tm.inner_radius = sl.R - 0.32; tm.outer_radius = sl.R + 0.6; tm.rings = 48; rim.mesh = tm; rim.scale = Vector3(1, 0.3, 1)
 	rim.material_override = MegaArt.mat("stone", 0.8, Color("#8a7a68")); G.add_child(rim)
 	# the face, far down, looking up
-	var face := Node3D.new(); face.position.y = -26.0; G.add_child(face)
+	var face := Node3D.new(); face.position.y = -26.0; face.scale = Vector3.ONE * (float(sl.R) / 2.4); G.add_child(face)
 	var head: Node3D = g.vast.model("sleeper", false); head.scale = Vector3.ONE * 1.35; head.rotation.x = -PI / 2.0; face.add_child(head)
 	var lids: Array = head.get_meta("lids")
 	var glow := OmniLight3D.new(); glow.light_color = Color("#d8b0ff"); glow.light_energy = 1.6; glow.omni_range = 6.0; glow.position = Vector3(0, 2.2, 0); face.add_child(glow)
