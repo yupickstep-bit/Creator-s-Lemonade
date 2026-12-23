@@ -210,6 +210,7 @@ The Crafting Table in Aldmoor opens **the Forge** (the old table is one click aw
 ## Settings
 Press **Esc** in game (or **Settings** on the title screen) for:
 - Graphics quality (Low, Medium, High or Ultra).
+- Size of menus and text (60% to 125%). They already grow with your screen by themselves.
 - Field of view, sensitivity, view distance, brightness, weapon size, music volume and sound volume.
 - Switches for invert look, head bob, screen shake, damage numbers, minimap, crosshair, FPS counter, soundtrack, keep inventory, fullscreen and V-Sync.
 
@@ -275,6 +276,6 @@ The soundtrack is 82 songs written for this game (December 2026), brighter in to
 2. If Godot says export templates are missing, click **Manage Export Templates**, then **Download and Install**.
 3. Click **Export Project**. Untick **Export With Debug** for the release build, and save it as `Creators Lemonade.exe`.
 
-You get one .exe with everything inside (most of the size is art and music), compared with about 460 MB for the Electron build. Your saves are kept in `%APPDATA%\Godot\app_userdata\Creator's Lemonade`.
+You get `Creators Lemonade.exe` and `Creators Lemonade.pck` (most of the size is art and music); keep the two together. GitHub can build it too: **Actions > Windows build > Run workflow** puts a zip on the Releases page. Your saves are kept in `%APPDATA%\Godot\app_userdata\Creator's Lemonade`.
 
 See `PORT_PLAN.md` for what's ported and what's next.

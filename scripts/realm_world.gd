@@ -220,7 +220,8 @@ func build(id: String) -> void:
 		stations.append({"key": "guild", "n": "Guild Master", "x": (GS.you as Vector2).x, "z": (GS.you as Vector2).y, "realm": id, "room": Roads.room_rect(GP)})
 	# a few lamps in the plaza
 	for lp in [Vector2(k.x - 10, k.z - 1.6), Vector2(k.x + 10, k.z - 1.6), Vector2(k.x - 1.6, k.z + 12)]:   # on the kerbs, beside the streets
-		_box(n, Vector3(0.15, 2.6, 0.15), Vector3(lp.x, 1.3, lp.y), iron)
+		_box(n, Vector3(0.12, 2.4, 0.12), Vector3(lp.x, 1.2, lp.y), HouseKit.mat("trim"))
+		HouseKit.lantern(n, Vector3(lp.x, 2.54, lp.y))   # (they were bare posts, their light hanging over them)
 		var ll := OmniLight3D.new(); ll.light_color = Color("#ffc070"); ll.light_energy = 0.9; ll.omni_range = 7.0; ll.position = Vector3(lp.x, 2.8, lp.y); n.add_child(ll)
 	ArchKit.kingdom(n, k, ast)   # merlons, buttresses, corner towers, kerbed streets, the paved plaza
 	ArchKit.style_now = ""
@@ -397,9 +398,7 @@ func _arena(key: String, x: float, z: float, name: String, c: Color) -> void:
 	for k in 4:
 		var a := k * TAU / 4 + PI / 4
 		var bp := Vector3(x + cos(a) * 9.0, 0, z + sin(a) * 9.0)
-		_box(n, Vector3(0.6, 1.2, 0.6), bp + Vector3(0, 0.6, 0), _m(Color("#3a3438")))
-		_box(n, Vector3(0.4, 0.3, 0.4), bp + Vector3(0, 1.35, 0), _m(Color("#ffb040")))
-		var l := OmniLight3D.new(); l.light_color = Color("#ff9a40"); l.light_energy = 1.4; l.omni_range = 9.0; l.position = bp + Vector3(0, 2.0, 0); n.add_child(l)
+		HouseKit.brazier(n, bp, 9.0)   # (they were bare grey blocks)
 
 
 func _giants_tick(dt: float) -> void:

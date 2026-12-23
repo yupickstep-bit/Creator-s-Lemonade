@@ -114,7 +114,7 @@ func find(id: String) -> void:
 	s.found[id] = int(Time.get_unix_time_from_system())
 	var G := giant(id)
 	if G.is_empty(): return
-	_tell("One of the Vast: " + G.name, G.ep + ". A room in the Old Kings' Hall in Aldmoor has opened its veil.", "chest")
+	_tell("One of the Vast: " + G.name, str(G.ep).left(1).to_upper() + str(G.ep).substr(1) + ". A room in the Old Kings' Hall in Aldmoor has opened its veil.", "chest")
 	g.quests.life_add("giants")
 	g.save_now()
 

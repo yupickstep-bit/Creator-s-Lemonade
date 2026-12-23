@@ -85,7 +85,6 @@ func _draw() -> void:
 		_button(Rect2(bx + 160, y, 160, 38), "Quit", "quit")
 	UIKit.untrack(self)   # the message and the footer sit on the backdrop, below the last row's panel
 	if msg != "": _txt(Vector2(V.x / 2, y + 70), msg, 16, Color("#9fe4ff"), true)
-	_txt(Vector2(V.x / 2, V.y - 24), "Old Electron saves: run tools/export_electron_save.js, then press Import here.", 13, Color(1, 1, 1, 0.4), true)
 
 
 ## your characters: play one, delete one (asks twice), or make a new one in Lefisha's Lounge

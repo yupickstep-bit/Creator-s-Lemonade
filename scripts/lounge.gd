@@ -97,7 +97,7 @@ func open(done := Callable()) -> void:
 	age = 18; pts = {}; hard = false; msg = ""; t = 0.0
 	name_box.text = ""
 	visible = true; mouse_filter = Control.MOUSE_FILTER_STOP
-	vp.size = Vector2i(maxi(320, int(get_viewport_rect().size.x)), maxi(240, int(get_viewport_rect().size.y)))
+	vp.size = get_window().size.max(Vector2i(320, 240))   # the screen's own pixels, however big the menus are
 	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	body_key = ""
@@ -119,6 +119,8 @@ func used() -> int:
 func _process(dt: float) -> void:
 	if not visible: return
 	t += dt
+	var V := get_viewport_rect().size; var fit := minf(1.0, V.y / (_panel_h() + 80.0))   # a low screen draws the whole page smaller
+	scale = Vector2.ONE * fit; size = V / fit
 	# the camera sways gently in front of you; you stand right of the panel, Lefisha behind
 	cam.position = Vector3(-0.35 + sin(t * 0.15) * 0.3, 1.55, 4.9)   # you stand between the two panels
 	cam.look_at(Vector3(-0.3, 1.1, 0))
@@ -160,9 +162,9 @@ func _draw() -> void:
 	buttons = []
 	var V := size
 	draw_texture_rect(vp.get_texture(), Rect2(Vector2.ZERO, V), false)
-	var P := Rect2(40, 40, 440, V.y - 80)
+	var P := Rect2(40, 40, 440, _panel_h())
 	UIKit.panel(self, P)
-	var x := P.position.x + 24; var y := P.position.y + 38
+	var x := P.position.x + 24; var y := P.position.y + 45
 	_txt(Vector2(x, y), "Lefisha's Lounge", 26, Color("#ffcf6a"))
 	_txt(Vector2(x, y + 24), "Make a new character (%d/%d)" % [Chars.list.size() + 1, Chars.MAX], 13, Color("#a8a2b4"))
 	_txt(Vector2(x, y + 48), "Name", 14, Color("#efe6d6"))
@@ -218,17 +220,23 @@ func _draw() -> void:
 	if msg != "": _txt(Vector2(x, y + 58), msg, 13, Color("#ff9a8a"))
 	_draw_shape(V)
 	# Lefisha speaks
+	UIKit.untrack(self)   # on the backdrop, below the panels
 	var li := mini(LINES.size() - 1, int(t / 6.0))
 	_txt(Vector2(P.end.x + (V.x - P.end.x) / 2.0, V.y - 34), "Lefisha: " + LINES[li], 18, Color("#ffd8ee"), true)
+
+
+## both panels are as tall as the longer one's rows
+func _panel_h() -> float:
+	return 113.0 + 3 * 32.0 + Chars.SHAPE.size() * 34.0 + 48.0
 
 
 ## the panel on the right: who you are in the flesh. Body, hair and beard styles, and a slider for each part of
 ## your shape (Chars.SHAPE). It changes how you look, nothing else.
 func _draw_shape(V: Vector2) -> void:
 	var W := 320.0
-	var P := Rect2(maxf(V.x - W - 40, 488.0), 40, W, 106.0 + 3 * 32.0 + Chars.SHAPE.size() * 34.0 + 48.0)
+	var P := Rect2(maxf(V.x - W - 40, 488.0), 40, W, _panel_h())
 	UIKit.panel(self, P)
-	var x := P.position.x + 20; var y := P.position.y + 34
+	var x := P.position.x + 20; var y := P.position.y + 41
 	_txt(Vector2(x, y), "Your body", 22, Color("#ffcf6a"))
 	_txt(Vector2(x, y + 20), "Looks only. It changes nothing about how you fight.", 12, Color("#a8a2b4"))
 	y += 54

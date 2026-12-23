@@ -67,7 +67,7 @@ func join(d: int) -> void:
 	layer = CanvasLayer.new(); layer.layer = -5; add_child(layer)
 	var halves: Array = []
 	for i in 2:
-		var c := SubViewportContainer.new(); c.stretch = true; c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var c := SubViewportContainer.new(); c.stretch = true; c.mouse_filter = Control.MOUSE_FILTER_IGNORE; c.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		c.anchor_left = 0.5 * i; c.anchor_right = 0.5 * (i + 1); c.anchor_top = 0.0; c.anchor_bottom = 1.0
 		layer.add_child(c)
 		var v := SubViewport.new(); v.world_3d = get_viewport().world_3d; v.handle_input_locally = false; v.audio_listener_enable_3d = i == 0

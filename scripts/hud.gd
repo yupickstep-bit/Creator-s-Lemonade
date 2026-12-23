@@ -138,6 +138,8 @@ func _draw() -> void:
 		_ptxt(c + Vector2(0, 48), "[G] " + ("speak with " if rs.key == "ruler" else "") + rs.n, 18, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
 	elif st != null:
 		_ptxt(c + Vector2(0, 48), "[G] " + ("talk to " if st.key == "person" else ("go into " if st.key.begins_with("door:") else ("leave by " if st.key == "exit" else ""))) + st.n, 18, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
+	elif g.deep.near_station() != null:
+		_ptxt(c + Vector2(0, 48), "[G] " + g.deep.near_station().n, 18, Color("#c8a8e8"), HORIZONTAL_ALIGNMENT_CENTER, 0)
 	elif g.extras.near_crack:
 		_ptxt(c + Vector2(0, 48), "[G] break the cracked wall", 18, Color("#f6cf4e"), HORIZONTAL_ALIGNMENT_CENTER, 0)
 	elif near != null:

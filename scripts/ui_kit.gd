@@ -191,7 +191,7 @@ static func button(ci: CanvasItem, r: Rect2, label: String, on := true, hot := f
 	var z: int = size if size > 0 else int(n("font", "button", 14))
 	var c: Color = tc if tc.a > 0.0 else col("text", "button_off" if not on else ("button_hot" if hot else "button"), "#efe3c8")
 	if not on and tc.a > 0.0: c = col("text", "button_off", "#6e665c")
-	var w := maxf(4.0, r.size.x - 2.0 * n("pad", "button_x", 10))
+	var w := maxf(r.size.x * 0.7, r.size.x - 2.0 * n("pad", "button_x", 10))   # (a narrow one had 4 px left: "+" and "+5" read "…")
 	var lines := PackedStringArray([label])
 	var fz := fit_size(label, w, z)
 	if measure(label, fz) > w:
@@ -204,7 +204,7 @@ static func button(ci: CanvasItem, r: Rect2, label: String, on := true, hot := f
 	for i in lines.size():
 		var tw := measure(lines[i], fz)
 		UIFont.text(ci, Vector2(r.get_center().x - tw / 2.0, mid_base(y0 + i * lh, fz)), lines[i], fz, c, 4, 0.8)
-		if debug: fits.append({"r": r, "w": tw, "size": fz, "s": lines[i]})
+		if debug: fits.append({"r": r, "w": tw, "size": fz, "s": lines[i] if lines.size() > 1 or lines[i] == label else label + " (cut)"})
 
 
 ## the box behind HUD text: a smoky leather plate around lines of text, centred on x, first baseline at y

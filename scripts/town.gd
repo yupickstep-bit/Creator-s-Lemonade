@@ -468,21 +468,8 @@ func _bailey() -> void:
 		flat.call(_box(Vector3(r[2] - r[0], 0.12, r[3] - r[1]), Vector3((r[0] + r[2]) / 2.0, 0.0, (r[1] + r[3]) / 2.0), kerb))
 	var dc: float = AldmoorMap.KEEP_DOOR.position.x + AldmoorMap.KEEP_DOOR.size.x / 2.0
 	flat.call(_box(Vector3(3.4, 0.1, 3.0), Vector3(dc, 0.0, F.position.y + 1.5), ArchKit.mat("world/flagstone", Color("#8c969e"))))   # a landing before the doors
-	var stone: Material = ArchKit.mat("world/town_stone", Color("#c8c0b0"))
-	var iron := StandardMaterial3D.new(); iron.albedo_color = Color("#2a2826"); iron.metallic = 0.6; iron.roughness = 0.55
-	var coal := StandardMaterial3D.new(); coal.albedo_color = Color("#ff7a2a"); coal.emission_enabled = true; coal.emission = Color("#ff5a10"); coal.emission_energy_multiplier = 2.4
 	for q: Vector2 in BRAZIERS:
-		_box(Vector3(0.7, 0.5, 0.7), Vector3(q.x, 0.25, q.y), stone)
-		_box(Vector3(0.86, 0.1, 0.86), Vector3(q.x, 0.55, q.y), kerb)
-		var stem := MeshInstance3D.new(); var sm := CylinderMesh.new(); sm.top_radius = 0.07; sm.bottom_radius = 0.1; sm.height = 0.5; stem.mesh = sm
-		stem.material_override = iron; stem.position = Vector3(q.x, 0.85, q.y); add_child(stem)
-		var bowl := MeshInstance3D.new(); var bm := CylinderMesh.new(); bm.top_radius = 0.38; bm.bottom_radius = 0.16; bm.height = 0.26; bm.radial_segments = 16; bowl.mesh = bm
-		bowl.material_override = iron; bowl.position = Vector3(q.x, 1.23, q.y); add_child(bowl)
-		var em := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = 0.33; cm.bottom_radius = 0.33; cm.height = 0.04; cm.radial_segments = 16; em.mesh = cm
-		em.material_override = coal; em.position = Vector3(q.x, 1.36, q.y); add_child(em)
-		var fl := Dungeon.flame(0.62); fl.position = Vector3(q.x, 1.62, q.y); add_child(fl)
-		var l := OmniLight3D.new(); l.light_color = Color("#ff9a4a"); l.light_energy = 1.4; l.omni_range = 6.5; l.omni_attenuation = 1.4
-		l.position = Vector3(q.x, 1.9, q.y); l.set_meta("flicker", q.y); l.add_to_group("torch"); add_child(l)
+		HouseKit.brazier(self, Vector3(q.x, 0, q.y))
 		g.dun.map[floori(q.y) * N + floori(q.x)] = 1
 
 
@@ -580,15 +567,16 @@ func rebuild_house() -> void:
 ## King Aldric on a dais in the plaza: the kingdoms, your pledge, royal tasks and the realm's affairs
 func _king(x: float, z: float) -> void:
 	_box(Vector3(3.0, 0.3, 2.2), Vector3(x, 0.15, z), _mat(Color("#a8a090"), Tex.wall(), true))
-	# behind him, the realm's banner hung from a timber frame (P1#16: it was a flat red slab)
+	# behind him (he looks south into the plaza), the realm's banner hung from a timber frame (P1#16: it was a flat red slab; then
+	# it hung before his face, and coming from the castle or the square you saw the banner and not the king)
 	var wood := _surf("wood", Color("#6a4a30"), 0.5)
-	for sx in [-0.8, 0.8]: _box(Vector3(0.12, 2.8, 0.12), Vector3(x + sx, 1.7, z + 0.95), wood)
-	_box(Vector3(1.86, 0.12, 0.14), Vector3(x, 3.06, z + 0.95), wood)
-	Town.banner(self, Vector3(x, 1.95, z + 0.95), 0.0, Vector2(1.3, 2.1))
+	for sx in [-0.8, 0.8]: _box(Vector3(0.12, 2.8, 0.12), Vector3(x + sx, 1.7, z - 0.95), wood)
+	_box(Vector3(1.86, 0.12, 0.14), Vector3(x, 3.06, z - 0.95), wood)
+	Town.banner(self, Vector3(x, 1.95, z - 0.95), 0.0, Vector2(1.3, 2.1))
 	var node := _keeper({"key": "king", "x": x, "z": z, "folk": ["#6e1616", "#f6cf4e"]}, false)   # a king keeps no shop counter
 	node.position.y = 0.3
 	Signs.tag(self, "King Aldric", Vector3(x, 0.3 + 2.35 * Folk.folk_k(), z))   # over his head on the dais
-	stations.append({"key": "king", "n": "King Aldric", "x": x, "z": z - 1.6, "node": node})
+	stations.append({"key": "king", "n": "King Aldric", "x": x, "z": z + 1.6, "node": node})
 
 
 ## the west wall and its gate out into the wild lands

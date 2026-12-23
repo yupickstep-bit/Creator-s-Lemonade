@@ -99,6 +99,7 @@ func busy() -> bool:
 func _process(_dt: float) -> void:
 	for p in [pause, setp]:
 		if p.visible: p.position = ((size - p.size) / 2.0).floor()
+	if not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT): Settings.fit_ui(get_window())   # not while a slider is held: the page would slide from under it
 
 
 func set_opt(k: String, v) -> void:

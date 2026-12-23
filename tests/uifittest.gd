@@ -2,7 +2,7 @@ extends Node
 ## UI boxes fit their text and the game (task #30): UIKit's measuring, wrapping and fitting, every drawn menu's text
 ## stays inside its panel, every button's label fits its button at a readable size, the small station windows are
 ## sized to what they show, HUD messages wrap on plates that stay on screen, the talk intro box fits its page, and
-## Godot's own windows wear the game's theme and lettering. Not opened here: the lounge (it needs its 3D view).
+## Godot's own windows wear the game's theme and lettering.
 ## Run: -- --uifittest     (tests/menushots.gd runs the same screens and takes pictures)
 var g
 var fails := 0
@@ -136,6 +136,11 @@ func _ready() -> void:
 
 ## every drawn menu
 func menus() -> void:
+	g.lounge.open(); await look("creator" + tag, g.lounge)
+	var low := 0.0
+	for b in g.lounge.buttons: low = maxf(low, b.rect.end.y)
+	check(low * g.lounge.scale.y < get_viewport().get_visible_rect().size.y, "the creator's last button is on the screen (%d)%s" % [int(low * g.lounge.scale.y), tag])
+	g.lounge.close(false)
 	var S = g.stations
 	for m in ["shop", "enchant", "gamble", "grace", "bank", "trophies", "stairs", "wands", "wsmith", "armorer", "move", "stable", "people", "church", "housing", "discover", "skills", "cart", "rxask", "dreamask"]:
 		S.open(m)
@@ -223,7 +228,7 @@ func look(nm: String, ci: CanvasItem) -> void:
 	var bad: Array = []
 	var mn := int(UIKit.n("font", "button_min", 11))
 	for f in UIKit.fits:
-		if f.w > (f.r as Rect2).size.x - 2.0 or int(f.size) < mn: bad.append(f.s)
+		if f.w > (f.r as Rect2).size.x - 2.0 or int(f.size) < mn or str(f.s).ends_with(" (cut)"): bad.append(f.s)
 	check(bad.is_empty(), "%s: every button label fits its button (%d buttons)%s" % [nm, UIKit.fits.size(), "" if bad.is_empty() else ": " + str(bad.slice(0, 4))])
 	if shoot: await _shot(nm)
 

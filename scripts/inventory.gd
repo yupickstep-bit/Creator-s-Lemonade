@@ -370,7 +370,7 @@ func _draw() -> void:
 			_slot("vault", k, Rect2(bx + (k % 12) * (bc - 6 + 4), vy + 12 + (k / 12) * (bc - 6 + 4), bc - 6, bc - 6))
 	# details of the hovered (or held) item
 	var show = hover if hover != null and _item_at(hover.src, hover.i) != null else held
-	var dx := R.position.x + R.size.x - 300; var dy := y0 + 34
+	var dx := maxf(R.end.x - 300, bx + (12 * (bc - 2) if g.inv_vault else cols * (bc + 4)) + 20); var dy := y0 + 34   # right of the slots (the Vault's last column lay under it)
 	UIKit.panel(self, Rect2(dx - 12, dy - 20, DETAIL_STRIP, R.size.y - 100), "inset", false, 0.7)   # the detail strip: a sunken well
 	if show != null:
 		var it = _item_at(show.src, show.i)

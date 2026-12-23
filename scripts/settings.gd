@@ -6,6 +6,7 @@ extends RefCounted
 const PATH := "user://settings.json"
 
 const ROWS := [   # key, name, min, max, step, how it reads
+	["uiScale", "Size of menus and text", 0.6, 1.25, 0.05, "pct"],
 	["fov", "Field of view", 50.0, 110.0, 1.0, "%d°"],
 	["sens", "Mouse / stick sensitivity", 0.3, 3.0, 0.1, "%.1f×"],
 	["view", "View distance", 0.6, 1.6, 0.05, "pct"],
@@ -37,7 +38,7 @@ const CHECKS := [
 ]
 const QUALITY := [["potato", "Low (very old or weak computers)"], ["light", "Medium (laptops)"], ["full", "High"], ["high", "Ultra (strong computers)"]]
 
-const DEFAULTS := {"fov": 72.0, "sens": 1.0, "view": 1.0, "bright": 1.0, "handSize": 0.85, "music": 0.2, "musicV2": true, "sfx": 0.8,
+const DEFAULTS := {"uiScale": 1.0, "fov": 72.0, "sens": 1.0, "view": 1.0, "bright": 1.0, "handSize": 0.85, "music": 0.2, "musicV2": true, "sfx": 0.8,
 	"invertY": false, "bob": true, "shake": true, "dmgNums": true, "hitstop": true, "rumble": true, "minimap": true, "crosshair": true, "fps": false,
 	"trk": true, "keepInv": false, "fullscreen": false, "vsync": true, "quality": "full", "tp": false, "farview": true, "blueTheme": false, "themeV2": true, "hints": true, "gateBreaks": true, "smartFoes": true, "reach": true}
 
@@ -98,6 +99,14 @@ static func ensure_buses() -> void:
 
 static func vol_db(v: float) -> float:
 	return -80.0 if v <= 0.001 else linear_to_db(v)
+
+
+## the menus, the HUD and their text grow with the screen from the 1280 x 800 they are laid out for (on a 1080p screen the bag was
+## a big empty box, on a 4K one nothing could be read), times your own setting, always leaving the 1024 x 640 every menu fits in
+static func fit_ui(w: Window) -> void:
+	var V := Vector2(w.size)
+	var k := minf(float(val("uiScale")) * maxf(1.0, minf(V.x / 1280.0, V.y / 800.0)), maxf(1.0, minf(V.x / 1024.0, V.y / 640.0)))
+	if not is_equal_approx(k, w.content_scale_factor): w.content_scale_factor = k
 
 
 ## put every setting into effect

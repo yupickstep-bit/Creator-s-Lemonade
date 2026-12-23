@@ -65,6 +65,20 @@ static func lantern(par: Node3D, at: Vector3) -> void:
 	var mi := MeshInstance3D.new(); mi.mesh = _lantern; mi.position = at; par.add_child(mi); _small(mi)
 
 
+## a fire bowl on a stone foot, its light flickering (the castle forecourt, the Titans' arenas); `at` is the ground under it
+static func brazier(par: Node3D, at: Vector3, reach := 6.5) -> void:
+	var iron := StandardMaterial3D.new(); iron.albedo_color = Color("#2a2826"); iron.metallic = 0.6; iron.roughness = 0.55
+	var coal := StandardMaterial3D.new(); coal.albedo_color = Color("#ff7a2a"); coal.emission_enabled = true; coal.emission = Color("#ff5a10"); coal.emission_energy_multiplier = 2.4
+	_box(par, Vector3(0.7, 0.5, 0.7), at + Vector3(0, 0.25, 0), ArchKit.mat("world/town_stone", Color("#c8c0b0")))
+	_box(par, Vector3(0.86, 0.1, 0.86), at + Vector3(0, 0.55, 0), ArchKit.mat("world/town_stone", Color("#e4dccc")))
+	for q in [[0.07, 0.1, 0.5, 0.85, iron], [0.38, 0.16, 0.26, 1.23, iron], [0.33, 0.33, 0.04, 1.36, coal]]:   # stem, bowl, embers
+		var mi := MeshInstance3D.new(); var cm := CylinderMesh.new(); cm.top_radius = q[0]; cm.bottom_radius = q[1]; cm.height = q[2]; cm.radial_segments = 16; mi.mesh = cm
+		mi.material_override = q[4]; mi.position = at + Vector3(0, q[3], 0); par.add_child(mi)
+	var fl := Dungeon.flame(0.62); fl.position = at + Vector3(0, 1.62, 0); par.add_child(fl)
+	var l := OmniLight3D.new(); l.light_color = Color("#ff9a4a"); l.light_energy = 1.4; l.omni_range = reach; l.omni_attenuation = 1.4
+	l.position = at + Vector3(0, 1.9, 0); l.set_meta("flicker", at.z); l.add_to_group("torch"); par.add_child(l)
+
+
 ## trim: it casts no shadow and is not drawn from far off, so a street of houses stays cheap
 static func _small(mi: MeshInstance3D, fade := true) -> void:
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

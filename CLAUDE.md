@@ -154,7 +154,15 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   `assets/ui/frame/` from `tools/art_kit/scripts/ui_frame_art.py`; `UIKit.theme()` dresses Godot's own windows.
   Never change a shared frame in place (use `UIKit.tinted`): it makes every themed window lay out again each frame.
   Full-screen menus too big for a small screen are drawn smaller (`shrink_begin/end`; map clicks with `unscale` or
-  store `to_screen` rects). `--uifittest` checks text against panel edges at 1280x800 and 1024x640; `--menushots`.
+  store `to_screen` rects). `--uifittest` checks text against panel edges (and for button labels cut to "…") at 1280x800
+  and 1024x640, the character creator too; `--menushots`.
+- Size of menus and text: everything 2D is laid out for a 1280x800 screen and `Settings.fit_ui` (each frame, from
+  `SettingsUI`) grows it with the window through `content_scale_factor`, times the player's `uiScale` setting (Settings >
+  "Size of menus and text"). So the screen a menu sees (`get_viewport_rect`) is at least 1024x640, never the window's
+  pixels: use `get_window().size` for those (a 3D view's size), and `screen_relative` for mouse look. `--settingstest`.
+- The game's icon (`icon.png`: window, taskbar, .exe): `tools/art_kit/scripts/app_icon.py`. The export writes it and the
+  game's name into the .exe (`modify_resources`; Godot 4.5 needs no extra tool for it).
+- King Aldric stands in the plaza facing south: his banner hangs behind him (north), his talk spot is before him.
 - Houses: every town house is `HouseKit.build` (`scripts/house_kit.gd`): footing, timber-plaster walls, a two-slope
   tiled roof (`roof_for` picks clay / slate / violet from the kingdom's roof colour, or pass `roof_key`), door, shuttered
   windows, chimney. Used by `aldmoor.gd` (Lower Aldmoor), `town.gd`, `roads.gd`, `realm_world.gd`. Dressing only: no

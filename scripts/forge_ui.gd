@@ -80,7 +80,7 @@ func preview(r: Rect2, E: Dictionary, B: Dictionary) -> void:
 		if pv_box: pv_box.visible = false
 		return
 	if pv_box == null:
-		pv_box = SubViewportContainer.new(); pv_box.stretch = true; pv_box.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(pv_box)
+		pv_box = SubViewportContainer.new(); pv_box.stretch = true; pv_box.mouse_filter = Control.MOUSE_FILTER_IGNORE; pv_box.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR; add_child(pv_box)
 		var vp := SubViewport.new(); vp.own_world_3d = true; vp.transparent_bg = true; pv_box.add_child(vp)
 		var cam := Camera3D.new(); cam.position = Vector3(0, 0, 2.4); cam.fov = 35.0; vp.add_child(cam)
 		var sun := DirectionalLight3D.new(); sun.rotation = Vector3(-0.7, 0.5, 0); vp.add_child(sun)

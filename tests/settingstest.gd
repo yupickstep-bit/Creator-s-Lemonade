@@ -52,6 +52,17 @@ func _ready() -> void:
 	check(is_equal_approx(get_viewport().scaling_3d_scale, 0.6) and not g.env.glow_enabled, "low quality renders smaller, without glow")
 	g.settings_ui.set_opt("quality", "high")
 	check(get_viewport().msaa_3d == Viewport.MSAA_4X and g.env.ssao_enabled, "ultra quality adds MSAA and SSAO")
+	# menus and text grow with the screen from the 1280 x 800 they are laid out for, and never so far that a menu can't fit
+	var w := get_window(); var ws := w.size; var fit := []
+	for q in [[1280, 800, 1.0], [1366, 768, 1.0], [1920, 1080, 1.0], [2560, 1440, 1.0], [3840, 2160, 1.0], [1600, 1200, 1.0], [1920, 1080, 0.75], [1280, 800, 1.25], [800, 600, 1.25]]:
+		w.size = Vector2i(q[0], q[1]); Settings.S.uiScale = q[2]; await frames(3)
+		fit.append(snappedf(w.content_scale_factor, 0.01))
+	check(fit == [1.0, 1.0, 1.35, 1.8, 2.7, 1.25, 1.01, 1.25, 1.0], "menus and text grow with the screen and the setting (%s)" % str(fit))
+	w.size = Vector2i(3840, 2160); Settings.S.uiScale = 1.0; await frames(3)
+	check(absf(g.settings_ui.size.y - 800.0) < 1.0, "a 4K screen shows what the 1280 x 800 one does, sharper (%s)" % str(g.settings_ui.size))
+	var mid: Vector2 = p.cam.unproject_position(p.cam.global_position - p.cam.global_basis.z * 5.0)
+	check(mid.distance_to(g.settings_ui.size / 2.0) < 2.0, "marks drawn over the world stay on their spot (%s)" % str(mid))
+	w.size = ws; await frames(3)
 	g.settings_ui.set_opt("view", 1.5)
 	await frames(2)
 	check(abs(g.env.fog_depth_end - g._fog_base.y * 1.5) < 0.01 and g._fog_base.y > 0.0, "view distance stretches the fog (%.1f)" % g.env.fog_depth_end)

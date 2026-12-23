@@ -125,8 +125,8 @@ func _ready() -> void:
 
 func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		yaw -= e.relative.x * sens
-		pitch = clamp(pitch - e.relative.y * sens * (-1.0 if invert_y else 1.0), -1.25, 1.25)
+		yaw -= e.screen_relative.x * sens   # (the mouse itself: "relative" shrinks as the menus grow)
+		pitch = clamp(pitch - e.screen_relative.y * sens * (-1.0 if invert_y else 1.0), -1.25, 1.25)
 
 
 func aim_dir() -> Vector3:

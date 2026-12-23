@@ -17,7 +17,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	var svc := SubViewportContainer.new(); svc.stretch = true; svc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); add_child(svc)
+	var svc := SubViewportContainer.new(); svc.stretch = true; svc.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR; svc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); add_child(svc)
 	vp = SubViewport.new(); vp.own_world_3d = true; svc.add_child(vp)
 	var env := Environment.new(); env.background_mode = Environment.BG_COLOR; env.background_color = Color("#f4d8e8")
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; env.ambient_light_color = Color("#fff4f8"); env.ambient_light_energy = 0.8
