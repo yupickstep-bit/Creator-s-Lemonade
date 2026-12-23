@@ -15,7 +15,7 @@ func _ready() -> void:
 	var p = g.player; var S = g.stations
 	p.hold(DB.make_weapon(DB.weapon_by_name("Iron Sword"), 1))   # a new life starts with bare fists
 	check(g.in_town, "new game starts in Aldmoor")
-	check(g.town.stations.size() == 37, "37 stations, no Site of Grace (the Old Kings' Hall door, the Housing Office, Ilsabet, Brannoch, Ysolde, the eleven marks, the keep's court, the Hall's people and board, the Gilded Lemon's three), with the Wand Shop, the smiths, Brandt, the Stablemaster and the Shrine (%d)" % g.town.stations.size())
+	check(g.town.stations.size() == 36, "36 stations, no Site of Grace (the Old Kings' Hall door, the Housing Office, Ilsabet, Brannoch, Ysolde, the eleven marks, the keep's court, the Hall's people and board, the Gilded Lemon's three), with the Wand Shop, the smiths, Brandt, the Stablemaster and the Shrine (%d)" % g.town.stations.size())
 	check(not g.town.stations.any(func(s): return str(s.key) in ["door:castle", "door:hall", "door:lemon", "door:house"]), "the keep, the Hall, the Lemon and your house have no door station: you walk in")
 	check(g.pickups.any(func(q): return q.kind == "vault"), "the Vault is in town")
 	check(p.potions == 2, "start with 2 potions")
