@@ -234,9 +234,9 @@ func _draw() -> void:
 	_gy = maxf(118.0 + _top, ly + 28.0)
 	if g.story and not g.in_title: g.story.draw_tracker(self, V)   # the quest tracker (U): expeditions, storylines, the Divinity...
 	_hotbar(V, p)
-	if g.base: g.base.draw_hud(self, V)
 	if g.myth: g.myth.draw_hud(self, V)
 	if not g.over: g.powers.ui.hud(self, V)   # the four powers
+	if g.base: g.base.draw_hud(self, V)   # and your tools over them
 	if g.myth and g.myth.creative(): _txt(Vector2(V.x / 2, 22), "CREATIVE", 14, Color("#7de07d"), HORIZONTAL_ALIGNMENT_CENTER, 0)   # the Coin Cave's waves, the Treads' flight (Part 45)   # the gathering ring, the build ghost's label, the tool belt (Part 44)
 	_graves(V)
 	# weapons: two cards beside the hotbar, narrower on a narrow page (they lay on its last slots), what they say cut to fit

@@ -1125,13 +1125,16 @@ func draw_hud(h, V: Vector2) -> void:
 		h._txt(Vector2(c.x, y - 150), t1, 15, Color("#ffcf6a"), HORIZONTAL_ALIGNMENT_CENTER, 0)
 		h._txt(Vector2(c.x, y - 132), why if why != "" else "Click to place", 14, Color("#ff8a7a") if why != "" else Color("#8aff9a"), HORIZONTAL_ALIGNMENT_CENTER, 0)
 		h._txt(Vector2(c.x, y - 114), Final.keys(HELP), 11, Color("#a8b8d0"), HORIZONTAL_ALIGNMENT_CENTER, 0)
-	# the tool belt beside the hotbar
+	# the tool belt, on the stack at the bottom left (beside the hotbar it lay under the weapon cards)
 	var b := B(); var ks: Array = ["hatchet", "pick", "sickle", "shovel"].filter(func(k): return b.t.has(k))
-	var x0: float = minf(V.x / 2.0 + 438.0, V.x - 4.0 - ks.size() * 47.0); var y0 := V.y - 52.0
+	if ks.is_empty() or (on and V.x < 1110.0): return   # (there the building plate reaches over it)
+	var x0 := 24.0; var tip: Rect2 = g.hints.plate_rect(V)
+	var y0: float = (minf(h._fx_y, tip.position.y) if tip.has_area() and tip.position.x < x0 + ks.size() * 47.0 else h._fx_y) - 52.0   # over a wide tip on a small screen
+	h._fx_y = y0
 	for i in ks.size():
 		var k: String = ks[i]; var T: Dictionary = b.t[k]
 		var r := Rect2(x0 + i * 47, y0, 44, 44)
-		h.draw_rect(r, Color(0.05, 0.04, 0.03, 0.72))
+		UIKit.card(h, r, Color(0.05, 0.04, 0.03, 0.72))
 		h.draw_rect(r, Color("#ffd36a") if ring.get("tool", "") == k else Color("#5a4a38"), false, 2.0)
 		h._txt(r.position + Vector2(4, 11), BTIER[int(T.l)][0], 9, Color("#d8c8a8"))
 		var ti := ItemArt.tool_icon(k)   # the art pack's tool icon (Batch 5), tinted by the tool's tier

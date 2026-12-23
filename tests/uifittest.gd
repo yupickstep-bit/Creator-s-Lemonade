@@ -198,7 +198,8 @@ func busy_hud() -> void:
 	g.prog.graves = range(Graves.MAX).map(func(i): return {"id": "t%d" % i, "t": Graves.now(), "fr": "X", "fl": 99, "x": 0.0, "z": 0.0, "items": [], "mats": {}, "coins": 1, "where": "in a Rank E gate (The Bone Ossuary)", "slots": {}})
 	var watch := func() -> void: UIKit._seen[id] = []; UIKit._clip[id] = Rect2(Vector2.ZERO, hud.size)
 	hud.draw.connect(watch)
-	var W := Wands.make_wand(7, 100); W.sock = []
+	var W := Wands.make_wand(7, 100); W.sock = []; W.dmg *= 1000.0   # its card says as much as fits
+	for k in ["hatchet", "pick", "sickle", "shovel"]: g.base.B().t[k] = {"l": 0, "d": 1}   # every tool
 	var spells: Array = Wands.RGEM.keys(); spells.sort_custom(func(a, b): return UIKit.measure(Wands.spell_of(Wands.make_gem(a, 7))[0], 10) > UIKit.measure(Wands.spell_of(Wands.make_gem(b, 7))[0], 10))
 	while W.sock.size() < Wands.slots(W): W.sock.append(Wands.make_gem(spells[W.sock.size() % spells.size()], 7))
 	var wide: String = g.hints.D.order[0]   # the tip with the most to say
