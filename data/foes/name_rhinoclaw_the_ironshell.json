@@ -1,0 +1,16 @@
+{
+	"_doc": "Rhinoclaw: the beetle's own way of fighting (data/foes/beetle.json) grown to the size of a cart, and iron: it rolls at you and past you, and at half its health turns and rolls again, twice.",
+	"like": "beetle",
+	"grown": "beetle",
+	"look": "beetle",
+	"hp_k": [],
+	"lord": {"dmg_k": 0.44, "poise": 170, "stand": 2.2, "most_hit": [[1, 0.3], [5, 0.38], [10, 0.44], [20, 0.5]], "pause": [0.5, 1.7], "with": [
+		{"name": "roll", "use": ["gap"], "kind": "charge", "range": [1.8, 11.0], "angle": 40, "windup": 0.85, "active": 0.5, "recovery": 1.1, "damage": 1.3, "poise": 60, "cooldown": 5.0, "weight": 1.2, "next": [["roll_2", 0.85, 2]], "clip": "curl_up", "hit": 0.75, "v": 9.5, "past": 3.5, "wall": 2.2, "push": 1.4, "cue": "cue_beast_gap", "snd": "body_heavy", "raise": 0.5},
+		{"name": "roll_2", "kind": "charge", "range": [0, 14.0], "angle": 180, "windup": 0.75, "active": 0.5, "recovery": 1.1, "damage": 1.2, "poise": 60, "cooldown": 0, "weight": 0, "next": [["roll_3", 0.7, 2]], "clip": "curl_up", "hit": 0.75, "v": 10.0, "past": 3.5, "wall": 2.2, "push": 1.4, "cue": "cue_beast_gap", "snd": "body_heavy", "raise": 0.5},
+		{"name": "roll_3", "kind": "charge", "range": [0, 14.0], "angle": 180, "windup": 0.75, "active": 0.5, "recovery": 1.7, "damage": 1.2, "poise": 60, "cooldown": 0, "weight": 0, "clip": "curl_up", "hit": 0.75, "v": 10.5, "past": 3.5, "wall": 2.4, "push": 1.4, "cue": "cue_beast_gap", "snd": "body_heavy", "raise": 0.5},
+		{"name": "shell", "use": ["quick", "around"], "kind": "pound", "range": [0, 1.8], "angle": 180, "windup": 0.75, "active": 0.14, "recovery": 1.1, "damage": 0.8, "poise": 90, "cooldown": 6.0, "weight": 0.9, "clip": "uncurl", "hit": 0.45, "R": 2.6, "over": 9.0, "look": "stone", "push": 2.4, "cue": "cue_stone_quick", "snd": "body_heavy", "raise": 0.1},
+		{"name": "horn", "use": ["ranged", "delayed"], "kind": "spikes", "range": [2.5, 12.0], "angle": 40, "windup": 1.0, "active": 0.1, "recovery": 1.25, "damage": 1.2, "poise": 50, "cooldown": 6.0, "weight": 0.9, "clip": "attack_bite", "raise": 0.3, "hit": 0.53, "pat": "line", "n": 9, "step": 1.15, "gap": 0.08, "R": 0.8, "model": "spike_stone", "look": "stone", "cue": "cue_stone_heavy", "cue_vol": -8, "snd": "crack"},
+		{"name": "lords_quake", "use": ["delayed", "around"], "kind": "ring", "phase": 2, "range": [0, 5.0], "angle": 180, "windup": 1.15, "active": 0.1, "recovery": 1.5, "damage": 1.3, "poise": 70, "cooldown": 9.0, "weight": 0.8, "armor": true, "R": 7.0, "v": 6.0, "n": 2, "gap": 0.75, "cue": "cue_stone_step", "snd": "slam", "clip": "attack_bite"},
+		{"name": "lords_ground", "use": ["ranged", "delayed"], "kind": "spikes", "phase": 2, "range": [1.5, 11.0], "angle": 60, "windup": 1.0, "active": 0.1, "recovery": 1.3, "damage": 1.3, "poise": 50, "cooldown": 7.0, "weight": 0.9, "pat": "under", "n": 4, "gap": 0.55, "R": 1.15, "fuse": 0.9, "cue": "cue_stone_quick", "snd": "crack", "clip": "attack_bite"}
+	]}
+}

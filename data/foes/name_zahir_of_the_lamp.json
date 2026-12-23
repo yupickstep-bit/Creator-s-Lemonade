@@ -1,0 +1,22 @@
+{
+	"_doc": "Zahir: a lich's body, a light that burns. Sparks from the lamp that seek you, wells of light under your feet, a ray, a step to your side; at half a storm of sparks all round and light falling out of the sky.",
+	"like": "big_lich",
+	"look": "lich",
+	"stand": 5.5,
+	"dmg_k": 0.36,
+	"hp_k": [],
+	"without": ["raise", "skull", "choir", "rings", "gaze", "grave_wind", "two_gazes"],
+	"big": true,
+	"most_hit": [[1, 0.3], [5, 0.38], [10, 0.44], [20, 0.5]],
+	"pause": [0.5, 1.7],
+	"phase": {},
+	"with": [
+		{"name": "leave", "next": [["spark", 0.8]]},
+		{"name": "spark", "use": ["ranged", "quick"], "kind": "shot", "range": [2.0, 14.0], "angle": 45, "windup": 0.72, "active": 0.1, "recovery": 0.75, "damage": 0.85, "poise": 20, "cooldown": 1.3, "weight": 1.0, "clip": "fight/cast_up", "bolt": "holy", "v": 9.0, "home": 1.4, "cue": "cue_cast", "snd": "holy_cast"},
+		{"name": "wishes", "use": ["ranged"], "kind": "shot", "range": [3.0, 14.0], "angle": 60, "windup": 0.95, "active": 0.1, "recovery": 1.0, "damage": 0.65, "poise": 15, "cooldown": 6.0, "weight": 0.9, "clip": "fight/cast_up", "bolt": "holy", "n": 3, "fan": 0, "gap": 0.3, "v": 10.0, "home": 1.0, "cue": "cue_cast", "snd": "holy_cast"},
+		{"name": "wells", "use": ["ranged", "delayed"], "kind": "spikes", "range": [1.5, 13.0], "angle": 60, "windup": 0.9, "active": 0.1, "recovery": 1.1, "damage": 1.4, "poise": 50, "cooldown": 5.0, "weight": 1.0, "clip": "fight/cast_ground", "pat": "under", "n": 4, "gap": 0.5, "R": 1.2, "fuse": 0.9, "cue": "cue_cast", "snd": "rune_draw"},
+		{"name": "ray", "use": ["delayed"], "kind": "beam", "range": [3.0, 14.0], "angle": 35, "windup": 1.2, "active": 0.2, "recovery": 1.45, "damage": 1.6, "poise": 40, "cooldown": 8.0, "weight": 0.8, "armor": true, "clip": "fight/stab", "len": 15.0, "wide": 0.6, "look": "holy", "cue": "beam_charge", "snd": "beam"},
+		{"name": "sandstorm", "use": ["ranged", "around"], "kind": "shot", "range": [0, 10.0], "angle": 180, "windup": 1.1, "active": 0.1, "recovery": 1.4, "damage": 0.8, "poise": 25, "cooldown": 10.0, "weight": 1.0, "phase": 2, "armor": true, "clip": "fight/cast_ground", "bolt": "holy", "n": 14, "fan": 334, "gap": 0.0, "v": 7.0, "cue": "cue_cast", "snd": "holy_cast"},
+		{"name": "noon", "use": ["ranged", "delayed"], "kind": "spikes", "range": [0, 14.0], "angle": 180, "windup": 1.2, "active": 0.1, "recovery": 1.5, "damage": 1.3, "poise": 60, "cooldown": 11.0, "weight": 1.0, "phase": 2, "armor": true, "clip": "fight/cast_up", "pat": "under", "drop": "light", "n": 6, "gap": 0.45, "R": 1.35, "fuse": 0.95, "look": "holy", "cue": "cue_heavy", "snd": "holy_cast"}
+	]
+}

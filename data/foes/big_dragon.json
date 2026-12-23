@@ -11,7 +11,7 @@
 		{"name": "snap", "range": [0, 3.4], "angle": 60, "windup": 0.6, "active": 0.13, "recovery": 1.2, "damage": 1.2, "poise": 55, "weight": 0,
 			"clip": "attack_bite", "raise": 0.3, "hit": 0.53, "reach": 2.1, "arc": 36, "lunge": 2.0, "lunge_t": 0.26, "end": 1.5, "snd": "bite"},
 		{"name": "crush", "use": ["delayed"], "kind": "pound", "range": [0, 3.4], "angle": 45, "windup": 1.35, "active": 0.15, "recovery": 1.65, "damage": 2.1, "poise": 110, "cooldown": 7.0, "weight": 0.7, "armor": true,
-			"clip": "land", "raise": 0.02, "hit": 0.05, "ahead": 1.7, "R": 2.0, "rise": 1.0, "lunge_t": 0.4, "cue": "cue_beast_heavy", "snd": "body_heavy"},
+			"clip": "land", "from": 0.68, "raise": 0.8, "hit": 0.95, "ahead": 1.7, "R": 2.0, "rise": 1.0, "lunge_t": 0.4, "cue": "cue_beast_heavy", "snd": "body_heavy"},
 		{"name": "breath", "use": ["ranged", "delayed"], "kind": "breath", "range": [1.0, 7.0], "angle": 45, "windup": 0.95, "active": 1.6, "recovery": 1.3, "damage": 0.8, "poise": 15, "cooldown": 7.0, "weight": 1.2, "armor": false,
 			"clip": "breath_ground", "raise": 0.35, "hit": 0.5, "reach": 8.0, "arc": 22, "turn": 38, "cue": "cue_beast_heavy", "snd": "fire_breath"},
 		{"name": "bombs", "use": ["ranged"], "kind": "lob", "range": [4.0, 15.0], "angle": 45, "windup": 0.9, "active": 0.1, "recovery": 1.1, "damage": 1.1, "poise": 40, "cooldown": 6.0, "weight": 0.9,

@@ -1,0 +1,17 @@
+{
+	"_doc": "Elderbark: the Rootmother's way of fighting (big_boss_rootmother.json) at a Titan's strength.",
+	"like": "big_boss_rootmother",
+	"look": "boss_rootmother",
+	"stand": 2.8,
+	"turn": 2.0,
+	"poise": 170,
+	"dmg_k": 0.35,
+	"hp_k": [],
+	"big": true,
+	"most_hit": [[1, 0.3], [5, 0.38], [10, 0.44], [20, 0.5]],
+	"pause": [0.5, 1.7],
+	"phase": {},
+	"with": [
+		{"name": "slam", "push": 1.6}
+	]
+}

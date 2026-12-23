@@ -26,6 +26,7 @@ var force := ""            # tests: the name of the only attack to use
 var kinds: StrikeKinds     # shots, charges, breath: whatever is more than a blow at arm's length
 var _lp := Vector2.INF
 var _ask_t := 0.0
+var _crowd_t := 0.0        # nobody of a throng strikes before this (g.time)
 
 
 func _ready() -> void:
@@ -79,9 +80,10 @@ static func at_level(C, lv: float, def := 1.0) -> float:
 
 
 ## one monster's file; "like" copies another's under its own keys; "on": false = not ready yet, the old way
+static func file_of(key: String) -> String: return key.replace(":", "_").replace(" ", "_").to_lower()
 static func table(key: String) -> Dictionary:
 	if not _tables.has(key):
-		var r := _read(DIR + key.replace(":", "_").replace(" ", "_").to_lower() + ".json")
+		var r := _read(DIR + file_of(key) + ".json")
 		if r.has("like"): r = over(table(str(r.like)), r)
 		_tables[key] = r if bool(r.get("on", true)) else {}
 	return _tables[key]
@@ -115,8 +117,9 @@ static func lord_of(r: Dictionary, body: String, s: float) -> Dictionary:
 	var L: Array = []
 	for a in o.attacks:
 		var q: Dictionary = (a as Dictionary).duplicate()
+		var usual := StrikeKinds.usual(str(q.get("kind", "")))   # (what its kind has where the row says nothing grows too)
 		var R: Array = q.range; q.range = [float(R[0]) * k, float(R[1]) * k]
-		for key in ["reach", "end", "lunge", "R", "ahead", "wide", "creep_to"]: if q.has(key): q[key] = float(q[key]) * k
+		for key in ["reach", "end", "lunge", "R", "ahead", "wide", "creep_to", "len", "step"]: if q.has(key) or usual.has(key): q[key] = float(q.get(key, usual.get(key))) * k
 		if q.has("rise"): q.rise = float(q.rise) / k   # it is tall enough by itself
 		if not q.has("end") and not q.has("kind"): q.end = num("end", 1.1) * k
 		if not q.has("reach") and not q.has("kind"): q.reach = k
@@ -149,7 +152,7 @@ func _find(e) -> Dictionary:
 		for k in L:
 			if str(k) == "" or ":" in str(k): continue   # ("people:knight" is a look, not a file)
 			var r := table(str(k))
-			if big and e.m.get("guardian", false) and not r.is_empty() and not r.get("big", false): r = lord_of(r, b, float(e.m.get("s", 1.0)))
+			if big and not r.is_empty() and not r.get("big", false) and (e.m.get("guardian", false) or r.has("grown")): r = lord_of(r, str(r.get("grown", b)), float(e.m.get("s", 1.0)))
 			# a table is written for a body's own movements ("look"): another model on that body doesn't take it
 			if r.is_empty() or bool(r.get("big", false)) != big or not id.begins_with(str(r.get("look", ""))): continue
 			_found[key] = r; break
@@ -194,7 +197,7 @@ func blow(e, q: Dictionary) -> float:
 	var is_void: bool = e.el_now() == "void"
 	var past: float = 100.0 / (100.0 + def * ((g.gates.void_def() if g.gates else 0.0) if is_void else 1.0))   # what hurt_by will let past
 	var K := 100.0 * (1.0 + num("armour_lv", 0.12) * (lv - 1.0))
-	var dmg: float = e.dmg * float(q.get("damage", 1.0)) * at_level(e.sk_row.get("dmg_k", 1.0), lv, 1.0) * at_level(e.sk_row.get("hit_k", val("hit_k")), lv) * float(e.M.get("out", 1.0))
+	var dmg: float = e.dmg * float(q.get("damage", 1.0)) * at_level(e.sk_row.get("dmg_k", 1.0), lv, 1.0) * at_level(e.sk_row.get("hit_k", val("hit_k")), lv) * float(e.M.get("out", 1.0)) * (num("crowd.dmg_k", 1.0) if in_crowd(e) else 1.0)
 	dmg *= K / (K + def * (num("void_def", 0.5) if is_void else 1.0)) / past
 	return minf(dmg, at_level(e.sk_row.get("most_hit", val("most_hit")), lv, 0.4) * p.max_hp / past)
 
@@ -242,9 +245,13 @@ static func busy(o) -> bool:
 	return o.sk_ph in [1, 2] or o.tell > 0.0 or o.bq > 0 or o.wind > 0.0 or o.hold_t > 0.0 or o.lungeW > 0.0 or o.leapT > 0.0 or o.chW > 0.0 or o.chargeT > 0.0 or o.rollW > 0.0 or o.rollT > 0.0 or o.flameT > 0.0 or o.wst == "rise"
 
 
+## one of a throng: a Titan's horde, the goblins' hundred. They strike by turns, and softer than one you fight by itself
+static func in_crowd(e) -> bool: return e.has_meta("horde") or e.has_meta("army")
+
+
 ## may it begin an attack now? Only so many strike at once, and never one from outside your view while another is at you
 func my_turn(e) -> bool:
-	if e.no_token: return false
+	if e.no_token or (in_crowd(e) and g.time < _crowd_t): return false
 	var n := 0; var elite: bool = e.has_meta("elite")
 	for o in g.enemies:
 		if o == e or not is_instance_valid(o) or not o.aggro: continue
@@ -319,7 +326,7 @@ static func clip_of(q: Dictionary) -> Array:
 	var c := str(q.get("clip", "attack"))
 	var F: Dictionary = FolkClips.fight_def(c) if c.begins_with("fight/") else {}
 	var h := float(q.get("hit", F.get("hit", 0.4)))
-	return [c, float(q.get("raise", F.get("raise", h * 0.55))), h, float(q.get("open", F.get("open", 0.0)))]
+	return [c, float(q.get("raise", F.get("raise", h * 0.55))), h, float(q.get("open", F.get("open", 0.0))), float(q.get("from", 0.0))]
 
 
 ## it begins attack q: the blow lands 'windup' seconds from now
@@ -342,6 +349,7 @@ func begin(e, q: Dictionary, combo := false) -> bool:
 	e.sk_dir = Vector2(sin(e.yaw), cos(e.yaw))
 	var name := str(q.get("name", ""))
 	e.sk_last = name; e.sk_took = 0
+	if in_crowd(e): _crowd_t = g.time + e.sk_end + roll(val("crowd").rest)
 	if q.has("cooldown"): e.sk_cds[name] = g.time + float(q.cooldown)
 	e.cd = e.sk_end + roll(e.sk_row.get("pause", val("pause"))) * (num("phase.pause_k", 0.6) if e.bph > 1 else 1.0)
 	e.fw = "off" if randf() < num("foot.after_off", 0.35) else ""   # what it does first once it is over: back off, or any of its moves
@@ -349,7 +357,7 @@ func begin(e, q: Dictionary, combo := false) -> bool:
 	var C := clip_of(q)
 	if e.look:
 		if str(q.get("kind", "")) == "none": e.look.play_once(C[0])   # nothing lands: the clip as it is
-		else: e.look.strike(C[0], C[1], C[2], T, act, rec, C[3])
+		else: e.look.strike(C[0], C[1], C[2], T, act, rec, C[3], C[4])
 	var heavy: bool = q.get("armor", false)
 	if str(q.get("cue", "")) != "": _say(e, str(q.cue), float(q.get("cue_vol", -5.0)))
 	if not combo and (not seen or heavy or randf() < float(SoundBank.tune("mon.attack_chance", 0.55))): e.voice("attack")
@@ -360,7 +368,7 @@ func begin(e, q: Dictionary, combo := false) -> bool:
 			var to := Vector2(p.x - e.x, p.z - e.z).limit_length(float(q.leap) + e.near)
 			e.sk_at = Vector2(e.x, e.z) + to
 		else: e.sk_at = Vector2(e.x, e.z) + e.sk_dir * float(q.get("ahead", 0.0))
-		g.hz({"x": e.sk_at.x, "z": e.sk_at.y, "R": float(q.R), "t": T, "dmg": 0.0, "show": true, "el": e.m.el, "src": e, "c": "#d9b38c",
+		g.hz({"x": e.sk_at.x, "z": e.sk_at.y, "R": float(q.R), "t": T, "dmg": 0.0, "show": true, "el": e.m.el, "lk": StrikeKinds.look(e, q), "src": e, "c": "#d9b38c",
 			"ground": true, "grow": true, "need": true, "cn": e.cancel_n})
 	_count("begun", q)
 	return true

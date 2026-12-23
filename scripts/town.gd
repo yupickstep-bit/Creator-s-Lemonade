@@ -740,6 +740,7 @@ func near_station():
 		if not WorkRooms.inside(s, p.x, p.z): continue   # a keeper indoors serves you inside their shop
 		var d := Vector2(s.x - p.x, s.z - p.z).length()
 		if d >= 2.2: continue
+		if inside == "" and not s.has("room") and room_at(s.x, s.z) != room_at(p.x, p.z): continue   # behind a wall: the Housing Office, from Rosa's tavern
 		# within reach, the one you look at wins (P1#13: at Brandt, G offered Hagen beside him; at Orsolya, the magic anvil)
 		var at := Vector2(s.x, s.z)
 		var nd = s.get("node")

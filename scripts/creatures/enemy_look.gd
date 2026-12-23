@@ -288,13 +288,17 @@ func _play(cn: String, blend := 0.15) -> void:
 
 
 func _lift(cn: String) -> float:
-	var k := id + "/" + cn
+	# a clip that begins in the air and ends on the ground ("land"): one that stands on its feet really comes down in it
+	# (taken off, its body went under the floor)
+	var on_foot: bool = en != null and not en.fly
+	var k := id + "/" + cn + ("/foot" if on_foot else "")
 	if not _lifts.has(k):
 		var y := 0.0
 		var a := anim.get_animation(cn)
 		for t in a.get_track_count():
 			if a.track_get_type(t) == Animation.TYPE_POSITION_3D and str(a.track_get_path(t)).ends_with(":root"):
 				y = (a.position_track_interpolate(t, 0.0) as Vector3).y
+				if on_foot and (a.position_track_interpolate(t, a.length) as Vector3).y < 0.3: y = 0.0
 				break
 		_lifts[k] = y if y > 0.3 else 0.0
 	return _lifts[k]
@@ -333,7 +337,7 @@ func play_once(slot: String) -> void:
 ## speed, runs on through its active moment (act), and recovers for as long as it stands open (rec): with an 'open' pose
 ## (second of the clip) it hangs in that, spent, and gathers itself at the last. slot: a clip slot or a clip's own name
 const SK_COIL := 0.12        # this share of the draw back is left for the wait
-func strike(slot: String, raise: float, hit: float, T: float, act: float, rec: float, open := 0.0) -> void:
+func strike(slot: String, raise: float, hit: float, T: float, act: float, rec: float, open := 0.0, from := 0.0) -> void:
 	if dead: return
 	var cn := slot if wisp == null and _has(slot) else _clip_name(slot)
 	if not _has(cn): cn = _clip_name("attack")
@@ -341,11 +345,12 @@ func strike(slot: String, raise: float, hit: float, T: float, act: float, rec: f
 	var ap := wisp.anim if wisp else anim
 	var again: bool = ap != null and ap.current_animation == cn
 	_play(cn, bl("strike_in", 0.12))
-	if again: ap.seek(0.0)
+	if again or from > 0.0: ap.seek(from)
 	cur = "attack"; once_t = 0.0; sk_on = true
 	var ln := ap.get_animation(cn).length if ap and ap.has_animation(cn) else 0.8
 	var sw := minf(hit - raise, T * 0.55)   # the stroke itself
 	var go := T - sw                        # when it is let go
+	raise -= from; hit -= from; open -= from; ln -= from   # (counted from where the clip is taken up)
 	var up := minf(go, maxf(raise, 0.16))   # when it is drawn back
 	var coil := SK_COIL if go - up > 0.08 else 0.0
 	var f := maxf(act, 0.12)

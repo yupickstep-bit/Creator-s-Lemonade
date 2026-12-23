@@ -1,6 +1,7 @@
 extends RefCounted
 ## A monster by a short name, for the tests and tools about their attacks (striketest, foeduel, foeshots):
-##   body | body.gear (goblin.archer) | gm_<theme>_<kind> | name:<part of a boss's name> | master:<gate theme id>,
+##   body | body.gear (goblin.archer) | gm_<theme>_<kind> | name:<part of a boss's name> | master:<gate theme id> |
+##   titan:<its id> | lair:<goblin, orc, dragon or devil>,
 ##   then +elder, +elite, +lord (a floor's lord on that body), +<element>.
 static func spec(s: String) -> Dictionary:
 	var L := s.split("+", false); var o := {"id": L[0], "gear": "", "elder": false, "elite": false, "lord": false, "el": ""}
@@ -23,6 +24,10 @@ static func mon(g, s: String, floor_n := 3) -> Dictionary:
 		for m in DB.BOSSES: if str(m.name).to_lower().contains(o.id.substr(5).to_lower()): return m.duplicate()
 		return {}
 	if o.id.begins_with("master:"): return g.gates.boss_def(o.id.substr(7))
+	if o.id.begins_with("lair:"): return RealmWorld.lair_def(o.id.substr(5))
+	if o.id.begins_with("titan:"):
+		for T in Realms.TITANS: if str(T.id) == o.id.substr(6): return RealmWorld.titan_def(T)
+		return {}
 	if o.id.begins_with("gm_"):
 		for T in g.gates.TH.get("themes", []):
 			for b in T.get("models", {}):
@@ -40,6 +45,7 @@ static func put(g, s: String, x: float, z: float, floor_n := 3):
 	var o := spec(s); var m := mon(g, s, floor_n)
 	if m.is_empty(): return null
 	if o.id.begins_with("name:"): m.dmg *= DB.boss_k("dmg_k", maxi(0, (floor_n - 5) / 10), 2.4); m.s = float((DB.mt("named_boss", {}) as Dictionary).get("s", 3.2))
+	if o.id.begins_with("titan:") or o.id.begins_with("lair:"): return giant(g, m, x, z, floor_n)
 	var e = g.spawn(m, x, z)
 	e.x = x; e.z = z
 	if o.id.begins_with("name:"):   # as the Depths set it down
@@ -58,8 +64,21 @@ static func put(g, s: String, x: float, z: float, floor_n := 3):
 	return e
 
 
+## a Titan or a lair's great boss, as its own fight sets it down (floor_n = its level)
+static func giant(g, m: Dictionary, x: float, z: float, lv: int):
+	var e = g.realm_world._wspawn(m, x, z, lv)
+	e.x = x; e.z = z
+	g.strikes.ask(e)
+	return e
+
+
 ## the short name of whoever fights by a table in data/foes ("" = no monster is made for it alone)
 static func who(g, file: String) -> String:
+	if file.begins_with("name_"):
+		for T in Realms.TITANS: if Strikes.file_of("name_" + str(T.name)) == file: return "titan:" + str(T.id)
+		for k in ["goblin", "orc", "dragon", "devil"]: if Strikes.file_of("name_" + str(RealmWorld.lair_def(k).name)) == file: return "lair:" + k
+		for m in DB.BOSSES: if Strikes.file_of("name_" + str(m.name)) == file: return "name:" + str(m.name)
+		return ""
 	if not file.begins_with("big_"):
 		for m in DB.MONS: if bool(m.get("elder", false)) and EnemyLook.resolve(m) == file and str(m.body) != file: return str(m.body) + "+elder"   # a model only the old ones wear
 		return file

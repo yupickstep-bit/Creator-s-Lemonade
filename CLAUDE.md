@@ -137,7 +137,8 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   `vertex_color_use_as_albedo`), so the painted set's repeat doesn't show. His chain is `king_link.glb`, laid evenly along a curve, each link a
   quarter turn from the last (`King.LINK` = the hole's length). His ribs stay above the plates at his foot, which follow the model's cut.
 - The Depths' bosses (owner, 23 Dec 2026, `--bosstest`): a floor's boss has the health `_tune.boss_hp` (monsters.json,
-  `DB.boss_hp`) gives its kind there, whichever of the named ones stands on it; the bosses' own `hp` only counts outside.
+  `DB.boss_hp`) gives its kind there, whichever of the named ones stands on it; the bosses' own `hp` only counts outside. A Mob Rush's champion
+  has 1.6 times its floor's lord.
   A lord sleeps until you step into its hall (`Extras.doors_tick`) or shoot it; then the doors shut, but still let you in from outside.
   Floor 20 (`final_floor`) is the end of the story: its Colossus brings the ending and Endless mode (`prog.endless`); the
   floors below are Endless. The Colossus wakes further as you fight it (`_tune.colossus`: stages 1-5 on floor 10, 6-10 on
@@ -174,6 +175,9 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   a text, button or box lies on another (`UIKit._clash`), and walks every page twice: a new game, and `old_hand()`, who has played for months
   (full bags, eight-figure coins, everyone met). A new page goes in its `menus()` or `more_menus()`.
   Draw a row's or card's flat box with `UIKit.card` (a bare `draw_rect` isn't counted); half-done pages are walked too (`picked_menus()`).
+  The HUD and the moment of a level-up are checked as well (`level_ups()`), the cards in the middle of the screen (`hud._card`: you died, you fell,
+  click to play; `cards()`) and the character page, which is drawn smaller to fit, hides the quest list and closes with Esc (`char_page()`).
+  `UIKit.measure` gives a text's width as drawn, `UIFont.px` is the one rounding rule.
 - Size of menus and text: everything 2D is laid out for a 1280x800 screen and `Settings.fit_ui` (each frame, from
   `SettingsUI`) grows it with the window through `content_scale_factor`, times the player's `uiScale` setting (Settings >
   "Size of menus and text"). So the screen a menu sees (`get_viewport_rect`) is at least 1024x640, never the window's
@@ -204,6 +208,7 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   (applied in `PeopleKit.build_look`). Chest and rear (`L.chest`, `L.butt`, -1..1) have no shape keys, so `PeopleKit._reshape` rebuilds
   the body mesh and every skinned piece worn on it with the same push (skipped headless: no mesh data there). Looks only: nothing in play reads them. The middle of every slider is exactly
   the body as made, so older characters are unchanged. Pictures: `--bodyshots`.
+  With nothing on you wear `loincloth_rough` and `rope_belt`, a woman the shift and the rope; under armour the close loincloth (`loincloth_rope.py`).
 - How tall you stand (owner, task 42, "meet in the middle"): `data/stature.json` read by `Player._stat` (`Player.EYE` is a
   static var from it, 1.30, was 0.8). Your third-person body `body_k`, every townsperson `Folk.folk_k()`, mounts and
   animals `beast_k` (looks only; `Mounts.bk()`, `PackBeast.make`; not the `draft:` coach horses and ox), swim/boat/gondola/coach
@@ -213,7 +218,7 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
 - Combat feel (owner asked, 20 Dec 2026): `scripts/combat_feel.gd` (`CombatFeel`, `g.feel`), numbers in `data/combat_feel.json`:
   hit-stop (small stops can't chain, `hitstop.min_gap`), camera kick, foe reactions (knockback, tilt, poise and stagger;
   heavy blows always stagger ordinary foes, not elites/bosses), material hit sounds, wind-ups with tells (`tell`, ground
-  marks for slams via `hz`, crouch before pounces/charges; any stun or freeze cancels a wind-up through `cancel_n`),
+  marks for slams via `hz` (`StrikeKinds.mark_of`: the ground cracks, freezes, scorches), crouch before pounces/charges; any stun or freeze cancels a wind-up through `cancel_n`),
   perfect dodge slow-mo and riposte, clean strikes (click within `stamina.early` of ready). Hit-stops were lengthened for weight (light 0.045 s, heavy 0.09) and
   the player's melee has its own kick (`kick.melee`, rolled by `kick.roll`). Settings `hitstop`, `rumble`.
   Sfx builds its newer sounds a frame at a time after start (`_lazy`). `--feeltest`.
@@ -234,8 +239,10 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   a monster with a table in `data/foes/` has attacks (`scripts/strikes.gd` `Strikes`, `g.strikes`) and a mind
   (`scripts/foe_mind.gd` `FoeMind`, `g.mind`); one without fights as before (touch, kit). A table is found by the model it wears, then
   `gm_<kind>`, body.gear, body; a boss's (`"big": true`) by `name_<its name>`, `big_<model>`, `big_<body>`. Every ordinary body, gate monster,
-  named boss and gate master has one. A floor lord needs none: `lord_of` grows its body's own table by its size and lays `tune.lord.table`
-  over it. The old way still: Titans and lair bosses (meta `giant`), the Colossus, Anelse, god dragons, whatever swims.
+  named boss, gate master, Titan and lair boss has one. A floor lord needs none: `lord_of` grows its body's own table by its size and lays
+  `tune.lord.table` over it (a named boss made from an ordinary body asks for the same with `"grown": "<body>"`).
+  A Titan's horde and the goblins' hundred (metas `horde`, `army`) strike by turns and softer (`tune.crowd`).
+  The old way still: the Colossus, Anelse, the four god dragons, whatever swims.
   Numbers for all: `_shared.json` `tune` (`on: false` = everyone the old way). A table may be `like` another (its own keys laid over that
   one's; write your own `look`), with rows more (`with`) or fewer (`without`). `hp_k` and `dmg_k` ([[level, times]]) are how long it lives and how
   hard it hits there; a minion and the metas `own_hp_meta` keep the health they were given.
@@ -247,7 +254,7 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   loses you after 6 s out of its sight or away from its home, walks back and heals; it answers what it saw (a drink, many rolls, your
   place at its back, blow after blow), .2-.35 s later. Whatever hides you goes into `FoeMind.hidden()`. Its blows weigh your armour against its level
   (`Strikes.blow`), read at yours / `lv_k` at most. Metas `skip_meta` keep the old way, `stay_meta` never lose you. `EnemyLook.strike` fits a clip to
-  the attack: `fight/` moves (`data/fight_clips.json`) carry `raise`/`hit`/`open`, other clips take them from the row.
+  the attack: `fight/` moves (`data/fight_clips.json`) carry `raise`/`hit`/`open`, other clips take them from the row (`from`: taken up from that second).
   Those 31 moves are for bodies on the people skeleton only (no `gm_*`, `boss_*`, `gb_*`), written as poses in `tools/anim_kit/fight_clips.py <folder>` and baked, one library a body, into
   `assets/anims/fight` by `godot --headless --path . --script tools/anim_kit/fight_libs.gd -- <folder>`: run both after a change. They are made for a weapon that stands 60 degrees out of the
   hand's line (`monster_gear.json` `own`). To freeze a body for a picture stop its child `EnemyLook.LOD_SCRIPT` too: it plays the clip on. `--fightcliptest`, pictures `--fightclipshots`.
@@ -325,7 +332,9 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   shores). Swells: `Wild.WTERMS`, clock `Wild.wtime` -> global `water_time`; `Wild.wave_y` (first two terms) lifts boats and
   swimmers. Look numbers: `water.json` `look`. Maps (normals, foam, caustics): `tools/art_kit/scripts/b2d_sky.py water`.
   Pictures: `--worldshots` spots `lake_shore`, `lake_low`, `sea_swim`, `sea_coast`. No rivers or fountain exist in the game.
-- Your hands: an empty left hand punches (RMB; `Player.hand(1)`/`left_free`, timer `lswing`); fists draw `fx_punch`, not
+- Your hands: the left button always swings the main weapon or the fists, the right one the other hand: `Player.mouse_down` also counts a click
+  shorter than a frame (`Player.tap`), `mouse_on` is the one test for "the game holds the mouse", `sync_hands` makes the right hand main again after
+  an empty slot (`--clicktest`). An empty left hand punches (RMB; `Player.hand(1)`/`left_free`, timer `lswing`); fists draw `fx_punch`, not
   the blade streak. First-person arms are your real body mesh (`scripts/fp_arms.gd`, `data/fp_arms.json`). The rig's claw hand is
   shrunk away (`rig_hand`) under modelled hands (`assets/models/fp/{fist,punch,open,pinch}_{R,L}.glb` from
   `tools/art_kit/scripts/fp_fist.py`: separate three-jointed fingers, thumb, knuckles and nails joined but never melted
@@ -361,7 +370,8 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   Vulkan now works here (`--rendering-driver vulkan` under xvfb; slow, so use a small `--resolution` for contact sheets).
   A code belongs to a point of the mesh: hand it on as weights (the shader's `part`), never blended itself (from skin 0 to jaw 5
   it passes 1 and 3: dark cracks on every face). Eyebrows and lips are drawn by where they lie on the face (`face`, `FACE` in
-  people.gd, one per body), since the codes only mark a square round the mouth and the eyelids.
+  people.gd, one per body), since the codes only mark a square round the mouth and the eyelids. `skirt_y`: a plate's rings are drawn in front only;
+  `top_y`: a loincloth starts at a coat's hem.
 - Weapon reach arc (`Final._arc_tick`; `Final.REACH` is also the melee table `Game._player_fire` hits with): only while an
   awake foe is near or just after a melee swing, faded in and out; never swimming, riding, in a boat/coach or with a page
   open; it lies on the ground point by point and is rebuilt only when you move or turn. Numbers (bands, fades, foe range)
@@ -679,15 +689,19 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   `Atlas.PAINT_V`: bump `PAINT_V` when `paint` changes). The HUD minimap is `Atlas.mini` (built from `wild.tile()`), drawn
   on `hud.mini_ci`, a layer the deep-blue theme leaves alone; `wild.minimap()` is no longer used, so a new wild tile
   type must be added to `Atlas.mini`'s match (unknown tiles show as grass). The world map is off the blue theme.
-  Every name goes through `worldmap._txt`, which keeps them off each other and off your arrow (`taken`): never letter the map another way.
+  `worldmap._txt` only asks for a name; `_letter` places them all once the map is drawn, the lands' own included, off each other and off
+  your arrow (one without room waits until you zoom in): never letter the map another way.
   `--mapatlastest`; pictures `--mapshots`.
 - Play-test round 1 fixes (22 Dec 2026, `--playfix2test`, pictures `--playfix2shots`): `monsters.json` `_tune` holds
   `lords` (floors 1-8: how much of their damage), `volley` (`Game.volley_k`: the first shot of one attacker's
-  volley hurts in full, the rest a little), `arrive` (no monsters near where you come in on floors 1-2) and `summons`
+  volley hurts in full, the rest a little), `arrive` (no monsters near where you come in on floors 1-2, nor the lord's
+  hall as the next room: `start_floor` draws again, up to 20 times) and `summons`
   (most a caller keeps, `Enemy.kids`). A holy shot no longer heals a boss, and bosses don't regenerate.
   `prog.best` is the deepest floor you stood on and rises as you play; `Deep.cleared()` is how many are behind you
   (`prog.cleared`): the Chronicle's floor deeds use it. A sack keeps `slots` and puts each thing back in the hand or
-  hotbar slot it came from. Shots: `MonsterGear.your_shot`/`glow`/`pool_tex` (thrown weapons fly as themselves, magic is
+  hotbar slot it came from (or the next free one). On floors 1 to `keep_coins_floors` (`data/start.json`) of the Depths your coins stay with you;
+  after a death there the merchant has fresh stock, and he always has potions (`Stations.POTION`). A weapon bought with an empty hand goes straight
+  into it (`Stations.take_home`). `--skilltest`. Shots: `MonsterGear.your_shot`/`glow`/`pool_tex` (thrown weapons fly as themselves, magic is
   a soft glow; never a plain ball). Fists hit when the fist gets there (`FPMoves.timing`). Riding, your hands rest on
   the reins (`rein_k`, `fp_arms.json` `reins`).
   Riding reins are `Harness.reins` (bit to your two hands). Horses' tails: `horse_tail.py`, then their manes:
@@ -766,6 +780,10 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   `Game.hit(..., no_chain = true)`, or it would set itself off for ever. All health you get back goes through `Player.mend`. Separate from the traditions (`spec.gd`,
   F5-F8), whose fist bonus `Spec.base_dmg` already holds: never count it again. A test with frozen frames must turn the player's node itself (aiming follows the
   camera). `--powerstest` (`PW=each,fusions` runs only those parts).
+  Missions are begun by asking a working person or reading a sign (`pw:<sign>` through `Spec.near_station`). They count from what the game wrote down
+  (`_count`, `_seed`) or from their own counters in `prog.powers.c`; begun ones are in `.m`. Ketteridge and your shadow fight by
+  `data/foes/knight.fists|shade|shade_bow|shade_cast.json`, never die (`yields`) and are fitted to you by `_tune.fight`. `PW=missions` (`PM=<parts>`;
+  `PM=levels` prints how hard both fights are).
 - Not built (owner to decide): a separate Hunter rank,
   a Gate Forge recipe, the spec's six more themes (need art), monsters from breaks attacking towns.
 

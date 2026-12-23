@@ -105,6 +105,7 @@ func tables() -> void:
 		if f.begins_with("_") or not (only.is_empty() or f in only): continue
 		var R := Strikes.table(f)
 		if R.is_empty(): check(Strikes._read(Strikes.DIR + f + ".json").get("on", true) == false, "%s: a table" % f); continue
+		if R.has("grown"): R = Strikes.lord_of(R, str(R.grown), 3.0)   # an ordinary body's table, grown: as its Titan fights by it
 		var bad: Array = []; var uses := {}; var phases: bool = R.has("phase")
 		for q in R.attacks:
 			for k in ["name", "range", "windup", "active", "recovery", "damage", "poise", "weight"]: if not q.has(k): bad.append("%s has no %s" % [q.get("name", "?"), k])

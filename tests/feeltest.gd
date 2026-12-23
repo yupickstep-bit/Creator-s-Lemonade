@@ -117,7 +117,7 @@ func _ready() -> void:
 	# warnings before attacks: a shot waits for its tell
 	clear_foes()
 	var s = foe("skull", 4.0)
-	s.set_meta("giant", true)   # one without a table of attacks (Strikes skip_meta); the others' warnings: --striketest
+	s.set_meta("goals", [])   # one without a table of attacks (Strikes skip_meta); the others' warnings: --striketest
 	s.cd = 0.001; s.tell = 0.0
 	var n0: int = g.eshots.size()
 	for i in 30:
@@ -154,11 +154,16 @@ func _ready() -> void:
 	var hp0: float = p.hp
 	g.attack(gl, "slam")
 	var hzs: Array = g.hazards.filter(func(h): return h.has("slam"))
-	check(hzs.size() == 1 and hzs[0].has("gm") and gl.hold_t > 0.0, "a slam puts a ground mark down first that fills from the middle, and the monster holds still")
+	check(hzs.size() == 1 and hzs[0].has("mark") and gl.hold_t > 0.0, "a slam puts a mark on the ground first, and the monster holds still")
 	check(is_equal_approx(p.hp, hp0), "and nothing hurts yet")
+	var fill: Array = []   # how full the mark was, each time we looked
 	for i in 20:   # the mark fills in game time (0.62 s); a slow headless frame (the foe's model loading) counts as
 		await wait(0.1)   # only 0.05 s of it, so wait up to 2 s for the mark to finish rather than a fixed 0.9 s
-		if g.hazards.filter(func(h): return h.has("slam")).is_empty(): break
+		hzs = g.hazards.filter(func(h): return h.has("slam"))
+		if hzs.is_empty(): break
+		fill.append(float((hzs[0].mesh.material_override as ShaderMaterial).get_shader_parameter("show")))
+	var up := fill.duplicate(); up.sort()
+	check(fill.size() > 1 and fill == up and fill[-1] > fill[0], "the mark fills as the blow comes nearer (%s)" % [fill.map(func(q): return snappedf(q, 0.01))])
 	check(p.hp < hp0 - 1.0, "when the mark is full the slam lands (%.0f -> %.0f)" % [hp0, p.hp])
 	for q0 in g.eshots.duplicate():   # (the first slam's flying shards)
 		q0.mesh.queue_free(); g.eshots.erase(q0)

@@ -1,0 +1,25 @@
+{
+	"_doc": "Grimwing: a demon's body of old stone (big_demon.json). He leaves his perch and comes down on you, throws pieces of the spire, and stamps splinters out of the ground; at half the spire itself comes down round you.",
+	"like": "big_demon",
+	"look": "demon",
+	"turn": 2.3,
+	"poise": 170,
+	"dmg_k": 0.31,
+	"hp_k": [],
+	"without": ["pitch", "three", "breath", "hell_ring", "break"],
+	"big": true,
+	"most_hit": [[1, 0.3], [5, 0.38], [10, 0.44], [20, 0.5]],
+	"pause": [0.5, 1.7],
+	"phase": {},
+	"with": [
+		{"name": "rend_3", "look": "stone"},
+		{"name": "fist", "use": ["delayed"], "kind": "pound", "range": [0, 3.6], "angle": 45, "windup": 1.3, "active": 0.15, "recovery": 1.55, "damage": 2.1, "poise": 110, "cooldown": 7.0, "weight": 0.7, "armor": true, "clip": "fight/heavy_over", "ahead": 2.0, "R": 1.8, "look": "stone", "cue": "cue_stone_heavy", "snd": "swing_huge"},
+		{"name": "fall_on", "look": "stone"},
+		{"name": "off_me", "look": "stone", "snd": "body_heavy"},
+		{"name": "swoop", "use": ["gap", "ranged"], "kind": "dive", "range": [4.0, 13.0], "angle": 40, "windup": 0.9, "active": 0.3, "recovery": 1.2, "damage": 1.4, "poise": 70, "cooldown": 6.0, "weight": 1.1, "clip": "fight/leap_slam", "v": 12.0, "up": 1.6, "past": 3.0, "push": 1.4, "cue": "cue_stone_step", "snd": "swing_huge"},
+		{"name": "spire", "use": ["ranged"], "kind": "lob", "range": [3.5, 14.0], "angle": 40, "windup": 1.0, "active": 0.1, "recovery": 1.2, "damage": 1.3, "poise": 60, "cooldown": 5.0, "weight": 1.0, "clip": "fight/heavy_over", "bolt": "tx:boulder", "size": 1.2, "R": 1.5, "look": "stone", "cue": "cue_stone_heavy", "snd": "swing_heavy"},
+		{"name": "splinters", "use": ["ranged", "delayed"], "kind": "spikes", "range": [1.0, 11.0], "angle": 45, "windup": 1.0, "active": 0.1, "recovery": 1.25, "damage": 1.2, "poise": 50, "cooldown": 7.0, "weight": 0.9, "clip": "fight/cast_ground", "pat": "line", "n": 9, "step": 1.15, "gap": 0.08, "R": 0.75, "model": "spike_stone", "look": "stone", "cue": "cue_stone_heavy", "cue_vol": -8, "snd": "crack"},
+		{"name": "rain", "drop": "chunks", "look": "stone", "snd": "debris"},
+		{"name": "perches", "use": ["ranged", "delayed"], "kind": "spikes", "range": [0, 9.0], "angle": 180, "windup": 1.15, "active": 0.1, "recovery": 1.4, "damage": 1.1, "poise": 50, "cooldown": 10.0, "weight": 0.9, "phase": 2, "armor": true, "clip": "fight/cast_ground", "pat": "ring", "n": 5, "each": 3, "step": 1.5, "gap": 0.3, "R": 0.8, "model": "spike_stone", "look": "stone", "cue": "cue_stone_heavy", "snd": "crack"}
+	]
+}

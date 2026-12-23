@@ -1,0 +1,19 @@
+{
+	"_doc": "Ignathrax: the dragon's way of fighting (big_dragon.json) with the elder's own movements.",
+	"like": "big_dragon",
+	"look": "dr_great",
+	"stand": 3.4,
+	"turn": 1.9,
+	"dmg_k": 0.52,
+	"hp_k": [],
+	"big": true,
+	"most_hit": [[1, 0.3], [5, 0.38], [10, 0.44], [20, 0.5]],
+	"pause": [0.5, 1.7],
+	"phase": {},
+	"with": [
+		{"name": "bombs", "clip": "roar", "raise": 0.2, "hit": 0.5},
+		{"name": "burn_all", "clip": "roar", "raise": 0.2, "hit": 0.5},
+		{"name": "breath", "reach": 9.0},
+		{"name": "tail", "reach": 3.2}
+	]
+}

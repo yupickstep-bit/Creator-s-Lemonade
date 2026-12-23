@@ -430,15 +430,34 @@ func _wspawn(m: Dictionary, x: float, z: float, lv: int):
 	return e
 
 
+## what a Titan is, before it is set down
+static func titan_def(T: Dictionary) -> Dictionary:
+	return {"no": 5000 + Realms.TITANS.find(T), "name": T.name, "body": T.body, "boss": true, "s": float(T.s), "hp": 7000.0, "c": T.c, "el": T.el,
+		"shot": "boss", "rate": 1.05, "dmg": 24.0, "kit": T.kit, "acc": "#ffcf5a", "minF": 1, "fly": T.body == "dragon", "elder": false}
+
+
+## and the great boss of a lair
+static func lair_def(type: String) -> Dictionary:
+	var B: Array = DB.BOSSES
+	var mk: Dictionary
+	match type:
+		"goblin":
+			var eg: Array = DB.MONS.filter(func(m): return m.body == "goblin" and m.get("elder", false))
+			mk = (eg[0] if not eg.is_empty() else DB.MONS[0]).duplicate()
+			mk.merge({"name": "Grubnak the Goblin King", "boss": true, "s": 2.8, "hp": 2400.0, "c": "#8ab03e", "shot": "boss", "rate": 1.4, "dmg": 16.0, "acc": "#ffdf6b"}, true)
+		"dragon": mk = B[0].duplicate(); mk.name = "Ignathrax the Elder Dragon"; mk.s = 6.0; mk.hp = float(mk.hp) * 4.0
+		"orc": mk = B[1].duplicate(); mk.name = "Uzgar the Orc Warlord"; mk.s = 3.6; mk.hp = float(mk.hp) * 3.2
+		_: mk = B[7].duplicate(); mk.name = "Malphas the Devil"; mk.s = 4.4; mk.c = "#c01010"; mk.hp = float(mk.hp) * 3.4
+	return mk
+
+
 func titan_start(T: Dictionary) -> void:
 	var lv: int = Wild.level_at(T.x, T.z) + 16
 	var pool: Array = DB.MONS.filter(func(m): return not m.get("boss", false) and not m.get("guardian", false) and m.body in T.horde)
 	var E: Array = pool.filter(func(m): return m.get("el", "") == T.el)
 	if E.size() >= 2: pool = E
 	if pool.is_empty(): pool = DB.MONS.filter(func(m): return not m.get("boss", false))
-	var mk := {"no": 5000 + Realms.TITANS.find(T), "name": T.name, "body": T.body, "boss": true, "s": float(T.s), "hp": 7000.0, "c": T.c, "el": T.el,
-		"shot": "boss", "rate": 1.05, "dmg": 24.0, "kit": T.kit, "acc": "#ffcf5a", "minF": 1, "fly": T.body == "dragon", "elder": false}
-	var e = _wspawn(mk, T.x + 0.5, T.z + 0.5, lv)
+	var e = _wspawn(titan_def(T), T.x + 0.5, T.z + 0.5, lv)
 	e.set_meta("titan", T.id)
 	fight = {"kind": "titan", "id": T.id, "T": T, "x": T.x + 0.5, "z": T.z + 0.5, "lv": lv, "boss": e, "t": 2.0, "cmd": 12.0, "pool": pool}
 	g.guard = e; g.boss_fight = true; g.shake(0.8)
@@ -455,7 +474,7 @@ func _minion(a := -1.0) -> void:
 	if g.dun.is_wall(x, z): return
 	var m: Dictionary = F.pool.pick_random()
 	var e = _wspawn(m, x, z, F.lv - 4)
-	e.minion = true; e.hp *= 1.5; e.max_hp = e.hp
+	e.minion = true; e.hp *= Strikes.num("crowd.hp_k", 1.0); e.max_hp = e.hp
 	e.set_meta("horde", true)
 	g.fx_ring(Vector3(x, 0.05, z), 1.1, Color("#c070ff"))
 
@@ -467,12 +486,7 @@ func lair_start(L: Dictionary) -> void:
 	if L.type == "goblin":
 		fight.left = 100
 		g.say("The Goblin Warcamp! 100 goblins pour out of the tents, and their king waits behind them.", Color("#ffb070")); return
-	var B: Array = DB.BOSSES
-	var mk: Dictionary
-	match L.type:
-		"dragon": mk = B[0].duplicate(); mk.name = "Ignathrax the Elder Dragon"; mk.s = 6.0; mk.hp = float(mk.hp) * 4.0
-		"orc": mk = B[1].duplicate(); mk.name = "Uzgar the Orc Warlord"; mk.s = 3.6; mk.hp = float(mk.hp) * 3.2
-		_: mk = B[7].duplicate(); mk.name = "Malphas the Devil"; mk.s = 4.4; mk.c = "#c01010"; mk.hp = float(mk.hp) * 3.4
+	var mk := lair_def(L.type)
 	var e = _wspawn(mk, L.x + 0.5, L.z + 0.5, lv)
 	e.dmg *= 1.3; e.set_meta("lairboss", L.type)
 	fight.boss = e; g.guard = e; g.boss_fight = true
@@ -496,13 +510,12 @@ func _fight_tick(dt: float) -> void:
 		var boss = F.boss
 		if boss == null or not is_instance_valid(boss): return
 		dt *= g.powers.time_k(boss)   # (in broken time its fight goes at its pace)
-		if boss.hp > 0.0: boss.hp = min(boss.max_hp, boss.hp + boss.max_hp * 0.0015 * dt)
 		var alive: int = mine.filter(func(e): return e.minion).size()
 		army_left = alive
 		F.t -= dt
 		var enr: bool = boss.hp < boss.max_hp * 0.4
-		if F.t <= 0.0 and alive < 16:
-			F.t = 0.8 if enr else 1.5
+		if F.t <= 0.0 and alive < int(Strikes.num("crowd.most", 10.0)):
+			F.t = Strikes.val("crowd.every", [2.0, 1.2])[int(enr)]
 			_minion()
 			if randf() < 0.4: _minion()
 		# every 12 seconds the Titan roars: its horde charges in, healed
@@ -526,10 +539,7 @@ func _fight_tick(dt: float) -> void:
 		army_left = F.left + alive2
 		if F.left <= 0 and alive2 == 0 and not F.king:
 			F.king = true
-			var eg: Array = DB.MONS.filter(func(m): return m.body == "goblin" and m.get("elder", false))
-			var km: Dictionary = (eg[0] if not eg.is_empty() else DB.MONS[0]).duplicate()
-			km.merge({"name": "Grubnak the Goblin King", "boss": true, "s": 2.8, "hp": 2400.0, "c": "#8ab03e", "shot": "boss", "rate": 1.4, "dmg": 16.0, "acc": "#ffdf6b"}, true)
-			var k = _wspawn(km, F.x, F.z, F.lv)
+			var k = _wspawn(lair_def("goblin"), F.x, F.z, F.lv)
 			k.set_meta("lairboss", "goblin"); F.boss = k; g.guard = k; g.boss_fight = true; g.shake(0.6)
 			g.say("The goblins are broken. Grubnak the Goblin King charges!", Color("#ffb070"))
 
@@ -546,6 +556,7 @@ func fight_end() -> void:
 
 ## a Titan or a great boss falls (called from kill)
 func giant_down(e) -> void:
+	if not e.has_meta("titan") and not e.get_meta("lairboss") is String: return   # (a speciality's duel says true: it has its own ending)
 	var F := fight
 	var lv: int = int(F.get("lv", e.get_meta("lv", 40)))
 	var v: float = 3.0 + lv * 2.0

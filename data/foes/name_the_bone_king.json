@@ -1,0 +1,17 @@
+{
+	"_doc": "The Bone King: the dead swordsman's moves (big_dknight.json) with a sword as long as you are. He throws bones, shuts you in a cage of them, and stamps: get out before it closes.",
+	"like": "big_dknight",
+	"look": "skeleton",
+	"dmg_k": 0.36,
+	"hp_k": [],
+	"without": ["wave", "wave_2"],
+	"big": true,
+	"most_hit": [[1, 0.3], [5, 0.38], [10, 0.44], [20, 0.5]],
+	"pause": [0.5, 1.7],
+	"phase": {},
+	"with": [
+		{"name": "bones", "use": ["ranged"], "kind": "shot", "range": [3.0, 13.0], "angle": 40, "windup": 0.8, "active": 0.1, "recovery": 0.95, "damage": 0.75, "poise": 25, "cooldown": 4.0, "weight": 1.0, "clip": "fight/throw", "bolt": "tx:bone", "n": 3, "fan": 26, "gap": 0.1, "v": 11.0, "size": 1.5, "cue": "cue_throw", "snd": "swing_heavy"},
+		{"name": "cage", "use": ["ranged", "delayed"], "kind": "spikes", "range": [1.5, 13.0], "angle": 60, "windup": 0.95, "active": 0.1, "recovery": 1.2, "damage": 1.3, "poise": 50, "cooldown": 7.0, "weight": 0.9, "clip": "fight/cast_ground", "pat": "under", "n": 4, "gap": 0.5, "R": 1.15, "fuse": 0.85, "model": "spike_bone", "look": "void", "cue": "cue_bone_heavy", "snd": "spike"},
+		{"name": "grave", "model": "spike_bone"}
+	]
+}

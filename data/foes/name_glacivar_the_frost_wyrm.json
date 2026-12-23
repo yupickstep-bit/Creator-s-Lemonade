@@ -1,0 +1,21 @@
+{
+	"_doc": "Glacivar: a dragon's way of fighting (big_dragon.json) in ice. Her breath slows you, shards rain where you stood; whoever hides between her legs gets the wings, whoever runs round her the tail.",
+	"like": "big_dragon",
+	"look": "w_ice",
+	"stand": 3.6,
+	"turn": 1.9,
+	"dmg_k": 0.33,
+	"hp_k": [],
+	"big": true,
+	"most_hit": [[1, 0.3], [5, 0.38], [10, 0.44], [20, 0.5]],
+	"pause": [0.5, 1.7],
+	"phase": {},
+	"with": [
+		{"name": "breath", "clip": "attack_breath_frost", "raise": 0.35, "hit": 0.5, "slow": 1.6, "reach": 9.0, "snd": "breath"},
+		{"name": "bombs", "clip": "attack_roar", "raise": 0.2, "hit": 0.5, "slow": 1.0, "snd": "ice_cast", "land": {"what": "pool", "R": 1.2, "life": 3.5, "damage": 0.1, "look": "frost"}},
+		{"name": "claws", "end": 1.7},
+		{"name": "tail", "clip": "attack_tail_attack", "reach": 3.2},
+		{"name": "burn_all", "clip": "attack_roar", "raise": 0.2, "hit": 0.5, "drop": "spike_ice", "slow": 1.2, "snd": "ice_cast"},
+		{"name": "spine", "use": ["ranged", "delayed"], "kind": "spikes", "range": [2.5, 13.0], "angle": 45, "windup": 1.05, "active": 0.1, "recovery": 1.3, "damage": 1.2, "poise": 50, "cooldown": 7.0, "weight": 0.9, "clip": "attack_wing_buffet", "hit": 0.66, "pat": "fan", "n": 8, "each": 3, "fan": 44, "step": 1.2, "gap": 0.09, "R": 0.75, "model": "spike_ice", "slow": 1.2, "cue": "cue_cast", "snd": "ice_cast", "raise": 0.4}
+	]
+}

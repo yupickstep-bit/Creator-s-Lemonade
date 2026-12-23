@@ -1892,8 +1892,12 @@ func enemy_ring_shot(e: Enemy, a: float, spd: float) -> void:
 ## a danger zone on the ground: a telegraphed blast, a lingering pool, a mine or a laser line (hz)
 func hz(o: Dictionary) -> bool:
 	if hazards.size() > 70: return false
+	if str(o.get("kind", "")) == "" and AttackFx.on():   # the ground shows what is about to land on it: cracks run, frost creeps (it was a flat disc)
+		var lk := str(o.get("lk", o.get("el", "")))
+		if lk in ["", "steel"]: lk = "stone"
+		o = o.merged({"mark": StrikeKinds.mark_of(lk), "lk": lk, "t0": o.get("t", 1.0), "grow": true}, true)
 	if o.has("mark"):   # a mark of the attack-effects kit, with whatever lies on it (strike_kinds.gd)
-		var mk: MeshInstance3D = kit.mark(str(o.mark), o.x, o.z, o.R, str(o.lk)); AttackFx.show_k(mk, 1.0)
+		var mk: MeshInstance3D = kit.mark(str(o.mark), o.x, o.z, o.R, str(o.lk)); AttackFx.show_k(mk, 0.0 if o.get("grow", false) else 1.0)
 		var th: Node3D = kit.thing(str(o.get("thing", "")), str(o.lk))
 		if th != null: th.scale = Vector3.ONE * 0.5 / AttackFx._long(str(o.thing), th); mk.add_child(th)
 		hazards.append({"t0": 1.0, "t": 1.0, "kind": "", "mesh": mk, "tk": 0.0}.merged(o, true))
@@ -2331,11 +2335,12 @@ func _tick_hazards(dt0: float) -> void:
 				fx_line(Vector3(h.x, Player.EYE - 0.3, h.z), Vector3(h.x + cx * h.L, Player.EYE - 0.3, h.z + cz * h.L), Color(h.c))
 			elif h.get("need", false) and (not is_instance_valid(h.src) or h.src.hp <= 0.0 or h.src.cancel_n != h.cn):
 				pass   # the slam never came: its monster fell or was staggered first
-			elif h.get("show", false): pass   # a mark only: the blow itself does the hurting (strikes.gd)
+			elif h.get("show", false): h.came = true   # a mark only: the blow itself does the hurting (strikes.gd)
 			else:
+				h.came = true
 				if Vector2(p.x - h.x, p.z - h.z).length() < h.R + 0.2 and not (h.get("ground", false) and p.jy > 0.35):
 					if not (feel and feel.dodged(h.get("src"))): p.hurt_by(h.dmg, h.el, h.get("src"))
-				if h.has("mark"): kit.play("blast", Vector3(h.x, 0.1, h.z), {"look": h.lk, "k": h.R * 0.7})
+				if h.has("mark"): kit.play("slam" if h.lk == "stone" else "blast", Vector3(h.x, 0.1, h.z), {"look": h.lk, "k": h.R * 0.7})
 				else: fx_ring(Vector3(h.x, 0.06, h.z), h.R, Color(h.c))
 				if h.has("slam"):
 					shake(0.5)
@@ -2348,7 +2353,7 @@ func _tick_hazards(dt0: float) -> void:
 						var a := float(i) / rocks * TAU
 						e_proj(h.src, Vector3(h.x, Player.EYE - 0.3, h.z), Vector3(cos(a) * 4.0, 0, sin(a) * 4.0), {"tx": "rock", "sz": 0.8, "dm": 0.7})
 		if not keep:
-			if h.has("mark"): kit.landed(h.mesh, h.kind == "blast")
+			if h.has("mark"): kit.landed(h.mesh, h.kind == "blast" or h.has("came"))
 			else: h.mesh.queue_free()
 			hazards.erase(h)
 

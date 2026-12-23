@@ -1,0 +1,13 @@
+{
+	"_doc": "Overseer Mk-IX: the watching eye's own way of fighting (gazer.json) grown to a machine. It looks, and where it looks burns; it lays mines, rams, and at half fires everything it has.",
+	"like": "gazer",
+	"grown": "eye",
+	"look": "gazer",
+	"hp_k": [],
+	"lord": {"dmg_k": 0.42, "poise": 130, "stand": 5.0, "most_hit": [[1, 0.3], [5, 0.38], [10, 0.44], [20, 0.5]], "pause": [0.5, 1.7], "with": [
+		{"name": "mines", "use": ["ranged", "quick"], "kind": "zone", "range": [2.0, 12.0], "angle": 60, "windup": 0.8, "active": 0.1, "recovery": 0.8, "damage": 1.2, "poise": 40, "cooldown": 7.0, "weight": 0.8, "clip": "attack_eye_volley", "raise": 0.3, "hit": 0.53, "what": "mine", "you": 1, "R": 1.4, "life": 14.0, "cue": "cue_throw", "snd": "mine_set"},
+		{"name": "shells", "use": ["ranged"], "kind": "lob", "range": [4.0, 14.0], "angle": 45, "windup": 0.95, "active": 0.1, "recovery": 1.1, "damage": 1.0, "poise": 40, "cooldown": 6.0, "weight": 0.9, "clip": "attack_eye_volley", "raise": 0.3, "hit": 0.53, "bolt": "tx:bomb", "n": 3, "gap": 0.22, "spread": 2.0, "R": 1.3, "look": "shock", "cue": "cue_throw", "snd": "blast_small"},
+		{"name": "grid", "use": ["delayed", "around"], "kind": "beam", "range": [0, 5.8], "angle": 180, "windup": 1.3, "active": 1.6, "recovery": 1.5, "damage": 1.4, "poise": 40, "cooldown": 11.0, "weight": 1.0, "phase": 2, "armor": true, "clip": "attack_laser_sweep", "raise": 0.3, "hit": 0.53, "len": 6.8, "wide": 0.28, "sweep": 240, "cue": "beam_charge", "snd": "beam"},
+		{"name": "everything", "use": ["ranged"], "kind": "shot", "range": [0, 14.0], "angle": 180, "windup": 1.1, "active": 0.1, "recovery": 1.4, "damage": 0.65, "poise": 15, "cooldown": 9.0, "weight": 1.0, "phase": 2, "armor": true, "clip": "attack_eye_volley", "raise": 0.3, "hit": 0.53, "bolt": "shock", "n": 12, "fan": 150, "gap": 0.07, "v": 9.0, "cue": "beam_charge", "cue_vol": -8, "snd": "zap"}
+	]}
+}

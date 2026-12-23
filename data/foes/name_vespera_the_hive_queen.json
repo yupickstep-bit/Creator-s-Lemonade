@@ -1,0 +1,28 @@
+{
+	"_doc": "Vespera, a wasp as big as a barn: she stands on her legs to fight. Bite, two kicks and a bite, the sting she holds high before it falls (its venom stays on the ground), a spray, a rush claws first, her wings to be rid of you, her tail for whoever stands behind her. At half: she drops out of the air on you, and spits a whole nest's worth over the clearing.",
+	"look": "dr_wyvern",
+	"ground": true,
+	"stand": 3.0,
+	"turn": 2.6,
+	"run": 1.3,
+	"poise": 150,
+	"dmg_k": 0.35,
+	"big": true,
+	"most_hit": [[1, 0.3], [5, 0.38], [10, 0.44], [20, 0.5]],
+	"pause": [0.5, 1.7],
+	"phase": {},
+	"attacks": [
+		{"name": "bite", "use": ["quick"], "range": [0, 3.2], "angle": 45, "windup": 0.58, "active": 0.13, "recovery": 0.7, "damage": 1.0, "poise": 40, "cooldown": 1.1, "weight": 1.0, "clip": "attack_bite", "raise": 0.3, "hit": 0.53, "reach": 2.2, "arc": 36, "lunge": 1.6, "lunge_t": 0.24, "end": 1.6, "cue": "cue_beast_quick", "snd": "bite"},
+		{"name": "kicks", "use": ["quick"], "range": [0, 3.1], "angle": 55, "windup": 0.6, "active": 0.13, "recovery": 0.75, "damage": 0.75, "poise": 32, "cooldown": 3.8, "weight": 1.1, "next": [["kicks_2", 0.9]], "clip": "attack_talon_kick", "raise": 0.3, "hit": 0.53, "reach": 2.1, "arc": 52, "lunge": 1.3, "lunge_t": 0.22, "end": 1.5, "cue": "cue_combo", "snd": "claw"},
+		{"name": "kicks_2", "range": [0, 3.2], "angle": 65, "windup": 0.44, "active": 0.13, "recovery": 0.8, "damage": 0.75, "poise": 32, "cooldown": 0, "weight": 0, "next": [["snap", 0.75]], "clip": "attack_talon_kick", "raise": 0.3, "hit": 0.53, "reach": 2.1, "arc": 52, "lunge": 1.3, "lunge_t": 0.22, "end": 1.5, "snd": "claw"},
+		{"name": "snap", "range": [0, 3.5], "angle": 60, "windup": 0.6, "active": 0.13, "recovery": 1.15, "damage": 1.15, "poise": 55, "cooldown": 0, "weight": 0, "clip": "attack_bite", "raise": 0.3, "hit": 0.53, "reach": 2.2, "arc": 36, "lunge": 1.9, "lunge_t": 0.26, "end": 1.5, "snd": "bite"},
+		{"name": "sting", "use": ["delayed"], "kind": "pound", "range": [0, 4.0], "angle": 40, "windup": 1.3, "active": 0.15, "recovery": 1.6, "damage": 2.1, "poise": 100, "cooldown": 7.0, "weight": 0.8, "armor": true, "clip": "attack_tail_sting", "raise": 0.3, "hit": 0.53, "ahead": 2.2, "R": 1.4, "look": "poison", "land": {"what": "pool", "R": 1.5, "life": 5.0, "damage": 0.12, "look": "poison"}, "cue": "cue_beast_heavy", "snd": "spike"},
+		{"name": "spray", "use": ["ranged", "delayed"], "kind": "breath", "range": [1.0, 7.5], "angle": 45, "windup": 0.95, "active": 1.4, "recovery": 1.25, "damage": 0.75, "poise": 15, "cooldown": 8.0, "weight": 1.0, "clip": "breath_ground", "hit": 0.5, "reach": 8.0, "arc": 24, "turn": 40, "look": "poison", "cue": "cue_beast_heavy", "snd": "acid_spit", "raise": 0.35},
+		{"name": "spit", "use": ["ranged"], "kind": "shot", "range": [3.0, 15.0], "angle": 45, "windup": 0.8, "active": 0.1, "recovery": 0.9, "damage": 0.85, "poise": 25, "cooldown": 4.0, "weight": 1.0, "clip": "attack_breath", "hit": 0.5, "bolt": "poison", "n": 3, "fan": 34, "v": 10.0, "size": 1.2, "land": {"what": "pool", "R": 0.9, "life": 3.0, "damage": 0.1, "look": "poison"}, "cue": "cue_cast", "snd": "acid_spit", "raise": 0.3},
+		{"name": "pounce", "use": ["gap"], "kind": "charge", "range": [3.4, 12.0], "angle": 35, "windup": 0.75, "active": 0.3, "recovery": 1.2, "damage": 1.4, "poise": 70, "cooldown": 5.5, "weight": 1.1, "clip": "attack_talon_kick", "raise": 0.3, "hit": 0.53, "v": 12.0, "past": 2.0, "wall": 1.6, "push": 1.4, "cue": "cue_beast_gap", "snd": "swing_huge"},
+		{"name": "wings", "use": ["quick", "around"], "kind": "pound", "range": [0, 2.2], "angle": 180, "windup": 0.7, "active": 0.14, "recovery": 1.0, "damage": 0.7, "poise": 90, "cooldown": 6.0, "weight": 0.8, "clip": "wing_buffet", "hit": 0.66, "R": 3.0, "over": 9.0, "look": "stone", "push": 3.0, "cue": "cue_beast_around", "snd": "swing_huge", "raise": 0.4},
+		{"name": "tail", "use": ["around"], "range": [0, 3.4], "angle": [80, 180], "windup": 0.62, "active": 0.2, "recovery": 1.05, "damage": 1.05, "poise": 60, "cooldown": 3.6, "weight": 1.4, "clip": "attack_tail_sweep", "raise": 0.3, "hit": 0.53, "reach": 2.8, "arc": 180, "lunge": 0.0, "push": 1.4, "cue": "cue_beast_around", "snd": "swing_huge"},
+		{"name": "from_above", "use": ["gap", "delayed"], "kind": "pound", "range": [2.5, 15.0], "angle": 90, "windup": 1.15, "active": 0.3, "recovery": 1.6, "damage": 1.9, "poise": 110, "cooldown": 8.0, "weight": 1.2, "phase": 2, "armor": true, "clip": "dive", "hit": 0.5, "leap": 13.0, "R": 2.4, "lunge_t": 0.6, "rise": 3.0, "end": 2.0, "look": "poison", "cue": "cue_beast_heavy", "snd": "swing_huge", "raise": 0.1},
+		{"name": "nest", "use": ["ranged", "delayed"], "kind": "lob", "range": [0, 15.0], "angle": 180, "windup": 1.2, "active": 0.1, "recovery": 1.5, "damage": 1.1, "poise": 40, "cooldown": 11.0, "weight": 1.0, "phase": 2, "armor": true, "clip": "roar", "hit": 0.5, "bolt": "poison", "n": 7, "gap": 0.18, "spread": 4.0, "size": 1.4, "R": 1.3, "land": {"what": "pool", "R": 1.2, "life": 4.0, "damage": 0.1, "look": "poison"}, "cue": "phase_roar", "cue_vol": -8, "snd": "acid_spit", "raise": 0.2}
+	]
+}
