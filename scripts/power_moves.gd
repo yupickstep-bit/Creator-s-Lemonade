@@ -54,40 +54,40 @@ func run(q: Dictionary, id: String, r: int, wild := false) -> bool:
 	var T := P.val(id, q.t, r) if q.has("t") else 0.0
 	var lk := str(q.get("lk", "steel")); var el := str(q.get("el", "")); var here := Vector3(p.x, 0.0, p.z)
 	match str(q.k):
-		"on": P.start(id, r, T, wild); kit().play("cast", here + Vector3(0, 0.9, 0), {"look": lk})
+		"on": P.start(id, r, T, wild)
 		"dash":
 			if _saddled(): return false
 			_go = {"f": f, "left": float(q.d), "hit": {}, "m": m, "id": id, "r": r, "el": el, "lk": lk}
-			kit().play("burst", here + Vector3(0, 0.7, 0), {"look": lk})
+			P.looks.dash(f, float(q.d))
 		"wave":
 			var o := q.duplicate(); o.merge({"id": id, "r": r, "m": m, "f": f, "gone": 0.0, "hit": {}, "look": 0.0}, true)
 			if id == "shockwave_punch" and P.flag("giant") and P.fused("titans_clap"): o.w *= float(Powers.FU.titans_clap.wide); o.down = float(Powers.FU.titans_clap.down)
 			if id == "frozen_fangs" and P.fused("absolute_zero"): o.frz = float(Powers.FU.absolute_zero.frz)
-			P.later(_swing() if q.has("punch") else 0.0, func(): o.x = p.x; o.z = p.z; o.f = g.spec._fwd(); _waves.append(o); _feel(q))
+			P.later(_swing() if q.has("punch") else 0.0, func(): o.x = p.x; o.z = p.z; o.f = g.spec._fwd(); _waves.append(o); P.looks.wave(o); _feel(q))
 		"blink":
 			if _saddled(): return false
 			var e = g.aim_target()
 			if not Powers.alive(e) or e.ai == "spawner": return _no("Look at a foe first.")
 			var s = _behind(e)
 			if s == null: return _no("There is no room behind it.")
-			kit().play("burst", here + Vector3(0, 0.8, 0), {"look": lk})
 			p.x = s.x; p.z = s.y
 			var d := Vector2(e.x - p.x, e.z - p.z)
 			p.yaw = atan2(-d.x, -d.y); p.pitch = clampf(atan2(e.eye_y(g.time) - Player.EYE, d.length()), -1.0, 1.0)
-			kit().play("burst", Vector3(p.x, 0.8, p.z), {"look": lk})
+			P.looks.blink(here, Vector3(p.x, 0.0, p.z))
 			P.blinked = weakref(e)
 		"next": P.next = P.next.filter(func(n): return n.id != id); P.next.append({"id": id, "m": m, "t": P.clock + T, "used": 0})
 		"bolts":
 			var L := P.near(p.x, p.z, float(q.r))
 			if L.is_empty(): return _no("No foe is near enough.")
+			P.looks.sky()
 			for i in L.size():
-				if P.flag("timebreak") and P.fused("frozen_thunder"): _hung.append([L[i], m * float(Powers.FU.frozen_thunder.x), id, r]); _hang(L[i]); continue
+				if P.flag("timebreak") and P.fused("frozen_thunder"): _hung.append([L[i], m * float(Powers.FU.frozen_thunder.x), id, r]); P.looks.hang(L[i]); continue
 				P.later(0.05 * mini(i, 12), func(): _bolt_hit(L[i], m, id, el))
 			g.shake(0.3)
 		"summon":
 			if P.allies == null: return false
 			P.allies.call_up(q, id, r, T)
-			kit().play("raise", here + Vector3(f.x, 0.0, f.y) * 1.2, {"look": lk})
+			P.looks.summon(lk)
 		"cone": P.later(_swing(true) if q.has("punch") else 0.0, func(): _cone(q, id, r, m))
 		"rocket": P.later(_swing(), func(): _rocket(q, id, m))
 		"launch":
@@ -106,15 +106,15 @@ func run(q: Dictionary, id: String, r: int, wild := false) -> bool:
 			var room: float = g.dun.ceil_at(p.x, p.z) - Player.EYE - 0.25   # never through a ceiling
 			p.vy = minf(float(q.up), sqrt(2.0 * Player.GRAV * maxf(0.2, room))); p.jy = maxf(p.jy, 0.02)
 			_leap = {"q": q, "id": id, "r": r, "m": m, "f": f, "t": 0.0, "top": 0.0}
-			kit().play("puff", here, {"look": "stone"})
+			P.looks.leap()
 		"nova":
 			var L := P.near(p.x, p.z, float(q.r), true)
 			if L.is_empty(): return _no("No foe is near enough.")
 			var t := P.val(id, q.stun, r)
-			kit().play("blast", here + Vector3(0, 1.0, 0), {"look": lk, "k": 1.6}); g.fx_ring(here + Vector3(0, 0.08, 0), float(q.r), Color("#ffe8a0")); g.shake(0.2)
+			P.looks.dawn(float(q.r), L); g.shake(0.2)
 			for e in L: _hit(e, m, id, el); _stun(e, t)
 		"shell": P.shell = p.max_hp * P.val(id, q.v, r)
-		"veil": g.spec.do_part({"k": "veil", "t": T}, {"sp": "shadow", "id": id}); kit().play("puff", here, {"look": lk, "k": 1.4})
+		"veil": g.spec.do_part({"k": "veil", "t": T}, {"sp": "shadow", "id": id}); P.looks.begin(id)
 		"daggers":
 			var L := P.near(p.x, p.z, float(q.r), true)
 			if L.is_empty(): return _no("No foe is near enough.")
@@ -124,12 +124,12 @@ func run(q: Dictionary, id: String, r: int, wild := false) -> bool:
 		"sun":
 			var d := _open(f, float(q.d))
 			var s := {"q": q, "id": id, "m": m / float(q.n), "x": p.x + f.x * d, "z": p.z + f.y * d, "t": 0.0, "T": T, "next": 0.0, "node": null}
-			s.node = _star(s); _suns.append(s)
+			s.node = P.looks.sun(s); _suns.append(s)
 		"wild":
 			var L := P.owned().filter(func(o): return Powers.R[o].ty == "a" and o != id and not P.on.has(o))
 			L.shuffle()
 			for o in L:
-				if P.fire(o, P.rank(o) + 1, true): g.say_p(str(Powers.R[o].n).to_upper(), Color("#ffe08a")); return true
+				if P.fire(o, P.rank(o) + 1, true): P.looks.wild(); g.say_p(str(Powers.R[o].n).to_upper(), Color("#ffe08a")); return true
 			return _no("None of your other powers can answer just now.")
 	if q.has("snd") and not q.has("punch"): kit().sound(str(q.snd), here + Vector3(0, 1.0, 0), -5.0)
 	return true
@@ -212,29 +212,27 @@ func _launch(one: Array, q: Dictionary, id: String, m: float) -> void:
 	var e = one[0]
 	if not Powers.alive(e): return
 	_hit(e, m, id, str(q.get("el", ""))); _feel(q)
-	kit().play("slam", Vector3(e.x, 0.05, e.z), {"look": q.lk, "k": 0.7})
+	P.looks.uppercut(e)
 	if not Powers.boss(e): _stun(e, float(q.stun)); _air.append({"e": e, "t": 0.0, "T": 1.0, "up": float(q.up)})
 
 
 ## down it goes, on whoever stands there
 func _slam(one: Array, at: Vector2, q: Dictionary, id: String, m: float) -> void:
 	if is_instance_valid(one[0]): at = Vector2(one[0].x, one[0].z)
-	kit().play("slam", Vector3(at.x, 0.05, at.y), {"look": q.lk, "k": 1.2}); _feel(q)
+	P.looks.slam(at, float(q.R)); _feel(q)
 	for o in P.near(at.x, at.y, float(q.R)): _hit(o, m, id, str(q.get("el", ""))); _stun(o, float(q.stun))
 
 
 func _cone(q: Dictionary, id: String, r: int, m: float) -> void:
-	var p = g.player; var f: Vector2 = g.spec._fwd(); var lk := str(q.lk); var R := float(q.r)
+	var p = g.player; var f: Vector2 = g.spec._fwd(); var R := float(q.r)
 	for e in P.near(p.x, p.z, R, true):
 		var v := Vector2(e.x - p.x, e.z - p.z)
 		if v.length() > 0.7 and absf(v.angle_to(f)) > float(q.a) / 2.0 + atan2(e.cr, v.length()): continue
 		if id == "flame_roar" and P.fused("inferno"): e.set_meta("roar", P.clock + float(Powers.FU.inferno.t))
 		_hit(e, m, id, str(q.get("el", "")))
 		_push(e, v.normalized() if v.length() > 0.01 else f, float(q.get("kb", 0.0))); _stun(e, float(q.get("stun", 0.0)))
-	if q.has("breath"): _beams.append({"q": {"r": R, "lk": lk, "k": 1.5}, "id": id, "m": 0.0, "n": 0, "next": 0.0, "end": P.clock + 0.55})
-	else:
-		var at := Vector3(p.x + f.x * 1.6, 0.05, p.z + f.y * 1.6)
-		kit().play("slam", at, {"look": lk, "k": 1.6}); kit().run("puff", at, at + Vector3(f.x, 0, f.y) * (R - 1.6), 0.25, {"look": lk})
+	if q.has("breath"): _beams.append({"q": {"r": R, "a": float(q.a)}, "id": id, "m": 0.0, "n": 0, "next": 0.0, "end": P.clock + 0.55})
+	else: P.looks.world(f, R)
 	_feel(q)
 
 
@@ -244,16 +242,13 @@ func _rocket(q: Dictionary, id: String, m: float) -> void:
 	var hv = g.aim_help_vy(A)
 	if hv != null: A = Vector3(A.x, hv * Vector2(A.x, A.z).length(), A.z).normalized()
 	var root := Node3D.new(); root.set_meta("face", true); root.set_meta("spin", 0.0)
-	if ResourceLoader.exists("res://assets/models/fp/punch_R.glb"):
-		var fist: Node3D = load("res://assets/models/fp/punch_R.glb").instantiate()
-		if P.looks: P.looks.dress_fist(fist)
-		root.add_child(fist)
+	root.add_child(P.looks.dress_fist())
 	var pos := Vector3(p.x, Player.EYE + p.jy - 0.15, p.z) + A * 0.5
 	root.position = pos + Vector3(0, Wild.gy(pos.x, pos.z), 0); g.add_child(root); MonsterGear.fly(root, A, 0.0)
 	var o := {"mesh": root, "pos": pos, "vel": A * sp, "d": P.base() * m, "w": P.item(id), "pc": 99 if back else 1, "l": float(q.r) / sp, "r": 0.28, "hs": []}
 	if back: o.ret = float(q.r) / sp; o.l = 5.0; _back.append(o)
 	g.pshots.append(o)
-	kit().follow(root, "trail_fire", "fire", 0.8); kit().play("puff", pos, {"look": "steel"})
+	P.looks.rocket(root, A, float(q.r) / sp)
 	_feel(q)
 
 
@@ -266,7 +261,7 @@ func _dagger(L: Array, i: int, q: Dictionary, id: String, m: float) -> void:
 	var v := (Vector3(e.x, e.eye_y(g.time), e.z) - pos).normalized().rotated(Vector3.UP, -sd * 0.45)
 	var n: Node3D = MonsterGear.shot("dagger", 1.0)
 	if n == null: n = kit().bolt("void")
-	n.position = pos + Vector3(0, Wild.gy(pos.x, pos.z), 0); g.add_child(n); MonsterGear.fly(n, v, 0.0); kit().follow(n, "trail_void", str(q.lk), 0.6)
+	n.position = pos + Vector3(0, Wild.gy(pos.x, pos.z), 0); g.add_child(n); MonsterGear.fly(n, v, 0.0); P.looks.dagger(n)
 	g.pshots.append({"mesh": n, "pos": pos, "vel": v * float(q.sp), "d": P.base() * m, "w": P.item(id, "", "dagger"), "pc": 1, "l": 2.4, "r": 0.2, "hs": [], "seek": e, "seek_k": 7.0})
 
 
@@ -286,29 +281,11 @@ func throw_back(q: Dictionary, k: float) -> void:
 # ---------------------------------------------------------------- lightning and explosions (looks; the damage is the caller's)
 
 func _bolt_hit(e, m: float, id: String, el: String) -> void:
-	if Powers.alive(e): bolt_on(e); _hit(e, m, id, el)
+	if Powers.alive(e): P.looks.strike(e, true); _hit(e, m, id, el)
 
 
-## lightning comes down on a foe
-func bolt_on(e) -> void: _bolt(Vector3(e.x, e.eye_y(g.time), e.z)); kit().play("burst", Vector3(e.x, e.eye_y(g.time), e.z), {"look": "shock"})
-
-
-func _bolt(at: Vector3) -> void:
-	var h := minf(6.0, g.dun.ceil_at(at.x, at.z)); var a := Vector3(at.x + randf_range(-0.8, 0.8), h, at.z + randf_range(-0.8, 0.8))
-	for i in range(1, 7):
-		var b := a.lerp(at, 1.0 / (7.0 - i)) + (Vector3(randf_range(-0.28, 0.28), 0.0, randf_range(-0.28, 0.28)) if i < 6 else Vector3.ZERO)
-		for w in 2: g.fx_line(a, b, Color("#dff0ff") if w == 0 else Color("#7ab8ff"))
-		a = b
-
-
-## a bolt that hangs over a foe until time goes on
-func _hang(e) -> void:
-	kit().play("glint", Vector3(e.x, e.eye_y(g.time) + 1.2, e.z), {"look": "shock"}); _bolt(Vector3(e.x, e.eye_y(g.time) + 1.2, e.z))
-
-
-func boom(x: float, z: float, r: float, lk: String, k := 1.0) -> void:
-	kit().play("blast", Vector3(x, 0.4, z), {"look": lk, "k": clampf(r / 2.6, 0.7, 1.7) * k})
-	g.fx_ring(Vector3(x, 0.08, z), r, {"fire": Color("#ff8a3a"), "frost": Color("#9fe0ff"), "void": Color("#a070ff")}.get(lk, Color("#ffe08a")))
+func bolt_on(e) -> void: P.looks.strike(e)
+func boom(x: float, z: float, r: float, lk: String, k := 1.0) -> void: P.looks.boom(x, z, r, lk, k)
 
 
 # ---------------------------------------------------------------- what a timed power does again and again
@@ -321,7 +298,7 @@ func pulse(f: Dictionary, id: String, r: int) -> void:
 			var L: Array = P.near(_suns[0].x, _suns[0].z, float(_suns[0].q.R)) if storm else P.near(p.x, p.z, float(f.r), true)
 			if not storm and L.size() > 1: L = [L[randi() % mini(3, L.size())]]
 			for e in L: bolt_on(e); P.spark_x(e, x, id)
-		"spin": for e in P.near(p.x, p.z, float(f.r), true): P.spark_x(e, x, id); kit().play("burst", Vector3(e.x, e.eye_y(g.time), e.z), {"look": "steel", "k": 0.7})
+		"spin": for e in P.near(p.x, p.z, float(f.r), true): P.spark_x(e, x, id); P.looks.spun(e)
 		"trample":
 			if g.mounts.riding() and P.still <= 0.0:
 				for e in P.near(p.x, p.z, float(f.r)): P.spark_x(e, x, id); _push(e, Vector2(e.x - p.x, e.z - p.z), 0.8); kit().play("puff", Vector3(e.x, 0.1, e.z), {"look": "stone"})
@@ -362,29 +339,26 @@ func _step(f: Vector2, d: float) -> bool:
 
 
 func _dash(dt: float) -> void:
-	var p = g.player; var d := minf(float(_go.left), 35.0 * dt); var from := Vector3(p.x, 0.9, p.z)
+	var p = g.player; var d := minf(float(_go.left), 35.0 * dt)
 	var on := _step(_go.f, d)
 	_go.left -= d
 	for e in P.near(p.x, p.z, 1.3):
 		if _go.hit.has(e): continue
 		_go.hit[e] = true
 		_hit(e, _go.m, _go.id, _go.el); kit().play("burst", Vector3(e.x, e.eye_y(g.time), e.z), {"look": _go.lk})
-	var to := Vector3(p.x, 0.9, p.z)
-	for i in 3: g.fx_line(from + Vector3(0, randf_range(-0.6, 0.4), 0), to + Vector3(0, randf_range(-0.6, 0.4), 0), Color("#9fd4ff"))
-	if not on or float(_go.left) <= NEARLY: kit().play("burst", to, {"look": _go.lk}); _go = {}
+	if not on or float(_go.left) <= NEARLY: P.looks.dashed(); _go = {}
 
 
 func _fall(dt: float) -> void:
 	var p = g.player; var L := _leap; var y: float = p.jy + p.ground_y(g)
 	L.t += dt; L.top = y if L.t <= dt else maxf(float(L.top), y)
 	_step(L.f, 5.0 * dt)
-	if p.vy < 0.0: p.vy -= 22.0 * dt   # and down like a stone
+	if p.vy < 0.0: p.vy -= 22.0 * dt; P.looks.falling()   # and down like a stone
 	if float(L.t) < 6.0 and (p.jy > 0.0 or float(L.t) < 0.1): return
 	_leap = {}
-	var q: Dictionary = L.q; var lk := str(q.lk)
+	var q: Dictionary = L.q
 	var m: float = L.m * (1.0 + minf(float(q.fall_max), float(q.fall) * maxf(0.0, float(L.top) - y)))   # harder the further you fell
-	var at := Vector3(p.x, 0.05, p.z)
-	kit().play("slam", at, {"look": lk, "k": 1.5}); kit().play("blast", at + Vector3(0, 0.3, 0), {"look": lk, "k": 1.2}); _feel(q)
+	P.looks.crash(float(q.R)); _feel(q)
 	for e in P.near(p.x, p.z, float(q.R), true): _hit(e, m, L.id); _stun(e, float(q.stun)); _push(e, Vector2(e.x - p.x, e.z - p.z), 0.8)
 
 
@@ -405,11 +379,7 @@ func _wave(w: Dictionary, dt: float) -> void:
 		var c := Vector2(w.x, w.z) + f * float(w.look); var rt := Vector2(-f.y, f.x); var n := maxi(1, roundi(float(w.w) / 1.1))
 		for i in n:
 			var o := c + rt * ((i + 0.5) / n * 2.0 - 1.0) * float(w.w) * (0.0 if n == 1 else 1.0)
-			if g.dun.is_wall(o.x, o.y): continue
-			if w.has("spikes"):
-				for sd in [-0.3, 0.35]: kit().spike("spike_ice", o.x + rt.x * sd + randf_range(-0.15, 0.15), o.y + rt.y * sd, 0.55 + 0.06 * float(w.look), "frost", 0.9)
-				kit().play("puff", Vector3(o.x, 0.1, o.y), {"look": "frost"})
-			else: kit().play("wall" if w.has("water") else "slam", Vector3(o.x, 0.05, o.y), {"look": w.lk, "k": 1.0 if w.has("water") else 0.55, "quiet": i > 0 or w.look > 1.7})
+			if not g.dun.is_wall(o.x, o.y): P.looks.wave_at(w, o, rt, i)
 	if float(w.gone) >= float(w.len): _waves.erase(w)
 
 
@@ -428,7 +398,7 @@ func _beam(b: Dictionary) -> void:
 	var p = g.player; var A: Vector3 = p.aim_dir().normalized(); var f: Vector2 = g.spec._fwd(); var R := float(b.q.r); var L := 0.6
 	while L < R and not g.dun.is_wall(p.x + A.x * L, p.z + A.z * L): L += 0.3
 	var from := Vector3(p.x, Player.EYE + p.jy - 0.28, p.z) + A * 0.35
-	kit().breath(self, from + Vector3(0, Wild.gy(p.x, p.z), 0), A, str(b.q.lk), float(b.q.get("k", 1.1)), L)
+	P.looks.breathe(from + Vector3(0, Wild.gy(p.x, p.z), 0), A, L, float(b.q.get("a", 0.0)) * 0.3)
 	if b.has("end"):
 		if P.clock >= float(b.end): _beams.erase(b)
 		return
@@ -441,14 +411,8 @@ func _beam(b: Dictionary) -> void:
 	if int(b.n) <= 0: _beams.erase(b)
 
 
-func _star(s: Dictionary) -> Node3D:
-	var n: Node3D = kit().bolt("void"); n.scale = Vector3.ONE * 5.0
-	n.position = Vector3(s.x, 1.35 + Wild.gy(s.x, s.z), s.z); g.add_child(n); MonsterGear.fly(n, Vector3(0, 1, 0.01), 0.0)
-	return n
-
-
 func _sun(s: Dictionary, dt: float) -> void:
-	var q: Dictionary = s.q; s.t += dt
+	var q: Dictionary = s.q; s.t += dt; P.looks.sun_tick(s)
 	for e in P.near(s.x, s.z, float(q.R)):
 		if Powers.boss(e): continue
 		var d := Vector2(s.x - e.x, s.z - e.z)
@@ -456,9 +420,8 @@ func _sun(s: Dictionary, dt: float) -> void:
 	if s.t < float(s.next): return
 	s.next += float(s.T) / float(q.n)
 	var last: bool = s.t + 0.01 >= float(s.T) - float(s.T) / float(q.n)
-	kit().play("gather", Vector3(s.x, 1.35, s.z), {"look": q.lk, "k": 1.6, "quiet": true})
+	P.looks.sun_pulse(s)
 	for e in P.near(s.x, s.z, float(q.R) * 0.5 if not last else float(q.R)): _hit(e, s.m, s.id)
 	if not last: return
-	boom(s.x, s.z, float(q.R) * 0.7, "void", 1.3); g.shake(0.35); kit().sound("blast_big", Vector3(s.x, 1.0, s.z), -4.0)
-	if is_instance_valid(s.node): s.node.queue_free()
+	P.looks.sun_end(s); g.shake(0.35)
 	_suns.erase(s)

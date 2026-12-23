@@ -1307,6 +1307,7 @@ func _player_fire(w: Dictionary) -> void:
 					if pat == "hammer" and not feel: e.kb += Vector2(cos(aa), sin(aa)) * 0.6 * CombatFeel.num("react.knock.decay", 9.0)   # (the feel pushes it smoothly)
 			# a fist: a puff where the knuckles land. Blades draw their own streak as they move (_trail_tick), not here
 			if pat == "fist": fx_punch(aa, R, -1.0 if w.get("left", false) else 1.0, near_e)
+			if pat == "fist" and powers.looks: powers.looks.punch(-1.0 if w.get("left", false) else 1.0, near_e)
 		myth.prism(w, d)   # Prismpaw's star-cats
 		if w.has("sb"): blades.on_swing(w, d)   # Bladewind, a living blade's forms
 		if pat == "hammer": fx_ring(Vector3(player.x + cos(a0) * 1.2, 0.05, player.z + sin(a0) * 1.2), 1.2, c)
@@ -3056,6 +3057,7 @@ func _update_view_model(dt: float) -> void:
 		if dk > 0.0: fp_arms.shape.L = "fist"; fp_arms.curl.L = 1.0
 		if rein_k > 0.5: fp_arms.shape.R = "fist"; fp_arms.shape.L = "fist"; fp_arms.curl.R = 1.0; fp_arms.curl.L = 1.0
 		fp_arms.hold.R = vm_hold.R; fp_arms.hold.L = vm_hold.L
+		if powers.looks: powers.looks.hands(fp_arms)
 		fp_arms.pose(rh, lh, true, lh.visible, dt)
 
 

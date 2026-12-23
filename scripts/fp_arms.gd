@@ -673,7 +673,7 @@ func pose(rh: Node3D, lh: Node3D, use_r: bool, use_l: bool, dt := 0.016) -> void
 		reach[s] = (skel.get_bone_global_pose(rig.bi["hand." + s]).origin - skel.get_bone_global_pose(ub).origin).length() / (float(rig.len_a[s]) + float(rig.len_b[s]))
 		if use and k >= 0.999 and short > 0.0005:
 			var t := skel.global_transform * grip_now(rig, s)
-			n.global_transform = Transform3D(t.basis.orthonormalized(), t.origin) * (hold[s] as Transform3D).affine_inverse()
+			n.global_transform = Transform3D(t.basis.orthonormalized().scaled_local(n.global_basis.get_scale()), t.origin) * (hold[s] as Transform3D).affine_inverse()   # (its size stays: a giant's is bigger)
 
 
 ## turn a bone's frame so its +Y (along the bone) points along dir, by the shortest turn (keeps its roll and size)

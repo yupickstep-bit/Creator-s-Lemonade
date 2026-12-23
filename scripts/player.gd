@@ -251,6 +251,7 @@ func tick(dt: float, g) -> void:
 		position.y -= e * 0.25
 		rotation.z = -roll_s * e * 0.9
 		rotation.x += (signf(roll_f) if absf(roll_f) > 0.4 else 0.3) * e * -0.35
+	if g.powers and g.powers.looks: position.y += g.powers.looks.rise   # Giant Form
 	if g.tp: g.tp.place_cam(self)
 
 
