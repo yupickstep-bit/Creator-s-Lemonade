@@ -421,8 +421,11 @@ const PLACES := {   # where each of them is to be found, roughly
 
 
 func people() -> void:
-	g.enter_town(false); g.sky.tod = 0.25; await run_for(1.0)
-	anew()
+	g.enter_town(false); await run_for(1.0)
+	anew(); g.sky.tod = 8.2 / 24.0   # past two in the afternoon, on a day that has Rosa at her bar and not on an errand
+	var F: Array = g.people.list; var rosa: Dictionary = F.filter(func(f): return f.fid == "rosa")[0]
+	while g.people.plan(rosa, g.people.day(), 14.0).at != "tavern": g.sky.dayn += 1
+	for f in F: f.hr = 14; f.plan = g.people.plan(f, g.people.day(), 14.0); g.people.settle(f)
 	var rows: Array = D.missions.keys().filter(func(id): return D.missions[id].has("by"))
 	rows.sort_custom(func(a, b): return int(PLACES.has(D.missions[a].by)) < int(PLACES.has(D.missions[b].by)))
 	for id in rows:
