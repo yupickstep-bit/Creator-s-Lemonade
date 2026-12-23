@@ -80,10 +80,12 @@ var _asked_f := 0
 # ---------------------------------------------------------------- writing down
 
 var tally := {}   # how many lines of each kind
+var low := 1.0    # the smallest share of its health since the last line (watch.gd)
 func note(kind: String, words: String, more := {}) -> void:
 	tally[kind] = int(tally.get(kind, 0)) + 1
 	var d := {"t": snappedf(now, 0.01), "kind": kind, "words": words, "x": snappedf(p.x, 0.1), "z": snappedf(p.z, 0.1), "place": place(), "floor": int(g.floor_n),
-		"lv": int(Skills.sk(g).get("L", 1)) if g.prog is Dictionary else 0, "hp": snappedf(p.hp, 0.1), "coins": int(p.coins)}
+		"lv": int(Skills.sk(g).get("L", 1)) if g.prog is Dictionary else 0, "hp": snappedf(p.hp, 0.1), "low": snappedf(low, 0.01), "coins": int(p.coins)}
+	low = 1.0
 	d.merge(more, true)
 	if out != null: out.store_line(JSON.stringify(d)); out.flush()
 
@@ -251,7 +253,8 @@ func go(x: float, z: float, reach := 1.3, o := {}) -> bool:
 		if me.distance_to(path[i]) < 0.35 and i + 1 < path.size(): i += 1   # (on to the next step, though something stands there: see below)
 		var q := path[i]
 		if me.distance_to(q) > 3.0 and not way.clear(me, q): R.path = PackedVector2Array(); continue   # pushed off it
-		if way.door(q) and watch.once("door %s %s" % [world(), q.floor()]): note("shut_out", "the hall's doors are shut and it stands outside: walks against them")
+		_shut = _shut + get_process_delta_time() if way.door(q) and me.distance_to(q) < 2.0 else 0.0
+		if _shut > 2.0 and watch.once("door %s %s" % [world(), q.floor()]): note("shut_out", "the hall's doors stay shut though it walks against them")   # (they open from outside, in a third of a second)
 		if me.distance_to(path[-1]) < (2.0 if R.leg else minf(0.4, reach * 0.4)):   # the end of the way
 			if R.leg: R.path = PackedVector2Array(); continue
 			if R.whole and d <= reach + 0.25: let_go(); return true   # as near as one gets, with something standing between
@@ -293,6 +296,7 @@ func _sprint(d: float, o: Dictionary) -> void:
 var _long := PackedVector2Array()   # a long way over country, in broad strokes
 var _long_to := Vector2.INF
 var _long_t := 0.0
+var _shut := 0.0           # how long it has walked against a lord's shut door
 ## the way there: {"path", "whole", "leg": only the next piece of a long way}. A long way is laid out in broad strokes over
 ## what is known of the land, and laid out again now and then, as more of it comes into view
 func _plan(me: Vector2, to: Vector2, reach: float, room: Rect2) -> Dictionary:

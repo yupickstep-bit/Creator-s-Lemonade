@@ -157,7 +157,8 @@ def floors(runs):
         for d in L:
             m = re.match(r"Depths (\d+)$", str(d["words"])) if d["kind"] == "place" else None
             if d["kind"] in ("place", "end") and now: now.setdefault("secs", d["t"] - now["t"]); now = None
-            if m and d.get("new"): now = by[int(m.group(1))] = {"lv": d["lv"], "t": d["t"], "deaths": 0, "lord": 0}
+            if m and d.get("new"): now = by[int(m.group(1))] = {"lv": d["lv"], "t": d["t"], "deaths": 0, "lord": 0, "low": 1.0}
+            if now: now["low"] = min(now["low"], d.get("low", 1.0))
             if d["kind"] in ("death", "fight"):
                 m = re.match(r"Depths (\d+)$", str(d.get("place"))); q = by.get(int(m.group(1))) if m else None
                 if q and d["kind"] == "death": q["deaths"] += 1
@@ -195,9 +196,10 @@ def report(folder):
         M = next((d["map"] for _, d, _ in f["eg"] if d and d.get("map")), None)
         if M and f["bad"] >= 4: P("\n```\n" + "\n".join(M) + "\n```\n(half-metre squares: # solid, . open, ~ water, ^ spikes, * its way, x where it goes, @ the player)")
         P()
-    P("## The Depths, floor by floor\n\n| floor | players | level when first there (lowest, middle, highest) | minutes there, first time (middle) | died there | its lord felled |\n|" + "---|" * 6)
+    P("## The Depths, floor by floor\n\n| floor | players | level when first there (lowest, middle, highest) | minutes there, first time (middle) | least health there, first time (lowest, middle, highest) | died there | its lord felled |\n|" + "---|" * 7)
     for n, L in sorted(floors(runs).items()):
-        P("| %d | %d | %d, %d, %d | %.1f | %d | %d |" % (n, len(L), min(q["lv"] for q in L), statistics.median(q["lv"] for q in L), max(q["lv"] for q in L), statistics.median(q["secs"] for q in L) / 60, sum(q["deaths"] for q in L), sum(q["lord"] for q in L)))
+        w = [100 * q["low"] for q in L]
+        P("| %d | %d | %d, %d, %d | %.1f | %d, %d, %d %% | %d | %d |" % (n, len(L), min(q["lv"] for q in L), statistics.median(q["lv"] for q in L), max(q["lv"] for q in L), statistics.median(q["secs"] for q in L) / 60, min(w), statistics.median(w), max(w), sum(q["deaths"] for q in L), sum(q["lord"] for q in L)))
     P()
     P("## Fights by foe and level\n\n| foe | level | fights | won | seconds (middle, longest) | blows given | blows taken | health lost (middle, most) | potions |\n|" + "---|" * 9)
     for (foe, lv), L in sorted(fights.items(), key=lambda q: (not q[1][0][1].get("boss"), q[0])):

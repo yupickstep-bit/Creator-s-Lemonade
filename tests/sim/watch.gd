@@ -211,6 +211,7 @@ func _health() -> void:
 	var died: bool = g.death_t > 0.0 or g.over
 	var lost := _hp - p.hp
 	if died and not _dead: lost = _hp   # the last blow: health is full again by now
+	b.low = minf(b.low, 0.0 if died and not _dead else p.hp / p.max_hp)
 	# whose mark on the HUD is new this frame (it points at who struck)
 	var by = null; var a = null
 	for h in g.feel.hurts:

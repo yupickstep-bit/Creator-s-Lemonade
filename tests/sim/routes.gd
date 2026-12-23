@@ -53,8 +53,8 @@ const ROUTES := {
 ## purse after shopping. (By EXP alone one who clears every floor once is level 13 on floor 8 and 26 on floor 18: these
 ## have gone over floors more than once, as the owner's route asks for.)
 const OLDER := {
-	"lv25": {"L": 25, "floor": 8, "rar": 2, "gear": 1, "coins": 3500, "kills": 420, "a": {"vig": 16, "str": 16, "end": 8, "agi": 4, "dex": 4}},
-	"lv45": {"L": 45, "floor": 18, "rar": 3, "gear": 2, "coins": 14000, "kills": 1600, "a": {"vig": 28, "str": 28, "end": 14, "agi": 8, "dex": 10}},
+	"lv25": {"L": 25, "floor": 8, "coins": 3500, "kills": 420, "a": {"vig": 16, "str": 16, "end": 8, "agi": 4, "dex": 4}},
+	"lv45": {"L": 45, "floor": 18, "coins": 14000, "kills": 1600, "a": {"vig": 28, "str": 28, "end": 14, "agi": 8, "dex": 10}},
 }
 ## the weapon patterns each kind of player looks for in a shop
 const PATS := {"sword": ["slash"], "bow": ["bow"], "hammer": ["hammer"], "spear": ["spear"], "wand": ["bolt", "beam", "chain"], "fist": [], "any": []}
@@ -122,6 +122,7 @@ func route_wand(b) -> void:
 	await _king(b)
 	await _buy_wand(b)
 	if not bought.has("weapon"): await _buy_weapon(b, PATS.wand, 2500)   # the Merchant now and then has a plain one
+	await _buy_armor(b, 1200)
 	await _tradition(b)
 	await _merchant(b)
 	await _depths(b)
@@ -677,22 +678,17 @@ func _buy_armor(b, spend: int, only := []) -> void:
 	if n > 0: await b.gear_up()
 
 
-## the Wand Shop: the best wand there is money for, then a gem or two, set at the magic anvil
+## the Wand Shop: the best wand there is money for, its gems already set
 func _buy_wand(b) -> void:
 	if not await _at(b, "wshop", "Buy a wand"): return
 	var L: Array = Wands.stock(b.g); var pm: float = Wands.price_mul(b.g); var best := -1
 	for i in L.size():
 		if roundi(L[i].p * pm) <= b.p.coins and (best < 0 or L[i].p > L[best].p): best = i
+	var o: Dictionary = L[best] if best >= 0 else {}   # (another stands on the shelf as soon as it is bought)
 	if best >= 0 and await _tap(b, "wbuy", best):
 		bought.weapon = true; await b.wait(0.5)
-		b.note("milestone", "bought %s with %d gems for %d coins" % [DB.full_name(L[best].w), L[best].w.sock.size(), roundi(L[best].p * pm)])
+		b.note("milestone", "bought %s with %d gems for %d coins" % [DB.full_name(o.w), o.w.sock.size(), roundi(o.p * pm)])
 	else: b.note("cant", "no wand for my %d coins: the cheapest is %d" % [b.p.coins, roundi((L.map(func(o): return o.p).min() if not L.is_empty() else 0) * pm)])
-	if b.p.coins >= 2500 * pm and await b.pick("Buy gems"):
-		await b.wait(1.0)
-		if await _tap(b, "wgem"):
-			b.note("milestone", "bought a gem"); await b.wait(0.4)
-			await b.pick("Magic anvil"); await b.wait(0.6)
-			b.note("trade" if await _tap(b, "wset") else "cant", "set the gem into the wand: %s" % b.why)
 	await b.close(); await b.gear_up()
 
 
@@ -1279,11 +1275,17 @@ func _older(b, O: Dictionary) -> void:
 	g.prog.lv = {"L": O.L, "a": {"smith": 0}}
 	g.prog.best = O.floor; g.best_floor = O.floor; g.life.maxFloor = O.floor; g.life.kills = O.kills; p.kills = O.kills
 	p.hot = []; p.ensure_hot(); p.hsel = 0
-	p.hot[0] = DB.make_weapon(DB.weapon_by_name("Iron Sword"), int(O.floor) - 1, int(O.rar))
-	for base in ["helm", "chest", "greaves", "boots"]:
-		var L: Array = DB.IT.ARMS.keys().filter(func(k): return not DB.IT.ARMS[k].get("special", false) and DB.wr_slot({"cat": "arm", "bases": [k]}) == {"helm": "head", "chest": "chest", "greaves": "legs", "boots": "feet"}[base])
-		if not L.is_empty(): p.wear(DB.make_gear("arm", int(O.gear), int(O.floor) - 1, L[randi() % L.size()]))
-	for i in 3: p.wear(DB.make_gear("trk", int(O.gear), int(O.floor) - 2))
+	p.hot[0] = DB.make_weapon(DB.weapon_by_name("Iron Sword"), 1)
+	# the best of what a chest, the lord's own chest and the lord gave on every floor somebody of that level has been through (or
+	# as good a place), as fight/stakes_chars.txt has it: a level 16 on floor 10, 32 on 20. A weapon counts as a sword as good
+	for f in range(1, int(O.L * 0.55)):
+		for rar in [DB.roll_rar(0.0, f), DB.roll_rar(0.0, f, 2), [2, 2, 3, 3, 4].pick_random()]:
+			var it: Dictionary = DB.make_item(rar, f)
+			if it.cat == "atk":
+				it = DB.make_weapon(DB.weapon_by_name("Iron Sword"), f, it.rar)
+				if b.worth(it) > b.worth(p.hot[0]): p.hot[0] = it
+			elif b._better(it, null): p.wear(it)
+	p.bag = []   # (the rest is sold)
 	p.sync_hands(); p.recompute()
 	p.hp = p.max_hp; p.potions = 5; p.coins = O.coins
 	b.note("older", "starts as an honest level %d: %s; %d health, %d coins, the lift goes to floor %d" % [O.L, ", ".join(p.gear_list().map(func(it): return DB.full_name(it))) + ", " + DB.full_name(p.hot[0]), roundi(p.max_hp), p.coins, O.floor],
