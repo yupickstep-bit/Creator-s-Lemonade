@@ -67,7 +67,7 @@ Every life starts in a loincloth, with an Iron Sword and 5,000 coins (`data/star
 - Outside the West Gate is the **Outer Ward**, where monsters don't come, and **Lower Aldmoor** along the road west, with Old Maren of the Gatehouse Rest, Corwen the carter and Sister Pell.
 
 ## Towns and roads
-- **Towns** stand around every kingdom (Millbrook, Ashford and Greenhollow near Aldmoor), each on its own road. Every town has an **inn** (a bed for an hour or until nightfall or morning, a round for the room, and the news from the road) and three shops; every kingdom has a **market row** outside its south gate.
+- **Towns** stand around every kingdom (Millbrook, Ashford and Greenhollow near Aldmoor), each on its own road. Every town has an **inn** (a bed for a while, or until nightfall or morning, a round for the room, and the news from the road) and three shops; every kingdom has a **market row** outside its south gate.
 - **Shops:** the Trinketsmith sells trinkets with the land's own blessing, the Alchemist sells potions and **elixirs** that bless you for 10 to 30 minutes, the Gem Cutter sells wand gems and the Armorer sells weapons and armor. Stock changes every 30 minutes and gets better as the kingdom grows.
 - **Crowds** fill the towns and kingdoms by day and go home at night.
 - **Trade wagons** travel the roads with two guards. Some are ambushed by bandits or monsters: drive them off and the merchants pay you. A lost wagon sours the two kingdoms on each other.

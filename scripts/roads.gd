@@ -352,7 +352,7 @@ func inn(what: String) -> String:
 	if what != "ale":
 		p.hp = p.max_hp; p.burn = 0.0; p.pT = 0.0
 		Sfx.play("chest")
-		if what == "rest": return "You sleep soundly for an hour and wake fully rested."
+		if what == "rest": return "You sleep soundly for a while and wake fully rested."
 		Aldmoor.sleep_on(g)
 		return "You sleep until %s and wake fully rested." % ("nightfall" if Aldmoor.late(g) else "morning")
 	var D := Realms.dip(g)

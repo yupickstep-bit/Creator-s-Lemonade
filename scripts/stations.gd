@@ -1436,7 +1436,7 @@ func _draw_inn(R: Rect2, x: float, y: float) -> void:
 	y += 22
 	var c: int = g.roads.inn_cost()
 	var late := Aldmoor.late(g); var up: bool = not late and not Aldmoor.tired(g)   # (wide awake)
-	_btn(Rect2(x, y, 260, 32), "Rest an hour (%d coins): full health" % c, "tinn", "rest", g.player.coins >= c, true)
+	_btn(Rect2(x, y, 260, 32), "Rest a while (%d coins): full health" % c, "tinn", "rest", g.player.coins >= c, true)
 	_btn(Rect2(x + 270, y, 270, 32), "You only just got up" if up else "Sleep until %s (%d coins)" % ["morning" if late else "nightfall", c], "tinn", "sleep", g.player.coins >= c and not up)
 	_btn(Rect2(x + 550, y, 200, 32), "Buy a round (%d coins)" % (c / 2), "tinn", "ale", g.player.coins >= c / 2)
 	y += 58
