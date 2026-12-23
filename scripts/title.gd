@@ -20,7 +20,7 @@ func open() -> void:
 	visible = true
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	confirm = 0
+	confirm = 0; msg = ""
 
 
 func close() -> void:

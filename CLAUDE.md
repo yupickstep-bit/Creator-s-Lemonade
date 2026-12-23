@@ -147,7 +147,13 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   file without `themeV2` (written before) had the old default saved, so `Settings.load_all` turns it off once; a choice made
   since is kept.
 - Lettering: `scripts/ui_font.gd` (`UIFont`): Cinzel for sizes 20+, Alegreya Sans Bold below (SIL OFL, licences in
-  `assets/fonts/`); every UI `_txt` helper draws through `UIFont.text`.
+  `assets/fonts/`); every UI `_txt` helper draws through `UIFont.text`, and it and the map's names through `UIFont.line`,
+  which draws at the screen's own pixels: Godot puts letters on whole steps of the page, so on a page grown for a big
+  screen words ran together. Both fonts are imported with quarter-pixel placement (`subpixel_positioning=3`; "auto" turns
+  it off above 20 px). Godot's own windows use `UIFont.wide()`, a pixel more between words. Signs (crowns, ticks, stars, the
+  storylines' and specialities' emoji) come from `assets/fonts/Signs.ttf`, made by `tools/art_kit/scripts/sign_font.py`: with a
+  new sign run it again (`--uifittest` names what is missing); never lean on the player's own fonts (a box where there is none).
+  A variable font's weight is set by its tag's number (`name_to_tag("wght")`): by name Godot takes no notice, and headings were thin.
 - UI look and fit (task #30): `scripts/ui_kit.gd` (`UIKit`, numbers in `data/ui_look.json`) draws every menu's panels
   (`panel`: wood, inset, parchment, plate), buttons (`button`, never changes the rect), slots (`well`) and HUD plates,
   and measures, wraps, shrinks or cuts text to fit (`wrap_lines`, `fit_size`, `cut`). Frames are
@@ -161,7 +167,8 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   "Size of menus and text"). So the screen a menu sees (`get_viewport_rect`) is at least 1024x640, never the window's
   pixels: use `get_window().size` for those (a 3D view's size), and `screen_relative` for mouse look. `--settingstest`.
 - The game's icon (`icon.png`: window, taskbar, .exe): `tools/art_kit/scripts/app_icon.py`. The export writes it and the
-  game's name into the .exe (`modify_resources`; Godot 4.5 needs no extra tool for it).
+  game's name into the .exe (`modify_resources`; Godot 4.5 needs no extra tool for it). The picture while the game loads is
+  `assets/ui/boot_splash.png` (`boot_splash.py`, from the icon's 512 px render and the title's lettering).
 - King Aldric stands in the plaza facing south: his banner hangs behind him (north), his talk spot is before him.
 - Houses: every town house is `HouseKit.build` (`scripts/house_kit.gd`): footing, timber-plaster walls, a two-slope
   tiled roof (`roof_for` picks clay / slate / violet from the kingdom's roof colour, or pass `roof_key`), door, shuttered
@@ -772,6 +779,12 @@ Use swarms only when the user asks for one or for a large multi-system job.
 - Export templates for 4.5.1 live in `~/.local/share/godot/export_templates/4.5.1.stable/` (fetched from the Godot
   GitHub release; only the Windows ones are installed). `godot --headless --path . --export-release "Windows Desktop"
   "build/Creators Lemonade.exe"` writes the exe and a separate `.pck` (embedding is off: the pack is over 2 GB).
+- Trying the finished package here: unzip the release; `PKG_TESTS=<zip of tests/*.gd> godot --main-pack <pck> --headless --script
+  tools/release/pkg_driver.gd -- --<name>test` runs any test on the package's own data. The real .exe runs in Wine: `apt-get
+  install --no-install-recommends wine64 xdotool`, `mkdir -p /run/user/0` (or wineserver crashes), Xvfb, then
+  `WINEPREFIX=<dir> WINEDLLOVERRIDES="mscoree,mshtml=" /usr/lib/wine/wine64 "Creators Lemonade.exe"`, pictures with `import
+  -window root`, keys and clicks with `xdotool` (slow: put `{"quality":"potato"}` in its settings.json).
+- `tools/release/*.txt` go into the zip: How to play, and the engine's and fonts' licences (`licences.gd` writes them; again after an engine update).
 - 3D textures import as VRAM compressed (S3TC) with mipmaps; model and item textures are capped at 1024, the Ultra
   ("high") surface tier at 1536, so the zip stays under GitHub's 2 GB release-file limit. UI and icons stay lossless
   (code reads their pixels). Files sent in chat are capped at 400 MB and this session can't create releases, so

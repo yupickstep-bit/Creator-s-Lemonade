@@ -410,7 +410,7 @@ func _draw_grace(R: Rect2, x: float, y: float) -> void:
 	var K := Skills.sk(g)
 	var need := Skills.xp_need(int(K.L))
 	_txt(Vector2(x, y), "Level %d" % K.L, 24, Color("#ffd870"))
-	_txt(Vector2(x + 120, y), "%d skill point%s to spend" % [K.pts, "" if int(K.pts) == 1 else "s"], 16, Color("#7de07d"))
+	_txt(Vector2(x + UIKit.measure("Level %d" % K.L, 24) + 16, y), "%d skill point%s to spend" % [K.pts, "" if int(K.pts) == 1 else "s"], 16, Color("#7de07d"))
 	var bar := Rect2(x, y + 14, 760, 12)
 	draw_rect(bar, Color("#120d09")); draw_rect(bar, Color("#3e3124"), false, 2.0)
 	draw_rect(Rect2(bar.position, Vector2(bar.size.x * min(1.0, float(K.xp) / need), bar.size.y)), Color("#5ad04a"))
@@ -907,10 +907,10 @@ func _draw_move(R: Rect2, x: float, y: float) -> void:
 	var mv: Move = p.mv
 	var M := mv.S()
 	_txt(Vector2(x, y), "Movement", 24, Color("#a8d8ff"))
-	_txt(Vector2(x + 140, y), "You are on %s. Movement has its own masteries and gear; it doesn't use your combat skills or your magic." % Move.TER[mv.ter][0], 12, Color("#a8a2b4"))
+	_txt(Vector2(x + UIKit.measure("Movement", 24) + 16, y), "You are on %s. Movement has its own masteries and gear; it doesn't use your combat skills or your magic." % Move.TER[mv.ter][0], 12, Color("#a8a2b4"))
 	y += 22
 	var LW: float = R.size.x - 540.0   # the left part; the outfitter is on the right
-	var abil := [["Sprint", "hold Shift while moving"], ["Slide", "X while sprinting; jump out of it for a long jump"], ["Short and long jumps", "tap Space for a hop, hold it for the full jump"],
+	var abil := [["Sprint", "hold Ctrl while moving"], ["Slide", "X while sprinting; jump out of it for a long jump"], ["Short and long jumps", "tap Space for a hop, hold it for the full jump"],
 		["Climb", "hold W and Space against a wall, cliff, tree or spire in the open world"], ["Wall run", "sprint-jump along a wall and keep holding W; Space kicks off"],
 		["Glide", "hold Space in the air (needs a glider)"], ["Dive", "while swimming, look down and swim"], ["Dash", "your roll (tap Shift), on the ground or in the air"], ["Hook", "F throws the grappling hook (needs one)"]]
 	for i in abil.size():
@@ -1221,7 +1221,7 @@ func M_caravan() -> bool: return g.player.mv != null and g.player.mv.caravan_sho
 func _draw_people(R: Rect2, x: float, y: float) -> void:
 	var S5 := Talk.st(g); var PE = g.people; var p = g.player
 	_txt(Vector2(x, y), "People", 26, Color("#ffcf9a"))
-	_txt(Vector2(x + 110, y), "Everyone you have talked to, and how they feel about you. T talks to whoever is near; type whatever you like. Romance is only for adults.", 12, Color("#a8a2b4"))
+	_txt(Vector2(x + UIKit.measure("People", 26) + 16, y), "Everyone you have talked to, and how they feel about you. T talks to whoever is near; type whatever you like. Romance is only for adults.", 12, Color("#a8a2b4"))
 	y += 22
 	# married, courting, rings
 	draw_rect(Rect2(x, y, R.size.x - 48, 36), Color(0.12, 0.08, 0.1, 0.95))

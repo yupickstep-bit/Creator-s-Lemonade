@@ -280,7 +280,7 @@ func _draw() -> void:
 		_txt(Vector2(V.x / 2, V.y / 2 + 4), "Click to play · Q to save and go to the title", 24, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 0)
 		# in lines that fit, and below the [G] and [T] prompts of whatever you stand at (it ran off the screen and over them)
 		var ky := V.y / 2 + 116
-		for ln in UIKit.wrap_lines("WASD move · mouse look · Left click attack · Right click other hand · Space jump · Ctrl sprint · Shift roll · Right click heavy attack (two-handed) · E inventory · G talk/use · wheel or 1–9 hotbar · Tab swap hands · C character · J journal · N multiplayer · Y chat · Esc pause", minf(860.0, V.x - 80.0), 15):
+		for ln in UIKit.wrap_lines("WASD move · mouse look · Left click attack · Right click other hand · Space jump · Ctrl sprint · Shift roll · Right click heavy attack (two-handed) · E inventory · G talk/use · wheel or 1–9 hotbar · Tab swap hands · C character · J journal · N multiplayer · Y chat · Esc pause".replace(" ", "\u00a0").replace("·\u00a0", "· "), minf(860.0, V.x - 80.0), 15):   # a key stays with what it does
 			_txt(Vector2(V.x / 2, ky), ln, 15, Color("#c9c4d4"), HORIZONTAL_ALIGNMENT_CENTER, 0); ky += 21
 	if g.death_t > 0.0 and g.death_msg.size() == 2:
 		var a: float = clamp(g.death_t, 0.0, 1.0)

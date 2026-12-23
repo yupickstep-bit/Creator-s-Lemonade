@@ -316,6 +316,14 @@ static func shrink_end(ci: CanvasItem, R: Rect2) -> Rect2:
 	return E   # the area drawn, in the menu's own (unscaled) space
 
 
+## the scale and shift a menu is drawing under right now (between shrink_begin and shrink_end)
+static func drawing(ci: CanvasItem) -> Transform2D:
+	var id := ci.get_instance_id()
+	if not _on.has(id) or not _sc.has(id): return Transform2D.IDENTITY
+	var k := float(_sc[id][0])
+	return Transform2D(0.0, Vector2(k, k), 0.0, (_sc[id][1] as Vector2) * (1.0 - k))
+
+
 ## the menu is drawn at full size again (a page that never shrinks)
 static func unshrink(ci: CanvasItem) -> void:
 	_sc.erase(ci.get_instance_id())
@@ -358,7 +366,7 @@ static func is_fit(mode: String) -> bool:
 static func theme() -> Theme:
 	if _theme != null: return _theme
 	var T := Theme.new()
-	T.default_font = UIFont.body()
+	T.default_font = UIFont.wide()
 	T.default_font_size = int(n("font", "body", 16))
 	var B := {"normal": style("button"), "hover": style("button_hover"), "pressed": style("button_hot"), "disabled": style("button_off"), "focus": StyleBoxEmpty.new()}
 	var txt := col("text", "button", "#efe3c8")
@@ -388,8 +396,8 @@ static func theme() -> Theme:
 	T.set_color("font_color", "Label", Color("#e8dcc0"))
 	T.set_color("font_color", "LineEdit", Color("#f0e6d0"))
 	T.set_color("font_color", "TooltipLabel", Color("#efe3c8"))
-	T.set_font("normal_font", "RichTextLabel", UIFont.body())
-	T.set_font("bold_font", "RichTextLabel", UIFont.body())
+	T.set_font("normal_font", "RichTextLabel", UIFont.wide())
+	T.set_font("bold_font", "RichTextLabel", UIFont.wide())
 	T.set_color("default_color", "RichTextLabel", Color("#e8dcc0"))
 	_theme = T
 	return T

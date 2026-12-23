@@ -2335,7 +2335,7 @@ func _tick_pickups(dt: float) -> void:
 				elif d < 0.6:
 					# walking over loot puts it in your pack (port of the loot pickup)
 					if player.bag.size() >= player.BAGMAX:
-						if not p.get("warned", false): p.warned = true; say("Your pack is full. Open it with I and drop or store something.", Color("#ff9a7a"))
+						if not p.get("warned", false): p.warned = true; say("Your pack is full. Open it with E and drop or store something.", Color("#ff9a7a"))
 					else:
 						var hk: int = player.hot.find(null) if p.it.get("cat", "") == "atk" else -1
 						if hk >= 0: player.hot[hk] = p.it; player.sync_hands()

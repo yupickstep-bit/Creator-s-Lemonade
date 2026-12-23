@@ -55,7 +55,7 @@ jobs:
         run: |
           mkdir -p "dist/Creators Lemonade"
           mv build/* "dist/Creators Lemonade/"
-          cp "tools/release/How to play.txt" "dist/Creators Lemonade/"
+          cp tools/release/*.txt "dist/Creators Lemonade/"
           rm -rf .godot
           cd dist && zip -q -6 -r Creators_Lemonade_Windows.zip "Creators Lemonade"
           ls -la

@@ -691,7 +691,7 @@ func draw_page(s0, R: Rect2, x: float, y: float) -> void:
 		if int(s.s[i].st) == 2 and sel == "": sel = i
 	var total: int = D.STYD.size(); var dn: int = D.STYD.keys().filter(func(k): return done(k)).size()
 	s0._txt(Vector2(x, y), "Storylines", 26, Color("#e8d8b0"))
-	s0._txt(Vector2(x + 170, y), "%d of %d finished%s" % [dn, total, ("  ·  known as: " + ", ".join(s.titles.slice(-3))) if not s.titles.is_empty() else ""], 13, Color("#a89a86"))
+	s0._txt(Vector2(x + UIKit.measure("Storylines", 26) + 16, y), "%d of %d finished%s" % [dn, total, ("  ·  known as: " + ", ".join(s.titles.slice(-3))) if not s.titles.is_empty() else ""], 13, Color("#a89a86"))
 	if kd_on(): s0._btn(Rect2(R.end.x - 160, y - 20, 120, 26), "Kingdom", "sykd", null)
 	y += 20
 	var ly := y
@@ -743,8 +743,9 @@ func draw_page(s0, R: Rect2, x: float, y: float) -> void:
 
 func draw_kd(s0, R: Rect2, x: float, y: float) -> void:
 	var K := kd(); var crown := kd_crown()
-	s0._txt(Vector2(x, y), "The Kingdom of Aldmoor" if crown else "The Granary Ward", 26, Color("#e8d8b0"))
-	s0._txt(Vector2(x + 330, y), "You rule here." if crown else "King Aldric has given you this ward to govern.", 13, Color("#a89a86"))
+	var hd := "The Kingdom of Aldmoor" if crown else "The Granary Ward"
+	s0._txt(Vector2(x, y), hd, 26, Color("#e8d8b0"))
+	s0._txt(Vector2(x + UIKit.measure(hd, 26) + 16, y), "You rule here." if crown else "King Aldric has given you this ward to govern.", 13, Color("#a89a86"))
 	s0._btn(Rect2(R.end.x - 160, y - 20, 120, 26), "Storylines", "sypage", null)
 	y += 30
 	s0._txt(Vector2(x, y), "Treasury: %d coins   ·   Taxes:" % int(K.tre), 15, Color("#ffd860"))

@@ -86,9 +86,9 @@ static func label(ci: CanvasItem, p: Vector2, s: String, sz: int, c: Color, cent
 	if center: p.x -= f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x / 2.0
 	var h := col("label_halo"); h.a = num("label_halo_a", 0.6) * c.a
 	var ic := inkify(c)
-	ci.draw_string_outline(f, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, sz, 4, h)
-	if title or sz >= 15: ci.draw_string_outline(f, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, sz, 1, ic)   # a broader nib for names
-	ci.draw_string(f, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, sz, ic)
+	var under := [[0.0, 4, h]]
+	if title or sz >= 15: under.append([0.0, 1, ic])   # a broader nib for names
+	UIFont.line(ci, p, s, sz, ic, under, f == UIFont.title())
 
 
 # ---------------------------------------------------------------- the atlas picture (worker thread)

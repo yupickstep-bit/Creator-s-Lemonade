@@ -56,8 +56,26 @@ func _ready() -> void:
 	# Control windows wear the theme
 	var T := UIKit.theme()
 	check(g.talk_ui.theme == T and g.settings_ui.theme == T and g.net_ui.theme == T, "talk, settings and multiplayer windows wear the game's theme")
-	check(T.default_font == UIFont.body() and T.get_stylebox("normal", "Button") == UIKit.style("button"), "their buttons use the game's lettering and painted planks")
+	check(T.default_font == UIFont.wide() and T.get_stylebox("normal", "Button") == UIKit.style("button"), "their buttons use the game's lettering and painted planks")
 	check(Art.panel_box() == UIKit.style("wood"), "the old stone menu tile is replaced by the oak frame")
+	# every sign the game writes (a crown, a tick, a heart) is in a font it ships: the player's computer may have none of them
+	var lost := {}; var lit := RegEx.create_from_string("\"(?:[^\"\\\\\\n]|\\\\.)*\"|#[^\\n]*"); var odd := RegEx.create_from_string("[^\\x00-\\x7e]")
+	var dirs := ["res://data", "res://scripts"]
+	while not dirs.is_empty():
+		var d: String = dirs.pop_back()
+		for sub in DirAccess.get_directories_at(d): dirs.append(d + "/" + sub)
+		for f in DirAccess.get_files_at(d):
+			var t := ""
+			if f.ends_with(".json"): t = JSON.stringify(JSON.parse_string(FileAccess.get_file_as_string(d + "/" + f)))
+			elif f.ends_with(".gd"):
+				for m in lit.search_all(FileAccess.get_file_as_string(d + "/" + f)):
+					if not m.get_string().begins_with("#"): t += m.get_string().c_unescape()
+			for m in odd.search_all(t):
+				var ch := m.get_string(); var u := ch.unicode_at(0)
+				if u != 0xfe0f and not (load(UIFont.BODY_PATH) as Font).has_char(u) and not (load(UIFont.SIGNS_PATH) as Font).has_char(u): lost[ch] = f
+	check(lost.is_empty(), "every sign the game writes is in its own fonts (missing: %s; tools/art_kit/scripts/sign_font.py)" % str(lost))
+	var bold := UIFont.title().get_string_size("Lemonade", HORIZONTAL_ALIGNMENT_LEFT, -1, 100).x - 8.0   # less its pixel a letter
+	check(bold > (load(UIFont.TITLE_PATH) as Font).get_string_size("Lemonade", HORIZONTAL_ALIGNMENT_LEFT, -1, 100).x + 2.0, "headings are drawn in the bold cut")
 	# every drawn menu, on a normal screen and a small one
 	var sizes: Array = [Vector2i(1280, 800), Vector2i(1024, 640)]
 	if OS.get_environment("UIFIT_SMALL_ONLY") == "1": sizes = [Vector2i(1024, 640)]   # pictures of the small pass alone

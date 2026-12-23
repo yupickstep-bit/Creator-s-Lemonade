@@ -69,6 +69,7 @@ func _ready() -> void:
 		var h := HBoxContainer.new(); v.add_child(h)
 		var n := Label.new(); n.text = r[1]; n.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.add_child(n)
 		var val := Label.new(); val.add_theme_color_override("font_color", Color("#ffd7a8")); h.add_child(val)
+		var gap := Control.new(); gap.custom_minimum_size.x = 6; h.add_child(gap)   # clear of the scroll bar
 		var s := HSlider.new(); s.min_value = r[2]; s.max_value = r[3]; s.step = r[4]; s.custom_minimum_size.y = 24
 		s.value_changed.connect(func(x): set_opt(r[0], float(x)); val.text = Settings.fmt(r, x))
 		v.add_child(s)
@@ -79,7 +80,7 @@ func _ready() -> void:
 		v.add_child(cb); checks[c[0]] = cb
 	var keys := Label.new(); keys.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; keys.custom_minimum_size.x = 560
 	keys.add_theme_font_size_override("font_size", 13); keys.add_theme_color_override("font_color", Color("#9a8468"))
-	keys.text = "Keys: WASD move · mouse look (arrow keys turn) · left click your main hand, right click the other · Space jump · Shift dash · E inventory · G take, open or talk · mouse wheel or 1–9 pick a hotbar slot (it goes in your right hand) · Tab swap which hand the left button swings · C character · J journal · M map of the lands · H potion · N multiplayer · Y chat · F11 fullscreen · Esc pause.\nController: left stick move, right stick look, RT attack, LT other hand, A jump, B dash, X potion, Y take/talk, LB swap hands, RB map, Back inventory, Start pause. In menus the D-pad or left stick moves, A presses, B goes back."
+	keys.text = "Keys: WASD move · mouse look (arrow keys turn) · left click your main hand, right click the other · Space jump · Ctrl sprint (hold) · Shift roll · E inventory · G take, open or use · T talk · mouse wheel or 1–9 pick a hotbar slot (it goes in your right hand) · Tab swap which hand the left button swings · C character · J journal · M map of the lands · H potion · V your mount · B build · N multiplayer · Y chat · F11 fullscreen · Esc pause.\nController: left stick move, right stick look, RT attack, LT other hand, A jump, B dash, X potion, Y take/talk, LB swap hands, RB map, Back inventory, Start pause. In menus the D-pad or left stick moves, A presses, B goes back."
 	v.add_child(keys)
 	var br := HBoxContainer.new(); br.add_theme_constant_override("separation", 8); outer.add_child(br)
 	var rb := Button.new(); rb.text = "Reset settings"; rb.name = "reset"

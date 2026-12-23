@@ -302,10 +302,10 @@ func _draw() -> void:
 	UIKit.button(self, mv_btn, "Movement", true, false, false, 15, Color("#a8d8ff"))
 	pp_btn = Rect2(mv_btn.position.x - 120, mv_btn.position.y, 110, 34)
 	UIKit.button(self, pp_btn, "People", true, false, false, 15, Color("#ff9ad8"))
-	# the help sits after the heading and before the buttons, on two lines if it must
+	# the help sits after the heading and before the buttons: the longest one there is room for
 	var hx := x0 + UIKit.measure("Inventory", 24) + 16
-	var HL := UIKit.wrap_lines("Click to pick up and place · right-click to wear, hold or put away · X drops · E or Esc closes", pp_btn.position.x - hx - 12, 13)
-	for k in mini(HL.size(), 2): _txt(Vector2(hx, y0 - (8 if HL.size() > 1 else 0) + k * 16), HL[k], 13, Color("#a8a2b4"))
+	for h in ["Click to pick up and place · right-click to wear, hold or put away · X drops · E or Esc closes", "Right-click wears or holds · X drops"]:
+		if UIKit.measure(h, 13) <= pp_btn.position.x - hx - 12: _txt(Vector2(hx, y0), h, 13, Color("#a8a2b4")); break
 	p.ensure_hot()
 	UIKit.shrink_begin(self, R)   # on a small screen the page is drawn smaller so it stays inside the panel
 	# hands: the right holds the chosen hotbar slot, the left a second weapon (or your shield)
