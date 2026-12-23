@@ -11,7 +11,7 @@ Writes assets/ui/powers/<id>.png (128x128) for every id in data/powers.json, _se
 import json, math, multiprocessing, os, sys
 import numpy as np
 from scipy import ndimage as ndi
-from PIL import Image, ImageDraw
+from PIL import Image
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".."))
 OUT = os.environ.get("PW_OUT", os.path.join(ROOT, "assets", "ui", "powers"))
@@ -126,20 +126,23 @@ def disc(x, y, r, ry=None):
     k = np.hypot((X - x) / r, (Y - y) / ry); return (k - 1) * min(r, ry) if min(r, ry) / max(r, ry) > .8 else k * (k - 1) / np.maximum(np.hypot((X - x) / r ** 2, (Y - y) / ry ** 2), 1e-6)
 
 
+def slant(ra, rb, l):
+    """how far along a rod that narrows the nearest of its circles lies ahead, per unit off its middle"""
+    g = max(-.98, min(.98, (ra - rb) / l)); return g / math.sqrt(1 - g * g)
+
+
 def line(a, b, ra, rb=None):
     """a rod from a to b, ra thick at a and rb at b"""
-    a, b = pts([a, b]); e = b - a; rb = ra if rb is None else rb
-    t = np.clip(((X - a[0]) * e[0] + (Y - a[1]) * e[1]) / max(1e-9, float(e @ e)), 0, 1)
-    return np.hypot(X - a[0] - e[0] * t, Y - a[1] - e[1] * t) - (ra + (rb - ra) * t)
+    return stroke([a, b], [ra, ra if rb is None else rb], straight=True)
 
 
 def stroke(p, w, n=6, straight=False):
     """a brush stroke through the points; w its half-width there"""
     q = pts(p) if straight else curve(p, n); ws = np.interp(np.linspace(0, len(p) - 1, len(q)), np.arange(len(p)), w)
     box = near(q, max(w) + 16); x, y = X[box], Y[box]; d = np.full((W, W), 99, F); m = d[box]
-    for (a, b, ra, rb) in zip(q, q[1:], ws, ws[1:]):   # as line()
-        e = b - a; t = np.clip(((x - a[0]) * e[0] + (y - a[1]) * e[1]) / max(1e-9, float(e @ e)), 0, 1)
-        np.minimum(m, np.hypot(x - a[0] - e[0] * t, y - a[1] - e[1] * t) - (ra + (rb - ra) * t), out=m)
+    for (a, b, ra, rb) in zip(q, q[1:], ws, ws[1:]):
+        e = b - a; l = max(1e-4, float(np.hypot(*e))); e = e / l; u = (x - a[0]) * e[0] + (y - a[1]) * e[1]; v = np.abs((x - a[0]) * e[1] - (y - a[1]) * e[0])
+        t = np.clip((u - v * slant(ra, rb, l)) / l, 0, 1); np.minimum(m, np.hypot(u - t * l, v) - (ra + (rb - ra) * t), out=m)
     return d
 
 
@@ -205,10 +208,11 @@ class Clay:
         return s._add(f, c, r3.max(), k, m, cut)
 
     def rod(s, a, b, ra, rb=None, k=1.5, m=0, cut=False):
-        a = np.asarray(a, F); b = np.asarray(b, F); rb = ra if rb is None else rb; e = b - a; ee = max(1e-9, float(e @ e))
+        """a rod with round ends, ra thick at a and rb at b: the skin stretched over two balls"""
+        a = np.asarray(a, F); b = np.asarray(b, F); rb = ra if rb is None else rb; e = b - a; l = max(1e-4, float(np.linalg.norm(e))); g = slant(ra, rb, l)
         def f(P):
-            q = P - a; t = np.clip(q @ e / ee, 0, 1); q = q - t[:, None] * e; return np.sqrt((q * q).sum(-1)) - (ra + (rb - ra) * t)
-        return s._add(f, (a + b) / 2, math.sqrt(ee) / 2 + max(ra, rb), k, m, cut)
+            q = P - a; y = q @ e / l; x2 = np.maximum((q * q).sum(-1) - y * y, 0); t = np.clip((y - np.sqrt(x2) * g) / l, 0, 1); return np.sqrt(x2 + (y - t * l) ** 2) - (ra + (rb - ra) * t)
+        return s._add(f, (a + b) / 2, l / 2 + max(ra, rb), k, m, cut)
 
     def path(s, p, r, k=1.5, m=0, n=5, cut=False):
         """a bent rod through the points, r its thickness at each"""
@@ -515,7 +519,7 @@ def shard(p, a, b, w, name="ice", tone=.04, **kw):
 
 def facets(l):
     """flat cut faces: (outline, which way it faces)"""
-    a = np.zeros((W, W), F); n = np.zeros((W, W, 3), F); n[..., 2] = 1; z = np.zeros((W, W), F); U = None
+    a = np.zeros((W, W), F); n = np.zeros((W, W, 3), F); n[..., 2] = 1; U = None
     for q, v in l:
         d = poly(q); m = d < .3 / S; n[m] = unit(v); U = d if U is None else np.minimum(U, d)
     a = cover(U); return Form(a, ss(0, 2, -U) * 2, n)
@@ -566,15 +570,15 @@ def icon(f): ICONS[f.__name__] = f; return f
 
 @icon
 def stonebreaker(p):   # a stone fist, cracked and glowing from inside
-    f = fist(False).look((67, 57), 2.12, rot(10, -16, 0)); p.put(f, "stone>fists:.6", metal=0, tex=.5, gloss=.1, rimk=.9, tone=-.10)
-    crack(p, [[(52, 34), (57, 44), (52, 52), (60, 62), (55, 74)], [(60, 62), (72, 60), (78, 70), (92, 68)], [(84, 32), (80, 44), (88, 54), (86, 62)], [(38, 86), (52, 82), (64, 90), (80, 86)], [(33, 46), (40, 54), (36, 64)]], 1.8)
-    rocks(p, [(16, 33, 5.5), (29, 17, 4), (106, 24, 6), (115, 44, 4), (16, 104, 5), (108, 104, 6), (92, 112, 3.6)], "stone>fists:.6")
+    f = fist(False).look((67, 57), 2.12, rot(10, -16, 0)); p.put(f, "stone>fists:.14", metal=0, tex=.42, gloss=.12, rimk=1.0, tone=-.15, crease=1.6)
+    q = [[(50, 30), (56, 42), (51, 52), (60, 63), (54, 76)], [(60, 63), (73, 60), (80, 70), (96, 66)], [(84, 30), (80, 42), (88, 52), (84, 62)], [(36, 86), (52, 82), (64, 91), (82, 86)]]; crack(p, q, 3.0, "#ffb040", "#ff7a10", 1.4)
+    for l in q: d = stroke(l, np.linspace(1.5, .4, len(l)), straight=True); p.over(hexc("#fff2c0"), cover(d)); p.glow(d, "#ff8a18", 12, .45)
+    rocks(p, [(14, 30, 6.5), (30, 12, 5), (108, 20, 6.5), (12, 106, 6), (108, 106, 7)], "stone>fists:.14", tone=-.08)
 
 
 @icon
 def second_fist(p):   # the blow and its double
-    f = fist().look((66, 74), 1.36, rot(12, 34, 0)); echo(p, moved(f, (19, -25), .98), "fists"); p.put(moved(f, (-1, 5)), HAND)
-    glint(p, 107, 80, 12, "#fff6d8"); glint(p, 113, 30, 8, "#fff6d8")
+    f = fist().look((66, 74), 1.36, rot(12, 34, 0)); echo(p, moved(f, (27, -34), 1.0), "fists>white:.62", a=1.0, ink=1.4); p.glow(1 - moved(f, (27, -34)).a * 99, "#ffb04a", 1, .22); p.put(moved(f, (-5, 7)), HAND)
 
 
 @icon
@@ -585,12 +589,10 @@ def shockwave_punch(p):   # a fist throwing a wave ahead of it
 
 
 @icon
-def thousand_hands(p):   # a storm of fists, all coming at you
-    f = fist(False).look((64, 64), 1.0, rot(8, 0, 0))
-    for x, y, k, t in ((0, -46, .82, -.20), (-44, -30, .84, -.18), (44, -30, .84, -.20), (-52, 6, .86, -.16), (52, 6, .86, -.18), (-38, 38, .88, -.14), (38, 38, .88, -.16), (0, 48, .86, -.15)):
-        p.put(moved(f, (x, y), k, deg=x * .32), "fists>body:.35", tone=t, metal=.3)
-    for x, y, k in ((-27, -22, .92), (28, -20, .92), (-26, 25, .94), (27, 26, .94)): p.put(moved(f, (x, y), k, deg=x * .3), "fists>body:.15", tone=-.08)
-    p.put(moved(f, k=1.42), "fists", tone=.05, ink=1.5)
+def thousand_hands(p):   # so many arms that they stand round you like rays
+    f = fist(False, True).look((64, 7), .72, rot(98, 0, 0))
+    for i in (0, 2, 4, 6, 1, 3, 5, 7): p.put(moved(f, deg=i * 45, k=1.0 if i % 2 == 0 else .9), "fists>body:.28", tone=-.06, metal=.3, ink=1.5)
+    p.put(fist(False).look((65, 62), 1.12, rot(10, -6, 0)), "fists", tone=.06, ink=2.0)
 
 
 @icon
@@ -606,11 +608,11 @@ def worldpunch(p):   # the world, struck and splitting
 @icon
 def long_reach(p):   # an arm that slides out of its sleeves
     c = fist(False); A = rot(90)
-    for z0, z1, r in ((-34, -60, 10.5), (-60, -86, 14.5), (-86, -112, 18.5)):
-        c.cyl((0, 0, (z0 + z1) / 2), r, (z0 - z1) / 2, 1, k=0, m=1, R=A); c.cyl((0, 0, z0 - 2), r + 3.2, 3.2, 1.6, k=0, m=2, R=A)
-    c.cyl((0, 0, -113), 21.5, 3.4, 1.6, k=0, m=2, R=A)
-    p.put(c.look((91, 39), .96, rot(0, 0, -42) @ rot(12, 72, 0)), {0: "fists", 1: "iron>fists:.35", 2: "gold"})
-    for x, y, l in ((106, 66, 9), (90, 84, 12), (57, 24, 9), (39, 42, 12)): p.over(INK, cover(line((x, y), (x + l, y - l), 2.6))); p.over(hexc("#ffd890"), cover(line((x, y), (x + l, y - l), 1.4)))
+    for z0, z1, r in ((-31, -51, 12), (-51, -73, 17.5), (-73, -96, 23.5)):
+        c.cyl((0, 0, (z0 + z1) / 2), r, (z0 - z1) / 2, 1, k=0, m=1, R=A); c.cyl((0, 0, z0 - 2), r + 3.4, 3.6, 1.7, k=0, m=2, R=A)
+    c.cyl((0, 0, -98), 27, 4, 1.8, k=0, m=2, R=A)
+    p.put(c.look((92, 37), 1.08, rot(0, 0, -42) @ rot(12, 72, 0)), {0: "fists", 1: "iron>fists:.35", 2: "gold"})
+    for x, y, l in ((112, 68, 8), (99, 81, 14), (52, 17, 8), (28, 41, 14)): p.over(INK, cover(line((x, y), (x + l, y - l), 3.0))); p.over(hexc("#ffd890"), cover(line((x, y), (x + l, y - l), 1.7)))
 
 
 @icon
@@ -620,7 +622,7 @@ def drumroll(p):   # two fists beating a war drum
     for i in range(10):
         q = lambda t, y: (34.5 * math.cos(math.radians(t)), y, 34.5 * math.sin(math.radians(t))); c.rod(q(i * 36, 2), q(i * 36 + 18, 29), 1.7, k=0, m=3); c.rod(q(i * 36 + 18, 29), q(i * 36 + 36, 2), 1.7, k=0, m=3)
     p.put(c.look((64, 74), 1.36, rot(-38, 0, 0)), {0: "body>wood:.35", 1: "fists", 2: "bone", 3: "bone"}, tex=.1)
-    for x, y in ((43, 70),): p.over(hexc("#c8701e"), cover(np.abs(disc(x, y, 14, 7.5)) - .9)); p.over(hexc("#c8701e"), cover(np.abs(disc(x, y, 21, 11)) - .8) * .7)
+    p.over(hexc("#c8701e"), cover(np.abs(disc(43, 70, 14, 7.5)) - .9)); p.over(hexc("#c8701e"), cover(np.abs(disc(43, 70, 21, 11)) - .8) * .7)
     f = fist().look((64, 64), .80, rot(-62, 0, 0)); p.put(moved(f, (-20, -10), deg=-12), HAND); p.put(moved(f, (24, -18), deg=14, flip=True), HAND)
 
 
@@ -655,17 +657,17 @@ def sky_uppercut(p):   # straight up, under the chin
 
 @icon
 def bone_slam(p):   # a hand driving a skull into the ground
-    g = [(6, 104), (18, 93), (31, 98), (42, 89), (64, 94), (86, 88), (97, 97), (111, 92), (122, 104), (110, 116), (90, 113), (70, 120), (44, 114), (20, 117)]
+    g = [(0, 108), (14, 94), (28, 101), (38, 90), (64, 96), (90, 89), (101, 100), (115, 93), (128, 108), (114, 121), (92, 117), (70, 125), (42, 118), (14, 122)]
     p.put(flat(poly(g), 7, 6), "stone>fists:.45", metal=0, tex=.4, gloss=.1)
-    crack(p, [[(64, 98), (48, 104), (38, 102), (20, 108)], [(66, 98), (82, 104), (92, 102), (110, 106)], [(64, 98), (62, 108), (68, 116)]], 2.0)
-    p.put(skull(False).look((64, 81), 1.14, rot(-14, 0, 8)), {0: "bone", 1: "night", 2: "bone"}, metal=.1)
+    crack(p, [[(40, 104), (28, 110), (12, 108)], [(88, 104), (102, 110), (118, 107)], [(58, 116), (52, 121)], [(74, 116), (82, 121)]], 2.4)
+    p.put(skull(False).look((64, 85), 1.5, rot(-4, 0, 5)), {0: "bone", 1: "night", 2: "bone"}, metal=.1, ink=1.4)
     c = Clay(); c.box((0, -40, -4), (17, 12, 12), 8, k=4)
-    for x, x1, y1, z1, r in ((-15, -21, -5, 22, 5.6), (-5, -7.5, 4, 29, 6.2), (6, 8, 4, 29, 6.1), (15.5, 21, -4, 23, 5.4)): c.rod((x, -38, 6), (x1, -22, z1 - 1), r, r - .2, k=1.5); c.rod((x1, -22, z1 - 1), (x1 * .92, y1, z1), r - .3, r - 1.3, k=.8)
-    c.rod((-15, -38, -2), (-28, -27, 8), 6.6, 6, k=3); c.rod((-28, -27, 8), (-29, -9, 14), 5.8, 4.6, k=.8); c.rod((0, -46, -6), (0, -52, -8), 12.5, 12.5, k=4)
+    for x, x1, y1, z1, r in ((-15, -23, -8, 24, 5.8), (-5, -8, -3, 31, 6.4), (6, 8.5, -3, 31, 6.3), (15.5, 23, -7, 25, 5.6)): c.rod((x, -38, 6), (x1, -24, z1 - 1), r, r - .2, k=1.5); c.rod((x1, -24, z1 - 1), (x1 * .95, y1, z1 + 1), r - .3, r - 1.2, k=.8)
+    c.rod((-15, -38, -2), (-30, -29, 8), 6.8, 6.2, k=3); c.rod((-30, -29, 8), (-31, -11, 14), 6, 4.8, k=.8); c.rod((0, -46, -6), (0, -52, -8), 12.5, 12.5, k=4)
     c.cyl((0, -59, -7), 15.5, 7, 2, k=.4, m=1)
     for y, r in ((-52, 17), (-66, 18.5)): c.cyl((0, y, -7), r, 2.6, 1.6, k=.3, m=2)
-    p.put(c.look((64, 79), 1.0, rot(0, 0, 5)), HAND)
-    rocks(p, [(13, 80, 4.5), (23, 68, 3.2), (114, 78, 4.5), (106, 66, 3.2)], "stone>fists:.45")
+    p.put(c.look((65, 70), 1.0, rot(0, 0, 5)), HAND, ink=1.4)
+    rocks(p, [(8, 82, 5), (20, 66, 4), (120, 80, 5), (110, 64, 4)], "stone>fists:.45")
 
 
 @icon
@@ -703,11 +705,10 @@ def static_skin(p):   # ten sparks gathered in a ring, and the bolt they let go
 
 @icon
 def thunder_dash(p):   # a runner turned to lightning
-    for q in (zig((66, 40), (-6, 22), 8.5, 4), zig((50, 62), (-14, 66), 9.5, 4), zig((56, 88), (-4, 108), 8, 4)): bolt(p, q, w=4, core=1.4, glow=False)
-    f = man((99, 27), (87, 40), (58, 70), [[(88, 50, 12), (112, 62, 16), (126, 44, 18)], [(76, 40, -10), (54, 34, -12), (40, 50, -10)]], [[(64, 76, 6), (94, 86, 10), (84, 112, 8), (99, 117, 8)], [(54, 76, -6), (34, 96, -8), (10, 92, -8), (5, 104, -8)]], bulk=1.42, r=12)
-    p.put(f.look((0, 0)), {0: "elements", 1: "elements>white:.45", 2: "elements>white:.55", 3: "elements>night:.35"}, tone=.06, metal=.3, gloss=.7, rim="speed", rimk=.8)
-    for x in (103, 109): p.over((1, 1, 1), cover(disc(x, 27.5, 2.6, 1.6)))
-    crack(p, [[(84, 44), (76, 54), (81, 60), (68, 72)], [(70, 80), (82, 83), (92, 90)], [(60, 82), (48, 88), (38, 98)]], 1.9, "#ffffff", "#9ae4ff")
+    for q in ([(84, 26), (44, 14), (48, 24), (-22, 4), (30, 36), (24, 26), (74, 44)], [(72, 52), (34, 44), (38, 55), (-30, 52), (22, 68), (17, 57), (70, 70)], [(74, 80), (40, 82), (45, 91), (-20, 108), (34, 106), (28, 96), (78, 92)]): bolt(p, q, w=6, core=3.2, tone=.06)
+    f = man((103, 27), (91, 40), (66, 70), [[(92, 50, 12), (116, 62, 16), (130, 44, 18)], [(80, 40, -10), (60, 36, -12), (48, 52, -10)]], [[(72, 76, 6), (100, 86, 10), (90, 112, 8), (105, 117, 8)], [(62, 76, -6), (44, 95, -8), (20, 92, -8), (14, 104, -8)]], bulk=1.42, r=12)
+    p.put(f.look((0, 0)), {0: "elements>night:.16", 1: "elements>white:.35", 2: "elements>white:.55", 3: "elements>night:.45", 4: "elements>night:.3"}, tone=-.02, metal=.35, gloss=.8, rim="speed", rimk=.9, ink=1.9)
+    for x in (107, 113): p.over((1, 1, 1), cover(disc(x, 27.5, 2.6, 1.6)))
 
 
 @icon
@@ -720,11 +721,9 @@ def skyfall(p):   # bolts out of a clear sky, all landing at once
 
 @icon
 def stormheart(p):   # a heart with the storm in it
-    c = Clay()
-    for x in (-1, 1): c.rod((x * 17, -12, 0), (x * 1.5, 33, 0), 21.5, 4, k=3)
-    for q in (zig((28, 36), (2, 22), 5, 3), zig((100, 36), (126, 22), 5, 3), zig((34, 82), (8, 98), 5, 3), zig((94, 82), (120, 98), 5, 3)): bolt(p, q, w=3, core=.8, glow=False)
-    p.put(c.look((64, 62), 1.12), "elements", gloss=1.0, shine=18, metal=.1, tone=-.12)
-    bolt(p, [(72, 14), (46, 60), (62, 61), (50, 104), (86, 48), (69, 48), (82, 20)], "gold", w=5, core=2.0)
+    for q in (zig((30, 34), (-4, 10), 6, 3), zig((98, 34), (132, 10), 6, 3), zig((36, 84), (4, 106), 6, 3), zig((92, 84), (124, 106), 6, 3)): bolt(p, q, w=3.4, core=.9, glow=False)
+    p.put(heart().look((64, 62), 1.34), "elements", gloss=1.0, shine=18, metal=.1, tone=-.10)
+    bolt(p, [(74, 6), (42, 60), (61, 61), (47, 112), (89, 47), (69, 47), (86, 12)], "gold", w=6, core=2.4)
 
 
 @icon
@@ -779,18 +778,18 @@ def winter_coat(p):   # a fur-lined coat with frost at its heart
 @icon
 def wildfire(p):   # what burned one is on its way to the next
     for s, dx in ((-1, 0), (1, 3)):
-        flames(p, [([(64 + s * 46, 120), (64 + s * 60, 100), (64 + s * 48, 84), (64 + s * (60 + dx), 58 - dx * 3)], 11), ([(64 + s * 40, 120), (64 + s * 36, 106), (64 + s * 42, 96), (64 + s * 37, 84)], 7)], k=4)
-        for x, y, r in ((40, 56 - dx, 4.6), (32, 38, 3.6), (47, 40, 3.2)): d = blob([(64 + s * x + 2, y - r * 2.4), (64 + s * x + r, y), (64 + s * x, y + r), (64 + s * x - r, y)], 5); p.over(hexc("#4a1002"), cover(d - 1.3)); p.over(ramp("fire", np.clip(.62 + (Y - y) / r * .16, 0, 1)), cover(d))
+        flames(p, [([(64 + s * 45, 121), (64 + s * 56, 102), (64 + s * 46, 86), (64 + s * (59 + dx), 56 - dx * 3)], 13)], k=4)
+        for x, y, r in ((41, 54 - dx, 4.6), (31, 36, 3.6), (49, 36, 3.2)): d = blob([(64 + s * x + 2, y - r * 2.4), (64 + s * x + r, y), (64 + s * x, y + r), (64 + s * x - r, y)], 5); p.over(hexc("#4a1002"), cover(d - 1.3)); p.over(ramp("fire", np.clip(.62 + (Y - y) / r * .16, 0, 1)), cover(d))
     flames(p, [([(50, 116), (34, 88), (46, 62), (33, 38)], 14), ([(62, 108), (54, 62), (68, 34), (57, -4)], 18), ([(76, 114), (94, 86), (82, 60), (95, 34)], 14), ([(64, 120), (64, 92), (64, 72), (64, 54)], 23)], k=5)
-    p.put(skull().look((64, 88), .94), {0: "elements>bone:.35", 1: "night", 2: "bone>elements:.3"}, metal=.1, tone=-.02, rim="fire", rimk=1.0)
-    for x in (56, 72): p.over(hexc("#d0f4ff"), cover(disc(x, 89, 3.4))); p.glow(disc(x, 89, 3), "#5ac8ff", 7, .8)
+    p.put(skull().look((64, 88), .98), {0: "elements>bone:.35", 1: "night", 2: "bone>elements:.3"}, metal=.1, tone=-.02, rim="fire", rimk=1.0)
+    for x in (55.6, 72.4): p.over(hexc("#d0f4ff"), cover(disc(x, 89, 3.6))); p.glow(disc(x, 89, 3), "#5ac8ff", 7, .8)
 
 
 @icon
 def brittle_bones(p):   # a frozen bone, snapped
     for a, b2, w in (((62, 46), (60, -8), 7.5), ((56, 48), (34, 2), 7), ((70, 46), (94, 0), 7), ((50, 52), (14, 22), 6.5), ((78, 50), (112, 20), 6.5)): shard(p, a, b2, w)
     for s in (-1, 1):
-        c = Clay(); c.rod((s * 40, 42, 0), (s * 7, -13, 0), 10.5, 9.5, k=3); c.ball((s * 52, 42, 0), 13.5, k=4); c.ball((s * 38, 54, 2), 13, k=4); f = c.look((64, 66)); y0 = 52
+        c = Clay(); c.rod((s * 40, 42, 0), (s * 7, -13, 0), 10.5, 9.5, k=3); c.ball((s * 52, 42, 0), 13.5, k=4); c.ball((s * 38, 54, 2), 13, k=4); f = c.look((64, 66))
         j = poly([(64 + s * v, y) for v, y in ((-4, 30), (24, 36), (13, 48), (22, 52), (10, 58), (15, 66), (1, 72), (-14, 60))]); f.a = f.a * (1 - cover(j)); f.z = np.where(j < 0, f.z.min(), f.z)
         p.put(f, "bone>ice:.12", metal=.05, tex=.12, gloss=.5, rimk=.9); p.put(f, "ice", ink=0, drop=False, fade=ss(10, -14, (Y - 74) + noise(12, 4 + s) * 9), gloss=.9, tone=.02)
         shard(p, (64 + s * 27, 76), (64 + s * 47, 62), 5); shard(p, (64 + s * 25, 82), (64 + s * 18, 104), 5)
@@ -798,15 +797,18 @@ def brittle_bones(p):   # a frozen bone, snapped
 
 
 @icon
-def flame_roar(p):   # a roar you can see: a cone of fire
-    flames(p, [([(46, 88), (74, 60), (100, 36), (128, -6)], 15), ([(46, 90), (84, 68), (112, 48), (146, 30)], 16), ([(46, 92), (90, 84), (116, 78), (147, 72)], 17), ([(46, 94), (84, 102), (110, 104), (140, 112)], 14)], k=7)
-    c = Clay(); c.ball((-6, -11, 0), (21, 20, 16)); c.rod((4, -12, 0), (10, 2, 0), 13, 11, k=4); c.rod((9, -15, 9), (19, -12, 5), 4.2, 3.4, k=2); c.rod((9, -15, -9), (19, -12, -5), 4.2, 3.4, k=2); c.rod((17, -9, 0), (25, 0, 0), 3.4, 4.6, k=2)
-    c.ball((16, 6, 0), (6, 4, 9), k=2.5); c.rod((-8, 6, 0), (11, 27, 0), 11, 7, k=5); c.ball((14, 28, 0), (6.5, 6, 8), k=2); c.rod((-12, 4, 0), (-22, 36, 0), 15, 20, k=5)
-    c.ball((12, -7, 11), (4.6, 3.4, 5), k=.8, m=1, cut=True); c.rod((8, 13, 0), (32, 17, 0), 3, 8.6, k=1.5, m=1, cut=True); c.ball((-9, -4, 15), (4, 6, 3), k=1); c.box((-14, 58, 0), (60, 12, 40), 1, k=.5, cut=True)
-    for i, (a, b2) in enumerate((((2, -28, 4), (-26, -44, 2)), ((-8, -28, 6), (-42, -32, 4)), ((-14, -20, 8), (-50, -16, 6)), ((-18, -10, 9), (-50, 2, 6)), ((-18, 0, 9), (-46, 18, 6)))): c.path([a, ((a[0] + b2[0]) / 2, (a[1] + b2[1]) / 2 - 3, 8), b2], [8.5, 6.5, .5], k=1.5, m=2)
-    for x in (14, 18): c.rod((x, 8, 7), (x + .6, 13, 7.5), 2.0, .8, k=.2, m=3); c.rod((x - 4, 23.5, 6), (x - 3, 18.5, 6.5), 1.9, .7, k=.2, m=3)
-    p.put(c.look((30, 78), 1.05, rot(0, 0, -20)), {0: "elements", 1: "fire", 2: "elements>night:.45", 3: "bone"}, gloss=.5, tex=.08, metal=.2, rim="fire", rimk=.9)
-    p.glow(disc(56, 86, 6), "#ffb040", 22, .55); p.over(hexc("#fff4c0"), cover(disc(43.2, 65.4, 2.8, 2.0)))
+def flame_roar(p):   # a lion's roar you can see: a cone of fire out of its open jaws
+    T = lambda q: turned(pts(q) - (64, 70), -14, (64, 70)); c = Clay(); O = np.array([-14, 0, -8.0]); c.ball(O, (24, 29, 14), k=1, m=5)          # the head is thrown up, the fire with it
+    for a in range(-100, 118, 27):                                                                                              # the mane: ragged locks combed back
+        u, v = (np.array([-math.cos(math.radians(a + t)), math.sin(math.radians(a + t)), 0]) for t in (-8, 12)); c.path([O + u * (16, 19, 0) + (0, 0, 5), O + u * (26, 31, 0) + (0, 0, 2), O + v * (41, 47, 0) + (0, 0, 3)], [12, 10, .6], k=2, m=5)
+    c.ball((-8, -10, 0), (21, 19, 17), k=2); c.rod((4, -14, 0), (33, -22, 0), 12.5, 9.5, k=5); c.ball((34, -17, 4), (10, 7.5, 9), k=3); c.ball((43, -27, 0), (5, 4.6, 7.5), k=.6, m=2)
+    c.rod((-8, 10, 0), (19, 35, 0), 11, 7.5, k=5); c.ball((22, 37, 0), (8.5, 7.5, 8), k=3); c.ball((-4, 6, 10), (10, 11, 7), k=4); c.rod((3, 7, 0), (46, 13, 0), 3, 19, k=1.6, m=1, cut=True); c.path([(20, 42, 0), (15, 52, 0), (5, 58, 0)], [6.5, 5, .4], k=2, m=5)
+    c.rod((-2, -25, 12), (20, -25, 11), 5, 3.6, k=2); c.ball((-18, -31, 7), (8, 10.5, 5), k=1.0, R=rot(0, 0, -24)); c.ball((-17.4, -29.5, 13.5), (4.2, 6, 4), k=1, m=5, cut=True, R=rot(0, 0, -24))
+    for a, b, r in (((35, -11, 7), (37, 6, 8), 3.8), ((26, -8, 8), (27, 2, 8.5), 2.8), ((18, -5, 8), (18.6, 4, 8.5), 2.6), ((22, 30, 7), (25, 13, 8), 3.6), ((13, 24, 8), (15, 14, 8.5), 2.6)): c.rod(a, b, r, .4, k=.2, m=3)
+    f = c.look(T([(44, 66)])[0], 1.2, rot(0, 0, -14)); p.put(f, {0: "elements>white:.36", 1: "fire", 2: "night", 3: "white", 5: "elements>night:.60"}, gloss=.45, tex=.06, metal=.2, rim="fire", rimk=1.0, ink=1.6)
+    d = poly(T([(50.5, 41), (66, 43.5), (62.5, 49.5), (54, 48)])); p.over(INK, cover(d - 1.8)); p.over(hexc("#ffd860"), cover(d)); p.glow(d, "#ff7a10", 7, .7)
+    g = Pic("elements"); flames(g, [(T(q), w) for q, w in (([(66, 75), (88, 58), (108, 36), (134, 10)], 12), ([(66, 77), (94, 69), (116, 57), (147, 45)], 15), ([(66, 78), (96, 83), (120, 85), (150, 88)], 15), ([(66, 80), (90, 95), (108, 108), (132, 123)], 12))], k=7)
+    a = g.a * (1 - ndi.binary_dilation((f.m == 3) & (f.a > .5), iterations=S)); p.rgb = p.rgb * (1 - a[..., None]) + g.rgb * a[..., None]; p.a = np.maximum(p.a, a)          # behind its teeth
 
 
 @icon
@@ -817,11 +819,13 @@ def frozen_fangs(p):   # ice spikes running along the ground, each taller than t
 
 @icon
 def blinding_dawn(p):   # the sun coming up too bright to look at
-    C0 = np.array([64, 92.0])
-    for k, n, off, r1, w, t in ((8, "elements", 11.25, 63, 5.2, .1), (9, "gold", 0, 86, 7.4, .12)):
-        for i in range(k): a = math.radians(180 + i * 22.5 + off); u = np.array([math.cos(a), math.sin(a)]); o = np.array([-u[1], u[0]]); p.put(flat(poly([C0 + u * 30 + o * w, C0 + u * r1, C0 + u * 30 - o * w]), w * .8), n, tone=t, metal=.3)
-    d = both(disc(64, 92, 35), Y - 92); r = np.hypot(X - 64, Y - 90); p.over(INK, cover(d - 1.4)); p.over(ramp("fire", np.clip(1.06 - ss(8, 38, r) * .5, 0, 1)), cover(d)); p.over((1, 1, 1), (1 - ss(6, 25, r)) * cover(d)); p.glow(disc(64, 90, 33), "#ffe890", 34, .75)
-    for y, w, h in ((96, 64, 5), (107, 44, 4), (117, 24, 3.2)): p.put(flat(stroke([(64 - w, y), (64, y - 1.5), (64 + w, y)], [.6, h, .6]), 4, how="round"), "elements" if y > 96 else "gold", tone=.12, metal=.3)
+    C0 = np.array([64, 84.0])
+    for k, n, off, a0, a1, w, t in ((8, "elements", 11.25, 50, 22, 6, .1), (9, "gold", 0, 64, 30, 8.4, .12)):
+        for i in range(k): a = math.radians(180 + i * 22.5 + off); u = np.array([math.cos(a), math.sin(a)]); o = np.array([-u[1], u[0]]); p.put(flat(poly([C0 + u * 30 + o * w, C0 - u * u[1] * a1 + u * a0, C0 + u * 30 - o * w]), w * .8), n, tone=t, metal=.3)
+    d = both(disc(64, 84, 36), Y - 84); r = np.hypot(X - 64, Y - 78); p.over(INK, cover(d - 1.4)); p.over(ramp("fire", np.clip(1.02 - ss(8, 38, r) * .56, 0, 1)), cover(d)); p.glow(disc(64, 78, 14), "#fff4c0", 20, .9)
+    for y, w, h in ((88, 64, 5), (100, 48, 4.6), (111, 31, 4), (120.5, 16, 3.2)): p.put(flat(stroke([(64 - w, y), (64, y - 1.5), (64 + w, y)], [.6, h, .6]), 4, how="round"), "elements" if y > 88 else "gold", tone=.12, metal=.3)
+    for r, k in ((44, .55), (34, 1)): p.over((1, 1, 1), cover(star(64, 66, r, .16)) * k)
+    p.over((1, 1, 1), (1 - ss(4, 15, np.hypot(X - 64, Y - 66))))
 
 
 @icon
@@ -832,7 +836,7 @@ def storm_cloud(p):   # a cloud with a temper
 
 # ---------------------------------------------------------------- Body
 
-def heart(k=1.0):
+def heart():
     """a full, round heart"""
     c = Clay()
     for x in (-1, 1): c.rod((x * 17, -12, 0), (x * 1.5, 33, 0), 21.5, 4, k=3)
@@ -840,14 +844,11 @@ def heart(k=1.0):
 
 
 @icon
-def iron_blood(p):   # a drop of blood bound in iron hoops
-    drip = lambda g: Clay().path([(8, -60, 0), (3, -42, 0), (0, -20, 0), (0, 18, 0)], [.3 + g, 6 + g, 18 + g, 36 + g], k=3)
-    p.put(drip(0).look((64, 66)), "blood", gloss=1.0, shine=14, metal=.05, tone=.12)
-    g = drip(2.8).look((64, 66)); u = (X - 64) / 38; g.a = g.a * ((np.abs(Y - 92 + u * u * 10) < 6.4) | (np.abs(Y - 60 + u * u * 16) < 5.2)); p.put(g, "iron", metal=.8, gloss=.6)
-    c = Clay()
-    for x, y, z, r in ((0, 28, 38, 3.8), (-24, 24, 28, 3.8), (24, 24, 28, 3.8), (0, -4, 27, 3.2), (-14, -6.5, 21, 3.2), (14, -6.5, 21, 3.2)): c.ball((x, y, z), r, k=0)
-    p.put(c.look((64, 64)), "gold", gloss=.9, ink=.8, metal=.5)
-    p.over((1, 1, 1), cover(stroke([(35, 82), (38, 74), (41, 69)], [.5, 2.8, .6])) * .7); p.over((1, 1, 1), cover(stroke([(50, 49), (55, 38), (62, 27)], [.4, 2.2, .4])) * .7)
+def iron_blood(p):   # a drop of blood in an iron setting
+    q = curve([(64, -4), (73, 20), (93, 48), (107, 78), (98, 110), (64, 125), (30, 110), (21, 78), (35, 48), (55, 20), (64, -4)], 8)[:-1]; d = poly(q)
+    p.put(flat(d, 6, 6, "round"), "iron", metal=.8, gloss=.7, tone=.04); p.over(INK, cover(d + 9.5)); f = flat(d + 11, 26, 24, "round"); p.put(f, "blood", gloss=1.0, shine=16, metal=.05, tone=.12, ink=0)
+    for x, y in ((64, 119.5), (37, 107.5), (91, 107.5), (26.5, 81), (101.5, 81), (37, 54), (91, 54), (53, 29), (75, 29)): p.put(flat(disc(x, y, 3.2), 3, how="round"), "body", tone=.18, gloss=.9, ink=.8)
+    p.over((1, 1, 1), cover(stroke([(41, 88), (42, 74), (51, 58)], [.6, 3.2, .8])) * .85); p.over((1, 1, 1), cover(disc(43, 97, 2.2)) * .7)
 
 
 @icon
@@ -880,11 +881,11 @@ def battle_rage(p):   # a war mask screaming, split by its own fury
 
 @icon
 def giant_form(p):   # so big that trees stand round your ankles
-    c = man((64, 11, 14), (64, 28), (64, 70), [[(35, 32), (17, 56, 6), (29, 80, 16)], [(93, 32), (111, 56, 6), (99, 80, 16)]], [[(51, 76), (42, 96, 6), (42, 112, 0), (35, 118, 10)], [(77, 76), (86, 96, 6), (86, 112, 0), (93, 118, 10)]], bulk=1.95, r=10.5)
-    for x in (-1, 1): c.ball((64 + x * 10.5, 41, 13), (12, 9, 7.5), k=2.5)
+    c = man((64, 14, 16), (64, 30), (64, 72), [[(31, 33), (9, 58, 8), (21, 88, 20)], [(97, 33), (119, 58, 8), (107, 88, 20)]], [[(52, 78), (45, 97, 6), (43, 112, 0), (35, 118, 10)], [(76, 78), (83, 97, 6), (85, 112, 0), (93, 118, 10)]], bulk=2.05, r=10)
+    for x in (-1, 1): c.ball((64 + x * 12, 40, 12), (14, 8.5, 6), k=4); c.ball((64 + x * 43, 90, 22), 11.5, k=2)
     p.put(c.look((0, 0)), {0: "body>leather:.18", 1: "body>night:.15", 2: "iron>body:.45", 3: "leather>night:.3", 4: "blood>night:.3"}, gloss=.3, metal=.12, tex=.1)
-    for x in (60, 68): p.over(hexc("#ffe890"), cover(disc(x, 12.4, 2.5, 1.5))); p.glow(disc(x, 12, 2.4), "#ffa030", 7, .8)
-    for x, y, h in ((9, 121, 27), (23, 122, 18), (59, 122, 18), (71, 123, 13), (106, 122, 17), (120, 121, 26)):
+    for x in (60, 68): p.over(hexc("#ffe890"), cover(disc(x, 15.4, 2.7, 1.7))); p.glow(disc(x, 15, 2.4), "#ffa030", 7, .8)
+    for x, y, h in ((3, 122, 26), (17, 123, 17), (60, 123, 18), (71, 124, 13), (112, 123, 17), (126, 122, 25)):
         d = join(*[poly([(x, y - h * t), (x + h * w, y - h * (t - .42)), (x - h * w, y - h * (t - .42))]) for t, w in ((1.0, .22), (.8, .29), (.58, .36))]); p.put(flat(d, 4), "hunter>night:.35", tone=.1, metal=0)
 
 
@@ -948,7 +949,7 @@ def overheal(p):   # more life than the heart can hold turns to a shield
 def guardian_shell(p):   # a great shell, lit in its seams
     e = np.hypot((X - 64) / 47, (Y - 64) / 55); dome = np.sqrt(np.clip(1 - e * e, 0, 1)) * 30; sd = np.array([(64, 64), (64, 34), (64, 94), (39, 49), (89, 49), (39, 79), (89, 79), (44, 18), (84, 18), (44, 110), (84, 110)], F)
     q = np.sort(np.stack([np.hypot(X - x, (Y - y)) for x, y in sd]), 0); seam = (q[1] - q[0]) / 2; core = 1 - ss(.78, .80, e); ang = np.arctan2(Y - 64, X - 64); rim = np.abs(((ang * 18 / (2 * math.pi)) % 1) - .5) * 2 * math.pi / 18 * 48
-    sm = np.where(core > .5, np.minimum(seam, (.79 - e) * 48), np.minimum(6.5 - np.abs(rim - 6.5) if False else 8.4 - rim, (e - .80) * 48)); z = dome + np.sqrt(1 - (1 - np.clip(sm / 6, 0, 1)) ** 2) * 6
+    sm = np.where(core > .5, np.minimum(seam, (.79 - e) * 48), np.minimum(8.4 - rim, (e - .80) * 48)); z = dome + np.sqrt(1 - (1 - np.clip(sm / 6, 0, 1)) ** 2) * 6
     f = Form(cover(np.where(e < 1, -1, 1) * np.abs(1 - e) * 47), z, m=(sm < 1.3).astype(np.int16)); p.put(f, {0: "body", 1: "fire"}, gloss=.8, shine=16, metal=.2, tone=-.05, crease=0)
     p.over(hexc("#ffd070"), (1 - ss(.4, 1.5, sm)) * f.a); p.glow(sm * .8, "#ff7030", 5, .45)
 
@@ -977,39 +978,55 @@ def fast_feet(p):   # a winged boot
 
 
 @icon
-def momentum(p):   # each blow bigger than the last
-    u = np.array([math.cos(math.radians(-32)), math.sin(math.radians(-32))]); o = np.array([-u[1], u[0]]); x = 0
-    for i, h in enumerate((13, 20, 29, 41, 56)):
-        c = np.array([8, 104]) + u * x; b = h * .44; x += h * .62 + 3; t = i / 4
-        q = [c + u * h * .62, c - o * h - u * h * .30, c - o * h * .86 - u * (h * .30 + b * .55), c + u * (h * .62 - b * 1.15), c + o * h * .86 - u * (h * .30 + b * .55), c + o * h - u * h * .30]
-        p.put(flat(poly(q), b * .5, b * .42), "speed>%s:%.2f" % (("night", .5 - t) if t < .5 else ("white", (t - .5) * .8)), tone=.02 + .12 * t, metal=.35, gloss=.6)
-    glint(p, 116, 32, 15, "#ffffff", "#c8a8ff")
+def momentum(p):   # a flail that swings faster with every round
+    C0 = np.array([44, 84.0]); at = lambda a, r=60: (C0[0] + r * math.cos(math.radians(a)), C0[1] + r * math.sin(math.radians(a)))
+    p.put(flat(stroke([at(a, 60 - .02 * max(0, -60 - a)) for a in np.linspace(-226, -40, 26)], np.linspace(.4, 17, 26), straight=True), 15, 8, "round"), "speed", tone=.10, metal=.15, gloss=.5)
+    p.over(ramp("speed", 1.0), cover(stroke([at(a, 65) for a in np.linspace(-190, -52, 20)], np.linspace(.2, 3.4, 20), straight=True)) * .85); p.over(ramp("speed", .2), cover(stroke([at(a, 53) for a in np.linspace(-180, -52, 20)], np.linspace(.2, 2.6, 20), straight=True)) * .7)
+    B = np.array(at(-38, 62)); u = (C0 - B) / np.linalg.norm(C0 - B); c = Clay()
+    for i in range(4):
+        m = B + u * (27 + i * 10.5); e = u * 5.2; o = np.array([-u[1], u[0]]) * 3.6; t = np.linspace(0, 2 * math.pi, 9)
+        c.path([(*(m + e * math.cos(v) + (o * math.sin(v) if i % 2 == 0 else 0)), 0 if i % 2 == 0 else 3.6 * math.sin(v)) for v in t], [2.1] * 9, k=0, n=2)
+    p.put(c.look((0, 0)), "iron>speed:.2", metal=.8, gloss=.7)
+    p.put(flat(poly([(50, 77), (42, 70), (-2, 124), (8, 132)]), 6, how="round"), "leather", tex=.1); p.put(flat(stroke([(52, 84), (38, 72)], [4.2, 4.2]), 4, how="round"), "gold", metal=.6); p.put(flat(stroke([(12, 132), (-6, 117)], [4.6, 4.6]), 4, how="round"), "gold", metal=.6)
+    c = Clay(); c.ball((0, 0, 0), 19, m=0)
+    for v in ((1, 0, .1), (-1, 0, .1), (0, 1, .1), (0, -1, .1), (.7, .7, .1), (-.7, .7, .1), (.7, -.7, .1), (-.7, -.7, .1), (0, 0, 1), (.6, .15, .75), (-.6, -.1, .75), (.1, .62, .75), (-.1, -.62, .75)): v = unit(v); c.rod(v * 15, v * 31, 6.4, .4, k=.3, m=1)
+    p.put(c.look(B), {0: "iron>speed:.35", 1: "iron>white:.4"}, metal=.7, gloss=.7, tone=.03, ink=1.4)
 
 
 @icon
 def blink_strike(p):   # a blade out of a tear in the air
     for i in range(8):
-        a = i * 45 + 10; q = [(46 + r0 * .56 * math.cos(math.radians(a + d0)), 64 + r0 * math.sin(math.radians(a + d0))) for r0, d0 in ((44, -34), (52, 0), (60, 26))]; p.put(flat(stroke(q, [5, 5.5, .3]), 5, how="round"), "speed", tone=.05)
-    e = disc(46, 64, 27, 48); p.put(flat(np.abs(e + 2) - 4.5, 4.5, how="round"), "speed>white:.25", tone=.12, gloss=.7); p.over(hexc("#0a0616"), cover(e + 5)); p.glow(np.abs(e + 5), "#8a5cff", 14, .8)
-    g = Pic("speed"); blade(g, (22, 64), 90, 1.0, L=100, w=9.5, guard=0, hilt="iron", ink=1.4); k = (X > 45) | (e < -5); k = blur(k.astype(F), .3) * ss(24, 44, X)
-    p.over(INK, k * (1 - ss(1.1, 1.8, ndi.distance_transform_edt(g.a < .5) / S)) * (X > 24)); p.rgb = p.rgb * (1 - (g.a * k)[..., None]) + g.rgb * k[..., None]; p.a = np.maximum(p.a, g.a * k); glint(p, 112, 56, 12, "#ffffff", "#c0a0ff")
+        a = i * 45 + 10; q = [(40 + r0 * .58 * math.cos(math.radians(a + d0)), 64 + r0 * math.sin(math.radians(a + d0))) for r0, d0 in ((44, -34), (53, 0), (62, 26))]; p.put(flat(stroke(q, [5, 5.8, .3]), 5, how="round"), "speed", tone=.05)
+    e = disc(40, 64, 28, 48); p.put(flat(np.abs(e + 2) - 5, 5, how="round"), "speed>white:.25", tone=.12, gloss=.7); p.over(hexc("#0a0616"), cover(e + 5.5)); p.glow(np.abs(e + 5), "#8a5cff", 14, .8)
+    g = Pic("speed"); q = [(24, 48), (92, 52), (138, 64), (92, 76), (24, 80)]; g.put(flat(poly(q), 16, 12), "iron>white:.3", ink=1.5, metal=.6, gloss=.7, tone=.05); g.put(flat(line((20, 64), (88, 64), 3.0, 1.4), 2.4, -2, "round"), "iron", ink=0, metal=.5, tone=-.10, drop=False)
+    k = ((X > 40) | (e < -5.5)) * ss(20, 44, X); q = g.a * k; p.rgb = p.rgb * (1 - q[..., None]) + g.rgb * k[..., None]; p.a = np.maximum(p.a, q)
+    p.glow(np.where(X > 40, 99, np.abs(e + 5)), "#a070ff", 12, .6); glint(p, 121, 58, 17, "#ffffff", "#c0a0ff")
 
 
 @icon
 def quick_soul(p):   # a soul on the turn: the wait runs out sooner
-    p.put(flat(stroke(arc(64, 66, 47, -52, 212, 30), np.linspace(.6, 7.5, 30), straight=True), 7, how="round"), "speed>iron:.25", metal=.6, tone=.10)
+    p.put(flat(stroke(arc(64, 66, 47, -52, 212, 80), np.linspace(.6, 7.5, 80), straight=True), 7, how="round"), "speed>iron:.25", metal=.6, tone=.10)
     a = math.radians(214); p.put(flat(poly(turned([(0, -25), (17, 5), (0, 0), (-17, 5)], 214 + 180 - 4, (64 + 47 * math.cos(a), 66 + 47 * math.sin(a)))), 6), "speed>white:.3", tone=.15, metal=.4)
     flames(p, [([(64, 94), (50, 72), (62, 52), (52, 24)], 15), ([(68, 94), (80, 76), (74, 62), (84, 44)], 11), ([(64, 98), (62, 86), (64, 80), (64, 68)], 19)], "speed", k=5)
     for x in (57, 71): p.over(hexc("#1a0e3a"), cover(blob([(x - 4, 79), (x, 77), (x + 4, 80 + (x - 64) * -.15), (x + 1, 87), (x - 2, 86)])))
 
 
+def helm():
+    """a closed helmet, face to the eye. Parts 0 steel, 1 its slit and breath holes, 2 its bands"""
+    c = Clay(); c.ball((0, -8, 0), (23, 25, 25)); c.cyl((0, 9, 0), 22.5, 17, 4, k=3); c.rod((0, 24, 4), (0, 31, 8), 20, 15, k=4); c.rod((0, -10, 16), (0, 26, 26), 10, 8, k=5)
+    c.box((0, -4, 24), (19, 2.6, 14), 1.2, k=.6, m=1, cut=True); c.cyl((0, -10.5, 0), 25, 2.8, 1.4, k=.6, m=2); c.rod((0, -33, 6), (0, -10, 26), 2.6, 3, k=.6, m=2); c.rod((0, -10, 27.5), (0, 27, 34), 2.8, 2.2, k=.6, m=2)
+    for x in (-1, 1):
+        for i in range(3): c.rod((x * (8 + i * 3.6), 7 + i * 1.4, 20), (x * (8 + i * 3.6), 16 + i * .6, 40), 1.35, k=.3, m=1, cut=True)
+    return c
+
+
 @icon
-def shadow_twin(p):   # you, and what stands up behind you
-    pose = [[(84, 40), (104, 34, 8), (112, 10, 10)], [(44, 40), (28, 56, 8), (42, 72, 14)]], [[(54, 80), (42, 98, 6), (40, 116), (31, 121, 6)], [(74, 80), (88, 97, 6), (92, 116), (102, 121, 6)]]
-    f = man((64, 17, 4), (64, 32), (64, 72), *pose, bulk=1.75, r=11.5).look((0, 0)); big = moved(f, (0, 0), 1.16, about=(64, 124))
-    p.put(big, "night>speed:.15", tone=-.04, gloss=.25, metal=.2, rimk=1.6, rim="speed", ink=1.2, crease=0)
-    for x in (59, 69): p.over(hexc("#f0e0ff"), cover(blob([(x - 4, 0 + (69 - x) * .25 - 1.2), (x, -2), (x + 4, 0 + (x - 59) * .25 - 1.2), (x, 2)]))); p.glow(disc(x, 0, 3), "#a88aff", 10, .9)
-    p.put(moved(f, (0, 2), .66, about=(64, 124)), {0: "speed>white:.35", 1: "speed>white:.5", 2: "white>speed:.2", 3: "speed>night:.4", 4: "speed>night:.2"}, tone=.10, gloss=.6)
+def shadow_twin(p):   # you, and the shadow that strikes when you do
+    f = helm().look((42, 80), 1.24, rot(2, -24, 0)); g = moved(f, (42, -36), 1.12, about=(42, 80))
+    flames(p, [([(66, 40), (58, 18), (70, 6), (60, -14)], 13), ([(84, 26), (80, 4), (92, -8), (84, -26)], 13), ([(104, 40), (112, 18), (106, 4), (118, -14)], 12), ([(116, 62), (128, 44), (122, 32), (132, 16)], 9)], "night>speed:.62", k=6, line="#060310")
+    p.put(g, {0: "night>speed:.24", 1: "night", 2: "speed>night:.35"}, tone=-.05, gloss=.3, metal=.3, rimk=1.6, rim="speed", ink=1.6)
+    for x, w in ((66, 6), (86, 8)): d = blob([(x - w, 39.5), (x, 37.4), (x + w, 38.6), (x + w * .7, 43.4), (x - w * .7, 43.4)], 5); p.over(hexc("#f6eaff"), cover(d)); p.glow(d, "#b48aff", 13, 1.0)
+    p.put(f, {0: "white>speed:.26", 1: "night", 2: "speed"}, tone=.0, gloss=.8, metal=.55, ink=1.8)
 
 
 @icon
@@ -1017,8 +1034,8 @@ def time_break(p):   # an hourglass breaking, its sand hanging still
     c = Clay()
     for y in (-52, 52): c.cyl((0, y, 0), 34, 5.5, 2.2, k=0, m=1); c.cyl((0, y * .87, 0), 28, 3, 1.4, k=0, m=2)
     for x in (-1, 1): c.rod((x * 28, -46, -6), (x * 28, 46, -6), 3.4, k=0, m=1); c.ball((x * 28, 0, -6), 5.4, k=0, m=2)
-    p.put(c.look((64, 64), 1.0, rot(-10, 0, 0)), {0: "speed", 1: "iron>speed:.45", 2: "gold"}, metal=.6)
-    c = Clay(); c.ball((0, -24, 0), (21, 19, 19), k=0); c.ball((0, 24, 0), (21, 19, 19), k=0); c.rod((0, -14, 0), (0, 14, 0), 6, 6, k=7); g = c.look((64, 64)); hole = poly([(68, 36), (92, 22), (96, 52), (78, 56), (74, 47)]); g.a = g.a * (1 - cover(hole)); p.put(g, "speed>night:.45", gloss=1.0, shine=16, metal=0, tone=.02)
+    p.put(c.look((64, 64), 1.0, rot(-10, 0, 0)), {0: "speed", 1: "iron>speed:.55", 2: "gold"}, metal=.5, tone=.12)
+    c = Clay(); c.ball((0, -24, 0), (21, 19, 19), k=0); c.ball((0, 24, 0), (21, 19, 19), k=0); c.rod((0, -14, 0), (0, 14, 0), 6, 6, k=7); g = c.look((64, 64)); hole = poly([(68, 36), (92, 22), (96, 52), (78, 56), (74, 47)]); g.a = g.a * (1 - cover(hole)); p.put(g, "speed>night:.30", gloss=1.0, shine=16, metal=0, tone=.07)
     for d in (both(disc(64, 40, 17, 15), 38 - Y), both(disc(64, 88, 17, 15), 82 - Y + np.abs(X - 64) * .35), line((64, 52), (64, 82), 1.7)): p.over(ramp("speed>white:.55", .55 + .35 * np.clip((70 - X) / 30, 0, 1)), cover(both(d, -hole)))
     for q in ([(74, 18), (86, 6), (90, 20)], [(94, 22), (110, 12), (108, 32)], [(98, 40), (118, 38), (106, 54)], [(88, 54), (100, 62), (86, 68)], [(80, 30), (92, 32), (84, 42)]): p.put(flat(poly(q), 4), "white>speed:.3", tone=.1, gloss=.8, metal=.2)
     for x, y in ((104, 72), (112, 62), (98, 84), (116, 22)): p.over(INK, cover(disc(x, y, 3))); p.over(hexc("#e8dcff"), cover(disc(x, y, 1.9)))
@@ -1039,7 +1056,7 @@ def backstabber(p):   # a dagger between the shoulders
 @icon
 def perfect_timing(p):   # the hand strikes the one bright moment
     c = Clay(); c.cyl((0, 0, 0), 47, 6, 3, k=0, m=0, R=rot(90)); c.cyl((0, 0, 6), 38, 5, 1, k=0, m=1, R=rot(90), cut=True); c.cyl((0, -51, 0), 6.5, 6, 2, k=.5, m=0); c.path([(-9, -58, 0), (-7, -69, 0), (7, -69, 0), (9, -58, 0)], [2.6] * 4, k=0, m=0)
-    p.put(c.look((62, 70)), {0: "iron>speed:.3", 1: "night"}, metal=.7, tone=.03)
+    p.put(c.look((62, 70)), {0: "speed>white:.30", 1: "night>speed:.30"}, metal=.55, tone=.06)
     d = both(disc(62, 70, 36), 15 - np.hypot(X - 62, Y - 70), np.abs(np.arctan2(Y - 70, X - 62) + math.radians(45)) * 30 - 13); p.put(flat(d, 3, 3), "speed>white:.35", tone=.15, ink=1.0); p.glow(d, "#c8a8ff", 12, .5)
     for i in range(12):
         a = math.radians(i * 30); u = np.array([math.cos(a), math.sin(a)]); q = np.array([62, 70.0]); p.over(hexc("#c8b8f0"), cover(line(q + u * 28, q + u * 33.5, 1.7)) * (0 if i in (10, 11) else 1))
@@ -1050,9 +1067,9 @@ def perfect_timing(p):   # the hand strikes the one bright moment
 @icon
 def afterimage(p):   # you are gone; the you they strike at is only light
     a = man((38, 18), (36, 32), (34, 70), [[(20, 36), (8, 54, 8), (20, 70, 12)], [(52, 36), (66, 48, 10), (72, 30, 12)]], [[(28, 76), (20, 96, 6), (17, 116), (27, 121, 6)], [(42, 76), (50, 95, 4), (48, 116), (59, 121, 4)]], bulk=1.42, r=10.5)
-    f = a.look((0, 0)); echo(p, f, "speed>white:.45", a=1.0, ink=1.6)
+    f = a.look((0, 0)); echo(p, f, "speed>white:.75", a=1.0, ink=1.6); p.glow(1 - f.a * 99, "#a88aff", 1, .28)
     c = man((112, 50, 8), (102, 60, 8), (80, 82, 8), [[(104, 66, 18), (122, 78, 22), (132, 64, 24)], [(92, 58, 0), (74, 56, -4), (64, 68, -2)]], [[(86, 88, 14), (108, 96, 18), (102, 116, 16), (114, 120, 16)], [(76, 86, 4), (60, 102, 2), (42, 106, 0), (38, 115, 0)]], bulk=1.25, r=10)
-    p.put(c.look((0, 0)), {0: "speed", 1: "speed>night:.2", 2: "iron>speed:.3", 3: "night", 4: "speed>night:.4"}, tone=.05, gloss=.5); p.over((1, 1, 1), cover(disc(118, 50, 2.6, 1.5)))
+    p.put(c.look((0, 0)), {0: "speed>night:.12", 1: "speed>night:.3", 2: "iron>speed:.3", 3: "night", 4: "blood>speed:.3"}, tone=.03, gloss=.5, ink=1.5); p.over((1, 1, 1), cover(disc(118, 50, 2.6, 1.5)))
 
 
 @icon
@@ -1062,7 +1079,7 @@ def vanishing_smoke(p):   # a hood with nothing in it but eyes, going up in smok
         c = Clay()
         for x, y, r in l: c.ball((x, y, z + (y - 40) * .5), (r, r * .92, r), k=k)
         p.put(c.look((64, 64)), n, tone=t, metal=0, gloss=.08, tex=.12, grain=9, crease=3)
-    cloud([(s * (44 + dx), y, r) for s in (-1, 1) for dx, y, r in ((2, 24, 14), (8, 10, 11), (-2, 4, 11), (5, -8, 9.5), (-1, -17, 8), (5, -25, 6.4), (1, -33, 4.6), (6, -40, 3))], "speed>white:.15", -.08)
+    cloud([(s * x + dx, y, r) for s, dx in ((-1, 0), (1, 3)) for x, y, r in ((42, 22, 15), (52, 10, 11), (36, 8, 12), (45, -5, 9 + dx))] + [(-39, -17, 5.5), (46, -22, 6), (41, -33, 3.6)], "speed>white:.15", -.08, k=3)
     c = Clay(); c.ball((0, -14, 0), (31, 35, 24)); c.rod((0, -48, -6), (7, -59, -10), 10, 2, k=6); c.rod((0, 6, 0), (0, 28, 0), 30, 34, k=6); c.ball((0, -8, 22), (19.5, 25, 20), k=2.5, m=1, cut=True); f = c.look((64, 64))
     p.put(f, {0: "speed>night:.35", 1: "night"}, metal=0, gloss=.3, tex=.08)
     for x in (-1, 1): d = blob([(64 + x * 4, 58.5), (64 + x * 14, 50.5), (64 + x * 15, 58), (64 + x * 9.5, 62)]); p.over(hexc("#f4eaff"), cover(d)); p.glow(d, "#b890ff", 10, .9)
@@ -1070,9 +1087,9 @@ def vanishing_smoke(p):   # a hood with nothing in it but eyes, going up in smok
 
 
 @icon
-def shadow_daggers(p):   # a fan of daggers let go at once
-    for a in (-42, 42, -21, 21, 0):
-        u = math.radians(a); blade(p, (64 + 46 * math.sin(u), 126 - 46 * math.cos(u)), a, 1.0, L=74, w=9.6, mat="speed>%s" % ("white:.35" if a == 0 else "night:.10"), hilt="iron>speed:.15", grip="speed>night:.4", guard=12, leaf=.18, tone=.06 if a else .1, gem="speed>white:.4")
+def shadow_daggers(p):   # three daggers let go at once
+    for a in (-30, 30, 0):
+        u = math.radians(a); blade(p, (64 + 46 * math.sin(u), 126 - 46 * math.cos(u) + (6 if a else 0)), a, 1.3 if a == 0 else 1.18, L=70, w=7.6, mat="speed>white:%s" % (.45 if a == 0 else .18), hilt="iron>speed:.12", grip="speed>night:.5", guard=12, leaf=.16, tone=.10, gem="speed>white:.4", ink=1.4)
 
 
 # ---------------------------------------------------------------- Hunter
@@ -1114,7 +1131,7 @@ def limit_break(p):   # a chain bursting
 
 @icon
 def lone_duel(p):   # two blades, nobody else
-    blade(p, (34, 98), 39, 1.04, L=92, w=8.2, guard=18, mat="iron>night:.5", hilt="iron>night:.2", grip="night", ink=1.3); blade(p, (94, 98), -39, 1.04, L=92, w=8.2, guard=18, mat="hunter>white:.35", hilt="gold", grip="leather", ink=1.3, tone=.08)
+    blade(p, (34, 98), 39, 1.04, L=92, w=8.2, guard=18, mat="iron>speed:.2", hilt="iron", grip="night>speed:.4", ink=1.3, tone=.03); blade(p, (94, 98), -39, 1.04, L=92, w=8.2, guard=18, mat="hunter>white:.35", hilt="gold", grip="leather", ink=1.3, tone=.08)
     glint(p, 64, 60, 24, "#ffffff", "#b0ff80", inner=.22, n=4, deg=0); glint(p, 64, 60, 12, "#ffffff", "#b0ff80", inner=.35, n=4, deg=45)
 
 
@@ -1130,29 +1147,29 @@ def bigger_they_are(p):   # a crowned giant's skull, and the sword that did it
 
 @icon
 def against_the_crowd(p):   # one against a wall of them
-    L0 = ((0, -38, 14.5, -20), (-31, -24, 14.5, -8), (31, -24, 14.5, -8), (-54, 2, 14.5, 6), (54, 2, 14.5, 6)); c = Clay()
+    L0 = ((0, -26, 20, -20), (-41, -2, 20, -6), (41, -2, 20, -6)); c = Clay()
     for x, y, r, z in L0:
-        for h in (-1, 1): c.path([(x + h * r * .6, y - r * .55, z), (x + h * r * 1.15, y - r * .95, z + 2), (x + h * r * 1.05, y - r * 1.75, z + 5)], [4.6, 3.2, .3], k=.6, m=1)
-        c.ball((x, y, z), (r, r * 1.05, r), k=0); c.rod((x - r * .5, y - r * .15, z + r * .7), (x + r * .5, y - r * .15, z + r * .7), r * .28, k=1.5); c.rod((x - r * .95, y + r * 1.55, z - 3), (x + r * .95, y + r * 1.55, z - 3), r * .66, k=1.5); c.rod((x, y + r * 1.7, z - 4), (x * .9, y + r * 3.4, z - 4), r * 1.15, r * 1.0, k=3)
-    f = c.look((64, 62)); p.put(f, {0: "night>hunter:.3", 1: "bone>hunter:.35"}, metal=.1, gloss=.2, rimk=1.2, tone=-.03, fade=1 - ss(100, 118, Y))
+        for h in (-1, 1): c.path([(x + h * r * .6, y - r * .55, z), (x + h * r * 1.12, y - r * .95, z + 2), (x + h * r * 1.0, y - r * 1.8, z + 5)], [6.4, 4.6, .3], k=.6, m=1)
+        c.ball((x, y, z), (r, r * 1.05, r), k=0); c.rod((x - r * .5, y - r * .15, z + r * .7), (x + r * .5, y - r * .15, z + r * .7), r * .28, k=1.5); c.rod((x, y + r * .7, z - 5), (x, y + r * 2.7, z - 5), r * .5, r * 1.25, k=4)
+    f = c.look((64, 58)); p.put(f, {0: "iron>hunter:.12", 1: "bone>hunter:.25"}, metal=.25, gloss=.4, rimk=1.2, tone=-.10, fade=1 - ss(84, 108, Y))
     for x, y, r, z in L0:
-        for h in (-1, 1): d = poly([(64 + x + h * 2, 62 + y + 2.2), (64 + x + h * 9, 62 + y - 2.5), (64 + x + h * 8, 62 + y + 3.2)]); p.over(hexc("#ff7a30"), cover(d - .6)); p.over(hexc("#ffe070"), cover(d + .5)); p.glow(d, "#ff6a20", 6, .6)
-    q = man((62, 58, 30), (62, 70, 28), (62, 94, 28), [[(76, 73, 32), (94, 68, 36), (96, 50, 38)], [(48, 73, 32), (34, 84, 36), (44, 95, 40)]], [[(55, 98, 30), (44, 110, 34), (42, 123, 30), (33, 126, 34)], [(69, 98, 30), (81, 110, 34), (84, 123, 30), (92, 126, 34)]], bulk=1.32, r=9)
-    blade(p, (97, 47), 6, .95, L=62, w=8.4, guard=13, mat="white", ink=1.5, tone=.15); p.put(q.look((0, 0)), {0: "hunter", 1: "hunter>white:.4", 2: "iron>hunter:.3", 3: "leather", 4: "hunter>night:.4"}, tone=.10, gloss=.6, ink=1.6)
+        for h in (-1, 1): d = poly([(64 + x + h * 2.6, 58 + y + 3.2), (64 + x + h * 13, 58 + y - 3.4), (64 + x + h * 11, 58 + y + 4.6)]); p.over(hexc("#ff7a30"), cover(d - .7)); p.over(hexc("#ffe070"), cover(d + .8)); p.glow(d, "#ff6a20", 8, .6)
+    q = man((60, 48, 40), (60, 62, 38), (60, 90, 38), [[(76, 66, 42), (96, 60, 46), (98, 40, 48)], [(44, 66, 42), (28, 78, 46), (38, 92, 50)]], [[(52, 95, 40), (39, 108, 44), (36, 124, 40), (26, 127, 44)], [(68, 95, 40), (82, 108, 44), (86, 124, 40), (95, 127, 44)]], bulk=1.62, r=10.5)
+    blade(p, (99, 37), 6, 1.1, L=60, w=9, guard=13, mat="white", ink=1.8, tone=.15); p.put(q.look((0, 0)), {0: "hunter", 1: "hunter>white:.4", 2: "iron>hunter:.3", 3: "leather", 4: "hunter>night:.4"}, tone=.10, gloss=.6, ink=1.9)
 
 
 @icon
 def last_word(p):   # the headsman's axe, done
     c = Clay(); c.cyl((0, 0, 0), 45, 17, 3, k=0); c.cyl((0, -15.5, 0), 41, 3, 1.5, k=0, m=1); f = c.look((64, 106), 1.0, rot(-24, 0, 0)); p.put(f, {0: "wood", 1: "wood>bone:.45"}, metal=0, tex=.25, gloss=.1)
     for r in (33, 25, 16, 7): p.over(hexc("#5a3216"), cover(np.abs(disc(64, 91.5, r, r * .42)) - .55) * .8)
-    T = lambda q: turned(q, -38, (40, 52), 1.12)                                        # the axe: its edge down, its haft to the right, before it is turned
-    p.put(flat(poly(T([(-12, -5.6), (78, -6.2), (82, -1), (78, 4.8), (-12, 4.6)])), 5, how="round"), "wood>leather:.4", metal=0, gloss=.3, tex=.15)
-    for x in (52, 58, 64): p.put(flat(stroke(T([(x, -6), (x + 4, 5)]), [2.4, 2.4]), 2.2, how="round"), "hunter>night:.1", ink=.6, metal=0)
-    a = [(-10, -10), (10, -10), (13, 6), (24, 24), (44, 30), (32, 46), (6, 54), (-26, 51), (-46, 35), (-24, 26), (-12, 8)]; d = poly(curve(T(a), 5, True))
-    p.put(flat(d, 14, 9), "iron>white:.35", metal=.7, gloss=.7, tone=.08); p.over((1, 1, 1), cover(np.abs(d + 1.6) - .7) * cover(-poly(T([(-60, -20), (60, -20), (40, 28), (-40, 30)]))) * .75)
-    p.put(flat(poly(T([(-12, -14), (12, -14), (11, 9), (-11, 9)])), 5, 5, "round"), "iron>hunter:.35", metal=.7, tone=-.02); p.put(flat(blob(T([(0, 13), (9, 24), (0, 37), (-9, 24)]), 6), 6, 5, "round"), "hunter", gloss=1.0, shine=16, tone=.12, metal=0, ink=1.2)
+    T = lambda q: turned(q, -38, (38, 47), 1.3)                                         # the axe: its edge down, its haft to the right, before it is turned
+    p.put(flat(poly(T([(-12, -5.2), (58, -5.8), (62, -1), (58, 4.4), (-12, 4.2)])), 6, how="round"), "wood>leather:.4", metal=0, gloss=.3, tex=.15)
+    for x in (38, 44, 50): p.put(flat(stroke(T([(x, -5.6), (x + 3.4, 4.6)]), [2.8, 2.8]), 2.6, how="round"), "hunter>night:.1", ink=.6, metal=0)
+    a = [(-10, -10), (10, -10), (13, 6), (24, 22), (42, 27), (31, 42), (6, 49), (-26, 46), (-44, 31), (-24, 24), (-12, 8)]; d = poly(curve(T(a), 5, True))
+    p.put(flat(d, 15, 10), "iron>white:.35", metal=.7, gloss=.7, tone=.08); p.over((1, 1, 1), cover(np.abs(d + 1.8) - .8) * cover(-poly(T([(-60, -20), (60, -20), (38, 25), (-38, 27)]))) * .75)
+    p.put(flat(poly(T([(-12, -13), (12, -13), (11, 8.5), (-11, 8.5)])), 6, 6, "round"), "iron>hunter:.35", metal=.7, tone=-.02); p.put(flat(blob(T([(0, 12), (8.5, 22), (0, 34), (-8.5, 22)]), 6), 7, 6, "round"), "hunter", gloss=1.0, shine=16, tone=.12, metal=0, ink=1.2)
     w = both(poly([(0, 101), (36, 100), (62, 97), (92, 91), (112, 84), (112, 118), (0, 118)]), disc(64, 91.5, 41, 17.5)); p.over(ramp("wood>bone:.45", np.clip(.60 - (X - 64) * .004, 0, 1)), cover(w)); p.over(INK, cover(np.abs(stroke([(40, 100), (62, 97.4), (84, 93)], [0, 0, 0])) - 1.0))
-    crack(p, [[(60, 98), (52, 106), (58, 115), (54, 124)], [(76, 95), (83, 105), (79, 114)]], 1.5, "#d8ff90", "#7ad06a")
+    crack(p, [[(60, 98), (52, 106), (58, 115), (54, 124)], [(76, 95), (83, 105), (79, 114)]], 1.8, "#d8ff90", "#7ad06a")
 
 
 @icon
@@ -1189,22 +1206,22 @@ def wolfhead():
 def wolf_pack(p):   # ghost wolves, one ahead of the others
     w = wolfhead()
     for x, a in ((-1, 26), (1, -26)):
-        f = w.look((64 + x * 40, 42), 1.02, rot(0, a, x * 6)); p.put(f, {0: "missions>night:.42", 1: "night", 2: "night", 3: "white", 4: "fire"}, gloss=.3, metal=.05, tone=-.02)
-        for e in (-1, 1): d = disc(64 + x * 40 + e * 9.4 - x * 8, 38 + e * x * 1.2, 3.6, 2.2); p.over(hexc("#fff3b8"), cover(d)); p.glow(d, "#ffb020", 7, .7)
-    p.put(w.look((64, 76), 1.42), {0: "missions>white:.35", 1: "night", 2: "night", 3: "white", 4: "fire"}, gloss=.3, metal=.05, tone=-.03, ink=1.6)
-    for x in (50.4, 77.6): p.over(hexc("#fffbe0"), cover(disc(x, 69.6, 4.4, 2.8))); p.glow(disc(x, 69.6, 4), "#ffb020", 9, .8)
+        f = w.look((64 + x * 43, 40), 1.06, rot(0, a, x * 6)); echo(p, f, "missions>white:.45", a=1.0, ink=1.5)
+        for e in (-1, 1): d = disc(64 + x * 43 + e * 9.8 - x * 8.4, 35.8 + e * x * 1.2, 4.0, 2.4); p.over(hexc("#ffffff"), cover(d)); p.glow(d, "#ffd060", 9, .9)
+    p.put(w.look((64, 74), 1.44), {0: "missions>white:.45", 1: "night", 2: "night", 3: "white", 4: "fire"}, gloss=.35, metal=.05, tone=.02, ink=1.8)
+    for x in (50.2, 77.8): p.over(hexc("#fffbe0"), cover(disc(x, 67.5, 4.6, 3.0))); p.glow(disc(x, 67.5, 4), "#ffa010", 10, .9)
 
 
 @icon
 def dragons_breath(p):   # a dragon's head and one straight beam of fire
-    b = [(58, 58), (143, 92), (133, 101), (149, 117), (130, 114), (124, 133), (50, 76)]; p.put(flat(poly(b), 9, 6, "round"), "fire", tone=.12, metal=0, rim="fire", ink=1.6); p.over(hexc("#fff4c0"), cover(poly([(60, 64), (133, 97), (124, 102), (136, 113), (124, 110), (119, 121), (56, 71)]))); p.over((1, 1, 1), cover(poly([(62, 66), (124, 100), (118, 111), (59, 69.5)])))
-    c = Clay(); c.ball((-14, -10, 0), (21, 18, 16)); c.rod((-4, -12, 0), (30, 4, 0), 13, 8, k=5); c.ball((34, 1, 4), (7, 6, 7), k=3); c.rod((-14, 6, 0), (18, 25, 0), 9.5, 6, k=5); c.path([(-22, -8, -4), (-38, 10, -6), (-36, 46, -6)], [16, 16.5, 20], k=6)
-    c.path([(-20, -20, 8), (-40, -36, 10), (-60, -36, 8)], [7.5, 6, .5], k=1.5, m=1); c.path([(-28, -12, 12), (-46, -18, 14), (-60, -10, 12)], [6, 4.6, .5], k=1.5, m=1); c.rod((2, -22, 6), (-6, -36, 6), 5, .4, k=1.5, m=1); c.rod((14, -16, 6), (10, -28, 6), 4, .4, k=1.5, m=1); c.rod((36, -4, 4), (40, -14, 5), 3.6, .4, k=1, m=1)
-    c.rod((-10, -17, 13), (10, -16, 12), 4.4, 3.4, k=2); c.ball((-1, -9.5, 13), (5, 3.4, 4), k=.4, m=2); c.ball((38, 0, 11), (2.4, 1.6, 2.4), k=.4, m=3, cut=True); c.rod((-14, 14, 8), (-26, 28, 8), 5, .4, k=1.5, m=1); c.rod((-50, 8, 0), (-66, 6, 0), 5.5, .4, k=1.5, m=1); c.rod((-54, 28, 0), (-70, 28, 0), 5.5, .4, k=1.5, m=1)
+    b = [(64, 60), (140, 98), (130, 105), (146, 123), (126, 119), (119, 137), (54, 82)]; p.put(flat(poly(b), 10, 7, "round"), "fire", tone=.12, metal=0, rim="fire", ink=1.6); p.over(hexc("#fff4c0"), cover(poly([(66, 67), (131, 102), (121, 106), (132, 117), (120, 115), (115, 126), (60, 76)]))); p.over((1, 1, 1), cover(poly([(68, 70), (122, 104), (115, 115), (63, 74.5)])))
+    c = Clay(); c.ball((-14, -10, 0), (21, 18, 16)); c.rod((-4, -12, 0), (30, 4, 0), 13, 8, k=5); c.ball((34, 1, 4), (7, 6, 7), k=3); c.rod((-14, 6, 0), (18, 25, 0), 9.5, 6, k=5); c.path([(-22, -8, -4), (-36, 10, -6), (-34, 36, -6)], [16, 16.5, 19], k=6)
+    c.path([(-20, -20, 8), (-38, -36, 10), (-56, -37, 8)], [8, 6.6, .5], k=1.5, m=1); c.path([(-28, -12, 12), (-46, -18, 14), (-58, -11, 12)], [6.6, 5, .5], k=1.5, m=1); c.rod((2, -22, 6), (-6, -36, 6), 5, .4, k=1.5, m=1); c.rod((14, -16, 6), (10, -28, 6), 4, .4, k=1.5, m=1); c.rod((36, -4, 4), (40, -14, 5), 3.6, .4, k=1, m=1)
+    c.rod((-10, -17, 13), (10, -16, 12), 4.4, 3.4, k=2); c.ball((-1, -9.5, 13), (5, 3.4, 4), k=.4, m=2); c.ball((38, 0, 11), (2.4, 1.6, 2.4), k=.4, m=3, cut=True); c.rod((-14, 14, 8), (-25, 28, 8), 5, .4, k=1.5, m=1); c.rod((-46, 6, 0), (-58, 4, 0), 5.5, .4, k=1.5, m=1); c.rod((-46, 24, 0), (-58, 24, 0), 5.5, .4, k=1.5, m=1)
     for x, y, l in ((36, 8, 10), (27, 6.5, 8), (18, 4, 7)): c.rod((x, y, 6), (x - 1, y + l, 7), 2.8, .3, k=.2, m=4)
     for x, y, l in ((17, 20, 8), (8, 17, 7)): c.rod((x, y, 7), (x + 2, y - l, 8), 2.6, .3, k=.2, m=4)
-    c.box((-30, 66, 0), (60, 14, 40), 1, k=.5, cut=True); p.put(c.look((50, 48), 1.06, rot(0, 0, 6)), {0: "missions>fire:.16", 1: "bone", 2: "fire", 3: "night", 4: "white"}, metal=.35, tex=.18, grain=3, gloss=.5); p.glow(poly(b), "#ffa030", 14, .5)
-    p.over((1, 1, 1), cover(disc(49.8, 37.6, 2.4, 1.7)))
+    c.box((-30, 54, 0), (60, 14, 40), 1, k=.5, cut=True); p.put(c.look((56, 45), 1.36, rot(0, 0, 6)), {0: "missions>fire:.14", 1: "bone", 2: "fire", 3: "night", 4: "white"}, metal=.35, tex=.16, grain=3.4, gloss=.5, tone=.03); p.glow(poly(b), "#ffa030", 14, .5)
+    p.over((1, 1, 1), cover(disc(56, 31.5, 3.0, 2.1)))
 
 
 @icon
@@ -1264,22 +1281,28 @@ def black_sun(p):   # a dead star that pulls everything in
 @icon
 def riders_fury(p):   # a war horse at full gallop, its mane on fire
     flames(p, [([(58, 30), (40, 16), (24, 20), (4, 2)], 12), ([(48, 46), (28, 36), (14, 42), (-8, 28)], 13), ([(42, 64), (22, 60), (8, 68), (-12, 58)], 13), ([(38, 84), (18, 84), (6, 94), (-10, 90)], 12), ([(38, 102), (22, 106), (10, 116), (-2, 117)], 9)], k=3)
-    c = Clay(); c.rod((-4, -30, 0), (32, 14, 0), 14, 9.5, k=5); c.ball((4, -14, 0), (17, 17, 14), k=5); c.ball((38, 20, 0), (11, 10, 10), k=5); c.ball((33, 28, 1), (8, 5, 8), k=3); c.path([(-6, -22, -2), (-24, 6, -4), (-28, 46, -4)], [17, 20, 27], k=6)
+    c = Clay(); c.rod((-4, -30, 0), (32, 14, 0), 14, 9.5, k=5); c.ball((4, -14, 0), (17, 17, 14), k=5); c.ball((38, 20, 0), (11, 10, 10), k=5); c.ball((33, 28, 1), (8, 5, 8), k=3); c.path([(-6, -22, -2), (-22, 6, -4), (-26, 48, -4)], [17, 20, 27], k=6); c.rod((6, -4, 6), (-10, 44, 14), 5, 7, k=8)
     for z in (-7, 7): c.rod((-8, -40, z), (-13 + z * .5, -62, z + 1), 6.4, .6, k=2); c.rod((-7, -42, z + 4), (-12 + z * .5, -57, z + 5), 3, .4, k=.6, m=2, cut=True)
     c.ball((9, -21, 14), (5, 4, 4), k=.6, m=1); c.rod((3, -27, 13), (15, -24, 12), 2.6, k=2); c.ball((43, 16, 9), (3.4, 2.4, 4), k=.6, m=2, cut=True); c.rod((28, 27, 11), (46, 27.5, 8), 1.2, k=.4, m=2, cut=True); c.box((0, 78, 0), (70, 18, 40), 1, k=.5, cut=True)
-    f = c.look((66, 66), 1.08); p.put(f, {0: "missions>wood:.35", 1: "fire", 2: "night"}, gloss=.5, metal=.2)
+    f = c.look((66, 66), 1.08); p.put(f, {0: "missions>wood:.32", 1: "fire", 2: "night"}, gloss=.5, metal=.2, tone=.02, tex=.08)
     p.over(INK, cover(disc(76, 43, 2.2, 3.4))); p.over((1, 1, 1), cover(disc(74.4, 41.6, 1.3)))
-    for q in ([(103, 65), (97, 75), (85, 81)], [(52, 28), (62, 50), (72, 68), (85, 81)], [(80, 28), (66, 38), (58, 40)], [(85, 81), (70, 98), (42, 108)]):   # the bridle, and the rein back to your hand
-        d = stroke(q, [3] * len(q)); on = f.a; p.over(INK, cover(d - 1.2) * on); t = np.clip(.52 + (64 - X) * .003 - (Y - 64) * .002, 0, 1); p.over(ramp("blood", t), cover(d) * on); p.over(hexc("#ff9a80"), cover(stroke([(x - .8, y - .9) for x, y in q], [.7] * len(q))) * on * .7)
+    for i, q in enumerate(([(85, 81), (80, 100), (58, 112), (36, 104)], [(103, 65), (97, 75), (85, 81)], [(52, 28), (62, 50), (72, 68), (85, 81)], [(80, 28), (66, 38), (58, 40)])):   # the rein back to your hand, then the bridle
+        d = stroke(q, [3.2] * len(q)); on = 1 if i == 0 else f.a; p.over(INK, cover(d - 1.2) * on); t = np.clip(.52 + (64 - X) * .003 - (Y - 64) * .002, 0, 1); p.over(ramp("blood", t), cover(d) * on); p.over(hexc("#ff9a80"), cover(stroke([(x - .8, y - .9) for x, y in q], [.7] * len(q))) * on * .7)
     for x, y, r in ((85, 81, 5), (59, 41, 3.4), (97, 74, 2.6), (66, 57, 2.4)): p.put(flat(disc(x, y, r), r, how="round"), "gold", metal=.6, tone=.12, ink=1.0)
+
+
+def coin(p, x, y, r, sq=.7, deg=0.0):
+    """a gold coin with a star struck in it, tipped: sq is its height to its width"""
+    e = lambda k, dy=0.0: poly(turned([(k * r * math.cos(t), k * r * sq * math.sin(t) + dy) for t in np.linspace(0, 2 * math.pi, 36, endpoint=False)], deg, (x, y)))
+    p.put(flat(melt(e(1, r * .24), e(1), .5), 3, how="round"), "gold", metal=.6, tone=-.16); p.put(flat(e(1), 2.6, 2.6, "round"), "gold", metal=.6, gloss=.8, tone=.12, ink=.5); p.put(flat(e(.74), 1.6, -1.6, "round"), "gold", metal=.4, tone=.02, ink=0, drop=False)
+    s0 = [(math.sin(a) * q, -math.cos(a) * q * sq) for i in range(10) for a, q in [(math.pi * i / 5, r * (.27 if i % 2 else .60))]]; p.put(flat(poly(turned(s0, deg, (x, y))), 2), "gold", metal=.3, tone=.22, ink=.6)
 
 
 @icon
 def golden_fist(p):   # a fist of gold, paying as it hits
-    coin(p, 20, 36, 16, .78, -22); coin(p, 108, 30, 15, .72, 24); coin(p, 113, 78, 13, .8, -14)
-    p.put(fist().look((64, 62), 1.66, rot(20, -10, 0)), {0: "gold", 1: "blood>night:.2", 2: "gold"}, metal=1.0, gloss=.9, shine=40, tone=.05)
-    coin(p, 18, 88, 17, .8, 12); coin(p, 98, 110, 17, .7, -16)
-    glint(p, 43, 28, 14, "#ffffff", "#ffe08a")
+    coin(p, 122, 22, 13, .82, 30); coin(p, 129, 58, 16, .78, -20)
+    p.put(fist(False).look((60, 58), 1.9, rot(12, -8, 0)), "gold", metal=1.0, gloss=.9, shine=40, tone=.06, ink=1.5)
+    coin(p, 113, 96, 20, .8, 14); coin(p, 72, 118, 17, .62, -8); glint(p, 36, 22, 15, "#ffffff", "#ffe08a")
 
 
 @icon
@@ -1304,11 +1327,11 @@ def blade_storm(p):   # a whirlwind of swords
 
 @icon
 def living_weapon(p):   # a sword that has begun to look back
-    for q, w in (([(52, 84), (28, 82), (10, 66), (16, 46)], 7), ([(76, 84), (100, 82), (118, 66), (112, 46)], 7), ([(56, 96), (38, 108), (18, 106), (4, 116)], 6.4), ([(72, 96), (90, 108), (110, 106), (124, 116)], 6.4)): p.put(flat(stroke(q, [w, w * .85, w * .55, .4]), 6, how="round"), "blood>missions:.2", tone=.05, gloss=.8, metal=.05)
-    b = [(64, -20), (79, 4), (75, 22), (86, 38), (79, 54), (84, 76), (44, 76), (49, 54), (42, 38), (53, 22), (49, 4)]; p.put(flat(poly(b), 17, 12), "missions>iron:.25", metal=.6, gloss=.7, tone=.05)
-    for q in ([(64, 70), (61, 50), (67, 28), (63, 2)], [(62, 52), (73, 42)], [(65, 34), (56, 27)], [(63, 60), (52, 50)], [(66, 22), (72, 12)]): p.over(hexc("#5a0a10"), cover(stroke(q, np.linspace(3.4, 1.1, len(q))))); p.over(hexc("#ff5a48"), cover(stroke(q, np.linspace(1.9, .4, len(q)))))
-    p.put(flat(poly([(57.5, 100), (70.5, 100), (69, 124), (59, 124)]), 6, how="round"), "leather", metal=0); p.put(flat(disc(64, 128, 7.6), 7, how="round"), "gold", metal=.6)
-    c = Clay(); c.ball((0, 0, 0), (27, 18.5, 14)); p.put(c.look((64, 86)), "blood>missions:.35", gloss=.8, metal=.1, ink=1.4); e = both(disc(64, 69, 28), disc(64, 103, 28)); p.over(INK, cover(e - 1.4)); p.over(hexc("#fff6dc"), cover(e)); p.over(ramp("fire", .55 + .3 * ss(9, 2, np.hypot(X - 64, Y - 86))), cover(disc(64, 86, 9.4)) * cover(e)); p.over(INK, cover(disc(64, 86, 2.6, 8)) * cover(e)); p.over((1, 1, 1), cover(disc(60, 82, 2.3)) * cover(e))
+    for q, w in (([(52, 86), (26, 86), (6, 68), (11, 44)], 8.6), ([(76, 86), (102, 86), (122, 68), (117, 44)], 8.6), ([(54, 100), (36, 113), (16, 111), (0, 122)], 8), ([(74, 100), (92, 113), (112, 111), (128, 122)], 8)): p.put(flat(stroke(q, [w, w * .85, w * .55, .4]), 7, how="round"), "blood>missions:.2", tone=.08, gloss=.8, metal=.05)
+    b = [(64, -27), (83, 2), (78, 20), (91, 38), (82, 56), (88, 78), (40, 78), (46, 56), (37, 38), (50, 20), (45, 2)]; p.put(flat(poly(b), 18, 11), "missions>white:.2", metal=.5, gloss=.7, tone=.10)
+    for q in ([(64, 72), (60, 50), (68, 26), (63, -4)], [(61, 50), (75, 38)], [(66, 32), (54, 24)], [(63, 62), (50, 52)], [(66, 18), (75, 8)]): p.over(hexc("#5a0a10"), cover(stroke(q, np.linspace(4.4, 1.5, len(q))))); p.over(hexc("#ff4a38"), cover(stroke(q, np.linspace(2.7, .6, len(q)))))
+    p.put(flat(poly([(55.5, 104), (72.5, 104), (71, 125), (57, 125)]), 6, how="round"), "leather", metal=0); p.put(flat(disc(64, 129, 9), 8, how="round"), "gold", metal=.6)
+    c = Clay(); c.ball((0, 0, 0), (32, 22, 16)); p.put(c.look((64, 88)), "blood>missions:.35", gloss=.8, metal=.1, ink=1.4); e = both(disc(64, 68, 34), disc(64, 108, 34)); p.over(INK, cover(e - 1.6)); p.over(hexc("#fff6dc"), cover(e)); p.over(ramp("fire", .55 + .3 * ss(12, 2, np.hypot(X - 64, Y - 88))), cover(disc(64, 88, 11.8)) * cover(e)); p.over(INK, cover(np.abs(disc(64, 88, 11.8)) - .6) * cover(e)); p.over(INK, cover(disc(64, 88, 3.2, 10.2)) * cover(e)); p.over((1, 1, 1), cover(disc(59.4, 83, 2.8)) * cover(e))
 
 
 @icon
@@ -1329,8 +1352,9 @@ def titans_heart(p):   # a giant's heart: stone without, fire within
     c = Clay(); c.ball((-4, 10, 0), (35, 38, 26), R=rot(0, 0, -24)); c.ball((16, -8, 2), (22, 22, 20), k=6); c.ball((-24, -10, 2), (18, 20, 17), k=6)
     c.path([(-2, -20, 4), (-4, -44, 6), (12, -54, 4), (28, -44, 0), (30, -26, -4)], [11, 11, 10.5, 9.5, 9], k=3); c.rod((-20, -22, 4), (-28, -52, 4), 9, 8, k=3); c.rod((8, -52, 4), (6, -64, 4), 6, 5.4, k=2); c.rod((20, -50, 2), (24, -62, 2), 5.4, 5, k=2); c.rod((30, -4, 0), (48, -10, 0), 7.5, 6.5, k=3)
     for a, b2 in (((-28, -54, 4), 7), ((6, -66, 4), 3.6), ((24.5, -64, 2), 3.2)): c.ball(a, b2 * .9, k=.5, m=1, cut=True)
-    p.put(c.look((62, 70)), {0: "stone>missions:.45", 1: "night"}, metal=.1, tex=.35, gloss=.15)
-    crack(p, [[(52, 46), (56, 60), (46, 72), (54, 86), (48, 102)], [(56, 60), (72, 66), (80, 80), (74, 96)], [(72, 66), (88, 58), (96, 62)], [(46, 72), (32, 70), (26, 82)], [(80, 80), (92, 84)]], 2.3, "#fff0a8", "#ff9a20")
+    p.put(c.look((62, 70)), {0: "stone>missions:.22", 1: "night"}, metal=.1, tex=.32, gloss=.15, tone=-.06)
+    q = [[(50, 40), (56, 58), (44, 72), (54, 88), (46, 108)], [(56, 58), (72, 64), (82, 80), (74, 100)], [(72, 64), (88, 56), (100, 62)], [(44, 72), (32, 68), (24, 82)], [(82, 80), (95, 86)]]; crack(p, q, 3.6, "#ffb030", "#ff8a10", 1.4)
+    for l in q: d = stroke(l, np.linspace(2.0, .5, len(l)), straight=True); p.over(hexc("#fff8d0"), cover(d) * p.a); p.glow(d, "#ff9a20", 13, .4)
 
 
 @icon
@@ -1350,7 +1374,7 @@ def wild_card(p):   # a card that plays itself
 def _secret(p):   # nobody knows this one yet
     c = Clay(); c.cyl((0, 0, 0), 50, 7, 4, k=0, R=rot(90)); c.cyl((0, 0, 8), 40, 4, 1.5, k=.6, R=rot(90), cut=True)
     for i in range(8): a = math.radians(i * 45 + 22.5); c.ball((45 * math.cos(a), 45 * math.sin(a), 7), 3.6, k=.4, m=1)
-    p.put(c.look(), {0: "iron>night:.55", 1: "missions"}, metal=.4, tex=.25, gloss=.3)
+    p.put(c.look(), {0: "iron>speed:.22", 1: "missions"}, metal=.4, tex=.25, gloss=.3, tone=.05)
     d = join(disc(64, 54, 12), poly([(58, 60), (70, 60), (77, 88), (51, 88)])); p.put(flat(d - 5, 4, 4, "round"), "missions>iron:.4", metal=.6, tone=.02); p.over(INK, cover(d - .8)); p.over(hexc("#0a0610"), cover(d)); g = ss(26, 0, np.hypot(X - 64, (Y - 60) * .8)); p.over(hexc("#ffe9a0"), cover(d + 1) * g * .85)
 
 
@@ -1361,13 +1385,6 @@ def _exp(p):   # the purse the powers are paid from
     for i in range(9): x = (i - 4) * 6.4; c.rod((x, -12, 17 - abs(x) * .4), (x * 1.6, 14, 22 - abs(x) * .5), 1.8, .4, k=1.5, cut=True)
     c.path([(-24, -11, 6), (0, -8, 20), (24, -11, 6)], [3.4] * 3, k=.4, m=1); c.path([(10, -8, 20), (22, 6, 26), (19, 20, 28)], [2.4, 2.4, 3.4], k=.4, m=1); c.path([(12, -8, 20), (31, 0, 24), (34, 11, 24)], [2.4, 2.4, 3.4], k=.4, m=1)
     p.put(c.look((64, 68)), {0: "leather", 1: "gold"}, metal=.1, tex=.2, gloss=.35); p.put(flat(star(60, 96, 17, .42, 4), 7), "missions", tone=.15, metal=.4, gloss=.8, ink=1.2)
-
-
-def coin(p, x, y, r, sq=.7, deg=0.0):
-    """a gold coin with a star struck in it, tipped: sq is its height to its width"""
-    e = lambda k, dy=0.0: poly(turned([(k * r * math.cos(t), k * r * sq * math.sin(t) + dy) for t in np.linspace(0, 2 * math.pi, 36, endpoint=False)], deg, (x, y)))
-    p.put(flat(melt(e(1, r * .24), e(1), .5), 3, how="round"), "gold", metal=.6, tone=-.16); p.put(flat(e(1), 2.6, 2.6, "round"), "gold", metal=.6, gloss=.8, tone=.12, ink=.5); p.put(flat(e(.74), 1.6, -1.6, "round"), "gold", metal=.4, tone=.02, ink=0, drop=False)
-    s0 = [(math.sin(a) * q, -math.cos(a) * q * sq) for i in range(10) for a, q in [(math.pi * i / 5, r * (.27 if i % 2 else .60))]]; p.put(flat(poly(turned(s0, deg, (x, y))), 2), "gold", metal=.3, tone=.22, ink=.6)
 
 
 def draw(i):
