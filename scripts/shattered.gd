@@ -122,8 +122,8 @@ func _m(c: Color) -> StandardMaterial3D:
 	return m
 
 
-func _folk(par: Node3D, kind: String, c: String, acc: String, at: Vector3, s := 1.0, who := "") -> Node3D:
-	var f := Folk.make(kind, c, acc, s, 0, who)
+func _folk(par: Node3D, kind: String, c: String, acc: String, at: Vector3, s := 1.0, who := "", seed := 0) -> Node3D:
+	var f := Folk.make(kind, c, acc, s, seed, who)
 	f.position = at; f.player_ref = g.player
 	par.add_child(f)
 	return f
@@ -248,8 +248,8 @@ func build(C: Dictionary) -> void:
 	var fire := OmniLight3D.new(); fire.light_color = Color("#ff9a30"); fire.light_energy = 1.6; fire.omni_range = 9.0; fire.position = Vector3(0, 1.0, 2); n.add_child(fire)
 	Interiors.furniture(n, [{"k": "campfire", "size": Vector3(1.29, 0.59, 1.27), "xf": Transform3D(Basis(), Vector3(0, -HomeKit.FLOOR, 2))}])
 	Signs.posted(n, "Warcamp of " + str(C.name).trim_prefix("Warlord "), Vector3(0, 0, 23.0), 0.0, col.lightened(0.3), 4.4)
-	# the warlord before the great tent
-	var pr := _folk(n, "noble", C.c, "#f6cf4e", Vector3(0, 0.0, -6), 1.1, C.g)
+	# the warlord before the great tent, with the same face every time you come back
+	var pr := _folk(n, "noble", C.c, "#f6cf4e", Vector3(0, 0.0, -6), 1.1, C.g, hash(C.name))
 	Signs.tag(n, C.name, Vector3(0, 2.3, -6))
 	stations.append({"key": "prince", "n": C.name, "x": C.x + 0.5, "z": C.z - 5.0, "camp": C.id, "node": pr})
 	# soldiers come out to guard it

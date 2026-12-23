@@ -63,6 +63,7 @@ func _ready() -> void:
 	check(k >= 5, "the Chasmborn raid the camp (%d)" % k)
 	var vb: Array = g.enemies.filter(func(e): return e.has_meta("void"))
 	check(vb.all(func(e): return e.m.el == "void" and e.m.name.begins_with("Chasmborn ")), "they are Chasmborn")
+	for i in 10: await get_tree().process_frame   # (a monster takes its fighting health when it first thinks: counted before that, a slow fight looked like health won)
 	var hp0 := 0.0
 	for e in vb: hp0 += e.hp
 	p.max_hp = 1e9
@@ -140,5 +141,14 @@ func _ready() -> void:
 	check(SH.near_ladder() != null and not SH.near_ladder().down, "the ladder leads up")
 	g.interact()
 	check(not Wild.deep and not W.is_wall(p.x, p.z), "back on the plateau")
+	# the same face every time you come back (it was drawn by lot whenever a camp was built)
+	var changed: Array = Realms.camps.filter(func(c):
+		var seen := {}
+		for i in 2:
+			SH.unbuild(c.id); SH.build(c)
+			seen[JSON.stringify(SH.stations.filter(func(s): return s.camp == c.id)[0].node.model.get_meta("look"))] = true
+		SH.unbuild(c.id)
+		return seen.size() > 1)
+	check(changed.is_empty(), "each warlord has one face, however often you come back (%d of 10 changed)" % changed.size())
 	print("SHATTEREDTEST ", "OK" if fails == 0 else "FAILED", " (%d failed)" % fails)
 	get_tree().quit()
