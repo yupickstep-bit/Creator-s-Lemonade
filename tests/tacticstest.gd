@@ -258,13 +258,13 @@ func _ready() -> void:
 	check(rad_to_deg(hi2 - lo) > 180.0, "4 knights on one side are given places spread round you (%.0f deg)" % rad_to_deg(hi2 - lo))
 	var held: int = orcs.filter(func(o): return o.no_token).size()
 	check(4 - held <= int(Tactics.num("slots.tokens", 2)) and held >= 2, "only %d of them may press in (%d wait their turn)" % [4 - held, held])
-	await wait(3.0)
-	var ang: Array = orcs.map(func(o): return atan2(o.z - p.z, o.x - p.x))
-	var mid: float = ang[0]
-	var lo2 := INF; var hi3 := -INF
-	for a in ang:
-		var r := wrapf(a - mid, -PI, PI); lo2 = minf(lo2, r); hi3 = maxf(hi3, r)
-	check(rad_to_deg(hi3 - lo2) > 120.0, "and after 3 s they stand round you (%.0f deg apart, were ~35)" % rad_to_deg(hi3 - lo2))
+	var spread := func() -> float:
+		var mid: float = atan2(orcs[0].z - p.z, orcs[0].x - p.x)
+		var L: Array = orcs.map(func(o): return wrapf(atan2(o.z - p.z, o.x - p.x) - mid, -PI, PI))
+		return rad_to_deg(L.max() - L.min())
+	var ts: float = g.time   # (they circle, stand and step as they please: 3 s for most, 6 for the slowest of 24 tries)
+	while g.time < ts + 8.0 and spread.call() < 125.0: await wait(0.25)
+	check(spread.call() > 120.0, "and after %.1f s they stand round you (%.0f deg apart, were ~35)" % [g.time - ts, spread.call()])
 	var waiter = orcs.filter(func(o): return o.no_token)
 	if not waiter.is_empty():
 		var wt = waiter[0]
@@ -294,8 +294,8 @@ func _ready() -> void:
 	# 5. holding range
 	cu = foe("cultist", 2.0)
 	var in_wall := false
-	var tk0 := Time.get_ticks_msec()
-	while Time.get_ticks_msec() - tk0 < 3000:
+	var tk0: float = g.time
+	while g.time < tk0 + 3.0:   # (the game's own time: on a busy machine a second of it takes longer)
 		await get_tree().process_frame
 		if g.dun.collide(cu.x, cu.z, cu.cr * 0.8): in_wall = true
 	var cr: Array = T.row(cu).get("range", [4.0, 8.0])

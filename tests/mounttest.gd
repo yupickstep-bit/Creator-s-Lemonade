@@ -152,6 +152,7 @@ func _ready() -> void:
 	M.call_mount(); await frames(1)
 	var m: Dictionary = DB.MONS.filter(func(x): return not x.get("boss", false))[0]
 	var foe = g.spawn(m, p.x - sin(p.yaw) * 3.0, p.z - cos(p.yaw) * 3.0)
+	g.strikes.ask(foe)   # (its own table lays its health factor on the first time it is asked)
 	foe.dormant = false; foe.hp = 5000.0; foe.max_hp = 5000.0
 	var fh: float = foe.hp
 	p.swing = 0.5; M.ride.br = 0.0

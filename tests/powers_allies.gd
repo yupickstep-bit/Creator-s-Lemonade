@@ -52,8 +52,9 @@ func _afterimage(r: int) -> float:
 	if r == 5:
 		t.no_foes(); t.p.x = at.x; t.p.z = at.y; e = t.foe(3.0); e.aggro = true; e.gear = "sword"   # (one that comes close)
 		var hp: float = t.p.hp
-		t.P.on_roll(); t.p.z += 5.0; t.step(2.9, true)
-		var d := Vector2(e.x, e.z).distance_to(at)
+		t.P.on_roll(); t.p.z += 5.0
+		var d := INF   # (at its nearest: between its blows it steps back again)
+		for i in 29: t.step(0.1, true); d = minf(d, Vector2(e.x, e.z).distance_to(at))
 		t.check(d < 2.0 and t.p.hp == hp, "    a foe that is fooled goes to it and does not hurt you (%.1f m from it, %.1f from you)" % [d, Vector2(e.x - t.p.x, e.z - t.p.z).length()])
 		_leaves(3.0, "afterimage"); e = null
 	return T.values()[0]

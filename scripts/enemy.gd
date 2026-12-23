@@ -464,6 +464,7 @@ func tick(dt: float, g) -> void:
 		retreat_t -= dt
 		if not moved and cover != Vector2.INF and Vector2(cover.x - x, cover.y - z).length() > 0.3: tac_stuck += dt
 		else: tac_stuck = 0.0
+		if retreat_t <= 0.0 and g.tactics: g.tactics._end_retreat(self)   # (here, or it could strike the moment its time is up)
 	if aggro: aware_t += dt
 	if dodge_t > 0.0:
 		var dst := minf(dt, dodge_t); dodge_t -= dt
