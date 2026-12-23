@@ -50,8 +50,8 @@ static var BP: Array = [
 	{"id": "great", "n": "Greatsword", "ty": "Greatsword", "pat": "slash", "dmg": 1.7, "spd": 0.7, "two": true, "req": 10}, {"id": "dagger", "n": "Dagger", "ty": "Dagger", "pat": "dagger", "dmg": 0.7, "spd": 1.4, "req": 0},
 	{"id": "axe", "n": "Hand Axe", "ty": "Axe", "pat": "slash", "dmg": 1.05, "spd": 0.95, "req": 0}, {"id": "gaxe", "n": "Greataxe", "ty": "Great axe", "pat": "slash", "dmg": 1.75, "spd": 0.65, "two": true, "req": 10},
 	{"id": "spear", "n": "Spear", "ty": "Spear", "pat": "spear", "dmg": 1.0, "spd": 1.0, "req": 0}, {"id": "halberd", "n": "Halberd", "ty": "Polearm", "pat": "spear", "dmg": 1.5, "spd": 0.75, "two": true, "req": 12},
-	{"id": "hammer", "n": "Hammer", "ty": "Hammer", "pat": "hammer", "dmg": 1.1, "spd": 0.9, "req": 2}, {"id": "whammer", "n": "Warhammer", "ty": "Warhammer", "pat": "hammer", "dmg": 1.7, "spd": 0.65, "two": true, "req": 12},
-	{"id": "bow", "n": "Longbow", "ty": "Bow", "pat": "bow", "dmg": 0.95, "spd": 1.05, "req": 2, "limbs": true}, {"id": "xbow", "n": "Crossbow", "ty": "Crossbow", "pat": "bow", "dmg": 1.3, "spd": 0.75, "req": 8},
+	{"id": "hammer", "n": "Hammer", "ty": "Hammer", "pat": "hammer", "dmg": 1.1, "spd": 0.9, "req": 0}, {"id": "whammer", "n": "Warhammer", "ty": "Warhammer", "pat": "hammer", "dmg": 1.7, "spd": 0.65, "two": true, "req": 12},
+	{"id": "bow", "n": "Longbow", "ty": "Bow", "pat": "bow", "dmg": 0.95, "spd": 1.05, "req": 0, "limbs": true}, {"id": "xbow", "n": "Crossbow", "ty": "Crossbow", "pat": "bow", "dmg": 1.3, "spd": 0.75, "req": 8},
 	{"id": "staff", "n": "Staff", "ty": "Staff", "pat": "bolt", "dmg": 1.0, "spd": 1.0, "req": 4, "magic": true}, {"id": "wand", "n": "Wand", "ty": "Wand", "pat": "bolt", "dmg": 0.8, "spd": 1.2, "req": 4, "magic": true, "wand": true},
 	{"id": "cap", "n": "Leather Cap", "ty": "Helmet", "arm": "helm", "cls": "L", "req": 0}, {"id": "coif", "n": "Mail Coif", "ty": "Helmet", "arm": "helm", "cls": "M", "req": 3},
 	{"id": "phelm", "n": "Plate Helm", "ty": "Helmet", "arm": "helm", "cls": "H", "req": 6}, {"id": "ghelm", "n": "Great Helm", "ty": "Helmet", "arm": "helm", "cls": "H", "req": 12, "mult": 1.2},
@@ -723,7 +723,9 @@ static func start_num(k: String, def: float) -> float:
 	return float(v) if (v is float or v is int) else def
 
 
-## a day's stock of forged goods at the Weaponsmith or the Armorer: six pieces, better as your Smithing grows
+## a day's stock of forged goods at the Weaponsmith or the Armorer: six pieces, better as your Smithing grows. One of every
+## kind before a second of any (blade, dagger, spear, hammer, bow, staff; head, chest, legs, boots, shield): whoever starts as
+## an archer finds a bow, whatever the day (three spears and three swords were all there was)
 static func shop_stock(g, shop: String) -> Array:
 	if not g.prog.has("forgeShop"): g.prog.forgeShop = {}
 	var tier := clampi(floori(craft(g).smith_level() / 8.0), 0, 4)
@@ -737,14 +739,16 @@ static func shop_stock(g, shop: String) -> Array:
 	var rng := RandomNumberGenerator.new(); rng.seed = hash(key)
 	var bps: Array = BP.filter(func(b): return not b.has("spec") and not b.has("leg") and (b.has("arm") if shop == "armorer" else not b.has("arm")) and int(b.req) <= 6 + tier * 4)
 	var ids: Array = craft(g).MATI.keys()
-	var L: Array = []
+	var L: Array = []; var kinds := []
 	sim = true
 	var site_keep: String = g.forge_ui.F.get("site", "") if g.forge_ui else ""
 	if g.forge_ui: g.forge_ui.F.site = ""
 	var t := 0
 	while L.size() < 6 and t < 80:
 		t += 1
-		var B: Dictionary = bps[rng.randi() % bps.size()]
+		var pool: Array = bps.filter(func(b): return t > 60 or not b.get("arm", b.get("pat")) in kinds)   # (a kind these materials can't make is passed over in the end)
+		if pool.is_empty(): pool = bps
+		var B: Dictionary = pool[rng.randi() % pool.size()]
 		var sel := {}; var ok := true
 		for S in slots(B):
 			var c: Array = ids.filter(func(id):
@@ -763,6 +767,7 @@ static func shop_stock(g, shop: String) -> Array:
 		if not r.has("it"): continue
 		var E: Dictionary = r.E
 		L.append({"it": r.it, "p": roundi((120.0 * pow(E.rar + 1, 1.7) + float(E.lvA) * 25.0) * (0.8 + E.q * 0.6) / 10.0) * 10, "sold": false})
+		kinds.append(B.get("arm", B.get("pat")))
 	sim = false
 	if g.forge_ui: g.forge_ui.F.site = site_keep
 	g.prog.forgeShop[shop] = {"k": key, "L": L}

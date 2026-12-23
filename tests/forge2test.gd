@@ -131,6 +131,26 @@ func _ready() -> void:
 	check(W.size() == 6 and W.all(func(o): return o.it.cat == "atk" and o.it.has("forged")), "the Weaponsmith sells six forged weapons")
 	check(A.size() == 6 and A.all(func(o): return o.it.cat == "arm"), "the Armorer six pieces of forged armor")
 	check(Forge.shop_stock(g, "wsmith") == W, "the same stock all day")
+	# whoever begins as an archer, with a hammer or a spear finds one on the first day, whatever the day (each band of five
+	# levels draws anew), and a new character's purse can pay for it (play-through, 23 Dec 2026: three spears and three swords)
+	var lv0: int = int(g.prog.lv.L); var sm0: int = int(g.prog.lv.a.smith); var thin := []
+	g.prog.lv.a.smith = 0
+	for lv in range(1, 52, 5):
+		g.prog.lv.L = lv
+		var S1 := Forge.shop_stock(g, "wsmith"); var S2 := Forge.shop_stock(g, "armorer")
+		var k1 := {}; var k2 := {}
+		for o in S1: k1[o.it.pat] = int(o.p)
+		for o in S2: k2[DB.wr_slot(o.it)] = int(o.p)
+		if lv == 1: print("  the first stock: ", ", ".join(S1.map(func(o): return "%s (%s) %d" % [o.it.name, o.it.pat, o.p])), "; ", ", ".join(S2.map(func(o): return "%s (%s) %d" % [o.it.name, DB.wr_slot(o.it), o.p])))
+		if not k1.has_all(["slash", "dagger", "spear", "hammer", "bow", "bolt"]) or k2.size() < 5 or S1.size() != 6 or S2.size() != 6 or (k1.values() + k2.values()).max() > 5000: thin.append([lv, k1, k2])
+	check(thin.is_empty(), "every day's first stock has a blade, a dagger, a spear, a hammer, a bow and a staff, and armor for every place, each within 5,000 coins (%s)" % [thin])
+	for q in [["bow", {"limbs": "plains.wood.0", "core": "plains.wood.0", "grip": "plains.hide.0"}], ["hammer", {"head": "plains.stone.0", "core": "plains.wood.0", "grip": "plains.hide.0"}]]:
+		var had: Dictionary = p.mats; p.mats = {"plains.wood.0": 8, "plains.stone.0": 8, "plains.hide.0": 8}
+		var N := Forge.new_state(); N.bp = q[0]; N.sel = q[1]
+		var E9 := Forge.eval(g, N)
+		check(E9.ok, "and a new smith can forge a %s from twigs, pebbles and rabbit hide (%s)" % [q[0], E9.why])
+		p.mats = had
+	g.prog.lv.L = lv0; g.prog.lv.a.smith = sm0; W = Forge.shop_stock(g, "wsmith")
 	check(not p.mats.is_empty() or true, "the shops forge from their own materials")
 	g.stations.open("wsmith"); g.stations.queue_redraw(); await frames(1)
 	var nb: int = p.bag.size(); var cc: int = p.coins

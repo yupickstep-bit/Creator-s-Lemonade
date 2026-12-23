@@ -44,7 +44,7 @@ const TOOLR := [["hand", {"flint": 2, "wood": 2, "fiber": 3}], ["workbench", {"i
 ## a wall at each tier; every other piece costs a multiple of it
 const WALL := {"thatch": {"thatch": 6, "wood": 2}, "wood": {"planks": 10}, "stone": {"brick": 12}, "metal": {"ingotI": 8, "brick": 4}, "arcane": {"arcane": 6, "crystal": 1}, "sig": {"SIG": 8, "planks": 4}}
 const TIERLV := {"thatch": 0, "wood": 1, "stone": 10, "metal": 25, "sig": 35, "arcane": 45}
-const STATIONS := {"workbench": {"planks": 12, "flint": 4}, "smelter": {"stone": 30, "clay": 10}, "stonecutter": {"stone": 20, "planks": 8}, "chest": {"planks": 16},
+const STATIONS := {"workbench": {"wood": 12, "flint": 4}, "smelter": {"stone": 30, "clay": 10}, "stonecutter": {"stone": 20, "planks": 8}, "chest": {"planks": 16},
 	"bed": {"planks": 10, "fiber": 12}, "trophy": {"planks": 6, "brick": 4}, "garden": {"wood": 6, "clay": 6}, "craft": {"planks": 14}, "anvil": {"ingotI": 10, "brick": 6}}
 const TIERS := ["thatch", "wood", "stone", "metal", "sig", "arcane"]
 const TIERN := {"thatch": "Thatch", "wood": "Wood", "stone": "Stone", "metal": "Metal", "sig": "Land", "arcane": "Arcane"}

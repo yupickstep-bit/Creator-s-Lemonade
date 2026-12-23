@@ -108,6 +108,17 @@ func _ready() -> void:
 	check(Bs.have("thatch") == 1 and Bs.have("fiber") == 14, "3 fiber make thatch by hand")
 	g.stations.act("bdref", "planks")
 	check(Bs.have("planks") == 0, "planks need a Workbench")
+	# what each step costs can be had by then (the Workbench cost planks, which only a Workbench makes: nobody could get past thatch)
+	var can := {}; var at := ["hand"]; var tl := 0   # the materials, the stations, the tools
+	for n in 12:
+		for k in Base.BMAT:
+			if not Base.REFINE.has(k) and tl >= int(Base.OREREQ.get(k, 0)): can[k] = true
+		for k in Base.REFINE:
+			if Base.REFINE[k][0] in at and can.has_all(Base.REFINE[k][1].keys()): can[k] = true
+		for k in Base.STATIONS:
+			if not k in at and can.has_all(Base.STATIONS[k].keys()): at.append(k)
+		if tl < Base.TOOLR.size() - 1 and Base.TOOLR[tl + 1][0] in at and can.has_all(Base.TOOLR[tl + 1][1].keys()): tl += 1
+	check(can.size() == Base.BMAT.size() and at.size() == Base.STATIONS.size() + 1 and tl == Base.TOOLR.size() - 1, "from bare hands every material (%d of %d), station (%d of %d) and tool can be made" % [can.size(), Base.BMAT.size(), at.size() - 1, Base.STATIONS.size()])
 	g.stations.close()
 	# regrowth
 	b.k = float(b.k) + 5000.0; Bs._rg = 0.0; Bs.regrow_tick(0.1)
