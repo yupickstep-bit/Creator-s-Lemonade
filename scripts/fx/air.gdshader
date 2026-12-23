@@ -1,13 +1,13 @@
 shader_type spatial;
 // air that has been struck: a ring that bends what is behind it as it runs outward (a shriek in flight, a heavy blow on the ground)
 render_mode blend_mix, cull_disabled, depth_draw_never, fog_disabled, shadows_disabled, unshaded;
-#include "fx_common.gdshaderinc"
-uniform sampler2D screen : hint_screen_texture, repeat_disable, filter_linear_mipmap;
+uniform sampler2D screen : hint_screen_texture, repeat_disable, filter_linear;   // no mipmaps: asking for them blurs the whole screen each frame
 uniform sampler2D flow : repeat_enable, filter_linear_mipmap;
 uniform float rings = 1.0;     // how many, one behind the other
 uniform float power = 1.0;
-uniform float bend = 0.035;
-uniform float light = 0.12;
+uniform float bend = 0.05;
+uniform float light = 0.05;
+uniform vec3 dust = vec3(0.55, 0.52, 0.48);
 varying vec2 q;
 
 void vertex() { q = UV * 2.0 - 1.0; }
@@ -21,6 +21,6 @@ void fragment() {
 	w *= (0.55 + 0.8 * n) * power;
 	vec2 dir = r > 0.001 ? normalize(q) : vec2(0.0);
 	vec3 bg = textureLod(screen, SCREEN_UV - dir * vec2(1.0, -1.0) * w * bend, 0.0).rgb;
-	ALBEDO = bg + hot1 * w * light;
+	ALBEDO = bg + dust * w * light;
 	ALPHA = clamp(w * 2.2, 0.0, 1.0);
 }

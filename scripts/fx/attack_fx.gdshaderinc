@@ -40,7 +40,7 @@ void fragment() {
 	#endif
 	a *= clamp((VERTEX.z - p.z / p.w) / 0.22, 0.0, 1.0);    // no hard line where it meets the floor
 #endif
-	ALBEDO = body * COLOR.rgb * t.g * a;
+	ALBEDO = body * COLOR.rgb * t.g * a * cover;
 	EMISSION = ramp(t.b) * a;
 	ALPHA = t.r * a * cover;
 	ROUGHNESS = 1.0;

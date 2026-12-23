@@ -70,16 +70,17 @@ void fragment() {
 		float beat = floor(TIME * 19.0 + sd);
 		float row = floor(hash1(beat) * 8.0); float row2 = floor(hash1(beat + 5.7) * 8.0);
 		vec2 u1 = vec2(clamp(back * 1.02, 0.0, 1.0), (clamp(q.x * 0.55 * (0.6 + back) + 0.5, 0.02, 0.98) + row) / 8.0);
-		float s1 = texture(bolts, u1).g * step(q.y, 0.05) * side * smoothstep(1.0, 0.8, back);
+		float s1 = texture(bolts, u1).b * step(q.y, 0.05) * side * smoothstep(1.0, 0.8, back);
 		float pa = fract(ang * 3.0 + hash1(beat) * 3.0) - 0.5;              // three arcs leaping off the ball
-		float s2 = texture(bolts, vec2(clamp(r * 0.95, 0.0, 1.0), (clamp(pa * (0.5 + r * 1.6) + 0.5, 0.02, 0.98) + row2) / 8.0)).g * smoothstep(1.0, 0.55, r);
-		h = s1 * 1.1 + s2 * 0.95 + exp(-r * r * 22.0) * 1.1 + 0.2 * exp(-r * r * 3.0) * (0.75 + 0.5 * hash1(beat + 2.1));
+		float s2 = texture(bolts, vec2(clamp(r * 0.95, 0.0, 1.0), (clamp(pa * (0.5 + r * 1.6) + 0.5, 0.02, 0.98) + row2) / 8.0)).b * smoothstep(1.0, 0.55, r);
+		h = s1 * 1.1 + s2 * 1.0 + exp(-r * r * 60.0) * 1.0 + 0.13 * exp(-r * r * 3.0) * (0.75 + 0.5 * hash1(beat + 2.1));
 		cov = clamp(h, 0.0, 1.0) * 0.3;
 	} else if (style == 4) {                                              // mist: the cold breath round a splinter of ice, the haze round poison
-		float d = q.y > 0.0 ? r : mix(r, abs(q.x), side);
-		float w = mix(0.75, 0.35, back);
-		cov = smoothstep(w, 0.0, d) * smoothstep(0.25, 0.8, nz) * (1.0 - back) * 0.55;
-		h = cov * 0.42 + smoothstep(0.86, 0.97, n2.b) * cov * 1.3 + 0.1 * exp(-r * r * 3.0);
+		float x = q.x + (n1.r - 0.5) * (0.15 + 0.7 * back);
+		float d = q.y > 0.0 ? r : mix(r, abs(x), side);
+		float w = mix(0.72, 0.16, pow(back, 0.8)) * (0.7 + 0.6 * nz);
+		cov = smoothstep(w, w * 0.1, d) * smoothstep(0.18, 0.7, nz + 0.35 * (1.0 - back)) * pow(1.0 - back, 1.3) * 0.62;
+		h = cov * 0.5 + smoothstep(0.86, 0.97, n2.b) * cov * 1.4 + 0.1 * exp(-r * r * 3.0);
 	} else if (style == 6) {                                              // a wailing face
 		float f = 6.0 + 3.5 * sin(TIME * 2.6 + sd);
 		float f0 = floor(f);
@@ -90,7 +91,7 @@ void fragment() {
 		cov = m.r * 0.72; h = m.g * 0.62 + m.b * 1.1;
 	} else {                                                              // a glow: light gathering, a flash
 		float rays = 0.65 + 0.7 * textureLod(flow, vec2(ang * 3.0 + sd, t * 0.25), 1.0).g;
-		h = exp(-r * r * 26.0) * 1.1 + exp(-r * 4.2) * 0.75 * rays * smoothstep(1.0, 0.5, r);
+		h = exp(-r * r * 60.0) * 1.05 + exp(-r * 5.2) * 0.62 * rays * smoothstep(1.0, 0.5, r);
 		cov = clamp(h, 0.0, 1.0) * 0.15;
 	}
 	float near = smoothstep(0.1, 0.5, -VERTEX.z) * fade * COLOR.a;

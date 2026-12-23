@@ -14,8 +14,8 @@ const ART := "res://assets/textures/fx/"
 const DIR := "res://assets/models/fx/"
 const SHADERS := {"sheet": preload("res://scripts/fx/attack_fx.gdshader"), "sheet_low": preload("res://scripts/fx/attack_fx_low.gdshader"),
 	"spark": preload("res://scripts/fx/spark.gdshader"), "bolt": preload("res://scripts/fx/bolt.gdshader"), "beam": preload("res://scripts/fx/beam.gdshader"),
-	"mark": preload("res://scripts/fx/ground_mark.gdshader"), "chunk": preload("res://scripts/fx/chunk.gdshader"),
-	"column": preload("res://scripts/fx/column.gdshader"), "air": preload("res://scripts/fx/air.gdshader")}
+	"mark": preload("res://scripts/fx/ground_mark.gdshader"), "rift": preload("res://scripts/fx/rift.gdshader"), "chunk": preload("res://scripts/fx/chunk.gdshader"),
+	"stream": preload("res://scripts/fx/stream.gdshader"), "column": preload("res://scripts/fx/column.gdshader"), "air": preload("res://scripts/fx/air.gdshader")}
 const IN_BOLT := {"star": 2, "arc": 3, "halo": 7}   # layers drawn by the bolt shader, and which of its pictures
 
 static var _d := {}
@@ -33,6 +33,8 @@ var _marks: Array = []     # marks whose blow has landed: {n, t, stay}
 var _spikes: Array = []    # {n, t, T, y}
 var _lights: Array = []    # {n, t, T, e, to}
 var _airs: Array = []      # {n, m, t, T, R}
+var _falls: Array = []     # what is coming down: {n, a, b, t, T, sh ...}
+var _streaks: Array = []   # {n: BladeTrail, e: whose, p: which part of it, t}
 var _breath := {}          # whose breath (instance id) -> {L: its emitters, t: when it last breathed}
 var _rate := 1.0
 
@@ -48,8 +50,8 @@ static func D() -> Dictionary:
 static func on() -> bool: return bool(D().get("on", true)) and not (D().looks as Dictionary).is_empty()
 
 
-## 0 Low, 1 Medium, 2 High and Ultra
-static func tier() -> int: return clampi(int(Quality.level), 0, 2)
+## 0 Low, 1 Medium, 2 High, 3 Ultra. The game's own setting: Quality.level counts Medium and High as one
+static func tier() -> int: return maxi(0, ["potato", "light", "full", "high"].find(str(Settings.S.get("quality", "full"))))
 
 
 static func cap(k: String) -> float:
@@ -68,22 +70,63 @@ static func _col(a) -> Color: return Color(float(a[0]), float(a[1]), float(a[2])
 
 # ---------------------------------------------------------------- which look
 
-## the look of what this monster throws: its element, else its own kind's ("own" in the data), else plain steel
+## a monster's row in "own": by its water kind ("aq:eel"), its boss name, its model (gate monsters and named bosses borrow a body
+## that isn't theirs), then what it holds ("goblin:shaman"), then its body
+static func own_of(e) -> Array:
+	if e == null or not is_instance_valid(e) or e.get("m") == null: return []
+	var O: Dictionary = D().get("own", {})
+	var K: Array = []
+	if e.has_meta("aq"): K.append("aq:" + str(e.get_meta("aq")))
+	K.append(str(e.m.get("name", "")))
+	if e.get("look") != null and is_instance_valid(e.look) and e.look.get("id") != null: K.append(str(e.look.id))
+	K.append(str(e.m.get("gmodel", "")))
+	K.append("%s:%s" % [e.m.get("body", ""), e.get("gear") if e.get("gear") != null else ""])
+	K.append(str(e.m.get("body", "")))
+	for k in K: if k != "" and O.has(k): return O[k]
+	return []
+
+
+## the look of what this monster throws: its element, else its own ("own" in the data), else plain steel
 static func look_of(e) -> String:
 	if e == null or not is_instance_valid(e) or e.get("m") == null: return "steel"
 	var el := str(e.el_now()) if e.has_method("el_now") else str(e.m.get("el", ""))
-	if el != "": return el
-	return str(((D().get("own", {}) as Dictionary).get(str(e.m.get("body", "")), ["steel"]) as Array)[0])
+	if el != "" and (D().looks as Dictionary).has(el): return el
+	var own := own_of(e)
+	return str(own[0]) if not own.is_empty() else "steel"
 
 
 ## what a plain magic shot of this monster is: "tx:rock" = one of MonsterGear's things, else a row of "bolts"
 static func shot_of(e, el := "") -> String:
 	var L: Dictionary = D().get("bolts", {})
 	if el != "" and L.has(el): return el
-	var own: Array = (D().get("own", {}) as Dictionary).get(str(e.m.get("body", "")) if e != null and is_instance_valid(e) else "", [])
+	var own := own_of(e)
 	if own.size() > 1: return str(own[1])
 	if own.size() == 1 and L.has(own[0]): return str(own[0])
-	return "soul"
+	return "tx:rock"
+
+
+## where an attack leaves a monster's body, in the world: its mouth, or (how "hand") the far end of what it holds. Its middle when it
+## has no such bone
+static func muzzle(e, how := "mouth") -> Vector3:
+	var at := Vector3(e.x, Wild.gy(e.x, e.z) + float(e.eye_y(0.0)), e.z)
+	if e.get("look") == null or not is_instance_valid(e.look) or not e.look.is_inside_tree(): return at
+	var S := e.look.find_children("*", "Skeleton3D", true, false) as Array
+	if S.is_empty(): return at
+	var sk := S[0] as Skeleton3D
+	if how == "hand":
+		var gear := sk.find_child("gear", true, false) as Node3D
+		if gear != null and gear.is_inside_tree():
+			var far := gear.global_position; var best := 0.0
+			for mi in gear.find_children("*", "MeshInstance3D", true, false):
+				var bb := (mi as MeshInstance3D).get_aabb()
+				for c in 8:
+					var q: Vector3 = (mi as MeshInstance3D).global_transform * bb.get_endpoint(c); var d := q.distance_to(gear.global_position)
+					if d > best: best = d; far = q
+			return gear.global_position.lerp(far, 0.85)
+	for bn in (D().get("muzzle", {}) as Dictionary).get(how, []):
+		var i := sk.find_bone(str(bn))
+		if i >= 0: return sk.global_transform * sk.get_bone_global_pose(i).origin
+	return at
 
 
 ## the colours of a look set on a material
@@ -229,7 +272,9 @@ func _make(l: Dictionary, lk: String) -> CPUParticles3D:
 	if l.get("spin", false): p.angle_min = -180.0; p.angle_max = 180.0; p.angular_velocity_min = -30.0; p.angular_velocity_max = 30.0
 	elif s in ["blast", "splash"]: p.angle_min = -14.0; p.angle_max = 14.0
 	elif s == "flame": p.angle_min = -25.0; p.angle_max = 25.0
-	p.anim_speed_min = 1.0; p.anim_speed_max = 1.0
+	var an: Array = l.get("anim", [0.0, 1.0])   # which part of its sheet's frames it runs through
+	p.anim_offset_min = float(an[0]); p.anim_offset_max = float(an[0]) + (0.06 if l.has("anim") else 0.0)
+	p.anim_speed_min = float(an[1]) - float(an[0]); p.anim_speed_max = p.anim_speed_min
 	var gr := str(l.get("grow", "gone" if s in ["chunk", "bit"] else "flat"))
 	p.scale_amount_curve = _curve(gr)
 	var f: Array = l.get("fade", {"smoke": [0.08, 0.55], "flame": [0.08, 0.4], "halo": [0.0, 0.7], "star": [0.1, 0.6], "arc": [0.0, 0.3], "spark": [0.0, 1.0]}.get(s, [0.0, 0.0]))
@@ -300,11 +345,23 @@ func play(nm: String, at: Vector3, o := {}) -> void:
 	if P.has("air"): air(at + Vector3(0, 0.14, 0), float(P.air[0]) * k, float(P.air[1]))
 
 
+## the same, t seconds from now
+func later(t: float, nm: String, at: Vector3, o := {}) -> void:
+	if not on(): return
+	_wait.append({"t": t, "nm": nm, "at": at, "o": o, "play": true})
+
+
+## a play run along the ground from a to b in T seconds: dust and stones where a blow travels, feet that skid
+func run(nm: String, a: Vector3, b: Vector3, T: float, o := {}) -> void:
+	var n := clampi(roundi(Vector2(b.x - a.x, b.z - a.z).length() / float(o.get("step", 0.9))), 1, 12)
+	for i in n: later(T * (i + 1) / n, nm, a.lerp(b, (i + 1.0) / n), o)
+
+
 func _go(nm: String, i: int, l: Dictionary, lk: String, at: Vector3, k: float, b) -> void:
 	if _live.size() >= int(cap("live")): return
 	var key := _key(nm, i, lk, l)
 	var p := _take(key, l, lk)
-	p.basis = b if b is Basis else Basis.IDENTITY
+	p.basis = b if b is Basis and str(l.get("dir", "")) == "fwd" else Basis.IDENTITY   # dust still spreads level
 	p.position = at + Vector3(0, float(l.get("y", 0.0)) * k, 0)
 	_fit(p, l, k)
 	p.visible = true; p.speed_scale = _rate
@@ -325,9 +382,10 @@ func sound(nm: String, at: Vector3, vol := -6.0, pitch := 1.0) -> void:
 # ---------------------------------------------------------------- what follows something: a shot's trail, a burning pool
 
 ## the play `nm` comes out of node n for as long as n lives; what it has already let go stays behind it
-func follow(n: Node3D, nm: String, lk: String, k := 1.0) -> void:
+## (T: or only that many seconds)
+func follow(n: Node3D, nm: String, lk: String, k := 1.0, T := 1e9) -> void:
 	var P: Dictionary = (D().plays as Dictionary).get(nm, {})
-	if P.is_empty() or _trails.size() >= int(cap("trails")): return
+	if P.is_empty() or _trails.size() >= maxi(int(cap("trails")), 6 if P.get("must", false) else 0): return   # (a patch that burns you shows it on Low too)
 	var L: Array = P.get("L", [])
 	for i in L.size():
 		var l: Dictionary = L[i]
@@ -337,24 +395,24 @@ func follow(n: Node3D, nm: String, lk: String, k := 1.0) -> void:
 		_fit(p, l, k)
 		p.basis = Basis.IDENTITY; p.position = _where(n) + Vector3(0, float(l.get("y", 0.0)) * k, 0)
 		p.visible = true; p.speed_scale = _rate; p.restart(); p.emitting = true
-		_trails.append({"n": p, "to": n, "key": key, "y": float(l.get("y", 0.0)) * k})
+		_trails.append({"n": p, "to": n, "key": key, "y": float(l.get("y", 0.0)) * k, "t": T})
 
 
 func _where(n: Node3D) -> Vector3: return n.global_position if n.is_inside_tree() else n.position
 
 
 ## fire (or frost, or void) pours out of a mouth for as long as this is called every frame
-func breath(who: Object, from: Vector3, dir: Vector3, lk := "fire", k := 1.0) -> void:
+func breath(who: Object, from: Vector3, dir: Vector3, lk := "fire", k := 1.0, reach := 6.5) -> void:
 	if not on(): return
 	var id := who.get_instance_id()
 	var B: Dictionary = _breath.get(id, {})
 	if B.is_empty():
-		B = {"L": [], "t": 0.0}
-		var L: Array = D().plays.breath.L
+		B = {"L": [], "t": 0.0, "age": 0.0, "s": _stream(lk, k)}
+		var L: Array = (D().plays.get("breath:" + lk, D().plays.breath) as Dictionary).L
 		for i in L.size():
 			var l: Dictionary = L[i]
 			if int(l.get("q", 0)) > tier(): continue
-			var key := _key("breath", i, lk, l)
+			var key := _key("breath:" + lk, i, lk, l)
 			var p := _take(key, l, lk)
 			_fit(p, l, k); p.visible = true; p.position = from; p.restart(); p.emitting = true
 			B.L.append({"n": p, "key": key})
@@ -362,7 +420,17 @@ func breath(who: Object, from: Vector3, dir: Vector3, lk := "fire", k := 1.0) ->
 	B.t = 0.0
 	var b := _along(dir)
 	for x in B.L: x.n.position = from; x.n.basis = b
+	aim(B.s, from, from + dir.normalized() * reach)
 	if tier() > 0 and Engine.get_process_frames() % 4 == 0: light(from + dir * 1.6, lk, 3.0, 6.0, 0.16)
+
+
+func _stream(lk: String, k: float) -> MeshInstance3D:
+	var S: Dictionary = (D().get("streams", {}) as Dictionary).get(lk, {})
+	var n := MeshInstance3D.new(); n.mesh = _ribbon(); n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.extra_cull_margin = 3.0
+	var m := ShaderMaterial.new(); m.shader = SHADERS.stream; m.set_shader_parameter("flow", tex("flow")); m.set_shader_parameter("width", 0.85 * k)
+	m.set_shader_parameter("warmth", float(S.get("warmth", 0.6))); m.set_shader_parameter("body", _body({}, lk)); m.set_shader_parameter("front", 0.0)
+	_paint(m, lk); n.material_override = m; add_child(n)
+	return n
 
 
 static func _along(dir: Vector3) -> Basis:
@@ -469,10 +537,12 @@ func mark(kind: String, x: float, z: float, R: float, lk := "stone", o := {}) ->
 	var m := ShaderMaterial.new(); m.shader = SHADERS.mark
 	m.set_shader_parameter("marks", tex("marks")); m.set_shader_parameter("flow", tex("flow"))
 	m.set_shader_parameter("cell", int(M.c)); m.set_shader_parameter("R", R)
-	m.set_shader_parameter("body", _col(M.body) if M.has("body") else _body({}, lk))
+	m.set_shader_parameter("body", _col(M.body) if M.has("body") else _body({}, lk) * float(M.get("k", 1.0)))
+	m.set_shader_parameter("heat", float(M.get("heat", 1.0)))
 	m.set_shader_parameter("edge", float(o.get("edge", M.get("edge", 0.5)))); m.set_shader_parameter("fill", float(o.get("fill", M.get("fill", 0.4))))
 	m.set_shader_parameter("turn", randf() * TAU if kind != "rune" else randf() * 0.6); m.set_shader_parameter("spin", float(M.get("spin", 0.0)))
-	m.set_shader_parameter("show", 0.0)
+	m.set_shader_parameter("shade", float(M.get("shade", 0.0)))
+	m.set_shader_parameter("show", 0.0); m.set_shader_parameter("front", float(M.get("front", 1.0))); m.set_shader_parameter("zoom", float(M.get("zoom", 1.0)))
 	_paint(m, lk if lk != "stone" else str(o.get("warn", "warn")))
 	if lk == "stone": m.set_shader_parameter("heat", 0.0)
 	mi.material_override = m
@@ -534,6 +604,98 @@ func spike(id: String, x: float, z: float, h: float, lk := "stone", T := 0.75) -
 	_spikes.append({"n": n, "t": 0.0, "T": T, "y": Wild.gy(x, z), "h": h})
 
 
+## something heavy comes down on x, z in T seconds ("meteor", "chunks", "ice_shard"...): its shadow grows on the ground, then it breaks
+## there. o: look, k (how big), h (from how high), slant (metres it comes from the side), mark: false when the caller draws its own,
+## end: the play it ends in
+func drop(id: String, x: float, z: float, T: float, o := {}) -> void:
+	if not on(): return
+	var lk := str(o.get("look", "stone")); var k := float(o.get("k", 1.0)); var y := Wild.gy(x, z)
+	var n: Node3D = null
+	if id == "chunks":
+		n = Node3D.new(); var mi := MeshInstance3D.new(); mi.mesh = parts(id).pick_random(); mi.material_override = _slot("stone", lk)
+		mi.scale = Vector3.ONE * k / maxf(0.02, mi.mesh.get_aabb().get_longest_axis_size()); n.add_child(mi)
+	else:
+		n = thing(id, lk)
+		if n == null: n = bolt(lk if (D().bolts as Dictionary).has(lk) else "fire", k * 1.6)
+		else: n.scale = Vector3.ONE * k / _long(id, n); n.set_meta("face", true)   # its tip leads (MonsterGear.fly)
+	var h := float(o.get("h", 7.0)); var a := randf() * TAU; var sl := float(o.get("slant", 0.0))
+	n.position = Vector3(x + cos(a) * sl, y + h, z + sin(a) * sl); add_child(n)
+	var sh: MeshInstance3D = null
+	if o.get("mark", true): sh = mark("shade", x, z, maxf(0.5, k * 0.8), "stone")
+	_falls.append({"n": n, "a": n.position, "b": Vector3(x, y + k * 0.2, z), "t": 0.0, "T": T, "sh": sh, "lk": lk, "k": k, "end": str(o.get("end", "blast" if lk != "stone" else "slam")), "w": Vector3(randf_range(-4, 4), randf_range(-4, 4), randf_range(-4, 4)), "tail": false})
+
+
+## a crack that runs through the ground from a to b, w metres across: show_k(n, 0..1) lets it run, landed(n) lets it cool and close
+func rift(ax: float, az: float, bx: float, bz: float, w := 0.8, lk := "stone") -> MeshInstance3D:
+	var d := Vector2(bx - ax, bz - az); var L := maxf(0.2, d.length()); d /= L
+	var n := clampi(ceili(L / 0.5), 2, 40)
+	var A := []; A.resize(Mesh.ARRAY_MAX)
+	var V := PackedVector3Array(); var U := PackedVector2Array(); var N := PackedVector3Array(); var I := PackedInt32Array()
+	var y0 := Wild.gy(ax, az)
+	for i in n + 1:
+		var c := Vector2(ax, az) + d * (L * i / n)
+		for s in [-1.0, 0.0, 1.0]:
+			var q: Vector2 = c + Vector2(-d.y, d.x) * w * 0.5 * s
+			V.append(Vector3(q.x - ax, Wild.gy(q.x, q.y) - y0, q.y - az)); U.append(Vector2(s, float(i) / n)); N.append(Vector3.UP)
+		if i < n:
+			var b := i * 3
+			for j in 2: I.append_array(PackedInt32Array([b + j, b + j + 1, b + j + 3, b + j + 1, b + j + 4, b + j + 3]))
+	A[Mesh.ARRAY_VERTEX] = V; A[Mesh.ARRAY_TEX_UV] = U; A[Mesh.ARRAY_NORMAL] = N; A[Mesh.ARRAY_INDEX] = I
+	var am := ArrayMesh.new(); am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, A)
+	var mi := MeshInstance3D.new(); mi.mesh = am; mi.position = Vector3(ax, y0 + 0.04, az); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var m := ShaderMaterial.new(); m.shader = SHADERS.rift; m.set_shader_parameter("flow", tex("flow")); m.set_shader_parameter("size", Vector2(w, L))
+	m.set_shader_parameter("seed", randf() * 10.0); m.set_shader_parameter("show", 0.0); m.set_shader_parameter("body", _body({}, "stone"))
+	_paint(m, lk if lk != "stone" else "warn")
+	m.set_shader_parameter("heat", 0.0 if lk == "stone" else 1.0); m.set_shader_parameter("edge", 0.8)
+	mi.material_override = m; mi.set_meta("stay", 3.0); add_child(mi)
+	return mi
+
+
+## the streak its weapon or claws leave for the next T seconds, drawn from where they really are ("claws" in the data, by model or body)
+func streak(e, T := 0.5, lk := "") -> void:
+	if tier() == 0 and _streaks.size() >= 2 or e == null or not is_instance_valid(e) or e.get("look") == null or not is_instance_valid(e.look): return
+	var S := e.look.find_children("*", "Skeleton3D", true, false) as Array
+	if S.is_empty(): return
+	var sk := S[0] as Skeleton3D
+	var P: Array = []   # [a node or a bone, its inner point, its outer point] in that node's own space
+	var gear: Node3D = sk.find_child("gear", true, false) as Node3D
+	if gear != null and gear.is_inside_tree():
+		var box := AABB(); var first := true; var inv := gear.global_transform.affine_inverse()
+		for mi in gear.find_children("*", "MeshInstance3D", true, false):
+			var bb: AABB = (inv * (mi as MeshInstance3D).global_transform) * (mi as MeshInstance3D).get_aabb()
+			box = bb if first else box.merge(bb); first = false
+		if not first:
+			var ax := box.get_longest_axis_index(); var c := box.get_center(); var lo := c; var hi := c
+			lo[ax] = box.position[ax]; hi[ax] = box.end[ax]
+			if lo.length() > hi.length(): var q := lo; lo = hi; hi = q      # the hand is at the node's own middle: the far end cuts
+			P.append([gear, lo.lerp(hi, 0.55), hi])
+	else:
+		var C: Dictionary = D().get("claws", {})
+		for bn in C.get(str(e.look.get("id")), C.get(str(e.m.get("body", "")), [])):
+			var i := sk.find_bone(str(bn))
+			if i >= 0: P.append([sk, i, 0.0])
+	for x in P:
+		var tr := BladeTrail.new(); tr.smooth = true; tr.top_level = true
+		if lk != "": var h: Array = D().looks[lk].hot[2]; tr.col = Color(minf(1.0, h[0]), minf(1.0, h[1]), minf(1.0, h[2]))
+		add_child(tr)
+		_streaks.append({"n": tr, "e": e, "p": x, "t": T, "w": maxf(0.05, float(e.m.get("s", 1.0)) * 0.09), "last": null})
+
+
+func _streak_tick(x: Dictionary, dt: float) -> void:
+	var tr: BladeTrail = x.n
+	if x.t > 0.0 and is_instance_valid(x.e) and is_instance_valid(x.p[0]) and (x.p[0] as Node).is_inside_tree():
+		var a: Vector3; var b: Vector3
+		if x.p[0] is Skeleton3D:
+			var t: Transform3D = (x.p[0] as Skeleton3D).global_transform * (x.p[0] as Skeleton3D).get_bone_global_pose(int(x.p[1]))
+			b = t.origin; a = b + Vector3(0, float(x.w), 0)
+		else:
+			var t: Transform3D = (x.p[0] as Node3D).global_transform
+			a = t * (x.p[1] as Vector3); b = t * (x.p[2] as Vector3)
+		var v := 0.0 if x.last == null or dt <= 0.0 else (b - (x.last as Vector3)).length() / dt
+		tr.push(a, b, BladeTrail.strength(v)); x.last = b
+	tr.tick(dt)
+
+
 # ---------------------------------------------------------------- light, air, beams
 
 ## a light that dies in T seconds; `to`: it goes with this node instead, until the node is gone
@@ -545,18 +707,30 @@ func light(at: Vector3, lk: String, e: float, r: float, T: float, to = null) -> 
 	_lights.append({"n": l, "t": 0.0, "T": T, "e": e, "to": to, "has": to != null})
 
 
-## a ring of struck air running out over the ground (flat: true) or facing you
-func air(at: Vector3, R: float, T: float) -> void:
-	if tier() == 0 or _airs.size() >= 4: return
+## a ring of struck air running out over the ground; o: face (it stands across this direction instead), v (metres a second it
+## flies that way), rings, power
+func air(at: Vector3, R: float, T: float, o := {}) -> void:
+	if _airs.size() >= int(cap("airs")): return
 	var mi := MeshInstance3D.new(); mi.mesh = _quad(); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.rotation.x = -PI / 2.0; mi.position = at
-	var m := ShaderMaterial.new(); m.shader = SHADERS.air; m.set_shader_parameter("flow", tex("flow"))
-	mi.material_override = m; mi.scale = Vector3.ONE * 0.1; add_child(mi)
-	_airs.append({"n": mi, "m": m, "t": 0.0, "T": T, "R": R})
+	var f: Vector3 = o.get("face", Vector3.ZERO)
+	mi.basis = _along(f) * Basis(Vector3.RIGHT, -PI / 2.0) if f != Vector3.ZERO else Basis(Vector3.RIGHT, -PI / 2.0)
+	mi.position = at
+	var m := ShaderMaterial.new(); m.shader = SHADERS.air; m.set_shader_parameter("flow", tex("flow")); m.set_shader_parameter("rings", float(o.get("rings", 1.0)))
+	mi.material_override = m; add_child(mi)
+	_airs.append({"n": mi, "m": m, "t": 0.0, "T": T, "R": R, "b": mi.basis, "v": f.normalized() * float(o.get("v", 0.0)) if f != Vector3.ZERO else Vector3.ZERO, "p": float(o.get("power", 1.0))})
+	mi.scale = Vector3.ONE * 0.1
 
 
-## a lance of light from a to b, in the world. While it is aimed: beam_k(n, 0..1); then beam_fire(n)
-func beam(a: Vector3, b: Vector3, lk := "ray", w := 0.34) -> MeshInstance3D:
+## a shriek or a roar: rings of bent air fly out of a mouth and widen (true positions)
+func scream(from: Vector3, dir: Vector3, R := 1.2, T := 0.45, n := 3) -> void:
+	for i in n:
+		var o := {"face": dir, "v": 9.0, "power": 1.0 - i * 0.2}
+		if i == 0: air(from, R, T, o)
+		else: _wait.append({"t": i * 0.09, "air": true, "at": from, "R": R * (1.0 - i * 0.12), "T": T, "o": o})
+
+
+## a strip along Y from 0 to 1, turned to you by its shader
+static func _ribbon() -> Mesh:
 	if not _meshes.has("beam"):
 		var A := []; A.resize(Mesh.ARRAY_MAX)
 		var V := PackedVector3Array(); var U := PackedVector2Array(); var I := PackedInt32Array()
@@ -565,7 +739,12 @@ func beam(a: Vector3, b: Vector3, lk := "ray", w := 0.34) -> MeshInstance3D:
 			if i < 12: I.append_array(PackedInt32Array([i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2]))
 		A[Mesh.ARRAY_VERTEX] = V; A[Mesh.ARRAY_TEX_UV] = U; A[Mesh.ARRAY_INDEX] = I
 		var am := ArrayMesh.new(); am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, A); _meshes.beam = am
-	var mi := MeshInstance3D.new(); mi.mesh = _meshes.beam; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.extra_cull_margin = 2.0
+	return _meshes.beam
+
+
+## a lance of light from a to b, in the world. While it is aimed: beam_k(n, 0..1); then beam_fire(n)
+func beam(a: Vector3, b: Vector3, lk := "ray", w := 0.34) -> MeshInstance3D:
+	var mi := MeshInstance3D.new(); mi.mesh = _ribbon(); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.extra_cull_margin = 2.0
 	var m := ShaderMaterial.new(); m.shader = SHADERS.beam; m.set_shader_parameter("flow", tex("flow")); m.set_shader_parameter("width", w); m.set_shader_parameter("power", 0.0)
 	_paint(m, lk); mi.material_override = m
 	mi.set_meta("look", lk)
@@ -601,7 +780,11 @@ func tick(dt: float) -> void:
 		for x in _live + _trails: x.n.speed_scale = r
 	for w in _wait.duplicate():
 		w.t -= dt
-		if w.t <= 0.0: _wait.erase(w); _go(w.nm, w.i, w.l, w.lk, w.at, w.k, w.b)
+		if w.t > 0.0: continue
+		_wait.erase(w)
+		if w.has("play"): play(w.nm, w.at, w.o)
+		elif w.has("air"): air(w.at, w.R, w.T, w.o)
+		else: _go(w.nm, w.i, w.l, w.lk, w.at, w.k, w.b)
 	for i in range(_live.size() - 1, -1, -1):
 		var x: Dictionary = _live[i]
 		if float(x.get("long", 0.0)) > 0.0:
@@ -612,20 +795,25 @@ func tick(dt: float) -> void:
 		if x.t <= 0.0: _live.remove_at(i); _give(x.key, x.n)
 	for i in range(_trails.size() - 1, -1, -1):
 		var x: Dictionary = _trails[i]
-		if is_instance_valid(x.to) and not (x.to as Node).is_queued_for_deletion(): x.n.position = _where(x.to) + Vector3(0, x.y, 0)
+		x.t -= dt
+		if x.t > 0.0 and is_instance_valid(x.to) and not (x.to as Node).is_queued_for_deletion(): x.n.position = _where(x.to) + Vector3(0, x.y, 0)
 		else: _trails.remove_at(i); _let(x)
 	for id in _breath.keys():
 		var B: Dictionary = _breath[id]
-		B.t += dt
+		B.t += dt; B.age += dt
+		if is_instance_valid(B.s): (B.s.material_override as ShaderMaterial).set_shader_parameter("front", minf(1.2, B.age / 0.4 * 1.2))
 		if B.t > 0.09:
 			for x in B.L: _let(x)
+			if is_instance_valid(B.s): _marks.append({"n": B.s, "t": 0.0, "stay": 0.35, "stream": true})
 			_breath.erase(id)
 	for i in range(_marks.size() - 1, -1, -1):
 		var x: Dictionary = _marks[i]
 		if not is_instance_valid(x.n): _marks.remove_at(i); continue
 		x.t += dt
-		var m := x.n.material_override as ShaderMaterial
+		var m := x.n.get("material_override") as ShaderMaterial
 		if x.t >= x.stay: x.n.queue_free(); _marks.remove_at(i)
+		elif x.has("still"): pass
+		elif x.has("stream"): m.set_shader_parameter("back", 1.1 * x.t / x.stay)
 		elif x.has("beam"): m.set_shader_parameter("power", 1.25 * pow(1.0 - x.t / x.stay, 1.4))
 		else:
 			m.set_shader_parameter("heat", float(x.h) * pow(maxf(0.0, 1.0 - x.t / minf(1.6, x.stay)), 1.6))
@@ -639,6 +827,27 @@ func tick(dt: float) -> void:
 		var up := minf(1.0, x.t / 0.07); up = 1.0 - (1.0 - up) * (1.0 - up)
 		var gone := clampf((x.t - (x.T - 0.3)) / 0.3, 0.0, 1.0)
 		x.n.position.y = x.y - x.h * (1.02 - 1.02 * up) - x.h * 1.15 * gone * gone
+	for i in range(_falls.size() - 1, -1, -1):
+		var x: Dictionary = _falls[i]
+		x.t += dt
+		var f := clampf(x.t / x.T, 0.0, 1.0)
+		if is_instance_valid(x.sh): show_k(x.sh, f)
+		if not is_instance_valid(x.n): _falls.remove_at(i); continue
+		var was: Vector3 = x.n.position
+		x.n.position = (x.a as Vector3).lerp(x.b, f * f)
+		if x.lk == "stone": x.n.rotation += x.w * dt
+		else: MonsterGear.fly(x.n, (x.n.position - was) / maxf(dt, 0.001), dt)
+		if not x.tail and x.lk != "stone": x.tail = true; follow(x.n, "trail_" + str(x.lk), x.lk, clampf(x.k * 1.6, 1.0, 3.0)); light(x.n.position, x.lk, 2.5, 6.0, 9.0, x.n)
+		if f >= 1.0:
+			play(x.end, Vector3(x.b.x, 0, x.b.z), {"look": x.lk, "k": clampf(x.k, 0.5, 2.2)})
+			var mk := mark("crack" if x.lk in ["stone", "frost"] else "scorch", x.b.x, x.b.z, maxf(0.6, x.k * 1.1), x.lk, {"edge": 0.0, "fill": 0.0}); landed(mk)
+			if is_instance_valid(x.sh): x.sh.queue_free()
+			x.n.queue_free(); _falls.remove_at(i)
+	for i in range(_streaks.size() - 1, -1, -1):
+		var x: Dictionary = _streaks[i]
+		x.t -= dt
+		_streak_tick(x, dt)
+		if x.t < -0.2: x.n.queue_free(); _streaks.remove_at(i)
 	for i in range(_lights.size() - 1, -1, -1):
 		var x: Dictionary = _lights[i]
 		x.t += dt
@@ -653,7 +862,9 @@ func tick(dt: float) -> void:
 		x.t += dt
 		var f: float = x.t / x.T
 		if f >= 1.0: x.n.queue_free(); _airs.remove_at(i); continue
-		x.n.scale = Vector3.ONE * maxf(0.05, 2.0 * x.R * (1.0 - pow(1.0 - f, 2.2))); x.m.set_shader_parameter("power", 1.0 - f)
+		x.n.basis = (x.b as Basis).scaled_local(Vector3.ONE * maxf(0.05, 2.0 * x.R * (1.0 - pow(1.0 - f, 2.2))))
+		x.n.position += x.v * dt
+		x.m.set_shader_parameter("power", (1.0 - f) * float(x.p))
 
 
 ## what a finished trail or breath has already let go burns out by itself
@@ -665,6 +876,27 @@ func _let(x: Dictionary) -> void:
 ## leaving a floor, a gate, a fight: nothing is left hanging in the air
 func clear() -> void:
 	for x in _live + _trails: _give(x.key, x.n)
-	for id in _breath: for x in _breath[id].L: _give(x.key, x.n)
-	for x in _marks + _spikes + _lights + _airs: if is_instance_valid(x.n): x.n.queue_free()
-	_live.clear(); _trails.clear(); _breath.clear(); _marks.clear(); _spikes.clear(); _lights.clear(); _airs.clear(); _wait.clear()
+	for id in _breath:
+		for x in _breath[id].L: _give(x.key, x.n)
+		if is_instance_valid(_breath[id].s): _breath[id].s.queue_free()
+	for x in _marks + _spikes + _lights + _airs + _falls + _streaks: if is_instance_valid(x.n): x.n.queue_free()
+	for x in _falls: if is_instance_valid(x.sh): x.sh.queue_free()
+	_live.clear(); _trails.clear(); _breath.clear(); _marks.clear(); _spikes.clear(); _lights.clear(); _airs.clear(); _wait.clear(); _falls.clear(); _streaks.clear()
+
+
+## one of each kind of picture drawn once, very small, where the player looks: the first real blow of a fight then costs no hitch
+## (Godot builds a shader's program the first time it is drawn, for each kind of node that uses it). The emitters go back into
+## the box they came from, ready for the fight. Called behind the dark of a loading or a door
+func warm(at: Vector3) -> void:
+	if not on() or _meshes.has("warm%d" % tier()): return
+	_meshes["warm%d" % tier()] = true
+	for w in [["burst", "fire"], ["burst", "frost"], ["burst", "shock"], ["burst", "steel"], ["blast", "holy"], ["slam", "stone"], ["wound", "blood"]]:
+		var nm := str(w[0]) + ":" + str(w[1]); var P: Dictionary = (D().plays as Dictionary).get(nm, (D().plays as Dictionary).get(w[0], {})); var L: Array = P.get("L", [])
+		for i in L.size():
+			if int(L[i].get("q", 0)) <= tier(): _go(str(w[0]), i, L[i], str(w[1]), at, 0.004, null)
+	for b in ["fire", "frost", "poison"]:
+		var n := bolt(b, 1.0); n.position = at; n.scale = Vector3.ONE * 0.004; add_child(n); _marks.append({"n": n, "t": 0.0, "stay": 0.12, "still": true})
+	air(at, 0.004, 0.1)
+	var c := beam(at, at + Vector3(0, 0.01, 0), "ray", 0.004); beam_k(c, 1.0); _marks.append({"n": c, "t": 0.0, "stay": 0.12, "still": true})
+	var st := _stream("fire", 0.004); aim(st, at, at + Vector3(0, 0.01, 0)); _marks.append({"n": st, "t": 0.0, "stay": 0.12, "still": true})
+	for mk in [mark("crack", at.x, at.z, 0.02, "stone"), rift(at.x, at.z, at.x + 0.2, at.z, 0.02, "fire")]: show_k(mk, 0.02); _marks.append({"n": mk, "t": 0.0, "stay": 0.12, "still": true})
