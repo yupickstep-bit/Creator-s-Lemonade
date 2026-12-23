@@ -19,17 +19,18 @@ func frames(n: int) -> void:
 ## the game's own frames, by hand
 func run(secs: float, until := Callable()) -> bool:
 	for i in ceili(secs / DT):
-		g._process(DT)
+		heal(); g._process(DT)
 		if i % 10 == 9: await get_tree().process_frame
 		if until.is_valid() and until.call(): return true
 	return false
 
 
 func floor_at(f: int) -> void:
-	g.floor_n = f; g.start_floor(); heal(); await frames(1)
+	seed(f)   # (the same dungeon each time, and never a Mob Rush)
+	g.floor_n = f; g.start_floor(); await frames(1)
 
 
-## health enough for any of it (put on again: a level or a rank works it out anew)
+## health enough for any of it (put on again every frame: a level or a rank works it out anew)
 func heal() -> void: g.player.max_hp = 1e6; g.player.hp = 1e6
 
 
@@ -87,7 +88,7 @@ func _floors() -> void:
 	g.leave_town(1)
 	var wrong: Array = []; var dm := {}; var S: Dictionary = {}
 	for f in [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 15, 19, 20, 25, 30, 40, 45, 50, 60, 70, 80, 85, 90, 95, 100]:
-		seed(f); await floor_at(f)   # (the same dungeon each time, and never a Mob Rush)
+		await floor_at(f)
 		var e = g.guard
 		if e == null or absf(e.max_hp - DB.boss_hp(kind(f), f)) > 1.0 or e.hp != e.max_hp: wrong.append(f)
 		if e != null: dm[f] = e.dmg
@@ -120,7 +121,7 @@ func _waking(p) -> void:
 				g.hz({"x": p.x, "z": p.z, "R": 2.0, "t": 0.3, "dmg": 50.0, "el": "", "src": e, "c": "#ff5a2a"})
 				g.e_proj(e, Vector3(p.x, 1.0, p.z - 1.0), Vector3(0, 0, 2.0), {})
 				g.extras._colo_wave(p.x, p.z - 1.0, 3.0, 0.2)
-				heal(); C.cd = 99.0
+				C.cd = 99.0
 				await run(DT)
 				var hp0: float = p.hp; var beat := 0.0
 				check(C.st == "wake", "floor %d: a fifth of its health gone, it stops and wakes further" % f)
@@ -137,7 +138,7 @@ func _waking(p) -> void:
 			# its new power is the first thing it does
 			var ab: String = Extras.COLO_MOVE[t - 1]
 			var d := 9.0 if ab in ["leap", "boulder"] else 6.0
-			p.x = 22.5; p.z = 21.5; heal()
+			p.x = 22.5; p.z = 21.5
 			alone(e)
 			e.x = p.x; e.z = p.z - d; C.cd = 0.0
 			await run(DT)
@@ -177,6 +178,15 @@ func _ending() -> void:
 	check(not await fell(19) and not g.prog.has("endless"), "none on floor 19")
 	check(await fell(20), "the Colossus falls on floor 20: the ending's pages")
 	check(g.pages.txt.text.contains("twentieth floor") and not g.stairs_sealed and g.extras.colo.dead, "they name the twentieth floor, and the stairs are open")
+	check(not g.story.lines().any(func(l): return "boss waits" in l[1]), "and the tracker no longer says that a big boss waits")
+	var off: Array = []
+	for b in g.extras.colo.bits:
+		var y0 := INF; var y1 := -INF; var V: PackedVector3Array = b.m.mesh.get_faces()
+		for i in range(0, V.size(), 5):
+			var y: float = (b.m.global_transform * V[i]).y
+			y0 = minf(y0, y); y1 = maxf(y1, y)
+		if y0 > 0.4 or y0 < -0.4: off.append("%s %.1f to %.1f m" % [b.m.name, y0, y1])
+	check(off.is_empty(), "by then its pieces lie on the floor, none hangs in the air or sinks into it (%s)" % str(off))
 	g.pages.next(); g.pages.next(); g.pages.next()
 	check(not g.pages.on and int(g.prog.get("endless", 0)) == 1 and g.msgs.any(func(m): return "Endless" in m.t), "then Endless mode opens")
 	await run(1.5)
@@ -193,7 +203,7 @@ func _ending() -> void:
 	g.leave_wild(); g.enter_town(false); g.save_now()
 	g.continue_game(5); await frames(3)
 	check(g.in_town and int(g.prog.best) == 47 and not g.prog.has("endless"), "a save from before, on floor 47, loads as it was")
-	g.leave_town(47); await frames(1)
+	seed(47); g.leave_town(47); await frames(1)
 	check(g.guard != null and g.floor_n == 47, "and goes on from there")
 	check(not await fell(45), "a named boss is not the end")
 	check(await fell(50), "it sees the ending the next time it fells a Colossus")

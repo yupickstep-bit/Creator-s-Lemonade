@@ -778,9 +778,13 @@ func colo_tick(dt: float) -> void:
 	for b in C.bits:   # stone falling: off a part that wakes, or all of it at the end
 		b.vy -= 9.0 * dt
 		b.m.position += Vector3(b.vx, b.vy, b.vz) * dt
-		if b.m.position.y <= b.s / 2.0:
-			b.m.position.y = b.s / 2.0; b.vx *= 0.9; b.vz *= 0.9; b.rx *= 0.8; b.rz *= 0.8; b.vy = 0.0
 		b.m.rotation.x += b.rx * dt; b.m.rotation.z += b.rz * dt
+		var low: float = (b.m.transform * b.box).position.y   # (a carved part turns about its joint, not its middle)
+		b.down = b.down or low <= 0.0
+		if b.down:   # it settles on its broadest side
+			b.m.position.y -= low; b.vx *= 0.9; b.vz *= 0.9; b.rx *= 0.8; b.rz *= 0.8; b.vy = 0.0
+			var ax: Vector3 = b.m.basis[b.box.get_shortest_axis_index()].normalized()
+			b.m.rotate(Vector3(0.001 - ax.z, 0.0, ax.x).normalized(), (1.0 if ax.y >= 0.0 else -1.0) * minf(2.0 * dt, acos(minf(1.0, absf(ax.y)))))
 	if C.dead:
 		P.light.light_energy = max(0.0, P.light.light_energy - dt * 0.6)
 		return
@@ -865,12 +869,16 @@ func _colo_shed() -> void:
 	for i in 16:
 		var b := _colo_rock()
 		b.global_position = part.global_transform * (bb.position + Vector3(randf(), randf(), randf()) * bb.size)
-		var a := randf() * TAU
-		C.bits.append({"m": b, "vx": cos(a) * (0.5 + randf() * 2.0), "vz": sin(a) * (0.5 + randf() * 2.0), "vy": randf() * 2.0,
-			"rx": (randf() - 0.5) * 6.0, "rz": (randf() - 0.5) * 6.0, "s": 0.0})
+		_colo_loose(b, randf() * TAU, 6.0)
 	C.P.light.light_energy = 6.0   # the fire inside shows for a moment
 	Sfx.play("boom", -3.0, 0.6); g.shake(0.9)
 	g.say("New power: %s. %s" % COLO_POW[t - 1], Color("#ffb070"))
+
+
+## a piece of it comes loose, thrown toward a: colo_tick lets it fall
+func _colo_loose(m: MeshInstance3D, a: float, spin: float) -> void:
+	colo.bits.append({"m": m, "vx": cos(a) * (0.7 + randf() * 2.3), "vz": sin(a) * (0.7 + randf() * 2.3), "vy": randf() * 2.3,
+		"rx": (randf() - 0.5) * spin, "rz": (randf() - 0.5) * spin, "box": m.mesh.get_aabb(), "down": false})
 
 
 ## no one blow fells it before it has woken as far as it does on this floor: a last spark of its health holds until then
@@ -899,11 +907,14 @@ func _colo_die() -> void:
 		if n is MeshInstance3D: list.append(n)
 	for o in list:
 		var xf: Transform3D = o.global_transform
+		if o.name == "back":   # its shoulder plates and spines are one model but no one piece: they come down as stones
+			var V: PackedVector3Array = o.mesh.get_faces()
+			for i in 16:
+				var b := _colo_rock(); b.material_override = o.get_surface_override_material(0)
+				b.global_position = xf * V[randi() % V.size()]; _colo_loose(b, randf() * TAU, 6.0)
+			o.hide(); continue
 		o.get_parent().remove_child(o); add_child(o); o.global_transform = xf
-		var a := atan2(xf.origin.z - ep.y, xf.origin.x - ep.x) + (randf() - 0.5)
-		var bs: Vector3 = o.mesh.size if o.mesh is BoxMesh else Vector3(0.4, 0.4, 0.4)
-		C.bits.append({"m": o, "vx": cos(a) * (0.8 + randf() * 2.5), "vz": sin(a) * (0.8 + randf() * 2.5), "vy": randf() * 2.5,
-			"rx": (randf() - 0.5) * 3.0, "rz": (randf() - 0.5) * 3.0, "s": min(bs.x, bs.y, bs.z)})
+		_colo_loose(o, atan2(xf.origin.z - ep.y, xf.origin.x - ep.x) + (randf() - 0.5), 3.0)
 	for k in 2: g.add_chest(ep.x + (1.6 if k else -1.6), ep.y + 1.5, k)
 	if colo_tier() >= 5: g.add_chest(ep.x, ep.y + 3.0, 1)
 	g.stairs_sealed = false
