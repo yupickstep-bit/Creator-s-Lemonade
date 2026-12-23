@@ -320,9 +320,10 @@ func rush_tick(dt: float) -> void:
 			else:
 				R.boss = true
 				var b: Dictionary = DB.BOSSES.pick_random().duplicate()
-				b.hp *= 1.6; b.dmg *= 1.15; b.name = b.name + ", Rush Champion"
+				b.dmg *= 1.15; b.name = b.name + ", Rush Champion"
 				var c2 := _rush_cell(8.0)
 				var e2 = g.spawn(b, c2.x, c2.y); e2.aggro = true
+				e2.hp = DB.boss_hp("lord", g.floor_n) * 1.6; e2.max_hp = e2.hp   # by the floor, whichever of the eight comes
 				g.guard = e2; g.boss_fight = true
 				g.say(b.name + " enters the arena!", Color("#ff6a5a")); g.shake(0.5)
 

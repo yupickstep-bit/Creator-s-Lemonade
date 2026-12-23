@@ -64,6 +64,7 @@ func _ready() -> void:
 	var p = g.player
 	_table()
 	await _floors()
+	await _rush()
 	await _hall(p)
 	await _waking(p)
 	await _ending()
@@ -99,6 +100,20 @@ func _floors() -> void:
 	var steps: Array = []
 	for q in [[1, 2], [2, 3], [3, 4], [4, 6], [6, 7], [7, 8], [8, 9]]: steps.append(snappedf(pow(dm[q[1]] / dm[q[0]], 1.0 / (q[1] - q[0])), 0.01))
 	check(steps.all(func(s): return s > 1.05 and s < 1.33) and steps.slice(3).all(func(s): return s < 1.25), "the lords' blows grow evenly over the first floors, with no step after the fourth: times %s a floor" % str(steps))
+
+
+## a Mob Rush's champion is one of the eight named bosses, drawn by lot: its health goes by the floor, not by the draw
+func _rush() -> void:
+	var X = g.extras; var got: Array = []; var who := {}
+	for f in [11, 19, 28]:
+		g.floor_n = f; g._clear(); X.rush_floor(); g._floor_done(DB.biome_of(f)); await frames(1)
+		var hs := {}
+		for i in 16:
+			alone(null)
+			X.rush = {"wave": 3, "queue": 0, "t": 0.0, "boss": false, "done": false}; X.rush_tick(DT)
+			hs[roundi(g.guard.max_hp)] = 1; who[g.guard.m.name] = 1
+		got.append(hs.keys())
+	check(who.size() > 3 and got.all(func(L): return L.size() == 1) and got[0][0] < got[1][0] and got[1][0] < got[2][0], "a Mob Rush's champion has its floor's health whichever of %d it is: floors 11, 19 and 28 %s" % [who.size(), got])
 
 
 # ---------------------------------------------------------------- a lord's hall
