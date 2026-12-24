@@ -570,6 +570,7 @@ func wild_tick(dt: float) -> void:
 		if e.has_meta("wild") and left_behind(e.x, e.z): enemies.erase(e); e.queue_free()
 	wild_spawn_t -= dt
 	if wild_spawn_t > 0.0 or realm_world.safe(player.x, player.z) or Wild.deep or Aldmoor.in_ward(self, player.x, player.z): return
+	if boss_fight and is_instance_valid(guard): return   # while you fight a giant nothing else wanders in at your back
 	wild_spawn_t = 0.6
 	if Vector2(player.x - wild.gate.x, player.z - wild.gate.y).length() < 30.0: return
 	if enemies.filter(func(e): return e.has_meta("wild")).size() >= int(WT.get("most", 20)): return

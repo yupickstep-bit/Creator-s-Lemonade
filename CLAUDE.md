@@ -467,6 +467,8 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   A run's planted foot is solved for (`folk_clips.py` `thigh`), so `walk_v` is the clip's own speed. The five rulers' looks are aliases in
   `folk_looks.json`; King Haldor's long beard and fur mantle come from `tools/art_kit/scripts/ruler_parts.py`.
   The Gilded Lemon's three have aliases too. Long hair lies over the clothes: `hair_over_cloth.py` (run once on the original part).
+  The pack's clothes are the bare body pushed outward. Two scripts put that right, each run once per model, on the original: `boot_toes.py` (boots and shoes
+  get a toe-cap instead of toes) and `cloth_drape.py` (what a woman wears hangs over her chest, in every body shape). A new boot or chest piece goes through them.
   `hair_tidy.py` drops loose chips from the hair and beards (any time) and smooths the long hair over the ears (`--ears`, once, after that).
   `--folkanimtest` holds hands below the shoulders, seats, sleepers and the spear; pictures `PEOPLE_SHOTS=<names> --peopleshots`
   (sleepers, tables, keepers, the pavilion, Sandhaven's market row, the bailey).
@@ -781,7 +783,7 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   button does what `PLAY` says; on a page the left stick moves the pointer, A clicks, B is Esc, the D-pad picks, the right stick
   scrolls. The key events it makes carry the meta `pad`, its mouse events the device `Pad.MINE`. `Game.paused()` is the one list of
   pages that stop the game. In split screen player 1's HUD keeps to its own half, drawn smaller (`Split._fit`). `--padtest`.
-  Out in the wild nothing appears before your eyes: monsters and animals come in at `Game.unseen` (near you behind your back, far out
+  While you fight a giant (`boss_fight` with a `guard`) nothing else wanders in. Out in the wild nothing appears before your eyes: monsters and animals come in at `Game.unseen` (near you behind your back, far out
   where you look, and leave sooner at your back; numbers `monsters.json` `_tune.wild`). Whoever is to come in at a spot of its own asks
   `Game.out_of_sight` (a wagon's ambush, a war front), and someone who comes to speak with you walks up from `Game.behind`, only when
   `can_meet`. While you are in a cave, gate or ruin `Wild.warm` makes the land outside ready. `--wildtest`, `--storytest`, `--spectest`, `--cavetest`.

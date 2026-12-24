@@ -427,7 +427,7 @@ func route_beasts(b) -> void:
 			var e = b.g.yorn.beasts.wake(id, q.x, q.y); var t: float = b.now; var fell := falls
 			b.note("milestone", "%s wakes %d paces off: %d health at level %d" % [n, roundi(b.dist(q.x, q.y)), roundi(e.max_hp), int(e.get_meta("lv"))])
 			var left := 1.0; var how := ""
-			while is_instance_valid(e) and e.hp > 0.0 and b.now - t < 420.0 and not _out_of_it(b):
+			while is_instance_valid(e) and e.hp > 0.0 and b.g.yorn.beasts.down < 0.0 and b.now - t < 420.0 and not _out_of_it(b):   # (Duskmane goes down on its knees instead)
 				if not await b.go(e.x, e.z, 6.0 + e.cr, {"fight": false}) and _out_of_it(b): break
 				if not is_instance_valid(e): break
 				left = e.hp / e.max_hp; how = await b.fight(e, 90.0)

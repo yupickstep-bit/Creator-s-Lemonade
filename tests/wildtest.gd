@@ -122,6 +122,11 @@ func _ready() -> void:
 			if Vector2(q.x - p.x, q.z - p.z).length() < 50.0: popped += 1
 			else: ahead += 1
 	check(came > 150 and ahead > 0 and popped == 0, "%d monsters and animals came: none before your eyes, %d far out ahead (%d popped up)" % [came, ahead, popped])
+	for e in g.enemies.duplicate(): g.enemies.erase(e); e.queue_free()
+	g.guard = g.spawn(DB.MONS[0], p.x + 12.0, p.z); g.boss_fight = true
+	for i in 20: g.wild_spawn_t = 0.0; g.wild_tick(0.001)
+	check(g.enemies.size() == 1, "nothing else wanders in while you fight a giant")
+	g.enemies.erase(g.guard); g.guard.queue_free(); g.guard = null; g.boss_fight = false
 	# those moved out ahead stay on your way (sent straight out instead, less than half of them ever met you), and the ones at your back make room
 	var F := Vector2(-sin(p.yaw), -cos(p.yaw)); var me := Vector2(p.x, p.z)
 	var q1: Vector2 = g.out_of_sight(me + F * 20.0 + F.orthogonal() * 12.0) - me
