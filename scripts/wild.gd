@@ -368,10 +368,10 @@ static func gen_data(ci: int, cj: int) -> Dictionary:
 
 ## is the tile at (x, z) part of a chasm? (for the edges of a chunk: asked of the next one's tiles, because a stronghold's
 ## ground or a capital's fills chasms the noise knows nothing of)
-static func _pit_guess(x: int, z: int) -> bool:
-	if land_of_block(x >> 2, z >> 2) != 7: return false
+static func _pit_guess(x: int, z: int) -> int:
+	if land_of_block(x >> 2, z >> 2) != 7: return 0
 	var t: int = _tiles_of(x / CH, z / CH).tiles[(z % CH) * CH + x % CH]
-	return t == T_CHASM or t == T_BRIDGE
+	return t if t == T_CHASM or t == T_BRIDGE else 0
 
 
 static func _lat_at(L: PackedFloat32Array, LN: int, lx: float, lz: float) -> float:
@@ -767,6 +767,7 @@ func setup_look() -> void:
 		look_tier = WorldArt.tier()
 		_setup_pack()
 		mats.ground = Art.surface_vc("lawnd", 0.3, 1.15)   # the original's Blender ground over each land's colours
+		mats.deck = Art.surface_vc("door", 0.5, 2.4)
 		mats.trees = _mat_vc()
 		var wsh := Shader.new()
 		wsh.code = """shader_type spatial;
@@ -972,6 +973,8 @@ func _build_job(ci: int, cj: int, ep: int) -> void:
 	var LN := CH / LAT + 1
 	var NBc := CH / GB
 	var gv := PackedVector3Array(); var gc := PackedColorArray()
+	var dv := PackedVector3Array(); var dc := PackedColorArray()   # bridges: planks and beams
+	var deck_c := _tone("deck"); var kerb_c := _tone("deck_kerb"); var under_c := _tone("deck_under")
 	var wv := PackedVector3Array(); var lv := PackedVector3Array(); var wcl := PackedColorArray()
 	var wuv := PackedVector2Array()   # the water's UV: x its depth (m), y how much swell (data/water.json "wave")
 	var inst := {}
@@ -1032,13 +1035,7 @@ func _build_job(ci: int, cj: int, ep: int) -> void:
 						var b0 := Vector3(t0.x, BH[q0], t0.z); var b1 := Vector3(t1.x, BH[q1], t1.z)
 						var scol := (Color(B.cliff) * (0.8 + h * 0.2)).srgb_to_linear(); scol.a = 1.0
 						var tris := [t0, t1, b0, t1, b1, b0, t0, b0, t1, t1, b0, b1]
-						if pg:
-							if not lg.has(li): lg[li] = [PackedVector3Array(), PackedColorArray(), PackedVector2Array(), PackedVector2Array(), PackedVector3Array()]
-							var GS: Array = lg[li]
-							for ti in range(0, 12, 3):
-								var sn: Vector3 = (tris[ti + 2] - tris[ti]).cross(tris[ti + 1] - tris[ti]).normalized()
-								for tj in 3:
-									GS[0].append(tris[ti + tj]); GS[1].append(scol); GS[2].append(Vector2(0.0, 1.0)); GS[3].append(Vector2(0.0, 1.0)); GS[4].append(sn)
+						if pg: _sheer(lg, li, tris, scol, 1.0)
 						else:
 							for q in tris: gv.append(q); gc.append(scol)
 			# a chasm: a dark floor far below and sheer walls; a bridge has both the deck and the depth under it
@@ -1046,15 +1043,14 @@ func _build_job(ci: int, cj: int, ep: int) -> void:
 				var fy := -CD
 				var fc := (Color("#1a141e") if h < 0.5 else Color("#141018")).srgb_to_linear()
 				for q in [Vector3(wx, fy, wz), Vector3(wx + 1, fy, wz), Vector3(wx, fy, wz + 1), Vector3(wx + 1, fy, wz), Vector3(wx + 1, fy, wz + 1), Vector3(wx, fy, wz + 1)]: gv.append(q); gc.append(fc)
-				var wcol := (Color(B.cliff) * (0.75 + h * 0.2)).srgb_to_linear()
+				var wcol := (Color(B.cliff) * (0.85 if pg else 0.75 + h * 0.2)).srgb_to_linear()
 				for dd in [Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0)]:
 					var nx = x + dd.x; var nz = z + dd.y
-					var npit: bool
+					var npit: int   # T_CHASM, T_BRIDGE over it, or 0: solid ground
 					if nx >= 0 and nz >= 0 and nx < CH and nz < CH:
-						var nt: int = D.tiles[nz * CH + nx]
-						npit = nt == T_CHASM or (nt == T_BRIDGE and D.land[(nz / GB) * NBc + nx / GB] == 7)
+						npit = D.tiles[nz * CH + nx]
+						if npit != T_CHASM and (npit != T_BRIDGE or D.land[(nz / GB) * NBc + nx / GB] != 7): npit = 0
 					else: npit = _pit_guess(wx + dd.x, wz + dd.y)
-					if npit: continue
 					# the edge this side, from the rim down to the floor (both faces, so winding doesn't matter)
 					var e0: Vector3; var e1: Vector3
 					match dd:
@@ -1062,8 +1058,15 @@ func _build_job(ci: int, cj: int, ep: int) -> void:
 						Vector2i(1, 0): e0 = Vector3(wx + 1, 0, wz); e1 = Vector3(wx + 1, 0, wz + 1)
 						Vector2i(0, 1): e0 = Vector3(wx + 1, 0, wz + 1); e1 = Vector3(wx, 0, wz + 1)
 						_: e0 = Vector3(wx, 0, wz + 1); e1 = Vector3(wx, 0, wz)
+					if t == T_BRIDGE and npit == T_CHASM:   # the deck's open side: a kerb beam, as thick as the deck
+						var inw := Vector3(-dd.x * 0.1, -0.34, -dd.y * 0.1)
+						_beam(dv, dc, e0 + inw, e1 + inw, 0.2, 0.48, kerb_c)
+					if npit: continue
 					var b0 := e0 + Vector3(0, fy, 0); var b1 := e1 + Vector3(0, fy, 0)
-					for q in [e0, e1, b0, e1, b1, b0, e0, b0, e1, e1, b0, b1]: gv.append(q); gc.append(wcol)
+					var face := [e0, e1, b0, e1, b1, b0, e0, b0, e1, e1, b0, b1]
+					if pg: _sheer(lg, li, face, wcol, 0.0)
+					else:
+						for q in face: gv.append(q); gc.append(wcol)
 				var ld := Vector2i.ZERO
 				if t == T_CHASM:
 					var hsh := ((wx * 73856093) ^ (wz * 19349663)) & 0xFFFFFFFF
@@ -1078,8 +1081,7 @@ func _build_job(ci: int, cj: int, ep: int) -> void:
 					inst["ladder"].append([Transform3D(Basis(Vector3.UP, atan2(ld.x, ld.y)), Vector3(wx + 0.5 + ld.x * 0.45, fy / 2.0 + 0.2, wz + 0.5 + ld.y * 0.45)), Color("#8a6a40").srgb_to_linear()])
 				if t == T_CHASM: continue
 				# the bridge deck, seen from below too
-				var uc := Color("#3a2a18").srgb_to_linear()
-				for q in [Vector3(wx, -0.3, wz), Vector3(wx, -0.3, wz + 1), Vector3(wx + 1, -0.3, wz), Vector3(wx + 1, -0.3, wz), Vector3(wx, -0.3, wz + 1), Vector3(wx + 1, -0.3, wz + 1)]: gv.append(q); gc.append(uc)
+				for q in [Vector3(wx, -0.3, wz), Vector3(wx, -0.3, wz + 1), Vector3(wx + 1, -0.3, wz), Vector3(wx + 1, -0.3, wz), Vector3(wx, -0.3, wz + 1), Vector3(wx + 1, -0.3, wz + 1)]: dv.append(q); dc.append(under_c)
 			var col: Color
 			var trod := _trodden(t, wx, wz)
 			var mt := _lat_at(D.lm, LN, x + 0.5, z + 0.5)
@@ -1091,7 +1093,6 @@ func _build_job(ci: int, cj: int, ep: int) -> void:
 				T_KING: col = Color("#8a8478")
 				T_PLAZA, T_HOUSE, T_WALL: col = Color(B.path).lerp(Color("#8a8070"), 0.6)   # beside the paving: any lighter and it was white at noon
 				T_DFLOOR, T_DWALL: col = Color("#3e363c") if h < 0.5 else Color("#342e34")
-				T_BRIDGE: col = Color("#8a6a40") if (wx + wz) % 2 else Color("#7a5a36")
 				T_HFLOOR, T_HWALL: col = Color("#8a6440") if (wx + wz) % 2 else Color("#7a5836")
 				T_MOUND: col = Color(B.rock)
 				_:
@@ -1120,9 +1121,8 @@ func _build_job(ci: int, cj: int, ep: int) -> void:
 				a = DK[k0]; b = DK[k0 + 1]; c = DK[k0 + CH + 1]; d = DK[k0 + CH + 2]
 				# the deck's underside and edges, so it reads as planks over the water
 				var th := wt("deck_th", 0.14)
-				var ucol := Color(str(WT.get("deck_under", "#3a2a18"))).srgb_to_linear()
 				var U := [Vector3(wx, a - th, wz), Vector3(wx + 1, b - th, wz), Vector3(wx, c - th, wz + 1), Vector3(wx + 1, d - th, wz + 1)]
-				for p in [U[0], U[2], U[1], U[1], U[2], U[3]]: gv.append(p); gc.append(ucol)
+				for p in [U[0], U[2], U[1], U[1], U[2], U[3]]: dv.append(p); dc.append(under_c)
 				for dd in [Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0)]:
 					var ncl: int = WC[(z + 1 + dd.y) * (CH + 2) + x + 1 + dd.x]
 					if ncl == 3: continue
@@ -1133,14 +1133,14 @@ func _build_job(ci: int, cj: int, ep: int) -> void:
 						Vector2i(0, 1): ia = 3; ib = 2
 						_: ia = 2; ib = 0
 					var TT := [Vector3(wx, a, wz), Vector3(wx + 1, b, wz), Vector3(wx, c, wz + 1), Vector3(wx + 1, d, wz + 1)]
-					for p in [TT[ia], TT[ib], U[ia], TT[ib], U[ib], U[ia], TT[ia], U[ia], TT[ib], TT[ib], U[ia], U[ib]]: gv.append(p); gc.append(ucol)
+					for p in [TT[ia], TT[ib], U[ia], TT[ib], U[ib], U[ia], TT[ia], U[ia], TT[ib], TT[ib], U[ia], U[ib]]: dv.append(p); dc.append(under_c)
 					if ncl != 0: continue
 					# a kerb beam along the open side and a post in the water every few metres: from the bank it was a flat brown strip
 					var outw := Vector3(dd.x, 0, dd.y)
-					_beam(gv, gc, TT[ia] - outw * 0.1, TT[ib] - outw * 0.1, 0.14, 0.18, Color("#5a452e").srgb_to_linear())
+					_beam(dv, dc, TT[ia] - outw * 0.1, TT[ib] - outw * 0.1, 0.14, 0.18, kerb_c)
 					if posmod(wx + wz, 4) == 0:
 						var pm: Vector3 = (TT[ia] + TT[ib]) / 2.0 + outw * 0.12; var pd: Vector3 = (TT[ib] - TT[ia]).normalized() * 0.1; pm.y -= 2.5
-						_beam(gv, gc, pm - pd, pm + pd, 0.2, 3.3, Color("#4c3a28").srgb_to_linear())
+						_beam(dv, dc, pm - pd, pm + pd, 0.2, 3.3, kerb_c)
 			var P0 := Vector3(wx, a, wz); var P1 := Vector3(wx + 1, b, wz); var P2 := Vector3(wx, c, wz + 1); var P3 := Vector3(wx + 1, d, wz + 1)
 			if pg and (trod or not t in [T_KING, T_PLAZA, T_HOUSE, T_WALL, T_DFLOOR, T_DWALL, T_BRIDGE, T_HFLOOR, T_HWALL]):
 				# natural ground: the land's own surfaces (scripts/world/land_terrain.gdshader), masks per corner
@@ -1166,6 +1166,8 @@ func _build_job(ci: int, cj: int, ep: int) -> void:
 					var wk: float = 1.0 if t == T_WATER else clampf(1.0 + WD[ck2] / wet_w, 0.0, 1.0)
 					var cc := col.lerp(Color(B.path).darkened(0.3).srgb_to_linear(), wk * 0.6); cc.a = 1.0
 					gv.append(PP[ci2]); gc.append(cc)
+			elif t == T_BRIDGE:
+				for p in [P0, P1, P2, P1, P3, P2]: dv.append(p); dc.append(deck_c)
 			else:
 				for p in [P0, P1, P2, P1, P3, P2]: gv.append(p); gc.append(col)
 			var gyv := (a + b + c + d) / 4.0
@@ -1246,10 +1248,7 @@ func _build_job(ci: int, cj: int, ep: int) -> void:
 						var fa := wh2(wx, wz, 600 + fk) * TAU; var fr := 0.22 + wh2(wx, wz, 610 + fk) * 0.18
 						inst["fleck"].append([Transform3D(Basis(Vector3(0.3, 1, 0.2).normalized(), fk), Vector3(wx + 0.5 + cos(fa) * fr, gyv + 0.25 + wh2(wx, wz, 620 + fk) * 0.45, wz + 0.5 + sin(fa) * fr)), oc])
 	# flat normals, one per triangle, so the hills read (worked out here, off the main thread)
-	var gn := PackedVector3Array(); gn.resize(gv.size())
-	for i in range(0, gv.size(), 3):
-		var nrm := (gv[i + 2] - gv[i]).cross(gv[i + 1] - gv[i]).normalized()
-		gn[i] = nrm; gn[i + 1] = nrm; gn[i + 2] = nrm
+	var gn := _flat(gv)
 	var decals: Array = inst.get("decal", []); inst.erase("decal")
 	# the MultiMesh buffers: 12 floats of transform and 4 of colour per instance
 	var bufs := {}
@@ -1268,7 +1267,7 @@ func _build_job(ci: int, cj: int, ep: int) -> void:
 				var c: Color = L[i][1]
 				buf[o + 12] = c.r; buf[o + 13] = c.g; buf[o + 14] = c.b; buf[o + 15] = 1.0
 		bufs[k] = [buf, L.size(), coloured]
-	var R := {"ci": ci, "cj": cj, "gv": gv, "gc": gc, "gn": gn, "wv": wv, "lv": lv, "wcl": wcl, "wuv": wuv, "bufs": bufs, "lg": lg, "decals": decals}
+	var R := {"ci": ci, "cj": cj, "gv": gv, "gc": gc, "gn": gn, "dv": dv, "dc": dc, "dn": _flat(dv), "wv": wv, "lv": lv, "wcl": wcl, "wuv": wuv, "bufs": bufs, "lg": lg, "decals": decals}
 	mtx.lock()
 	done_q.append([chunk_key(ci, cj), D, R, ep])
 	mtx.unlock()
@@ -1286,11 +1285,12 @@ func _make_node(R: Dictionary) -> Node3D:
 	var node := Node3D.new()
 	node.name = "chunk_%d_%d" % [R.ci, R.cj]
 	var am := ArrayMesh.new()
-	var arrs := []; arrs.resize(Mesh.ARRAY_MAX)
-	arrs[Mesh.ARRAY_VERTEX] = R.gv; arrs[Mesh.ARRAY_COLOR] = R.gc; arrs[Mesh.ARRAY_NORMAL] = R.gn
-	if not R.gv.is_empty():
+	for S in [[R.gv, R.gc, R.gn, mats.ground], [R.dv, R.dc, R.dn, mats.deck]]:
+		if S[0].is_empty(): continue
+		var arrs := []; arrs.resize(Mesh.ARRAY_MAX)
+		arrs[Mesh.ARRAY_VERTEX] = S[0]; arrs[Mesh.ARRAY_COLOR] = S[1]; arrs[Mesh.ARRAY_NORMAL] = S[2]
 		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrs)
-		am.surface_set_material(0, mats.ground)
+		am.surface_set_material(am.get_surface_count() - 1, S[3])
 	# each land's own ground (the pack's terrain shader); the old look if its textures don't load
 	for li in R.lg:
 		var G: Array = R.lg[li]
@@ -1423,6 +1423,28 @@ func stream(wx: float, wz: float, sync := false) -> void:
 		for k4 in data.keys():
 			var ci4 := int(round(k4 / 100000.0)); var cj4: int = k4 - ci4 * 100000
 			if abs(ci4 - ci0) > RADIUS + 3 or abs(cj4 - cj0) > RADIUS + 3: data.erase(k4)
+
+
+## a bridge's wood (data/water.json), times the planks' own colour
+static func _tone(k: String) -> Color: return Color(str(WT.get(k, "#d8cdbd"))).srgb_to_linear()
+
+
+## flat normals, one a triangle
+static func _flat(v: PackedVector3Array) -> PackedVector3Array:
+	var out := PackedVector3Array(); out.resize(v.size())
+	for i in range(0, v.size(), 3):
+		var n := (v[i + 2] - v[i]).cross(v[i + 1] - v[i]).normalized()
+		out[i] = n; out[i + 1] = n; out[i + 2] = n
+	return out
+
+
+## a sheer face (loose triangles) in a land's own rock: darker the deeper it goes; wet = 1 at the waterline
+static func _sheer(lg: Dictionary, li: int, tris: Array, col: Color, wet: float) -> void:
+	if not lg.has(li): lg[li] = [PackedVector3Array(), PackedColorArray(), PackedVector2Array(), PackedVector2Array(), PackedVector3Array()]
+	var G: Array = lg[li]; var n := _flat(PackedVector3Array(tris))
+	for i in tris.size():
+		var deep := col.lerp(Color.BLACK, clampf(-tris[i].y / CD, 0.0, 1.0)); deep.a = 1.0
+		G[0].append(tris[i]); G[1].append(deep); G[2].append(Vector2(0.0, wet)); G[3].append(Vector2(0.0, 1.0)); G[4].append(n[i])
 
 
 ## the sides and top of a beam lying from a to b, w wide and h high above them (a short one is a post)

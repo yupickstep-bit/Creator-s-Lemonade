@@ -1,5 +1,5 @@
 {
-	"_note": "Water and shores (task 49; TUNE). scripts/wild.gd shore field: surface_y the water's surface; lip how far the waterline's ground sits above it; lake_depth / sea_depth the deepest bed far out (metres); bed_slope / sea_slope how fast a lake's / the sea's bed falls going in (m per tile at the shore; a sunken cache's 5x5 water must stay deeper than swim_on, --watertest checks); bank_w the bank's width in tiles (taller land gets up to pad tiles: height / bank_slope); pad how far past its edge a chunk looks for water; wet_w the wet sand/mud band's width up the bank (tiles); wet_dark / wet_rough how much darker and smoother the wet band is; deck_lift a lake bridge's deck above the water; deck_th its thickness and deck_under its underside colour; skirt_min the smallest bank face drawn. Swimming: swim_on / swim_off water depth where you start / stop swimming (hysteresis, so sloped beds don't flicker); swim_sink how far your feet go under while wading; wade_speed your speed at the deepest wading; dive_floor the view keeps this far above the bed when you dive.",
+	"_note": "Water and shores (task 49; TUNE). scripts/wild.gd shore field: surface_y the water's surface; lip how far the waterline's ground sits above it; lake_depth / sea_depth the deepest bed far out (metres); bed_slope / sea_slope how fast a lake's / the sea's bed falls going in (m per tile at the shore; a sunken cache's 5x5 water must stay deeper than swim_on, --watertest checks); bank_w the bank's width in tiles (taller land gets up to pad tiles: height / bank_slope); pad how far past its edge a chunk looks for water; wet_w the wet sand/mud band's width up the bank (tiles); wet_dark / wet_rough how much darker and smoother the wet band is; deck_lift a lake bridge's deck above the water; deck_th its thickness; deck, deck_kerb, deck_under the wood of every bridge (over a chasm too), its beams and its underside, times the planks' own colour; skirt_min the smallest bank face drawn. Swimming: swim_on / swim_off water depth where you start / stop swimming (hysteresis, so sloped beds don't flicker); swim_sink how far your feet go under while wading; wade_speed your speed at the deepest wading; dive_floor the view keeps this far above the bed when you dive.",
 	"surface_y": -0.08,
 	"lip": 0.03,
 	"lake_depth": 1.3,
@@ -14,7 +14,9 @@
 	"wet_rough": 0.22,
 	"deck_lift": 0.12,
 	"deck_th": 0.14,
-	"deck_under": "#3a2a18",
+	"deck": "#d8cdbd",
+	"deck_kerb": "#b3a48f",
+	"deck_under": "#857a6a",
 	"skirt_min": 0.02,
 	"swim_on": 0.42,
 	"swim_off": 0.36,
