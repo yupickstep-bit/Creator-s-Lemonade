@@ -46,7 +46,7 @@ static func write(n: Node3D, text: String) -> void:
 	var s: Vector2 = n.get_meta("board"); var L := text.split("\n"); var most := 1
 	for q in L: most = maxi(most, q.length())
 	for l in n.get_children():
-		if l is Label3D: l.text = text; l.pixel_size = minf(0.0034 * maxf(1.0, s.y / 0.56) / L.size(), (s.x - 0.16) / (most * 0.62 * 48.0))
+		if l is Label3D: l.text = text; l.pixel_size = minf(0.0034 * maxf(1.0, s.y / (0.56 if L.size() == 1 else 0.32)) / L.size(), (s.x - 0.16) / (most * 0.62 * 48.0))
 
 
 ## a signpost beside a thing out in the wild, its board at reading height; pos is the ground under it, yaw the way it faces

@@ -2,7 +2,8 @@ extends Node
 ## Pictures of Varrowhold and Lanmere Court, for checking them: each from outside its main gate, its main street, the hall from
 ## the doors toward the throne, and the market. Needs a real display:
 ##   SHOTS_DIR=/tmp/x xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --rendering-driver vulkan --resolution 1280x720 -- --yorncityshots
-## YC_SHOTS=<names, comma separated> takes only those, and is the only way to the extra ones ("extra" below).
+## YC_SHOTS=<names, comma separated> takes only those, and is the only way to the extra ones ("extra" below). SHOTS_QUALITY
+## picks the quality setting first (potato, light, full or high).
 const SHOTS := [   # name, city, from and to in metres from its middle, pitch, how high (0 on foot)
 	["varrowhold_gate", "calloway", Vector2(6, 62), Vector2(9, 36), 0.08, 0.0], ["varrowhold_street", "calloway", Vector2(9, 33), Vector2(9, 0), 0.1, 0.0],
 	["varrowhold_hall", "calloway", Vector2(8, -8.9), Vector2(9.3, -24), 0.02, 0.0], ["varrowhold_market", "calloway", Vector2(13.2, 27), Vector2(22, 14), 0.02, 0.0],
@@ -13,7 +14,9 @@ const EXTRA := [["varrowhold_above", "calloway", Vector2(-20, 62), Vector2(4, 0)
 	["varrowhold_front", "calloway", Vector2(14, 6), Vector2(8, -10), 0.22, 0.0], ["lanmere_front", "vos", Vector2(8, -2), Vector2(-9, -8), 0.22, 0.0],
 	["varrowhold_home", "calloway", Vector2(-10.5, 16.3), Vector2(-13, 21), -0.12, 0.0], ["lanmere_stables", "vos", Vector2(-32, 32.2), Vector2(-37, 29.5), -0.05, 0.0],
 	["varrowhold_barracks", "calloway", Vector2(-32.4, -9.3), Vector2(-33.5, -20), -0.1, 0.0], ["varrowhold_west", "calloway", Vector2(-36, 13), Vector2(0, 10), 0.05, 0.0],
-	["varrowhold_far", "calloway", Vector2(-40, 330), Vector2(0, 0), -0.08, 60.0], ["lanmere_far", "vos", Vector2(330, -60), Vector2(0, 0), -0.08, 60.0]]
+	["varrowhold_far", "calloway", Vector2(-40, 330), Vector2(0, 0), -0.08, 60.0], ["lanmere_far", "vos", Vector2(330, -60), Vector2(0, 0), -0.08, 60.0],
+	["varrowhold_board", "calloway", Vector2(9, 50.5), Vector2(9, 40), 0.14, 0.0], ["lanmere_board", "vos", Vector2(50.5, -7), Vector2(40, -7), 0.14, 0.0],
+	["varrowhold_night", "calloway", Vector2(9, 24), Vector2(9, 0), 0.08, 0.0], ["lanmere_night", "vos", Vector2(27.5, -11.5), Vector2(8, -14), 0.05, 0.0]]
 var g
 
 
@@ -24,6 +27,7 @@ func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(out)
 	RenderingServer.render_loop_enabled = false   # drawn only for the picture itself: a frame takes seconds without a graphics card
 	await _wait(5)
+	if OS.get_environment("SHOTS_QUALITY") != "": Settings.S["quality"] = OS.get_environment("SHOTS_QUALITY"); Settings.apply(g)
 	Saves.delete_slot(4); g.new_game(4)
 	await _wait(5)
 	var p = g.player; var here := ""; var cam: Camera3D = null
@@ -33,11 +37,12 @@ func _ready() -> void:
 		if here != S[1]:
 			here = S[1]; g.enter_wild(a); g.wild.stream(c.x, c.y, true)
 			if g.hud: g.hud.visible = false
-			g.sky.tod = 0.14; g.sky.force_wx = "clear"
+			g.sky.force_wx = "clear"
 			for i in 600:
 				await get_tree().process_frame
 				if YornCity._live.has(here) and YornCity._live[here].L.is_empty(): break
 			print("BUILT ", here, " ", Time.get_ticks_msec() / 1000.0); _planes(YornCity._live[here].n)
+		g.sky.tod = 0.66 if S[0].ends_with("night") else 0.14   # (ten in the evening, half past nine in the morning)
 		p.x = a.x; p.z = a.y; p.pitch = S[4]; p.yaw = atan2(-(b.x - a.x), -(b.y - a.y))
 		if S[5] > 0.0:
 			cam = Camera3D.new(); cam.position = Vector3(a.x, S[5], a.y); cam.rotation = Vector3(S[4], p.yaw, 0); cam.fov = 70; cam.far = 400; g.add_child(cam); cam.make_current()
