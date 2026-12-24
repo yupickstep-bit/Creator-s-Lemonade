@@ -72,10 +72,13 @@ func reset() -> void:
 
 ## while you play (no menu, mouse held by the game)
 func playing() -> bool:
-	if g == null or g.in_title or g.over or g.player == null: return false
-	if g.talk_ui.visible or g.inv.visible or g.stations.visible or g.book.visible or g.worldmap.visible or g.settings_ui.busy(): return false
+	if g == null or g.in_title or g.over or g.player == null or _page(): return false
 	if (g.transport != null and g.transport.busy()) or _card(): return false
 	return Player.mouse_on()
+
+
+## a page is open: a tip that is up waits too, or it stands there half behind it
+func _page() -> bool: return g.talk_ui.visible or g.inv.visible or g.stations.visible or g.book.visible or g.worldmap.visible or g.settings_ui.busy()
 
 
 ## a gate's clear screen is up, where the tips stand, or the card that says you died: they wait
@@ -191,14 +194,14 @@ func _y(V: Vector2, L: PackedStringArray) -> float:
 
 ## where the tip's plate stands now, or an empty rect: the HUD keeps its lines and notices clear of it
 func plate_rect(V: Vector2) -> Rect2:
-	if cur == "" or not on() or _card(): return Rect2()
+	if cur == "" or not on() or _card() or _page(): return Rect2()
 	var L := _lines(V)
 	return UIKit.plate_rect(_col(V).x, _y(V, L), L, SIZE)
 
 
 ## the tip on screen, low in the middle on a wood plate (called from the HUD's _draw)
 func draw(ci: CanvasItem, V: Vector2) -> void:
-	if cur == "" or not on() or _card(): return
+	if cur == "" or not on() or _card() or _page(): return
 	var fd := num("fade_s", 0.6)
 	var a := clampf(minf(t / fd, (num("show_s", 7.5) - t) / fd), 0.0, 1.0)
 	var size := SIZE
