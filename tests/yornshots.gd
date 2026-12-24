@@ -29,7 +29,7 @@ func _ready() -> void:
 	g.sky.tod = 0.14; g.sky.force_wx = "clear"
 	var Y := y.war()
 	if _want("outpost"):
-		await _to("thal", Vector2(7, 30)); _look(YornWar.at("thal") + Vector2(6, 29), YornWar.at("thal") + Vector2(0, 4), 0.03); await _shot("outpost")
+		await _to("thal", Vector2(7, 30)); _look(_free(YornWar.at("thal"), 27.0), YornWar.at("thal"), 0.03); await _shot("outpost")
 	if _want("band"):
 		await _to("thal", Vector2(8, 24)); y.troops.band("thal")
 		for i in 40 * 60:   # until they are at it, before your eyes
@@ -88,6 +88,14 @@ func _to(id: String, off: Vector2) -> void:
 func _open_by(id: String) -> Vector2:
 	var c := YornWar.at(id); var q := YornWar.open_near(c.x, c.y, 80.0, 160.0)
 	return q if q != Vector2.INF else c + Vector2(40, 0)
+
+
+## where to stand so far from a place with nothing right before the eyes
+func _free(c: Vector2, r: float) -> Vector2:
+	for i in 24:
+		var q := c + Vector2.from_angle(PI / 2.0 + i * 0.26) * r; var d := (c - q).normalized()
+		if range(0, 12).all(func(k): return range(-1, 2).all(func(w): var v: Vector2 = q + d * k + d.orthogonal() * w * 1.5; return not g.wild.is_wall(v.x, v.y))): return q
+	return c + Vector2(6, r)
 
 
 func _look(from: Vector2, to: Vector2, pitch: float) -> void:
