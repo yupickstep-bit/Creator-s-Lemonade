@@ -442,13 +442,15 @@ static func standing_name(Y: Dictionary, k: String) -> String:
 	return s
 
 
-## swear to a crown ("" = to neither). Its rival takes it badly; walking away from an oath costs what the oath gave
+## swear to a crown ("" = to neither). Its rival takes it badly; walking away from an oath costs what the oath gave. A crown
+## that has turned on you ends it itself: that costs nothing more, and nobody says you left
 static func swear(Y: Dictionary, k: String, who := "Someone") -> void:
 	if k == str(Y.sworn): return
 	var S: Dictionary = D().standing
 	if str(Y.sworn) != "":
-		add_standing(Y, Y.sworn, int(S.leave))
-		if k == "": note(Y, "left", {"p": who, "a": kd(Y.sworn).n})
+		var cast := hostile(Y, Y.sworn)
+		if not cast: add_standing(Y, Y.sworn, int(S.leave))
+		if k == "": note(Y, "cast" if cast else "left", {"p": who, "a": kd(Y.sworn).n})
 	Y.sworn = k
 	if k == "": return
 	add_standing(Y, k, int(S.swear)); add_standing(Y, foe_of(k), int(S.rival))

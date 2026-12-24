@@ -2971,5 +2971,49 @@
    ]
   ],
   "details": {}
+ },
+ "saelith_circlet": {
+  "name": "Saelith Circlet",
+  "slot": "head",
+  "style": "cap",
+  "materials": [
+   [
+    "world/iron",
+    "#eef1f6"
+   ],
+   [
+    "world/iron",
+    "#eef1f6"
+   ],
+   [
+    "world/bronze",
+    "#e0b45a"
+   ]
+  ],
+  "details": {
+   "circlet": 1
+  }
+ },
+ "varrow_crown": {
+  "name": "Varrow Crown",
+  "slot": "head",
+  "style": "cap",
+  "materials": [
+   [
+    "world/iron",
+    "#6a6d74"
+   ],
+   [
+    "people/leather",
+    "#4a3220"
+   ],
+   [
+    "world/iron",
+    "#6a6d74"
+   ]
+  ],
+  "details": {
+   "crown": 7
+  }
  }
 }

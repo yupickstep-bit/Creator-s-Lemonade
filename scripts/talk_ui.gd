@@ -177,7 +177,8 @@ func open(who: Dictionary) -> void:
 	_head()
 	var r := Talk.reply(g, P, "hello")
 	var sg: String = g.people.spouse_gift(P.key) if g.people else ""
-	line(P.name, r.text + (" " + sg if sg != "" else ""), "npc")
+	var hi: String = g.yorn.court.hello(P.key)   # the two crowns' people greet you by your standing
+	line(P.name, (hi if hi != "" else str(r.text)) + (" " + sg if sg != "" else ""), "npc")
 	_chips()
 	_show()
 	input.grab_focus()
@@ -224,6 +225,7 @@ func _chips() -> void:
 	if not P.noRom and float(M.a) >= 25: L.append("You look lovely today")
 	var pick: Array = []
 	var pw: String = g.powers.mis.ask(P.key) if g.powers.mis else ""   # what they know of a power
+	if pw == "": pw = g.yorn.court.ask(P.key)
 	if pw != "": pick.append(pw)
 	while pick.size() < 5 and not L.is_empty(): pick.append(L.pop_at(Talk.rng.randi() % L.size()))
 	for t in pick:
@@ -239,6 +241,7 @@ func send(t := "") -> void:
 	input.text = ""
 	line("You", t, "me")
 	var r: Dictionary = g.powers.mis.answer(P.key, t) if g.powers.mis else {}
+	if r.is_empty(): r = g.yorn.court.answer(P.key, t)
 	if r.is_empty(): r = Talk.reply(g, P, t)
 	line(P.name, r.text, "npc")
 	_head(); _chips()

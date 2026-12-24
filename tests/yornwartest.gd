@@ -97,6 +97,10 @@ func _ready() -> void:
 	check(YornWar.standing(Y, "saelith") == 20 and YornWar.standing(Y, "varrowmark") == -30 and YornWar.hostile(Y, "varrowmark"), "swearing to one crown makes an enemy of the other")
 	YornWar.swear(Y, "saelith", "Knight"); YornWar.swear(Y, "", "Knight"); YornWar.swear(Y, "saelith", "Knight")
 	check(YornWar.standing(Y, "saelith") == 20 and YornWar.standing(Y, "varrowmark") == -60, "an oath can't be sworn over and over for its standing")
+	var stood: int = Y.st.saelith; Y.st.saelith = -25
+	YornWar.swear(Y, "", "Knight")
+	check(Y.sworn == "" and YornWar.standing(Y, "saelith") == -25 and str(Y.news[-1][1]) == str(YornWar.D().news.cast[0]).format({"p": "Knight", "a": "Saelith"}), "your crown turns on you: the oath ends, that costs nothing more, and nobody says you left (%s)" % str(Y.news[-1][1]))
+	Y.st.saelith = stood; Y.sworn = "saelith"
 	Y.c = []; while Y.c.is_empty(): YornWar.new_cocoon(Y)
 	YornWar.broke(Y, int(Y.c[0].id), "Knight")
 	check(Y.c.is_empty() and YornWar.standing(Y, "saelith") == 34, "a cocoon you break is worth 8 with Saelith and 6 with the crown you're sworn to")

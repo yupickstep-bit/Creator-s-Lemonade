@@ -565,6 +565,13 @@ func old_hand() -> void:
 	for k in Divinity.gods(): V.free[k] = 1; V.ess[k] = 1
 	V.merge({"risen": 1, "hav": 10, "hor": 1, "guard": 1, "heart": 1, "nullk": 1, "rel": 2, "shards": 987}, true)
 	for id in Wyrm.RGOD: g.wyrm.G()[id].merge({"met": 1, "pact": 1, "q": 6}, true)
+	# the war of the Yornlands: a task, everything still to be had from both crowns, the longest names and news
+	var Y: Dictionary = g.yorn.war(); var N: Array = []
+	for key in YornWar.D().news:
+		for t in YornWar.D().news[key]: N.append([Y.n, str(t).format({"a": "Varrowmark", "r": "Varrowmark", "o": "Riftmouth Post", "b": "The Hollow Matriarch", "p": Talk.char_name(), "k": "Ancient ", "x": "arrows"})])
+	N.sort_custom(func(a, b2): return a[1].length() > b2[1].length())
+	Y.news = N.slice(0, 6); Y.n = int(Y.n) + 99 * int(YornWar.W().day); Y.st = {"varrowmark": 39, "saelith": -24}; Y.sworn = "varrowmark"; Y.gifts = {}
+	Y.task = {"k": "beasts", "by": "varrowmark", "n": 15, "have": 14}; Y.b = {"id": "matriarch", "x": 0.0, "z": 0.0, "hx": 0.0, "hz": 0.0, "tx": 0.0, "tz": 0.0, "at": Y.n}
 	# home: everything in the stash, a full chest, every gate of the last month
 	var b: Dictionary = g.base.B()
 	for m in Base.BMAT: b.s[m] = 9999
@@ -688,6 +695,7 @@ func more_menus() -> void:
 	for t in ["exp", "writ", "realm", "vast"]:
 		S.jt = t; S.open("discover"); await look("stations_discover_" + t + tag, S); S.close()
 	S.jt = "places"
+	await yorn_pages()
 	for pg in ["keys", "backups", "art"]:
 		g.final.open(pg); await look("options_" + pg + tag, S); S.close()
 	for i in 3:
@@ -736,6 +744,21 @@ func more_menus() -> void:
 	# a gate of each theme
 	for Th in g.gates.TH.themes:
 		g.gates.use(g.gates.make_gate(6300.0, 6340.0, "S", str(Th.id), {"red": true, "double": true, "mismatch": true})); await look("gate_" + str(Th.id) + tag, S); S.close()
+
+
+## the two rulers of the Yornlands (what they say, the button that asks once more, a task), and a box with a noble and a captain
+func yorn_pages() -> void:
+	var S = g.stations; var ct: YornCourt = g.yorn.court; var Y: Dictionary = g.yorn.war(); var was: String = Y.sworn; var job = Y.task; var P: Dictionary = YornCourt.C().people
+	for k in YornWar.KS:
+		var K := YornWar.kd(k); var longest: Array = (P[k].say + [P[k].swore, P[k].left, P[k].beasts, P[k].cocoon, P[k].drop]).map(func(t): return str(t).format({"n": 15, "o": "Riftmouth Post"}))
+		longest.sort_custom(func(a, b): return a.length() > b.length())
+		ct.open(k); ct.word = longest[0]; await look("ruler_" + k + tag, S)
+		Y.sworn = YornWar.foe_of(k); S.act("yoswear", null); ct.word = longest[0]; await look("ruler_" + k + "_sure" + tag, S)
+		S.act("yono", null); Y.sworn = was; Y.task = null; S.act("yotask", null); await look("ruler_" + k + "_task" + tag, S); S.close(); Y.task = job
+		for q in [[K.nobles[0].n, "noble", P[K.nobles[0].id]], [K.captains[0][0], "captain", YornCourt.C().captains[k]]]:
+			var who := {"n": q[0], "k": k, "id": "kord", "role": q[1], "W": q[2]}
+			ct.box(who); await look("%s_%s%s" % [q[1], k, tag], S); ct.box(who, true); await look("%s_%s_news%s" % [q[1], k, tag], S); S.close()
+	g.story.dlg = {}
 
 
 ## draw a menu a few frames, then check its text and buttons
