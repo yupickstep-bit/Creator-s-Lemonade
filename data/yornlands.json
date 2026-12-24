@@ -133,7 +133,7 @@
 	"kinds": {
 		"shield": {"look": "varrow_shieldman", "gear": "", "guard": "fight/guard_shield", "clips": ["fight/swipe_r", "fight/swipe_l", "fight/stab"], "k": 1.0, "snd": "swing_light"},
 		"hammer": {"look": "varrow_hammer", "gear": "hammer", "guard": "fight/guard_big", "clips": ["fight/heavy_over", "fight/heavy_side"], "k": 1.15, "snd": "swing_heavy"},
-		"lancer": {"look": "saelith_lancer", "gear": "lance", "guard": "fight/guard_shield", "clips": ["fight/stab", "fight/lunge"], "k": 1.0, "snd": "swing_light"},
+		"lancer": {"look": "saelith_lancer", "gear": "lance", "guard": "fight/guard_shield", "clips": ["fight/stab", "fight/lunge"], "k": 1.0, "snd": "swing_light", "rides": 1},
 		"bow": {"look": "saelith_bowman", "gear": "bow", "guard": "fight/guard", "clips": ["shoot_bow"], "hit": 0.72, "k": 0.85, "bow": [4.5, 12], "v": 18, "snd": "swing_light"}
 	},
 	"men": {"varrowmark": ["shield", "hammer", "shield", "hammer", "shield"], "saelith": ["lancer", "bow", "lancer"]},
@@ -141,6 +141,8 @@
 	"post": {"man": 10, "back": 20, "join": 5, "out": 6, "overrun_s": 3},
 	"_band": "a war band: every so many seconds, after one is gone rest, so many men, from this far from the stronghold's middle, at one you are this near; most: they give up after so long; hold: so long one stands in the middle with nobody left to stop him",
 	"band": {"every": [40, 55], "rest": [70, 110], "n": [4, 6], "from": [34, 56], "near": 110, "most": 200, "hold": 2.5},
+	"_ride": "Saelith is a people of riders: its lancers (rides) come on horseback in a war band, and this many of a garrison sit theirs at the post. near: somebody to fight nearer than this, and they get down; the horse makes off at trot. pair, row: metres between two riders, side by side and one behind the other",
+	"ride": {"horse": "yorn:courser", "post": 2, "near": 9, "trot": 5.0, "pair": 1.7, "row": 2.7},
 	"_foe": "a crown that is your enemy: its men this near you are real monsters, and soldiers again further off than back. wake: this near they are after you at once",
 	"foe": {"near": 34, "back": 50, "wake": 14},
 	"hunt": {"every": [80, 100], "first": 35, "from": [24, 42]},

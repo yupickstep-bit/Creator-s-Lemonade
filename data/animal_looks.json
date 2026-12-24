@@ -782,6 +782,15 @@
    ],
    "scale": 0.55
   },
+  "yorn:courser": {
+   "models": [
+    "mount_courser"
+   ],
+   "scale": 0.55,
+   "tack": [
+    "tack_bridle"
+   ]
+  },
   "power:wolf": {
    "models": [
     "wolf"

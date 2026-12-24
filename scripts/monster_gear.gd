@@ -116,6 +116,7 @@ class Fist extends SkeletonModifier3D:
 	var far := 1.0
 	var fixed := false          # an entry with its own "rot" stays as it was fixed ("home") till a clip closes the hand itself
 	var home := Quaternion()
+	var plumb := false          # a rider's lance: it stands straight up, the hand turned round to hold it so
 
 	func set_up(S: Skeleton3D, weapon: Node3D, e: Dictionary, look: Node3D) -> void:
 		var D: Dictionary = MonsterGear.data().fist
@@ -148,6 +149,10 @@ class Fist extends SkeletonModifier3D:
 		var held := own if fixed else 1.0
 		for b: int in shut: S.set_bone_pose_rotation(b, shut[b] if held >= 1.0 else S.get_bone_pose_rotation(b).slerp(shut[b], held))
 		var s := S.get_bone_global_pose(hand).basis.y.normalized().dot(up)
+		if plumb:
+			var H := S.get_bone_global_pose(hand).basis.orthonormalized()
+			S.set_bone_pose_rotation(hand, S.get_bone_pose_rotation(hand) * Quaternion(Vector3.UP, (H * Basis(Vector3.UP, yaw) * Vector3.LEFT).signed_angle_to(up - H.y * s, H.y)))
+			w.rotation = Vector3(0.0, yaw, acos(s)); w.position = pos - w.basis.y * grip; return
 		out = float(cock[-1][1])
 		for i in range(1, cock.size()):
 			if s <= float(cock[i][0]):

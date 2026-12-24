@@ -13,7 +13,8 @@ var g
 var y: Yornlands
 var units: Array = []    # the living: {id, side, kind, look, node (his body, null until it is built), x, z, yaw, hp, max,
                          #   job ("post", "band", "claim", "escort", "hunt", "leave"), hold, cid, post, home, face,
-                         #   foe (a monster's instance id, another soldier's id, or 0), cd, hit (seconds until his blow lands), swing (until it is over) ...}
+                         #   foe (a monster's instance id, another soldier's id, or 0), cd, hit (seconds until his blow lands), swing (until it is over),
+                         #   ride (he comes on a horse), horse (it), hop (he is getting down: 1 .. 0) ...}
 var by := {}             # id -> the same dictionary
 var T: Dictionary        # the numbers
 var _ids := 0
@@ -21,8 +22,9 @@ var _tally := {}         # kind -> how many there have been, so no two next to e
 var _frame := 0
 var _slow := 0.0
 var _now = null          # the monster whose turn it is just now, if it fights one of them
-var _pool := {}          # look -> bodies nobody wears
+var _pool := {}          # look -> bodies nobody wears ("horse": horses nobody rides)
 var _fallen: Array = []  # {n, look, t}
+var _strays: Array = []   # horses whose riders got down, on their way out of your sight: {horse, x, z, yaw, home ...}
 var _arrows: Array = []  # {n, v, to, by, dmg, t}
 var _noise_t := 0.0
 var _down := {}          # stronghold -> when it was last taken down (_moment)
@@ -43,9 +45,10 @@ func _ready() -> void:
 
 func tick(dt: float) -> void:
 	_now = null; _frame += 1
+	if _frame == 1: ResourceLoader.load_threaded_request(_horse_file())   # (read from the disk before the first rider needs one)
 	_sides()
 	for u in units.duplicate(): if by.has(u.id) and u.node != null: _think(u, dt)
-	_fly(dt); _shots(); _lying(dt); _ahead()
+	_fly(dt); _shots(); _lying(dt); _running(dt); _ahead()
 	_slow -= dt
 	if _slow <= 0.0:
 		_slow = 0.5
@@ -58,7 +61,9 @@ func clear() -> void:
 	var keep: bool = g.in_wild and Wild.deep   # down a ladder: their bodies wait up there for when you come back
 	_ladder = Vector2(g.player.x, g.player.z) if keep and units.any(func(u): return u.job == "escort") else Vector2.INF
 	if _ladder != Vector2.INF: g.say(str(T.says.ladder), Yornlands.NEWS, true)
-	for u in units: if u.node != null and keep: _shelve(u.node, u.look)
+	for u in units + _strays:
+		if keep and u.node != null: _shelve(u.node, u.look)
+		if keep and u.horse != null: _shelve(u.horse, "horse")
 	for q in _fallen: if keep: _shelve(q.n, q.look)
 	for a in _arrows: a.n.queue_free()
 	for e in g.enemies.duplicate():
@@ -66,7 +71,7 @@ func clear() -> void:
 	if not keep:
 		for c in get_children(): c.queue_free()
 		_pool.clear()
-	units.clear(); by.clear(); _fallen.clear(); _arrows.clear(); _down.clear(); _back.clear(); _open.clear(); _claims.clear(); _band = {}; _now = null
+	units.clear(); by.clear(); _fallen.clear(); _strays.clear(); _arrows.clear(); _down.clear(); _back.clear(); _open.clear(); _claims.clear(); _band = {}; _now = null
 	_band_t = 30.0; _hunt_t = float(T.hunt.first)
 
 
@@ -94,15 +99,25 @@ func _man(side: String, at: Vector2, job: String, hold := "", home := Vector2.IN
 	for k in [side, kind]: _tally[k] = int(_tally.get(k, 0)) + 1
 	var u := {"id": _ids, "node": null, "side": side, "kind": kind, "look": "%s_%d" % [T.kinds[kind].look, int(_tally[kind]) % 6 + 1], "x": at.x, "z": at.y, "yaw": 0.0,
 		"hp": hp, "max": hp, "job": job, "hold": hold, "cid": -1, "post": -1, "home": home if home != Vector2.INF else at, "face": 0.0, "foe": 0,
-		"cd": randf(), "hit": 0.0, "swing": 0.0, "see": randf() * 0.5, "late": 0.0, "due": 0.0, "off": 0.0, "nav": 0.0, "way": PackedVector2Array(), "way_t": 0.0}
+		"cd": randf(), "hit": 0.0, "swing": 0.0, "see": randf() * 0.5, "late": 0.0, "due": 0.0, "off": 0.0, "nav": 0.0, "way": PackedVector2Array(), "way_t": 0.0,
+		"ride": false, "horse": null, "hop": 0.0}
 	units.append(u); by[u.id] = u
 	return u
 
 
-## bodies for those who have none yet: from the pool, or one new one a frame. (Who comes to hunt you never gets one: _turn_on)
+## bodies for those who have none yet (a rider's horse first): from the pool, or one new one a frame. (Who comes to hunt you never gets
+## one: _turn_on)
 func _ahead() -> void:
 	for u in units:
 		if u.node != null or u.job == "hunt": continue
+		if u.ride and u.horse == null:
+			var H: Array = _pool.get("horse", [])
+			if H.is_empty():
+				if ResourceLoader.load_threaded_get_status(_horse_file()) == ResourceLoader.THREAD_LOAD_IN_PROGRESS or not g.turn(): return
+				u.horse = PackBeast.make(str(T.ride.horse)); u.ride = u.horse != null
+				if u.ride: add_child(u.horse)
+				return
+			u.horse = H.pop_back(); u.horse.visible = true; u.horse.process_mode = Node.PROCESS_MODE_INHERIT
 		var L: Array = _pool.get(u.look, [])
 		if not L.is_empty(): _wear(u, L.pop_back()); continue
 		if not g.turn(): return
@@ -141,11 +156,16 @@ func _wear(u: Dictionary, f: Folk) -> void:
 	f.down = false; f.atk_t = 0.0; f.fight_t = 0.0; f._clip = ""; f._last = Vector3.INF
 	if f.motion != null: f.motion.cur = ""; f.motion.once = ""; f.motion.yaw = INF; f.motion.vs = 0.0
 	if f.anim != null: f.anim.play("idle"); f.anim.advance(0.0)
+	if u.horse != null and f.model != null:   # the reins in his left hand, the lance in the other
+		var S: Skeleton3D = f.model.find_children("*", "Skeleton3D", true, false)[0]; var at: Node3D = S.find_child("rein", false, false)
+		if at == null: at = BoneAttachment3D.new(); at.name = "rein"; at.bone_name = "hand.L"; S.add_child(at)
+		Harness.reins(u.horse, [at, at])
 	u.node = f; _stand(u)
 
 
-func _shelve(f: Folk, look: String) -> void:
+func _shelve(f: Node3D, look: String) -> void:
 	f.visible = false; f.process_mode = Node.PROCESS_MODE_DISABLED
+	if f is PackBeast: _bare(f)
 	if not _pool.has(look): _pool[look] = []
 	_pool[look].append(f)
 
@@ -153,6 +173,7 @@ func _shelve(f: Folk, look: String) -> void:
 ## he is no longer one of them (his body goes back on its shelf)
 func _drop(u: Dictionary) -> void:
 	if u.node != null: _shelve(u.node, u.look); u.node = null
+	if u.horse != null: _shelve(u.horse, "horse"); u.horse = null
 	by.erase(u.id)
 	for i in units.size(): if units[i].id == u.id: units.remove_at(i); return   # (never ==: that compares two men thing by thing)
 
@@ -160,6 +181,8 @@ func _drop(u: Dictionary) -> void:
 ## he goes down, and lies there a while
 func _fall(u: Dictionary) -> void:
 	if u.node != null:
+		if u.horse != null: _unhorse(u)
+		u.hop = 0.0; _stand(u)
 		u.node.fall(); _noise("body_heavy", u, -6.0)
 		_fallen.append({"n": u.node, "look": u.look, "t": float(T.lie)}); u.node = null
 	if u.job == "post": _lost(u.hold)
@@ -200,6 +223,7 @@ func _think(u: Dictionary, dt: float) -> void:
 	if d > float(T.far) and (_frame + int(u.id)) % 2: u.late = dt; return   # far from you they think every other frame
 	dt += u.late; u.late = 0.0
 	if u.job != "post" and d > 150.0: _drop(u); return
+	if u.hop > 0.0: u.hop -= dt / 0.5; _stand(u); return
 	u.cd -= dt; u.see -= dt
 	var f = _who(u.foe)
 	if u.swing > 0.0:   # in the middle of a blow, or shaken by one
@@ -261,17 +285,18 @@ func _reach(f) -> float: return float(T.reach) + (maxf(0.0, f.cr - 0.45) if f is
 
 func _fight(u: Dictionary, f, dt: float) -> void:
 	var K: Dictionary = T.kinds[u.kind]; var at := Vector2(u.x, u.z); var q := Vector2(f.x, f.z); var d := at.distance_to(q); var p = g.player
+	if u.horse != null and d < float(T.ride.near): _unhorse(u); return
 	u.node.fight_t = maxf(u.node.fight_t, 1.5)
-	var spot := q + (at - q).normalized() * _reach(f) * 0.85
+	var spot := q + (at - q).normalized() * _reach(f) * 0.85; var v := float(T.run)
 	if K.has("bow"):
 		spot = at
 		if d > float(K.bow[1]) or (u.cd <= 0.0 and not g.dun.los(u.x, u.z, f.x, f.z)): spot = q; u.cd = maxf(u.cd, 0.3)
 		elif d < float(K.bow[0]) and u.cd > 0.3:
 			var G := _ground(u); var b := q + (at - q).normalized() * float(K.bow[0])
-			if b.distance_to(G[0]) < float(G[1]) - 3.0: spot = b
+			if b.distance_to(G[0]) < float(G[1]) - 3.0: spot = b; v = float(T.march)   # (no faster than they can follow)
 	if at.distance_to(Vector2(p.x, p.z)) < 5.0: spot = g.tactics.ally_spot(spot, q.distance_to(Vector2(p.x, p.z)))   # not between you and it
 	if at.distance_to(spot) > (0.3 if K.has("bow") or d > _reach(f) else 0.7):
-		_go(u, spot, float(T.run), dt)
+		_go(u, spot, v, dt)
 		if d < 4.0: _face(u, f.x, f.z, dt)   # (near it he never shows it his back)
 		return
 	_face(u, f.x, f.z, dt)
@@ -310,7 +335,7 @@ func _go(u: Dictionary, to: Vector2, v: float, dt: float) -> void:
 	var d := at.distance_to(aim)
 	if d < 0.02: return
 	_step(u, (aim - at) / d * minf(v * dt, d))
-	u.yaw = lerp_angle(u.yaw, atan2(aim.x - at.x, aim.y - at.y), minf(1.0, dt * 8.0))
+	u.yaw = lerp_angle(u.yaw, atan2(aim.x - at.x, aim.y - at.y), minf(1.0, dt * (8.0 if u.horse == null else 4.0)))
 
 
 func _face(u: Dictionary, x: float, z: float, dt: float) -> void: u.yaw = lerp_angle(u.yaw, atan2(x - u.x, z - u.z), minf(1.0, dt * 10.0))
@@ -331,7 +356,8 @@ func _apart(u: Dictionary, you: float) -> void:
 	var mv := Vector2.ZERO
 	for o in units:
 		var dx: float = u.x - o.x; var dz: float = u.z - o.z
-		if absf(dx) < 0.75 and absf(dz) < 0.75 and o.id != u.id: mv += _away(dx, dz, u.id, 0.75)
+		var r := 0.75 if u.horse == null and o.horse == null else 1.5
+		if absf(dx) < r and absf(dz) < r and o.id != u.id: mv += _away(dx, dz, u.id, r)
 	if you < 0.9: mv += _away(u.x - g.player.x, u.z - g.player.z, u.id, 0.9)
 	if mv != Vector2.ZERO: _step(u, mv.limit_length(0.12))
 
@@ -342,9 +368,47 @@ static func _away(dx: float, dz: float, id: int, r: float) -> Vector2:
 
 
 func _stand(u: Dictionary) -> void:
-	var n: Folk = u.node
+	var n: Folk = u.node; var h: PackBeast = u.horse
 	n.position = Vector3(u.x, Wild.gy(u.x, u.z), u.z); n.rotation.y = u.yaw
+	if n.sit != (h != null) and n.model != null: n.sit = h != null; n.find_child("fist", true, false).plumb = n.sit
+	if h != null: h.position = n.position; h.rotation.y = u.yaw; n.position += h.basis * _saddle(h, n)
+	elif u.hop > 0.0: n.position = n.position.lerp(u.from, u.hop) + Vector3.UP * sin(u.hop * PI) * 0.2
 	if n.motion != null: n.motion.walk_clip = "folk/walk_march" if u.job == "band" else "folk/walk_plain"
+
+
+# ---------------------------------------------------------------- riders
+
+func _horse_file() -> String: return str(PackBeast.looks().models[PackBeast.looks().kinds[T.ride.horse].models[0]].file)
+func _rides(u: Dictionary) -> bool: return T.kinds[u.kind].has("rides") and not YornWar.hostile(y.war(), u.side)   # (near an enemy of theirs they'd only have to get down again)
+
+
+## where a man's feet would be if he sat this horse: his hips, less the drop of the sitting clips, on its back as it moves
+static func _saddle(h: PackBeast, n: Folk) -> Vector3:
+	var i := h.skeleton.find_bone("socket_rider")
+	var s := (h.global_transform.affine_inverse() * h.skeleton.global_transform * h.skeleton.get_bone_global_pose(i)).origin if i >= 0 else h.seat()
+	return s - Vector3.UP * (Player._stat("seat_drop", 0.1) + 0.556 * n.scale.y * (n.model.scale.y if n.model != null else 1.0))
+
+
+static func _bare(h: PackBeast) -> void:
+	for r in h.find_children("reins*", "Node3D", false, false): h.remove_child(r); r.queue_free()
+
+
+## he gets down on its near side, and the horse makes off out of the fight
+func _unhorse(u: Dictionary) -> void:
+	var h: PackBeast = u.horse; u.horse = null; u.ride = false; u.from = u.node.position; u.hop = 1.0; _bare(h)
+	var L := {"horse": h, "node": null, "look": "horse", "x": u.x, "z": u.z, "yaw": u.yaw, "home": Vector2(u.x, u.z), "job": "", "off": 0.0, "nav": 0.0, "way": PackedVector2Array(), "way_t": 0.0}
+	L.home = _far_from(u); _strays.append(L)
+	var s := Vector2(cos(u.yaw), -sin(u.yaw)) * 0.85
+	for q: Vector2 in [s, -s]:
+		if not g.dun.collide(u.x + q.x, u.z + q.y, 0.35): u.x += q.x; u.z += q.y; break
+
+
+func _running(dt: float) -> void:
+	for L in _strays.duplicate():
+		_go(L, L.home, float(T.ride.trot), dt)
+		L.horse.position = Vector3(L.x, Wild.gy(L.x, L.z), L.z); L.horse.rotation.y = L.yaw
+		if _seen(L.x, L.z) or Vector2(L.x - g.player.x, L.z - g.player.z).length() < 12.0: continue
+		_shelve(L.horse, "horse"); _strays.remove_at(_strays.find_custom(func(o): return o.horse == L.horse))
 
 
 # ---------------------------------------------------------------- blows
@@ -409,7 +473,7 @@ func _strike(id: int, side: String, f, dmg: float) -> void:
 func _wound(u: Dictionary, dmg: float) -> void:
 	u.hp -= dmg; _noise("block" if u.kind in ["shield", "lancer"] and randf() < 0.5 else "hurt_armor", u, -8.0)
 	if u.hp <= 0.0: _fall(u)
-	elif u.swing <= 0.0 and u.node != null: _play(u, "fight/flinch_l" if randf() < 0.5 else "fight/flinch_r")
+	elif u.swing <= 0.0 and u.node != null and u.horse == null: _play(u, "fight/flinch_l" if randf() < 0.5 else "fight/flinch_r")
 
 
 ## the din of it, no more than a few at once and only what is near you
@@ -504,8 +568,10 @@ func muster(id: String) -> void:
 	for e in g.enemies:
 		if is_instance_valid(e) and e.has_meta("yu") and e.get_meta("yu").job == "band" and e.get_meta("yu").hold == id: _post(e.get_meta("yu"), id); e.home = e.get_meta("yu").home; e.home_yaw = e.get_meta("yu").face
 	if _down.get(id, Vector2i.ZERO) == _moment(): _back[id] = g.time + 3.0; return
+	var riders := int(T.ride.post)
 	for i in mini(_want(id) - _garrison(id).size(), room()):
 		var u := _man(own, Vector2.ZERO, "post", id); _post(u, id); u.x = u.home.x; u.z = u.home.y; u.yaw = u.face
+		if riders > 0 and _rides(u): u.ride = true; riders -= 1
 
 
 ## YornHolds.unbuild: it is taken down, for good (you are far away) or to be built anew
@@ -582,11 +648,13 @@ func band(id: String) -> bool:
 	var W := _road(c, B.from)
 	if W.size() < 2: return false
 	var own: String = Y.o[id].own; var side: String = YornWar.foe_of(own) if own != "" else YornWar.KS.pick_random()
-	var u0 := W[0].direction_to(W[mini(4, W.size() - 1)])
+	var u0 := W[0].direction_to(W[mini(4, W.size() - 1)]); var pair := 1.0; var row := 0.95
 	for i in n:
-		var q := W[0] - u0 * 0.95 * (i / 2) + u0.orthogonal() * (0.5 if i % 2 else -0.5)
-		if g.dun.collide(q.x, q.y, 0.35) or not g.dun.los(q.x, q.y, W[0].x, W[0].y): q = W[0]
-		var u := _man(side, q, "band", id, c + Vector2.from_angle(i * TAU / n) * 1.3); u.off = 0.5 if i % 2 else -0.5; u.way = W.duplicate(); u.yaw = atan2(u0.x, u0.y); u.face = u.yaw
+		var u := _man(side, W[0], "band", id, c + Vector2.from_angle(i * TAU / n) * 1.3); u.way = W.duplicate(); u.yaw = atan2(u0.x, u0.y); u.face = u.yaw; u.ride = _rides(u)
+		if u.ride: pair = float(T.ride.pair); row = float(T.ride.row)
+		u.off = pair * (0.5 if i % 2 else -0.5)
+		var q := W[0] - u0 * row * (i / 2) + u0.orthogonal() * float(u.off)
+		if not g.dun.collide(q.x, q.y, 0.35) and g.dun.los(q.x, q.y, W[0].x, W[0].y): u.x = q.x; u.z = q.y
 	_band = {"id": id, "side": side, "t": 0.0, "until": g.time + float(B.most), "go": false}
 	Sfx.play_at("fight", "horn_" + side, Vector3(W[0].x, Wild.gy(W[0].x, W[0].y) + 2.0, W[0].y), 0.0, 1.0, 190.0)
 	_say("band" if own != "" else "empty", side, id)
@@ -634,13 +702,16 @@ func _marching(dt: float) -> void:
 
 
 ## he is no longer needed: he walks off, and is gone once you don't see him
-func _dismiss(u: Dictionary) -> void:
-	u.job = "leave"; u.hold = ""; u.cid = -1; u.off = 0.0
+func _dismiss(u: Dictionary) -> void: u.job = "leave"; u.hold = ""; u.cid = -1; u.off = 0.0; u.home = _far_from(u)
+
+
+## open ground some way off, away from you
+func _far_from(u: Dictionary) -> Vector2:
 	var best := Vector2(u.x, u.z)
 	for i in 4:
 		var s = g.shattered.spot(u.x, u.z, 24.0, 40.0, true)
 		if s != null and s.distance_to(Vector2(g.player.x, g.player.z)) > best.distance_to(Vector2(g.player.x, g.player.z)): best = s
-	u.home = best
+	return best
 
 
 # ---------------------------------------------------------------- a crown that is your enemy
@@ -651,8 +722,9 @@ func _sides() -> void:
 	for k in YornWar.KS: bad[k] = YornWar.hostile(Y, k)
 	var you := Vector2(g.player.x, g.player.z)
 	for u in units:
-		if not bad[u.side] or not (u.job == "hunt" or Vector2(u.x, u.z).distance_to(you) < float(T.foe.near)): continue
-		if g.turn(): _turn_on(u)
+		if not bad[u.side] or u.hop > 0.0 or not (u.job == "hunt" or Vector2(u.x, u.z).distance_to(you) < float(T.foe.near)): continue
+		if u.horse != null and u.node != null: _unhorse(u)
+		elif g.turn(): _turn_on(u)
 		return
 	for e in g.enemies:
 		if not is_instance_valid(e) or not e.has_meta("ysol") or e.hp <= 0.0: continue

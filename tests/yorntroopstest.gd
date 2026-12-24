@@ -97,7 +97,7 @@ func _ready() -> void:
 	g.enter_wild(W + Vector2(0, 12)); y.clock()
 	await frames(8)
 	var only := OS.get_environment("YT").split(",", false)
-	for k in ["dbg", "garrison", "blow", "beast", "raid", "back", "overrun", "band", "yours", "hostile", "hunt", "escort", "claim", "leave", "cost"]:
+	for k in ["garrison", "ride", "blow", "beast", "raid", "back", "overrun", "band", "yours", "hostile", "hunt", "escort", "claim", "leave", "cost"]:
 		if only.is_empty() or k in only:
 			var t0 := Time.get_ticks_msec()
 			await call("_" + k)
@@ -151,6 +151,34 @@ func _garrison() -> void:
 func armed(m: Node3D) -> bool:
 	var S: Array = m.find_children("*", "Skeleton3D", true, false)
 	return not S.is_empty() and S[0].find_child("gear", false, false) != null and S[0].find_child("gear", false, false).get_child_count() > 0
+
+
+# ---------------------------------------------------------------- riders
+
+func _ride() -> void:
+	await fresh("saelith", W + Vector2(0, 14))
+	var R: Array = t.units.filter(func(u): return u.horse != null)
+	check(R.size() == int(t.T.ride.post) and R.all(func(u): return u.kind == "lancer" and u.node.sit and at(u).distance_to(u.home) < 0.8), "%d of Saelith's lancers sit their horses at their posts" % R.size())
+	var u: Dictionary = R[0]; var S: Skeleton3D = u.node.model.find_children("*", "Skeleton3D", true, false)[0]
+	u.node.anim.play("rider_idle", 0.0); u.node.anim.seek(0.3, true); await frames(2)
+	var H: Transform3D = u.horse.global_transform.affine_inverse(); var B := {}
+	for b in ["hips", "foot.L", "foot.R"]: B[b] = (H * S.global_transform * S.get_bone_global_pose(S.find_bone(b))).origin
+	check(B.hips.distance_to(u.horse.seat()) < 0.15 and B["foot.L"].x > 0.2 and B["foot.R"].x < -0.2 and B["foot.L"].y > 0.4, "astride: his hips on its back, a foot on either side of it (%s)" % B)
+	check(S.find_child("gear", false, false).get_child(0).global_basis.y.normalized().y > 0.95 and u.horse.has_node("reins"), "his lance upright, the reins in the other hand")
+	# somebody to fight: he gets down first
+	var c: Vector2 = at(u) + (at(u) - W).normalized() * 7.0; var e = beast(c, "golem"); var way := {"most": 0.0, "last": u.node.position, "gone": false}; var h: PackBeast = u.horse
+	await run(20.0, func():
+		way.most = maxf(way.most, u.node.position.distance_to(way.last)); way.last = u.node.position
+		return u.horse == null and u.hop <= 0.0)
+	check(u.horse == null and not u.node.sit and way.most < 0.4 and not t._strays.is_empty(), "somebody to fight, and he gets down, with no jump (%.2f m at most in a twentieth of a second)" % way.most)
+	look_at_(h_at(h)); await run(3.0, func(): look_at_(h_at(h)); return false)
+	check(t._strays.any(func(L): return L.horse == h) and h.visible, "his horse makes off (%.0f m), and stays as long as you look at it" % h_at(h).distance_to(at(u)))
+	await run(30.0, func(): look_at_(you() * 2.0 - h_at(h)); return not h.visible)
+	check(not h.visible, "then it is gone")
+	nobody()
+
+
+func h_at(h: Node3D) -> Vector2: return Vector2(h.position.x, h.position.z)
 
 
 # ---------------------------------------------------------------- one blow
@@ -307,7 +335,8 @@ func _band() -> void:
 	var B := men("band")
 	check(ok and B.size() >= 4 and B.size() <= 6 and B.all(func(u): return u.side == "saelith"), "a war band of the rival crown (%d, sent in %.1f ms)" % [B.size(), us / 1000.0])
 	check(B.all(func(u): return not t._seen(u.x, u.z)), "from out of your sight (%.0f m off)" % (at(B[0]).distance_to(you()) if not B.is_empty() else -1.0))
-	check(told("is marching on Cinderwatch"), "a horn, and a line about it")
+	check(told("is marching on Cinderwatch") and SoundBank.has("fight", "horn_saelith") and SoundBank.has("fight", "horn_varrowmark"), "a horn, and a line about it")
+	check(B.all(func(u): return u.ride == (u.kind == "lancer")), "its lancers ride")
 	check(not t.band("thal"), "one at a time")
 	var bridge := false; var way: PackedVector2Array = B[0].way
 	for q in way: if g.wild.tile(floori(q.x), floori(q.y)) == Wild.T_BRIDGE: bridge = true
@@ -481,7 +510,7 @@ func _leave() -> void:
 				g._process(0.05)
 			"death": p.hp = 0.0; CombatFeel.D().death.s = 0.0; g.die()
 		await frames(3)
-		check(n > 6 and t.units.is_empty() and t.by.is_empty() and foes().is_empty() and t._band.is_empty() and t._claims.is_empty() and t._arrows.is_empty() and t._fallen.is_empty(), "%s, in the middle of a fight of %d: nobody of them is left" % [how, n])
+		check(n > 6 and t.units.is_empty() and t.by.is_empty() and foes().is_empty() and t._band.is_empty() and t._claims.is_empty() and t._arrows.is_empty() and t._fallen.is_empty() and t._strays.is_empty(), "%s, in the middle of a fight of %d: nobody of them is left" % [how, n])
 		if how == "ladder":
 			check(t.get_children().all(func(c): return not c.visible), "their bodies wait out of sight")
 			Wild.deep = false; await run(2.0)
@@ -521,19 +550,3 @@ func _cost() -> void:
 	print("  COST a frame, headless: 10 beasts alone %.2f ms (95 %%: %.2f, worst %.2f); with %d soldiers %.2f ms (95 %%: %.2f, worst %.2f); the soldiers' own tick %.2f ms (worst %.2f)" % [A[0], A[1], A[2], t.units.size(), B[0], B[1], B[2], own / 240000.0, worst / 1000.0])
 	check(t.units.size() == 24 and own / 240000.0 < 6.0, "24 soldiers and 10 beasts")
 	nobody(); t.clear()
-
-
-func _dbg() -> void:
-	await fresh("varrowmark", W + Vector2(0, 14))
-	print("  built: ", y.holds.built.keys(), " units ", t.units.size())
-	var parts := {"_sides": t._sides, "_ahead": t._ahead, "_raiders": t._raiders, "_fill": t._fill, "_stands": t._stands, "_claiming": t._claiming, "_walkers": t._walkers, "_spare": t._spare, "_marching": func(): t._marching(0.016), "_hunting": func(): t._hunting(0.016), "_shots": t._shots, "_fly": func(): t._fly(0.016), "_lying": func(): t._lying(0.016), "think": func(): for u in t.units.duplicate(): if u.node != null: t._think(u, 0.016), "war": func(): y.war(), "seen": func(): t._seen(W.x, W.y), "tick": func(): t.tick(0.016)}
-	for k in parts:
-		var a := Time.get_ticks_usec()
-		for i in 200: parts[k].call()
-		print("  %s: %.3f ms" % [k, (Time.get_ticks_usec() - a) / 200000.0])
-	var u: Dictionary = t.units[0]
-	parts = {"collide": func(): g.dun.collide(u.x, u.z, 0.35), "_stand": func(): t._stand(u), "_step": func(): t._step(u, Vector2(0.001, 0)), "way_to 10 m": func(): g.mind.way_to(u, Vector2(u.x, u.z) + Vector2(6, 8)), "los 10 m": func(): g.dun.los(u.x, u.z, u.x + 6, u.z + 8), "_foe_for": func(): t._foe_for(u), "_apart": func(): t._frame = u.id; t._apart(u, 9.0), "in_aim": func(): g.tactics.in_aim(at(u)), "ally_spot": func(): g.tactics.ally_spot(at(u)), "gy": func(): Wild.gy(u.x, u.z)}
-	for k in parts:
-		var a := Time.get_ticks_usec()
-		for i in 500: parts[k].call()
-		print("  %s: %.4f ms" % [k, (Time.get_ticks_usec() - a) / 500000.0])
