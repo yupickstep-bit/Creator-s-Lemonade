@@ -429,8 +429,10 @@ func _process(dt: float) -> void:
 	if dead:
 		if _where(get_parent()) != _home: queue_free()
 		if not _fall.is_empty(): _falling(dt * sv if _fall.bone >= 0 else dt)
-		if model != null and (_ly != _lift_to or model.position.y != _ly):
-			_ly = move_toward(_ly, _lift_to, _lift_v * dt); model.position.y = _ly
+		if model != null:
+			_ly = move_toward(_ly, _lift_to, _lift_v * dt)
+			var at := _ly + _settle()
+			if model.position.y != at: model.position.y = at
 		return
 	if en == null: return
 	dt *= time_k * pace
@@ -546,7 +548,7 @@ func leave_body() -> void:
 	var M: Dictionary = data().get("max_corpses", {})
 	var cap := int(M.get(["low", "medium", "high"][Quality.level], 8))
 	var par: Node = en.get_parent()
-	if corpses >= cap or par == null or not is_inside_tree(): return
+	if (corpses >= cap and not Strikes.is_big(en)) or par == null or not is_inside_tree(): return
 	dead = true
 	_home = _where(par)
 	var gt := global_transform
@@ -558,7 +560,7 @@ func leave_body() -> void:
 	set_look(Color.WHITE, 0.0)
 	lag = 0.0; _bound = 0.0; _ly += _hov
 	if model != null: model.rotation.x = _rx0; model.position.y = _ly   # it falls from where it stood, not mid-bound
-	corpses += 1; sk_on = false; pace = 1.0
+	corpses += 1; sk_on = false; pace = float(C.get("fall", {}).get("rate", 1.0))
 	var cn := _clip_name("death")
 	var drop: float = maxf(0.0, en.lift)   # one you had thrown up falls first
 	if en.fly: drop = maxf(0.0, position.y + (_boxes.get(id, AABB()) as AABB).position.y * scale.y - Wild.gy(position.x, position.z))
@@ -582,9 +584,26 @@ func leave_body() -> void:
 	en = null
 	var tw := create_tween()
 	if drop > 0.0: tw.tween_property(self, "position:y", -drop, 0.45).as_relative().set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
-	tw.tween_interval(clampf(ln, 0.5, 3.0) + 1.2)
-	tw.tween_property(self, "position:y", -sink, 0.8).as_relative()
+	tw.tween_interval(clampf(ln / pace, 0.5, 3.0) + 1.2)
+	tw.tween_callback(_go_under.bind(sink))
+
+
+## and in the end it sinks into the ground, all of it (a giant's legs still stood there when it was taken away)
+func _go_under(by: float) -> void:
+	var top := 0.0
+	for sk: Skeleton3D in model.find_children("*", "Skeleton3D", true, false) if model != null else []:
+		for i in sk.get_bone_count(): top = maxf(top, (sk.global_transform * sk.get_bone_global_pose(i).origin).y - global_position.y)
+	var down := maxf(by, top + 0.2)
+	var tw := create_tween()
+	tw.tween_property(self, "position:y", -down, 0.8 * sqrt(down / by)).as_relative()
 	tw.tween_callback(queue_free)
+
+
+## how far a dying body is let down or held up at this second of its clip (its row's "fall"): one leaps into the air as it was made, one sinks
+## under the ground
+func _settle() -> float:
+	if anim == null or not C.has("fall"): return 0.0
+	return Strikes.at_level(C.fall.get("y"), anim.current_animation_position if anim.is_playing() else INF, 0.0)
 
 
 ## the dead body goes down: its thud begins just before it lands (the sound's own thump comes a moment after its start)
