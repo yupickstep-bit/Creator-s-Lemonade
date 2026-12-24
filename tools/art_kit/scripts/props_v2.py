@@ -900,7 +900,7 @@ print("LEAVES DONE")
 #   PROPS_ONLY=rail blender -b --python tools/art_kit/scripts/props_v2.py -- assets/models/props
 RT = 0.15                                              # rail top over the ground
 GAUGE = 0.25                                           # half the gauge
-for _k, _c in {"rust": (0.36, 0.2, 0.12), "timber": (0.3, 0.22, 0.15), "gravel": (0.4, 0.38, 0.35), "shadow": (0.01, 0.01, 0.01)}.items():
+for _k, _c in {"rust": (0.36, 0.2, 0.12), "timber": (0.3, 0.22, 0.15), "beam": (0.34, 0.25, 0.17), "gravel": (0.4, 0.38, 0.35), "shadow": (0.01, 0.01, 0.01)}.items():
     MATS.setdefault(_k, _c)
 
 
@@ -1061,6 +1061,20 @@ def rail_trestle():
     preview("rail_trestle", (0, 0, -0.5), 3.6)
 
 
+def beam(o):
+    """a long piece that stands or slants (its length along its own z): laid out in metres with the grain along it. The slot "timber" is
+    projected from outside and its boards run across, which made every post a stack of blocks"""
+    me = o.data; me.materials.clear(); me.materials.append(mat("beam"))
+    uv = (me.uv_layers.active or me.uv_layers.new()).data
+    for p in me.polygons:
+        a = max(range(3), key=lambda k: abs(p.normal[k]))
+        for li in p.loop_indices:
+            q = me.vertices[me.loops[li].vertex_index].co
+            u, v = (q.x, q.y) if a == 2 else (q.z, q.y if a == 0 else q.x)
+            uv[li].uv = (u, 1.0 - (v + 0.52))                                                 # 0.52 m down the set lies the middle of a board (HouseKit.BOARDS)
+    return o
+
+
 def rail_viaduct():
     """the track over a chasm of the Yornlands: the trestle with its piles down on the floor 6 m below, spread at the foot, girts and braces between"""
     reset()
@@ -1072,14 +1086,14 @@ def rail_viaduct():
     top, foot, a = -0.34, -6.15, 0.09                                                         # the piles lean out by a (rad)
     half = lambda z: 0.45 + (top - z) * math.tan(a)                                             # from the middle to a pile, at a height
     for sx in (-1, 1):
-        P.append(cyl(0.11, (top - foot) / math.cos(a), (sx * (half(top) + half(foot)) / 2, 0, (top + foot) / 2), "timber", rot=(0, -sx * a, 0), verts=10, r2=0.09))
+        P.append(beam(cyl(0.11, (top - foot) / math.cos(a), (sx * (half(top) + half(foot)) / 2, 0, (top + foot) / 2), "timber", rot=(0, -sx * a, 0), verts=10, r2=0.09)))
     tiers = (top - 0.1, -2.3, -4.2, foot + 0.25)
     for z in tiers[1:]:
         P.append(rbox((2 * half(z) + 0.3, 0.08, 0.16), (0, 0.11, z), "timber", 0.01))          # girts, bolted across the piles
     for z0, z1 in zip(tiers, tiers[1:]):
         w = half(z0) + half(z1); h = z0 - z1
         for sx in (-1, 1):
-            P.append(rbox((0.07, 0.05, math.hypot(w, h)), (0, -0.1 * sx, (z0 + z1) / 2), "timber", 0.0, rot=(0, sx * math.atan2(w, h), 0)))   # cross braces
+            P.append(beam(rbox((0.07, 0.05, math.hypot(w, h)), (0, -0.1 * sx, (z0 + z1) / 2), "timber", 0.0, rot=(0, sx * math.atan2(w, h), 0))))   # cross braces
     join(P, "rail_viaduct")
     export("rail_viaduct")
     preview("rail_viaduct", (0, 0, -3.0), 9.5)

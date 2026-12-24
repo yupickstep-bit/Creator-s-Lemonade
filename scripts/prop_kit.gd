@@ -16,7 +16,7 @@ const SLOTS := {"wood": ["world/planks", Color(1, 1, 1)], "darkwood": ["world/da
 	"canvas": ["people/linen", Color(0.95, 0.9, 0.8)],
 	"rust": ["world/rusted_iron", Color(1, 1, 1)], "bone": ["people/bone", Color(1, 0.97, 0.9)],
 	"leather": ["people/leather", Color(0.9, 0.8, 0.7)], "cloth": ["people/burlap", Color(1, 1, 1)],
-	"timber": ["world/old_timber", Color(1, 1, 1)], "gravel": ["world/gravel", Color(0.95, 0.93, 0.9)]}
+	"timber": ["world/old_timber", Color(1, 1, 1)], "beam": ["world/old_timber", Color(1, 1, 1)], "gravel": ["world/gravel", Color(0.95, 0.93, 0.9)]}
 
 static var _mats := {}
 
@@ -87,7 +87,7 @@ static func _mat(nm: String, glow: Color, tints := {}) -> Material:
 	else:
 		var S: Array = SLOTS.get(key0, SLOTS.wood)
 		var c: Color = tint if tint is Color else S[1]
-		m = Art.pack_material(S[0], c, true, false)
+		m = Art.pack_material(S[0], c, key0 != "beam", false)   # (a beam's grain runs along it, laid out by the model)
 		if m != null and S.size() > 2: (m as StandardMaterial3D).metallic *= S[2]
 		if m == null:
 			var f := StandardMaterial3D.new(); f.albedo_color = c; m = f
