@@ -2,7 +2,8 @@ extends Node
 ## Pictures of the two kingdoms of the Yornlands, for checking them: an outpost and its soldiers, a capital from its gate and from its street, both rulers,
 ## a war band at the walls, a cocoon, the Great Beasts, the ruler's page and the map. Needs a real display:
 ##   SHOTS_DIR=/tmp/x xvfb-run -a -s "-screen 0 1280x800x24" godot --path . --rendering-driver vulkan --resolution 1280x800 -- --yornshots
-## YS=<names, comma separated> takes only those (software Vulkan is slow: minutes a picture). Without a display it only walks through them.
+## YS=<names, comma separated> takes only those (software Vulkan is slow: minutes a picture; SHOTS_QUALITY=light is much quicker).
+## Without a display it only walks through them.
 var g
 var y: Yornlands
 var out := ""
@@ -16,6 +17,9 @@ func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(out)
 	if OS.get_environment("YS") != "": only = OS.get_environment("YS").split(",")
 	CombatFeel.D().death.s = 0
+	var ql := OS.get_environment("SHOTS_QUALITY")
+	if ql != "": Settings.S["quality"] = ql; Settings.apply(g)
+	get_viewport().disable_3d = true   # (nothing is drawn while it only waits)
 	await _wait(5)
 	Saves.delete_slot(4); g.new_game(4)
 	await _wait(5)
@@ -96,7 +100,8 @@ func _wait(n: int) -> void:
 
 func _shot(n: String, page := false) -> void:
 	g.hud.visible = page
-	await _wait(12)
+	get_viewport().disable_3d = false; await _wait(12)
 	if DisplayServer.get_name() == "headless": print("at ", n); return
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(out.path_join(n + ".png")); print("shot ", n)
+	get_viewport().disable_3d = true
