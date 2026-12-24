@@ -45,6 +45,7 @@ LIST = {
     "cue_wet_quick": (3, -15, ""), "cue_wet_heavy": (3, -14, "|"), "cue_bone_quick": (3, -15, ""), "cue_bone_heavy": (3, -14, "|"),
     "cue_cast": (3, -14.5, "|"), "cue_throw": (3, -15, ""),
     "poise_break": (3, -10, "!"), "phase_roar": (3, -9, ""), "swing_huge": (3, -12, ""),
+    "horn_varrowmark": (2, -10, ""), "horn_saelith": (2, -11.5, ""),   # the two crowns of the Yornlands, before a war band marches
 }
 PEAK = 0.85   # the fx group's
 
@@ -1133,6 +1134,31 @@ def swing_huge(rng, i):
         return hump(F, 115 * f * (0.5 + v), 0.6) + 0.5 * hump(F, 52, 0.5) + 0.5 * hump(F, 560 * f * (0.4 + 0.9 * v), 0.8) * v + 0.2 * hump(F, 2600 * (0.4 + 0.8 * v), 0.8) * v ** 3
     t = t_axis(d); v = np.exp(-((t - o) / np.where(t < o, d * 0.2, d * 0.23)) ** 2)
     return cue(rng, d, (drive(even(paint(rng, hiss(rng, d), beam, 0.3, 512)) * v ** 1.2 * (1 + 0.3 * np.sin(2 * np.pi * 9 * (t - o) + 1.5)), 1.6), 1, 0))
+
+
+def horn(rng, d, notes, wide, air):
+    """lips on a horn, out in the open. notes: (when, how long, Hz). A note starts under its pitch and swells, and the harder it is
+    blown the more of its overtones ring; wide: the Hz where the horn itself is loudest. Then what the cliffs give back"""
+    x = np.zeros(size(d))
+    for at, s, f in notes:
+        n = size(s); t = t_axis(s)[:n]
+        v = np.clip(t / 0.08, 0, 1) ** 0.8 * np.clip((s - t) / 0.18, 0, 1) * curve([(0, 0.7), (0.3, 1), (0.8, 0.9), (1, 0.6)], n) * (1 + 0.08 * drift(rng, n, 7))
+        ph = 2 * np.pi * np.cumsum(f * (1 - 0.06 * np.exp(-t / 0.05) - 0.03 * np.clip(1 - (s - t) / 0.2, 0, 1)) * (1 + 0.007 * drift(rng, n, 5))) / SR
+        y = sum(np.sin(k * ph + rng.uniform(0, 6.3)) * v ** (0.9 + 0.22 * k) / (1 + (k * f / wide) ** 1.7) for k in range(1, 30) if k * f < 9000)
+        place(x, y / y.std() + air * bandpass(hiss(rng, s), wide, wide * 5) * v, at)
+    x = drive(x, 1.4); far = x * 1.0
+    for wait, much, dark in ((0.21, 0.3, 1500), (0.63, 0.2, 900), (1.02, 0.12, 700)): place(far, lowpass(x, dark) * much, wait)
+    return room(rng, far, 1.6, 0.3, 1200)
+
+
+def horn_varrowmark(rng, i):
+    """a great horn, low enough to feel: one blast, and a longer one a fifth above it"""
+    f = 82 * (1, 0.95)[i]; return horn(rng, 4.6, [(0, 1.05, f), (1.12, (2.0, 2.2)[i], f * 1.5)], 420, 0.5)
+
+
+def horn_saelith(rng, i):
+    """a rider's horn, small and bright: twice short, then a long one a fourth higher"""
+    f = 440 * (1, 1.06)[i]; return horn(rng, 3.6, [(0, 0.17, f), (0.23, 0.17, f), (0.46, (1.5, 1.7)[i], f * 4 / 3)], 1500, 0.25)
 
 
 # ---------------------------------------------------------------- finishing

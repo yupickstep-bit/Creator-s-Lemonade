@@ -220,7 +220,7 @@ func led() -> void:
 	var z := [INF, 0.0]   # where it stood as its blow began, with you suddenly far away again: how far it was carried along
 	R = run(e, 6.0, func(t, ee):
 		march.call(t, ee)
-		if ee.sk_ph > 0 and z[0] == INF: z[0] = ee.z; p.x = ee.x + 14.0
+		if ee.sk_ph > 0 and z[0] == INF: z[0] = ee.z; p.x = ee.x + 18.0   # (a lunge brings it five metres nearer)
 		if ee.sk_ph > 0 and z[0] != INF: z[1] = maxf(z[1], absf(ee.z - z[0])))
 	check(not R.begun.is_empty() and z[1] < 0.3, "within ten metres it turns on you (%s), and nothing drags it along in the middle of a blow (%.2f m)" % [R.begun[0][0] if not R.begun.is_empty() else "never", z[1]])
 	check(e.z - z[0] > 2.0, "... then it marches on (%.1f m)" % (e.z - z[0]))
