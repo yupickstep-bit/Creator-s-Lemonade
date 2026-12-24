@@ -1,0 +1,31 @@
+{
+	"_doc": "The Ashen Strider: the biggest thing that ever walked at you, and it walks. Every blow is slow, and every one is as big as a house. Its head comes down where a man would stand who keeps his distance; the ash fire runs out from there, and the flame turns after you like the beam of a lighthouse. The place right under its legs is the safe one, until it lifts a foot. At half its health the ground shakes three times for once, and what it burned long ago comes down again.",
+	"look": "gb_ashen_strider",
+	"stand": 3.0,
+	"turn": 1.3,
+	"run": 1.2,
+	"poise": 240,
+	"moves": {"circle": 2.0, "in": 3.0, "off": 0.3, "hold": 3.0},
+	"dmg_k": 0.37,
+	"hp_k": [],
+	"big": true,
+	"far": 14.0,
+	"most_hit": [[1, 0.3], [5, 0.38], [10, 0.44], [20, 0.5]],
+	"pause": [0.6, 1.5],
+	"phase": {},
+	"attacks": [
+		{"name": "nod", "use": ["quick"], "kind": "pound", "range": [2.4, 6.4], "angle": 25, "windup": 0.85, "active": 0.15, "recovery": 1.1, "damage": 1.0, "poise": 60, "cooldown": 2.5, "weight": 1.2, "clip": "attack_sweep", "raise": 0.4, "hit": 0.58, "ahead": 6.4, "R": 2.0, "rear": 5, "tip": 40, "lunge_t": 0.35, "look": "stone", "cue": "cue_stone_quick", "snd": "swing_huge"},
+		{"name": "nods", "use": ["quick"], "kind": "pound", "range": [2.4, 6.4], "angle": 25, "windup": 0.9, "active": 0.15, "recovery": 1.1, "damage": 0.9, "poise": 55, "cooldown": 7.0, "weight": 1.2, "next": [["stomp", 0.8], ["nod_2", 0.9]], "clip": "attack_sweep", "raise": 0.4, "hit": 0.58, "ahead": 6.4, "R": 2.0, "rear": 5, "tip": 40, "lunge_t": 0.35, "look": "stone", "cue": "cue_combo", "snd": "swing_huge"},
+		{"name": "nod_2", "kind": "pound", "range": [2.3, 6.5], "angle": 60, "windup": 0.95, "active": 0.15, "recovery": 1.2, "damage": 0.9, "poise": 55, "cooldown": 0, "weight": 0, "next": [["stomp", 0.8], ["fissure", 0.7]], "clip": "attack_stomp", "raise": 0.4, "hit": 0.58, "ahead": 6.4, "R": 2.0, "rear": 8, "tip": 40, "lunge_t": 0.35, "look": "stone", "snd": "swing_huge"},
+		{"name": "tread", "use": ["quick", "around"], "kind": "pound", "range": [0, 1.0], "angle": 180, "windup": 0.85, "active": 0.14, "recovery": 1.0, "damage": 0.8, "poise": 60, "cooldown": 3.5, "weight": 1.1, "next": [["tread_2", 0.8]], "clip": "walk", "raise": 0.32, "hit": 0.53, "R": 2.9, "look": "stone", "cue": "cue_stone_step", "snd": "slam"},
+		{"name": "tread_2", "kind": "pound", "range": [0, 1.1], "angle": 180, "windup": 0.8, "active": 0.14, "recovery": 1.1, "damage": 0.8, "poise": 60, "cooldown": 0, "weight": 0, "next": [["stomp", 0.6]], "clip": "walk", "raise": 0.85, "hit": 1.07, "from": 0.55, "R": 2.9, "look": "stone", "cue": "cue_stone_step", "snd": "slam"},
+		{"name": "stomp", "use": ["delayed", "around"], "kind": "pound", "range": [0, 2.4], "angle": 180, "windup": 1.6, "active": 0.16, "recovery": 1.9, "damage": 1.6, "poise": 140, "cooldown": 7.0, "weight": 1.0, "armor": true, "clip": "taunt", "raise": 1.0, "hit": 1.27, "R": 4.2, "rise": 1.5, "lunge_t": 0.5, "push": 1.4, "cue": "cue_stone_heavy", "snd": "body_heavy"},
+		{"name": "walk_over", "use": ["gap"], "kind": "charge", "range": [3.4, 12.0], "angle": 35, "windup": 1.2, "active": 0.5, "recovery": 1.6, "damage": 1.4, "poise": 110, "cooldown": 8.0, "weight": 1.1, "armor": true, "next": [["quake", 0.5, 2]], "clip": "taunt", "raise": 1.0, "hit": 1.27, "v": 7.5, "len": 18.0, "past": 5.5, "wall": 3.0, "push": 2.0, "cue": "cue_beast_gap", "snd": "body_heavy"},
+		{"name": "quake", "use": ["ranged", "delayed"], "kind": "ring", "range": [1.5, 8.0], "angle": 180, "windup": 1.45, "active": 0.1, "recovery": 1.6, "damage": 1.2, "poise": 80, "cooldown": 9.0, "weight": 0.9, "armor": true, "clip": "taunt", "raise": 1.0, "hit": 1.27, "v": 7.5, "R": 11.0, "rise": 0.8, "lunge_t": 0.4, "cue": "cue_heavy", "snd": "slam"},
+		{"name": "fissure", "use": ["ranged"], "kind": "wave", "range": [2.0, 12.0], "angle": 35, "windup": 1.25, "active": 0.1, "recovery": 1.4, "damage": 1.3, "poise": 60, "cooldown": 6.5, "weight": 1.1, "clip": "attack_quake", "raise": 0.4, "hit": 0.58, "v": 10.0, "len": 16.0, "wide": 1.6, "rear": 6, "tip": 28, "lunge_t": 0.35, "cue": "cue_cast", "snd": "blast_big"},
+		{"name": "flame", "use": ["ranged", "delayed"], "kind": "breath", "range": [3.6, 8.0], "angle": 45, "windup": 1.25, "active": 2.0, "recovery": 1.5, "damage": 0.8, "poise": 15, "cooldown": 9.0, "weight": 1.1, "armor": true, "clip": "attack_ash_breath", "raise": 0.4, "hit": 0.58, "reach": 9.0, "arc": 24, "turn": 20, "size": 2.2, "tip": 16, "lunge_t": 0.4, "cue": "cue_beast_heavy", "snd": "fire_breath"},
+		{"name": "scrape", "use": ["around"], "kind": "pound", "range": [0, 2.6], "angle": [120, 180], "windup": 0.95, "active": 0.16, "recovery": 1.2, "damage": 1.0, "poise": 70, "cooldown": 4.5, "weight": 1.5, "clip": "walk", "raise": 0.32, "hit": 0.53, "tail": true, "ahead": -2.4, "R": 2.6, "look": "stone", "tip": -8, "lunge_t": 0.3, "push": 1.4, "cue": "cue_beast_around", "snd": "slam"},
+		{"name": "quakes", "use": ["ranged", "around"], "kind": "ring", "range": [0, 8.0], "angle": 180, "windup": 1.45, "active": 0.1, "recovery": 1.8, "damage": 1.1, "poise": 80, "cooldown": 13.0, "weight": 1.1, "phase": 2, "armor": true, "clip": "taunt", "raise": 1.0, "hit": 1.27, "v": 7.5, "R": 11.0, "n": 3, "gap": 0.9, "rise": 1.2, "lunge_t": 0.45, "cue": "phase_roar", "cue_vol": -8, "snd": "slam"},
+		{"name": "ashfall", "use": ["ranged", "delayed"], "kind": "spikes", "range": [0, 12.0], "angle": 180, "windup": 1.35, "active": 0.1, "recovery": 1.6, "damage": 1.3, "poise": 60, "cooldown": 13.0, "weight": 1.0, "phase": 2, "armor": true, "clip": "taunt", "raise": 1.0, "hit": 1.27, "pat": "under", "drop": "meteor", "n": 6, "gap": 0.5, "R": 1.6, "fuse": 1.0, "cue": "beam_charge", "snd": "fire_cast"}
+	]
+}

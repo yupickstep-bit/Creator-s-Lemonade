@@ -106,7 +106,7 @@ static func shot_of(e, el := "") -> String:
 
 
 ## where an attack leaves a monster's body, in the world: its mouth, or (how "hand") the far end of what it holds. Its middle when it
-## has no such bone
+## has no such bone. A model whose mouth lies away from that bone says where, as the bone sees it ("mouth" in enemy_models.json)
 static func muzzle(e, how := "mouth") -> Vector3:
 	var at := Vector3(e.x, Wild.gy(e.x, e.z) + float(e.eye_y(0.0)), e.z)
 	if e.get("look") == null or not is_instance_valid(e.look) or not e.look.is_inside_tree(): return at
@@ -125,7 +125,7 @@ static func muzzle(e, how := "mouth") -> Vector3:
 			return gear.global_position.lerp(far, 0.85)
 	for bn in (D().get("muzzle", {}) as Dictionary).get(how, []):
 		var i := sk.find_bone(str(bn))
-		if i >= 0: return sk.global_transform * sk.get_bone_global_pose(i).origin
+		if i >= 0: return sk.global_transform * (sk.get_bone_global_pose(i) * _v3(e.look.C.get("mouth", [0, 0, 0])))
 	return at
 
 

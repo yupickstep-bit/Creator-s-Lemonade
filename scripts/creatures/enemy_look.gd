@@ -60,6 +60,7 @@ var vs := 0.0                # the body's speed, smoothed (tiles/s): walk or run
 var _walk_t := 0.0           # it keeps walking this long after it last moved (no flicker on a stop-start step)
 var _clip_s := 1.0           # the size the walk/run speeds scale by (the monster's s)
 var _ly := 0.0               # the model's height now, eased toward _lift_to (the bound's bob goes on top)
+var _hov := 0.0              # and how high it hovers over that (its row's "hover", in the model's metres): up on its wings between its attacks, on its feet for a blow
 var _rx0 := 0.0              # the model's own tilt
 var lag := 0.0               # how far its legs fall behind the ground (0 keeping step .. 1 far too fast): it bounds
 var _bound := 0.0            # the bound, eased in and out
@@ -440,6 +441,7 @@ func _process(dt: float) -> void:
 	rotation.x = -en.tilt + en.pitch   # and a swimmer's nose up out of the water, down as it dives
 	hit_cd -= dt
 	if _ly != _lift_to: _ly = move_toward(_ly, _lift_to, _lift_v * dt)
+	if C.has("hover"): _hov = move_toward(_hov, float(C.hover) if cur.begins_with("fly_") and not en.sk_run else 0.0, float(C.hover) * dt * (1.25 if cur.begins_with("fly_") else 3.0))
 	_bounding(dt)
 	# how fast it really moves, smoothed (world time: nothing in a hit-stop's freeze)
 	var Mo := Enemy.motion()
@@ -530,7 +532,7 @@ func _bounding(dt: float) -> void:
 	_bound = move_toward(_bound, want, dt * float(B.get("ease", 4.0)))
 	if _bound <= 0.001:
 		_bound = 0.0
-		if model.position.y != _ly: model.position.y = _ly
+		if model.position.y != _ly + _hov: model.position.y = _ly + _hov
 		if model.rotation.x != _rx0: model.rotation.x = _rx0
 		return
 	_bound_ph += dt * TAU * float(B.get("hz", 3.0))
@@ -554,7 +556,7 @@ func leave_body() -> void:
 	for q in get_children():
 		if q.get_script() == LOD_SCRIPT: q.set("on_screen", null); q.set("_acc", 0.0)   # (moved to a new parent the engine never calls it on the screen again while you go on looking at it: it stood there dead; and what it saved up unseen is not its fall's)
 	set_look(Color.WHITE, 0.0)
-	lag = 0.0; _bound = 0.0
+	lag = 0.0; _bound = 0.0; _ly += _hov
 	if model != null: model.rotation.x = _rx0; model.position.y = _ly   # it falls from where it stood, not mid-bound
 	corpses += 1; sk_on = false; pace = 1.0
 	var cn := _clip_name("death")

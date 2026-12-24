@@ -1,7 +1,7 @@
 extends Node
 ## Every moving creature really animates (owner, 21 Dec 2026: "some of the monsters dont have animations").
 ## Monsters: every body in DB.MONS (plain, elder, every element's wisp, the bosses), every gate theme's kinds (plain
-## and elder) and masters are set down, made to chase you for two seconds, and must: move; play a walk / run / fly
+## and elder) and masters, and the Great Beasts of the Yornlands are set down, made to chase you for two seconds, and must: move; play a walk / run / fly
 ## clip that is set to loop, is still playing at the end and advances every frame; move their bones; keep step with
 ## the ground or bound along when their legs can't; and have an attack, a hit and a death to play. A second monster
 ## of a kind after the first is gone, and the lighter Low-quality files, loop too (they once froze after one cycle).
@@ -52,6 +52,7 @@ func defs() -> Array:
 				var gm: Dictionary = g.gates.gate_look(T, L[0])
 				out.append(["gate %s: %s (%s)" % [T.id, gm.name, b], gm])
 		out.append(["gate master: " + str(g.gates.boss_def(str(T.id)).name), g.gates.boss_def(str(T.id))])
+	for k in YornWar.D().beasts: out.append(["Great Beast: " + str(YornBeasts.mon(k).name), YornBeasts.mon(k)])
 	return out
 
 

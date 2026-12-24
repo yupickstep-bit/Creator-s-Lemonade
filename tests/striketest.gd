@@ -161,6 +161,7 @@ func comes() -> Array:
 	for T in Realms.TITANS: L.append(RealmWorld.titan_def(T))
 	for k in ["goblin", "orc", "dragon", "devil"]: L.append(RealmWorld.lair_def(k))
 	L.append_array(g.shattered.VOID.values() + [g.shattered.LEVI, Orrin.BURROWER] + Orrin.BOSS.values().map(func(m): return m.merged({"boss": true})))
+	for k in YornWar.D().beasts: L.append(YornBeasts.mon(k))
 	for k in Myth.AQK: L.append(g.myth.aqua_def(k))
 	for k in Wyrm.RWY: for a in Wyrm.RAGE.size(): L.append(Wyrm.def(k, a))
 	for k in Wyrm.RGOD: L.append(g.wyrm._god_def(k))

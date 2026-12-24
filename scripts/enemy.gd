@@ -492,7 +492,7 @@ func tick(dt: float, g) -> void:
 	var x_was := x; var z_was := z
 	var dx: float = p.x - x; var dz: float = p.z - z
 	var d := maxf(0.001, sqrt(dx * dx + dz * dz))
-	var wide := maxf(0.0, cr - 2.5) * 2.0   # (measured from its middle: a God Dragon's skin is 4.5 m from there)
+	var wide := maxf(maxf(0.0, cr - 2.5) * 2.0, float(sk_row.get("far", 10.0)) - 10.0)   # (measured from its middle: a God Dragon's skin is 4.5 m from there; a table's "far" says from how far off it attacks, for what you meet on open ground)
 	var sees: bool = d < 11.0 + wide and g.dun.los(x, z, p.x, p.z)
 	if dormant:
 		# (a lord in its hall wakes when you step inside, Extras.doors_tick, or shoot it: not when it sees you out in the passage, or its doors slam before you are in)

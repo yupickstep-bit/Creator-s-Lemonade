@@ -1,0 +1,30 @@
+{
+	"_doc": "Thornmaw: eleven metres of hide with a hedge growing out of it. It does not hunt you, it stands on what is its own: teeth, claws, teeth again, and one paw held up until you have rolled. Its thorns stay where they fall and go on seeping, so the longer you fight it the less ground there is. Go round it and the tail comes; hug it and it bellows you off. At half its health it stamps three times for once, and the thorns come up under your feet.",
+	"like": "big_gb_thornmaw",
+	"look": "gb_thornmaw",
+	"stand": 3.4,
+	"turn": 1.9,
+	"run": 1.3,
+	"poise": 220,
+	"moves": {"circle": 3.0, "in": 3.0, "off": 0.5, "hold": 3.0},
+	"dmg_k": 0.52,
+	"far": 14.0,
+	"pause": [0.4, 1.2],
+	"without": ["crush", "stones", "furrow", "thrash", "under", "chasm_falls"],
+	"with": [
+		{"name": "bite", "range": [0, 4.3], "windup": 0.64, "hit": 0.55, "reach": 2.9, "arc": 20, "lunge": 1.2, "end": 2.6},
+		{"name": "claws", "range": [0, 3.8], "windup": 0.64, "reach": 2.4, "arc": 34, "lunge": 1.7, "end": 1.3},
+		{"name": "claws_2", "range": [0, 3.8], "windup": 0.5, "reach": 2.4, "arc": 34, "lunge": 1.7, "end": 1.3},
+		{"name": "snap", "range": [0, 4.3], "hit": 0.55, "next": [["bellow", 0.7, 2]], "reach": 2.9, "arc": 20, "end": 2.6},
+		{"name": "slam", "use": ["delayed"], "kind": "pound", "range": [0, 3.2], "angle": 35, "windup": 1.5, "active": 0.15, "recovery": 1.8, "damage": 1.6, "poise": 120, "cooldown": 7.0, "weight": 1.0, "armor": true, "next": [["quake", 0.5, 2]], "clip": "attack_claw_swipe", "raise": 0.44, "hit": 0.54, "ahead": 3.1, "R": 2.2, "lunge_t": 0.3, "rear": 26, "tip": 7, "land": {"what": "pool", "R": 1.9, "life": 5.0, "damage": 0.1}, "cue": "cue_beast_heavy", "snd": "swing_huge"},
+		{"name": "rush", "range": [3.0, 11.0], "next": [["rush_2", 0.6, 2]], "len": 15.5, "past": 3.5},
+		{"name": "rush_2", "kind": "charge", "range": [2.5, 12.0], "angle": 180, "windup": 1.0, "active": 0.5, "recovery": 1.5, "damage": 1.3, "poise": 90, "cooldown": 0, "weight": 0, "phase": 2, "armor": true, "clip": "attack_bite", "raise": 0.36, "hit": 0.42, "v": 11.0, "len": 15.5, "past": 3.5, "wall": 2.6, "push": 1.6, "rear": 15, "cue": "cue_beast_gap", "snd": "swing_huge"},
+		{"name": "boulder", "use": ["ranged"], "kind": "lob", "range": [2.8, 12.0], "angle": 45, "windup": 1.05, "active": 0.1, "recovery": 1.2, "damage": 1.3, "poise": 60, "cooldown": 6.0, "weight": 1.0, "clip": "attack_bite", "raise": 0.3, "hit": 0.55, "bolt": "tx:boulder", "size": 1.8, "R": 1.9, "v": 10.5, "air": 0.95, "len": 14.0, "rear": 10, "land": {"what": "pool", "R": 1.7, "life": 6.0, "damage": 0.1}, "cue": "cue_stone_heavy", "cue_vol": -6, "snd": "swing_huge"},
+		{"name": "thorns", "use": ["ranged"], "kind": "lob", "range": [1.8, 9.0], "angle": 50, "windup": 0.95, "active": 0.1, "recovery": 1.1, "damage": 0.7, "poise": 25, "cooldown": 7.5, "weight": 1.0, "clip": "roar", "raise": 0.5, "hit": 0.75, "bolt": "thorn", "n": 5, "gap": 0.07, "spread": 2.6, "R": 0.9, "v": 8.0, "rear": -7, "land": {"what": "pool", "R": 1.1, "life": 7.0, "damage": 0.1}, "cue": "cue_wet_heavy", "snd": "spike"},
+		{"name": "quake", "use": ["ranged", "delayed"], "kind": "ring", "range": [0, 7.8], "angle": 180, "windup": 1.35, "active": 0.1, "recovery": 1.5, "damage": 1.2, "poise": 70, "cooldown": 9.0, "weight": 0.8, "armor": true, "clip": "roar", "raise": 0.5, "hit": 0.75, "v": 8.0, "R": 10.0, "rear": 18, "tip": 5, "lunge_t": 0.3, "cue": "cue_stone_step", "snd": "slam"},
+		{"name": "bellow", "range": [0, 2.3], "windup": 0.85, "R": 4.2, "raise": 0.5, "hit": 0.75, "cue": "cue_shove"},
+		{"name": "tail", "range": [0, 3.6], "angle": [120, 180], "windup": 0.9, "raise": 0.15, "tail": true, "reach": 3.7, "arc": 30, "rear": -10, "tip": 2, "lunge_t": 0.25},
+		{"name": "quakes", "use": ["ranged", "around"], "kind": "ring", "range": [0, 7.8], "angle": 180, "windup": 1.3, "active": 0.1, "recovery": 1.7, "damage": 1.1, "poise": 70, "cooldown": 12.0, "weight": 1.1, "phase": 2, "armor": true, "clip": "roar", "raise": 0.5, "hit": 0.75, "v": 8.0, "R": 10.0, "n": 3, "gap": 0.8, "rear": 22, "tip": 5, "lunge_t": 0.3, "cue": "cue_stone_quick", "snd": "slam"},
+		{"name": "bramble", "use": ["ranged", "delayed"], "kind": "spikes", "range": [0, 12.0], "angle": 180, "windup": 1.2, "active": 0.1, "recovery": 1.5, "damage": 1.1, "poise": 60, "cooldown": 12.0, "weight": 1.1, "phase": 2, "armor": true, "clip": "roar", "raise": 0.5, "hit": 0.75, "pat": "under", "n": 6, "gap": 0.5, "R": 1.3, "fuse": 0.85, "model": "thorn", "tall": 2.0, "each": 3, "cue": "phase_roar", "cue_vol": -8, "snd": "crack"}
+	]
+}

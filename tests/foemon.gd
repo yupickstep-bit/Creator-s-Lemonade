@@ -2,9 +2,11 @@ extends RefCounted
 ## A monster by a short name, for the tests and tools about their attacks (striketest, foeduel, foeshots):
 ##   body | body.gear (goblin.archer) | gm_<theme>_<kind> | name:<part of a boss's name> | master:<gate theme id> |
 ##   titan:<its id> | lair:<goblin, orc, dragon or devil> | god:<space, time, wealth or ruler> | anelse | wyrm:<kind of dragon> |
-##   name:<Leviathan, Burrower, Queen, Warden or Ninth> (OUT: set down by their own land),
+##   name:<Leviathan, Burrower, Queen, Warden, Ninth, or a Great Beast of the Yornlands: Thornmaw, Glasswing, Matriarch,
+##   Riftcaller, Strider, Duskmane> (OUT: set down by their own land),
 ##   then +elder, +elite, +lord (a floor's lord on that body), +<element>, +young (a dragon; else it is grown).
-const OUT := {"big_gb_thornmaw": "Leviathan", "name_burrower": "Burrower", "name_the_burrower_queen": "Queen", "name_the_warden_of_the_wall": "Warden", "name_the_ninth_of_the_vast": "Ninth"}   # table: name
+const OUT := {"big_gb_thornmaw": "Leviathan", "name_burrower": "Burrower", "name_the_burrower_queen": "Queen", "name_the_warden_of_the_wall": "Warden", "name_the_ninth_of_the_vast": "Ninth",
+	"name_thornmaw": "Thornmaw", "big_gb_glasswing": "Glasswing", "big_gb_hollow_matriarch": "Matriarch", "big_gb_riftcaller": "Riftcaller", "big_gb_ashen_strider": "Strider", "big_gb_duskmane": "Duskmane"}   # table: name
 
 
 static func spec(s: String) -> Dictionary:
@@ -24,6 +26,7 @@ static func plain(body: String, el := "", elder := false) -> Dictionary:
 
 static func mon(g, s: String, floor_n := 3) -> Dictionary:
 	var o := spec(s)
+	if YornWar.D().beasts.has(o.id.substr(5).to_lower()): return YornBeasts.mon(o.id.substr(5).to_lower())
 	if o.id.substr(5) in OUT.values(): return {"Leviathan": g.shattered.LEVI, "Burrower": Orrin.BURROWER}.get(o.id.substr(5), Orrin.BOSS.get(o.id.substr(5).to_lower())).duplicate()
 	if o.id.begins_with("name:"):
 		for m in DB.BOSSES: if str(m.name).to_lower().contains(o.id.substr(5).to_lower()): return m.duplicate()
@@ -91,9 +94,9 @@ static func giant(g, m: Dictionary, x: float, z: float, lv: int):
 ## one of OUT, as its own land sets it down
 static func out(g, n: String, x: float, z: float, lv: int):
 	var e
-	if n == "Burrower":
+	if n == "Burrower" or YornWar.D().beasts.has(n.to_lower()):
 		var f0: int = g.floor_n
-		g.floor_n = lv; e = g.spawn(Orrin.BURROWER.duplicate(), x, z); g.floor_n = f0
+		g.floor_n = lv; e = g.spawn(mon(g, "name:" + n), x, z); g.floor_n = f0
 		e.set_meta("lv", lv); e.aggro = true
 	elif n == "Leviathan": e = g.shattered.levi_spawn(x, z, lv)
 	else: e = g.orrin.boss(n.to_lower(), x, z, lv)
