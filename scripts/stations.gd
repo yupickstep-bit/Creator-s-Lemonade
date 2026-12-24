@@ -1290,7 +1290,7 @@ func _draw_people(R: Rect2, x: float, y: float) -> void:
 		var P: Dictionary = Talk.CACHE.get(k, {})
 		if P.is_empty():
 			var d0 = People.FOLK.filter(func(d): return "folk:" + d.fid == k)
-			P = PE.persona_of(d0[0]) if not d0.is_empty() else Talk.persona(k, PE.name_of(k))
+			P = PE.persona_of(d0[0]) if not d0.is_empty() else Talk.persona(k, PE.name_of(k), YornCourt.extra(PE.name_of(k)))
 		met.append({"P": P, "M": M})
 	met.sort_custom(func(a, b): return (1 if a.M.st != "" else 0) > (1 if b.M.st != "" else 0) or ((1 if a.M.st != "" else 0) == (1 if b.M.st != "" else 0) and float(a.M.a) > float(b.M.a)))
 	if met.is_empty(): _txt(Vector2(x, y + 20), "You have not talked to anyone yet. Walk up to someone in Aldmoor and press {key:talk}.", 15, Color("#a8a2b4")); return

@@ -225,7 +225,7 @@
 	},
 	"state": {
 		"_": "how a captain says the stronghold stands: the soldiers (all of them, or fewer), the walls (from this much damage), and the first of the rest that is so",
-		"all": "{n} of us, and every one on their feet.", "men": "{n} of us left on our feet.",
+		"all": "{n} of us, and every one standing.", "men": "{n} of us left on our feet.",
 		"walls": [[0.0, "The walls are whole."], [0.1, "We are mending what was knocked down."], [0.5, "Half of it is down, and the other half is holding it up."]],
 		"raid": "Beasts are climbing out of the chasm. You picked your hour.",
 		"beast": "{b} is out there, closer than I like.",

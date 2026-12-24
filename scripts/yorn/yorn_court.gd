@@ -92,12 +92,20 @@ func _away(q: Dictionary) -> void:
 	q.f = null; q.row = null
 
 
-## for T: who they are when you talk freely
-func _talk(q: Dictionary) -> Dictionary:
-	var W: Dictionary = (q.W.who as Dictionary).duplicate()
-	W["from"] = C().answers.from[q.k]
-	if q.W.has("sty"): W["sty"] = q.W.sty[absi(hash(q.n)) % q.W.sty.size()]
-	return {"key": q.key, "name": q.n, "extra": {"job": q.W.job, "g": q.sex, "who": W}}
+## for T
+func _talk(q: Dictionary) -> Dictionary: return {"key": q.key, "name": q.n, "extra": extra(q.n)}
+
+
+## who one of them is when you talk freely (the People page asks too, wherever you are). {} = nobody of ours
+static func extra(nm: String) -> Dictionary:
+	for k in YornWar.KS:
+		var K := YornWar.kd(k); var P: Dictionary = C().people
+		for r in [[K.ruler, K.g, P[k]]] + K.nobles.map(func(o): return [o.n, o.g, P[o.id]]) + K.captains.map(func(o): return o + [C().captains[k]]):
+			if r[0] != nm: continue
+			var W: Dictionary = r[2].who.duplicate(); W["from"] = C().answers.from[k]
+			if r[2].has("sty"): W["sty"] = r[2].sty[absi(hash(nm)) % r[2].sty.size()]
+			return {"job": r[2].job, "g": r[1], "who": W}
+	return {}
 
 
 func _who(key: String) -> Dictionary:
@@ -264,20 +272,21 @@ func draw(s, R: Rect2, x: float, y0: float) -> void:
 	var G := _waiting()
 	if G != "": yy = s._wrap(Vector2(x, yy), G, 13, Color("#a89a86"), lw) + 4.0
 	yy += 8.0
-	var B: Array = []
+	var B: Array = []; var stay := ["Stay with neither", "yoleave", false]
 	if sure != "":
 		var cost := -int(S.leave) - (int(S.rival) if sure == "yoswear" else 0); var was: String = YornWar.kd(Y.sworn).n
 		yy = s._wrap(Vector2(x, yy), "You are sworn to %s. %s instead? It costs you %d with %s." % [was, "Swear to " + K.n if sure == "yoswear" else "Stay with neither", cost, was], 15, Color("#ffcf8a"), lw)
-		B = [["Yes, " + ("swear to " + K.n if sure == "yoswear" else "stay with neither"), sure, true], ["No", "yono", false]]
+		B = [["No", "yono", false], ["Yes, " + ("swear to " + K.n if sure == "yoswear" else "stay with neither"), sure, true]]   # (what costs an oath stands on the left, "Yes" on the right: a double click changes nothing)
 	else:
 		if Y.sworn != page:
 			yy = s._wrap(Vector2(x, yy), "An oath to %s: %+d with them, %+d with %s." % [K.n, int(S.swear), int(S.rival), foe.n], 13, Color("#a89a86"), lw)
 			B.append(["Swear to " + K.n, "yoswear", true])
-		if Y.sworn != "": B.append(["Stay with neither", "yoleave", false])
+		else: B.append(stay)
 		if Y.task is Dictionary:
 			yy = s._wrap(Vector2(x, yy), "Your task for %s. %s" % [YornWar.kd(Y.task.by).n, _todo(Y.task)], 15, _ink(Y.task.by), lw)
 			B.append(["Walk away from it", "yodrop", false])
 		else: B.append(["Ask for a task", "yotask", false])
+		if not Y.sworn in ["", page]: B.append(stay)
 	for i in B.size(): s._btn(Rect2(x + (i % 2) * (lw + 10.0) / 2.0, yy + (i / 2) * 36.0, (lw - 10.0) / 2.0, 29.0), B[i][0], B[i][1], null, true, B[i][2])
 	# right: the war
 	yy = top

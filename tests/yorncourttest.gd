@@ -47,6 +47,10 @@ func words() -> String:
 	return " | ".join(UIKit._seen.get(g.stations.get_instance_id(), []).map(func(e): return str(e.s)))
 
 
+## where a button of the page stands
+func at(a: String) -> Rect2: return g.stations.buttons.filter(func(b): return b.act == a)[0].rect
+
+
 func stand(k: String, v: int) -> void: Y.st[k] = v
 
 
@@ -73,10 +77,11 @@ func _ready() -> void:
 	# ---------------------------------------------------------------- who is there, and where
 	var cap: String = YornWar.kd("varrowmark").cap; var C := YornWar.at(cap)
 	Y.last = Time.get_unix_time_from_system() + 3000.0; Y.c.clear(); Y.b = null; YornWar.shout.clear(); YornWar.gone.clear()   # the war stands still from here on
-	g.enter_wild(C + Vector2(0, 12)); await frames(3)
 	Y.o.thal.own = "varrowmark"
-	var L := await at_hold(cap)
-	check(L.size() == 5 and L.all(func(q): return is_instance_valid(q.f) and q.row != null), "Varrowhold has its queen, three nobles and a captain (%s)" % [L.map(func(q): return q.n)])
+	g.enter_wild(C + Vector2(0, 12))
+	for i in 45: p.yaw = 0.0; await get_tree().process_frame
+	var L: Array = ct.people.get(cap, [])
+	check(L.size() == 5 and L.all(func(q): return is_instance_valid(q.f) and q.row != null), "you come out right before them, and they are there as the dark lifts: Varrowhold has its queen, three nobles and a captain (%s)" % [L.map(func(q): return q.n)])
 	check(L.map(func(q): return q.n).slice(0, 4) == ["Queen Ysenne Varrow", "General Hask Oram", "Lady Brenna Coal", "Marshal Teodric Vane"], "each by name")
 	var S := YornHolds.seats(cap); var want: Array = [S.ruler] + S.nobles + [S.captain]; var n: Node3D = y.holds.built[cap].n
 	var off: Array = L.filter(func(q): var i := L.find(q); return Vector2(q.f.global_position.x, q.f.global_position.z).distance_to(Vector2(n.position.x + want[i].x, n.position.z + want[i].z)) > 0.05 or q.f.global_position.y < -0.05 or q.f.global_position.y > 1.5 or g.wild.is_wall(q.row.x, q.row.z))
@@ -117,7 +122,7 @@ func _ready() -> void:
 	Y.o.thal.gar = 100.0; Y.o.thal.dmg = 0.0
 	YornWar.note(Y, "levy", {"a": "Saelith"}); YornWar.note(Y, "storm", {"a": "Saelith"}); YornWar.note(Y, "wagons", {"a": "Saelith"}); YornWar.shout.clear()
 	p.x = L[0].row.x + 1.0; p.z = L[0].row.z
-	check(y.use() and g.stations.visible and g.stations.mode == "story" and g.story.dlg.who == one + " of Cinderwatch" and "every one on their feet. The walls are whole. Nothing is coming" in str(g.story.dlg.lines), "the use key: a captain says how the place stands (%s)" % [g.story.dlg.get("lines")])
+	check(y.use() and g.stations.visible and g.stations.mode == "story" and g.story.dlg.who == one + " of Cinderwatch" and "every one standing. The walls are whole. Nothing is coming" in str(g.story.dlg.lines), "the use key: a captain says how the place stands (%s)" % [g.story.dlg.get("lines")])
 	Y.o.thal.gar = 34.0; Y.o.thal.dmg = 0.6; Y.k.saelith.str = 100.0; Y.k.varrowmark.str = 50.0
 	check("34 of us left" in ct._state("thal") and "Half of it is down" in ct._state("thal") and "Saelith has the strength" in ct._state("thal"), "and says it when it stands badly (%s)" % ct._state("thal"))
 	Y.b = {"id": "thornmaw", "x": YornWar.at("thal").x + 60.0, "z": YornWar.at("thal").y, "hx": 0.0, "hz": 0.0, "tx": 0.0, "tz": 0.0, "at": int(Y.n)}
@@ -151,8 +156,8 @@ func _ready() -> void:
 	check(Y.sworn == "varrowmark" and YornWar.standing(Y, "varrowmark") == 20 and YornWar.standing(Y, "saelith") == -30 and y.me() in str(Y.news[-1][1]), "sworn to her: 20 with Varrowmark, -30 with Saelith, and it is news (%s)" % str(Y.news[-1][1]))
 	W = await words()
 	check("You are sworn to Varrowmark." in W and "Stay with neither" in W and not "Swear to Varrowmark" in W, "the page knows it")
-	g.stations.act("yoleave", null); W = await words()
-	check(Y.sworn == "varrowmark" and "You are sworn to Varrowmark. Stay with neither instead?" in W.replace(" | ", " "), "leaving an oath asks once more (%s)" % ct.sure)
+	var was := at("yoleave"); g.stations.act("yoleave", null); W = await words()
+	check(Y.sworn == "varrowmark" and "You are sworn to Varrowmark. Stay with neither instead?" in W.replace(" | ", " ") and not was.intersects(at("yoleave")), "leaving an oath asks once more, and \"Yes\" is not where you just clicked")
 	g.stations.act("yono", null)
 	check(Y.sworn == "varrowmark" and ct.sure == "", "no means no")
 	g.stations.act("yoleave", null); g.stations.act("yoleave", null)
@@ -160,8 +165,10 @@ func _ready() -> void:
 	g.stations.close()
 	stand("saelith", 0); ct.open("varrowmark"); g.stations.act("yoswear", null); g.stations.close(); stand("saelith", -20); ct.open("saelith")
 	check(g.stations.visible and ct.page == "saelith", "the other ruler still speaks to one who is sworn to the first")
+	await words(); was = at("yoleave"); g.stations.act("yoleave", null); await words()
+	check(not was.intersects(at("yoleave")), "nor there"); g.stations.act("yono", null); await words(); was = at("yoswear")
 	g.stations.act("yoswear", null); W = (await words()).replace(" | ", " ")
-	check(Y.sworn == "varrowmark" and "You are sworn to Varrowmark. Swear to Saelith instead?" in W and "50 with Varrowmark" in W, "changing sides asks once more, and says what it costs")
+	check(Y.sworn == "varrowmark" and "You are sworn to Varrowmark. Swear to Saelith instead?" in W and "50 with Varrowmark" in W and not was.intersects(at("yoswear")), "changing sides asks once more, and says what it costs")
 	g.stations.act("yoswear", null)
 	check(Y.sworn == "saelith" and YornWar.standing(Y, "saelith") == 0 and YornWar.standing(Y, "varrowmark") == -30 and g.stations.visible, "sworn to him: -20 and -30 with her, 20 with him")
 	g.stations.close()
@@ -281,9 +288,9 @@ func _looks() -> void:
 func _typed(cap: String) -> void:
 	stand("varrowmark", 45); stand("saelith", 0); Y.sworn = ""; Y.task = null; Y.gifts = {}
 	var L := await at_hold(cap); var bad: Array = []; var said := {}
-	Talk.CACHE.clear()
-	var P := Talk.persona(L[0].key, L[0].n, L[0].row.talk.extra)
-	check(P.first == "Ysenne" and P.noRom and P.job == "the Iron Widow of Varrowmark" and P.g == "f" and P.fam == "widowed", "to talk to: who she is (%s, %s)" % [P.first, P.job])
+	Talk.CACHE.clear(); Talk.rel(g, L[0].key).n = 1; g.stations.open("people"); await frames(2); g.stations.close()
+	var P: Dictionary = Talk.CACHE.get(L[0].key, {})
+	check(P.first == "Ysenne" and P.noRom and P.job == "the Iron Widow of Varrowmark" and P.g == "f" and P.fam == "widowed", "the People page knows who she is, before you meet her again (%s, %s)" % [P.first, P.job])
 	var firsts: Array = [["High King Edric Lanmere", "Edric"], ["General Hask Oram", "Hask"], ["Marshal Teodric Vane", "Teodric"], ["Captain-Rider Illen Marrow", "Illen"], ["Seer Amaris Lanmere", "Amaris"], ["Captain Ruk Hallard", "Ruk"], ["Lord Cassen Wynd", "Cassen"]]
 	check(firsts.all(func(q): return Talk.persona("t:" + q[0], q[0]).first == q[1]), "nobody is called \"High\"")
 	for q in L:
