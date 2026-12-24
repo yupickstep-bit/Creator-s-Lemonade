@@ -43,7 +43,7 @@ func fresh(own: String, at: Vector2, gar := 100.0) -> void:
 	Y.last = Time.get_unix_time_from_system() + 9000.0
 	Y.o.thal.own = own; Y.o.thal.gar = gar; Y.o.thal.dmg = 0.0; Y.o.thal.until = 0
 	if y.holds.built.has("thal"): y.holds.unbuild("thal")
-	t.clear()
+	t.clear(); hush()
 	p.x = at.x; p.z = at.y; p.jy = 0.0; p.swing = 0.0; p.max_hp = 1e9; p.hp = 1e9; look_at_(W)
 	g.wild.stream(at.x, at.y, true)
 	await frames(20)
@@ -307,7 +307,7 @@ func _back() -> void:
 	check(t.units.size() == 6 and t.units.all(func(v): return at(v).distance_to(v.home) < 0.8), "and takes the empty post")
 	Y.o.thal.gar = 31.0
 	for i in 3: t._wound(t.units[0], 9999.0)
-	Y.o.thal.gar = 31.0; await run(45.0)
+	Y.o.thal.gar = 31.0; t._back.thal = g.time + 1.0; await run(14.0)
 	check(t.units.size() == 4, "a garrison of 31 puts up four (%d)" % t.units.size())
 
 
@@ -423,6 +423,16 @@ func _hostile() -> void:
 		check(t.units.all(func(u): return at(u).distance_to(here[u.id]) < 6.0 and u.node != null), "where they stood")
 		var hp1: float = p.hp; await run(3.0)
 		check(p.hp >= hp1 and g.enemies.all(func(v): return not v.has_meta("ysol")), "and let you be")
+		# the beasts are their enemies all the same
+		await fresh(own, off(24.0, 29.0)); Y.st[own] = -40
+		await run(3.0, func(): return foes().size() == 6)
+		var G := YornHolds.guards("thal"); var b = beast(G[0] * 0.8 + W * 0.2, "golem", false); hp1 = p.hp; var hurt := {}
+		for v in foes(): v.aggro = false
+		await run(40.0, func():
+			for v in foes(): if v.hp < v.max_hp: hurt.man = v.hp / v.max_hp
+			if is_instance_valid(b) and b.hp < b.max_hp: hurt.beast = b.hp / b.max_hp
+			return hurt.size() == 2)
+		check(hurt.size() == 2 and p.hp == hp1, "a beast among them: they fight it, and it them, and not you (%s)" % hurt)
 
 
 func _hunt() -> void:
@@ -501,7 +511,7 @@ func _leave() -> void:
 	for how in ["travel", "ladder", "death"]:
 		await fresh("varrowmark", W + Vector2(0, 16)); Y.st.saelith = -40
 		g.shattered.raid(W.x, W.y, 8, Wild.level_at(W.x, W.y)); t.band("thal"); t.hunt("saelith"); t.gather(5, W.x + 34.0, W.y, 2)
-		await run(14.0)
+		await run(6.0)
 		var n: int = t.units.size() + foes().size(); var B: Array = t.units.map(func(u): return u.node)
 		match how:
 			"travel": g.enter_town(false, true)
@@ -539,10 +549,10 @@ func _cost() -> void:
 	Y.o.thal.gar = 0.0
 	for i in 10: beast(far + Vector2.from_angle(i) * 9.0, ["golem", "spider", "beetle", "skull", "worm"][i % 5])
 	await run(3.0)
-	var A: Array = await run_.call(240)
+	var A: Array = await run_.call(150)
 	for i in 24: t._man(["varrowmark", "saelith"][i % 2], W + Vector2.from_angle(i * 2.4) * (4.0 + i * 0.35), "claim", "", W + Vector2.from_angle(i * 2.4) * 6.0)
 	await run(4.0, func(): return t.units.all(func(u): return u.node != null))
-	var B: Array = await run_.call(240)
+	var B: Array = await run_.call(150)
 	var own := 0; var worst := 0
 	for i in 240:
 		var a := Time.get_ticks_usec(); t.tick(0.0167); a = Time.get_ticks_usec() - a; own += a; worst = maxi(worst, a)

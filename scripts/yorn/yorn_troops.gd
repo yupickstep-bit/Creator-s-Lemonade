@@ -22,6 +22,8 @@ var _tally := {}         # kind -> how many there have been, so no two next to e
 var _frame := 0
 var _slow := 0.0
 var _now = null          # the monster whose turn it is just now, if it fights one of them
+var _turned := false     # some of them are real monsters now (_turn_on)
+var _ends: Array = []    # monsters they have beaten, taken away at the end of tick
 var _pool := {}          # look -> bodies nobody wears ("horse": horses nobody rides)
 var _fallen: Array = []  # {n, look, t}
 var _strays: Array = []   # horses whose riders got down, on their way out of your sight: {horse, x, z, yaw, home ...}
@@ -54,6 +56,8 @@ func tick(dt: float) -> void:
 		_slow = 0.5
 		_raiders(); _fill(); _stands(); _claiming(); _walkers(); _spare()
 	_marching(dt); _hunting(dt)
+	for f in _ends: if is_instance_valid(f) and f in g.enemies: _end(f)
+	_ends.clear()
 
 
 ## you left, climbed down, died or travelled: nobody of them stays behind, and nothing they had begun
@@ -71,7 +75,7 @@ func clear() -> void:
 	if not keep:
 		for c in get_children(): c.queue_free()
 		_pool.clear()
-	units.clear(); by.clear(); _fallen.clear(); _strays.clear(); _arrows.clear(); _down.clear(); _back.clear(); _open.clear(); _claims.clear(); _band = {}; _now = null
+	units.clear(); by.clear(); _fallen.clear(); _strays.clear(); _arrows.clear(); _ends.clear(); _down.clear(); _back.clear(); _open.clear(); _claims.clear(); _band = {}; _now = null
 	_band_t = 30.0; _hunt_t = float(T.hunt.first)
 
 
@@ -463,7 +467,10 @@ func _strike(id: int, side: String, f, dmg: float) -> void:
 	f.hp = maxf(f.hp - f.max_hp * share, minf(f.hp, least)); f.flash = 0.1; f.aggro = true
 	if w.ok: w.by = id; w.by_t = g.time; w.t = minf(w.t, g.time + 0.1)
 	_noise("hurt_armor" if w.side != "" else "hurt_flesh", f, -10.0)
-	if f.hp > 0.0: return
+	if f.hp <= 0.0: f.hp = 0.01; _ends.append(f)   # (Powers.tick_foe may be going through them just now)
+
+
+func _end(f) -> void:
 	if g.powers.yours(f): g.kill(f); return   # you had a part in it
 	if f.has_meta("yu"): _off(f)
 	g.strikes.stop(f); g.enemies.erase(f); f.voice("death"); f.leave_body(); f.queue_free()
@@ -485,66 +492,81 @@ func _noise(snd: String, at, vol: float) -> void:
 # ---------------------------------------------------------------- the beasts and they
 
 ## Powers.tick_foe asks for every monster up here, each frame: where is the soldier it fights? (INF: it is after you, or nobody.)
-## What is nearer or hurt it last is what it goes for; you always count, and whoever you strike turns on you
+## What is nearer or hurt it last is what it goes for; you always count, and whoever you strike turns on you. The men of a crown that
+## is your enemy are monsters themselves: the beasts and they find each other the same way
 func mark(e) -> Vector2:
 	_now = null
-	if by.is_empty(): return Vector2.INF
+	if by.is_empty() and not _turned: return Vector2.INF
 	if not e.has_meta("yw"): e.set_meta("yw", {"u": 0, "by": 0, "by_t": -99.0, "t": 0.0, "ok": e.ai != "spawner" and not T["not"].any(func(k): return e.has_meta(k)), "side": str(e.get_meta("ysol", ""))})
 	var w: Dictionary = e.get_meta("yw")
 	if not w.ok or e.dormant or e.inert or e.hp <= 0.0: w.u = 0; return Vector2.INF
-	if (g.time >= w.t or not by.has(w.u)) and not e.sk_ph in [1, 2] and (w.u != 0 or g.time >= w.t): _choose(e, w)
-	var u = by.get(w.u)
+	var u = _who(w.u)
+	if (g.time >= w.t or u == null) and not e.sk_ph in [1, 2] and (w.u != 0 or g.time >= w.t): _choose(e, w); u = _who(w.u)
 	if u == null: return Vector2.INF
+	var q := Vector2(u.x, u.z)
+	if u is Enemy: q += q.direction_to(Vector2(e.x, e.z)) * maxf(0.0, u.cr - 0.45)   # (a big one's skin)
 	if e.aggro:
-		e.led = Vector2.INF; e.no_token = false; e.slot_a = INF; e.lost_t = 0.0; e.seen_at = Vector2(u.x, u.z)
+		e.led = Vector2.INF; e.no_token = false; e.slot_a = INF; e.lost_t = 0.0; e.seen_at = q
 	_now = e
-	return Vector2(u.x, u.z)
+	return q
 
 
 func _choose(e, w: Dictionary) -> void:
 	var had: int = w.u; w.u = 0; w.t = g.time + 0.4
 	if g.powers.yours(e) and e.pz_t < float(T.mark.grudge): return
 	var bd := minf(float(T.mark.raid) if w.side == "" and not (e.get_meta("goals", []) as Array).is_empty() else float(T.mark.r), Vector2(e.x - g.player.x, e.z - g.player.z).length()); var best = null
-	for u in units:
-		if u.side == w.side or u.node == null: continue
-		var d := Vector2(e.x - u.x, e.z - u.z).length() * (0.8 if u.id == had else 1.0) * (0.6 if u.id == w.by and g.time - float(w.by_t) < 5.0 else 1.0)
-		if d < bd: bd = d; best = u
-	if best != null and g.dun.los(e.x, e.z, best.x, best.z): w.u = best.id
+	for u in units + (g.enemies if _turned else []):
+		var id := 0
+		if u is Enemy:
+			if u == e or not is_instance_valid(u) or u.hp <= 0.0 or u.dormant or u.inert or not u.get_meta("yw", NOBODY).ok or u.get_meta("yw").side == w.side: continue
+			id = u.get_instance_id()
+		elif u.side == w.side or u.node == null: continue
+		else: id = u.id
+		var d := Vector2(e.x - u.x, e.z - u.z).length() * (0.8 if id == had else 1.0) * (0.6 if id == w.by and g.time - float(w.by_t) < 5.0 else 1.0)
+		if d < bd: bd = d; best = id
+	if best != null and g.dun.los(e.x, e.z, _who(best).x, _who(best).z): w.u = best
 
 
 ## is it busy with one of them? Then it has nothing to do with your fight (Strikes.my_turn, Tactics.skip)
-func at_war(e) -> bool: return not by.is_empty() and by.has((e.get_meta("yw", NOBODY) as Dictionary).u)
+func at_war(e) -> bool: return _who(e.get_meta("yw", NOBODY).u) != null
+
+
+## the man it strikes at (nothing, if that is a beast)
+func _man_of(e) -> Dictionary:
+	var u = _who(e.get_meta("yw").u)
+	return u.get_meta("yu", {}) if u is Enemy else u
 
 
 ## may it strike at him now (in place of its turn at you)? The small ones leave a man alone for a while after each blow at him
-func may(e) -> bool: return g.time >= float(by[e.get_meta("yw").u].due) or Strikes.is_big(e)
+func may(e) -> bool: return g.time >= float(_man_of(e).get("due", 0.0)) or Strikes.is_big(e)
 
 
 ## it has drawn back for a blow (Strikes.begin)
-func began(e) -> void: by[e.get_meta("yw").u].due = g.time + Strikes.roll(T.due)
+func began(e) -> void: _man_of(e).due = g.time + Strikes.roll(T.due)
 
 
 ## Strikes.land: a monster's blow has found somebody. True: a soldier stood in your place, and took it
 func struck(e, _q: Dictionary) -> bool:
 	if e != _now or not g.powers.decoy or not at_war(e): return false
-	_take(e, by[e.get_meta("yw").u])
+	_take(e, _who(e.get_meta("yw").u))
 	return true
 
 
-func _take(e, u: Dictionary) -> void:
+func _take(e, u) -> void:
 	var side: String = e.get_meta("yw").side
-	_wound(u, Strikes.roll(T.blow) * float(YornWar.kd(side).att) if side != "" else Strikes.roll(T.great_bite if Strikes.is_big(e) else T.bite))
+	var dmg := Strikes.roll(T.blow) * float(YornWar.kd(side).att) if side != "" else Strikes.roll(T.great_bite if Strikes.is_big(e) else T.bite)
+	if u is Enemy: _strike(e.get_instance_id(), side, u, dmg)
+	else: _wound(u, dmg)
 
 
 ## what they shoot at him hits him if he stands in its way (Game goes on to end the shot). Waves, spikes and pools only ever
 ## count you: while they fight soldiers they leave those out (Strikes.fitting)
 func _shots() -> void:
-	if by.is_empty(): return
 	for q in g.eshots:
 		var e = q.get("src")
 		if q.l <= 0.0 or not is_instance_valid(e) or not e is Enemy or not at_war(e): continue
-		var u: Dictionary = by[e.get_meta("yw").u]
-		if Vector2(q.pos.x - u.x, q.pos.z - u.z).length() < 0.6: q.l = 0.0; _take(e, u)
+		var u = _who(e.get_meta("yw").u)
+		if Vector2(q.pos.x - u.x, q.pos.z - u.z).length() < _reach(u) - 0.7: q.l = 0.0; _take(e, u)
 
 
 ## whoever marched on a stronghold and got there stays in it
@@ -721,6 +743,7 @@ func _sides() -> void:
 	var Y := y.war(); var bad := {}
 	for k in YornWar.KS: bad[k] = YornWar.hostile(Y, k)
 	var you := Vector2(g.player.x, g.player.z)
+	_turned = g.enemies.any(func(e): return is_instance_valid(e) and e.has_meta("ysol"))
 	for u in units:
 		if not bad[u.side] or u.hop > 0.0 or not (u.job == "hunt" or Vector2(u.x, u.z).distance_to(you) < float(T.foe.near)): continue
 		if u.horse != null and u.node != null: _unhorse(u)
