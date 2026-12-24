@@ -26,6 +26,7 @@ const F := {
 	"skyreaver": ["skyreaver", [40, 50, 85, 90, 45, 35, 25, 55, 75, 45, 40], "playful,aggressive,curious,nervous"],
 	"moonwing": ["moonwing", [40, 55, 65, 80, 35, 35, 30, 65, 60, 55, 25], "curious,nervous,calm,playful"],
 	"aetherwing": ["aetherwing", [45, 60, 55, 65, 35, 40, 30, 85, 60, 70, 90], "calm,curious,independent,loyal"],
+	"duskmane": ["duskmane", [75, 80, 85, 70, 75, 70, 65, 80, 0, 0, 0], "loyal,independent,protective"],
 }
 ## families that can pair across the line
 const X := [["griffin", "pegasus"], ["griffin", "moonwing"], ["aetherwing", "unicorn"], ["roc", "griffin"]]

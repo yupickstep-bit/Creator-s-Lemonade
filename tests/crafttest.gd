@@ -14,7 +14,7 @@ func _ready() -> void:
 	Saves.delete_slot(4)
 	g.new_game(4)
 	var p = g.player; var K = g.craft
-	check(K.MATS.size() == 597, "276 materials loaded (16 for wands), 275 from the eleven new lands, 25 from the Wyrmreach and 21 from the gates (%d)" % K.MATS.size())
+	check(K.MATS.size() == 603, "276 materials loaded (16 for wands), 275 from the eleven new lands, 25 from the Wyrmreach, 21 from the gates and 6 from the Great Beasts (%d)" % K.MATS.size())
 	check(K.MATS.filter(func(m): return m.rar == 6).size() > 0 and K.MATS.filter(func(m): return m.rar == 7).size() > 0, "Satanic and Divine materials exist")
 	check(g.town.stations.any(func(s): return s.key == "craft") and g.town.stations.any(func(s): return s.key == "mtrade"), "Crafting Table and Material Trader in Aldmoor")
 	p.coins = 1000000

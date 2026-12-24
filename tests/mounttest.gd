@@ -52,7 +52,7 @@ func _ready() -> void:
 	g.prog.erase("rhc")
 	var C := M.rhc()
 	check(C.horse.is_empty() and C.beast.is_empty() and C.act == null, "an old save loads with empty stables")
-	check(Mounts.SP.size() == 15 and Mounts.rar("dragon") == 7 and Mounts.rar("horse") == 0, "15 kinds of creature, from common horses to rare dragons")
+	check(Mounts.SP.size() == 16 and Mounts.rar("dragon") == 7 and Mounts.rar("horse") == 0, "15 kinds of creature, from common horses to rare dragons, and Duskmane")
 	# the stables
 	p.coins = 100000
 	check(M.build_stable("beast") == "Build the Horse Stable first.", "the Beast Stable needs the Horse Stable first")

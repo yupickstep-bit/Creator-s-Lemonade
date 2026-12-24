@@ -26,7 +26,7 @@ func _ready() -> void:
 	p.coins = 200000
 	M.build_stable("horse"); M.build_stable("beast")
 	# the four flying families
-	check(Mounts.SP.size() == 15 and Mounts.SP.roc.ab == "fly" and Mounts.SP.moonwing.get("night", false), "four new flying families (Roc, Skyreaver, Moonwing by night, Aetherwing)")
+	check(Mounts.SP.size() == 16 and Mounts.SP.roc.ab == "fly" and Mounts.SP.moonwing.get("night", false), "four new flying families (Roc, Skyreaver, Moonwing by night, Aetherwing)")
 	var R = Mounts.model(Mounts.roll("roc"), g)
 	if R.has("pk"): check(R.pk.model_id == "eagle" and R.pk.has_clip("fly") and R.pk.has_clip("walk"), "a roc is the pack's great eagle: it stands on two legs, walks and flies")
 	else: check(not R.legs[0].visible and R.legs[2].visible, "a roc stands on two legs")

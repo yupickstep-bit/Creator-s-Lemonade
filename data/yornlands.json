@@ -92,6 +92,7 @@
 	"broke": ["{p} broke the cocoon near {o} before it could hatch."],
 	"slew": ["{p} killed {b}. Both camps say it was on their side of the line."],
 	"tamed": ["{p} put a hand on {b}, and it stayed. Nobody has a word for that."],
+	"allbeasts": ["{p} has met all six of the Great Beasts, and is still here. The shepherds have stopped counting."],
 	"swore": ["{p} swore to {a}."],
 	"left": ["{p} rides for nobody now. {a} took the name off the roll."],
 	"cast": ["{a} struck {p} off the roll. Nobody asked why."],
@@ -109,8 +110,19 @@
 	"rubble": [["rubble", 1.45, 0.7, 1.0, -0.7, -0.3, 0.4], ["rubble_small", 1.0, 0.45, 0.85, 0.5, -0.9, 1.9], ["rubble_small", 1.0, 0.45, 0.85, -0.2, 0.7, 3.6], ["rubble", 1.45, 0.7, 1.0, 1.9, 0.1, 5.1]]
 },
 "fight": {
-	"_": "the six Great Beasts as monsters (YornBeasts.mon): s = how wide for walls and blows, drawn = how many times that wide it is drawn (looks only), no = the first of their numbers",
-	"no": 6201, "s": 6.0,
+	"_": "the six Great Beasts as monsters (YornBeasts.mon): s = how wide for walls and blows, drawn = how many times that wide it is drawn (looks only), no = the first of their numbers. hits: the middle one of the six (mid = its hp) has the health of so many of your strongest blows, a blow never counted weaker than plain a level of the land. meet, shy: so near it turns on you (Duskmane lets you come nearer). lose: it lets you go so far off, or after so many seconds beyond meet without a blow. far: it is put away past that. rest: seconds it stands where it was going. maul: in a stronghold, every so many seconds, so many men. keep: how far Duskmane stays from you and from soldiers. down: on its knees, the seconds until it gets up again, with this share of its health, and how near you must be",
+	"no": 6201, "s": 6.0, "hits": 120, "plain": 3.5, "mid": 12750, "meet": 25, "shy": 9, "lose": [70, 30], "far": 240, "rest": [4, 14], "maul": [20, 30], "keep": [50, 35],
+	"down": {"secs": 90, "hp": 0.25, "r": 5},
+	"say": {
+		"thornmaw": "Thornmaw turns round. It takes a while.", "glasswing": "Glasswing folds its wings and comes down.", "matriarch": "The Hollow Matriarch has noticed you. So have her children.",
+		"riftcaller": "The Riftcaller stops humming.", "strider": "The Ashen Strider looks down.", "duskmane": "Duskmane has stopped running.",
+		"down": "Duskmane goes down on its knees. It is still looking at you.", "up": "Duskmane gets up and walks away.",
+		"full": "There is no room in your stables for Duskmane. It will wait a little.", "none": "You have no stable to bring Duskmane to. The Stablemaster in Aldmoor builds them. It will wait a little."},
+	"cocoon": {
+		"_": "a cocoon near you: model = its five shapes (the last one from this share of its time on), s = how wide it is hit, r = how near you can stand, hits as above, near and gone: set down and taken up. size and glow: from its first day to its last, beat = seconds from pulse to pulse, great: how much bigger a rarer one is. gather: from here the crowns' soldiers come, raid: from here a critical one draws beasts. stay: seconds you see what is left of it",
+		"model": "res://assets/models/yorn/cocoon_stage{k}.glb", "last": 0.93, "no": 6110, "n": "Yornheart Cocoon", "s": 3.0, "r": 1.5, "hits": 60, "near": 130, "gone": 200,
+		"size": [0.85, 1.1], "great": {"common": 1.0, "rare": 1.1, "great": 1.25}, "glow": [0.5, 1.3], "beat": [4.0, 1.4], "light": 2.2, "c": "#8a6a4a", "acc": "#ff9ad0",
+		"gather": 60, "raid": 70, "stay": 7},
 	"mons": {
 		"thornmaw": {"body": "troll", "gmodel": "gb_thornmaw", "drawn": 1.25},
 		"glasswing": {"body": "dragon", "gmodel": "gb_glasswing", "drawn": 1.08, "fly": true},
@@ -162,7 +174,22 @@
 	}
 },
 "loot": {
-	"_": "what the cocoons and the Great Beasts leave (yorn_beasts.gd)"
+	"_": "what the cocoons and the Great Beasts leave (YornBeasts). heart: a beast's own yornheart is made like this material and stands this high; hearts: their names. piece: a Wardplate piece is of this rarity and at least this level, its flat numbers k times those of a found one, and add on top; pieces: cat and base as in DB.make_gear. cocoon, by the five shapes it goes through: yornhearts from-to, the best of them (0-4), coins, the rarity of its gear, the odds of a Fallen blade; kinds: a rarer one gives n more hearts, t better ones and so many times the coins. gear: the rarity of a Great Beast's own piece, from-to",
+	"heart": {"like": "shattered.gemheart.4", "t": 5, "rar": 6, "lv": 95},
+	"hearts": {"thornmaw": "Thornmaw Yornheart", "glasswing": "Glasswing Yornheart", "matriarch": "Matriarch Yornheart", "riftcaller": "Riftcaller Yornheart", "strider": "Strider Yornheart", "duskmane": "Duskmane Yornheart"},
+	"piece": {"rar": 6, "lv": 60, "k": 2.4, "flat": ["def", "hp", "thorns"]},
+	"pieces": {
+		"thornmaw": {"n": "Thornhide Wardplate", "cat": "arm", "base": "thornhide", "add": {"def": 40, "hp": 80}},
+		"glasswing": {"n": "Glasswing Wardhelm", "cat": "arm", "base": "rimehelm", "add": {"def": 40, "hp": 80}},
+		"matriarch": {"n": "Broodsilk Wardgreaves", "cat": "arm", "base": "bonelegs", "add": {"def": 40, "hp": 80}},
+		"riftcaller": {"n": "Riftcaller's Mantle", "cat": "arm", "base": "arcrobe", "add": {"def": 400, "hp": 80}},
+		"strider": {"n": "Ashwalker Wardboots", "cat": "arm", "base": "emberboots", "add": {"def": 350, "hp": 200}},
+		"duskmane": {"n": "Duskmane Wardcloak", "cat": "trk", "base": "cloak", "add": {"def": 40, "hp": 200}}},
+	"cocoon": {"hearts": [[1, 2], [2, 3], [3, 4], [4, 5], [5, 6]], "best": [1, 2, 3, 3, 4], "coins": [1200, 1600, 2000, 2500, 3000], "gear": [3, 4, 4, 5, 5], "blade": [0.04, 0.07, 0.1, 0.13, 0.16],
+		"kinds": {"common": {"n": 0, "t": 0, "coins": 1.0}, "rare": {"n": 1, "t": 0, "coins": 1.25}, "great": {"n": 2, "t": 1, "coins": 1.6}},
+		"say": "The cocoon breaks open. Its yornheart comes out in pieces."},
+	"gear": [5, 6],
+	"achievements": [["yornsix", "Six Out of Six", "Slay or tame all six Great Beasts", "yornsix", 1]]
 },
 "court": {
 	"_": "the rulers, their nobles and the captains (yorn_court.gd). gifts: from a crown once each, from this standing up (at): coins, or a suit of armour of at least this level (lv), its numbers times k and so much more def and hp. pair: from this standing two soldiers of the crown you are sworn to walk with you (yorn_troops.gd). rather: how often a ruler asks you to break a cocoon while there is one to be had: not one this ripe (late) or this far in a crown's hands (claimed). say: a line for each name in standing.names, or a few to choose from",

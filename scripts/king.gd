@@ -439,7 +439,7 @@ func act(a: Dictionary):
 		"points":
 			var n5 := clampi(int(a.get("n", 1)), 1, 4); var Ksk := Skills.sk(g); Ksk.pts = int(Ksk.get("pts", 0)) + n5; return "+%d skill point%s" % [n5, "s" if n5 > 1 else ""]
 		"mount":
-			if not Mounts.SP.has(a.get("sp", "")): return null
+			if not Mounts.SP.has(a.get("sp", "")) or Mounts.SP[a.sp].lands.is_empty(): return null   # (Duskmane is one, not a kind)
 			var c: Dictionary = Mounts.roll(a.sp); var where: String = g.mounts.store(c)
 			if where == "": return null
 			return c.name + " waits in your " + where
@@ -567,14 +567,14 @@ func parse(raw: String) -> Dictionary:
 			if _re(w[1]).search(n): R.w = w[0]; break
 	if R.get("cat", "") == "mount":
 		for k in Mounts.SP:
-			if n.contains(" " + k): R.sp = k; break
+			if n.contains(" " + k) and not Mounts.SP[k].lands.is_empty(): R.sp = k; break
 		if _re("\\bfriend\\b").search(n) and not _re("\\b(pet|beast|animal|creature)\\b").search(n): R.cat = "friend"
 	if R.get("cat", "") == "title":
 		var tm := _re("\\b(?:known as|called|call me|name me|title of|title) (?:the )?([a-z][a-z' -]{2,24})").search(n)
 		if tm: R.t = "the " + tm.get_string(1).strip_edges().capitalize()
 	if R.get("cat", "") == "mats":
 		for mm in g.craft.MATS:
-			if mm.b != "gate" and n.contains(" " + str(mm.n).to_lower() + " "): R.mid = mm.id; break   # gate materials are earned in gates, not wished for
+			if not mm.b in ["gate", "yorn"] and n.contains(" " + str(mm.n).to_lower() + " "): R.mid = mm.id; break   # what gates and Great Beasts give is earned, not wished for
 	return R
 
 

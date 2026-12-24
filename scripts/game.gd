@@ -1749,7 +1749,7 @@ func kill(e: Enemy) -> void:
 	yorn.on_kill(e)
 	if randf() < (1.0 if boss else (0.04 if e.minion else (0.25 if elder else 0.08))) * e.worth:
 		add_pickup("heart", e.x + 0.3, e.z - 0.2, {})
-	if gate_mon:
+	if gate_mon or e.has_meta("yb"):   # (a Great Beast leaves what is its own: YornBeasts._slain)
 		pass
 	elif boss:
 		# a boss drops a rare item, its own gear, and gems past floor 5 (port of the boss loot)

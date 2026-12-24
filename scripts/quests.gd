@@ -76,7 +76,7 @@ func make_quest(r: int) -> Dictionary:
 			q.bk = lands.pick_random(); q.n = 20 + r * 8
 			q.txt = "Slay %d monsters in the %s" % [q.n, Wild.WNAME[q.bk].trim_prefix("The ")]
 		"gather":
-			var L: Array = g.craft.MATS.filter(func(m): return m.rar >= max(0, r - 1) and m.rar <= r + 1 and m.line != "trophy" and m.b != "gate")
+			var L: Array = g.craft.MATS.filter(func(m): return m.rar >= max(0, r - 1) and m.rar <= r + 1 and m.line != "trophy" and not m.b in ["gate", "yorn"])
 			var m2: Dictionary = L.pick_random() if not L.is_empty() else g.craft.MATS[0]
 			q.mat = m2.id; q.n = max(2, 8 - int(m2.rar))
 			q.txt = "Bring %d × %s to the guild" % [q.n, m2.n]

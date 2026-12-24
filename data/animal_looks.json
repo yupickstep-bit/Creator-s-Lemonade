@@ -892,6 +892,13 @@
     "dr_wyvern"
    ],
    "scale": 0.42
+  },
+  "mount:duskmane": {
+   "models": [
+    "mount_duskmane"
+   ],
+   "scale": 0.55,
+   "tack_owned": true
   }
  }
 }

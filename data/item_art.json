@@ -655,7 +655,7 @@
   "c_light": "gear:c_light"
  },
  "mat": {
-  "wyrm.*": "material:wyrm.dragon", "gate.gemheart.*": "material:shattered.gemheart.2",
+  "wyrm.*": "material:wyrm.dragon", "gate.gemheart.*": "material:shattered.gemheart.2", "yorn.*": "material:shattered.gemheart.4",
   "arcana.wwood.0": "material:wand.willow_twig",
   "arcana.wcore.0": "material:wand.spark_dust",
   "arcana.wwood.1": "material:wand.yew_branch",

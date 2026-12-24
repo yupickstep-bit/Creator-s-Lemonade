@@ -31,6 +31,8 @@ const SP := {
 		"coats": [["Duskmoth", "#5a4a6a", "#d8c8f0"], ["Silverveil", "#a8acb8", "#f4f4ff"], ["Nightbloom", "#2a2440", "#8a6ad8"]]},
 	"aetherwing": {"n": "Aetherwing", "st": "beast", "lands": ["divine", "shattered"], "w": 0.35, "spd": [2.1, 2.5], "jmp": [1.4, 1.7], "tame": 16.0, "shape": "aether", "ab": "fly", "wings": "feather",
 		"coats": [["Prism", "#d8e8f8", "#a0f0e0"], ["Dawnlight", "#f8e8c8", "#ffb0a0"], ["Voidglass", "#3a3a5a", "#b0a0ff"]]},
+	# the one Great Beast of the Yornlands that can be tamed (YornBeasts): it lives in no land, so it is never met, bought or wished for as a kind
+	"duskmane": {"n": "Duskmane", "st": "horse", "lands": [], "w": 0.1, "spd": [2.8, 2.8], "jmp": [1.6, 1.6], "tame": 14.0, "shape": "horse", "ab": "shadow", "coats": [["Dusk", "#120f17", "#7a5ac8"]]},
 }
 const AB := {"night": "Moonlit: 30% faster at night", "sand": "Sand runner: 25% faster in the desert", "fang": "Pack hunter: +15% damage while riding",
 	"water": "Gallops through water at full speed", "shadow": "Shadow cloak: foes lose track of you while you ride",
