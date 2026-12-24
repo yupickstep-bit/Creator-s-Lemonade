@@ -366,11 +366,12 @@ static func gen_data(ci: int, cj: int) -> Dictionary:
 	return {"tiles": tiles, "lh": lh, "lm": lm, "land": land, "ci": ci, "cj": cj}
 
 
-## is the tile at (x, z) part of a chasm? (from the chasm noise alone, for the edges of a chunk)
+## is the tile at (x, z) part of a chasm? (for the edges of a chunk: asked of the next one's tiles, because a stronghold's
+## ground or a capital's fills chasms the noise knows nothing of)
 static func _pit_guess(x: int, z: int) -> bool:
-	var bi := x >> 2; var bj := z >> 2
-	if land_of_block(bi, bj) != 7: return false
-	return sp_f(bi, bj) != 0
+	if land_of_block(x >> 2, z >> 2) != 7: return false
+	var t: int = _tiles_of(x / CH, z / CH).tiles[(z % CH) * CH + x % CH]
+	return t == T_CHASM or t == T_BRIDGE
 
 
 static func _lat_at(L: PackedFloat32Array, LN: int, lx: float, lz: float) -> float:

@@ -298,8 +298,9 @@ func continue_game(n: int) -> void:
 	_retired_dungeons()
 	final.load_show("Waking the kingdom…")   # the loading screen (Part 46)
 	if sv.get("wild", false):
-		Wild.deep = sv.get("deep", false)
-		enter_wild(Vector2(float(sv.get("wx", 0.0)), float(sv.get("wz", 0.0))))
+		var at := Vector2(float(sv.get("wx", 0.0)), float(sv.get("wz", 0.0)))
+		Wild.deep = sv.get("deep", false) and wild.tile(floori(at.x), floori(at.y)) in [Wild.T_CHASM, Wild.T_BRIDGE]   # (a capital's ground may have filled that chasm since)
+		enter_wild(at)
 		say("Welcome back to the wild.", Color("#9fd8ff"))
 	elif sv.get("town", false):
 		enter_town(false, false, true)   # beside your bed if you have a house here, as its deed says
@@ -436,7 +437,7 @@ func enter_wild(at := Vector2.INF) -> void:
 	Sfx.play("stairs")
 	play_music("dun1")
 	if by_gate and hints.on() and not hints.seen("map"): say("The wild lands. Aldmoor's gate is behind you: walk back through it to go home.", Color("#c9e4a0"))   # (the first time out)
-	wild.free_spot(player, Player.RADIUS, false, 4.0)   # an old save's spot may now be inside a wall or a piece of furniture
+	wild.free_spot(player, Player.RADIUS, false, 8.0)   # an old save's spot may now be inside a wall, a piece of furniture or a palace
 	save_now()
 
 

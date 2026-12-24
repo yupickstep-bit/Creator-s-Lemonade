@@ -455,6 +455,7 @@ static func _camps() -> void:
 		var P: Array = PRINCES[n]
 		var x := roundi(sp[n][0] + (rng.randf() - 0.5) * 200.0); var z := roundi(sp[n][1] + (rng.randf() - 0.5) * 200.0)
 		camps.append({"id": P[0], "name": P[1], "c": P[2], "x": x, "z": z, "g": P[3] if P.size() > 3 else "m"})
+		if YornCity.has(P[0]): YornCity.lay(camps[-1]); continue   # a capital: a walled city instead (its two dice are thrown)
 		Shattered.lay_camp(camps[-1])   # its pavilion and solid tents (task 59, package D)
 		for dz in range(-25, 26):
 			for dx in range(-25, 26):

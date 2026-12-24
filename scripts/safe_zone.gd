@@ -80,6 +80,9 @@ static func _build_fixed() -> void:
 			var K: Dictionary = TT.get(str(p.t), {})
 			if not (str(K.get("cat", "")) in cats) or not K.has("folk") or str(p.get("cond", "")) in bad: continue
 			_fixed.append(_zone("village:" + str(p.id), "village", Rect2(float(p.x), float(p.z), 0, 0), float(K.get("r", 12.0))))
+	# the Yornlands' two capitals, inside their walls
+	if _kind_on("yorn"):
+		for id: String in YornCity.IDS: _fixed.append(_zone("yorn:" + id, "yorn", YornCity.rect(id).grow(YornCity.WT * 2.0)))
 
 
 ## the settlements that follow something: Lower Aldmoor and the West Gate (the gate), the coach posts (found the

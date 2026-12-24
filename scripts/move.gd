@@ -705,6 +705,9 @@ func site_at(kind: String, si: int, sj: int):
 
 
 func _fits(kind: String, c: Vector2i) -> bool:
+	for id: String in YornCity.IDS:   # nothing of the road's inside a capital's walls (a sky ring's circle stands 26 m round its site)
+		var d := (Vector2(c) - YornWar.at(id)).abs()
+		if maxf(d.x, d.y) < (73.0 if kind == "rings" else 46.0): return false
 	for j in range(-2, 3):
 		for i in range(-2, 3):
 			if kind != "cache" and kind != "dock" and not _free(c.x + i, c.y + j): return false

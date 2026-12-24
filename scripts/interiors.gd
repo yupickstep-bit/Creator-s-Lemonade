@@ -14,7 +14,7 @@ extends RefCounted
 
 const STEP_MAX := 0.25   # Dungeon.move splits a longer step where there are thin walls (data "step_max" documents it)
 const PAD := 0.08        # is_wall's point test is padded this much
-const AREAS := ["aldmoor", "roads", "kingdoms", "wild"]
+const AREAS := ["aldmoor", "roads", "kingdoms", "wild", "yorn"]
 const BEDS := ["bed", "pallet", "bedroll"]
 const SEATS := ["chair", "stool", "bench"]
 const LOOSE := ["table", "longtable", "chair", "stool", "bench"]   # what needs elbow room from a bed
@@ -704,14 +704,14 @@ static func dress(H: Dictionary) -> void:
 	var L: Array = []
 	for it: Dictionary in P.items:
 		if int(TI.get(str(it.tier), 0)) > tn and not it.solid: continue   # what you bump into is always drawn
-		var xf := Transform3D(Basis(Vector3.UP, float(it.lry)), Vector3((it.lp as Vector2).x, 0.0, (it.lp as Vector2).y))
+		var xf := Transform3D(Basis(Vector3.UP, float(it.lry)), Vector3((it.lp as Vector2).x, float(it.get("y", 0.0)), (it.lp as Vector2).y))   # (y: hung, or raised on a dais)
 		var d := {"k": it.k, "size": it.size, "xf": xf}
 		for gk: String in ["goods", "top"]:
 			if it.has(gk): d[gk] = it[gk]
 		L.append(d)
 		if str(it.k) == "hearth" and hearth == Vector3.INF:
 			hearth = xf * Vector3(0, 0.6, float((it.size as Vector3).z) / 2.0 + 0.3)
-	furniture(fur, L, {"seed": hash(str(P.id)), "ceil": P.ceil})
+	furniture(fur, L, {"seed": hash(str(P.id)), "ceil": P.ceil}.merged({"wool": P.wool} if P.has("wool") else {}))
 	var LD: Dictionary = data().get("light", {})
 	var l := OmniLight3D.new(); l.light_color = Color(str(LD.get("color", "#ffc888")))
 	l.light_energy = float(LD.get("energy", 1.1))
