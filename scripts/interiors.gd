@@ -683,7 +683,7 @@ static func furniture(par: Node3D, L: Array, o: Dictionary = {}) -> void:
 			bm.size = p[0]
 			(st[key] as SurfaceTool).append_from(bm, 0, (it.xf as Transform3D) * Transform3D(Basis.from_scale(Vector3(1.0, HomeKit.hk(str(it.k)), 1.0)), Vector3.ZERO) * Transform3D(Basis(), p[1]))
 	for key in st:
-		var mi := MeshInstance3D.new(); mi.mesh = (st[key] as SurfaceTool).commit(); mi.material_override = _fmat(key); mi.name = "fur_" + key
+		var mi := MeshInstance3D.new(); mi.mesh = (st[key] as SurfaceTool).commit(); mi.material_override = Art.cloth("burlap", o.wool) if key == "banner" and o.has("wool") else _fmat(key); mi.name = "fur_" + key   # (a crown's own cloth over its throne)
 		if tn <= 1: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		par.add_child(mi, true)
 	if not M.is_empty(): HomeKit.furnish(par, M, {"shadow": tn >= 2}.merged(o))

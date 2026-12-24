@@ -251,7 +251,7 @@ static func _walls(id: String, n: Node3D) -> void:
 	for side: String in Interiors.SIDES:
 		var O: Array = t.gates.filter(func(G: Array) -> bool: return G[0] == side).map(func(G: Array) -> float: return float(G[1]))
 		for k in range(1 - WALL, WALL, 2):
-			if not O.any(func(o: float) -> bool: return absf(k - o) < 3.0): wall.append(ArchKit.xf(_at(_out(side) * WALL + _along(side) * k), _yaw(side)))
+			if not O.any(func(o: float) -> bool: return absf(k - o) < 3.0): wall.append(ArchKit.xf(_at(_out(side) * WALL + _along(side) * k), _yaw(side), Vector3.ONE + _at(_along(side) * 0.031)))   # (a finger longer: its rounded ends go into the next piece, or there is a line down the wall every two metres)
 		for o: float in O:
 			var X := ArchKit.xf(_at(_out(side) * WALL + _along(side) * o), _yaw(side)); gate.append(X)
 			for s in [-2.2, 2.2]: leaf.append(X * Transform3D(Basis.from_scale(Vector3(1.36, 3.8, 0.08)), Vector3(s, 1.9, -1.06)))
@@ -259,7 +259,13 @@ static func _walls(id: String, n: Node3D) -> void:
 	ArchKit.multi(n, _k("varrow_gate", id), gate, null, false)
 	ArchKit.multi(n, ArchKit.box_mesh(Vector3.ONE), leaf, YornKingdoms.material("varrow_iron" if t.side == "varrowmark" else "saelith_timber", Color.WHITE, false), false)
 	var tw := _towers(id)
-	if t.side == "varrowmark": ArchKit.multi(n, _k("varrow_tower", id), tw.map(func(q: Array) -> Transform3D: return ArchKit.xf(Vector3(q[0], 0, q[1]))), null, false)
+	if t.side == "varrowmark":
+		ArchKit.multi(n, YornKingdoms.mesh("varrow_tower", "intact", {"varrow_iron": ""}), tw.map(func(q: Array) -> Transform3D: return ArchKit.xf(Vector3(q[0], 0, q[1]))), null, false)
+		var slit: Array = []   # its arrow slits, dark and on the outer sides (the model's shone like tin, all toward the south)
+		for q: Array in tw:
+			for side: String in Interiors.SIDES:
+				if _out(side).dot(Vector2(q[0], q[1])) > WALL - 1.0: slit.append_array([3.0, 6.0].map(func(y: float) -> Transform3D: return ArchKit.xf(Vector3(q[0], y, q[1]) + _at(_out(side) * 1.97), _yaw(side))))
+		ArchKit.multi(n, ArchKit.box_mesh(Vector3(0.13, 0.9, 0.12)), slit, HouseKit.mat("ladder", Color("#17130f")), false)
 	else:
 		for q: Array in tw: ArchKit.tower(n, Vector3(q[0], 0, q[1]), float(q[2]) / 1.123, 7.6, st)
 	for G: Array in t.gates: YornHolds.banner(n, t.side, _at(_out(G[0]) * (WALL + 1.0) + _along(G[0]) * float(G[1]), 5.15), _yaw(G[0]), 2.2)   # the crown's banners over each gate, and either side of the main one
