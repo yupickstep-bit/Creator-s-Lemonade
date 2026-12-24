@@ -321,11 +321,11 @@ static func _doors(id: String) -> void:
 	var par: Node3D = (H.node as Node3D).get_parent(); var M := DoorKit.model(par, "castle_doors", _at(f), float(P.yaw) + PI)
 	for mi: MeshInstance3D in M.node.find_children("*", "MeshInstance3D", true, false):
 		var wear: Array = range(mi.mesh.get_surface_count()).map(func(s: int) -> Array: return [str(mi.mesh.surface_get_material(s).resource_name), mi.get_surface_override_material(s)])
-		if mi.name == "castle_entry":
-			var m: ArrayMesh = mi.mesh.duplicate(); mi.lod_bias = 100.0   # (its simpler shapes for far off draw black lines from lantern to lantern: seen on white stone)
-			for s in range(wear.size() - 1, -1, -1):
-				if wear[s][0].begins_with("gold"): m.surface_remove(s); wear.remove_at(s)
-			mi.mesh = m
+		if mi.name == "castle_entry":   # (made anew, without its simpler shapes for far off: on pale stone they showed as black slivers from lantern to lantern)
+			var m := ArrayMesh.new()
+			for s in wear.size():
+				if not wear[s][0].begins_with("gold"): m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, mi.mesh.surface_get_arrays(s))
+			mi.mesh = m; wear = wear.filter(func(w: Array) -> bool: return not w[0].begins_with("gold"))
 		for s in wear.size(): mi.set_surface_override_material(s, ArchKit.smat(st, "trim") if wear[s][0].begins_with("stone") else wear[s][1])
 	H.doors = [DoorKit.hinged(P.door, nv, [{"node": M.leaves[0], "base": 0.0, "s": -1.0}, {"node": M.leaves[1], "base": 0.0, "s": 1.0}])]
 

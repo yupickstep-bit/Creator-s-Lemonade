@@ -124,7 +124,7 @@
 				{"rect": [-2, 25, 8, 7], "door": "n", "set": "road_home", "job": "a gravedigger", "g": "f", "out": 1, "say": ["We bury them the same day. It keeps the living moving.", "The ground is thin here. A yard down, and then you're looking at sky."]},
 				{"rect": [16, -3, 8, 7], "door": "n", "set": "k_healer", "job": "a healer", "g": "f", "say": ["River water is for the font. Well water is for the soup. Don't mix them up.", "They come in on their horses and they leave on their horses. That's how I know it worked."]},
 				{"rect": [27, -3, 8, 7], "door": "n", "set": "road_home", "job": "a thatcher", "g": "m", "say": ["Every storm takes a roof. I have never been out of work.", "The domes don't leak. Nobody pays a thatcher to say that."]},
-				{"rect": [15, 6, 7, 7], "door": "w", "set": "k_hunter", "job": "a fowler", "g": "m", "say": ["I came here for ducks. There is one duck. We have an understanding.", "Reeds, no water, no birds. The High King's gardener is a hopeful man."]},
+				{"rect": [15, 6, 7, 7], "door": "w", "set": "k_hunter", "job": "a fowler", "g": "m", "say": ["I came here for ducks. There is one duck. We have an understanding.", "Reeds, water, no birds. The High King's gardener is a hopeful man."]},
 				{"rect": [15, 15, 7, 7], "door": "w", "set": "road_home", "job": "a reed cutter", "g": "f", "say": ["The reeds grow if you talk to them. Mostly I swear.", "Roof, bed, basket, supper. All of it is reeds."]}
 			]
 		}

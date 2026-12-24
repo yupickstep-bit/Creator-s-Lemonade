@@ -297,7 +297,7 @@ func furniture() -> void:
 	for P: Dictionary in plans:
 		var L: Array = []; var to: Array = []
 		for it: Dictionary in P.items:
-			if (it.size as Vector3).y > 0.1 and not str(it.k) in ["banner", "curtain"]: L.append([it.k, Interiors.box_of(it.at, (it.size as Vector3).x / 2.0, (it.size as Vector3).z / 2.0, it.ry), it.solid])
+			if (it.size as Vector3).y > 0.1 and it.get("y", 0.0) == 0.0 and not str(it.k) in ["banner", "curtain", "canopy"]: L.append([it.k, Interiors.box_of(it.at, (it.size as Vector3).x / 2.0, (it.size as Vector3).z / 2.0, it.ry), it.solid])
 		for b in P.beds: to.append(["bed", b.at, 1.5])
 		for b in P.seats: to.append(["seat", b.at, 0.9])
 		for b in P.work: to.append(["work spot", b.at, 0.3])
