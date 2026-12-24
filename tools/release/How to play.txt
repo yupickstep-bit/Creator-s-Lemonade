@@ -18,3 +18,8 @@ T to talk, Shift to roll, Esc for the menu. Options shows them all, and you can 
 Powers: all the EXP you earn is also Power EXP. Press F9, click Powers and buy one, then put it in one
 of your four slots. Some work by themselves. For the others hold Left Alt and press 1, 2, 3 or 4.
 They multiply each other, and some pairs fuse into something new.
+
+The two kingdoms: far in the east (M opens the map) lie the Yornlands, for level 76 and up. Varrowmark and
+Saelith fight there over ten strongholds, and the war never ends. Speak with the Queen or the High King (T) to
+swear to one side: the other is your enemy from then on. Great Beasts hatch from the glowing cocoons, and one of
+the six can be tamed and ridden. To look round there at once: Esc, Enter a code, type admin, page Yornlands.
