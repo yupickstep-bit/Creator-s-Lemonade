@@ -245,6 +245,12 @@ func _ready() -> void:
 		Settings.S.quality = q
 		for id: String in YornCity.IDS: await drawn(id)
 	for id: String in YornCity.IDS: check(_drawn[id][1] < _drawn[id][0] * 0.9, "%s: Low draws less of it %s" % [YornWar.hold_name(id), _drawn[id]])
+	# left by another way than on foot (fast travel, a ladder, death), after it built itself as in the game, a piece a frame
+	var c := YornWar.at("vos"); p.x = c.x + 4.0; p.z = c.y - 7.0; g.in_town = false; g.in_wild = true; var n := 0
+	while n < 400 and not (YornCity._live.has("vos") and YornCity._live.vos.L.is_empty()): n += 1; await get_tree().process_frame
+	var there: int = g.roads.crowds.get("y:vos", {"list": []}).list.size(); g.enter_town(false); await frames(4)
+	check(n < 400 and there == 16 and g.yorn.holds.built.is_empty() and YornCity._live.is_empty() and g.yorn.stations.is_empty()
+		and not (Interiors.houses.keys() + Interiors._paths.keys() + g.roads.crowds.keys()).any(func(k: String) -> bool: return k.begins_with("y:")), "Lanmere Court builds itself round you in %d frames, and is gone when you travel off" % n)
 	var slow: Array = _ms.keys().filter(func(k: String) -> bool: return _ms[k] > 60.0)
 	check(slow.is_empty(), "no piece of a city holds a frame up (over 60 ms: %s)" % [slow])
 	print("YORNCITYTEST ", "OK" if fails == 0 else "FAILED", " (%d failed)" % fails)
