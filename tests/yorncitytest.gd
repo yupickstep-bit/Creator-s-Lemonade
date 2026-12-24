@@ -184,13 +184,13 @@ func drawn(id: String) -> void:
 	var S: Array = g.yorn.stations.filter(func(s: Dictionary) -> bool: return is_same(s.own, n)); var sold: Array = []
 	for s: Dictionary in S:
 		p.x = s.x; p.z = s.z; var ok: bool = not g.dun.collide(p.x, p.z, BODY) and is_same(g.yorn.near_station(), s) and g.yorn.use() and g.stations.visible
-		var sh: Dictionary = g.stations.tshop
+		var sh: Dictionary = g.stations.tshop; var who = g.talk_target(); ok = ok and who != null and who.key == "shop:" + sh.id
 		if sh.sk == "inn": ok = ok and g.stations.mode == "inn"
 		else:
 			p.coins = 10000000; p.bag.clear(); g.prog.tbuy = []; p.potions = 0
 			ok = ok and g.stations.mode == "tshop" and g.roads.stock(sh).size() == 6 and g.roads.buy(sh, 2) != "" and p.coins < 10000000
 		g.stations.close(); if ok: sold.append(sh.sk)
-	check(sold.size() == S.size() and S.size() == 4 and "inn" in sold, "%s: its keepers trade at their counters %s" % [nm, sold])
+	check(sold.size() == S.size() and S.size() == 4 and "inn" in sold, "%s: its keepers trade at their counters and talk %s" % [nm, sold])
 	var through: Array = []
 	for i in S.size():
 		var P: Dictionary = Hs.filter(func(H: Dictionary) -> bool: return H.P.foot and Interiors.hit_point(H.P.room, S[i].x, S[i].z, 0.0))[0].P; var r: Rect2 = P.rect.grow(0.25)

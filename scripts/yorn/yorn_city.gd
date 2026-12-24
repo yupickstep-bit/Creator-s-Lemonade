@@ -434,9 +434,9 @@ static func _trade(g, id: String, V: Dictionary, i: int) -> void:
 	var f: Folk = g.roads._folk(V.w, k.folk, "#7a4a2a" if inn else ["#5a4a2a", "#3a6a3a", "#2a3a6a", "#6a2a2a"][absi(hash(P.id)) % 4], "#e8c070" if inn else "#e0c890", _at(S.keeper, 0.06), 1.0, who)
 	f.rotation.y = float(S.ry); f.activity = "work"
 	if not inn: f.work_hint = "shopkeeper"
-	var sh := {"sk": h.id, "bk": "shattered", "k": Realms.K.keys()[0], "id": P.id, "name": nm + " of " + YornWar.hold_name(id)}
+	var sh := {"sk": h.id, "bk": "shattered", "k": Realms.K.keys()[0], "id": P.id, "name": nm if inn else nm + " of " + YornWar.hold_name(id)}; var job: String = ("the innkeeper of " if inn else "the ") + sh.name
 	g.yorn.stations.append({"own": V.n, "key": "yshop", "n": sh.name, "x": S.you.x, "z": S.you.y, "camp": id, "node": f, "r": WorkRooms.REACH, "still": true,
-		"ask": "talk to the innkeeper" if inn else "trade with the " + nm.to_lower(),
+		"ask": "rest at " + nm if inn else "trade with the " + nm.to_lower(), "talk": {"key": "shop:" + str(P.id), "name": job, "extra": {"job": job}},
 		"go": func() -> void: g.stations.tshop = sh; g.stations.open("inn" if inn else "tshop")})
 
 

@@ -45,7 +45,7 @@ func _ready() -> void:
 		RenderingServer.render_loop_enabled = true
 		for i in 4: g.view_model.scale = Vector3.ONE * 0.001; await _wait(1)   # (your hand out of the picture)
 		var img := get_viewport().get_texture().get_image()
-		img.save_png(out.path_join(S[0] + ".png")); print("SHOT ", S[0], " ", Time.get_ticks_msec() / 1000.0)
+		img.save_png(out.path_join(S[0] + ".png")); print("SHOT %s %.1f: %d draws, %d k triangles" % [S[0], Time.get_ticks_msec() / 1000.0, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1000])
 		RenderingServer.render_loop_enabled = false
 		if cam != null: cam.queue_free(); cam = null
 	print("YORNCITYSHOTS DONE")
