@@ -117,14 +117,14 @@ func _ahead() -> void:
 		if u.ride and u.horse == null:
 			var H: Array = _pool.get("horse", [])
 			if H.is_empty():
-				if ResourceLoader.load_threaded_get_status(_horse_file()) == ResourceLoader.THREAD_LOAD_IN_PROGRESS or not g.turn(): return
+				if ResourceLoader.load_threaded_get_status(_horse_file()) == ResourceLoader.THREAD_LOAD_IN_PROGRESS or not (g.turn() or g.veil.visible): return
 				u.horse = PackBeast.make(str(T.ride.horse)); u.ride = u.horse != null
 				if u.ride: add_child(u.horse)
 				return
 			u.horse = H.pop_back(); u.horse.visible = true; u.horse.process_mode = Node.PROCESS_MODE_INHERIT
 		var L: Array = _pool.get(u.look, [])
 		if not L.is_empty(): _wear(u, L.pop_back()); continue
-		if not g.turn(): return
+		if not (g.turn() or g.veil.visible): return   # (in the dark you step through they don't wait behind a whole city)
 		_wear(u, _body(u)); return
 
 
