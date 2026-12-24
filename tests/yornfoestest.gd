@@ -64,7 +64,7 @@ func _ready() -> void:
 
 func whole(nm: String, file: String) -> void:
 	var m := YornBeasts.mon(nm.to_lower()); var e = foe(nm, 6.0)
-	check(e.m.name == m.name and e.sk_row == Strikes.table(file) and Strikes.file_of("name_" + str(m.name)) == file or e.sk_row == Strikes.table(file) and "big_" + str(e.look.id) == file, "%s fights by its own table, %s" % [m.name, file])
+	check(e.m.name == m.name and e.sk_row == Strikes.table(file) and file in [Strikes.file_of("name_" + str(m.name)), "big_" + str(e.look.id)], "%s fights by its own table, %s" % [m.name, file])
 	var U := {}; var late := 0; var links := 0; var out: Array = []
 	for q in e.sk_row.attacks:
 		for u in q.get("use", []): U[u] = true
@@ -77,7 +77,7 @@ func whole(nm: String, file: String) -> void:
 
 
 func lands(nm: String, file: String) -> void:
-	var bad: Array = []; var n := 0
+	var bad: Array = []; var n := 0; var skin: float = foe(nm, 6.0).cr
 	for q in Strikes.table(file).attacks:
 		if str(q.get("kind", "")) in ["call", "blink"]: continue
 		if q.has("you"):   # a ring round you spares whoever stands still: what comes after it comes in the middle
@@ -86,7 +86,7 @@ func lands(nm: String, file: String) -> void:
 		await get_tree().process_frame
 		var A = q.get("angle", 50.0); var turn: float = 0.5 * (float(A[0]) + float(A[1])) if A is Array else 0.0
 		for s in [maxf(0.45, float(q.range[0])), float(q.range[1])]:
-			var e = foe(nm, 1.92 + s, turn)
+			var e = foe(nm, skin + s, turn)
 			if not g.strikes.begin(e, q): bad.append("%s would not begin" % q.name); continue
 			e.sk_went = true   # (this one alone, not what may follow it)
 			var t := 0.0; var T := 0.0; var at := -1.0
