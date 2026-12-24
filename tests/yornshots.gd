@@ -63,7 +63,7 @@ func _ready() -> void:
 		Y.b = null; y.beasts.clear(); Y.b = {"id": id, "x": q.x, "z": q.y, "hx": q.x, "hz": q.y, "tx": q.x, "tz": q.y, "at": Y.n}; y.beasts.wake(id, q.x, q.y)
 		await _wait(150)
 		if y.beasts.beast != null: q = Vector2(y.beasts.beast.x, y.beasts.beast.z)
-		_look(q + Vector2(11, 13), q, 0.12); await _shot(id); y.beasts.clear(); Y.b = null
+		_look(_free(q, 16.0), q, 0.12); await _shot(id); y.beasts.clear(); Y.b = null
 	if _want("map"):
 		g.worldmap.open(); await _wait(30)
 		if g.worldmap.get("zoom") != null: g.worldmap.zoom = 0.16; g.worldmap.set("cx", 6300.0); g.worldmap.set("cz", 6300.0)
