@@ -222,6 +222,7 @@ func _ready() -> void:
 	check(r.text.length() > 3, "asking what they do: \"%s\"" % r.text)
 	r = Talk.reply(g, P, "what do you think about dragons?")
 	check(M.get("lt", "") != "" and r.text.length() > 3, "a topic (%s): \"%s\"" % [M.get("lt", ""), r.text])
+	check(["what do you think about varrowmark?", "who holds the strongholds?", "have you been to the yornlands?"].all(func(w): return "war" in Talk.parse(w, []).tops), "they know the war of the two crowns by its names")
 	var a0: float = M.a
 	r = Talk.reply(g, P, "you are stupid and ugly")
 	check(M.a < a0 and M.ins == 1, "an insult hurts (%.0f → %.0f): \"%s\"" % [a0, M.a, r.text])
