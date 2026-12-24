@@ -1,0 +1,18 @@
+{
+	"_doc": "A bowman of Saelith whose crown is your enemy (gear 'bow', scripts/yorn/yorn_troops.gd): he keeps the length of a room between you and stands with his fellows in front of him. An arrow that leads you a little, two in a row, one long draw that waits for your roll. Up close he shoves you off and backs away, and turns on whoever is at his back.",
+	"like": "knight", "look": "people:", "guard": "guard", "stand": 5.5, "turn": 3.8, "run": 1.3, "poise": 30, "moves": {"circle": 4.0, "in": 0.8, "off": 2.5, "hold": 2.5},
+	"attacks": [
+		{"name": "arrow", "use": ["ranged", "quick", "gap"], "kind": "shot", "range": [1.4, 13.0], "angle": 30, "windup": 0.8, "active": 0.1, "recovery": 0.7, "damage": 1.0, "poise": 20, "cooldown": 1.4, "weight": 1.0,
+			"clip": "shoot_bow", "raise": 0.5, "hit": 0.72, "bolt": "tx:arrow", "v": 14.0, "lead": 0.5, "cue": "cue_throw", "snd": "swing_light"},
+		{"name": "pair", "use": ["ranged"], "kind": "shot", "range": [2.0, 13.0], "angle": 30, "windup": 0.85, "active": 0.1, "recovery": 0.6, "damage": 0.8, "poise": 15, "cooldown": 6.0, "weight": 0.7, "next": [["pair_2", 0.9]],
+			"clip": "shoot_bow", "raise": 0.5, "hit": 0.72, "bolt": "tx:arrow", "v": 14.0, "lead": 0.3, "cue": "cue_combo", "snd": "swing_light"},
+		{"name": "pair_2", "kind": "shot", "range": [0.0, 14.0], "angle": 60, "windup": 0.55, "active": 0.1, "recovery": 1.0, "damage": 0.8, "poise": 15, "weight": 0,
+			"clip": "shoot_bow", "raise": 0.5, "hit": 0.72, "bolt": "tx:arrow", "v": 14.0, "lead": 0.8, "snd": "swing_light"},
+		{"name": "drawn", "use": ["delayed"], "kind": "shot", "range": [2.0, 14.0], "angle": 25, "windup": 1.35, "active": 0.1, "recovery": 1.3, "damage": 1.8, "poise": 60, "cooldown": 8.0, "weight": 0.5, "armor": true,
+			"clip": "shoot_bow", "raise": 0.5, "hit": 0.72, "bolt": "tx:arrow", "v": 19.0, "size": 1.2, "lead": 0.7, "open": 1.0, "cue": "cue_heavy", "snd": "swing_heavy"},
+		{"name": "shove", "use": ["quick"], "range": [0.0, 1.5], "angle": 55, "windup": 0.45, "active": 0.12, "recovery": 0.6, "damage": 0.5, "poise": 50, "cooldown": 2.5, "weight": 1.2, "push": 1.5, "back": 1.8,
+			"clip": "fight/shove", "reach": 1.2, "arc": 50, "lunge": 0.6, "lunge_t": 0.18, "end": 0.9, "cue": "cue_shove", "snd": "body_heavy"},
+		{"name": "turn", "use": ["around"], "range": [0.0, 1.8], "angle": [90, 180], "windup": 0.55, "active": 0.16, "recovery": 0.9, "damage": 0.8, "poise": 35, "cooldown": 3.5, "weight": 1.0,
+			"clip": "fight/back_swing", "reach": 1.2, "arc": 180, "lunge": 0.0, "push": 0.9, "cue": "cue_around", "snd": "swing_light"}
+	]
+}

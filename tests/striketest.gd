@@ -144,7 +144,7 @@ func tables() -> void:
 const PLACES := """divinity:_boss divinity:_rit_tick enemy:_spawner_tick extras:add_spawner extras:colo_floor extras:rush_tick game:enter_cave game:start_floor game:summon game:wild_tick
 	gates:_adds gates:_break_spawn gates:_mon lemonade:_hunt myth:aqua_spawn myth:cave_tick myth:creative_act orrin:_burrow orrin:boss places:_ruin_start power_missions:_raise
 	quests:_bounties realm_world:_wspawn realm_world:dun_start roads:_mon roads:bandit roads:soldier shattered:levi_spawn shattered:native shattered:vb_spawn
-	spec:start story:_duel structs:_floor structs:_realm_floor vast:_rise_bones wyrm:_fight_tick wyrm:_gods_tick wyrm:pull wyrm:start_fight"""
+	spec:start story:_duel structs:_floor structs:_realm_floor vast:_rise_bones wyrm:_fight_tick wyrm:_gods_tick wyrm:pull wyrm:start_fight yorn_troops:_turn_on"""
 ## who has no table of attacks, and why
 const NONE := {"spawner": "a portal in a wall: it only lets others out", "cocoon": "it lies there until it hatches", "colo": "the Colossus: a controller of its own moves it and strikes (extras.gd)",
 	"aq": "whatever swims keeps to its water (Enemy._aqua)"}
@@ -165,6 +165,7 @@ func comes() -> Array:
 	for k in Myth.AQK: L.append(g.myth.aqua_def(k))
 	for k in Wyrm.RWY: for a in Wyrm.RAGE.size(): L.append(Wyrm.def(k, a))
 	for k in Wyrm.RGOD: L.append(g.wyrm._god_def(k))
+	for k in YornWar.D().troops.kinds: L.append(YornTroops.as_foe(k, YornWar.D().troops.kinds[k].look + "_1"))   # the two crowns' soldiers
 	return L + [Wyrm.anelse_def()]
 
 

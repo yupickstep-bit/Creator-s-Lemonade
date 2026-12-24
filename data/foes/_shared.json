@@ -86,8 +86,8 @@
 	},
 	"skip_meta": ["aq", "colo"],
 	"_skip_meta": "scripted monsters that keep the old way",
-	"stay_meta": ["giant", "warK", "styDuel", "spduel", "gbreak", "dvRit", "cocoon", "void", "bounty", "coin", "hunt", "wgt", "yb"],
+	"stay_meta": ["giant", "warK", "styDuel", "spduel", "gbreak", "dvRit", "cocoon", "void", "bounty", "coin", "hunt", "wgt", "yb", "yhunt"],
 	"own_hp_meta": ["dvboss", "giant", "yb"],
 	"_own_hp_meta": "whoever set these down gave them the health of a long fight already: hp_k leaves it alone",
-	"_stay_meta": "these never lose you or go home (called minions and bosses neither); hunt: a wave, or a floor woken on purpose"
+	"_stay_meta": "these never lose you or go home (called minions and bosses neither); hunt: a wave, or a floor woken on purpose; yhunt: soldiers a crown sent after you"
 }

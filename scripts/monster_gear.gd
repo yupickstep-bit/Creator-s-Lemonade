@@ -27,6 +27,7 @@ static func tune(group: String, k: String, dflt: float) -> float:
 
 ## which kind of a body this monster is (only goblins come in kinds; shamans are about 1 in 10)
 static func kind_for(m: Dictionary) -> String:
+	if m.has("gear"): return str(m.gear)   # (a crown's soldier: yorn_troops.gd)
 	if m.get("body", "") != "goblin": return ""
 	if m.get("boss", false): return "sword" if m.get("guardian", false) else ""   # a floor's lord carries the blade, and fights with it
 	var L: Array = data().get("goblin_kinds", [["sword", 1]])

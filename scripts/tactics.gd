@@ -78,7 +78,7 @@ func skip(e: Enemy) -> bool:
 	if e.ai in (D().get("skip_ai", []) as Array): return true
 	for k in (D().get("skip_meta", []) as Array):
 		if e.has_meta(str(k)): return true
-	if g != null and e == g.guard: return true
+	if g != null and (e == g.guard or g.yorn.troops.at_war(e)): return true   # (it fights a crown's soldier, not you)
 	return false
 
 

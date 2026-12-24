@@ -123,7 +123,41 @@
 	"_": "Varrowhold and Lanmere Court (yorn_city.gd)"
 },
 "troops": {
-	"_": "the two crowns' soldiers near you (yorn_troops.gd)"
+	"_": "the two crowns' soldiers near you (yorn_troops.gd). cap: how many at once, and on Light and Potato. far: further off than this they think every other frame. hp: a man's health (times his crown's def); blow: what his blow takes off another man (times his crown's att); cd: how long he waits after one; reach: from his middle to whom he strikes (to the skin of a big one); slack: how much further off it may be when the blow lands",
+	"cap": [24, 12], "far": 40, "hp": 100, "blow": [12, 20], "cd": [0.9, 1.7], "reach": 1.3, "slack": 0.6, "walk": 1.4, "march": 1.6, "run": 3.0, "lie": 14, "lie_n": 10,
+	"_beast": "beast, great: the share of its full health one blow takes off a beast of the land, and off a Great Beast (never below great_least of it). bite, great_bite: what their blows take off a man. due: how long the small ones leave a man alone after one of them has struck at him. So six men against eight beasts last about a minute, and lose without you",
+	"beast": 0.03, "great": 0.0015, "great_least": 0.6, "bite": [25, 35], "great_bite": [60, 100], "due": [7, 12],
+	"_see": "r: how far off a soldier looks for someone to fight (a garrison minds its whole ground); calm: a beast that hasn't noticed anybody counts as so many times further off, one more of his own on somebody as crowd metres. mark: how far off a monster takes a soldier for its prey (raid: while it marches on a stronghold); grudge: how many seconds it stays after you once you have struck it. not: monsters with one of these are none of their business",
+	"see": {"r": 15, "calm": 1.8, "crowd": 1.0}, "mark": {"r": 13, "raid": 8, "grudge": 4}, "not": ["pwm", "cocoon", "bounty", "coin", "hunt", "styDuel", "spduel", "dvRit", "colo"],
+	"_kinds": "look: his looks in data/looks.json are this and a number; gear: which of the knight's fighting tables he has once his crown is your enemy; guard: how he stands between two blows; clips: his blows; k: how hard they are; bow: nearer than the first he backs off, further than the second he comes closer",
+	"kinds": {
+		"shield": {"look": "varrow_shieldman", "gear": "", "guard": "fight/guard_shield", "clips": ["fight/swipe_r", "fight/swipe_l", "fight/stab"], "k": 1.0, "snd": "swing_light"},
+		"hammer": {"look": "varrow_hammer", "gear": "hammer", "guard": "fight/guard_big", "clips": ["fight/heavy_over", "fight/heavy_side"], "k": 1.15, "snd": "swing_heavy"},
+		"lancer": {"look": "saelith_lancer", "gear": "lance", "guard": "fight/guard_shield", "clips": ["fight/stab", "fight/lunge"], "k": 1.0, "snd": "swing_light"},
+		"bow": {"look": "saelith_bowman", "gear": "bow", "guard": "fight/guard", "clips": ["shoot_bow"], "hit": 0.72, "k": 0.85, "bow": [4.5, 12], "v": 18, "snd": "swing_light"}
+	},
+	"men": {"varrowmark": ["shield", "hammer", "shield", "hammer", "shield"], "saelith": ["lancer", "bow", "lancer"]},
+	"_post": "a garrison: one man for every `man` of its number, no more than it has posts. back: seconds after a loss until the next man walks out of a tent or in at a gate, join: between two who come. out: how far past the walls they go after somebody. overrun_s: how long beasts stand in it with nobody left before it is lost",
+	"post": {"man": 10, "back": 20, "join": 5, "out": 6, "overrun_s": 3},
+	"_band": "a war band: every so many seconds, after one is gone rest, so many men, from this far from the stronghold's middle, at one you are this near; most: they give up after so long; hold: so long one stands in the middle with nobody left to stop him",
+	"band": {"every": [40, 55], "rest": [70, 110], "n": [4, 6], "from": [34, 56], "near": 110, "most": 200, "hold": 2.5},
+	"_foe": "a crown that is your enemy: its men this near you are real monsters, and soldiers again further off than back. wake: this near they are after you at once",
+	"foe": {"near": 34, "back": 50, "wake": 14},
+	"hunt": {"every": [80, 100], "first": 35, "from": [24, 42]},
+	"_escort": "two walk with you from this standing with the crown you are sworn to; back: seconds until others come when they are gone",
+	"escort": {"st": 50, "n": 2, "back": 120},
+	"_claim": "round a cocoon: so many of each crown, this far from it; again: seconds until a crown that lost its men there sends others",
+	"claim": {"n": [2, 4], "ring": [5.5, 7.5], "again": [50, 80]},
+	"_you": "you take an outpost for your crown: so many seconds in its middle with nobody left, and what your crown thinks of you for it",
+	"you": {"secs": 5, "st": 5},
+	"says": {
+		"band": "A horn, out past the bridges. {a} is marching on {o}.",
+		"empty": "A horn, out past the bridges. {a} has heard that nobody holds {o}.",
+		"hunt": "Three soldiers of {a} have found your trail.",
+		"you": "You took {o} for {a}.",
+		"escort": "Two soldiers of {a} fall in beside you.",
+		"ladder": "Your two soldiers stay at the top of the ladder."
+	}
 },
 "loot": {
 	"_": "what the cocoons and the Great Beasts leave (yorn_beasts.gd)"

@@ -276,11 +276,12 @@ static func in_band(e) -> bool: return e.has_meta("goals") or e.has_meta("wgt")
 
 ## may it begin an attack now? Only so many strike at once, and never one from outside your view while another is at you
 func my_turn(e) -> bool:
+	if g.yorn.troops.at_war(e): return g.yorn.troops.may(e)   # it is not you it strikes at
 	if e.no_token or ((in_crowd(e) or in_band(e)) and g.time < _crowd_t): return false
 	var n := 0; var elite: bool = e.has_meta("elite")
 	for o in g.enemies:
 		if o == e or not is_instance_valid(o) or not o.aggro: continue
-		if busy(o):
+		if busy(o) and not g.yorn.troops.at_war(o):
 			n += 1
 			if o.has_meta("elite"): elite = true
 	if n >= int(num("most_elite", 1.0) if elite else at_level(val("most"), lv_of(e), 2.0)): return false
@@ -291,7 +292,8 @@ func my_turn(e) -> bool:
 ## off its nose. use: only those for this (["gap", "ranged"])
 func fitting(e, s: float, ang: float, use := []) -> Array:
 	var heavy := false   # one heavy blow at a time
-	for o in g.enemies: if o != e and is_instance_valid(o) and o.sk_ph in [1, 2] and o.sk.get("armor", false): heavy = true
+	var war: bool = g.yorn.troops.at_war(e)
+	for o in g.enemies: if o != e and is_instance_valid(o) and o.sk_ph in [1, 2] and o.sk.get("armor", false) and g.yorn.troops.at_war(o) == war: heavy = true
 	var O: Array = []
 	for q in e.sk_row.get("attacks", []):
 		var name := str(q.name)
@@ -300,6 +302,7 @@ func fitting(e, s: float, ang: float, use := []) -> Array:
 			continue
 		var w := float(q.get("weight", 1.0))
 		if w <= 0.0: continue   # it only ever follows another
+		if war and str(q.get("kind", "")) in ["wave", "ring", "spikes", "zone", "lob"]: continue   # (these only ever find you: YornTroops._shots)
 		var U: Array = q.get("use", [])
 		if not use.is_empty() and not U.any(func(u): return u in use): continue
 		var R: Array = q.get("range", [0.0, 2.0])
@@ -362,10 +365,10 @@ func begin(e, q: Dictionary, combo := false) -> bool:
 	var T := sp.x + (0.0 if seen or combo else num("behind_wait", 0.3))
 	# two monsters never strike you in the same breath
 	var gap := at_level(val("gap"), lv_of(e), 0.4)
-	var T0 := T
-	for i in 3:
+	var T0 := T; var war: bool = g.yorn.troops.at_war(e)   # (it is a crown's soldier it strikes at)
+	for i in 0 if war else 3:
 		for o in g.enemies:
-			if o != e and is_instance_valid(o) and o.sk_ph in [1, 2]:
+			if o != e and is_instance_valid(o) and o.sk_ph in [1, 2] and not g.yorn.troops.at_war(o):
 				var L: float = (o.sk_T - o.sk_t) / maxf(0.1, o.sk_v)
 				if absf(T - L) < gap: T = L + gap + 0.001
 	if T > T0 + num("gap_most", 0.7): return false
@@ -376,7 +379,8 @@ func begin(e, q: Dictionary, combo := false) -> bool:
 	e.sk_dir = Vector2(sin(e.yaw), cos(e.yaw))
 	var name := str(q.get("name", ""))
 	e.sk_last = name; e.sk_took = 0
-	if in_crowd(e): _crowd_t = g.time + e.sk_end + roll(val("crowd").rest)
+	if war: g.yorn.troops.began(e)
+	elif in_crowd(e): _crowd_t = g.time + e.sk_end + roll(val("crowd").rest)
 	elif in_band(e): _crowd_t = g.time + roll(val("crowd").band)
 	if q.has("cooldown"): e.sk_cds[name] = g.time + float(q.cooldown)
 	e.cd = e.sk_end + roll(e.sk_row.get("pause", val("pause"))) * (num("phase.pause_k", 0.6) if e.bph > 1 else 1.0)

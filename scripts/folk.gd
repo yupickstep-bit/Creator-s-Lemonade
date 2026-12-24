@@ -86,6 +86,7 @@ var _dressed := false
 var _watch_turn := false
 var lively_ok := true       # false: this body keeps the plain clip code even with someone to watch
 var fight_t := 0.0          # seconds since a swing still counted as fighting (folk_anims.json idle.fight_t)
+var stance := ""            # how it stands between two blows ("" = folk_anims.json idle.fight_loop)
 
 
 static func _box(s: Vector3) -> BoxMesh:

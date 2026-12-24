@@ -264,7 +264,7 @@ func _standing(dt: float, near: float) -> String:
 	var I: Dictionary = data().get("idle", {})
 	if f.fight_t > 0.0:   # in a fight (an ally between swings): no greetings, chat, fidgets or turn steps
 		once = ""; talk_clip = ""; greet_cd = maxf(greet_cd, float(I.get("greet_cd", 8.0)))
-		var fc := str(I.get("fight_loop", "idle"))
+		var fc := f.stance if f.stance != "" else str(I.get("fight_loop", "idle"))
 		return fc if _has(fc) else "idle"
 	if once != "":
 		once_t -= dt * f.anim.speed_scale

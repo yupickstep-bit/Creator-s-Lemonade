@@ -174,7 +174,7 @@ func _nm(id: String) -> String: return "???" if R[id].get("secret", 0) and rank(
 func why_not() -> String:
 	var p = g.player
 	for e in g.enemies:
-		if e.aggro and alive(e) and e.ai != "spawner" and Vector2(e.x - p.x, e.z - p.z).length() < tn("chase_r", 30.0): return "Not while a foe is after you."
+		if e.aggro and alive(e) and e.ai != "spawner" and Vector2(e.x - p.x, e.z - p.z).length() < tn("chase_r", 30.0) and not g.yorn.troops.at_war(e): return "Not while a foe is after you."
 	return ""
 
 
@@ -814,9 +814,10 @@ func tick_foe(e, dt: float) -> void:
 	elif g.yorn.in_land: c = g.yorn.troops.mark(e)
 	if c == Vector2.INF: e.tick(dt * k, g); return
 	var p = g.player; var x: float = p.x; var z: float = p.z
-	p.x = c.x; p.z = c.y; decoy = true
+	var you := [p.jy, p.inv, p.dash_t, g.strikes.pv]   # it is not you it strikes at: your jump, your roll and your speed are no help there
+	p.x = c.x; p.z = c.y; p.jy = 0.0; p.inv = 0.0; p.dash_t = -1.0; g.strikes.pv = Vector2.ZERO; decoy = true
 	e.tick(dt * k, g)
-	p.x = x; p.z = z; decoy = false
+	p.x = x; p.z = z; p.jy = you[0]; p.inv = you[1]; p.dash_t = you[2]; g.strikes.pv = you[3]; decoy = false
 
 
 # ---------------------------------------------------------------- for the HUD
