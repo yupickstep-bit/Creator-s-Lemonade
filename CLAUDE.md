@@ -246,7 +246,9 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   of your health: red edges (`edges`), kick, hands, push (`Player.thrown`: never into a wall, water or off an edge), dulled sound, impact; blows close
   together are felt as one, as hard as all of them, once the last has rung out (`gap`, `_feel`). `near`: below 30 % heart, colour, muffle. The bus "Body" is your own body's sounds: only "SFX" is ever
   dulled (`_muffle`). `swing`: a blow is heard as it goes (`whoosh`, loudest as it lands); one that meets nothing is only air, or what a wall answers
-  (`on_air`). `fall`: `EnemyLook._falling` watches a dead body's trunk come down and `body_down` gives the thud and dust as it lands. `words`: `Game.say_p` writes
+  (`on_air`). `fall`: `EnemyLook._falling` watches a dead body's trunk come down and `body_down` gives the thud and dust as it lands.
+  How each kind comes to lie is measured from its model, not set by hand: `tools/anim_kit/deaths.gd` writes `data/monster_deaths.json`; run it again after a new
+  model or death clip (`--animcovertest` fails on a body in the ground or in the air). `words`: `Game.say_p` writes
   small beside the crosshair; `numbers.warn` words stay only over a monster without a table, and no switch hides them. `death`: `Game.dying` counts while you
   go down (`_go_down`, `Player.fall`), then `_fallen` brings `die()`, which itself takes no time. Nothing answers, moves or carries you off meanwhile:
   whatever reads a key, a button or the ground under you by itself asks `dying`. A test that sets your health to 0 sets

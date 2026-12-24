@@ -1136,8 +1136,7 @@ func shelter() -> bool:
 	for id in Realms.K:
 		var K: Dictionary = Realms.K[id]
 		if not K.get("home", false) and absf(p.x - K.x) < 23.0 and absf(p.z - K.z) < 23.0: return true
-	var hold := YornHolds.at(p.x, p.z)
-	if hold != "" and not YornCity.has(hold): return true   # (a capital's streets are open to the sky: only its roofs keep a storm off)
+	if YornHolds.at(p.x, p.z) != "": return true
 	if town_at(p.x, p.z, 14.0) != null: return true   # under a town's eaves
 	return false
 

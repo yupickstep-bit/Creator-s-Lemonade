@@ -220,9 +220,9 @@ func drawn(id: String) -> void:
 	g.sky.tod = 0.25
 	var R0: Dictionary = home[0]; p.x = R0.x; p.z = R0.z; g.roads._town_folk(g.roads.crowds[own], 0.1)
 	check(Interiors.talkers(g).any(func(q: Dictionary) -> bool: return q.key == R0.key), "%s: you can talk to them" % nm)
-	# a riftstorm: under a roof or out in it
-	p.x = c.x + YornCity.T(id).walk[0]; p.z = c.y + YornCity.T(id).walk[1]; var wet: bool = g.roads.shelter(); p.x = Hs[1].P["in"].x; p.z = Hs[1].P["in"].y
-	check(not wet and g.roads.shelter(), "%s: its roofs keep a riftstorm off, its streets don't" % nm)
+	# a riftstorm (its warning says: get to a stronghold)
+	var dry: Array = [c + Vector2(YornCity.T(id).walk[0], YornCity.T(id).walk[1]), Hs[1].P["in"], YornHolds.gates(id)[0] + (YornHolds.gates(id)[0] - c).normalized() * 25.0].map(func(q: Vector2) -> bool: p.x = q.x; p.z = q.y; return g.roads.shelter())
+	check(dry == [true, true, false], "%s: a riftstorm can't reach its streets and houses, only whoever is outside the walls %s" % [nm, dry])
 	# gone when you go
 	p.x = c.x; p.z = c.y + 300.0; g.wild.stream(p.x, p.z, true); await frames(8)
 	check(not hs.built.has(id) and not YornCity._live.has(id) and not Interiors.houses.has(own) and not g.roads.crowds.has(own) and not Interiors._paths.has(own) and not is_instance_valid(n)

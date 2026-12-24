@@ -44,6 +44,9 @@ var sk_on := false           # an attack's clip is playing (strike()): it lasts 
 var sk_p: Array = []         # its pace: [up to this second of the attack, how fast the clip runs], ...
 var hit_cd := 0.0
 var dead := false
+var _dead_t := 0.0           # how many seconds of its death have run, of how many
+var _dead_ln := 1.0
+var _sink := 0.0             # what it sinks at least, once it has lain there a while
 var _fall := {}              # on its way down (_falling): {feel, f: CombatFeel.fall_of, lead: how long before it lands its sound begins, t: which is by then at the latest, sk, bone: what is watched, y: how high it is, low: as high as it ends, v: how fast it falls}
 var _fl0 := 0.0
 var _last_pos := Vector3.INF
@@ -73,6 +76,7 @@ static func data() -> Dictionary:
 	if _d.is_empty():
 		var f := FileAccess.open(DATA, FileAccess.READ)
 		if f: _d = JSON.parse_string(f.get_as_text())
+		_d.deaths = JSON.parse_string(FileAccess.get_file_as_string("res://data/monster_deaths.json"))   # how each comes to lie (tools/anim_kit/deaths.gd)
 	return _d
 
 
@@ -429,10 +433,14 @@ func _process(dt: float) -> void:
 	if dead:
 		if _where(get_parent()) != _home: queue_free()
 		if not _fall.is_empty(): _falling(dt * sv if _fall.bone >= 0 else dt)
+		_dead_t += dt * sv
 		if model != null:
 			_ly = move_toward(_ly, _lift_to, _lift_v * dt)
-			var at := _ly + _settle()
+			var at := _ly + Strikes.at_level(data().deaths.y.get(id), _dead_t, 0.0)
 			if model.position.y != at: model.position.y = at
+			if C.get("fall", {}).has("roll"): model.rotation.z = deg_to_rad(float(C.fall.roll)) * smoothstep(0.0, _dead_ln, _dead_t)
+		if anim and anim.is_playing() and _dead_t >= _dead_ln: anim.seek(_dead_ln, true); _hold()   # it lies
+		if _sink > 0.0 and _dead_t > (clampf(_dead_ln / pace, 0.5, 3.0) + 1.2) * pace: _go_under()
 		return
 	if en == null: return
 	dt *= time_k * pace
@@ -564,11 +572,18 @@ func leave_body() -> void:
 	var cn := _clip_name("death")
 	var drop: float = maxf(0.0, en.lift)   # one you had thrown up falls first
 	if en.fly: drop = maxf(0.0, position.y + (_boxes.get(id, AABB()) as AABB).position.y * scale.y - Wild.gy(position.x, position.z))
-	var sink := float(en.m.get("s", 1.0)) * 0.6
+	_sink = float(en.m.get("s", 1.0)) * 0.6
 	var ln := 1.2
 	if _has(cn):
-		_play(cn, bl("death", 0.2))
 		if anim and anim.has_animation(cn): ln = anim.get_animation(cn).length
+		if C.get("fall", {}).has("roll"): _hold()   # a long body rolls over on its side: the clip dived into the ground with it
+		else: _play(cn, bl("death", 0.2))
+	var flat := float(data().deaths.flat.get(id, 0.0))
+	if flat > 0.0: ln = flat; pace = minf(1.0, flat / (0.46 * sqrt(box_h * scale.y)))   # thrown on its back, as slowly as something that tall falls (0.46 s for one metre)
+	_dead_ln = ln
+	if en.fly and model != null and data().deaths.y.has(id):   # its own clip and the table bring it down the last bit: only what it hung higher (or lower) than that is left to fall
+		position.y += (_ly - _y0) * scale.y; _ly = _y0; _lift_to = _y0
+		drop = position.y - Wild.gy(position.x, position.z)
 	var f: Dictionary = par.feel.fall_of(en); var lead := CombatFeel.at("fall.lead", float(f.heavy))
 	_fall = {"feel": par.feel, "f": f, "lead": lead, "t": minf(ln * 0.81, 1.4) - lead, "bone": -1, "v": 0.0}
 	if drop > 0.3: _fall.t = 0.45 - lead
@@ -582,28 +597,27 @@ func leave_body() -> void:
 				if y > hi: hi = y; _fall.bone = i
 			_fall.sk = sk; _fall.y = hi; _fall.low = hi * 0.2   # (low: a trunk lying down is still this high)
 	en = null
-	var tw := create_tween()
-	if drop > 0.0: tw.tween_property(self, "position:y", -drop, 0.45).as_relative().set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
-	tw.tween_interval(clampf(ln / pace, 0.5, 3.0) + 1.2)
-	tw.tween_callback(_go_under.bind(sink))
+	if drop > 0.0: create_tween().tween_property(self, "position:y", -drop, 0.45).as_relative().set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	elif drop < 0.0: create_tween().tween_property(self, "position:y", -drop, minf(ln, 1.0)).as_relative()
+
+
+## its clip stops where it is (whatever steps it by distance would play a paused one on)
+func _hold() -> void:
+	anim.pause()
+	for q in get_children():
+		if q.get_script() == LOD_SCRIPT: q.set_process(false)
 
 
 ## and in the end it sinks into the ground, all of it (a giant's legs still stood there when it was taken away)
-func _go_under(by: float) -> void:
-	var top := 0.0
+func _go_under() -> void:
+	var by := _sink; var top := 0.0
+	_sink = 0.0
 	for sk: Skeleton3D in model.find_children("*", "Skeleton3D", true, false) if model != null else []:
 		for i in sk.get_bone_count(): top = maxf(top, (sk.global_transform * sk.get_bone_global_pose(i).origin).y - global_position.y)
 	var down := maxf(by, top + 0.2)
 	var tw := create_tween()
 	tw.tween_property(self, "position:y", -down, 0.8 * sqrt(down / by)).as_relative()
 	tw.tween_callback(queue_free)
-
-
-## how far a dying body is let down or held up at this second of its clip (its row's "fall"): one leaps into the air as it was made, one sinks
-## under the ground
-func _settle() -> float:
-	if anim == null or not C.has("fall"): return 0.0
-	return Strikes.at_level(C.fall.get("y"), anim.current_animation_position if anim.is_playing() else INF, 0.0)
 
 
 ## the dead body goes down: its thud begins just before it lands (the sound's own thump comes a moment after its start)

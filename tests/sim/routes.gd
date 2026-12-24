@@ -387,7 +387,9 @@ func _hold(b, id: String) -> void:
 	b.note("milestone", "%s, held by %s: garrison %d, damage %.1f, %d soldiers to be seen" % [YornWar.hold_name(id), o.own if o.own != "" else "nobody", int(o.gar), float(o.dmg), b.g.yorn.troops.units.size()])
 	for s in b.g.yorn.stations.filter(func(q): return str(q.get("camp", "")) == id):
 		if _out_of_it(b): return
-		if not await b.go(s.x, s.z, minf(1.8, float(s.get("r", 2.4)) * 0.8)): b.note("no_way", "could not get to %s in %s: %s" % [s.n, YornWar.hold_name(id), b.why]); continue
+		if not await b.go(s.x, s.z, minf(1.8, float(s.get("r", 2.4)) * 0.8)) or b.g.yorn.near_station() != s:   # (somebody else stands nearer still)
+			await b.go(s.x, s.z, 0.8)
+			if b.g.yorn.near_station() != s: b.note("no_way", "could not get to %s in %s: %s" % [s.n, YornWar.hold_name(id), b.why]); continue   # (before a throne you stand two paces off)
 		if s.has("talk") and b.rng.randf() < 0.5:
 			if await b.talk(""): await _read(b); await b.wait(1.0); b.note("shop", "%s: %s" % [s.n, ", ".join(b.labels().map(func(q): return str(q.s)))]); await b.close()
 		await b.use(); await b.wait(0.6); await _read(b)

@@ -14,6 +14,7 @@ var g
 var fails := 0
 const DT := 0.05
 const LOD := preload("res://scripts/quality/distance_anim_lod.gd")
+const Deaths := preload("res://tools/anim_kit/deaths.gd")
 
 func check(ok: bool, what: String) -> void:
 	print(("PASS " if ok else "FAIL ") + what)
@@ -164,6 +165,30 @@ func run_monster(m: Dictionary, secs := 2.0, thin := false) -> String:
 	return "; ".join(bad)
 
 
+## one of every model dies: how many, and which come to lie badly (where the skin is: tools/anim_kit/deaths.gd; what dies in the water sinks)
+func lying(L: Array) -> Array:
+	var bodies: Array = []; var bad: Array = []; var seen := {}; var n := 0; var todo := L.duplicate()
+	while not todo.is_empty() or not bodies.is_empty():
+		await frames(1)
+		var d = todo.pop_back(); var id := EnemyLook.resolve(d[1]) if d != null else ""
+		if id != "" and not seen.has(id) and id != "wisp" and not id.begins_with("people:") and not id in Deaths.WATER:
+			seen[id] = true
+			var e = g.spawn(d[1], 5.5 + seen.size() % 30, 6.5 + seen.size() / 30 * 6); await frames(1)
+			var lk: EnemyLook = e.look; EnemyLook.corpses = 0
+			lk.leave_body(); g.enemies.erase(e); e.queue_free()
+			if lk.dead: bodies.append([lk, Deaths.skin_of(lk.model, skel_of(lk), lk.C.get("fall", {})), 0.0])
+			else: bad.append(id + " left no body")
+		for q in bodies.duplicate():
+			var lk: EnemyLook = q[0]; q[2] += get_process_delta_time()
+			if lk._dead_t < lk._dead_ln or q[2] < 1.05: continue   # (still falling)
+			bodies.erase(q); n += 1
+			var gy := Wild.gy(lk.position.x, lk.position.z); var sk := skel_of(lk); var w := Deaths.lows(q[1], sk, sk.global_transform); var H: float = lk.box_h * lk.scale.y
+			if w.trunk < gy - 0.14 * H: bad.append("%s: %.2f of its height under the ground" % [lk.id, (gy - w.trunk) / H])
+			if w.low > gy + 0.14 * H: bad.append("%s: %.2f of its height over the ground" % [lk.id, (w.low - gy) / H])
+			lk.queue_free()
+	return [n, bad]
+
+
 ## an animal by itself: idles, walks and runs on looping clips that advance
 func run_beast(kind: String) -> String:
 	var b := PackBeast.make(kind)
@@ -241,6 +266,9 @@ func _ready() -> void:
 		check(why == "", "%s%s" % [d[0], (": " + why) if why != "" else " animates while it moves, and has an attack, a hit and a death"])
 		await frames(1)
 	check(L.size() >= 90, "%d kinds of monster checked (%d failed)" % [L.size(), bad_n])
+	# ---- 2b. and every one of them comes to lie on the ground when it dies: neither under it nor in the air
+	var lie: Array = await lying(L)
+	check(lie[0] >= 80 and lie[1].is_empty(), "%d kinds of monster lie on the ground when they are dead %s" % [lie[0], lie[1]])
 	# ---- 3. a second one after the first is gone still loops (people's bodies are unloaded in between)
 	for b in ["knight", "cultist", "ghost"]:
 		var m: Dictionary = DB.MONS.filter(func(x): return x.body == b and not x.get("boss", false))[0]
