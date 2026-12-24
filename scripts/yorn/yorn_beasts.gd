@@ -407,9 +407,11 @@ func _camp(q: Vector2) -> bool:
 	return Realms.camps.any(func(C): return not YornWar.is_cap(C.id) and Vector2(C.x + 0.5, C.z + 0.5).distance_to(q) < YornHolds.radius(C.id) + 3.0)
 
 
-## through tents and palisades as if they were grass: nothing there holds it, so it is moved from here (Enemy.tick leaves a "colo" to its script)
+## through tents and palisades as if they were grass: nothing there holds it, so it is moved from here (Enemy.tick leaves a "colo" to its script).
+## It turns first and then walks: a step to the side looks like sliding
 func _tread(dt: float, to: Vector2, pace: float) -> void:
-	var at := Vector2(beast.x, beast.z).move_toward(to, pace * dt)
+	var at := Vector2(beast.x, beast.z); var askew := absf(angle_difference(beast.yaw, atan2(to.x - at.x, to.y - at.y)))
+	at = at.move_toward(to, pace * dt * clampf(1.4 - askew, 0.0, 1.0))
 	beast.ai = "colo"; beast.x = at.x; beast.z = at.y; beast.led = to
 
 
