@@ -12,7 +12,7 @@
 	"pause": [0.4, 1.2],
 	"without": ["crush", "stones", "furrow", "thrash", "under", "chasm_falls"],
 	"with": [
-		{"name": "bite", "range": [0, 4.3], "windup": 0.64, "hit": 0.55, "reach": 2.9, "arc": 20, "lunge": 1.2, "end": 2.6},
+		{"name": "bite", "range": [0, 4.3], "windup": 0.64, "cooldown": 3.0, "hit": 0.55, "reach": 2.9, "arc": 20, "lunge": 1.2, "end": 2.6},
 		{"name": "claws", "range": [0, 3.8], "windup": 0.64, "reach": 2.4, "arc": 34, "lunge": 1.7, "end": 1.3},
 		{"name": "claws_2", "range": [0, 3.8], "windup": 0.5, "reach": 2.4, "arc": 34, "lunge": 1.7, "end": 1.3},
 		{"name": "snap", "range": [0, 4.3], "hit": 0.55, "next": [["bellow", 0.7, 2]], "reach": 2.9, "arc": 20, "end": 2.6},

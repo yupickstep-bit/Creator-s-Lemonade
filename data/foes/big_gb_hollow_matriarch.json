@@ -14,7 +14,7 @@
 	"pause": [0.45, 1.3],
 	"phase": {},
 	"attacks": [
-		{"name": "fangs", "use": ["quick"], "range": [0, 3.0], "angle": 65, "windup": 0.6, "active": 0.13, "recovery": 0.8, "damage": 1.0, "poise": 40, "cooldown": 2.0, "weight": 1.0, "clip": "attack_bite", "raise": 0.4, "hit": 0.56, "reach": 1.5, "arc": 24, "lunge": 1.2, "lunge_t": 0.24, "end": 1.0, "tip": 6, "cue": "cue_beast_quick", "snd": "bite"},
+		{"name": "fangs", "use": ["quick"], "range": [0, 3.0], "angle": 65, "windup": 0.6, "active": 0.13, "recovery": 0.8, "damage": 1.0, "poise": 40, "cooldown": 3.2, "weight": 1.0, "clip": "attack_bite", "raise": 0.4, "hit": 0.56, "reach": 1.5, "arc": 24, "lunge": 1.2, "lunge_t": 0.24, "end": 1.0, "tip": 6, "cue": "cue_beast_quick", "snd": "bite"},
 		{"name": "legs", "use": ["quick"], "kind": "pound", "range": [2.9, 6.2], "angle": 40, "windup": 0.7, "active": 0.13, "recovery": 0.85, "damage": 0.85, "poise": 35, "cooldown": 4.0, "weight": 1.3, "next": [["fangs_2", 0.8], ["legs_2", 0.9]], "clip": "attack_lunge", "raise": 0.4, "hit": 0.55, "ahead": 6.5, "R": 1.6, "look": "stone", "cue": "cue_combo", "snd": "spike"},
 		{"name": "legs_2", "kind": "pound", "range": [2.9, 6.3], "angle": 60, "windup": 0.56, "active": 0.13, "recovery": 0.9, "damage": 0.85, "poise": 35, "cooldown": 0, "weight": 0, "next": [["fangs_2", 0.8], ["slam", 0.5, 2]], "clip": "attack_hatch_brood", "raise": 0.4, "hit": 0.55, "ahead": 6.5, "R": 1.6, "look": "stone", "snd": "spike"},
 		{"name": "fangs_2", "range": [0, 3.0], "angle": 65, "windup": 0.56, "active": 0.13, "recovery": 1.2, "damage": 1.15, "poise": 50, "cooldown": 0, "weight": 0, "clip": "attack_bite", "raise": 0.4, "hit": 0.56, "reach": 1.5, "arc": 24, "lunge": 1.3, "lunge_t": 0.24, "end": 1.0, "rear": 8, "tip": 6, "snd": "bite"},
