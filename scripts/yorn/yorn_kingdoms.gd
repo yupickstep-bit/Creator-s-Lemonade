@@ -5,43 +5,63 @@
 ##   k.place("varrow_wall", "intact", Transform3D(Basis(), Vector3(0, 0, 0)))   # queue a piece
 ##   k.build()                                                                   # create the MultiMeshes
 ##   k.build_layout(YornKingdoms.capital_varrowmark(Vector3.ZERO))               # or a ready-made layout
-## States: "intact", "damaged", "burned".  Grid: 2 m.  Quality: set YornKingdoms.tier ("low", "medium", "high").
+## States: "intact", "damaged", "burned".  Grid: 2 m.  Quality: the game's own (Art.tier). The two capitals (YornCity) use
+## `mesh` and `material` alone.
 class_name YornKingdoms
 extends Node3D
 
 const KIT := "res://assets/models/yorn/kit/"
 const TEX := "res://assets/textures/yorn/kit/"
 const GRID := 2.0
-static var tier := "medium"
 static var _mats := {}
+static var _meshes := {}
 var _queue := {}    # "piece|state" -> Array[Transform3D]
 
-static func material(name: String) -> Material:
-	if _mats.has(name): return _mats[name]
-	var m := StandardMaterial3D.new()
-	var d := TEX + name + "/"
-	m.uv1_triplanar = true; m.uv1_world_triplanar = true; m.uv1_scale = Vector3.ONE * 0.5
-	if tier == "low" and ResourceLoader.exists(d + "potato_512.png"):
-		m.albedo_texture = load(d + "potato_512.png")
+
+## a texture of the kit, by name. world: laid by the world's own coordinates, so pieces that meet carry on one texture
+static func material(name: String, tint := Color.WHITE, world := true) -> Material:
+	var low := Art.tier() == "low"; var key := "%s|%s|%s|%s" % [name, tint, world, Art.tier()]
+	if _mats.has(key): return _mats[key]
+	var m := StandardMaterial3D.new(); var d := TEX + name + "/"
+	m.uv1_triplanar = true; m.uv1_world_triplanar = world; m.uv1_scale = Vector3.ONE * 0.5; m.uv1_triplanar_sharpness = 4.0
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC; m.albedo_color = tint
+	if low: m.albedo_texture = load(d + "potato_512.png"); m.roughness = 0.9
 	else:
 		m.albedo_texture = load(d + "albedo.png")
 		m.normal_enabled = true; m.normal_texture = load(d + "normal.png")
 		m.roughness_texture = load(d + "roughness.png")
-		if tier == "high":
-			m.ao_enabled = true; m.ao_texture = load(d + "ao.png")
-	_mats[name] = m
+		if Art.tier() == "high": m.ao_enabled = true; m.ao_texture = load(d + "ao.png")
+	_mats[key] = m
 	return m
 
-static func mesh(piece: String, state := "intact") -> Mesh:
-	var scn: PackedScene = load(KIT + piece + "_" + state + ".glb")
-	var root := scn.instantiate()
-	var mi: MeshInstance3D = root.find_children("*", "MeshInstance3D", true, false)[0]
-	var m: Mesh = mi.mesh.duplicate()
-	for i in m.get_surface_count():
-		var nm := String(m.surface_get_material(i).resource_name).get_slice(".", 0) if m.surface_get_material(i) else ""
-		if nm != "": m.surface_set_material(i, material(nm))
+
+## one piece of the kit as one mesh, every part where the model has it, in the kit's textures (swap: in others, name to name; "" = left out).
+## cut: whatever lies wholly in this box is left out (a gate without the door that shuts it)
+static func mesh(piece: String, state := "intact", swap := {}, cut := AABB()) -> Mesh:
+	var key := "%s|%s|%s|%s|%s" % [piece, state, swap, cut, Art.tier()]
+	if _meshes.has(key): return _meshes[key]
+	var root: Node = (load(KIT + piece + "_" + state + ".glb") as PackedScene).instantiate(); var by := {}   # texture -> what wears it
+	for mi: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+		var xf := Transform3D.IDENTITY; var q: Node = mi
+		while q != root: xf = (q as Node3D).transform * xf; q = q.get_parent()
+		for s in mi.mesh.get_surface_count():
+			var nm := str(mi.mesh.surface_get_material(s).resource_name).get_slice(".", 0); nm = str(swap.get(nm, nm))
+			if nm == "": continue
+			if not by.has(nm): by[nm] = SurfaceTool.new(); (by[nm] as SurfaceTool).begin(Mesh.PRIMITIVE_TRIANGLES)
+			(by[nm] as SurfaceTool).append_from(mi.mesh, s, xf)
 	root.free()
-	return m
+	var out := ArrayMesh.new()
+	for nm: String in by:
+		var A: Array = (by[nm] as SurfaceTool).commit_to_arrays()
+		if cut.has_volume():
+			var V: PackedVector3Array = A[Mesh.ARRAY_VERTEX]; var I: PackedInt32Array = A[Mesh.ARRAY_INDEX]; var left := PackedInt32Array()
+			for t in range(0, I.size(), 3):
+				if not (cut.has_point(V[I[t]]) and cut.has_point(V[I[t + 1]]) and cut.has_point(V[I[t + 2]])): left.append_array([I[t], I[t + 1], I[t + 2]])
+			if left.is_empty(): continue
+			A[Mesh.ARRAY_INDEX] = left
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, A); out.surface_set_material(out.get_surface_count() - 1, material(nm))
+	_meshes[key] = out
+	return out
 
 func place(piece: String, state: String, xf: Transform3D) -> void:
 	var k := piece + "|" + state
@@ -55,7 +75,7 @@ func build() -> void:
 		mm.mesh = mesh(parts[0], parts[1]); mm.instance_count = _queue[k].size()
 		for i in mm.instance_count: mm.set_instance_transform(i, _queue[k][i])
 		var mmi := MultiMeshInstance3D.new(); mmi.multimesh = mm; mmi.name = k.replace("|", "_")
-		mmi.visibility_range_end = 400.0 if tier != "low" else 220.0
+		mmi.visibility_range_end = 400.0 if Art.tier() != "low" else 220.0
 		add_child(mmi)
 	_queue.clear()
 

@@ -267,6 +267,7 @@ func _far_boxes() -> void:
 	for T in Realms.towns:
 		var st := ArchKit.style(str(T.k))
 		for P in Roads.plans.get(T.id, []): house.call(P, st, st.far.shop)
+	YornCity.far(put, box, house, cap)   # the Yornlands' two capitals
 	var drum := CylinderMesh.new(); drum.top_radius = 1.0; drum.bottom_radius = 1.08; drum.height = 1.0; drum.radial_segments = 12; drum.rings = 1
 	for shape: String in S:
 		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true

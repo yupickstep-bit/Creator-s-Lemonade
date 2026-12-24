@@ -61,7 +61,7 @@ static func style_of_land(bk: String) -> String:
 static func mat(set_path: String, tint := Color.WHITE) -> Material:
 	var k := "%s|%s|%s" % [set_path, tint.to_html(), Art.tier()]
 	if _mats.has(k): return _mats[k]
-	var m: Material = Art.pack_material(set_path, tint, true, true)
+	var m: Material = YornKingdoms.material(set_path.get_file(), tint) if set_path.begins_with("yorn/") else Art.pack_material(set_path, tint, true, true)
 	if m == null: m = Art.surface("castle", tint, 0.5)
 	_mats[k] = m
 	return m

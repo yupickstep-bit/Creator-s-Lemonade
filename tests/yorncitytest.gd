@@ -149,6 +149,81 @@ func saves() -> void:
 	check(bad.is_empty(), "a game saved where a wall, a house or filled ground is now wakes on open ground, up top; one saved in a chasm still there wakes down there (not: %s)" % [bad])
 
 
+var _ms := {}   # a piece of a city -> the fewest milliseconds it took (its first time reads files too)
+
+## the city as it is drawn: how long each piece takes, what is there when the last one stands, and what is left when you go
+func drawn(id: String) -> void:
+	var c := YornWar.at(id); var nm := YornWar.hold_name(id); var hs: YornHolds = g.yorn.holds; var own := "y:" + id; var side: String = YornCity.T(id).side
+	g.in_town = false; g.in_wild = true; p.x = c.x; p.z = c.y + 300.0; await frames(4)
+	var bare: int = hs.find_children("*", "", true, false).size()
+	check(not hs.built.has(id), "%s: nothing of it stands while you are 300 m off" % nm)
+	p.x = c.x; p.z = c.y; g.wild.stream(c.x, c.y, true); g.turns = 0   # (no turn for its own tick: it is built here, with a clock)
+	var t0 := Time.get_ticks_usec(); hs.build(id); var first := (Time.get_ticks_usec() - t0) / 1000.0
+	var L: Array[Callable] = YornCity._live[id].L; var worst: Array = []
+	while not L.is_empty():
+		var f: Callable = L.pop_front(); t0 = Time.get_ticks_usec(); f.call(); var ms := (Time.get_ticks_usec() - t0) / 1000.0
+		var k := "%s %s%s" % [nm, f.get_method(), f.get_bound_arguments().filter(func(q) -> bool: return q is int or (q is String and not q in YornCity.IDS))]
+		_ms[k] = minf(ms, _ms.get(k, INF)); worst.append([ms, k])
+	worst.sort(); print("SLOWEST build %.0f, " % first, worst.slice(-6).map(func(q: Array) -> String: return "%s %.0f" % [q[1], q[0]]))
+	await frames(30)
+	var n: Node3D = hs.built[id].n; var t := YornCity.T(id); var Hs: Array = Interiors.houses.get(own, [])
+	# every house with its leaves, and the nearest furnished
+	check(Hs.size() == t.houses.size() and Hs.all(func(H: Dictionary) -> bool: return H.doors.size() == 1 and H.doors[0].leaves.size() >= 1 and H.doors[0].leaves.all(func(l: Dictionary) -> bool: return is_instance_valid(l.node)))
+		and Hs.any(func(H: Dictionary) -> bool: return H.fur != null), "%s: %d houses stand, each with a door that swings, and those near you are furnished" % [nm, Hs.size()])
+	var Z = load("res://tests/zfighttest.gd").new(); Z.g = g; Z.judge(n, nm); fails += Z.fails; Z.free()
+	# whose it is
+	var words := " | ".join(n.find_children("*", "Label3D", true, false).map(func(l: Label3D) -> String: return l.text.replace("\n", ", ")))
+	check(words.count("%s, held by %s" % [nm, YornWar.kd(side).n]) == t.gates.size() * 2 and n.find_children("banner_%s*" % side, "Node3D", true, false).size() >= 20 and n.find_children("banner_%s*" % YornWar.foe_of(side), "Node3D", true, false).is_empty(),
+		"%s: a board at each gate says whose it is, and only that crown's banners hang in it" % nm)
+	# trade
+	var S: Array = g.yorn.stations.filter(func(s: Dictionary) -> bool: return is_same(s.own, n)); var sold: Array = []
+	for s: Dictionary in S:
+		p.x = s.x; p.z = s.z; var ok: bool = not g.dun.collide(p.x, p.z, BODY) and is_same(g.yorn.near_station(), s) and g.yorn.use() and g.stations.visible
+		var sh: Dictionary = g.stations.tshop
+		if sh.sk == "inn": ok = ok and g.stations.mode == "inn"
+		else:
+			p.coins = 10000000; p.bag.clear(); g.prog.tbuy = []; p.potions = 0
+			ok = ok and g.stations.mode == "tshop" and g.roads.stock(sh).size() == 6 and g.roads.buy(sh, 2) != "" and p.coins < 10000000
+		g.stations.close(); if ok: sold.append(sh.sk)
+	check(sold.size() == S.size() and S.size() == 4 and "inn" in sold, "%s: its keepers trade at their counters %s" % [nm, sold])
+	var through: Array = []
+	for i in S.size():
+		var P: Dictionary = Hs.filter(func(H: Dictionary) -> bool: return H.P.foot and Interiors.hit_point(H.P.room, S[i].x, S[i].z, 0.0))[0].P; var r: Rect2 = P.rect.grow(0.25)
+		for k in 80:
+			var e := k % 20 / 20.0; p.x = [r.position.x + r.size.x * e, r.end.x, r.position.x, r.position.x + r.size.x * e][k / 20]; p.z = [r.position.y, r.position.y + r.size.y * e, r.position.y + r.size.y * e, r.end.y][k / 20]
+			if g.yorn.near_station() != null: through.append(S[i].n)
+	check(through.is_empty(), "%s: and nobody trades through a wall %s" % [nm, through])
+	# people, by day and by night
+	var folk: Array = g.roads.crowds[own].list; var home: Array = folk.filter(func(v: Dictionary) -> bool: return v.get("stay", false))
+	var names := {}
+	for v: Dictionary in folk: names[v.name] = true
+	check(home.size() >= 9 and folk.size() - home.size() == 5 and names.size() == folk.size(), "%s: %d live there and %d walk its streets, no two of one name" % [nm, home.size(), folk.size() - home.size()])
+	for when: Array in [["at noon", 12.0], ["at night", 23.5]]:
+		g.sky.tod = fposmod(when[1] - 6.0, 24.0) / 24.0; p.x = c.x; p.z = c.y
+		for i in 1500: g.roads._town_folk(g.roads.crowds[own], 0.1)
+		var out: Array = []
+		for v: Dictionary in folk:
+			var P: Dictionary = Hs[v.hi].P; var inside := Interiors.hit_point(P.room, v.x, v.z, 0.0)
+			if v.get("stay", false) or when[1] > 20.0:
+				if not inside or (when[1] > 20.0 and not v.has("post") and not v.asleep): out.append([v.name, v.extra.job, v.asleep, Vector2(v.x, v.z) - c])
+			elif g.dun.collide(v.x, v.z, 0.1): out.append([v.name, "in a wall", Vector2(v.x, v.z) - c])
+		check(out.is_empty(), "%s: %s everybody is where they belong (not: %s)" % [nm, when[0], out])
+	g.sky.tod = 0.25
+	var R0: Dictionary = home[0]; p.x = R0.x; p.z = R0.z; g.roads._town_folk(g.roads.crowds[own], 0.1)
+	check(Interiors.talkers(g).any(func(q: Dictionary) -> bool: return q.key == R0.key), "%s: you can talk to them" % nm)
+	# a riftstorm: under a roof or out in it
+	p.x = c.x + YornCity.T(id).walk[0]; p.z = c.y + YornCity.T(id).walk[1]; var wet: bool = g.roads.shelter(); p.x = Hs[1].P["in"].x; p.z = Hs[1].P["in"].y
+	check(not wet and g.roads.shelter(), "%s: its roofs keep a riftstorm off, its streets don't" % nm)
+	# gone when you go
+	p.x = c.x; p.z = c.y + 300.0; g.wild.stream(p.x, p.z, true); await frames(8)
+	check(not hs.built.has(id) and not YornCity._live.has(id) and not Interiors.houses.has(own) and not g.roads.crowds.has(own) and not Interiors._paths.has(own) and not is_instance_valid(n)
+		and not g.yorn.stations.any(func(s: Dictionary) -> bool: return s.get("camp", "") == id) and hs.find_children("*", "", true, false).size() <= bare, "%s: 300 m away nothing of it is left" % nm)
+
+
+func frames(n: int) -> void:
+	for i in n: await get_tree().process_frame
+
+
 func _ready() -> void:
 	g = get_parent()
 	await get_tree().process_frame
@@ -157,5 +232,9 @@ func _ready() -> void:
 	Realms.ensure(); g.enter_wild(YornWar.at("calloway") + Vector2(9, 48))
 	ground()
 	await saves()
+	for k in 2:
+		for id: String in YornCity.IDS: await drawn(id)
+	var slow: Array = _ms.keys().filter(func(k: String) -> bool: return _ms[k] > 60.0)
+	check(slow.is_empty(), "no piece of a city holds a frame up (over 60 ms: %s)" % [slow])
 	print("YORNCITYTEST ", "OK" if fails == 0 else "FAILED", " (%d failed)" % fails)
 	get_tree().quit()

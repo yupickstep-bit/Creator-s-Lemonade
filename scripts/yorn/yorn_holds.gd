@@ -14,7 +14,7 @@ static var _cloths := {}
 static func N() -> Dictionary: return YornWar.D().near
 
 
-func tick(_dt: float) -> void:
+func tick(dt: float) -> void:
 	var p = g.player; var Y := y.war()
 	for C in Realms.camps:
 		var d := Vector2(p.x - C.x, p.z - C.z).length()
@@ -23,6 +23,7 @@ func tick(_dt: float) -> void:
 		elif d > float(N().gone): unbuild(C.id)
 		elif built[C.id].own != Y.o[C.id].own and g.turn(): build(C.id)   # it changed hands while you stood there
 	YornWar.live = built.keys()
+	for id: String in YornCity.IDS: YornCity.tick(g, id, dt)
 
 
 func clear() -> void:

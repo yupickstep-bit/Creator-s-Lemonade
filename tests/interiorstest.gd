@@ -287,7 +287,7 @@ func furniture() -> void:
 		var Hd: Dictionary = AldmoorMap.HOMES[k]
 		plans.append(Interiors.plan("home:" + str(k), Hd.r[0], Hd.r[1], Hd.r[2], Hd.r[3], Hd.door, {"set": Hd.set, "beds": int(Hd.beds), "seed": hash("aldmoor:" + str(k)), "t": AldmoorMap.WALL_T}))
 	Realms.ensure()
-	for D2: Dictionary in [Roads.plans, RealmWorld.plans, Places.plans]:
+	for D2: Dictionary in [Roads.plans, RealmWorld.plans, Places.plans, YornCity.plans]:
 		for k in D2: plans.append_array(D2[k] if D2[k] is Array else [D2[k]])
 	plans.append_array(Aldmoor.low_plans)
 	for i in 12:   # villages in the wild: every layout at the sizes they come in

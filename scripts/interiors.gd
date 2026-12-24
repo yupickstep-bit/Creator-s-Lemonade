@@ -920,13 +920,15 @@ static func route(H: Dictionary, spot: Vector2, going_in: bool) -> Array:
 static func street_path(dun: Dungeon, a: Vector2, b: Vector2, area: Rect2i, key: String) -> Array:
 	if not _paths.has(key):
 		var G := PackedByteArray(); G.resize(area.size.x * area.size.y)
+		var F: Array = all().map(func(H: Dictionary) -> PackedFloat32Array: return H.P.foot).filter(func(f: PackedFloat32Array) -> bool:
+			return Rect2(area).grow(maxf(f[2], f[3]) * 1.5).has_point(Vector2(f[0], f[1])))   # the houses standing in it, gathered once: asked again for every tile they took a tenth of a second
 		for j in area.size.y:
 			for i in area.size.x:
 				var x := area.position.x + i; var z := area.position.y + j
 				var free := not dun.tile_wall(x, z) and dun.thin_at(x, z).is_empty()
 				if free:
-					for H: Dictionary in all():
-						if hit_point((H.P as Dictionary).foot, x + 0.5, z + 0.5, 0.0): free = false; break
+					for f: PackedFloat32Array in F:
+						if hit_point(f, x + 0.5, z + 0.5, 0.0): free = false; break
 				G[j * area.size.x + i] = 1 if free else 0
 		_paths[key] = G
 	var G2: PackedByteArray = _paths[key]

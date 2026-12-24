@@ -25,7 +25,8 @@ static func mat(key: String, tint := Color.WHITE, world := false) -> Material:
 	if _mats.has(k): return _mats[k]
 	var m: Material = null
 	var path: String = Art.PBR.get(key, key)
-	if path.contains("/"): m = Art.pack_material(path, tint, true, world)
+	if path.begins_with("yorn/"): m = YornKingdoms.material(path.get_file(), tint, world)   # the Yornlands' own stone, slate, plaster and thatch
+	elif path.contains("/"): m = Art.pack_material(path, tint, true, world)
 	if m == null: m = Art.surface(key, tint, 0.5)
 	_mats[k] = m
 	return m
@@ -136,7 +137,9 @@ static func build(par: Node3D, x: float, z: float, w: float, d: float, y0: float
 	var wallc: Color = o.get("wall", Color("#d8cbb0"))
 	var walls := mat("castle", wallc, true) if stone else mat("plaster", wallc, true)
 	var foot := mat("castle", Color("#8e887e"), true)
-	var timber := mat("ladder", Color("#8a7a68"))
+	var timber := mat("ladder", Color(str(st.get("timber", "#8a7a68"))))
+	var own: bool = st.has("wall")   # a people that builds in stuff of its own (the Yornlands' two crowns)
+	if own: foot = ArchKit.smat(st, "stone"); walls = foot if stone else mat(str(st.wall), Color(str(st.wall_tint)), true)
 	var rk: Array = [o.roof_key, o.get("roof_tint", Color.WHITE)] if o.has("roof_key") else roof_for(o.get("roof", Color("#8a3a22")))
 	if not o.has("roof_key") and not stone and str(st.get("roof", "")) != "": rk = [str(st.roof), Color(st.get("roof_tint", "#ffffff"))]
 	var roofm := mat(str(rk[0]), rk[1])
@@ -146,7 +149,8 @@ static func build(par: Node3D, x: float, z: float, w: float, d: float, y0: float
 	var gap := 0.0
 	var recess: float = 0.0 if hollow else float(o.get("recess", 0.0))   # a doorway cut this deep into a solid house (DoorKit builds the passage in it)
 	var rw: float = float(o.get("recess_w", 1.6)); var rh: float = float(o.get("recess_h", 2.2))
-	if hollow: gap = _open_walls(n, x, z, w, d, y0, h, side, walls, stone, wt, float(o.get("gap", 0.0)), o.get("glass", false) and o.get("windows", true), h0 * 0.6)
+	var dh: float = o.get("door_h", 2.4 if stone else 2.0)
+	if hollow: gap = _open_walls(n, x, z, w, d, y0, h, side, walls, dh, wt, float(o.get("gap", 0.0)), o.get("glass", false) and o.get("windows", true), h0 * 0.6)
 	elif recess > 0.0: _notched(n, x, z, x + w, z + d, y0, y0 + h, side, rw, recess, rh, walls)
 	else: _box(n, Vector3(w, h, d), Vector3(cx, y0 + h / 2.0, cz), walls)
 	var fh: float = o.get("foot_h", 0.45)   # the footing's height (a house built against another takes a lower one, so their tops don't share a plane)
@@ -188,7 +192,7 @@ static func build(par: Node3D, x: float, z: float, w: float, d: float, y0: float
 	var fx := cx + nv.x * w / 2.0; var fz := cz + nv.y * d / 2.0
 	var ry := atan2(nv.x, nv.y)
 	var ux := cos(ry); var uz := -sin(ry)
-	var dw := 1.5 if stone else 1.1; var dh := 2.4 if stone else 2.0
+	var dw := 1.5 if stone else 1.1
 	if hollow: dw = gap
 	# the leaf and its frame stand proud of the footing, which would otherwise run across the doorway
 	if recess > 0.0: pass   # the caller stands its own double doors in the doorway (DoorKit.model)
@@ -240,7 +244,7 @@ static func build(par: Node3D, x: float, z: float, w: float, d: float, y0: float
 		# its foot 17 cm under the eaves: inside the wall plate (2.8..3.0 on a 3 m house), never in the plane of its underside
 		# (a house you walk into: inside its ceiling boards, not showing under them)
 		var dn := 0.05 if hollow else 0.17
-		_box(n, Vector3(0.7, rise + 0.8 + dn, 0.7), Vector3(cx + cp.x, y0 + h - dn + (rise + 0.8 + dn) / 2.0, cz + cp.z), mat("castle", Color("#7a746c"), true))
+		_box(n, Vector3(0.7, rise + 0.8 + dn, 0.7), Vector3(cx + cp.x, y0 + h - dn + (rise + 0.8 + dn) / 2.0, cz + cp.z), foot if own else mat("castle", Color("#7a746c"), true))
 		_box(n, Vector3(0.86, 0.14, 0.86), Vector3(cx + cp.x, y0 + h + rise + 0.82, cz + cp.z), foot)
 	if hollow and o.get("glass", false) and o.get("windows", true) and span >= 4.0: _glass_windows(n, fx, fz, nv, ry, ux, uz, span, y0 + h0 * 0.6, wt, st)
 	ArchKit.house(n, {"x": x, "z": z, "w": w, "d": d, "y0": y0, "h": h, "h0": h0, "side": side, "stone": stone, "hollow": hollow, "wall_t": wt,
@@ -306,10 +310,9 @@ const WIN_H := 0.85
 
 ## four walls t thick (a tile by default), the door's wall split round the doorway with a lintel over it; returns the
 ## doorway's width. glass: the door's wall also has its two windows cut out (_glass_windows fills them).
-static func _open_walls(n: Node3D, x: float, z: float, w: float, d: float, y0: float, h: float, side: String, walls: Material, stone: bool,
+static func _open_walls(n: Node3D, x: float, z: float, w: float, d: float, y0: float, h: float, side: String, walls: Material, dh: float,
 		t: float = WALL_T, gap: float = 0.0, glass := false, win_y := 1.8) -> float:
 	if gap <= 0.0: gap = gap_of(w, d, side)
-	var dh := 2.4 if stone else 2.0
 	var cx := x + w / 2.0; var cz := z + d / 2.0
 	var along_d: bool = side in ["n", "s"]
 	var c: float = cx if along_d else cz
@@ -397,7 +400,7 @@ static func _glass_windows(n: Node3D, fx: float, fz: float, nv: Vector2, ry: flo
 static func _room(n: Node3D, x: float, z: float, w: float, d: float, y0: float, h: float, o: Dictionary, t: float = WALL_T) -> void:
 	var iw := w - t * 2.0; var idp := d - t * 2.0
 	var c := Vector3(x + w / 2.0, y0, z + d / 2.0)
-	var planks := mat("wood", Color("#a08868"))
+	var planks: Material = o.get("floor", mat("wood", Color("#a08868")))
 	# the floor, laid round any hole in it (o.floor_hole: Rect2 on the ground, the Stair-Keep's stairwell)
 	var fr := Rect2(x + t - 0.01, z + t - 0.01, iw + 0.02, idp + 0.02)
 	for q: Rect2 in rect_minus(fr, o.get("floor_hole", Rect2())):
