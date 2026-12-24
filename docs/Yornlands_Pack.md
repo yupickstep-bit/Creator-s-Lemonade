@@ -15,6 +15,8 @@ Ids in `data/creatures.json`: gb_thornmaw, gb_glasswing, gb_hollow_matriarch, gb
 
 ## 3. Cocoons
 `assets/models/yorn/cocoon_stage1..5.glb` and `yornheart.glb`. Glow strength rises each stage.
+The five are one cocoon cracking open: same foot, same plates, same origin. They share their stone textures (`cocoon_shell_*`, `cocoon_core_*`), which the .glb files name instead of carrying them, so keep the pictures beside them; only the light (`cocoon_stage<k>_*_emission`) is each stage's own.
+3.3 m high (stage 5, its top gone, 2.1 m), the chest toward -Z. The empty node `core` is the middle of the heart: the place for a light.
 Hatch burst: swap stage 5 for a GPUParticles3D burst plus the creature; scale `emission_energy_multiplier` from 2.5 to 8 over 0.6 s first.
 
 ## 4. Kingdom kits (capitals and outposts)
