@@ -210,6 +210,10 @@ func _lying(dt: float) -> void:
 func _seen(x: float, z: float) -> bool: return Vector2(x - g.player.x, z - g.player.z).length() < g.far_off() and g.in_view(x, z)
 
 
+## somebody could stand there, and you wouldn't see him come
+func _free(q: Vector2) -> bool: return not g.dun.collide(q.x, q.y, 0.35) and not _seen(q.x, q.y)
+
+
 ## too many at once (you turned the quality down): the farthest you don't see goes
 func _spare() -> void:
 	if room() >= 0: return
@@ -240,7 +244,7 @@ func _think(u: Dictionary, dt: float) -> void:
 		if u.see <= 0.0 or (f == null and u.foe != 0): u.see = randf_range(0.4, 0.7); u.foe = _foe_for(u); f = _who(u.foe)
 		if f != null: _fight(u, f, dt)
 		else: _duty(u, dt)
-	if by.has(u.id): _apart(u, d); _stand(u)
+	if by.has(u.id): _apart(u, d, dt); _stand(u)
 
 
 ## whom he fights: a monster, a soldier's dictionary, or null once there is nobody
@@ -354,8 +358,8 @@ func _step(a: Dictionary, mv: Vector2) -> void:
 		a.x += q.x; a.z += q.y; return
 
 
-## they give each other room, and you
-func _apart(u: Dictionary, you: float) -> void:
+## they give each other room, and you: a metre a second at most
+func _apart(u: Dictionary, you: float, dt: float) -> void:
 	if (_frame + int(u.id)) % 4: return
 	var mv := Vector2.ZERO
 	for o in units:
@@ -363,7 +367,7 @@ func _apart(u: Dictionary, you: float) -> void:
 		var r := 0.75 if u.horse == null and o.horse == null else 1.5
 		if absf(dx) < r and absf(dz) < r and o.id != u.id: mv += _away(dx, dz, u.id, r)
 	if you < 0.9: mv += _away(u.x - g.player.x, u.z - g.player.z, u.id, 0.9)
-	if mv != Vector2.ZERO: _step(u, mv.limit_length(0.12))
+	if mv != Vector2.ZERO: _step(u, mv.limit_length(dt * 4.0))
 
 
 static func _away(dx: float, dz: float, id: int, r: float) -> Vector2:
@@ -377,7 +381,9 @@ func _stand(u: Dictionary) -> void:
 	if n.sit != (h != null) and n.model != null: n.sit = h != null; n.find_child("fist", true, false).plumb = n.sit
 	if h != null: h.position = n.position; h.rotation.y = u.yaw; n.position += h.basis * _saddle(h, n)
 	elif u.hop > 0.0: n.position = n.position.lerp(u.from, u.hop) + Vector3.UP * sin(u.hop * PI) * 0.2
-	if n.motion != null: n.motion.walk_clip = "folk/walk_march" if u.job == "band" else "folk/walk_plain"
+	if n.motion == null: return
+	n.motion.walk_clip = "folk/walk_march" if u.job == "band" else "folk/walk_plain"
+	if u.job == "band" and u.foe == 0: n.motion.running = false   # (else one nudge from behind, and he runs on at a marching pace)
 
 
 # ---------------------------------------------------------------- riders
@@ -670,13 +676,14 @@ func band(id: String) -> bool:
 	var W := _road(c, B.from)
 	if W.size() < 2: return false
 	var own: String = Y.o[id].own; var side: String = YornWar.foe_of(own) if own != "" else YornWar.KS.pick_random()
-	var u0 := W[0].direction_to(W[mini(4, W.size() - 1)]); var pair := 1.0; var row := 0.95
+	var u0 := W[0].direction_to(W[mini(4, W.size() - 1)]); var pair := 1.0; var row := 0.95; var k := 0
 	for i in n:
 		var u := _man(side, W[0], "band", id, c + Vector2.from_angle(i * TAU / n) * 1.3); u.way = W.duplicate(); u.yaw = atan2(u0.x, u0.y); u.face = u.yaw; u.ride = _rides(u)
 		if u.ride: pair = float(T.ride.pair); row = float(T.ride.row)
-		u.off = pair * (0.5 if i % 2 else -0.5)
-		var q := W[0] - u0 * row * (i / 2) + u0.orthogonal() * float(u.off)
-		if not g.dun.collide(q.x, q.y, 0.35) and g.dun.los(q.x, q.y, W[0].x, W[0].y): u.x = q.x; u.z = q.y
+		while k < 16:   # two abreast, one pair behind the other
+			u.off = pair * (0.5 if k % 2 else -0.5)
+			var q := W[0] - u0 * row * (k / 2) + u0.orthogonal() * float(u.off); k += 1
+			if _free(q) and g.dun.los(q.x, q.y, W[0].x, W[0].y): u.x = q.x; u.z = q.y; break
 	_band = {"id": id, "side": side, "t": 0.0, "until": g.time + float(B.most), "go": false}
 	Sfx.play_at("fight", "horn_" + side, Vector3(W[0].x, Wild.gy(W[0].x, W[0].y) + 2.0, W[0].y), 0.0, 1.0, 190.0)
 	_say("band" if own != "" else "empty", side, id)
@@ -812,7 +819,7 @@ func hunt(side: String) -> bool:
 	if W.size() < 2: return false
 	for i in n:
 		var q := W[0] + Vector2.from_angle(i * TAU / n) * 0.9
-		_man(side, q if not g.dun.collide(q.x, q.y, 0.35) else W[0], "hunt")
+		_man(side, q if _free(q) else W[0], "hunt")
 	_say("hunt", side)
 	return true
 
@@ -879,6 +886,8 @@ func _claiming() -> void:
 			for k in int(C.n):
 				var h := at + Vector2.from_angle(a + (k - (C.n - 1) * 0.5) * 0.45) * Strikes.roll(T.claim.ring)
 				if g.dun.collide(h.x, h.y, 0.35): h = at + (h - at) * 0.7
-				var u := _man(side, W[0] + Vector2.from_angle(k * 2.0) * 0.8 if not W.is_empty() else h, "claim", "", h)
+				var q := h if W.is_empty() else W[0] + Vector2.from_angle(k * 2.0) * 0.8
+				if not _free(q): q = at if W.is_empty() else W[0]
+				var u := _man(side, q, "claim", "", h)
 				u.cid = cid; u.way = W.duplicate(); u.face = atan2(at.x - h.x, at.y - h.y); u.yaw = u.face
 			return

@@ -210,7 +210,7 @@ func tick(dt: float, sp: float, near: float) -> void:
 	if f.atk_t > 0.0:
 		want = f._clip_for_attack(); blend = num("blend.attack_in", 0.08); once = ""
 	elif f.sit:
-		want = "rider_gallop" if f.walk > 0.3 else "rider_idle"
+		want = "rider_gallop" if vs > 2.2 else "rider_idle"   # (a horse that walks doesn't bounce him)
 	elif f.rest.begins_with("sit"):
 		once = ""; want = _seated(near); blend = num("blend.sit", 0.5)
 	elif walk_t > 0.0:

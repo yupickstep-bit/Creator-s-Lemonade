@@ -32,7 +32,7 @@ func run(secs: float, until := Callable()) -> bool:
 	for i in ceili(secs / 0.05):
 		if until.is_valid() and until.call(): return true
 		whole(); g._process(0.05)
-		if i % 8 == 7: await get_tree().process_frame
+		if i % 16 == 15: await get_tree().process_frame
 	return until.is_valid() and until.call()
 
 
@@ -46,7 +46,7 @@ func fresh(own: String, at: Vector2, gar := 100.0) -> void:
 	t.clear(); hush()
 	p.x = at.x; p.z = at.y; p.jy = 0.0; p.swing = 0.0; p.max_hp = 1e9; p.hp = 1e9; look_at_(W)
 	g.wild.stream(at.x, at.y, true)
-	await frames(20)
+	await frames(8)
 	hush()
 	await run(3.0, func(): return y.holds.built.has("thal") and t.units.all(func(u): return u.node != null))
 	await frames(2)
@@ -97,7 +97,7 @@ func _ready() -> void:
 	g.enter_wild(W + Vector2(0, 12)); y.clock()
 	await frames(8)
 	var only := OS.get_environment("YT").split(",", false)
-	for k in ["garrison", "ride", "blow", "beast", "raid", "back", "overrun", "band", "yours", "hostile", "hunt", "escort", "claim", "leave", "cost"]:
+	for k in ["garrison", "ride", "blow", "beast", "raid", "back", "overrun", "band", "yours", "hostile", "hunt", "escort", "claim", "leave", "cost", "quit"]:
 		if only.is_empty() or k in only:
 			var t0 := Time.get_ticks_msec()
 			await call("_" + k)
@@ -158,7 +158,7 @@ func armed(m: Node3D) -> bool:
 func _ride() -> void:
 	await fresh("saelith", W + Vector2(0, 14))
 	var R: Array = t.units.filter(func(u): return u.horse != null)
-	check(R.size() == int(t.T.ride.post) and R.all(func(u): return u.kind == "lancer" and u.node.sit and at(u).distance_to(u.home) < 0.8), "%d of Saelith's lancers sit their horses at their posts" % R.size())
+	check(R.size() == int(t.T.ride.post) and R.all(func(u): return u.kind == "lancer" and u.node.sit and u.node.motion.cur == "rider_idle" and at(u).distance_to(u.home) < 0.8), "%d of Saelith's lancers sit their horses at their posts (%s)" % [R.size(), R.map(func(u): return u.node.motion.cur)])
 	var u: Dictionary = R[0]; var S: Skeleton3D = u.node.model.find_children("*", "Skeleton3D", true, false)[0]
 	u.node.anim.play("rider_idle", 0.0); u.node.anim.seek(0.3, true); await frames(2)
 	var H: Transform3D = u.horse.global_transform.affine_inverse(); var B := {}
@@ -261,6 +261,19 @@ func _beast() -> void:
 	var e3 = beast(YornHolds.guards("thal")[2] * 1.1 - W * 0.1, "golem"); e3.hp = 1.0; n0 = p.kills
 	await run(20.0, func(): return not is_instance_valid(e3) or not e3 in g.enemies)
 	check(not (is_instance_valid(e3) and e3 in g.enemies) and p.kills == n0, "one you never touched is not")
+	# two fights side by side: those at the soldiers take nobody's turn at you
+	nobody(); look_at_(W); var ahead := (W - you()).normalized(); var L: Array = []
+	for i in 3: L.append(beast(you() + ahead.rotated(i - 1.0) * 4.0, "beetle"))
+	for i in 2: L[i * 2].sk_ph = 1; L[i * 2].set_meta("yw", {"u": 0, "by": 0, "by_t": -99.0, "t": g.time + 99.0, "ok": true, "side": ""})
+	var wait: bool = not g.strikes.my_turn(L[1])
+	for i in 2: L[i * 2].get_meta("yw").u = t.units[i].id
+	check(wait and g.strikes.my_turn(L[1]), "two that strike at soldiers don't hold up the one that is after you")
+	# a Great Beast is worn down to a point, and the rest is yours
+	nobody(); var b = beast(you() + ahead * 5.0, "golem", false); b.m = b.m.duplicate(); b.m.boss = true
+	t._strike(t.units[0].id, "varrowmark", b, 16.0); var one: float = 1.0 - b.hp / b.max_hp
+	for i in 400: t._strike(t.units[0].id, "varrowmark", b, 16.0)
+	check(absf(one - 0.0015) < 0.0002 and absf(b.hp / b.max_hp - 0.6) < 0.001, "a blow takes %.2f %% off a Great Beast, and all of them together leave it %.0f %%" % [one * 100.0, 100.0 * b.hp / b.max_hp])
+	nobody()
 
 
 # ---------------------------------------------------------------- a raid, without you
@@ -305,6 +318,8 @@ func _back() -> void:
 	check(D.any(func(q): return q.distance_to(born.get("at", Vector2.INF)) < 2.5), "out of a tent, or in at a gate")
 	await run(20.0, func(): return t.units.all(func(v): return at(v).distance_to(v.home) < 0.8))
 	check(t.units.size() == 6 and t.units.all(func(v): return at(v).distance_to(v.home) < 0.8), "and takes the empty post")
+	p.yaw += PI; await run(1.0)
+	check(t._fallen.is_empty(), "the dead man is taken away once you don't look")
 	Y.o.thal.gar = 31.0
 	for i in 3: t._wound(t.units[0], 9999.0)
 	Y.o.thal.gar = 31.0; t._back.thal = g.time + 1.0; await run(14.0)
@@ -341,17 +356,23 @@ func _band() -> void:
 	var bridge := false; var way: PackedVector2Array = B[0].way
 	for q in way: if g.wild.tile(floori(q.x), floori(q.y)) == Wild.T_BRIDGE: bridge = true
 	print("  (%d m to go, %s)" % [way.size(), "over a bridge" if bridge else "no bridge"])
-	var ids: Array = B.map(func(u): return u.id); var body: Array = B.map(func(u): return u.node)
+	# at the engine's own pace, as you would see them come
+	await run(3.0, func(): return t._band.go)
+	var clips := {}; var foot := 0; var ride := 0
+	for i in 90:
+		await frames(1); hush()
+		if i < 20: continue
+		for u in B: clips[u.node.motion.cur] = int(clips.get(u.node.motion.cur, 0)) + 1
+		ride += B.filter(func(u): return u.horse != null).size(); foot += B.filter(func(u): return u.horse == null).size()
+	check(foot > 0 and ride > 0 and clips.get("folk/walk_march", 0) > foot * 0.9 and clips.get("rider_idle", 0) > ride * 0.9, "they come marching, the riders at a walk (%s)" % clips)
+	var ids: Array = B.map(func(u): return u.id)
 	var seen := {"new": 0}; var known := {}
 	for u in t.units: known[u.id] = true
-	var marched := {}
 	var taken: bool = await run(90.0, func():
 		for u in t.units:
 			if not known.has(u.id): known[u.id] = true; if t._seen(u.x, u.z): seen.new += 1
-			if u.node != null and u.node.motion != null and "walk_march" in str(u.node.motion.cur): marched[u.id] = true
 		return Y.o.thal.own == "saelith")
 	check(taken, "nobody left to stop them: Cinderwatch changes hands while you watch")
-	check(not marched.is_empty(), "they came marching")
 	await run(1.0, func(): return y.holds.built.thal.own == "saelith")
 	await run(1.0)
 	var G := men("post")
@@ -439,6 +460,9 @@ func _hunt() -> void:
 	await fresh("saelith", off(60.0, 70.0))
 	check(not t.hunt("saelith"), "a crown with nothing against you sends nobody")
 	Y.st.saelith = -40
+	var here := you(); var safe: Vector2 = SafeZone.zones(g)[0].rect.get_center(); p.x = safe.x; p.z = safe.y
+	check(SafeZone.near(g, p.x, p.z) and not t.hunt("saelith"), "nobody comes after you where it is safe")
+	p.x = here.x; p.z = here.y
 	var ok: bool = t.hunt("saelith")
 	check(ok and told("found your trail"), "a crown that hates you sends three after you")
 	check(not t.hunt("saelith"), "one party at a time")
@@ -491,11 +515,13 @@ func _escort() -> void:
 func _claim() -> void:
 	await fresh("varrowmark", W + Vector2(0, 30))
 	var c := off(50.0, 60.0); look_at_(c * 2.0 - you()); p.yaw += PI
-	t.gather(3, c.x, c.y, 2); t.gather(3, c.x, c.y, 2)
-	await run(8.0, func(): return men("claim").size() >= 6)
+	t.gather(3, c.x, c.y, 2); t.gather(3, c.x, c.y, 2); var come := {}
+	await run(8.0, func():
+		for u in men("claim"): if not come.has(u.id): come[u.id] = t._seen(u.x, u.z)
+		return men("claim").size() >= 6)
 	var L := men("claim"); var S := {}
 	for u in L: S[u.side] = int(S.get(u.side, 0)) + 1
-	check(S.size() == 2 and S.values().all(func(n): return n >= 2 and n <= 4), "round a cocoon: men of both crowns (%s)" % S)
+	check(S.size() == 2 and S.values().all(func(n): return n >= 2 and n <= 4) and not true in come.values(), "round a cocoon: men of both crowns, none of whom you saw come (%s)" % S)
 	var ids: Array = L.map(func(u): return u.id)
 	await run(60.0, func(): return ids.any(func(i): return not t.by.has(i)))
 	check(ids.any(func(i): return not t.by.has(i)) or L.any(func(u): return u.hp < u.max), "and they fight over it")
@@ -529,6 +555,13 @@ func _leave() -> void:
 			check(t.get_child_count() == 0 and B.all(func(b): return not is_instance_valid(b) or b.is_queued_for_deletion()), "nor any of their bodies")
 			g.enter_wild(W + Vector2(0, 14)); await frames(6)
 	await frames(30)
+
+
+func _quit() -> void:
+	await fresh("varrowmark", W + Vector2(0, 16)); Y.st.saelith = -40
+	g.shattered.raid(W.x, W.y, 8, Wild.level_at(W.x, W.y)); t.band("thal"); t.hunt("saelith"); await run(4.0)
+	var n: int = t.units.size() + foes().size(); g.to_title(); await frames(3)
+	check(n > 6 and t.units.is_empty() and foes().is_empty() and t._strays.is_empty() and t.get_child_count() == 0, "back to the title in the middle of a fight of %d: nobody of them is left" % n)
 
 
 # ---------------------------------------------------------------- what it costs
