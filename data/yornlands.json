@@ -120,7 +120,7 @@
 		"duskmane": {"body": "minotaur", "gmodel": "gb_duskmane", "drawn": 1.0}}
 },
 "city": {
-	"_": "Varrowhold and Lanmere Court (yorn_city.gd)"
+	"_": "Varrowhold and Lanmere Court (yorn_city.gd): their gates, streets, houses, people and goods are plans, not numbers, and stand in homes_yorn.json"
 },
 "troops": {
 	"_": "the two crowns' soldiers near you (yorn_troops.gd). cap: how many at once, and on Light and Potato. far: further off than this they think every other frame. hp: a man's health (times his crown's def); blow: what his blow takes off another man (times his crown's att); cd: how long he waits after one; reach: from his middle to whom he strikes (to the skin of a big one); slack: how much further off it may be when the blow lands",

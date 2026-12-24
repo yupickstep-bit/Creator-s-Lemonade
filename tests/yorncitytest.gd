@@ -56,20 +56,22 @@ func reached(B: PackedByteArray, c: Vector2, q: Vector2) -> bool:
 	return false
 
 
-## how far from the city's middle you can walk from here without going through it (in whole metres; 170 is out in the open)
-func away(c: Vector2, from: Vector2) -> int:
+## how far from a stronghold's middle you can walk from here, never nearer to it than `keep` (in whole metres; 170 is out in the open)
+func away(c: Vector2, from: Vector2, keep := YornCity.WALL + 1) -> int:
 	var o := Vector2i(c.floor()); var seen := {Vector2i(from.floor()): true}; var Q: Array[Vector2i] = [Vector2i(from.floor())]; var far := 0; var h := 0
 	while h < Q.size() and far < 170:
 		var q := Q[h]; h += 1
 		for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 			var n := q + d; var r := (n - o).abs(); var m := maxi(r.x, r.y)
-			if seen.has(n) or m < YornCity.WALL + 1 or g.dun.is_wall(n.x + 0.5, n.y + 0.5): continue
+			if seen.has(n) or m < keep or g.dun.is_wall(n.x + 0.5, n.y + 0.5): continue
 			seen[n] = true; Q.append(n); far = maxi(far, m)
 	return far
 
 
 func ground() -> void:
 	check(outposts() == OUTPOSTS, "the eight outposts' ground and walls are what they were (%d)" % outposts())
+	var cut: Array = Realms.camps.map(func(C: Dictionary) -> String: return C.id).filter(func(id: String) -> bool: return not YornCity.has(id) and away(YornWar.at(id), g.yorn.holds.gates(id)[0], 0) < 170)
+	check(cut.is_empty(), "each of them can still be walked to (not: %s)" % [cut])
 	for id: String in YornCity.IDS:
 		var c := YornWar.at(id); var o := Vector2i(c.floor()); var nm := YornWar.hold_name(id); g.wild.stream(c.x, c.y, true)
 		# the ground: whole, level, and told the same way at every chunk's edge
@@ -150,6 +152,7 @@ func saves() -> void:
 
 
 var _ms := {}   # a piece of a city -> the fewest milliseconds it took (its first time reads files too)
+var _drawn := {}   # a city -> how many things are drawn, one time and the next
 
 ## the city as it is drawn: how long each piece takes, what is there when the last one stands, and what is left when you go
 func drawn(id: String) -> void:
@@ -164,12 +167,14 @@ func drawn(id: String) -> void:
 		var f: Callable = L.pop_front(); t0 = Time.get_ticks_usec(); f.call(); var ms := (Time.get_ticks_usec() - t0) / 1000.0
 		var k := "%s %s%s" % [nm, f.get_method(), f.get_bound_arguments().filter(func(q) -> bool: return q is int or (q is String and not q in YornCity.IDS))]
 		_ms[k] = minf(ms, _ms.get(k, INF)); worst.append([ms, k])
+	var at: Vector2 = YornCity.plans[id][1]["in"]; p.x = at.x; p.z = at.y   # (in the barracks)
 	worst.sort(); print("SLOWEST build %.0f, " % first, worst.slice(-6).map(func(q: Array) -> String: return "%s %.0f" % [q[1], q[0]]))
 	await frames(30)
 	var n: Node3D = hs.built[id].n; var t := YornCity.T(id); var Hs: Array = Interiors.houses.get(own, [])
+	_drawn.get_or_add(id, []).append(n.find_children("*", "GeometryInstance3D", true, false).size())
 	# every house with its leaves, and the nearest furnished
 	check(Hs.size() == t.houses.size() and Hs.all(func(H: Dictionary) -> bool: return H.doors.size() == 1 and H.doors[0].leaves.size() >= 1 and H.doors[0].leaves.all(func(l: Dictionary) -> bool: return is_instance_valid(l.node)))
-		and Hs.any(func(H: Dictionary) -> bool: return H.fur != null), "%s: %d houses stand, each with a door that swings, and those near you are furnished" % [nm, Hs.size()])
+		and Hs[1].fur != null and Hs[1].fur.get_child_count() > 0, "%s: %d houses stand, each with a door that swings, and the one you are in is furnished" % [nm, Hs.size()])
 	var Z = load("res://tests/zfighttest.gd").new(); Z.g = g; Z.judge(n, nm); fails += Z.fails; Z.free()
 	# whose it is
 	var words := " | ".join(n.find_children("*", "Label3D", true, false).map(func(l: Label3D) -> String: return l.text.replace("\n", ", ")))
@@ -232,8 +237,10 @@ func _ready() -> void:
 	Realms.ensure(); g.enter_wild(YornWar.at("calloway") + Vector2(9, 48))
 	ground()
 	await saves()
-	for k in 2:
+	for q: String in ["high", "potato"]:   # twice over: the best looks and the plainest
+		Settings.S.quality = q
 		for id: String in YornCity.IDS: await drawn(id)
+	for id: String in YornCity.IDS: check(_drawn[id][1] < _drawn[id][0] * 0.9, "%s: Low draws less of it %s" % [YornWar.hold_name(id), _drawn[id]])
 	var slow: Array = _ms.keys().filter(func(k: String) -> bool: return _ms[k] > 60.0)
 	check(slow.is_empty(), "no piece of a city holds a frame up (over 60 ms: %s)" % [slow])
 	print("YORNCITYTEST ", "OK" if fails == 0 else "FAILED", " (%d failed)" % fails)

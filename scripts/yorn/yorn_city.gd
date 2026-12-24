@@ -152,10 +152,14 @@ static func _round(c: Vector2, at: Vector2, r: float) -> void:
 	for k in 4: _solid(c, at, r * 0.924, r * 0.383, k * PI / 4.0)
 
 
-## a way out of a gate, 3 tiles wide: a bridge over the chasm as far as there is one, then a stretch with nothing in the way
+## the way out of a gate, 3 tiles wide: over the first chasm if one begins within a few steps, then a stretch with nothing in the way
 static func _bridge(C: Dictionary, u: Vector2i, o: Vector2i, v: Vector2i) -> void:
-	var at := Vector2i(C.x, C.z) + o; var n := HALF + 1
-	while n < 110 and Wild.sp_f((at + u * n).x >> 2, (at + u * n).y >> 2) != 0: n += 1
+	var at := Vector2i(C.x, C.z) + o
+	var pit := func(n: int) -> bool: return [-1, 0, 1].any(func(w: int) -> bool: var q: Vector2i = at + u * n + v * w; return Wild.sp_f(q.x >> 2, q.y >> 2) != 0)
+	var n := HALF + 1
+	while n < HALF + 9 and not pit.call(n): n += 1
+	if not pit.call(n): n = HALF + 1
+	while n < 110 and pit.call(n): n += 1
 	for k in range(HALF + 1, n + 9):
 		for w in range(-2, 3):
 			var q := at + u * k + v * w
@@ -189,6 +193,7 @@ static func _fit(P: Dictionary, L: Array) -> void:
 # ---------------------------------------------------------------- built round you, a piece a frame (YornHolds)
 
 const LOW := -HomeKit.FLOOR   # where furniture stands out of doors, so that its feet touch the ground
+const GOLD := Color("#c89a3a")
 const STUFF := {"varrowmark": ["varrow_basalt", "varrow_basalt_floor", "varrow_slate", "varrow_iron", "varrow_timber", "varrow_cloth"],
 	"saelith": ["saelith_riverstone", "saelith_plaster", "saelith_dome", "saelith_thatch", "saelith_timber", "saelith_cloth"]}
 
@@ -199,7 +204,7 @@ static func build(g, id: String, n: Node3D) -> void:
 	for nm: String in STUFF[t.side]: L.append(YornKingdoms.material.bind(nm))   # its textures first: all of them in one frame was a stumble at the gate
 	L.append_array([_walls.bind(id, n), _models.bind(id, n), _paving.bind(g, id, n)])
 	for i in t.houses.size(): L.append(_house.bind(g, id, V, i))
-	L.append_array([_palace.bind(id, V), _posts.bind(id, n), _holy.bind(id, n), _signs.bind(id, n)])
+	L.append_array([_doors.bind(id), _palace.bind(id, V), _posts.bind(id, n), _holy.bind(id, n), _signs.bind(id, n)])
 	for k in 3: L.append(_props.bind(id, n, k))
 	for i in t.houses.size():
 		if Roads.SHOPK.has(t.houses[i].get("id", "")): L.append(_trade.bind(g, id, V, i))
@@ -224,6 +229,10 @@ static func tick(g, id: String, dt: float) -> void:
 	while not L.is_empty() and g.turn(): (L.pop_front() as Callable).call()
 	for R: Dictionary in V.horses:
 		if R.root.global_position.distance_to(Vector3(g.player.x, 0, g.player.z)) < 45.0: Mounts.anim(R, dt, 0.0, "idle", g.time)
+
+
+static func _water() -> Material:
+	var m := StandardMaterial3D.new(); m.albedo_color = Color("#4a7890"); m.roughness = 0.12; m.metallic = 0.25; return m
 
 
 static func _style(id: String) -> Dictionary: return ArchKit.style(str(T(id).side))
@@ -265,10 +274,10 @@ static func _paving(g, id: String, n: Node3D) -> void:
 		for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 			var o := q + d
 			if at.has(o) or maxi(absi(o.x), absi(o.y)) >= WALL or g.wild.tile(C.x + o.x, C.z + o.y) != Wild.T_PLAZA: continue
-			if d.x: kerb.append(Transform3D(Basis.from_scale(Vector3(0.26, 0.22, 1)), Vector3(q.x + d.x * 0.63, 0, q.y)))
+			if d.x: kerb.append(Transform3D(Basis.from_scale(Vector3(0.26, 0.22, 0.98)), Vector3(q.x + d.x * 0.63, 0, q.y)))   # (a joint between any two)
 			else:   # (along x a finger higher, and round the outer corners)
 				var a := 0.5 if at.has(q + Vector2i(-1, 0)) else 0.76; var b := 0.5 if at.has(q + Vector2i(1, 0)) else 0.76
-				kerb.append(Transform3D(Basis.from_scale(Vector3(a + b, 0.24, 0.26)), Vector3(q.x + (b - a) / 2.0, 0, q.y + d.y * 0.63)))
+				kerb.append(Transform3D(Basis.from_scale(Vector3(a + b - 0.02, 0.24, 0.26)), Vector3(q.x + (b - a) / 2.0, 0, q.y + d.y * 0.63)))
 	var pm := PlaneMesh.new(); pm.size = Vector2.ONE
 	ArchKit.multi(n, pm, lay[1], ArchKit.mat(st.street, Color(str(st.street_tint)))); ArchKit.multi(n, pm, lay[2], ArchKit.mat(st.plaza, Color(str(st.plaza_tint))))
 	if ArchKit.on("kerbs"): ArchKit.multi(n, ArchKit.box_mesh(Vector3.ONE), kerb, ArchKit.smat(st, "trim"))
@@ -279,6 +288,8 @@ static func _models(id: String, n: Node3D) -> void:
 	var by := {}
 	for q: Array in T(id).kit: by.get_or_add(q[0], []).append(ArchKit.xf(Vector3(q[1], 0, q[2]), int(q[3]) * PI / 2.0, Vector3(q[4], q[5], q[6])))
 	for m: String in by: ArchKit.multi(n, _k(m, id), by[m], null, false)
+	var pm := PlaneMesh.new(); pm.size = Vector2(5.7, 5.7)   # reeds stand in water
+	ArchKit.multi(n, pm, by.get("saelith_reed_farm", []).map(func(X: Transform3D) -> Transform3D: return X.translated(Vector3(0, 0.07, 0))), _water())
 
 
 ## one house
@@ -287,11 +298,10 @@ static func _house(g, id: String, V: Dictionary, i: int) -> void:
 	var o := {"style": side, "iron": side == "varrowmark"}
 	if hid == "hall":
 		P.wool = Color(str(YornWar.kd(side).col))
-		o.merge({"stone": true, "h": 6.6, "rise": 5.2, "door_h": 2.95, "windows": false, "chimney": false, "lamp": false, "floor": ArchKit.mat(st.street, Color(str(st.street_tint))),
+		o.merge({"stone": true, "h": 6.6, "rise": 5.2, "door_h": 2.95, "windows": false, "chimney": false, "lamp": false, "floor": ArchKit.mat(st.floor, Color(str(st.floor_tint))),
 			"roof_key": st.roof, "roof_tint": Color(str(st.roof_tint))})
-	var H := Interiors.shell(V.w, P, 0.0, o); Interiors.add("y:" + id, H)
+	Interiors.add("y:" + id, Interiors.shell(V.w, P, 0.0, o))
 	if h.has("n") and hid != "inn": g.roads._sign(V.w, P, 0.0, h.n, Color("#f0d08a"))
-	if hid == "hall": _doors(id, H)
 
 
 const HORSES := [[-2.4, 2.1, "#6a4a30", "#2a1c14"], [2.4, 2.1, "#b8b0a4", "#6a645c"]]   # in the stables: across, from the back wall, coat, mane
@@ -305,14 +315,14 @@ static func _horse(g, id: String, V: Dictionary, e: Array) -> void:
 
 ## the hall's own way in: Aldmoor's tall doors under a carved porch, in the stone of this palace, without the gold sun and crest
 ## of Aldmoor over them
-static func _doors(id: String, H: Dictionary) -> void:
-	var P: Dictionary = H.P; var nv: Vector2 = P.nv; var st := _style(id); var f: Vector2 = (P.door as Vector2) + nv * float(P.t) / 2.0
+static func _doors(id: String) -> void:
+	var H: Dictionary = Interiors.houses["y:" + id][0]; var P: Dictionary = H.P; var nv: Vector2 = P.nv; var st := _style(id); var f: Vector2 = (P.door as Vector2) + nv * float(P.t) / 2.0
 	for l: Dictionary in H.doors[0].leaves: l.node.queue_free()
 	var par: Node3D = (H.node as Node3D).get_parent(); var M := DoorKit.model(par, "castle_doors", _at(f), float(P.yaw) + PI)
 	for mi: MeshInstance3D in M.node.find_children("*", "MeshInstance3D", true, false):
 		var wear: Array = range(mi.mesh.get_surface_count()).map(func(s: int) -> Array: return [str(mi.mesh.surface_get_material(s).resource_name), mi.get_surface_override_material(s)])
 		if mi.name == "castle_entry":
-			var m: ArrayMesh = mi.mesh.duplicate()
+			var m: ArrayMesh = mi.mesh.duplicate(); mi.lod_bias = 100.0   # (its simpler shapes for far off draw black lines from lantern to lantern: seen on white stone)
 			for s in range(wear.size() - 1, -1, -1):
 				if wear[s][0].begins_with("gold"): m.surface_remove(s); wear.remove_at(s)
 			mi.mesh = m
@@ -334,6 +344,9 @@ static func _palace(id: String, V: Dictionary) -> void:
 	var tm := TorusMesh.new(); tm.inner_radius = 0.98; tm.outer_radius = 1.3; tm.rings = 32; tm.ring_segments = 6
 	var ring := MeshInstance3D.new(); ring.mesh = tm; ring.material_override = ArchKit.smat(st, "trim"); rose.add_child(ring)
 	ArchKit.multi(rose, ArchKit.box_mesh(Vector3(0.09, 0.14, 2.1)), range(4).map(func(k: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, k * PI / 4.0), Vector3.ZERO)), ArchKit.smat(st, "trim"), false)
+	var run := Roads.at_in(P, 0.0, P.DP - 10.7); var u: Vector2 = (P.u as Vector2).abs(); var K := YornWar.kd(t.side)   # the long carpet in the crown's colour, from the doors to the dais
+	for e: Array in [[0.0, 2.6, 0.07, Color(str(K.col))], [-1.08, 0.12, 0.074, GOLD], [1.08, 0.12, 0.074, GOLD]]:
+		var at := run + u * float(e[0]); HouseKit._box(V.w, Vector3(u.x * float(e[1]) + u.y * 15.3, 0.02, u.y * float(e[1]) + u.x * 15.3), _at(at, e[2]), Art.cloth("linen", e[3]))
 	for q: Array in D().banners:   # and inside
 		for c: GeometryInstance3D in YornHolds.banner(V.w, t.side, _at(Roads.at_in(P, q[0], P.DP - q[1]), q[3]), yaw + int(q[2]) * PI / 2.0, q[4]).get_children(): c.visibility_range_end = 50.0
 
@@ -366,6 +379,7 @@ static func _props(id: String, n: Node3D, third: int) -> void:
 	var A: Array = T(id).props.duplicate()
 	for q: Array in T(id).stalls:   # a counter with goods from end to end
 		A.append(["counter", q[0], q[1], q[2], {"top": q[4]}])
+		if Interiors.tier_n() == 0: continue   # (Low has no models for them, only boxes)
 		for e: Array in [[-0.62, q[5]], [0.62, q[6]]]: A.append(["top_" + e[1], q[0] + e[0], q[1], q[2], {"y": 0.86, "size": [1, 1, 1]}])   # (0.86: a counter's top)
 	var L: Array = A.slice(A.size() * third / 3, A.size() * (third + 1) / 3).map(func(q: Array) -> Dictionary:
 		var o: Dictionary = q[4] if q.size() > 4 else {}
@@ -381,7 +395,7 @@ static func _holy(id: String, n: Node3D) -> void:
 		HouseKit._box(n, Vector3(2.6, 0.4, 2.6), c + Vector3(0, 0.2, 0), stone); HouseKit._box(n, Vector3(1.8, 0.55, 1.8), c + Vector3(0, 0.675, 0), trim)
 		for s: Vector2 in BRAZIERS: HouseKit.brazier(n, c + _at(s), 7.5, st.stone)
 	if not t.has("font"): return
-	var f := Vector3(t.font[0], 0, t.font[1]); var water := HouseKit.mat("world/ice", Color("#5a86a0"))
+	var f := Vector3(t.font[0], 0, t.font[1]); var water := _water()
 	for e: Array in [[1.85, 1.72, 0.2, 0.0, stone], [1.7, 1.7, 0.62, 0.0, trim], [1.5, 1.5, 0.012, 0.62, water], [0.3, 0.22, 1.5, 0.6, trim], [0.25, 0.85, 0.34, 2.0, stone], [0.74, 0.74, 0.012, 2.34, water], [0.12, 0.08, 0.7, 2.3, trim]]:   # foot and head radius, how high, from where
 		var mi := MeshInstance3D.new(); var cy := CylinderMesh.new(); cy.bottom_radius = e[0]; cy.top_radius = e[1]; cy.height = e[2]; cy.radial_segments = 8 if e[0] > 1.0 else 20
 		mi.mesh = cy; mi.material_override = e[4]; mi.position = f + Vector3(0, e[3] + e[2] / 2.0, 0); mi.rotation.y = PI / 8.0; n.add_child(mi)

@@ -12,7 +12,8 @@ const EXTRA := [["varrowhold_above", "calloway", Vector2(-20, 62), Vector2(4, 0)
 	["varrowhold_yard", "calloway", Vector2(-12, 5), Vector2(-32, -8), 0.02, 0.0], ["lanmere_yard", "vos", Vector2(5, -23.5), Vector2(-9, -33), 0.02, 0.0],
 	["varrowhold_front", "calloway", Vector2(14, 6), Vector2(8, -10), 0.22, 0.0], ["lanmere_front", "vos", Vector2(8, -2), Vector2(-9, -8), 0.22, 0.0],
 	["varrowhold_home", "calloway", Vector2(-10.5, 16.3), Vector2(-13, 21), -0.12, 0.0], ["lanmere_stables", "vos", Vector2(-32, 32.2), Vector2(-37, 29.5), -0.05, 0.0],
-	["varrowhold_barracks", "calloway", Vector2(-32.4, -9.3), Vector2(-33.5, -20), -0.1, 0.0], ["varrowhold_west", "calloway", Vector2(-36, 13), Vector2(0, 10), 0.05, 0.0]]
+	["varrowhold_barracks", "calloway", Vector2(-32.4, -9.3), Vector2(-33.5, -20), -0.1, 0.0], ["varrowhold_west", "calloway", Vector2(-36, 13), Vector2(0, 10), 0.05, 0.0],
+	["varrowhold_far", "calloway", Vector2(-40, 330), Vector2(0, 0), -0.08, 60.0], ["lanmere_far", "vos", Vector2(330, -60), Vector2(0, 0), -0.08, 60.0]]
 var g
 
 

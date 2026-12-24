@@ -13,6 +13,7 @@ extends Node3D
 const KIT := "res://assets/models/yorn/kit/"
 const TEX := "res://assets/textures/yorn/kit/"
 const GRID := 2.0
+const TINT := {"saelith_riverstone": "#e2dacb", "saelith_plaster": "#d8cfbe"}   # nearly white as they are painted: burnt out in the sun
 static var _mats := {}
 static var _meshes := {}
 var _queue := {}    # "piece|state" -> Array[Transform3D]
@@ -24,7 +25,7 @@ static func material(name: String, tint := Color.WHITE, world := true) -> Materi
 	if _mats.has(key): return _mats[key]
 	var m := StandardMaterial3D.new(); var d := TEX + name + "/"
 	m.uv1_triplanar = true; m.uv1_world_triplanar = world; m.uv1_scale = Vector3.ONE * 0.5; m.uv1_triplanar_sharpness = 4.0
-	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC; m.albedo_color = tint
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC; m.albedo_color = tint * Color(TINT.get(name, "#ffffff"))
 	if low: m.albedo_texture = load(d + "potato_512.png"); m.roughness = 0.9
 	else:
 		m.albedo_texture = load(d + "albedo.png")
