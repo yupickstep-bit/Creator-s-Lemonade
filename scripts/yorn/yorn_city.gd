@@ -367,7 +367,7 @@ static func _posts(id: String, n: Node3D) -> void:
 			var l := OmniLight3D.new(); l.light_color = Color("#ffc070"); l.light_energy = 0.9; l.omni_range = 7.0; l.position = Vector3(q[0], 2.6, q[1])
 			l.distance_fade_enabled = true; l.distance_fade_begin = 30.0; l.distance_fade_length = 10.0; n.add_child(l)
 	for q: Array in t.flags:
-		add.call(q[0], q[1], 7.0, 0.16); YornHolds.banner(n, t.side, Vector3(q[0], 6.7, q[1] + 0.12).rotated(Vector3.UP, 0.0) if int(q[2]) == 0 else Vector3(q[0] + 0.12, 6.7, q[1]), int(q[2]) * PI / 2.0, 3.8)
+		add.call(q[0], q[1], 7.0, 0.16); YornHolds.banner(n, t.side, Vector3(q[0], 6.7, q[1] + 0.12) if int(q[2]) == 0 else Vector3(q[0] + 0.12, 6.7, q[1]), int(q[2]) * PI / 2.0, 3.8)
 	var r: Array = t.sand; var sand := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(r[2], r[3]); sand.mesh = pm
 	sand.material_override = HouseKit.mat("world/sand", Color("#b0a08a"), true); sand.position = Vector3(r[0] + r[2] / 2.0, 0.02, r[1] + r[3] / 2.0); n.add_child(sand)
 	ArchKit.multi(n, ArchKit.box_mesh(Vector3.ONE), post, HouseKit.mat("ladder", Color(str(_style(id).timber))), false)
