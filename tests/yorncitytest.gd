@@ -148,6 +148,10 @@ func saves() -> void:
 		for i in 3: await get_tree().process_frame
 		if Wild.deep != e[3] or g.dun.collide(p.x, p.z, Player.RADIUS) or Vector2(p.x, p.z).distance_to(e[1]) > 8.5: bad.append([e[0], Vector2(p.x, p.z) - e[1], Wild.deep])
 	Wild.deep = false
+	p.x = c.x + 9.0; p.z = c.y + 20.0; g.save_now(); g.continue_game(5); p = g.player; var k := 0
+	await get_tree().process_frame
+	while g.veil.visible: k += 1; await get_tree().process_frame
+	check(k > 0 and g.yorn.holds.built.has("calloway") and YornCity._live.calloway.L.is_empty(), "a game loaded inside Varrowhold: all of it stands when the dark lifts (%d frames)" % k)
 	check(bad.is_empty(), "a game saved where a wall, a house or filled ground is now wakes on open ground, up top; one saved in a chasm still there wakes down there (not: %s)" % [bad])
 
 

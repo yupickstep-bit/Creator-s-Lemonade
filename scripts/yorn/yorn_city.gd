@@ -225,8 +225,8 @@ static func unbuild(g, id: String) -> void:
 static func tick(g, id: String, dt: float) -> void:
 	var V: Dictionary = _live.get(id, {})
 	if V.is_empty(): return
-	var L: Array[Callable] = V.L
-	while not L.is_empty() and g.turn(): (L.pop_front() as Callable).call()
+	var L: Array[Callable] = V.L; var t0 := Time.get_ticks_msec()
+	while not L.is_empty() and (g.turn() or (g.veil.visible and Time.get_ticks_msec() - t0 < 30)): (L.pop_front() as Callable).call()   # (in the dark you step through: as much as fits, so that it stands when you can see again)
 	for R: Dictionary in V.horses:
 		if R.root.global_position.distance_to(Vector3(g.player.x, 0, g.player.z)) < 45.0: Mounts.anim(R, dt, 0.0, "idle", g.time)
 
