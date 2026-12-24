@@ -206,7 +206,8 @@ func _blow() -> void:
 			if kinds.size() == 2 and kinds.values().all(func(k): return k.has("at")): break
 		for k in kinds:
 			var K: Dictionary = kinds[k]; var h := float(FolkClips.fight_def(K.clip).get("hit", t.T.kinds[k].get("hit", 0.0)))
-			check(K.has("at") and absf(K.want - h / K.v) < 0.03 and absf(K.at - K.want) < 0.045, "%s: %s strikes %.2f s in, as its clip does (%.2f s)" % [k, K.clip, K.get("at", -1.0), h / K.v])
+			# (read once a step: 0.02 s, or a real frame, 0.05 s at most)
+			check(K.has("at") and absf(K.want - h / K.v) < 0.03 and absf(K.at - K.want) < 0.071, "%s: %s strikes %.2f s in, as its clip does (%.2f s)" % [k, K.clip, K.get("at", -1.0), h / K.v])
 		check(kinds.size() == 2, "both kinds of them fight")
 		await run(20.0, func(): return e.hp < e.max_hp * 0.9)
 		check(e.hp < e.max_hp * 0.9 and e.hp > 0.0, "their blows wear a beast down (%.0f %%)" % (100.0 * e.hp / e.max_hp))

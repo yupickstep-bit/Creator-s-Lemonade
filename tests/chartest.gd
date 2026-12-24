@@ -130,6 +130,15 @@ func _ready() -> void:
 		var m: MeshInstance3D = on.find_child("slot_chest", true, false).find_children("*", "MeshInstance3D", true, false)[0]
 		check(is_equal_approx(float((m.material_override as ShaderMaterial).get_shader_parameter("skirt_y")), q[1]), "%s: its skirt of plates starts at %.3f m" % q)
 		on.free()
+	# what is inside a boot isn't drawn (toes came through the caps, trousers through the sides), so every kind of footwear says how high it closes
+	for a: Dictionary in PeopleKit.armour.values().filter(func(v): return v is Dictionary and v.get("slot", "") == "feet"):
+		if a.style != "sandal" and not PeopleKit.cover.boot_top.has(a.style): check(false, "footwear of the kind %s doesn't say how high it closes round the leg (part_cover.json boot_top)" % a.style)
+	for q in [[{"parts": [{"part": "pants"}, {"part": "boots"}]}, 0.31], [{"parts": [{"part": "pants"}], "armour": {"feet": "saelith_boots"}}, 0.41], [{"parts": [{"part": "pants"}, {"part": "shoes"}]}, 0.06], [{"parts": [{"part": "pants"}], "armour": {"feet": "sandals"}}, 0.0]]:
+		var on: Node3D = PeopleKit.build_look((q[0] as Dictionary).merged({"sex": "m"})); var from := []
+		for m: MeshInstance3D in on.find_children("*", "MeshInstance3D", true, false):
+			if m == on.get_meta("body") or m.name.begins_with("pants"): from.append(float((m.material_override as ShaderMaterial).get_shader_parameter("boot_y")))
+		check(from.size() == 2 and from.all(func(v): return is_equal_approx(v, q[1])), "the leg and the trousers are drawn from %.2f m up in %s" % [q[1], q[0].get("armour", {}).get("feet", q[0].parts[-1].part)])
+		on.free()
 	await frames(3)
 	check(L.body != null and is_instance_valid(L.body), "your new self is rebuilt in the light")
 	L.act("sex", "m"); L.act("beard", null)

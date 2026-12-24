@@ -408,7 +408,7 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   A code belongs to a point of the mesh: hand it on as weights (the shader's `part`), never blended itself (from skin 0 to jaw 5
   it passes 1 and 3: dark cracks on every face). Eyebrows and lips are drawn by where they lie on the face (`face`, `FACE` in
   people.gd, one per body), since the codes only mark a square round the mouth and the eyelids. `skirt_y`: a plate's rings are drawn in front only;
-  `top_y`: a loincloth starts at a coat's hem.
+  `top_y`: a loincloth starts at a coat's hem; `boot_y`: legs and trousers aren't drawn inside a boot (`part_cover.json` `boot_top`: a new kind of footwear needs a row).
 - Weapon reach arc (`Final._arc_tick`; `Final.REACH` is also the melee table `Game._player_fire` hits with): only while an
   awake foe is near or just after a melee swing, faded in and out; never swimming, riding, in a boat/coach or with a page
   open; it lies on the ground point by point and is rebuilt only when you move or turn. Numbers (bands, fades, foe range)

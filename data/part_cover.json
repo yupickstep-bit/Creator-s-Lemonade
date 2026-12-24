@@ -140,5 +140,13 @@
    "robe": 192
   }
  },
- "note": "Bit n = zone n. tuck: skin pulled 8 mm in under the piece; hide: skin not drawn. Hair, beards and anything not listed: 0."
+ "boot_top": {
+  "boots": 0.34,
+  "shoes": 0.09,
+  "boot": 0.34,
+  "tall": 0.44,
+  "plate": 0.42,
+  "shoe": 0.33
+ },
+ "note": "Bit n = zone n. tuck: skin pulled 8 mm in under the piece; hide: skin not drawn. Hair, beards and anything not listed: 0. boot_top: how high footwear (a part, or a style of armour for the feet) closes round the leg, in metres; what is inside isn't drawn."
 }

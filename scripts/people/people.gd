@@ -76,6 +76,7 @@ func build_look(L: Dictionary) -> Node3D:
 		var o := {"mode": 1, "sets": [p.get("set", _default_set(p.part))], "tints": [p.get("tint", "#6a5a48")], "wear": L.get("wear", 0.3)}
 		var over: Dictionary = armour.get(str((L.get("armour", {}) as Dictionary).get("chest", "")), {})
 		if p.part == "loincloth" and over.get("style", "") in ["jerkin", "garb"]: o.top_y = float(over.details.get("len", 0.86)) - 0.002   # from the coat's hem down
+		if p.part in ["pants", "breeches"]: o.boot_y = _boot_y(L)
 		_attach(root, skel, MODELS + file, _material(o))
 	# armour worn on the body
 	for slot in L.get("armour", {}):
@@ -187,7 +188,14 @@ func _refresh_skin(root: Node3D) -> void:
 		tuck |= int(t.get(it.style, t.get("_", 0)))
 		hide |= int(cover.armour_hide.get(it.slot, {}).get(it.style, 0))
 	body.material_override = _material({"mode": 0, "sets": ["people/skin"], "skin_tone": L.get("skin", "#c8906a"), "brow": L.get("hair_colour", "#2a1a10"),
-		"stubble": L.get("stubble", 0.0), "scalp_shadow": L.get("scalp_shadow", 0.0), "tuck": tuck, "hide": hide, "sex": L.get("sex", "m")})
+		"stubble": L.get("stubble", 0.0), "scalp_shadow": L.get("scalp_shadow", 0.0), "tuck": tuck, "hide": hide, "boot_y": _boot_y(L), "sex": L.get("sex", "m")})
+
+# how high the boots or shoes someone wears close round the leg, a little less (0: barefoot or in sandals)
+func _boot_y(L: Dictionary) -> float:
+	var top := 0.0; var T: Dictionary = cover.boot_top
+	for p in L.get("parts", []): top = maxf(top, float(T.get(p.part, 0.0)))
+	var it: Dictionary = armour.get(str((L.get("armour", {}) as Dictionary).get("feet", "")), {})
+	return maxf(0.0, maxf(top, float(T.get(it.get("style", ""), 0.0))) - 0.03)
 
 func _skeleton(root: Node) -> Skeleton3D:
 	return root.find_children("*", "Skeleton3D", true, false)[0]
@@ -314,6 +322,7 @@ func _material(o: Dictionary) -> ShaderMaterial:
 	m.set_shader_parameter("wear", o.get("wear", 0.3))
 	m.set_shader_parameter("skirt_y", o.get("skirt_y", 0.0))
 	m.set_shader_parameter("top_y", o.get("top_y", 999.0))
+	m.set_shader_parameter("boot_y", o.get("boot_y", 0.0))
 	_cache_put(key, m)
 	return m
 

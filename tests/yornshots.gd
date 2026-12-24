@@ -53,7 +53,7 @@ func _ready() -> void:
 			if _want("page_" + k): y.court.open(k); await _shot("page_" + k, true); g.stations.close()
 	var q: Vector2 = _open_by("gath")
 	if _want("cocoon"):
-		g.enter_wild(q + Vector2(5, 7)); await _wait(20)
+		g.enter_wild(q + Vector2(5, 7)); await _wait(20); _look(q + Vector2(5, 7), q + Vector2(20, 28), 0.0)   # (it never stands up before your eyes)
 		Y.c.clear(); var c := YornWar.lay(Y, q, "great", 0.85); await _wait(60)
 		y.troops.gather(int(c.id), q.x, q.y, 3); await _wait(400)
 		_look(q + Vector2(4.5, 6.5), q, 0.05); await _shot("cocoon"); Y.c.clear()
