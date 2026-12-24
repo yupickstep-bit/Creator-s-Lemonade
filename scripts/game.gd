@@ -227,7 +227,7 @@ func _ready() -> void:
 ## the title screen, with a dungeon floor slowly turning behind it
 func to_title() -> void:
 	if dying >= 0.0: _fallen()
-	in_title = true; slot = 0; over = false; hard_fallen = false
+	in_title = true; slot = 0; over = false; hard_fallen = false; final.load_hide()
 	if gates: gates.reset()
 	if prebuild.is_empty():
 		# one example monster per body shape (plain and crowned) that has no model of its own, built ahead of play

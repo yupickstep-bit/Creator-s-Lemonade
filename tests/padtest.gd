@@ -119,6 +119,7 @@ func _ready() -> void:
 	check(p.dash_dir.distance_to(Vector2(cos(p.yaw), -sin(p.yaw))) < 0.1, "B rolls where the stick points (%s)" % p.dash_dir)
 	await axis(JOY_AXIS_LEFT_X, 0.0); await frames(2)
 	check(not p.pad_sprint and not p.sprint, "the stick at rest ends the sprint")
+	for i in 600: if p.dash_t > 0.0: await frames(1)   # (the roll is over before what comes next, however quick the frames are)
 	# the hotbar
 	var h0: int = p.hsel
 	await tap(JOY_BUTTON_DPAD_RIGHT)

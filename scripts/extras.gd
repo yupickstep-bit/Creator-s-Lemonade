@@ -359,7 +359,7 @@ func colo_floor() -> void:
 	g.stairs_sealed = true
 	var built := _colo_build(t)
 	built.g.position = Vector3(e.x, 0, e.z); add_child(built.g)
-	colo = {"e": e, "g": built.g, "P": built.P, "t": t, "first": t, "top": int(S[1]), "new": COLO_MOVE[t - 1], "yaw": 0.0, "st": "sleep", "T": 0.0, "cd": 3.0, "last": "", "waves": [], "bits": [],
+	colo = {"e": e, "n": e.m.name, "g": built.g, "P": built.P, "t": t, "first": t, "top": int(S[1]), "new": COLO_MOVE[t - 1], "yaw": 0.0, "st": "sleep", "T": 0.0, "cd": 3.0, "last": "", "waves": [], "bits": [],
 		"walk": 0.0, "lift": 0.0, "dead": false, "std_dmg": e.dmg, "enr": false, "ab": "", "dur": 1.8, "done": 0.0, "shed": true}
 	_colo_decor(t)
 	g.say("Floor %d. %s towers over the hall. %s" % [g.floor_n, COLO_NAMES[t - 1], "It looks like nothing but stone..." if t == 1 else ("It is fully awake." if t >= 10 else "Part of it is no longer stone.")], Color("#ffb070"))
@@ -919,4 +919,4 @@ func _colo_die() -> void:
 	for k in 2: g.add_chest(ep.x + (1.6 if k else -1.6), ep.y + 1.5, k)
 	if colo_tier() >= 5: g.add_chest(ep.x, ep.y + 3.0, 1)
 	g.stairs_sealed = false
-	g.say_now("%s crumbles! The stairs are open." % DB.said(e.m.name), Color("#f6cf4e"))
+	g.say_now("%s crumbles! The stairs are open." % DB.said(C.n), Color("#f6cf4e"))   # (its body may be gone already)
