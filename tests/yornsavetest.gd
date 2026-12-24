@@ -33,6 +33,20 @@ func free_ground() -> bool:
 		return range(1, 9).all(func(k): return not g.wild.is_wall(p.x + v.x * k * 0.5, p.z + v.y * k * 0.5)))
 
 
+## a cabin you had built in a corner of Varrowhold's plateau, where the city stands now
+func _cabin(q: Dictionary) -> void:
+	var C := YornWar.at("calloway"); var x := floori(C.x) + 33; var z := floori(C.y) + 33; var P: Array = []
+	for i in 9: P.append(["foundation", "wood", x + i % 3, z + i / 3, 0, 100, 0])
+	P.append_array([["chest", "wood", x, z, 0, 100, 0], ["bed", "wood", x + 2, z, 0, 100, 0], ["wall", "wood", x + 1, z + 2, 0, 100, 0]])
+	var r := q.duplicate(true); r.world.base = {"p": P, "bed": {"x": x + 2, "z": z}, "s": {"stone": 7}}; r.slot.wx = x + 1.5; r.slot.wz = z + 1.5
+	await load_it(r); await frames(60)
+	var b = g.base; var p = g.player
+	check(b.B().p.size() == 12 and b.have("stone") == 7 and free_ground(), "a cabin of yours where the city stands now: all of it is still yours, and you can walk")
+	p.x = x + 0.5; p.z = z + 1.9; p.yaw = 0.0; p.pitch = 0.0; await frames(3)
+	var said: String = b.demolish()
+	check("taken down" in said and b.B().p.size() == 11, "  and it can be taken down (%s)" % said)
+
+
 func _ready() -> void:
 	g = get_parent()
 	g.talk_ui.no_intros = true
@@ -63,6 +77,7 @@ func _ready() -> void:
 		g.save_now(); g.leave_wild(); g.continue_game(5); await frames(10)
 		var Z: Dictionary = g.yorn.war()
 		check(own.keys().all(func(id): return Z.o[id].own == own[id]) and YornWar.KS.all(func(k): return int(Z.st[k]) == int(Y.st[k])) and Z.has("old") == Y.has("old"), "  saved and loaded again: the same war, the same standing")
+	await _cabin(L[0])
 	if g.in_wild: g.leave_wild()
 	Saves.delete_slot(5)
 	print("YORNSAVETEST %s (%d failed)" % ["OK" if fails == 0 else "FAILED", fails])
