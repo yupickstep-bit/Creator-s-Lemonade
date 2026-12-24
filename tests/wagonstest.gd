@@ -163,14 +163,7 @@ func _ready() -> void:
 		check(cart != null and str(cart.get_meta("model", "")) == "minecart_v2", "a mine cart (our model) stands on the turntable")
 		var lab: Array = hl.find_children("*", "Label3D", true, false) if hl != null else []
 		check(lab.any(func(l): return l.text == str(A.rail.n)), "the halt's name is on a board under the shelter")
-		# its track is laid as the ground under it is made (P2#8): make all that ground here, then let it be laid
-		for Q in TR.track_q:
-			for k in 5:
-				var q: Vector2 = (Q[4][Q[5]] as Vector2).lerp(Q[4][Q[5] + Q[6]], k / 4.0)
-				Wild._shape(g.wild.get_data(floori(q.x) / Wild.CH, floori(q.y) / Wild.CH))
-		for i in 200:
-			if TR.track_q.is_empty(): break
-			TR._track_tick()
+		_lay_all(TR)
 		var mms: Array = n.get_children().filter(func(c): return c is MultiMeshInstance3D)
 		var track := PropKit.baked_mesh("rail_track"); var tres := PropKit.baked_mesh("rail_trestle")
 		var tb := track.get_aabb()
@@ -204,5 +197,51 @@ func _ready() -> void:
 		await frames(10)
 		check(str(TR.ride.node.get_meta("model", "")) == "minecart_v2" and not rw.is_empty() and absf(rw[0].rotation.x - a0) > 0.3, "the cart you ride is our mine cart, its wheels turning")
 		TR.ride_end(true)
+	# ---- (d) across a chasm of the Yornlands it goes on a tall trestle, level with the rim: its rails and the cart went down one wall and up the other
+	TR.clear()
+	var cross = null; var way := PackedVector2Array(); var mid := 0.0
+	for sj in range(floori(4600.0 / SS), floori(8000.0 / SS)):
+		for si in range(floori(4600.0 / SS), floori(8000.0 / SS)):
+			var s = mv.site_at("rail", si, sj) if cross == null else null
+			if s == null: continue
+			for e in TR.lines_of(s):
+				var L := minf(Transport.way_len(e.way) / 2.0, 120.0) - 10.0
+				for r in range(16, maxi(16, int(L))):
+					var q: Vector2 = Transport.along(e.way, float(r), float(r) + 1.0, 1)[0]
+					if cross == null and Wild.sp_f(floori(q.x / 4.0), floori(q.y / 4.0)) == 1 and g.wild.tile(floori(q.x), floori(q.y)) == Wild.T_CHASM: cross = s; way = e.way; mid = r
+	check(cross != null, "the Old Line crosses a chasm somewhere in the Yornlands")
+	if cross != null:
+		var P := Transport.along(way, mid - 14.0, mid + 14.0, 14); p.x = P[0].x; p.z = P[0].y
+		g.wild.stream(p.x, p.z, true); await frames(2)
+		var A = TR.build_site("rail", cross); TR.sites.append(A)
+		_lay_all(TR)
+		var high := 0; var steep := 0.0; var off := 0.0
+		for mi in A.node.get_children().filter(func(c): return c is MultiMeshInstance3D):
+			for i in mi.multimesh.instance_count:
+				var tf: Transform3D = mi.multimesh.get_instance_transform(i); var wp: Vector3 = A.node.global_transform * tf.origin
+				if mi.multimesh.mesh == PropKit.baked_mesh("rail_viaduct"): high += 1
+				elif Wild.gy(wp.x, wp.z) < -1.0: high = -999   # (rails without a trestle in a chasm)
+				steep = maxf(steep, absf(tf.basis.z.normalized().y)); off = maxf(off, absf(wp.y - Wild.rim(wp.x, wp.z)))
+		check(high > 1 and steep < 0.3 and off < 0.6, "there it stands on a trestle down to the floor, level with the rim (%d lengths, steepest %.2f, %.2f m off)" % [high, steep, off])
+		check(absf(PropKit.baked_mesh("rail_viaduct").get_aabb().position.y + Wild.CD) < 0.3, "whose piles reach the floor (%.2f m)" % PropKit.baked_mesh("rail_viaduct").get_aabb().position.y)
+		TR.start_ride({"kind": "cart", "pts": [{"x": P[0].x, "z": P[0].y}, {"x": P[-1].x, "z": P[-1].y}], "v": 14.0, "wheels": true, "name": "test"})
+		var low := 0.0; var tilt := 0.0; var over := 0
+		for i in 400:
+			await frames(1)
+			if TR.ride.is_empty(): break
+			if Wild.gy(p.x, p.z) < -1.0: over += 1
+			low = minf(low, minf(p.ground_y(g) + p.jy, TR.ride.node.position.y)); tilt = maxf(tilt, absf(TR.ride.node.rotation.x))
+		check(over > 2 and low > -0.6 and tilt < 0.3, "and you ride across it on the level (%d frames over it, lowest %.2f m, leaning %.2f)" % [over, low, tilt])
 	print("WAGONSTEST OK (%d failed)" % fails)
 	get_tree().quit()
+
+
+## its track is laid as the ground under it is made (P2#8): make all that ground here, then let it be laid
+func _lay_all(TR) -> void:
+	for Q in TR.track_q:
+		for k in 5:
+			var q: Vector2 = (Q[4][Q[5]] as Vector2).lerp(Q[4][Q[5] + Q[6]], k / 4.0)
+			Wild._shape(g.wild.get_data(floori(q.x) / Wild.CH, floori(q.y) / Wild.CH))
+	for i in 200:
+		if TR.track_q.is_empty(): break
+		TR._track_tick()

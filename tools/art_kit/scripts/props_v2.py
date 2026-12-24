@@ -1061,6 +1061,30 @@ def rail_trestle():
     preview("rail_trestle", (0, 0, -0.5), 3.6)
 
 
+def rail_viaduct():
+    """the track over a chasm of the Yornlands: the trestle with its piles down on the floor 6 m below, spread at the foot, girts and braces between"""
+    reset()
+    P = []
+    rails(P, 2.0, ballast=False, seed=5)
+    for sx in (-1, 1):
+        P.append(rbox((0.14, 2.02, 0.16), (sx * GAUGE, 0, -0.08), "timber", 0.012))           # stringers
+    P.append(rbox((1.2, 0.22, 0.2), (0, 0, -0.26), "timber", 0.015))                          # cap beam
+    top, foot, a = -0.34, -6.15, 0.09                                                         # the piles lean out by a (rad)
+    half = lambda z: 0.45 + (top - z) * math.tan(a)                                             # from the middle to a pile, at a height
+    for sx in (-1, 1):
+        P.append(cyl(0.11, (top - foot) / math.cos(a), (sx * (half(top) + half(foot)) / 2, 0, (top + foot) / 2), "timber", rot=(0, -sx * a, 0), verts=10, r2=0.09))
+    tiers = (top - 0.1, -2.3, -4.2, foot + 0.25)
+    for z in tiers[1:]:
+        P.append(rbox((2 * half(z) + 0.3, 0.08, 0.16), (0, 0.11, z), "timber", 0.01))          # girts, bolted across the piles
+    for z0, z1 in zip(tiers, tiers[1:]):
+        w = half(z0) + half(z1); h = z0 - z1
+        for sx in (-1, 1):
+            P.append(rbox((0.07, 0.05, math.hypot(w, h)), (0, -0.1 * sx, (z0 + z1) / 2), "timber", 0.0, rot=(0, sx * math.atan2(w, h), 0)))   # cross braces
+    join(P, "rail_viaduct")
+    export("rail_viaduct")
+    preview("rail_viaduct", (0, 0, -3.0), 9.5)
+
+
 def rail_turntable():
     """the turntable at a halt: a timber deck on a pivot in a stone ring, rails across it, and the switch lever"""
     reset()
@@ -1149,4 +1173,6 @@ def rail_halt():
 
 if os.environ.get("PROPS_ONLY", "") in ("", "rail"):
     minecart(); rail_track(); rail_trestle(); rail_turntable(); rail_halt()
+if os.environ.get("PROPS_ONLY", "") in ("", "rail", "viaduct"):
+    rail_viaduct()
 print("OLD LINE DONE")

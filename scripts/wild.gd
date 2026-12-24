@@ -643,13 +643,13 @@ func tile(x: int, z: int) -> int:
 
 
 ## the ground's height under a point (0 if its chunk isn't known yet)
-func height(x: float, z: float) -> float:
+func height(x: float, z: float, rim := false) -> float:
 	var ci := floori(x) / CH; var cj := floori(z) / CH
 	var D = data.get(chunk_key(ci, cj))
 	if D == null: return 0.0
 	var lx := clampi(floori(x) - ci * CH, 0, CH - 1); var lz := clampi(floori(z) - cj * CH, 0, CH - 1)
 	var t: int = D.tiles[lz * CH + lx]
-	if t == T_CHASM or (deep and t == T_BRIDGE): return -CD
+	if not rim and (t == T_CHASM or (deep and t == T_BRIDGE)): return -CD
 	if t == T_WATER: return wt("surface_y", -0.08)   # the water's surface: boats, fish, sea monsters and swimmers ride it
 	_shape(D)
 	if t == T_BRIDGE and _lake_bridge(D.land[(lz / GB) * (CH / GB) + lx / GB]): return _corner_at(D.dk, x - ci * CH, z - cj * CH)
@@ -658,6 +658,11 @@ func height(x: float, z: float) -> float:
 
 static func gy(x: float, z: float) -> float:
 	return active.height(x, z) if active != null else 0.0
+
+
+## the same, but a chasm of the Yornlands counts as level with its rim: for what goes straight across one (the Old Line, on its trestle)
+static func rim(x: float, z: float) -> float:
+	return active.height(x, z, true) if active != null else 0.0
 
 
 ## how deep the water is over the bed here (0 off the water; can be a hair below 0 right at the waterline)

@@ -515,7 +515,7 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   `coachmaster_<post>` in `folk_looks.json`, `Signs.tag`, turns to you in `_cm_tick`); the post's prompt and talk
   (`post:<id>`) sit on him. Old Line halts (`Transport._halt`): `rail_turntable` (switch lever) with a cart on it, the
   `rail_halt` platform/shelter/lamp placed clear of every line (`_halt_clear`) with its `Signs.board`, and `rail_track`
-  lengths (a `rail_trestle` over water) laid over the ground to halfway along each line as chunked MultiMeshes
+  lengths (a `rail_trestle` over water, a `rail_viaduct` over a chasm: rails, cart and rider go by `Wild.rim`, the ground with its chasms filled) laid over the ground to halfway along each line as chunked MultiMeshes
   (`PropKit.baked_mesh`). Models: `props_v2.py` (`PROPS_ONLY=rail`); slots `timber`, `gravel`, `rust`, `shadow`. There are
   no rail tunnels in the game. Nothing saved changes. `--wagonstest`; pictures `--wagonshots`.
   Which lines run: `Transport.way_ok` keeps track off settlements, ruins and cliffs, and off what the roads go round (`Realms._in_way`:

@@ -811,7 +811,7 @@ func _halt_clear(c: Vector2, a: float, lines: Array) -> float:
 
 
 ## track from the turntable to halfway along a line: lengths of rail_track over the ground, pitched to its slope, and
-## rail_trestle where it crosses water; drawn as MultiMeshes of TRACK_CHUNK lengths (so far ones cull and use their LOD)
+## rail_trestle where it crosses water, rail_viaduct over a chasm; drawn as MultiMeshes of TRACK_CHUNK lengths (so far ones cull and use their LOD)
 ## The lengths are laid a chunk of TRACK_CHUNK at a time, once the ground under them is known (P2#8: far out the ground
 ## wasn't made yet and read as height 0, so the track stood up like a pillar into the sky)
 var track_q: Array = []   # [node, x, z, y0, world points between the lengths, first length, lengths]
@@ -844,21 +844,22 @@ func _track_tick() -> void:
 
 
 func _lay_chunk(n: Node3D, x: float, z: float, y0: float, P: PackedVector2Array, i0: int, cnt: int) -> void:
-	var xf: Array = [[], []]   # transforms for [track, trestle]
+	var xf := {"rail_track": [], "rail_trestle": [], "rail_viaduct": []}
 	for i in range(i0, i0 + cnt):
 		var pa := P[i]; var pb := P[i + 1]; var pm := (pa + pb) / 2.0
 		var yaw := atan2(pb.x - pa.x, pb.y - pa.y); var step := pa.distance_to(pb)
 		var wet: bool = g.wild.in_water(pm.x, pm.y)
-		var ya := Wild.gy(pa.x, pa.y); var yb := Wild.gy(pb.x, pb.y)
+		var ya := Wild.rim(pa.x, pa.y); var yb := Wild.rim(pb.x, pb.y)
 		var pitch := atan2(yb - ya, step)
 		var sd := Vector2(cos(yaw), -sin(yaw)) * 0.6   # leaning with the hillside: level across, the bed and half the sleepers sank into it
-		var roll := 0.0 if wet else atan2(Wild.gy(pm.x + sd.x, pm.y + sd.y) - Wild.gy(pm.x - sd.x, pm.y - sd.y), 1.2)
+		var roll := 0.0 if wet else atan2(Wild.rim(pm.x + sd.x, pm.y + sd.y) - Wild.rim(pm.x - sd.x, pm.y - sd.y), 1.2)
 		var b := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, -pitch) * Basis(Vector3.BACK, roll) * Basis.from_scale(Vector3(1.0, 1.0, Vector2(step, yb - ya).length() / TRACK_LEN))
-		xf[1 if wet else 0].append(Transform3D(b, Vector3(pm.x - x, (ya + yb) / 2.0 - y0, pm.y - z)))
-	for k in 2:
+		var over: bool = [pa, pm, pb].any(func(q): return g.wild.tile(floori(q.x), floori(q.y)) == Wild.T_CHASM)
+		xf["rail_viaduct" if over else ("rail_trestle" if wet else "rail_track")].append(Transform3D(b, Vector3(pm.x - x, (ya + yb) / 2.0 - y0, pm.y - z)))
+	for k: String in xf:
 		if xf[k].is_empty(): continue
 		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.mesh = PropKit.baked_mesh("rail_track" if k == 0 else "rail_trestle")
+		mm.mesh = PropKit.baked_mesh(k)
 		if mm.mesh == null: mm.mesh = PropKit.baked_mesh("rail_track")
 		mm.instance_count = xf[k].size()
 		for i in xf[k].size(): mm.set_instance_transform(i, xf[k][i])
@@ -1005,14 +1006,14 @@ func _ride_tick(dt: float) -> void:
 	var edge := minf(done, float(r.tot) - done)
 	var yT: float = float(r.get("h", 0.0)) * minf(1.0, edge / 8.0)
 	r.y += (yT - r.y) * minf(1.0, dt * 3.0)
-	p.jy = maxf(0.06, r.y + 0.06); p.vy = 0.0
+	p.jy = maxf(0.06, r.y + 0.06) + Wild.rim(p.x, p.z) - Wild.gy(p.x, p.z); p.vy = 0.0   # (level across a chasm)
 	r.node.rotation.y = lerp_angle(r.node.rotation.y, atan2(b2.x - a2.x, b2.z - a2.z), minf(1.0, dt * 6.0)) if r.t > dt else atan2(b2.x - a2.x, b2.z - a2.z)   # the road wanders: turn smoothly
 	var fwd := Vector2(sin(r.node.rotation.y), cos(r.node.rotation.y)) * float(r.get("seat", [0.0])[0])   # you sit on the driver's box
-	r.node.position = Vector3(p.x - fwd.x, Wild.gy(p.x - fwd.x, p.z - fwd.y) + r.y, p.z - fwd.y)
+	r.node.position = Vector3(p.x - fwd.x, Wild.rim(p.x - fwd.x, p.z - fwd.y) + r.y, p.z - fwd.y)
 	if r.kind == "cart" and not g.wild.in_water(p.x, p.z):   # it leans with its rails, up a hill and along one
 		var f := Vector2(sin(r.node.rotation.y), cos(r.node.rotation.y)); var s := Vector2(f.y, -f.x); var e := minf(1.0, dt * 8.0)
-		r.node.rotation.x = lerpf(r.node.rotation.x, -atan2(Wild.gy(p.x + f.x, p.z + f.y) - Wild.gy(p.x - f.x, p.z - f.y), 2.0), e)
-		r.node.rotation.z = lerpf(r.node.rotation.z, atan2(Wild.gy(p.x + s.x * 0.6, p.z + s.y * 0.6) - Wild.gy(p.x - s.x * 0.6, p.z - s.y * 0.6), 1.2), e)
+		r.node.rotation.x = lerpf(r.node.rotation.x, -atan2(Wild.rim(p.x + f.x, p.z + f.y) - Wild.rim(p.x - f.x, p.z - f.y), 2.0), e)
+		r.node.rotation.z = lerpf(r.node.rotation.z, atan2(Wild.rim(p.x + s.x * 0.6, p.z + s.y * 0.6) - Wild.rim(p.x - s.x * 0.6, p.z - s.y * 0.6), 1.2), e)
 	if r.get("wheels", false):
 		for w in r.node.get_meta("wheels"): w.rotation.x += r.v * dt * 1.6
 	r.left = float(r.tot) - done
