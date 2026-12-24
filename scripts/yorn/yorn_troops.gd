@@ -333,13 +333,16 @@ func _duty(u: Dictionary, dt: float) -> void:
 ## a stretch of the way there. Whether it is clear, and the way round what is not, he looks up three times a second
 func _go(u: Dictionary, to: Vector2, v: float, dt: float) -> void:
 	var at := Vector2(u.x, u.z)
-	if g.time >= u.nav: u.nav = g.time + randf_range(0.28, 0.38); g.mind.way_to(u, to)
+	if g.time >= u.nav:
+		u.nav = g.time + randf_range(0.28, 0.38)
+		if not u.way.is_empty() and g.time >= u.way_t and g.mind._search > 0 and not g.dun.los(at.x, at.y, u.way[0].x, u.way[0].y): u.way = PackedVector2Array()   # pushed off his way, behind something: a new one
+		g.mind.way_to(u, to)
 	var W: PackedVector2Array = u.way
 	if W.size() > 1 and at.distance_to(W[0]) < 0.4: W.remove_at(0); u.way = W
 	var aim: Vector2 = W[0] if not W.is_empty() else to
 	if u.off != 0.0 and u.job == "band" and at.distance_to(aim) > 1.0:   # two abreast on the march
 		var q := aim + at.direction_to(aim).orthogonal() * float(u.off)
-		if not g.dun.is_wall(q.x, q.y): aim = q
+		if g.dun.los(at.x, at.y, q.x, q.y): aim = q
 	var d := at.distance_to(aim)
 	if d < 0.02: return
 	_step(u, (aim - at) / d * minf(v * dt, d))
@@ -353,7 +356,7 @@ func _face(u: Dictionary, x: float, z: float, dt: float) -> void: u.yaw = lerp_a
 ## what stops him
 func _step(a: Dictionary, mv: Vector2) -> void:
 	var stuck: bool = g.dun.collide(a.x, a.z, 0.35)
-	for q: Vector2 in [mv, mv.rotated(0.5), mv.rotated(-0.5), mv.rotated(1.0), mv.rotated(-1.0), Vector2(mv.x, 0.0), Vector2(0.0, mv.y)]:
+	for q: Vector2 in [mv, mv.rotated(0.5), mv.rotated(-0.5), mv.rotated(1.0), mv.rotated(-1.0), mv.rotated(1.5), mv.rotated(-1.5), Vector2(mv.x, 0.0), Vector2(0.0, mv.y)]:
 		if g.dun.is_wall(a.x + q.x, a.z + q.y) if stuck else g.dun.collide(a.x + q.x, a.z + q.y, 0.35): continue
 		a.x += q.x; a.z += q.y; return
 
@@ -367,7 +370,7 @@ func _apart(u: Dictionary, you: float, dt: float) -> void:
 		var r := 0.75 if u.horse == null and o.horse == null else 1.5
 		if absf(dx) < r and absf(dz) < r and o.id != u.id: mv += _away(dx, dz, u.id, r)
 	if you < 0.9: mv += _away(u.x - g.player.x, u.z - g.player.z, u.id, 0.9)
-	if mv != Vector2.ZERO: _step(u, mv.limit_length(dt * 4.0))
+	if mv != Vector2.ZERO: _step(u, mv.limit_length(dt * (1.2 if u.job == "band" and u.foe == 0 else 4.0)))   # (gently on the march)
 
 
 static func _away(dx: float, dz: float, id: int, r: float) -> Vector2:
@@ -382,8 +385,7 @@ func _stand(u: Dictionary) -> void:
 	if h != null: h.position = n.position; h.rotation.y = u.yaw; n.position += h.basis * _saddle(h, n)
 	elif u.hop > 0.0: n.position = n.position.lerp(u.from, u.hop) + Vector3.UP * sin(u.hop * PI) * 0.2
 	if n.motion == null: return
-	n.motion.walk_clip = "folk/walk_march" if u.job == "band" else "folk/walk_plain"
-	if u.job == "band" and u.foe == 0: n.motion.running = false   # (else one nudge from behind, and he runs on at a marching pace)
+	n.motion.walk_clip = "folk/walk_march" if u.job == "band" else "folk/walk_plain"; n.motion.can_run = u.job != "band" or u.foe != 0
 
 
 # ---------------------------------------------------------------- riders

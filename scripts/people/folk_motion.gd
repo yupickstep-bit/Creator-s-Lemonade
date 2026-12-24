@@ -23,6 +23,7 @@ var role := "walker"
 var vs := 0.0
 var walk_t := 0.0
 var running := false
+var can_run := true       # false: he keeps to his walk_clip, whatever pushes him (a band on the march)
 var spread := 1.0
 var yaw := INF              # the body's own world yaw, eased toward the node's
 var base := ""              # the standing loop now
@@ -210,7 +211,7 @@ func tick(dt: float, sp: float, near: float) -> void:
 	if f.atk_t > 0.0:
 		want = f._clip_for_attack(); blend = num("blend.attack_in", 0.08); once = ""
 	elif f.sit:
-		want = "rider_gallop" if vs > 2.2 else "rider_idle"   # (a horse that walks doesn't bounce him)
+		want = "rider_gallop" if vs > 2.2 and can_run else "rider_idle"   # (a horse that walks doesn't bounce him)
 	elif f.rest.begins_with("sit"):
 		once = ""; want = _seated(near); blend = num("blend.sit", 0.5)
 	elif walk_t > 0.0:
@@ -219,11 +220,11 @@ func tick(dt: float, sp: float, near: float) -> void:
 		if not _has(rc): rc = "run"
 		var wc := walk_clip
 		var K0: Array = M.get("speed_k", [0.6, 1.8])
-		if not running and vs / (walk_v(wc) * legs) > float(K0[1]) * 0.95 and walk_v(wc) < walk_v("folk/walk_plain") and _has("folk/walk_plain"): wc = "folk/walk_plain"   # too slow a walk for this pace
+		if can_run and not running and vs / (walk_v(wc) * legs) > float(K0[1]) * 0.95 and walk_v(wc) < walk_v("folk/walk_plain") and _has("folk/walk_plain"): wc = "folk/walk_plain"   # too slow a walk for this pace
 		var wv := walk_v(wc); var rv := walk_v(rc)
 		var hy := float(M.get("run_hyst", 0.15))
 		var mid := (wv + rv) * 0.5 * ks
-		running = vs > mid * ((1.0 - hy) if running else (1.0 + hy))
+		running = can_run and vs > mid * ((1.0 - hy) if running else (1.0 + hy))
 		want = rc if running else wc
 		var cv := (rv if running else wv) * legs
 		var K: Array = M.get("speed_k", [0.6, 1.8])

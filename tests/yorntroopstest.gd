@@ -68,6 +68,8 @@ func at(u) -> Vector2: return Vector2(u.x, u.z)
 func you() -> Vector2: return Vector2(p.x, p.z)
 func men(job: String) -> Array: return t.units.filter(func(u): return u.job == job)
 func foes(k := "ysol") -> Array: return g.enemies.filter(func(e): return is_instance_valid(e) and e.has_meta(k) and e.hp > 0.0)
+## a band on its way: asked for again while there is no way out of your sight just now, as the game does by its clock
+func sent() -> bool: return range(10).any(func(_i): return t.band("thal"))
 func told(s: String) -> bool: return g.msgs.any(func(m): return s in str(m.t))
 
 
@@ -91,7 +93,8 @@ func _ready() -> void:
 	g = get_parent()
 	await get_tree().process_frame
 	Saves.delete_slot(5); g.new_game(5)
-	seed(4711); YornWar.rng.seed = 4711
+	var dice := int(OS.get_environment("YS")) if OS.has_environment("YS") else 4711   # (YS=<n>: other dice)
+	seed(dice); YornWar.rng.seed = dice
 	y = g.yorn; t = y.troops; p = g.player; Y = y.war(); W = YornWar.at("thal")
 	p.max_hp = 1e9; p.hp = 1e9
 	g.enter_wild(W + Vector2(0, 12)); y.clock()
@@ -347,15 +350,15 @@ func _band() -> void:
 	check(not t.band("thal"), "none while a Great Beast is near")
 	Y.b = null
 	var us := Time.get_ticks_usec(); var ok: bool = t.band("thal"); us = Time.get_ticks_usec() - us
-	var B := men("band")
+	for i in 60:   # one that has a bridge to cross, and its corners to get round
+		if ok and Array(t.units[0].way).any(func(q): return g.wild.tile(floori(q.x), floori(q.y)) == Wild.T_BRIDGE): break
+		t.clear(); hush(); ok = t.band("thal")
+	var B := men("band"); var way: PackedVector2Array = B[0].way if ok else PackedVector2Array()
 	check(ok and B.size() >= 4 and B.size() <= 6 and B.all(func(u): return u.side == "saelith"), "a war band of the rival crown (%d, sent in %.1f ms)" % [B.size(), us / 1000.0])
 	check(B.all(func(u): return not t._seen(u.x, u.z)), "from out of your sight (%.0f m off)" % (at(B[0]).distance_to(you()) if not B.is_empty() else -1.0))
 	check(told("is marching on Cinderwatch") and SoundBank.has("fight", "horn_saelith") and SoundBank.has("fight", "horn_varrowmark"), "a horn, and a line about it")
 	check(B.all(func(u): return u.ride == (u.kind == "lancer")), "its lancers ride")
 	check(not t.band("thal"), "one at a time")
-	var bridge := false; var way: PackedVector2Array = B[0].way
-	for q in way: if g.wild.tile(floori(q.x), floori(q.y)) == Wild.T_BRIDGE: bridge = true
-	print("  (%d m to go, %s)" % [way.size(), "over a bridge" if bridge else "no bridge"])
 	# at the engine's own pace, as you would see them come
 	await run(3.0, func(): return t._band.go)
 	var clips := {}; var foot := 0; var ride := 0
@@ -366,12 +369,17 @@ func _band() -> void:
 		ride += B.filter(func(u): return u.horse != null).size(); foot += B.filter(func(u): return u.horse == null).size()
 	check(foot > 0 and ride > 0 and clips.get("folk/walk_march", 0) > foot * 0.9 and clips.get("rider_idle", 0) > ride * 0.9, "they come marching, the riders at a walk (%s)" % clips)
 	var ids: Array = B.map(func(u): return u.id)
-	var seen := {"new": 0}; var known := {}
+	var seen := {"new": 0, "still": 0, "t": 0.0}; var known := {}; var was := {}
 	for u in t.units: known[u.id] = true
 	var taken: bool = await run(90.0, func():
 		for u in t.units:
 			if not known.has(u.id): known[u.id] = true; if t._seen(u.x, u.z): seen.new += 1
+		if g.time > seen.t:
+			seen.t = g.time + 2.0
+			for u in B: if was.has(u.id) and at(u).distance_to(was[u.id]) < 0.5 and at(u).distance_to(u.home) > 6.0: seen.still += 1
+			for u in B: was[u.id] = at(u)
 		return Y.o.thal.own == "saelith")
+	check(seen.still == 0, "%d m and a bridge, and nobody hangs at a corner of it (%d)" % [way.size(), seen.still])
 	check(taken, "nobody left to stop them: Cinderwatch changes hands while you watch")
 	await run(1.0, func(): return y.holds.built.thal.own == "saelith")
 	await run(1.0)
@@ -381,14 +389,14 @@ func _band() -> void:
 	check(Y.news[-1][1].contains("Saelith") or Y.news[-1][1].contains("Cinderwatch"), "the news: " + str(Y.news[-1][1]))
 	# a band against a garrison: they fight
 	await fresh("saelith", off(44.0, 50.0))
-	check(t.band("thal"), "a band against six")
+	check(sent(), "a band against six")
 	var hp0: float = p.hp
 	var over: bool = await run(200.0, func(): return men("band").is_empty())
 	check(over and p.hp == hp0, "fought out: %s holds it, garrison %d, %d of its men left" % [Y.o.thal.own, Y.o.thal.gar, men("post").size()])
 	check(t._band.is_empty() and t._band_t >= 60.0, "then a while of quiet (%.0f s)" % t._band_t)
 	# nobody's
 	await fresh("", W + Vector2(0, 14))
-	check(t.band("thal"), "a band for an outpost nobody holds")
+	check(sent(), "a band for an outpost nobody holds")
 	var who: String = t._band.side
 	await run(90.0, func(): return Y.o.thal.own != "")
 	await run(1.0)
@@ -464,6 +472,9 @@ func _hunt() -> void:
 	check(SafeZone.near(g, p.x, p.z) and not t.hunt("saelith"), "nobody comes after you where it is safe")
 	p.x = here.x; p.z = here.y
 	var ok: bool = t.hunt("saelith")
+	for i in 10:   # there isn't a way out of your sight everywhere: then the game asks again a little later
+		if ok: break
+		here = off(60.0, 70.0); p.x = here.x; p.z = here.y; g.wild.stream(p.x, p.z, true); ok = t.hunt("saelith")
 	check(ok and told("found your trail"), "a crown that hates you sends three after you")
 	check(not t.hunt("saelith"), "one party at a time")
 	check(men("hunt").all(func(u): return not t._seen(u.x, u.z)), "from out of sight")

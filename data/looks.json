@@ -9336,7 +9336,7 @@
     "tint": "#8a8a8a"
    },
    {
-    "part": "gambeson",
+    "part": "tunic",
     "tint": "#1f3d78"
    },
    {
@@ -9346,10 +9346,6 @@
    {
     "part": "belt",
     "tint": "#4a3220"
-   },
-   {
-    "part": "cloak",
-    "tint": "#1f3d78"
    }
   ],
   "armour": {
@@ -9392,7 +9388,7 @@
     "tint": "#8a6a40"
    },
    {
-    "part": "gambeson",
+    "part": "tunic",
     "tint": "#1f3d78"
    },
    {
@@ -9402,10 +9398,6 @@
    {
     "part": "belt",
     "tint": "#4a3220"
-   },
-   {
-    "part": "cloak",
-    "tint": "#1f3d78"
    }
   ],
   "armour": {
@@ -9444,7 +9436,7 @@
     "tint": "#1a1a1a"
    },
    {
-    "part": "gambeson",
+    "part": "tunic",
     "tint": "#1f3d78"
    },
    {
@@ -9454,10 +9446,6 @@
    {
     "part": "belt",
     "tint": "#4a3220"
-   },
-   {
-    "part": "cloak",
-    "tint": "#1f3d78"
    }
   ],
   "armour": {
@@ -9496,7 +9484,7 @@
     "tint": "#6a4020"
    },
    {
-    "part": "gambeson",
+    "part": "tunic",
     "tint": "#1f3d78"
    },
    {
@@ -9506,10 +9494,6 @@
    {
     "part": "belt",
     "tint": "#4a3220"
-   },
-   {
-    "part": "cloak",
-    "tint": "#1f3d78"
    }
   ],
   "armour": {
@@ -9552,7 +9536,7 @@
     "tint": "#8a6a40"
    },
    {
-    "part": "gambeson",
+    "part": "tunic",
     "tint": "#1f3d78"
    },
    {
@@ -9562,10 +9546,6 @@
    {
     "part": "belt",
     "tint": "#4a3220"
-   },
-   {
-    "part": "cloak",
-    "tint": "#1f3d78"
    }
   ],
   "armour": {
@@ -9604,7 +9584,7 @@
     "tint": "#8a6a40"
    },
    {
-    "part": "gambeson",
+    "part": "tunic",
     "tint": "#1f3d78"
    },
    {
@@ -9614,10 +9594,6 @@
    {
     "part": "belt",
     "tint": "#4a3220"
-   },
-   {
-    "part": "cloak",
-    "tint": "#1f3d78"
    }
   ],
   "armour": {
@@ -9656,7 +9632,7 @@
     "tint": "#1a1a1a"
    },
    {
-    "part": "gambeson",
+    "part": "tunic",
     "tint": "#1f3d78"
    },
    {
@@ -9711,7 +9687,7 @@
     "tint": "#8a6a40"
    },
    {
-    "part": "gambeson",
+    "part": "tunic",
     "tint": "#1f3d78"
    },
    {
@@ -9762,7 +9738,7 @@
     "tint": "#8a6a40"
    },
    {
-    "part": "gambeson",
+    "part": "tunic",
     "tint": "#1f3d78"
    },
    {
@@ -9817,7 +9793,7 @@
     "tint": "#8a8a8a"
    },
    {
-    "part": "gambeson",
+    "part": "tunic",
     "tint": "#1f3d78"
    },
    {
@@ -9868,7 +9844,7 @@
     "tint": "#8a8a8a"
    },
    {
-    "part": "gambeson",
+    "part": "tunic",
     "tint": "#1f3d78"
    },
    {
@@ -9919,7 +9895,7 @@
     "tint": "#1a1a1a"
    },
    {
-    "part": "gambeson",
+    "part": "tunic",
     "tint": "#1f3d78"
    },
    {
