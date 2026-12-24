@@ -83,8 +83,9 @@ func _ready() -> void:
 	Y.last = Time.get_unix_time_from_system() + 3000.0; Y.c.clear(); Y.b = null; YornWar.shout.clear(); YornWar.gone.clear()   # the war stands still from here on
 	Y.o.thal.own = "varrowmark"
 	g.enter_wild(C + Vector2(0, 12))
-	for i in 45: p.yaw = 0.0; await get_tree().process_frame
-	var L: Array = ct.people.get(cap, [])
+	var k := 0; await get_tree().process_frame
+	while g.veil.visible and k < 600: k += 1; p.yaw = 0.0; await get_tree().process_frame
+	var L: Array = ct.people.get(cap, []); print("  (the dark lifted after %d frames)" % k)
 	check(L.size() == 5 and L.all(func(q): return is_instance_valid(q.f) and q.row != null), "you come out right before them, and they are there as the dark lifts: Varrowhold has its queen, three nobles and a captain (%s)" % [L.map(func(q): return q.n)])
 	check(L.map(func(q): return q.n).slice(0, 4) == ["Queen Ysenne Varrow", "General Hask Oram", "Lady Brenna Coal", "Marshal Teodric Vane"], "each by name")
 	var S := YornHolds.seats(cap); var want: Array = [S.ruler] + S.nobles + [S.captain]; var n: Node3D = y.holds.built[cap].n

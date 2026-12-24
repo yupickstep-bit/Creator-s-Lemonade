@@ -73,7 +73,7 @@ func tick(dt: float) -> void:
 			var at: Vector3 = q.par.position + q.at
 			if not q.fresh and not g.veil.visible and g.in_view(at.x, at.z) and Vector2(at.x - g.player.x, at.z - g.player.z).length() < g.far_off(): continue
 			if not here: _away(q)
-			elif g.turn(): _put(q)
+			elif g.turn() or g.veil.visible: _put(q)   # (in the dark all of them at once: a whole city still to be built takes every turn there is, and the light would find an empty throne)
 			else: return
 
 

@@ -134,9 +134,9 @@ func yields(e) -> bool: return beasts.yields(e)
 func find(kind: String) -> bool:
 	if finds.has(kind): return true
 	var p = g.player; var F: Dictionary = YornWar.D().finds; var q = null
-	for i in 8:
+	for i in 24:
 		q = g.shattered.spot(p.x, p.z, float(F.away[0]), float(F.away[1]))
-		if q != null and not g.in_view(q.x, q.y): break
+		if q != null and not g.in_view(q.x, q.y) and _firm(q): break
 		q = null
 	if q == null: return false
 	var n := Node3D.new(); n.position = Vector3(q.x, Wild.gy(q.x, q.y), q.y); n.rotation.y = randf() * TAU; add_child(n)
@@ -154,6 +154,14 @@ func find(kind: String) -> bool:
 		var b := n.transform * Vector3(1.0, 0, 0.8)
 		if g.blades.too_early(): g.add_pickup("item", b.x, b.z, {"it": DB.make_item(4, maxi(1, Wild.level_at(q.x, q.y)), "atk")})   # an old blade, but not one of Anelse's
 		else: g.blades.drop("living" if randf() < float(F.waking) else "dead", b.x, b.z)
+	return true
+
+
+## firm ground all round it: room for the cart, and for whoever stands beside it
+func _firm(q: Vector2) -> bool:
+	for k in 8:
+		var c := q + Vector2.from_angle(k * TAU / 8.0) * 2.4
+		if Wild.sp_f(floori(c.x) >> 2, floori(c.y) >> 2) != 0 or g.wild.is_wall(c.x, c.y): return false
 	return true
 
 

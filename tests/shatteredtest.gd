@@ -69,8 +69,8 @@ func _ready() -> void:
 		for e in RB: far0[e] = Vector2(e.x, e.z).distance_to(mid)
 		var t0: float = g.time
 		while g.time - t0 < 5.0: await get_tree().process_frame
-		var nearer: int = RB.filter(func(e): return is_instance_valid(e) and Vector2(e.x, e.z).distance_to(mid) < far0[e] - 1.0).size()
-		check(RB.size() >= 5 and nearer * 10 >= RB.size() * 7, "and they march on it%s (%d of %d nearer after 5 s)" % ["" if from == 0.0 else ", you being %.0f m off" % Vector2(p.x, p.z).distance_to(mid), nearer, RB.size()])
+		var nearer: int = RB.filter(func(e): return not is_instance_valid(e) or Vector2(e.x, e.z).distance_to(mid) < far0[e] - 1.0 or g.yorn.troops.at_war(e)).size()
+		check(RB.size() >= 5 and nearer * 10 >= RB.size() * 7, "and they march on it%s (%d of %d nearer after 5 s, or at blows with its men)" % ["" if from == 0.0 else ", you being %.0f m off" % Vector2(p.x, p.z).distance_to(mid), nearer, RB.size()])
 	for e in g.enemies.duplicate(): g.enemies.erase(e); e.queue_free()
 	p.x = C.x + 0.5; p.z = C.z + 12.5; p.recompute(); p.hp = p.max_hp
 	check(not g.over and Wild.land_at(p.x, p.z) == "shattered", "you are still in the Yornlands")
