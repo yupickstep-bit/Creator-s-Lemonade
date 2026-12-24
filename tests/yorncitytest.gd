@@ -84,7 +84,7 @@ func ground() -> void:
 		var wrong := 0
 		for j in range(o.y - 80, o.y + 80):
 			for i in range(o.x - 80, o.x + 80):
-				if (i % 32 in [0, 31] or j % 32 in [0, 31]) and Wild.land_at(i, j) == Wild.land_at(o.x, o.y) and Wild._pit_guess(i, j) != (g.wild.tile(i, j) in [Wild.T_CHASM, Wild.T_BRIDGE]): wrong += 1
+				if (i % 32 in [0, 31] or j % 32 in [0, 31]) and Wild.land_at(i, j) == Wild.land_at(o.x, o.y) and (Wild._pit_guess(i, j) != 0) != (g.wild.tile(i, j) in [Wild.T_CHASM, Wild.T_BRIDGE]): wrong += 1
 		check(holes == 0 and steps == 0 and wrong == 0, "%s: no hole (%d) and no step (%d) inside its ground, and a chunk's edge knows its neighbour's chasms (%d wrong)" % [nm, holes, steps, wrong])
 		# the gates
 		var G := YornCity.gates(id); var far: Array = G.map(func(q: Vector2) -> int: return away(c, q))
