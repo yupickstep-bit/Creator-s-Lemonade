@@ -32,6 +32,10 @@ func go(x: float, z: float, south := false, n := 30) -> void:
 func at_hold(id: String) -> Array:
 	var c := YornWar.at(id)
 	await go(c.x, c.y + 12.0, true)
+	for i in 300:   # (a capital comes a piece a frame, and its people after it)
+		var L: Array = ct.people.get(id, [])
+		if not L.is_empty() and L.all(func(q): return q.f != null): break
+		await get_tree().process_frame
 	return ct.people.get(id, [])
 
 
@@ -63,7 +67,7 @@ func slay(meta: Array, whole := false) -> void:
 	var e = g.shattered.native(p.x + 6.0, p.z + 6.0, 5)
 	for m in meta: e.set_meta(m, true)
 	if whole: g.kill(e); return
-	y.on_kill(e); g.enemies.erase(e); e.queue_free()
+	ct.on_kill(e); g.enemies.erase(e); e.queue_free()   # (only the court is asked: to the others it would have to be a real soldier or cocoon)
 
 
 func _ready() -> void:
@@ -84,7 +88,7 @@ func _ready() -> void:
 	check(L.size() == 5 and L.all(func(q): return is_instance_valid(q.f) and q.row != null), "you come out right before them, and they are there as the dark lifts: Varrowhold has its queen, three nobles and a captain (%s)" % [L.map(func(q): return q.n)])
 	check(L.map(func(q): return q.n).slice(0, 4) == ["Queen Ysenne Varrow", "General Hask Oram", "Lady Brenna Coal", "Marshal Teodric Vane"], "each by name")
 	var S := YornHolds.seats(cap); var want: Array = [S.ruler] + S.nobles + [S.captain]; var n: Node3D = y.holds.built[cap].n
-	var off: Array = L.filter(func(q): var i := L.find(q); return Vector2(q.f.global_position.x, q.f.global_position.z).distance_to(Vector2(n.position.x + want[i].x, n.position.z + want[i].z)) > 0.05 or q.f.global_position.y < -0.05 or q.f.global_position.y > 1.5 or g.wild.is_wall(q.row.x, q.row.z))
+	var off: Array = L.filter(func(q): var i := L.find(q); return Vector2(q.f.global_position.x, q.f.global_position.z).distance_to(Vector2(n.position.x + want[i].x, n.position.z + want[i].z)) > 0.05 or q.f.global_position.y < -0.05 or q.f.global_position.y > 1.5 or (q.throne == 0.0 and g.wild.is_wall(q.row.x, q.row.z)))   # (a throne stands on its dais)
 	check(off.is_empty(), "everyone stands where the stronghold has a place for them, on its floor and in no wall (%s)" % [off.map(func(q): return [q.n, q.f.global_position])])
 	check(L.all(func(q): return signs(q.f) == q.n), "with a small tag that says who it is")
 	var faces := {}

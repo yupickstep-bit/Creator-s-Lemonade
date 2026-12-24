@@ -12,18 +12,21 @@ var page := ""     # whose page is open
 var word := ""     # what the ruler says on it
 var sure := ""     # the button that asked once more
 var _t := 0.0
+var _left := {}      # stronghold -> the frame its people last went
 
 static func C() -> Dictionary: return YornWar.D().court
 
 
 # ---------------------------------------------------------------- who is there
 
-## a stronghold stands and somebody holds it: its people take their places as soon as you wouldn't see them do it (tick)
+## a stronghold stands and somebody holds it: its people take their places. In one that has only now come into being round you (you
+## loaded a save made before the throne) they are simply there; in one that changed hands, as soon as you wouldn't see it (tick)
 func seat(id: String, n: Node3D) -> void:
 	unseat(id)
+	var fresh: bool = int(_left.get(id, -1)) != Engine.get_process_frames()
 	var k: String = y.war().o[id].own; var K := YornWar.kd(k); var S := YornHolds.seats(id); var L: Array = []
 	var one := func(role: String, nm: String, sex: String, W: Dictionary, at: Vector3) -> void:
-		L.append({"key": "n:" + nm, "n": nm, "sex": sex, "k": k, "id": id, "role": role, "W": W, "at": at, "throne": float(S.get("throne", 0.0)) if role == "ruler" else 0.0, "par": n, "f": null, "row": null})
+		L.append({"key": "n:" + nm, "n": nm, "sex": sex, "k": k, "id": id, "role": role, "W": W, "at": at, "throne": float(S.get("throne", 0.0)) if role == "ruler" else 0.0, "par": n, "f": null, "row": null, "fresh": fresh})
 	if S.has("ruler"): one.call("ruler", K.ruler, K.g, C().people[k], S.ruler)
 	for i in mini(S.get("nobles", []).size(), K.nobles.size()): one.call("noble", K.nobles[i].n, K.nobles[i].g, C().people[K.nobles[i].id], S.nobles[i])
 	if S.has("captain"): var c := captain(id); one.call("captain", c[0], c[1], C().captains[k], S.captain)
@@ -43,6 +46,7 @@ func captain(id: String) -> Array:
 
 
 func unseat(id: String) -> void:
+	if people.has(id): _left[id] = Engine.get_process_frames()
 	for q in people.get(id, []):
 		_away(q)
 		if g.talk_ui.visible and g.talk_ui.P.get("key", "") == q.key: g.talk_ui.close()
@@ -65,9 +69,9 @@ func tick(dt: float) -> void:
 				if cold: q.row.erase("talk")
 				elif not q.row.has("talk"): q.row.talk = _talk(q)
 			var here: bool = not (cold and q.role == "captain")   # he is out with his men, against you
-			if here == (q.f != null): continue
+			if here == (q.f != null): q.fresh = false; continue
 			var at: Vector3 = q.par.position + q.at
-			if not g.veil.visible and g.in_view(at.x, at.z) and Vector2(at.x - g.player.x, at.z - g.player.z).length() < g.far_off(): continue
+			if not q.fresh and not g.veil.visible and g.in_view(at.x, at.z) and Vector2(at.x - g.player.x, at.z - g.player.z).length() < g.far_off(): continue
 			if not here: _away(q)
 			elif g.turn(): _put(q)
 			else: return
@@ -82,7 +86,7 @@ func _put(q: Dictionary) -> void:
 	if q.throne > 0.0: f.home_pose("sit_chair", q.id)
 	Signs.tag(f, q.n, Vector3(0, 1.75 if q.throne > 0.0 else 2.1, 0), Color(YornWar.kd(q.k).ink).lightened(0.35))
 	q.f = f
-	q.row = {"own": self, "key": q.role, "n": q.n, "x": at.x, "z": at.z, "camp": q.id, "node": f, "ask": "speak with " + q.n, "go": _use.bind(q.key), "r": 3.2 if q.role == "ruler" else 2.4, "talk": _talk(q), "still": q.throne > 0.0}
+	q.row = {"own": self, "key": q.role, "n": q.n, "x": at.x, "z": at.z, "camp": q.id, "node": f, "ask": "speak with " + q.n, "go": _use.bind(q.key), "r": 4.2 if q.role == "ruler" else 2.4, "talk": _talk(q), "still": q.throne > 0.0}
 	y.stations.append(q.row)
 
 
