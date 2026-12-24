@@ -223,7 +223,7 @@ func great_beast() -> void:
 	var e = A.beast
 	if e == null: return
 	check(at(e).distance_to(q) < 3.0 and int(e.get_meta("lv")) == Wild.level_at(q.x, q.y) and absf(e.hp / e.max_hp - 0.9) < 0.01 and e.m.name == "Thornmaw", "where the war has it, at the land's level, as hurt as it was")
-	print("     health %d at level %d (%.1f a level and blow)" % [e.max_hp, e.get_meta("lv"), YornWar.D().fight.plain])
+	check(e.max_hp > DB.boss_hp("lord", int(e.get_meta("lv"))) * 1.5, "it lives as long as a boss should (%d health at level %d; a lord of the Depths as deep has %d)" % [e.max_hp, e.get_meta("lv"), DB.boss_hp("lord", int(e.get_meta("lv")))])
 	# it goes its own way while you keep off
 	Engine.time_scale = 4.0
 	var to := YornWar.open_near(q.x, q.y, 40.0, 60.0)

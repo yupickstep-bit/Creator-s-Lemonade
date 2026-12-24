@@ -1,6 +1,6 @@
 extends RefCounted
 ## The routes of the simulated players (owner, 23 Dec 2026: "run 20 simulations at the same time playing through this
-## game taking different routes"): twenty different people and, since the two kingdoms came, one for their war, each with a way of their own.
+## game taking different routes"): twenty different people and, since the two kingdoms came, one for their war and one for their beasts, each with a way of their own.
 ## A route says where its person goes and what they press, in the words a player reads on the screen. How they walk, fight,
 ## look things over and click is the player's part (tests/sim/bot.gd). Every route goes on for as long as it is given.
 ## One route: godot --headless --fixed-fps 30 --audio-driver Dummy --path . -- --simplay, with ROUTE=<name> MIN=<minutes>
@@ -50,6 +50,8 @@ const ROUTES := {
 		"style": {"kind": "any", "react": 0.6, "dodge": 0.2, "greed": 0.5, "drink": 0.3, "care": 0.2, "look": 0.5}},
 	"war": {"words": "Level 78, and off to the Yornlands: every stronghold I can walk to, whoever talks there, a crown to swear to, a cocoon, and the biggest beast there is.", "start": "lv78",
 		"style": {"kind": "sword", "react": 0.2, "dodge": 0.8, "greed": 0.6, "drink": 0.45, "care": 0.6, "look": 0.6}},
+	"beasts": {"words": "Level 78 and a full belt: all six Great Beasts, one after another, each to its end or mine.", "start": "lv78",
+		"style": {"kind": "sword", "react": 0.2, "dodge": 0.85, "greed": 0.5, "drink": 0.45, "care": 0.0, "look": 0.3}},
 }
 ## An older character, as an honest player would have it by then: gear from the floors just above, two points a level, and a
 ## purse after shopping. (By EXP alone one who clears every floor once is level 13 on floor 8 and 26 on floor 18: these
@@ -335,6 +337,7 @@ func route_war(b) -> void:
 	await b.spend()
 	_up_there(b, ids[b.rng.randi() % ids.size()])
 	while await _on(b):
+		await _fetch(b)
 		if not b.g.in_wild or not b.g.yorn.in_land: _up_there(b, ids[b.rng.randi() % ids.size()]); await b.wait(2.0); continue
 		await b.clear(18.0); await b.loot(10.0)
 		if b.p.hp < b.p.max_hp * 0.6: await b.rest()
@@ -347,7 +350,7 @@ func route_war(b) -> void:
 		been[q.id] = true
 		if b.dist(q.x, q.z) > 400.0:   # the strongholds lie some ten minutes' walk apart
 			if q.has("hold"): _up_there(b, q.hold); await b.wait(2.0)
-			else: b.g.enter_wild(Vector2(q.x, q.z) + Vector2.from_angle(b.rng.randf() * TAU) * 60.0); await b.wait(2.0)
+			else: b.g.enter_wild(b.g.lemon.open_near(Vector2(q.x, q.z) + Vector2.from_angle(b.rng.randf() * TAU) * 60.0)); await b.wait(2.0)
 		if not await _walk_to(b, q.n, q.x, q.z, 12.0 if q.has("hold") else 5.0): continue
 		if q.has("hold"):
 			await _hold(b, q.hold)
@@ -362,6 +365,14 @@ func _up_there(b, id: String) -> void:
 	var G := YornHolds.gates(id); var at := YornWar.at(id)
 	b.g.enter_wild(at if G.is_empty() else (G[0] as Vector2) + ((G[0] as Vector2) - at).normalized() * 6.0)
 	b.note("milestone", "at the gate of %s" % YornWar.hold_name(id))
+
+
+## a sack left out there: a player walks back for it, to this one it is brought; and the belt is filled while it is in Aldmoor
+func _fetch(b) -> void:
+	for G in b.g.graves.list().filter(func(q): return str(q.fr) == "W"):
+		b.g.graves._recover(G); b.g.graves.list().erase(G)
+		await b.gear_up()
+		if b.g.in_town: await _merchant(b)
 
 
 ## down the nearest ladder, a look round at the bottom, and up the next one
@@ -399,6 +410,33 @@ func _hold(b, id: String) -> void:
 			if not bought.has("oath") and await b.pick("Swear"): bought.oath = true; await b.wait(1.0)
 			await b.pick("Ask for a task"); await b.wait(1.0)
 		await _answer(b); await b.close()
+
+
+# ---------------------------------------------------------------- 22: the six Great Beasts
+
+func route_beasts(b) -> void:
+	await b.spend()
+	while await _on(b):
+		for id in YornWar.D().beasts:
+			await _fetch(b)
+			var Y: Dictionary = b.g.yorn.war(); var at := YornWar.at("thal")
+			Y.c.clear(); Y.b = null   # (no other business about)
+			b.g.enter_wild(YornWar.open_near(at.x, at.y, 120.0, 260.0)); await b.wait(3.0)
+			b.p.hp = b.p.max_hp; b.p.potions = 5
+			var q := YornWar.open_near(b.p.x, b.p.z, 24.0, 40.0); var n := str(YornWar.beast_d(id).n)
+			var e = b.g.yorn.beasts.wake(id, q.x, q.y); var t: float = b.now; var fell := falls
+			b.note("milestone", "%s wakes %d paces off: %d health at level %d" % [n, roundi(b.dist(q.x, q.y)), roundi(e.max_hp), int(e.get_meta("lv"))])
+			var left := 1.0; var how := ""
+			while is_instance_valid(e) and e.hp > 0.0 and b.now - t < 420.0 and not _out_of_it(b):
+				if not await b.go(e.x, e.z, 6.0 + e.cr, {"fight": false}) and _out_of_it(b): break
+				if not is_instance_valid(e): break
+				left = e.hp / e.max_hp; how = await b.fight(e, 90.0)
+			if is_instance_valid(e): left = maxf(0.0, e.hp / e.max_hp)
+			b.note("milestone", "%s: %s after %d s, %d%% of its health left, %d%% of mine, %d potions, %d falls" % [n, how, roundi(b.now - t), roundi(left * 100.0), roundi(b.p.hp / b.p.max_hp * 100.0), b.p.potions, falls - fell])
+			if id == "duskmane" and not _out_of_it(b):
+				await b.wait(1.0)
+				if await b.use(): b.note("milestone", "used what stood there by Duskmane; tamed: %s" % str(b.g.life.get("yornsix", "nothing"))); await b.close()
+			if not await _on(b): return
 
 
 # ---------------------------------------------------------------- 20: the masher

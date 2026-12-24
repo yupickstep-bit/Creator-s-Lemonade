@@ -86,11 +86,10 @@ func _spawn(m: Dictionary, x: float, z: float):
 	return e
 
 
-## its health: so many of your strongest blows (Wyrm.boss_floor). A blow counts for no less than a plain one of this land, or
-## whoever comes here with a wooden sword would be through in a minute as well
-func _health(e, hits: float) -> void:
-	e.max_hp = hits * float(F().plain) * int(e.get_meta("lv")); e.hp = e.max_hp
-	g.wyrm.boss_floor(e, hits)
+## its health: so many times what the lord of a floor as deep as this land's level has, and never less than so many of your strongest blows
+func _health(e, T: Dictionary, k := 1.0) -> void:
+	e.max_hp = DB.boss_hp("lord", int(e.get_meta("lv"))) * float(T.lord) * k; e.hp = e.max_hp
+	g.wyrm.boss_floor(e, float(T.hits) * k)
 
 
 ## where what it leaves falls: beside it, on your side
@@ -134,7 +133,7 @@ func _stand(Y: Dictionary, c: Dictionary) -> void:
 	var C: Dictionary = F().cocoon
 	var e = _spawn({"no": int(C.no), "name": C.n, "body": "golem", "boss": false, "s": float(C.s), "hp": 1.0, "c": C.c, "acc": C.acc, "el": "", "shot": "single", "rate": 9.0, "dmg": 1.0,
 		"minF": 1, "fly": false, "elder": false}, float(c.x), float(c.z))
-	e.inert = true; e.set_meta("cocoon", int(c.id)); _health(e, float(C.hits))
+	e.inert = true; e.set_meta("cocoon", int(c.id)); _health(e, C)
 	cocoons[int(c.id)] = e
 	_ripens(Y, c, e)
 
@@ -280,7 +279,7 @@ func wake(id: String, x: float, z: float):
 	b = Y.b; b.x = x; b.z = z
 	var e = _spawn(mon(id), x, z); e.set_meta("yb", id)
 	g.strikes.ask(e)
-	_health(e, float(F().hits) * float(e.m.hp) / float(F().mid)); e.hp = e.max_hp * clampf(float(b.get("hp", 1.0)), 0.02, 1.0)
+	_health(e, F(), float(e.m.hp) / float(F().mid)); e.hp = e.max_hp * clampf(float(b.get("hp", 1.0)), 0.02, 1.0)
 	e.aggro = true; e.pz_t = 99.0; e.cd = 3.0; spd0 = e.spd; grace = 2.5; note_t = 0.0; rest = 1.5 if born else 0.0; maul_t = float(F().maul[0]) * 0.5
 	beast = e; YornWar.beast_live = true; _stays(e)
 	if born: born = false; g.dust(x, z, 20)

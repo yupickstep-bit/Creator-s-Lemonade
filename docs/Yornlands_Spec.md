@@ -57,8 +57,8 @@ itself: chasms, ladders, native beasts, Leviathans.
 - **Soldiers alone never finish a Great Beast.** They wear it down to 60 %; the rest is yours.
 - **A Great Beast that would be more than 6.25 m wide** can't cross the land's natural bridges, so all six are 6.0 for walls and
   blows and drawn at the spec's size.
-- **Its health** is the spec's ratio between the six, scaled like every other boss of the land (about two minutes of a fight at
-  your level, `Wyrm.boss_floor`).
+- **Its health** is the spec's ratio between the six; the middle one has 1.6 times what the lord of a floor as deep as the land's
+  level has (`DB.boss_hp`), and never less than 120 of your strongest blows (`Wyrm.boss_floor`).
 - **It keeps its wounds** while it is loose: the share of its health is saved. Left alone it heals 2 % a war step.
 - **Tasks**: one at a time, from the ruler; walking away from it is free.
 - **Gifts for standing**, in place of the warlords' (one each per crown): 40, 500 coins; 70, a suit of Wardplate. At 50 with the
