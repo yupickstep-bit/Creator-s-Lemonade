@@ -166,7 +166,7 @@ kingdoms, Titans, the Shattered Plains, caves and ruins, guild quests, multiplay
 | Lefisha's Lounge (character creation) | Done | Part 25 |
 | **13 specialization traditions** (9 secret, 4 open), mastery, active skills, skill bar | Done | Part 48: all 134 skills. Each tradition has a mastery level to 40; passives always work; four active skills on F5–F8; the Skills page on F9. Secret traditions are found by how you play |
 | People of the traditions, and their quests | Done | Part 48: 14 people, 9 questlines with duels, choices and the Empty Hand Oath; milestones for the 4 open traditions |
-| Prince reputation tiers (Stranger to Sworn Shield) | Done | Part 43: five tiers per prince from Voidbringer kills and cocoons near his camp and his errands; 500 coins at Friend, two of his soldiers ride with you on the Plains at Ally, his Wardplate at Sworn Shield |
+| Prince reputation tiers (Stranger to Sworn Shield) | Replaced | By your standing with two crowns, -100 to 100 (owner, 23 Dec 2026: "Build the kingdoms"; an older save's standing carries over). Was, Part 43: five tiers per prince from Voidbringer kills and cocoons near his camp and his errands; 500 coins at Friend, two of his soldiers ride with you on the Plains at Ally, his Wardplate at Sworn Shield |
 
 ## The world and its places
 
@@ -176,7 +176,7 @@ kingdoms, Titans, the Shattered Plains, caves and ruins, guild quests, multiplay
 | Hills and mountains | Done | |
 | Swimming | Done | |
 | Grassy Plains, Whispering Forest, Frostreach, Burning Wastes, Celestial Heights, Sunscorch Desert | Done | |
-| The Shattered Plains: chasms, bridges, the deep layer, warcamps | Done | Part 15 |
+| The Shattered Plains (now the Yornlands): chasms, bridges, the deep layer, warcamps | Done | Part 15; the ten warcamps are ten strongholds of two kingdoms at war since 23 Dec 2026 (`docs/Yornlands_Spec.md`) |
 | The Wyrmreach as a land | Done | Part 40: its twelve kinds of dragon, its 25 materials, Anelse's and the God Dragons' nests |
 | Sky, day and night, clouds, stars | Done | Part 12 (the original also has the Milky Way) |
 | Weather by land | Done | |
@@ -260,7 +260,7 @@ kingdoms, Titans, the Shattered Plains, caves and ruins, guild quests, multiplay
 |---|---|---|
 | 18 Titans in arenas | Done | Part 14 |
 | The four great lairs: goblin, orc, dragon, devil | Done | Part 14 |
-| Voidbringers, cocoons, Chasm Leviathans | Done | Part 15 |
+| Voidbringers (now the Chasmborn, only down in the chasms), cocoons (now also what six Great Beasts hatch from), Chasm Leviathans | Done | Part 15; 23 Dec 2026 |
 | Each Titan's music | Done | Part 20 |
 | The world remembers slain bosses | Done | |
 | **The Vast**: giants of the first age | Done | Part 39: eight of them, drawn from Godot meshes (no rigged models), far-visible |

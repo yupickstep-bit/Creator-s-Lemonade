@@ -186,7 +186,7 @@ Gates of a theme are more likely (60%) in its home land.
 | Void Ash / Shadow Ember / Void Ichor / Void Shard / Heart of Night | Chasm Ash / Dusk Ember / Rift Ichor / Rift Shard / Heart of the Chasm |
 | Prince's Ribbon / Highprince's Seal | Herald's Ribbon / Warlord's Seal |
 
-Done (23 Dec 2026) but for the Feather Blades. Until the two kingdoms exist the ten highprinces are ten warlords (Warlord Aldren Vos ...) and the Voidbringers are the Chasmborn. Void Shard became the Chasm Shard: the Riftbreach's stone (section 3) is already called Riftshard.
+Done (23 Dec 2026) but for the Feather Blades, which became the Anelse Blades you find (the twelve named ones keep their names and stories). The two kingdoms are built: `docs/Yornlands_Spec.md` says what was decided where this text left something open. The ten highprinces are the ten old houses that knelt to one crown or the other, and the Voidbringers are the Chasmborn, who stay down in the chasms. Void Shard became the Chasm Shard: the Riftbreach's stone (section 3) is already called Riftshard.
 
 - **Removed:** the 10 highprinces and the Voidbringers. Wild spawns that used to be Voidbringers are now native Yornlands beasts, which belong to nobody.
 - **Kept:** the chasms, bridges, ladders down to the chasm floor, the monsters down there, and Chasm Leviathans.
@@ -220,7 +220,7 @@ The 10 old warcamp plateaus, with palisades and bridges, keep their ids and get 
   - a royal district: keep, palace tower, and side towers in banner colours;
   - a market with stalls, barracks with a training yard, and houses along streets;
   - the ruler and three nobles, and up to 10 soldiers.
-  - Note: capitals currently fit on the old camp plateau. Full-size cities would need terrain work.
+  - Note: capitals currently fit on the old camp plateau. Full-size cities would need terrain work. (Built: the ground was widened for walled cities of about 80 m.)
 - **An outpost:** tents in the owner's colours, banners and emblems, a commander, up to 6 soldiers, and a label "held by X". An abandoned outpost has burnt-out tents and a cold fire.
 
 ### The eternal war (background simulation, saved in `prog.yorn`)

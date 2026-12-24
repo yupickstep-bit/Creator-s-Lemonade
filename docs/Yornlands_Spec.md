@@ -158,14 +158,14 @@ health, 0..1), `task {k, by, n, have}`, `gifts {kingdom: how many}`.
 Each part: its own file and test, its own block in the data, then `--basetest`. Files another part owns are not touched; the
 hooks in shared files are already there.
 
-- [ ] **A. The director, the outposts and the old camps' end.** `yornlands.gd`, `yorn_holds.gd`, `shattered.gd`, hooks in
+- [x] **A. The director, the outposts and the old camps' end.** `yornlands.gd`, `yorn_holds.gd`, `shattered.gd`, hooks in
   game, hud, stations, worldmap, quests, places, music, roads, world2, talk; tests `yornlandstest`, and shattered, orrin, world2,
   tactics, body, striketest adapted.
-- [ ] **B. The capitals.** `yorn_city.gd`, `data/homes_yorn.json`, `yorn_kingdoms.gd` (its lost offsets), the ground in
+- [x] **B. The capitals.** `yorn_city.gd`, `data/homes_yorn.json`, `yorn_kingdoms.gd` (its lost offsets), the ground in
   `realms.gd`/`wild.gd`/`move.gd`, `safe_zone.gd`; test `yorncitytest`; layouttest stays green without a new baseline.
-- [ ] **C. The Great Beasts' fights.** `data/foes/big_gb_*.json`, their rows in `enemy_models.json`; `striketest` with FOES.
-- [ ] **D. Troops.** `yorn_troops.gd`; test `yorntroopstest`.
-- [ ] **E. Cocoons and beasts near you.** `yorn_beasts.gd`, the hearts and Wardplate pieces, Duskmane as a mount; test `yornbeaststest`.
-- [ ] **F. The court.** `yorn_court.gd`, the looks of the rulers, nobles and captains, page, tasks, gifts; test `yorncourttest`.
-- [ ] **G. Map, journal, music, admin, texts, docs, a simulated player's route.**
-- [ ] **H. Together:** whole suite, old saves, simulated players, Windows build.
+- [x] **C. The Great Beasts' fights.** `data/foes/big_gb_*.json`, their rows in `enemy_models.json`; `striketest` with FOES.
+- [x] **D. Troops.** `yorn_troops.gd`; test `yorntroopstest`.
+- [x] **E. Cocoons and beasts near you.** `yorn_beasts.gd`, the hearts and Wardplate pieces, Duskmane as a mount; test `yornbeaststest`.
+- [x] **F. The court.** `yorn_court.gd`, the looks of the rulers, nobles and captains, page, tasks, gifts; test `yorncourttest`.
+- [x] **G. Map, journal, music, admin, texts, docs, a simulated player's route.**
+- [x] **H. Together:** whole suite, old saves, simulated players, Windows build.

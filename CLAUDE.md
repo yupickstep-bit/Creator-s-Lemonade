@@ -32,14 +32,15 @@ Port history, part by part: `PORT_PLAN.md`. What's ported vs. missing: `FEATURE_
   only what its model shows (`design` in items_catalog.json lists rings, crowns and tassels that were never built). Old saves' gear is renamed in `Saves.OLD_NAMES`. `--deeptest`.
   The shape of the blades' story is still close to those books: the owner was asked and keeps it (23 Dec 2026), and with it the credit line on
   the blades' page.
-  The Yornlands (were the Shattered Plains, key `shattered`; a yorn is an old wound that aches before bad weather): ten warlords, whose houses
-  began as shepherds, fight over yornhearts (key `gemheart`), because one keeps a camp warm for a year and only grass and scrub grow there; the
-  Tenfold Pact shared them out until a winter with nine. The storyline is "The War of Ten Banners". The Chasmborn (meta `void`) are what fell
-  into the chasms and was not looked for: leftovers, nobody's army; the Rift-Eye comes up in one of them. Older saves know the old names:
+  The Yornlands (were the Shattered Plains, key `shattered`; a yorn is an old wound that aches before bad weather): ten houses of
+  shepherds fought over yornhearts (key `gemheart`), because one keeps a camp warm for a year and only grass and scrub grow there; the
+  Tenfold Pact shared them out until a winter with nine. Then came two crowns (below, "The two kingdoms"); the houses are history, four knelt
+  to the Queen, six to the High King (`docs/Story_Changes.md`). The storyline is still "The War of Ten Banners". The Chasmborn (meta `void`) are
+  what fell into the chasms and was not looked for: leftovers, nobody's army, never up on the plateaus; the Rift-Eye comes up in one of them.
+  Older saves know the old names:
   `Shattered.talk_key`, `Saves.OLD_NAMES` (whole names only: a player may have named a blade), `Saves.fix_words` (every key of the save that
   keeps a sentence is in `load_prog`'s list; a new one belongs there). "Void Shard" is the Chasm Shard, because Riftshard is the Riftbreach's
-  stone. The two kingdoms, their strongholds and the Great Beasts (Update_Spec section 4) are still to be built; until then no text names
-  them. `--shatteredtest`, `--talktest`.
+  stone. `--shatteredtest`, `--talktest`.
 - TUNE numbers in the spec are starting values: keep them in `data/*.json`, not in code.
 
 The full list of requested updates is `docs/Update_Spec.md`. Treat it as the roadmap, and check what the
@@ -258,9 +259,9 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   sword goblin's cut); shooters hold `range` while they see you (strafing only where there is room); a hurt foe may fall back once a life and come back (never heals; gate-break
   monsters never). Pack alert `pack_alert_r` (no chains). It only hands `Enemy._move` a virtual target (`target_for`), so every
   style keeps its own move. Skipped: bosses, `m.kit`, `skip_ai`, `skip_meta` (pond `aq`, scripted movers, gate masters), `g.guard`.
-  Allies (pets, roads allies, companion, shattered soldiers): `pick_target`, `ally_spot` (out of your aim and danger marks),
+  Allies (pets, roads allies, companion): `pick_target`, `ally_spot` (out of your aim and danger marks),
   `far_spot`, `ally_back` (falls back once when low, no regen). Hooks: `pets.gd` (`ally_spot`, `pick_target`, `far_spot`),
-  `roads.gd` (wagon guards and war allies; `_foe_of` counts gate-break monsters), `shattered.gd` (camp soldiers), `world2.gd`
+  `roads.gd` (wagon guards and war allies; `_foe_of` counts gate-break monsters), `world2.gd`
   (companion goal), `Enemy._move` (`target_for`), `Game._player_fire` (`evade_melee`). Setting `smartFoes` (and data `on`)
   turns it all off, and the old code paths run. Nothing is saved. `--tacticstest`.
 - Monsters with real attacks (owner, 23 Dec 2026: "readable but dangerous, patient, and punishing when the player gets greedy"):
@@ -616,9 +617,9 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   strollers (`Roads.town_crowd` with the kingdom's data: `live`, `ri0`, `posts`) go home at night (travellers lodge at the
   inn) and three guards keep the hall. The ruler's dais is 2 m further out (`kingdoms.ruler`, north street from z0 + 15),
   `RealmWorld.safe` reaches z0 + 58. Big round corner towers are back (owner: `kingdoms.towers` r 2.4, h 9.5,
-  `RealmWorld.tower_at`/`tower_cells`: every tile round each one's foot is solid T_HOUSE except the wall's own). Camps: each
-  warlord's great tent is an open-fronted pavilion (`Shattered.lay_camp`/`lay_pavilion`/`draw_pavilion`, cloth, poles and ropes from `scripts/pavilion.gd`, map table,
-  cot; burnt to low walls in a fallen camp) and its small tents are solid, each open toward the fire on a bedroll (`draw_tent`; ten: the two the pavilion stands on are left out, `Shattered.tents`); at the
+  `RealmWorld.tower_at`/`tower_cells`: every tile round each one's foot is solid T_HOUSE except the wall's own). Outposts of
+  the Yornlands (the old warcamps): the great tent is an open-fronted pavilion (`Shattered.lay_camp`/`lay_pavilion`/`draw_pavilion`, cloth, poles and ropes from `scripts/pavilion.gd`, map table,
+  cot; burnt to low walls where nobody holds it) and the small tents are solid, each open toward the fire on a bedroll (`draw_tent`; ten: the two the pavilion stands on are left out, `Shattered.tents`); at the
   Measurers' camp Halewyn's tent is a pavilion and the other three are solid (`Orrin.lay_camp`). New furniture kinds
   (throne, brazier, longtable, carpet, banner, loom, rack, sacks, quern, maptable, bedroll) are drawn by `Interiors.parts`.
   `--kingdomhomestest`; pictures `--kingdomhomeshots`.
@@ -712,7 +713,7 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   the blow comes. `... <out> check` measures them and fails when two are too alike.
 - Admin menu (owner): Pause -> "Enter a code" -> `admin` opens `scripts/admin.gd` (items of any rarity, materials, heal,
   coins, levels, gear, time, held weather `SkyDay.force_wx`, open/break/close gates, travel to Aldmoor, the kingdoms, the
-  Depths). A fixed list of actions in `run()`; typed text is only compared with "admin" or used to filter the item list.
+  Depths; the page Yornlands: go to a stronghold, hand it to a crown, send a band or a raid, wake a Great Beast, set your standing). A fixed list of actions in `run()`; typed text is only compared with "admin" or used to filter the item list.
   `--admintest`.
 - The Site of Grace was removed from town (owner): the Level Up page (`stations` mode `grace`) opens from the inventory.
 - Music kit: `tools/music_kit/` (`compose.py` + `songs.py`) writes songs as notes and renders them with FluidSynth and free
@@ -821,7 +822,22 @@ where the plan and the spec's §3 "Dungeon gates" differ, the plan's numbers win
   (`_count`, `_seed`) or from their own counters in `prog.powers.c`; begun ones are in `.m`. Ketteridge and your shadow fight by
   `data/foes/knight.fists|shade|shade_bow|shade_cast.json`, never die (`yields`) and are fitted to you by `_tune.fight`. `PW=missions` (`PM=<parts>`;
   `PM=levels` prints how hard both fights are).
-- Not built (owner to decide): a separate Hunter rank,
+- The two kingdoms of the Yornlands (owner, 23 Dec 2026, "Build the kingdoms"; their words: `docs/Update_Spec.md` section 4; what was decided: `docs/Yornlands_Spec.md`):
+  Varrowmark and Saelith fight for ever over ten strongholds on the old warcamps' ground. The war is numbers in `prog.yorn` (a world key), changed only by
+  `scripts/yorn/yorn_war.gd` (`YornWar`, all static: a step a minute of real time wherever you are, at most 240 to catch up). `scripts/yorn/yornlands.gd`
+  (`Yornlands`, `g.yorn`) shows it near you: `stations` is the one list of whatever can be used or spoken with there (put a row in, take yours out with `drop`);
+  `holds` stands the strongholds up (an outpost keeps the camp's ground, tents and pavilion, the cloth and banners are its owner's; the two capitals are `YornCity`, laid
+  out with the world, plans in `data/homes_yorn.json`); `troops` are the soldiers, bands and hunters (Saelith's lancers ride and get down to fight); `beasts` the cocoons
+  (`cocoon_stage1..5.glb` from `yorn_cocoon.py`, a light at their node `core`) and the one Great Beast; `court` the rulers, nobles and captains, whose page is `yruler`
+  (acts begin with `yo`). In a stronghold that has only now come up round you they are simply there (`fresh`); where one changed hands they come and go unseen. While the screen
+  is dark (`veil`) court and soldiers don't wait for their `Game.turn()`: a capital is some 50 pieces and takes them all. A soldier is a dictionary with a `Folk`, not an Enemy: `mark` names the one a monster fights now, `struck` lets
+  him take the blow; those of a crown at -25 or below are real monsters (meta `ysol`). A Great Beast (metas `yb`; a cocoon `cocoon`) has a table of its own in `data/foes/big_gb_*.json` (Thornmaw's is
+  `name_thornmaw.json`: the story's Thornmaws share his body), never loses you, keeps its wounds (`b.hp`) and Duskmane gives in instead of dying (`yields`).
+  A table's `far` says from how far off it attacks; a model row's `hover` is how high it hangs between two attacks, `mouth` where its breath and shots start (as the head bone sees it). Every number and every line of news is in `data/yornlands.json`. `Realms.camps`' rows, ids and `prog.camps`,
+  `prog.prep` never change (a name goes into `holds` there). `--yornlandstest`, `--yornwartest`, `--yornsavetest` (four real saves from the ten warlords' time, `tests/old_saves`),
+  `--yorncitytest`, `--yorntroopstest`, `--yornbeaststest`, `--yorncourttest`, `--yornfoestest`, `--yornalltest` (one long day of it, all parts together); pictures `--yornshots` (`YS=<names>`).
+  Whoever still has a place to march to (meta `goals`) marches on however far off you are (`FoeMind.stays`).
+- Not built (owner to decide): the Varrowmark Warhorse and the Saelith Courser for coins and standing (Update_Spec section 5; both have models), a separate Hunter rank,
   a Gate Forge recipe, the spec's six more themes (need art), monsters from breaks attacking towns.
 
 ## Asset packs (`assets/`, pack scripts in `scripts/<subfolder>/`)
@@ -875,6 +891,7 @@ to `Folk.make`). The old box body is the fallback. Close-up pictures: `tests/fol
 | Aldmoor (start town) & stations | `town.gd`, `aldmoor.gd`, `stations.gd`, `people.gd`, `folk.gd` |
 | Talking to NPCs (no AI, rule-based) | `talk.gd`, `talk_ui.gd` |
 | Open world, roads, kingdoms, places | `wild.gd`, `world2.gd`, `roads.gd`, `realms.gd`, `realm_world.gd`, `realm_ui.gd`, `lands.gd`, `places.gd`, `structs.gd`, `expeditions.gd`, `worldmap.gd`, `transport.gd` |
+| The Yornlands' two kingdoms | `yorn/yornlands.gd`, `yorn/yorn_*.gd` |
 | Special regions | `shattered.gd`, `vast.gd`, `wyrm.gd`, `king.gd`, `orrin.gd`, `deep.gd`, `divinity.gd`, `myth.gd`, `final.gd` |
 | Mounts, pets, breeding, fauna | `mounts.gd`, `breed.gd`, `pets.gd`, `fauna.gd` |
 | Story, quests, journal | `story.gd`, `pages.gd`, `quests.gd`, `book_ui.gd` (the opening cutscene `cine.gd` and the intro pages were removed, owner 20 Dec 2026; a new game starts in the castle hall via `Game.first_steps`) |
